@@ -20,42 +20,68 @@ with the model and options the composer has, and either may be pressed only when
 message is edited the draft the composer held is held aside: it is what is saved, and it comes back by Cancel or once
 the edit is taken.
 
+A chat is compacted (step 15, WP-338) by Compact… under the composer, which asks the engine for a look
+(`sessions/compact`, `dryRun`) and then the person (`compact_dialog`), or by Compact and Try Again on the notice of its
+newest turn, refused as too long, which asks that turn again once the summary is written (`compact_and_try_again`), and
+never otherwise. The compact is a run of its own and no turn: at work it is what Stop stops, and its one line is shown;
+done, its rows are not, and the first turn still sent word for word has a marker above it, which opens to the summary
+(`_marked`), while it is the summary in force: a turn it tells of that is replaced takes it away. Until a message is sent
+the marker has Undo (WP-342, `compact_undo`), which takes the compact back for every later request, and the marker with it.
+
+With Autocompact on (`chat.autocompact`, WP-339) Send asks the engine first whether the chat is to be compacted for the
+new message, with what it alone knows of it (`_compact_first`), and what the composer held at that press is sent once that
+run has ended, whether it wrote a summary or not (`_send_again`), or at once where there is nothing to win. A stop leaves
+the composer as it is and sends nothing. Off, a line above Compact… says that the next message would nearly fill the
+context, where a look says that there is enough to compact (`_offer_changed`).
+
 A chat's draft is the session's: the composer and the panel, and the results typed into a tool round, each saved
 as it is typed. A tab of single responses (`mode='generate'`) keeps no session: it is deleted when the tab
 closes, and one a crash left behind is deleted when the application starts next; its draft is its own, kept
 under the tab's draft id as every draft is.
 """
 from gettext import gettext as _, ngettext
-import base64
 import dataclasses
 import json
 import logging
 import uuid
 from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
-from .. import chat_run, generate_run
+from .. import chat_run, citations, fallbacks, generate_run, pdf_text, run_words
+from ..agent import context as contexts
 from ..artifact_ids import URL_PREFIX
+from ..attached_text import is_text, is_text_type, origin, served_of
+from ..attached_text import tokens as text_tokens
+from ..attached_text import words as text_words
 from ..bubbles import AiBubble
 from ..context import estimate_context
-from ..drafts import DraftController, attach, read_draft, read_image
+from ..drafts import DraftController, as_held, attach, read_draft, read_image
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
+from ..engine.artifacts import read_whole
 from ..engine.connection import ConnectionClosed
 from ..engine.errors import SessionNotFoundError
 from ..history import display_chat_title
+from ..notifications import plain
 from ..providers import ProviderError
 from ..records import RequestSettings, ModelTarget
-from ..sending import check_send, check_target, is_document
-from ..sent_files import is_pdf_type, remove_documents
+from ..sending import check_send, check_target, is_document, is_image
+from ..sent_files import is_pdf_type
+from ..settings_registry import ASSUMED_CONTEXT, CHAT_AUTOCOMPACT, DEFAULT_NEAR_FULL, NEAR_FULL
 from ..structured import InvalidSchema
 from ..tab import ChatEditor
 from ..tool_calling import InvalidTools
+from . import feedback
 from . import timeline as tl
-from .answering import Answering
+from .answering import Answering, compacting, newest
 from .approval_card import ApprovalCard, CompactToolRow, chosen, executors, owners_picker, role_chosen, role_question
+from .compact_dialog import CompactDialog, looked as compact_looked, nothing_words
+from .compact_undo import CompactUndo, UndoButton
 from .decision_images import load
 from .earlier_versions import EarlierVersions, line_words
+from .server_button import ServerButton
+from .server_prompts import ServerPrompts
+from .skill_completion import SkillCompletion
 from .server_question import ServerQuestionCard, server_chosen, server_question
 from .source_views import SourcesView
 from .tool_view import ToolCallsView, tool_renderers
@@ -74,12 +100,40 @@ def _ours(fields):
     return (fields.get('metadata') or {}).get(ev.TUREEN) or {}
 
 
-def _pdf_ids(fields) -> set:
-    """The artifacts a user message's parts name as PDFs, by the type each part gives."""
+def _kept_list(value) -> list:
+    """A list a record kept, or none where it kept something else in its place."""
+    return value if isinstance(value, list) else []
+
+
+def _ids_of(fields, is_type) -> set:
+    """The artifacts a user message's parts name of the types `is_type` tells (a PDF's, a text's), by the type each part
+    gives."""
     return {source['value'][len(URL_PREFIX):] for source in (part.get('source') for part in
             fields.get('parts') or () if isinstance(part, dict))
-            if isinstance(source, dict) and is_pdf_type(source.get('mimeType'))
+            if isinstance(source, dict) and is_type(source.get('mimeType'))
             and str(source.get('value')).startswith(URL_PREFIX)}
+
+
+def file_chip(words, icon='x-office-document-symbolic', save=None):
+    """An attachment shown by its kind and `words`: it is not drawn. `save()`, where given, saves it to a collection."""
+    chip = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER, css_classes=['card'])
+    chip.append(Gtk.Image(icon_name=icon, margin_start=6, margin_top=6, margin_bottom=6))
+    chip.append(Gtk.Label(label=words, margin_end=6, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=40,
+                          lines=3, ellipsize=Pango.EllipsizeMode.END, tooltip_text=words))
+    if save is not None:
+        button = Gtk.Button(icon_name='folder-download-symbolic', tooltip_text=_('Save to Collection…'),
+                            css_classes=['flat'], valign=Gtk.Align.CENTER)
+        button.update_property([Gtk.AccessibleProperty.LABEL], [_('Save to Collection…')])
+        button.connect('clicked', lambda _button: save())
+        chip.append(button)
+    return chip
+
+
+def _file_names(attached, images, files):
+    """The names of the files of the attachments a message is sent with, by their artifacts' ids: `files` has them by the
+    base64 of each of `images`, where they are known; a text's is where it came from. They stay with the message; no
+    model's host is sent a file's name."""
+    return {artifact_id: files[image] for (artifact_id, _media), image in zip(attached, images) if files.get(image)}
 
 
 def legacy_metadata(ours, round_=None):
@@ -87,7 +141,8 @@ def legacy_metadata(ours, round_=None):
     made = {'status': ours.get('status', 'complete'), 'error': ours.get('error'), 'metrics': ours.get('metrics'),
             'elapsed_seconds': ours.get('elapsedSeconds'), 'first_token_seconds': ours.get('firstTokenSeconds'),
             'validation': ours.get('validation'), 'history_images_omitted': ours.get('historyImagesOmitted'),
-            'history_documents_omitted': ours.get('historyDocumentsOmitted'), 'tool_round': ours.get('toolRound') or round_}
+            'history_documents_omitted': ours.get('historyDocumentsOmitted'), 'citations': ours.get(citations.CITATIONS),
+            'tool_round': ours.get('toolRound') or round_}
     return {key: value for key, value in made.items() if value is not None}
 
 
@@ -184,7 +239,9 @@ def pressed(row_widget, name):
 
 class ChatUserRow(tl.RowWidget):
     """What was asked: its text, and its images as the chat showed them, read from their artifacts. In a chat's
-    own timeline, Edit under it (`said['edit']`)."""
+    own timeline, Edit under it (`said['edit']`); above the first turn kept word for word after a compact, the marker
+    that says so and opens to the summary (`said['marker']`, its record), with Undo while the compact can be undone
+    (`said['undo']`)."""
     KIND = tl.USER
 
     def __init__(self, timeline):
@@ -203,12 +260,45 @@ class ChatUserRow(tl.RowWidget):
         self.edit_button.connect('clicked', lambda _button: pressed(self, 'edit'))
         self.append(self.edit_button)
         self._shown = None
+        self.marker = self.marker_words = self.marker_summary = self.marker_expander = None  # made when first needed
+        self.marker_undo = None
+
+    def _mark(self, value, undo):
+        """The marker of the summary's record `value` above the question, or none, and what its Undo does (`undo`)."""
+        if self.marker is None:
+            if value is None:
+                return
+            self.marker = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_bottom=6,
+                                  accessible_role=Gtk.AccessibleRole.GROUP)
+            title = _('Earlier messages compacted')
+            self.marker.update_property([Gtk.AccessibleProperty.LABEL], [title])
+            self.marker_words = tl._label(css_classes=['dim-label'])
+            self.marker_summary = tl._label()
+            self.marker_expander = Gtk.Expander(label=_('Show the summary'), child=self.marker_summary)
+            self.marker_expander.connect('notify::expanded', self._marker_toggled)
+            self.marker_undo = UndoButton(self)
+            for child in (Gtk.Separator(), tl._caption(title, 'caption-heading'), self.marker_words, self.marker_expander,
+                          self.marker_undo, Gtk.Separator()):
+                self.marker.append(child)
+            self.prepend(self.marker)
+        self.marker.set_visible(value is not None)
+        self.set_halign(Gtk.Align.END if value is None else Gtk.Align.FILL)  # the marker is as wide as the chat
+        if value is not None:
+            self.marker_words.set_text(run_words.marker_words(value))
+            self.marker_summary.set_text(tl.plain(value.get('text')))
+            self.marker_expander.set_expanded(bool(self.row.ui.get('summary')))
+            self.marker_undo.offer(undo)
+
+    def _marker_toggled(self, expander, _spec):
+        if self.row is not None:
+            self.row.ui['summary'] = expander.get_expanded()
 
     def draw(self, fields):
         self.label.set_text(fields.get('text') or '')
         self.label.set_visible(bool(fields.get('text')))
         said = self.said()
         offer(self.edit_button, said.get('edit'))
+        self._mark(said.get('marker'), said.get('undo'))
         earlier_line(self, said)
         artifacts = (self.row.id, tuple(fields.get('artifacts') or ()))
         if artifacts == self._shown:
@@ -216,15 +306,18 @@ class ChatUserRow(tl.RowWidget):
         self._shown = artifacts
         tl._clear(self.images)
         read, submit = said.get('read'), said.get('submit')
-        # A PDF is shown by its kind alone: it is not drawn.
-        documents = _pdf_ids(fields)
+        # A PDF is shown by its kind alone, and a text by where it came from: neither is drawn.
+        documents, texts = _ids_of(fields, is_pdf_type), served_of(fields.get('parts'), ev.TUREEN)
         for artifact_id in artifacts[1]:
             if artifact_id in documents:
-                chip = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER, css_classes=['card'])
-                chip.append(Gtk.Image(icon_name='x-office-document-symbolic', margin_start=6, margin_top=6,
-                                      margin_bottom=6))
-                chip.append(Gtk.Label(label=_('PDF'), margin_end=6))
-                self.images.append(chip)
+                self.images.append(file_chip(_('PDF')))
+                continue
+            if artifact_id in texts:
+                served, save = texts[artifact_id], said.get('save_text')
+                self.images.append(file_chip(
+                    plain(text_words(served)), 'text-x-generic-symbolic',
+                    (lambda artifact_id=artifact_id, served=served: save(artifact_id, served))
+                    if save is not None and served.server else None))
                 continue
             picture = Gtk.Picture(content_fit=Gtk.ContentFit.SCALE_DOWN, can_shrink=True)
             picture.set_size_request(IMAGE_SIDE, IMAGE_SIDE)
@@ -261,7 +354,7 @@ class ChatReplyRow(tl.RowWidget):
         self.bubble.run_again_button.connect('clicked', lambda _button: pressed(self, 'run_again'))
         self.append(self.bubble)
         self.round_view, self._calls, self._actions = None, 0, {}
-        self._drawn, self._probabilities, self._ended, self._sources = 0, 0, False, False
+        self._drawn, self._probabilities, self._ended, self._sources = 0, 0, False, None
         self._first_probability = None
         self._kept = set()
 
@@ -285,8 +378,10 @@ class ChatReplyRow(tl.RowWidget):
             self._probabilities = len(probabilities)
             self._first_probability = probabilities[0]
         if said.get('sources') and not self._sources:
-            self._sources = True
-            bubble.bubble_box.append(SourcesView(said['sources'], said.get('context')))
+            self._sources = SourcesView(said['sources'], said.get('context'))
+            bubble.bubble_box.append(self._sources)
+        if self._sources:
+            self._sources.show_cited(said.get('cited') or ())
         ours = _ours(fields)
         round_ = said.get('round')
         if ours.get('status') and not self._ended:
@@ -323,6 +418,11 @@ class ChatReplyRow(tl.RowWidget):
                                      and self._round_action('editing', view))
             bubble.bubble_box.append(self.round_view)
         self.footnote(said.get('note'))
+        self.show_refused(said.get('refused'))  # the bubble shows the host's own words, as of any failure
+        if said.get('refused'):
+            again = said.get('compact_again')
+            self.refused.get_last_child().offer_compact(None if again is None else bool(again[0]),
+                                                        lambda: pressed(self, 'compact_again'))
         if said.get('save_result') is not None:
             self._actions = {name: said[name] for name in ('save_result', 'continue_round', 'cancel_round', 'editing')}
         if self.round_view is not None and shown:
@@ -585,6 +685,21 @@ class ChatTab(Gtk.Box):
         self._open_cards = set()
         self._found = None
         self._estimated = None
+        # The context size the person gave the composer's model, for the estimate: (host id, model) and the size, None
+        # until it is read (`_read_size`) and where none is given. The context assumed where nobody says
+        # (`agent.assumed_context`), None until it is read (`_read_assumed`), and the percent of the context from which
+        # the estimate warns (`agent.near_full_share`), read with it.
+        self._size_of, self._size = None, None
+        # The models the host may ask in its place (`fallbacks.Fallback`), read with the size: a draft is measured by the
+        # smallest context among them.
+        self._others: tuple = ()
+        self._assumed, self._near = None, DEFAULT_NEAR_FULL
+        # Whether the chat has Autocompact on, None until it is read (`_read_assumed`). For the line above Compact…: its
+        # timer and the count of what was asked for it; the messages the next one follows, as last read, None since a run
+        # changed; and what the engine's look said, with what it was asked of.
+        self._autocompact: bool | None = None
+        self._offer_source = self._offering = 0
+        self._history = self._look = None
         self._hidden_replies = set()
         # The runs another took the place of, as `_run_changed` last read them (`SessionReader.replaced`), and each
         # run that took the place of others with those it stands for (`SessionReader.earlier`): what each row is
@@ -593,6 +708,16 @@ class ChatTab(Gtk.Box):
         self._replaced: dict = {}
         self._replacing: dict = {}
         self.earlier_dialog = None
+        # The compact (WP-338): whether the engine is asked for a look or to compact; the dialog; the compact followed
+        # and the refused turn asked again after it (`compact_and_try_again`), its id, or the message it was made for
+        # (`_compact_first`), and that one once the compact has ended, until a turn may be asked (`_send_again`). As `_read_turns` last read the session: its last turn
+        # whose host was asked, and (the first turn kept, the summary's record, its compact) of the one in force; and what can be
+        # undone (WP-342).
+        self._compact_asking = False
+        self.compact_dialog = None
+        self._again_after = self._again = None
+        self._turn, self._marked = None, None
+        self.compact_undo = CompactUndo(self, self._may_replace)
         # Run Again and Edit (`run_again`, `edit_message`): the edit in the composer, with the draft held aside
         # while it is there (`_edit`); the question asked before turns are replaced; whether a turn may be replaced
         # now, as the rows were last drawn.
@@ -642,20 +767,47 @@ class ChatTab(Gtk.Box):
         self.knowledge_control = self.editor.knowledge_control
         self.advanced, self.discard_button = self.editor.advanced, self.editor.discard_button
         self.context_expander = self.editor.context_expander
+        self.compact_button, self.offer_label = self.editor.compact_button, self.editor.offer_label
+        self.compact_button.set_visible(chat)
         for child in (self.empty, self.timeline, self.notice, self.editing_bar, self.editor):
             self.append(child)
         self.draft = DraftController(engine, mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=self.strategy.chat_id)
         self.editor.draft = self.draft
         self.editor.estimate = self._estimate
+        # Attach from a Server (WP-367): a chat's message takes attachments.
+        self.from_server = ServerButton(
+            self.chat_input, context.directory, engine,
+            save=lambda found: self._save_resource(found.kind, found.data, found.served)) if chat else None
+        if chat:
+            self.chat_input.save_text = lambda data, served: self._save_resource('text', data, served)
+        # Whether a message’s text is being read for Save to Collection…
+        self._reading_text = False
+        # The prompts of those servers, offered as `/` begins the message (WP-368).
+        self.completion = SkillCompletion(self.chat_input.entry, prompts=ServerPrompts(
+            self.chat_input, self.from_server, context.directory, engine, attaches=True)) if chat else None
         self.chat_input.entry.connect('changed', self._typed)
         self.chat_input.connect('attachments-ready', lambda *args: self._changed())
         self.chat_input.connect('attachments-pending', lambda *args: self._changed())  # Run Again and Edit off
         self.chat_input.connect('capabilities-changed', self._model_changed)
         self.chat_input.model_dropdown.connect('notify::selected', self._model_changed)
+        self.connect('map', lambda *args: (self._read_size(), self._read_assumed()))  # a command may have changed them
+        self._sizes_heard = context.directory.connect(
+            'model_settings', lambda host, model: self._read_size()
+            if self._size_of and host == self._size_of[0]
+            and model in (self._size_of[1], *(each.model for each in self._others)) else None)
+        self._assumed_heard = context.directory.connect(
+            'settings', lambda keys: self._read_assumed()
+            if {ASSUMED_CONTEXT, NEAR_FULL, CHAT_AUTOCOMPACT} & set(keys) else None)
+        self._read_assumed()
         self.chat_input.send_button.connect('clicked', self.send_or_stop)
         self.chat_input.entry.connect('activate', self.send)
         self.discard_button.connect('clicked', self.discard_draft)
+        self.compact_button.connect('clicked', self.compact)
+        # Count Exactly (`count_exactly`): whether a count is on its way, and the draft counted, as `_draft_state` says it:
+        # another has the estimate again.
+        self._counting, self._counted_at = False, None
+        self.editor.count_button.connect('clicked', self.count_exactly)
         if draft:
             self.restore_draft(draft)
         if saved:
@@ -730,7 +882,81 @@ class ChatTab(Gtk.Box):
         self._changed()
 
     def _model_changed(self, *args):
+        if self._chosen_model() != self._size_of:
+            self._read_size()
+        self.editor.update_context()  # another model's context, or its host has said what it takes
         self._changed()
+
+    def _chosen_model(self):
+        host, model = self.options_panel.get_selected_host(), self.chat_input.get_selected_model()
+        return (host['id'], model) if host and model else None
+
+    def _read_size(self):
+        """Read the context size the person gave the composer's model and its fallbacks (`modelSettings/get`), with what
+        the host says of each of these, on a worker: as another model is chosen, as the tab is shown, and once this
+        window changed the settings of one of them. Until it has come the estimate is as with none; one that changed
+        makes the estimate shown again."""
+        chosen = self._chosen_model()
+        if chosen != self._size_of:
+            self._size_of, self._size, self._others = chosen, None, ()
+        if chosen is None or self.closing or self._disposed:
+            return
+
+        capabilities = self.context.directory.capabilities(self.options_panel.get_selected_host())
+
+        def deliver(size, others):
+            if (chosen == self._size_of and (size, others) != (self._size, self._others) and not self._disposed
+                    and not self.closing):
+                self._size, self._others = size, others
+                self.editor.update_context()
+                self._offer_changed()
+            return False
+
+        def work():
+            try:
+                kept = self.engine.get_model_settings({'hostId': chosen[0], 'model': chosen[1]})
+            except Exception:
+                return  # not known: as with none
+            GLib.idle_add(deliver, kept['contextSize'], tuple(map(other, kept['fallbacks'])))
+
+        def other(name):
+            details = size = None
+            try:
+                size = self.engine.get_model_settings({'hostId': chosen[0], 'model': name})['contextSize']
+                details = self.engine.get_model({'hostId': chosen[0], 'model': name}).get('details')
+            except Exception:
+                pass  # not known: the estimate is not lowered by it
+            return fallbacks.of(name, details, capabilities, size)
+        self._submit(work)
+
+    def _read_assumed(self):
+        """Read the context assumed where nobody says, the percent of a context the estimate warns from and whether
+        Autocompact is on (`settings/get`; the chat's own where it has one), as a turn sent from this tab gets them, on a
+        worker: as the tab is made or shown and whenever one changes. Until they have come no context is assumed, and the
+        percent is the default."""
+        if self.closing or self._disposed:
+            return
+
+        def deliver(read):
+            if read != (self._assumed, self._near, self._autocompact) and not self._disposed and not self.closing:
+                self._assumed, self._near, self._autocompact = read
+                self.editor.update_context()
+                self._offer_changed()
+            return False
+
+        session = self.session_id if self.mode == 'chat' else None
+
+        def work():
+            try:
+                values = self.engine.get_settings({'keys': [ASSUMED_CONTEXT, NEAR_FULL, CHAT_AUTOCOMPACT],
+                                                   'profile': 'tab'})['values']
+                own = (self.engine.get_session({'contextId': session}) or {}).get('settings') if session else None
+                compacts = ((own or {}).get('overrides') or {}).get(CHAT_AUTOCOMPACT, values[CHAT_AUTOCOMPACT]['value'])
+                read = values[ASSUMED_CONTEXT]['value'], values[NEAR_FULL]['value'], compacts
+            except Exception:
+                return  # not known: nothing is assumed
+            GLib.idle_add(deliver, read)
+        self._submit(work)
 
     def _typed(self, *args):
         self.draft.changed()
@@ -747,6 +973,7 @@ class ChatTab(Gtk.Box):
             self._edit.text, self._edit.images = '', []
             self._changed()
             return
+        self._drop_message()
         self.draft.consumed()
         self.draft.restoring = True
         try:
@@ -800,7 +1027,8 @@ class ChatTab(Gtk.Box):
         images = list(composer.images)
         edit = self._edit
         if edit is None:
-            self._dispatch(prompt, settings, images)
+            if not self._compact_first(prompt, settings, images):
+                self._dispatch(prompt, settings, images)
             return
         found = self._turns_from(edit.task_id)
         if found is None:
@@ -824,13 +1052,7 @@ class ChatTab(Gtk.Box):
         where one refuses, which is shown. `attachments`, a turn's asked again, stand in for the composer's images,
         as what the model must take."""
         try:
-            check_target(self.context, self.options_panel.get_selected_host(), self.chat_input.get_selected_model())
-            self.editor.show_limits()
-            composer = self.editor.read_input(prompt)
-            if attachments is not None:
-                composer = dataclasses.replace(composer, images=tuple(attachments))
-            settings = check_send(self.context, self.editor.limits, composer, self.mode,
-                                  self._history_images and self.mode == 'chat')
+            return self._read_send(prompt, attachments)
         except InvalidTools as exc:
             self.options_panel.edit_tools(error=str(exc))
             return None
@@ -842,20 +1064,30 @@ class ChatTab(Gtk.Box):
             if attachments and words == _('Remove draft images or select a vision model to send.'):
                 # A turn asked again holds images of its own, not the draft's.
                 words = _('This turn has images: select a vision model to run it again.')
-            elif attachments and words == remove_documents():
-                words = _('This turn has PDFs: select a model that reads documents to run it again.')
             self.error = words
             self._changed()
             return None
-        return settings, composer
 
-    def _dispatch(self, prompt, settings, images, replacing=None):
+    def _read_send(self, prompt, attachments=None):
+        """`_checked`, whose checks are raised."""
+        check_target(self.context, self.options_panel.get_selected_host(), self.chat_input.get_selected_model())
+        self.editor.show_limits()
+        composer = self.editor.read_input(prompt)
+        if attachments is not None:
+            composer = dataclasses.replace(composer, images=tuple(attachments))
+        return check_send(self.context, self.editor.limits, composer, self.mode,
+                          self._history_images and self.mode == 'chat'), composer
+
+    def _dispatch(self, prompt, settings, images, replacing=None, held=None):
         """Send a turn the checks passed, on a worker. `replacing` says what it takes the place of: Run Again's
         (`kind` 'again': the trees of the turns it replaces, its attachments and Tureen's tools), or an edit's
-        (`kind` 'edit'); such a turn consumes no draft, and its images are the session's, written for it."""
+        (`kind` 'edit'); such a turn consumes no draft, and its images are the session's, written for it. `held`, the
+        message a compact was made for (`_compact_first`), says what the composer held beside them at its Send."""
         self._panel_set = True  # the panel holds what is sent: a turn read back does not set it again
+        self._again = None
         self.draft.flush()
-        session, draft_id, revision = self.session_id, self.draft.id, self.draft.revision
+        session, draft_id = self.session_id, self.draft.id
+        revision = held.revision if held is not None else self.draft.revision
         # A new session's id is chosen here, so that a send whose answer is lost can be looked for in it.
         context = session or str(uuid.uuid4())
         chat = self.mode == 'chat'
@@ -863,10 +1095,11 @@ class ChatTab(Gtk.Box):
         self.error = ''
         if self._estimate_source:
             GLib.source_remove(self._estimate_source)
-        tool_names = self.options_panel.tool_names() if self.mode == 'chat' else []
-        pages = self.chat_input.document_pages()
-        self._estimate_now(prompt, self._with_tureens(settings.wire), expand=True, images=images,
-                           pages=pages)  # as it starts
+        tool_names = held.tool_names if held is not None else self.options_panel.tool_names() if chat else []
+        pages = held.pages if held is not None else self.chat_input.document_pages()
+        files = held.files if held is not None else self.chat_input.document_names()
+        wire = held.wire if held is not None else self._with_tureens(settings.wire)
+        self._estimate_now(prompt, wire, expand=True, images=images, pages=pages)  # as it starts
         self._changed()
 
         def work():
@@ -879,6 +1112,7 @@ class ChatTab(Gtk.Box):
                 self.draft.settle()
                 owner = draft_id if chat and replacing is None else None
                 attached = attach(self.engine, images, session, owner, pages) if images else []
+                names = _file_names(attached, images, files)
                 if sending.cancel.is_cancelled():
                     return
                 if replacing is not None and replacing.kind == 'again':
@@ -886,11 +1120,11 @@ class ChatTab(Gtk.Box):
                                                         tool_names=replacing.tool_names)
                 elif replacing is not None:
                     params = chat_run.edit_params(settings, replacing.trees, prompt, attached, context,
-                                                  tool_names=tool_names)
+                                                  tool_names=tool_names, names=names)
                 elif chat:
                     # The run consumes the draft it was written in, in the transaction that stores it.
                     params = chat_run.send_params(settings, prompt, attached, context, draft=(draft_id, revision),
-                                                  tool_names=tool_names or None)
+                                                  tool_names=tool_names or None, names=names)
                 else:
                     params = generate_run.send_params(settings, prompt, attached, context)
                 sent.params = params
@@ -945,6 +1179,9 @@ class ChatTab(Gtk.Box):
                 self.editor.clear_draft()
             finally:
                 self.draft.restoring = False
+            if self._estimate_source:  # of the composer just emptied: it would stand over a quick reply's figures
+                GLib.source_remove(self._estimate_source)
+                self._estimate_source = 0
             if self.mode != 'chat':
                 self.draft.delete(draft_id, revision)
         session = task['contextId']
@@ -1013,6 +1250,7 @@ class ChatTab(Gtk.Box):
                 GLib.idle_add(lambda: then(None, refused) and False)
 
     def stop(self, *args):
+        self._again_after = self._again = None
         if self.sending is not None:
             # Pressed while it is sent: stopped once the engine has it (`_sent`).
             self.sending.cancel.cancel()
@@ -1053,7 +1291,7 @@ class ChatTab(Gtk.Box):
                 and not (self.closing or self.loading or self._shutting_down or self._disposed)
                 and self.sending is None and self.request is None and not self.waiting
                 and self._unanswered is None and not self.chat_input.pending_imports
-                and self._edit is None and self.replace_question is None
+                and self._edit is None and self.replace_question is None and not self._compact_asking
                 and not self.answers.answering and not self.engine.stopped)
 
     def _offered(self, row, action):
@@ -1073,6 +1311,7 @@ class ChatTab(Gtk.Box):
             return None
         readers = session.ordered()
         replaced = session.replaced()
+        readers = [reader for reader in readers if not run_words.is_compact(reader.root.fields)]
         ids = [reader.task_id for reader in readers]
         if task_id not in ids or task_id in replaced:
             return None
@@ -1141,6 +1380,201 @@ class ChatTab(Gtk.Box):
                 self._dispatch(prompt, settings, [], replacing)
         self._ask_replace(count, _('Run Again'), go)
 
+    # Compact.
+
+    def compact(self, *_args):
+        """Compact…: what it would do, read from the engine, then the dialog."""
+        if not self._may_replace() or self._turn is None:
+            return
+        engine, session = self.engine, self.session_id
+
+        def looked(result):
+            dialog = self.compact_dialog = CompactDialog(result['state'], result.get('figures') or {}, self._compact_with,
+                                                         chat=True, attached=result.get('attached') is True,
+                                                         writer=result.get('writer'), rebuild=result.get('rebuild'))
+
+            def closed(*_args):
+                if self.compact_dialog is dialog:
+                    self.compact_dialog = None
+            dialog.connect('closed', closed)
+            dialog.present(self)
+        self._ask_compact(lambda: compact_looked(engine, session), looked)
+
+    def _ask_compact(self, call, then):
+        """A compact call of the engine's, one at a time: `then` with its answer, or why not, said."""
+        self._compact_asking = True
+        self._changed()
+
+        def answered(result, error):
+            self._compact_asking = False
+            if self.closing or self._disposed:
+                if error is None and result['state'] == 'started':
+                    self._call(lambda: self.engine.cancel_task({'id': result['taskId']}))  # as a send then is
+                return
+            if error is None:
+                then(result)
+            else:
+                log.warning('The chat %s was not compacted: %s', self.session_id, error)
+                feedback.toast(self, _('The chat was not compacted: {0}').format(error))
+            self._changed()
+        self._call(call, answered)
+
+    def _compact_with(self, words, rebuild=False, again=None):
+        """The chat compacted with the person's `words`, or with `rebuild` from its full history, its run followed; `again`,
+        the turn asked again once the summary is written."""
+        engine = self.engine
+        params = {'contextId': self.session_id, **({'keepWords': words} if words else {}),
+                  **({'rebuild': True} if rebuild else {})}
+
+        def done(result):
+            if result['state'] != 'started':
+                feedback.toast(self, nothing_words(True))
+                return
+            self._follow_compact(result['taskId'], again)
+        self._ask_compact(lambda: engine.compact_session(params), done)
+
+    def compact_and_try_again(self, task_id):
+        """The notice's button on a turn refused as too long: the chat compacted, and once the summary is written the turn
+        asked again as Run Again asks it. Too little to win is said, and neither that nor a compact stopped or failed
+        sends anything; refused again, the turn has its notice again."""
+        if self._may_replace() and task_id == self._turn:
+            self._compact_with('', again=task_id)
+
+    def _compact_first(self, prompt, settings, images):
+        """Autocompact, on Send of a new message: whether the engine is asked first if the chat is to be compacted for it
+        (`sessions/compact`, `turn`), which measures the chat itself; the tab is sending until it has answered. Not asked
+        with Autocompact off, in a chat with nothing sent yet, or for a model whose context is not known. The compact it
+        starts is followed as any; the message is sent as the composer holds it now once that has ended
+        (`_compact_changed`), or now where there is nothing to win or the engine could not be asked."""
+        self._again_after = self._again = None
+        if self.mode != 'chat' or self._autocompact is False or self._turn is None:
+            return False
+        wire, pages = self._with_tureens(settings.wire), self.chat_input.document_pages()
+        latest, size = self._measured(prompt, wire, images, pages)
+        if not size['capacity']:
+            return False
+        made = estimate_context([latest], wire, **size)
+        parts, loaded = made['parts'], settings.wire.options.get('num_ctx')
+        told = {'target': {'hostId': settings.target.host_id, 'model': settings.target.model}, 'tokens': parts['prompt'],
+                'fixed': parts['system'] + parts['tools_schema'], 'output': made['output_allowance'],
+                'limit': size['capacity'], **({'contextSize': loaded} if loaded else {}),
+                **({'keepAlive': settings.wire.keep_alive} if settings.wire.keep_alive not in (None, '') else {})}
+        held = SimpleNamespace(prompt=prompt, settings=settings, images=images, revision=self.draft.revision, wire=wire,
+                               pages=pages, files=self.chat_input.document_names(),
+                               tool_names=self.options_panel.tool_names(), turn=self._turn)
+        engine, session = self.engine, self.session_id
+        sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), replacing=None)
+        self.error = ''
+        self._changed()
+
+        def answered(result, error):
+            if self.sending is sending:
+                self.sending = None
+            started = error is None and result['state'] == 'started'
+            if self.closing or self._disposed or self._shutting_down or sending.cancel.is_cancelled():
+                self._stopping = False
+                if started:
+                    self._call(lambda: engine.cancel_task({'id': result['taskId']}))  # as a send then is
+                if not self._disposed:
+                    self._changed()
+                return
+            if started:
+                self._follow_compact(result['taskId'], held)
+                self._changed()
+                return
+            if error is not None:
+                log.warning('Whether the chat %s is to be compacted could not be asked: %s', session, error)
+            self._send_message(held)
+        self._call(lambda: engine.compact_session({'contextId': session, 'turn': told}), answered)
+        return True
+
+    def _drop_message(self):
+        """The message a compact was made for is not sent after it."""
+        if self._again_after is not None and not isinstance(self._again_after[1], str):
+            self._again_after = None
+        if not isinstance(self._again, str):
+            self._again = None
+
+    def _follow_compact(self, task_id, again):
+        """The compact just started is the tab's run, at once, as a turn sent: Send is Stop. `again` is what follows it
+        (`_send_again`), None for nothing."""
+        self._again_after = (task_id, again) if again is not None else None
+        self.task_id, self.state = task_id, rd.NEW
+        self._live.add(task_id)
+        self.timeline.follow(task_id)
+
+    def _read_turns(self, session):
+        """Read the session's last turn whose host was asked, as the engine takes it (`compact_run`), and the summary in
+        force with the first turn drawn after the last one it tells of (`_marked`): the newest compact's that wrote one, was
+        not undone (`compact_undo`) and whose turns are all current still, as the engine chooses it (`chat_run.summary_holds`)."""
+        readers = session.ordered()
+        turns = [reader for reader in readers if not run_words.is_compact(reader.root.fields)
+                 and reader.task_id not in self._replaced]
+        self._turn = next((reader.task_id for reader in reversed(turns) if not not_asked(reader)), None)
+        marked = None
+        self.compact_undo.read()
+        for reader in reversed(readers) if len(readers) > len(turns) else ():
+            value = run_words.summary_of(reader.root)
+            if value is None or not run_words.is_compact(reader.root.fields) or reader.task_id in self.compact_undo.undone \
+                    or reader.root.fields.get('state') != rd.FINISHED_STATE:
+                continue
+            told = {*(value.get('runs') or ()), value.get('taskId')}
+            if told & self._replaced.keys():
+                continue
+            last = max((index for index, turn in enumerate(turns) if turn.task_id in told), default=-1)
+            kept = next((turn.task_id for turn in turns[last + 1:] if not self._left_out(turn)), None)
+            marked = (kept, value, reader.task_id) if kept is not None else None
+            break
+        if marked != self._marked:
+            self._marked = marked
+            self.timeline.relabel()
+        self.compact_undo.redraw()
+
+    def _compact_changed(self, reader):
+        """A compact's run changed: at work it is the tab's; ended, the newest turn is again, what is shown is judged anew
+        and the turn it was made for is asked again."""
+        task_id = reader.task_id
+        if compacting(self.timeline) is reader:
+            self._live.add(task_id)
+            changed = (self.task_id, self.state) != (task_id, reader.root.fields.get('state'))
+            self.task_id, self.state = task_id, reader.root.fields.get('state')
+            if changed:
+                self._stopping = False
+        elif self.task_id == task_id:
+            last = newest(self.timeline)
+            self.task_id = last.task_id if last is not None else None
+            self.state = last.root.fields.get('state') if last is not None else None
+            self._stopping = False
+            self.editor.update_context()  # the next turn is sent less
+        elif not self.loading and task_id not in self._live:
+            self.editor.update_context()  # over as it was learned of: what undid a compact, and the next turn is sent more
+        self.timeline.refilter()
+        self.timeline.relabel()
+        self._changed()
+        if self.task_id != task_id and self._again_after is not None and self._again_after[0] == task_id:
+            again, self._again_after = self._again_after[1], None
+            state = reader.root.fields.get('state')
+            # A message is sent whatever came of the compact but its stop; a refused turn only with a summary.
+            if state in (rd.FINISHED_STATE, rd.FAILED) if not isinstance(again, str) else \
+                    state == rd.FINISHED_STATE and run_words.summary_of(reader.root) is not None:
+                self._again = again
+                self._send_again()
+
+    def _send_again(self):
+        """The turn a compact was made for asked again, or the message it was made for sent, as soon as one may be
+        (`_may_replace`): a picture may still be read into the composer as the summary is written. A stop, an edit, any
+        turn sent and the tab closing drop it, and Discard Draft the message."""
+        if self._again is not None and self._may_replace():
+            again, self._again = self._again, None
+            if isinstance(again, str):
+                if again == self._turn:  # else another window has gone on
+                    self.run_again(again)
+            elif again.turn == self._turn:
+                self._send_message(again)
+
+    def _send_message(self, held):
+        self._dispatch(held.prompt, held.settings, held.images, held=held)
+
     def edit_message(self, task_id):
         """Put a turn's message, its text and attachments, in the composer to be edited, which says so and offers
         Cancel; Send then sends it in place of that turn and every turn after it (`send`). The draft the composer
@@ -1151,13 +1585,16 @@ class ChatTab(Gtk.Box):
         found = self._turns_from(task_id)
         if found is None:
             return
-        prompt, attachments, _uids = chat_run.turn_of(found[0][0].tree())
+        tree = found[0][0].tree()
+        prompt, attachments, _uids = chat_run.turn_of(tree)
+        names = chat_run.names_of(tree)
         try:
             images = self.chat_input.get_images()
         except (ValueError, OSError) as exc:
             self.error = str(exc) or _('Error occurred.')
             self._changed()
             return
+        self._again = None
         self.draft.flush()  # what was typed is saved as the draft before the composer holds anything else
         edit = self._edit = SimpleNamespace(task_id=task_id, text=self.chat_input.entry.read_draft(), images=images,
                                             ready=not attachments)
@@ -1173,22 +1610,23 @@ class ChatTab(Gtk.Box):
         self._changed()
         if not attachments:
             return
-        ids = [artifact_id for artifact_id, _media in attachments]
 
         def read():
             found_images, failed = [], None
+            files = {}
             try:
-                for artifact_id in ids:
+                for artifact_id, media in attachments:
                     try:
-                        found_images.append(base64.b64encode(read_image(self.engine, artifact_id)).decode('ascii'))
+                        found_images.append(as_held(read_image(self.engine, artifact_id), media, names.get(artifact_id)))
+                        files[found_images[-1]] = names.get(artifact_id, '')
                     except (KeyError, OSError):
                         pass  # one whose file is gone is left out, as a turn given back leaves it
             except Exception as exc:
                 failed = exc  # not read (the connection lost): the edit is not made without them
             finally:
-                GLib.idle_add(given, found_images, failed)  # whatever happened: the edit is never left waiting
+                GLib.idle_add(given, found_images, files, failed)  # whatever happened: the edit is never left waiting
 
-        def given(found_images, failed):
+        def given(found_images, files, failed):
             if self._edit is not edit or self._disposed or self.closing:
                 return False
             if failed is not None:
@@ -1202,7 +1640,8 @@ class ChatTab(Gtk.Box):
                 typed = []
             self.draft.restoring = True
             try:
-                self.chat_input.restore_images(found_images + [image for image in typed if image not in found_images])
+                self.chat_input.restore_images(found_images + [image for image in typed if image not in found_images],
+                                               names=files)
             finally:
                 self.draft.restoring = False
             edit.ready = True
@@ -1348,6 +1787,7 @@ class ChatTab(Gtk.Box):
         """Show a session on the timeline: what was read of another's replaced turns is emptied first, so no row of
         this one is judged by it; this session's are read as its pages come (`_run_changed`)."""
         self._replaced, self._replacing = {}, {}
+        self._turn, self._marked = None, None
         self.timeline.open(self.engine, session_id)
 
     def _left_out(self, reader):
@@ -1365,6 +1805,10 @@ class ChatTab(Gtk.Box):
         reader = session.runs.get(row.task_id) if session is not None else None
         if reader is None:
             return False
+        if run_words.is_compact(reader.root.fields):
+            # At work, stopped or failed, its one line and how it ended; done, the marker says it.
+            return not (row.kind == tl.ENDING or row.kind == tl.STEP and reader.root.fields.get('state') != rd.FINISHED_STATE
+                        or row.kind == tl.NOTE and row.fields.get('name') == ev.COMPACT)
         if row.task_id in self._replaced or self._left_out(reader):
             return True
         if row.kind == tl.TOOL:
@@ -1550,12 +1994,14 @@ class ChatTab(Gtk.Box):
         settings = chat_run.settings_from_record(record) if record else None
         target = record.get('target') or {}
         host = self._host_of(record)
-        question, images, replies, thinking = None, [], [], ''
+        question, images, texts, replies, thinking = None, [], [], [], ''
         for _s, item in _items(reader):
             fields = item.fields
             if item.kind == rd.MESSAGE and fields.get('role') == 'user':
                 if question is None:
-                    question, images = fields.get('text') or '', list(fields.get('artifacts') or ())
+                    question, served = fields.get('text') or '', served_of(fields.get('parts'), ev.TUREEN)
+                    images = [each for each in fields.get('artifacts') or () if each not in served]
+                    texts = [plain(text_words(each)) for each in served.values()]
             elif item.kind == rd.REASONING:
                 thinking += fields.get('text') or ''
             elif item.kind == rd.MESSAGE and fields.get('role') == 'assistant' and (fields.get('text') or thinking):
@@ -1569,7 +2015,8 @@ class ChatTab(Gtk.Box):
             replies.append({'text': '', 'thinking': thinking, 'metadata': {
                 'status': 'stopped' if state == rd.CANCELLED else 'failed',
                 **({'error': error} if error and state == rd.FAILED else {})}})
-        return {'taskId': reader.task_id, 'question': question or '', 'images': images, 'replies': replies,
+        return {'taskId': reader.task_id, 'question': question or '', 'images': images,
+                'texts': texts, 'replies': replies,
                 'model': target.get('model'), 'host': host[0] if host else None,
                 'format': settings.wire.format if settings else None,
                 'show_stats': settings.view.show_stats if settings else True}
@@ -1606,10 +2053,41 @@ class ChatTab(Gtk.Box):
             GLib.idle_add(lambda: [dialog.asked(each, at) for each, at in found.items()] and False)
         self._submit(read)
 
+    def _save_resource(self, kind, data, served):
+        """Save to Collection…, for what an outside MCP server gave: the library's own import opens on it (WP-369)."""
+        from .knowledge_import import save_resource
+        save_resource(self.context, self, kind, data, served)
+
+    def _save_text(self, artifact_id, served):
+        """The same for a text a message of the chat holds, from the copy kept with it."""
+        if self._reading_text:
+            return
+        self._reading_text = True
+
+        def read(found, error):
+            self._reading_text = False
+            if self.closing or self._shutting_down:
+                return
+            if error is not None:
+                feedback.toast(self, str(error) or _('Error occurred.'))
+            else:
+                self._save_resource('text', found[0], served)
+        self.context.directory.call(read_whole, read, self.engine, artifact_id)
+
+    def run_noticed(self, task_id):
+        """The engine said a run of the tab's session moved (`WindowLink`)."""
+        self.compact_undo.noticed(task_id)
+
     def _labels(self, row):
         if row.kind == tl.USER:
+            marked = self._marked if self._marked is not None and self._marked[0] == row.task_id else None
             return {'read': lambda artifact_id: read_image(self.engine, artifact_id), 'submit': self._submit,
-                    'earlier': self._earlier_of(row), 'edit': self._offered(row, self.edit_message)}
+                    'save_text': self._save_text,
+                    'earlier': self._earlier_of(row), 'edit': self._offered(row, self.edit_message),
+                    'marker': marked[1] if marked is not None else None,
+                    'undo': self.compact_undo.offered(marked[2]) if marked is not None else None}
+        if row.kind == tl.STEP:
+            return {'heading': _('Compacting earlier work')}  # a chat's only step
         if row.kind == tl.TOOL:
             return self._tool_labels(row)
         if row.kind == tl.INTERRUPT:
@@ -1634,7 +2112,7 @@ class ChatTab(Gtk.Box):
         if row.kind not in (tl.ASSISTANT, tl.ENDING):
             return None
         record, reader = self._record(row.task_id)
-        if reader is None:
+        if reader is None or run_words.is_compact(reader.root.fields):
             return None
         settings = (chat_run if self.mode == 'chat' else generate_run).settings_from_record(record) if record else None
         target = record.get('target') or {}
@@ -1650,12 +2128,23 @@ class ChatTab(Gtk.Box):
             return said
         uid = row.id.rpartition(rd.MESSAGE + ':')[2]
         stretch = next((s for s, item in _items(reader) if item.id == row.id), None)
+        item = reader.item(row.id)
+        refused = run_words.refusal_of(reader.root, item) if item is not None else None
+        if refused is not None:
+            said['refused'] = [refused]
+            if row.task_id == self._turn:
+                said['compact_again'] = self._offered(row, self.compact_and_try_again)
         if stretch is not None and self.mode == 'chat':
             first = next((item for item in stretch.children if item.kind == rd.MESSAGE
                           and item.fields.get('role') == 'assistant'), None)
             found = self._sources(reader, stretch) if first is not None and first.id == row.id else None
             if found:
                 said['sources'] = found
+                # Any reply sent them may cite them: one after a round of tools is drawn below the list.
+                # A record is read as it was kept: one that is no list of entries, or names no passage by number, cites none.
+                said['cited'] = {entry['passage'] for _s, item in _items(reader) if item.kind == rd.MESSAGE
+                                 for entry in _kept_list(_ours(item.fields).get(citations.CITATIONS))
+                                 if isinstance(entry, dict) and type(entry.get('passage')) is int}
             said['note'] = self._note_of(row)
             said['earlier'] = self._earlier_of(row)
             round_ = self._round_of(reader, uid)
@@ -1754,6 +2243,7 @@ class ChatTab(Gtk.Box):
         if session is None:
             return
         replaced = session.replaced()  # the one place the tab reads it: once per change of a run
+        self._history = self._look = None
         if replaced != self._replaced:
             # A run began that takes the place of others, or a page brought one: they are hidden, and the line
             # under the turn says how many.
@@ -1761,13 +2251,17 @@ class ChatTab(Gtk.Box):
             self._replacing = {each: session.earlier(each) for each in set(replaced.values())}
             self.timeline.refilter()
             self.timeline.relabel()
+        self._read_turns(session)
         reader = session.runs.get(task_id)
         if reader is None:
             self.answers.moved(None, False)  # a question no longer waiting loses its picker
             return
+        if run_words.is_compact(reader.root.fields):
+            self._compact_changed(reader)
+            return
         record = reader.root.fields.get('request') or {}
         self._read_hosts(record)
-        newest = session.root.children[-1].fields.get('taskId') if session.root.children else None
+        last = newest(self.timeline)
         state = reader.root.fields.get('state')
         if reader.root.fields.get('truncated') and state in (rd.NEW, rd.WORKING):
             # Cut off with the engine unknown (its connection lost): no longer working here, whatever it is now.
@@ -1796,7 +2290,7 @@ class ChatTab(Gtk.Box):
         elif chat and self._asked_images(reader):
             self._history_images = self.chat_input.has_history_images = True
         changed = False
-        if task_id == newest:
+        if reader is last:
             before = (self.task_id, self.state)
             self.task_id, self.state = task_id, state
             changed = before != (self.task_id, self.state)
@@ -1826,6 +2320,9 @@ class ChatTab(Gtk.Box):
                           and _ours(item.fields).get('contextEstimate')), None)
             if ended is not None and ended.id != self._estimated:
                 self._estimated = ended.id
+                # The reply's own figures stand: an estimate made as the request began, still on its way from the
+                # worker that read the history, is not shown over them.
+                self._estimating += 1
                 self.editor.show_estimate(_ours(ended.fields)['contextEstimate'], task_id in self._live)
             if before[1] != state and state in (rd.FINISHED_STATE, rd.FAILED, rd.CANCELLED) and self.mode == 'chat':
                 self.emit('chat-updated', self.strategy.chat_id or '', self.title)
@@ -1837,16 +2334,17 @@ class ChatTab(Gtk.Box):
             self._hidden_replies |= quiet
             self.timeline.refilter()
         # The newest run come to wait has its generation read; one that no longer waits, its choices dropped.
-        self.answers.moved(reader if task_id == newest else None, changed)
+        self.answers.moved(reader if reader is last else None, changed)
         self._drop_ended_results()
         self.timeline.relabel()
         self._changed()
 
     @staticmethod
     def _asked_images(reader):
-        """Whether a turn of the run attached an image: a PDF is no image."""
+        """Whether a turn of the run attached an image: a PDF is no image, nor is a text."""
         return any(item.kind == rd.MESSAGE and item.fields.get('role') == 'user'
-                   and set(item.fields.get('artifacts') or ()) - _pdf_ids(item.fields)
+                   and set(item.fields.get('artifacts') or ())
+                   - _ids_of(item.fields, lambda media: is_pdf_type(media) or is_text_type(media))
                    for _s, item in _items(reader))
 
     def _give_back_left(self):
@@ -1856,11 +2354,11 @@ class ChatTab(Gtk.Box):
         session = self.timeline.session
         if self.loading or not self._draft_read or self._disposed or self.closing or session is None:
             return
-        if not session.root.children:
+        reader = newest(self.timeline)
+        if reader is None:
             return
-        task_id = session.root.children[-1].fields.get('taskId')
-        reader = session.runs.get(task_id)
-        if (reader is None or task_id in self._given or task_id == self._given_back
+        task_id = reader.task_id
+        if (task_id in self._given or task_id == self._given_back
                 or reader.root.fields.get('state') not in (rd.FINISHED_STATE, rd.FAILED, rd.CANCELLED)
                 or not self._left_out(reader)):
             # A refused run consumed no draft: what was written is the draft still. One that replaced others is
@@ -1876,14 +2374,15 @@ class ChatTab(Gtk.Box):
         error = reader.root.fields.get('error')
         if error and reader.root.fields.get('code') != 'cancelled' and not quiet:
             self.error = error
-        prompt, attachments, _uids = chat_run.turn_of(reader.tree())
-        ids = [artifact_id for artifact_id, _media in attachments]
+        tree = reader.tree()
+        prompt, attachments, _uids = chat_run.turn_of(tree)
+        names = chat_run.names_of(tree)
 
         def read():
             images = []
-            for artifact_id in ids:
+            for artifact_id, media in attachments:
                 try:
-                    images.append(base64.b64encode(read_image(self.engine, artifact_id)).decode('ascii'))
+                    images.append(as_held(read_image(self.engine, artifact_id), media, names.get(artifact_id)))
                 except (KeyError, OSError):
                     pass  # one whose file is gone is left out
             GLib.idle_add(given, images)
@@ -1917,8 +2416,12 @@ class ChatTab(Gtk.Box):
     def _loaded(self):
         self.loading = False
         session = self.timeline.session
-        if session is not None and session.root.children:
-            self._run_changed(session.root.children[-1].fields['taskId'])
+        last = newest(self.timeline) if session is not None else None
+        if last is not None:
+            self._run_changed(last.task_id)
+            if session.ordered()[-1] is not last:  # a compact since: at work, or what is sent is less than was
+                self._run_changed(session.ordered()[-1].task_id)
+                self.editor.update_context()
         self._drop_ended_results()
         self._give_back_left()
         if self._found:
@@ -1937,6 +2440,71 @@ class ChatTab(Gtk.Box):
 
     # The context estimate of the draft.
 
+    def count_exactly(self, *_args):
+        """Count Exactly: what Send would send now, sent to the host to be counted (`sessions/countTokens`), and its answer in
+        the estimate's place, or why there is none. Asked by this button alone, never as the draft is written."""
+        if not self._may_count():
+            return
+        prompt, edit = self.chat_input.entry.read_draft(), self._edit
+        found = self._turns_from(edit.task_id) if edit is not None else None
+        try:
+            if edit is not None and found is None:
+                raise ValueError(_('The message being edited is no longer one of the chat’s current turns, so the edit '
+                                   'cannot be sent. Cancel returns to the draft.'))
+            settings, composer = self._read_send(prompt)
+        except (ValueError, OSError, RecursionError, GLib.Error, ProviderError) as exc:
+            self._counted_at = self._draft_state()
+            self.editor.show_count(error=str(exc) or _('Error occurred.'))
+            return
+        self.draft.flush()  # its attachments are the draft's, stored as it is saved
+        engine, draft, session, images = self.engine, self.draft, self.session_id, list(composer.images)
+        owner, revision, pages = draft.id if edit is None else None, draft.revision, self.chat_input.document_pages()
+        trees = [reader.tree() for reader in found[0]] if found is not None else None
+        tool_names = self.options_panel.tool_names()
+        wire, files = self._with_tureens(settings.wire), self.chat_input.document_names()
+        latest, size = self._measured(prompt, wire, images, pages)
+        self._counting = True
+        self._counted_at = self._draft_state()
+        self._estimating += 1  # an estimate on its way is not shown over it
+        if self._estimate_source:
+            GLib.source_remove(self._estimate_source)
+            self._estimate_source = 0
+        self.editor.show_count()
+        self._changed()
+
+        def call():
+            draft.settle()
+            attached = attach(engine, images, session, owner, pages) if images else []
+            names = _file_names(attached, images, files)
+            if trees is not None:
+                params = chat_run.edit_params(settings, trees, prompt, attached, session, tool_names=tool_names, names=names)
+            else:
+                params = chat_run.send_params(settings, prompt, attached, session, draft=(owner, revision),
+                                              tool_names=tool_names or None, names=names)
+            return engine.count_tokens(params)['tokens']
+
+        def answered(tokens, error):
+            self._counting = False
+            if self._disposed:
+                return
+            if self.editor.asked_count:  # not once the draft was changed, or a reply's figures are shown
+                if error is None:
+                    self.editor.show_count(dict(estimate_context([latest], wire, **size), counted=tokens))
+                else:
+                    self.editor.show_count(error=str(error) or _('Error occurred.'))
+            self._changed()
+        self._call(call, answered)
+
+    def _may_count(self):
+        """Whether Count Exactly may be pressed: a host that counts, something to send, and a send that could be made now."""
+        return (self.editor.counts() and not self._counting and not self._send_blocked() and not self.engine.stopped
+                and bool(self.chat_input.entry.read_draft().strip()) and not self.options_panel.tools_unread())
+
+    def _draft_state(self):
+        """What a count holds for: the draft, its settings by its revision, its attachments and its model."""
+        return (self.chat_input.entry.read_draft(), self.draft.revision, self._edit,
+                tuple(self.chat_input.restored_images), self._chosen_model())
+
     def _estimate(self, prompt, wire):
         if self.sending is not None or self.request is not None:
             return  # the request's estimate is shown while it works
@@ -1954,47 +2522,124 @@ class ChatTab(Gtk.Box):
             return dataclasses.replace(wire, tools=wire.tools + json.dumps(tureens, ensure_ascii=False))
         return dataclasses.replace(wire, tools=list(wire.tools or []) + tureens)
 
-    def _estimate_now(self, prompt, wire, expand=False, images=(), pages=None):
-        """Estimate the context a prompt would use after the chat's history; `expand` opens the estimate when it
-        warns, as a request starting did (its reply's end corrects it, with the sources found). A PDF (`images` holds
-        it beside the images) is counted by its pages (`pages`, by its base64; the history's as they were stored) at
-        the host's type's figure."""
-        self._estimate_source = 0
+    def _measured(self, prompt, wire, images, pages):
+        """(a prompt as a message to be measured, what `estimate_context` measures it and the chat with). A PDF (`images`
+        holds it beside the images) is counted by its pages (`pages`, by its base64; the history's as they were stored)
+        at the host's type's figure; where the model reads none, by its text once the composer knows it, and until then,
+        as the history's, at `pdf_text.PAGE_TOKENS` a page. A text a server gave is counted by its length."""
         if not images and self.mode == 'chat':
-            # The meter, as the draft is written: its PDFs counted as soon as they are attached.
-            images = [image for image in self.chat_input.restored_images if is_document(image)]
+            # The meter, as the draft is written: its PDFs and texts counted as soon as they are attached.
+            images = [image for image in self.chat_input.restored_images if not is_image(image)]
             pages = self.chat_input.document_pages() if images else pages
         latest = dict(role='user', content=prompt)
-        pictures = [image for image in images if not is_document(image)]
+        pictures = [image for image in images if is_image(image)]
         if pictures:
             latest['images'] = pictures
-        documents = [{'pages': (pages or {}).get(image)} for image in images if is_document(image)]
+        tokens = self.chat_input.document_tokens()
+        documents = [{'pages': (pages or {}).get(image), 'tokens': tokens.get(image)} for image in images
+                     if is_document(image)]
         if documents:
             latest['documents'] = documents
-        # Pages count only where the chosen model reads PDFs: for one that reads none they are not sent.
+        texts = [{'tokens': text_tokens(origin(image))} for image in images if isinstance(image, str) and is_text(image)]
+        if texts:
+            latest['texts'] = texts
         figure = (self.context.directory.capabilities(self.options_panel.get_selected_host()).page_tokens
-                  if self.chat_input.document_support else 0)
+                  if self.chat_input.document_support else pdf_text.PAGE_TOKENS)
+        # The model's context, which it warns against, as the engine's own estimate has it. None is assumed while the
+        # host is still asked what the model takes.
+        window = contexts.window(self.chat_input.model_details, wire.options, self.context.directory.capabilities(
+            self.options_panel.get_selected_host()).context_size, given=self._size,
+            assumed=None if self.chat_input.capabilities_loading else self._assumed,
+            fallbacks=dataclasses.replace(wire, fallbacks=self._others).sent_fallbacks())
+        return latest, {'page_tokens': figure, 'capacity': window.limit, 'source': window.source, 'near': self._near}
+
+    def _read_history(self, session):
+        """The messages the chat's next request holds, as the estimate counts them. On a worker."""
+        return [dict(role=message['role'], content=message['content'], thinking=message.get('thinking', ''),
+                     tool_calls=message.get('toolCalls'), images=message.get('images', []),
+                     documents=message.get('documents', []), texts=message.get('texts', []))
+                for message in self.engine.session_context({'contextId': session})['messages']]
+
+    def _estimate_now(self, prompt, wire, expand=False, images=(), pages=None):
+        """Estimate the context a prompt would use after the chat's history (`_measured`); `expand` opens the estimate
+        when it warns, as a request starting did (its reply's end corrects it, with the sources found)."""
+        self._estimate_source = 0
+        latest, size = self._measured(prompt, wire, images, pages)
         session = self.session_id if self.mode == 'chat' else None
         if session is None:
             self._estimating += 1
-            self.editor.show_estimate(estimate_context([latest], wire, page_tokens=figure), expand)
+            self.editor.show_estimate(estimate_context([latest], wire, **size), expand)
             return False
         self._estimating += 1
         asked = self._estimating
+        # The draft's says what Autocompact will do; a request's own is what was sent.
+        compacts = self._autocompact and size['capacity'] and self._turn is not None and not expand
 
         def work():
             try:
-                history = [dict(role=message['role'], content=message['content'], thinking=message.get('thinking', ''),
-                                tool_calls=message.get('toolCalls'), images=message.get('images', []),
-                                documents=message.get('documents', []))
-                           for message in self.engine.session_context({'contextId': session})['messages']]
+                history = self._read_history(session)
             except Exception:
                 return
-            made = estimate_context(history + [latest], wire, page_tokens=figure)
+            made = estimate_context(history + [latest], wire, **size)
+            if compacts:
+                made['compacts'] = True
 
             def deliver():
                 if asked == self._estimating and not self._disposed and not self.closing:
                     self.editor.show_estimate(made, expand)
+                return False
+            GLib.idle_add(deliver)
+        self._submit(work)
+        return False
+
+    # The line above Compact…, with Autocompact off.
+
+    def _offer_changed(self):
+        """The next message may have come to nearly fill the context, or no longer: judged after a pause in the typing. The
+        line goes at once where none is offered: Autocompact on, nothing sent yet, a turn on its way or a message edited."""
+        self._offering += 1
+        if self._offer_source:
+            GLib.source_remove(self._offer_source)
+            self._offer_source = 0
+        if self._offers():
+            self._offer_source = GLib.timeout_add(ESTIMATE_DELAY, self._offer_now)
+        else:
+            self.editor.show_offer(None)
+
+    def _offers(self):
+        return (self.mode == 'chat' and self._autocompact is False and self._turn is not None and self._edit is None
+                and self.sending is None and self.request is None and not self.waiting and not self.closing and not self._disposed
+                and not self._shutting_down)
+
+    def _offer_now(self):
+        """Judge the draft on a worker: the chat's messages are read once and kept until a run of it changes, and the engine
+        is asked for a look (`sessions/compact`, `dryRun`) once the draft reaches the share, once for the chat as it is: a
+        look measures the messages sent before, which no typing changes."""
+        self._offer_source = 0
+        if not self._offers():
+            return False
+        wire, asked = self.editor.draft_wire(), self._offering
+        latest, size = self._measured(self.chat_input.entry.read_draft(), wire, (), None)
+        if not size['capacity']:
+            self.editor.show_offer(None)
+            return False
+        session, engine, kept, look = self.session_id, self.engine, self._history, self._look
+
+        def work():
+            history, state = kept, look
+            try:
+                if history is None:
+                    history = self._read_history(session)
+                made = estimate_context(history + [latest], wire, **size)
+                if made['warning'] and state is None:
+                    state = engine.compact_session({'contextId': session, 'dryRun': True})['state']
+            except Exception:
+                return  # not known: nothing is offered
+
+            def deliver():
+                if asked == self._offering and self._offers():
+                    self._history, self._look = history, state
+                    self.editor.show_offer(made if made['warning'] and state == 'ready' else None)
                 return False
             GLib.idle_add(deliver)
         self._submit(work)
@@ -2039,12 +2684,20 @@ class ChatTab(Gtk.Box):
         self.editing_bar.set_visible(self._edit is not None)
         self.cancel_edit_button.set_sensitive(not sending and not self.closing)
         replace = self._may_replace()
+        self.compact_button.set_sensitive(replace and self._turn is not None)
+        if self.editor.asked_count and self._draft_state() != self._counted_at:
+            self.editor.drop_count()
+        self.editor.count_button.set_visible(self.editor.counts())
+        self.editor.count_button.set_sensitive(self._may_count())
         if replace != self._replace_drawn:
             # Run Again and Edit may be pressed now, or no longer: the rows say so.
             self._replace_drawn = replace
             self.timeline.relabel()
+        self.compact_undo.redraw()
+        self._offer_changed()
         self.emit('request-changed')
         self._finish_close()
+        self._send_again()
 
     # Hosts, shutdown, and closing.
 
@@ -2069,6 +2722,8 @@ class ChatTab(Gtk.Box):
             self.earlier_dialog.close()
         if self.replace_question is not None:
             self.replace_question.close()  # its Cancel: nothing is replaced
+        if self.compact_dialog is not None:
+            self.compact_dialog.close()
 
     def _editing(self, view):
         """A round's result editor opened: the tab's to close, wherever its row's widget is then."""
@@ -2232,9 +2887,16 @@ class ChatTab(Gtk.Box):
                         pass  # it ended first
             self._call(stop_working)
         self.closing, self._discard_on_close = True, delete
+        self._again_after = self._again = None
         self._close_callback = on_done
         self.answers.close()
         self.editor.close()
+        self._sizes_heard()
+        self._assumed_heard()
+        if self.completion is not None:
+            self.completion.shut()
+        if self.from_server is not None:
+            self.from_server.close()
         self._close_dialogs()
         if self.sending is not None:
             self.sending.cancel.cancel()

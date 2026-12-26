@@ -323,6 +323,11 @@ msgstr "Token στην κρυφή μνήμη: {0}"
 msgid "Written to cache: {0} tokens"
 msgstr "Token που γράφτηκαν στην κρυφή μνήμη: {0}"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "Από αυτά για μία ώρα: {0} token"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -347,6 +352,14 @@ msgstr "Token/δευτ.: {0}"
 #, python-brace-format
 msgid "Finish: {0}"
 msgstr "Αιτία τερματισμού: {0}"
+
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr "Ταχύτητα: Γρήγορη"
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
+msgstr "Ταχύτητα: Κανονική (ζητήθηκε Γρήγορη και δεν δόθηκε)"
 
 #: src/bubbles.py:225
 #, python-brace-format
@@ -454,6 +467,63 @@ msgstr "Πρόβλεψη εξόδου: {0}"
 msgid "Explicit context: {0}"
 msgstr "Ρητό πλαίσιο: {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "Μέγεθος συμφραζομένων που δώσατε σε αυτό το μοντέλο: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "Συμφραζόμενα που αναφέρει ο κεντρικός υπολογιστής: {0}"
+
+#: src/too_long.py
+msgid "The server refused this request as too long for the model’s context."
+msgstr "Ο διακομιστής απέρριψε αυτό το αίτημα ως πολύ μεγάλο για τα συμφραζόμενα του μοντέλου."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which the host reports."
+msgstr "Το Tureen υπολόγισε με συμφραζόμενα {0} token, που αναφέρει ο κεντρικός υπολογιστής."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which you gave this model."
+msgstr "Το Tureen υπολόγισε με συμφραζόμενα {0} token, που δώσατε σε αυτό το μοντέλο."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which this request’s options name."
+msgstr "Το Tureen υπολόγισε με συμφραζόμενα {0} token, που ορίζουν οι επιλογές αυτού του αιτήματος."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which is assumed: the host does not say."
+msgstr "Το Tureen υπολόγισε με συμφραζόμενα {0} token, που είναι υποτιθέμενα: ο κεντρικός υπολογιστής δεν τα δηλώνει."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens."
+msgstr "Το Tureen υπολόγισε με συμφραζόμενα {0} token."
+
+#: src/too_long.py
+msgid "Tureen does not know this model’s context."
+msgstr "Το Tureen δεν γνωρίζει τα συμφραζόμενα αυτού του μοντέλου."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Set the model’s context size with: {0}"
+msgstr "Ορίστε το μέγεθος συμφραζομένων του μοντέλου με: {0}"
+
+#: src/widgets/timeline.py
+msgid "Set Context Size…"
+msgstr "Ορισμός μεγέθους συμφραζομένων…"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "Υποτιθέμενα συμφραζόμενα: {0}. Ο κεντρικός υπολογιστής δεν τα δηλώνει· δώστε σε αυτό το μοντέλο το μέγεθος συμφραζομένων του στη Διαχείριση μοντέλων."
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr ""
@@ -466,12 +536,43 @@ msgstr ""
 "Η πρόσθετη επιβάρυνση εικόνων και προτύπου συνομιλίας είναι άγνωστη. Αυτή η εκτίμηση "
 "είναι ενδεικτική."
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr ""
-"Η εκτιμώμενη είσοδος και η πρόβλεψη εξόδου φτάνουν το {percent} του ρυθμισμένου "
-"πλαισίου."
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "Η εκτιμώμενη είσοδος και η πρόβλεψη εξόδου φτάνουν το {percent} αυτού του πλαισίου."
+
+#: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "Μέτρηση από τον κεντρικό υπολογιστή: {0} διακριτικά"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "Η μετρημένη είσοδος και η πρόβλεψη εξόδου φτάνουν το {percent} αυτού του πλαισίου."
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "Γίνεται μέτρηση…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "Δεν ήταν δυνατή η μέτρηση του αιτήματος: {0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "Ακριβής μέτρηση"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "Στέλνει το πρόχειρο, τα συνημμένα του και τη συνομιλία ως τώρα στον κεντρικό υπολογιστή για μέτρηση. Δεν δίνεται καμία απάντηση και δεν κοστίζει τίποτα."
+
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "Το επόμενο μήνυμα θα έφτανε το {0}% του πλαισίου του μοντέλου."
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "Στο {percent} αυτού του πλαισίου τα προηγούμενα μηνύματα συμπυκνώνονται πριν σταλεί το επόμενο μήνυμα, όπου υπάρχουν αρκετά για συμπύκνωση."
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -697,6 +798,304 @@ msgstr "Να απαντά άλλο μοντέλο σε αίτημα που απ�
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "Όπου το μοντέλο έχει εναλλακτικό, ένα αίτημα που απορρίπτει περνά σε άλλο μοντέλο αυτού του διακομιστή και η απάντηση αναφέρει το μοντέλο που απάντησε."
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "Διατήρηση της κρυφής μνήμης μιας εκτέλεσης πράκτορα για μία ώρα"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "Η εγγραφή στην κρυφή μνήμη κοστίζει τότε 2 φορές την τιμή της εισόδου και όχι 1,25, οπότε συμφέρει μόνο όπου μια εκτέλεση περιμένει περισσότερο από πέντε λεπτά, για μια έγκριση, μια μεγάλη εντολή ή έναν υποπράκτορα. Οι συνομιλίες δεν αλλάζουν."
+
+#: src/records.py:29
+msgid "Only Providers That Keep Nothing"
+msgstr "Μόνο πάροχοι που δεν διατηρούν τίποτα"
+
+#: src/records.py:34
+msgid "Only Providers That Do Not Train on Requests"
+msgstr "Μόνο πάροχοι που δεν εκπαιδεύουν με τα αιτήματα"
+
+#: src/records.py:40
+msgid "Any"
+msgstr "Οποιαδήποτε"
+
+#: src/records.py:41
+msgid "United States"
+msgstr "Ηνωμένες Πολιτείες"
+
+#: src/records.py:41
+msgid "European Union"
+msgstr "Ευρωπαϊκή Ένωση"
+
+#: src/records.py:41
+msgid "Australia"
+msgstr "Αυστραλία"
+
+#: src/records.py:42
+msgid "Japan"
+msgstr "Ιαπωνία"
+
+#: src/host_manager.py:96 src/import_words.py:173
+msgid "Region"
+msgstr "Περιοχή"
+
+#: src/cli/hosts.py src/host_manager.py
+msgid "Account"
+msgstr "Λογαριασμός"
+
+#: src/host_account.py
+msgid "Unknown"
+msgstr "Άγνωστο"
+
+#: src/host_account.py
+msgid "Every day (UTC)"
+msgstr "Κάθε ημέρα (UTC)"
+
+#: src/host_account.py
+msgid "Every week (UTC)"
+msgstr "Κάθε εβδομάδα (UTC)"
+
+#: src/host_account.py
+msgid "Every month (UTC)"
+msgstr "Κάθε μήνα (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent in all"
+msgstr "Αυτό το κλειδί έχει ξοδέψει συνολικά"
+
+#: src/host_account.py
+msgid "This key has spent today (UTC)"
+msgstr "Αυτό το κλειδί έχει ξοδέψει σήμερα (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this week (UTC)"
+msgstr "Αυτό το κλειδί έχει ξοδέψει αυτή την εβδομάδα (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this month (UTC)"
+msgstr "Αυτό το κλειδί έχει ξοδέψει αυτόν τον μήνα (UTC)"
+
+#: src/host_account.py src/host_account.py
+msgid "This key’s limit"
+msgstr "Όριο αυτού του κλειδιού"
+
+#: src/host_account.py
+msgid "No limit"
+msgstr "Χωρίς όριο"
+
+#: src/host_account.py
+msgid "Left of this key’s limit"
+msgstr "Απομένει από το όριο αυτού του κλειδιού"
+
+#: src/host_account.py
+msgid "This key’s limit begins again"
+msgstr "Το όριο αυτού του κλειδιού αρχίζει ξανά"
+
+#: src/host_account.py
+msgid "Account balance"
+msgstr "Υπόλοιπο λογαριασμού"
+
+#: src/host_account.py
+msgid "This key may not read the account’s balance."
+msgstr "Αυτό το κλειδί δεν επιτρέπεται να διαβάσει το υπόλοιπο του λογαριασμού."
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr "{0} από {1} που αγοράστηκαν"
+
+#: src/host_account.py
+msgid "The account has spent"
+msgstr "Ο λογαριασμός έχει ξοδέψει"
+
+#: src/host_manager.py
+msgid "Asking the host…"
+msgstr "Γίνεται ερώτηση στον διακομιστή…"
+
+#: src/host_manager.py
+#, python-brace-format
+msgid "The account could not be read: {0}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση του λογαριασμού: {0}"
+
+#: src/model_manager.py:639
+msgid "Regions"
+msgstr "Περιοχές"
+
+#: src/providers/base.py:455
+#, python-brace-format
+msgid "A host of the type {type} has no switch “{name}”."
+msgstr "Ένας διακομιστής του τύπου {type} δεν έχει διακόπτη «{name}»."
+
+#: src/providers/base.py:458
+#, python-brace-format
+msgid "A host of the type {type} takes no region."
+msgstr "Ένας διακομιστής του τύπου {type} δεν δέχεται περιοχή."
+
+#: src/providers/base.py:460
+#, python-brace-format
+msgid "A host of the type {type} has no region “{region}”. It has: {regions}."
+msgstr "Ένας διακομιστής του τύπου {type} δεν έχει περιοχή «{region}». Έχει: {regions}."
+
+#: src/providers/openrouter.py:133
+msgid "No provider of this model meets this host’s privacy switches. Choose another model, or change the switches of this host."
+msgstr "Κανένας πάροχος αυτού του μοντέλου δεν πληροί τους διακόπτες απορρήτου αυτού του διακομιστή. Επιλέξτε άλλο μοντέλο ή αλλάξτε τους διακόπτες αυτού του διακομιστή."
+
+#: src/providers/vercel.py:204
+#, python-brace-format
+msgid "No provider of this model runs it in this host’s region, {0}. Choose another model, or change the region of this host."
+msgstr "Κανένας πάροχος αυτού του μοντέλου δεν το εκτελεί στην περιοχή αυτού του διακομιστή, {0}. Επιλέξτε άλλο μοντέλο ή αλλάξτε την περιοχή αυτού του διακομιστή."
+
+#: src/host_manager.py:35
+msgid "Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only."
+msgstr "Τα αιτήματα πηγαίνουν μόνο σε παρόχους με μηδενική διατήρηση δεδομένων. Το OpenRouter εξακολουθεί να επιτρέπει παρόχους που μπορεί να διατηρήσουν ένα αίτημα μόνο για την αποτροπή κατάχρησης, εκτός αν ο ίδιος ο λογαριασμός σας στο OpenRouter έχει οριστεί μόνο σε ZDR."
+
+#: src/host_manager.py:37
+msgid "Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused."
+msgstr "Τα αιτήματα πηγαίνουν μόνο σε παρόχους που δεν τα συλλέγουν ούτε εκπαιδεύουν με αυτά. Ένα δωρεάν μοντέλο που εκπαιδεύεται με τα αιτήματα τότε απορρίπτεται."
+
+#: src/host_manager.py:41
+msgid "Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request."
+msgstr "Τα αιτήματα πηγαίνουν μόνο σε παρόχους που δεσμεύονται για μηδενική διατήρηση δεδομένων. Αυτό απαιτεί πρόγραμμα επί πληρωμή, αγορασμένες μονάδες ή Token Pass: χωρίς αυτά το Vercel απορρίπτει κάθε αίτημα και το λέει. Δεν καλύπτει εργαλεία που εκτελεί ένας πάροχος, και η βραχύβια κρυφή μνήμη προτροπών ενός παρόχου δεν θεωρείται διατήρηση αιτήματος."
+
+#: src/host_manager.py:44
+msgid "Requests go only to providers that do not train on them."
+msgstr "Τα αιτήματα πηγαίνουν μόνο σε παρόχους που δεν εκπαιδεύουν με αυτά."
+
+#: src/host_manager.py:45
+msgid "Where a provider runs the model. Vercel itself may still receive and process the request in any of its regions before passing it on. A model with no endpoint there is refused, and picture models have none."
+msgstr "Πού εκτελεί ένας πάροχος το μοντέλο. Το ίδιο το Vercel μπορεί και πάλι να λάβει και να επεξεργαστεί το αίτημα σε οποιαδήποτε από τις περιοχές του πριν το προωθήσει. Ένα μοντέλο χωρίς τελικό σημείο εκεί απορρίπτεται, και τα μοντέλα εικόνων δεν έχουν κανένα."
+
+#: src/model_summary.py:83
+#, python-brace-format
+msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
+msgstr "Κανένα τελικό σημείο στην περιοχή του διακομιστή ({0}): τα αιτήματα προς αυτό θα απορρίπτονται"
+
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "Ορισμός ενός μοντέλου του ίδιου κεντρικού υπολογιστή που μπορεί να ρωτήσει μια πύλη στη θέση αυτού· έως τρία, με τη σειρά. Το none τα αφαιρεί"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "Εφεδρικά μοντέλα"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "Ένας διακομιστής του τύπου {type} δεν δέχεται εφεδρικά μοντέλα."
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "Ένα μοντέλο μπορεί να έχει το πολύ {0} εφεδρικά μοντέλα."
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "Το {0} δεν μπορεί να είναι εφεδρικό του εαυτού του."
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "Το {0} βρίσκεται δύο φορές στα εφεδρικά μοντέλα."
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "Το {0} δεν είναι μοντέλο συνομιλίας αυτού του διακομιστή."
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "Το {0} δεν βρίσκεται πια στη λίστα του διακομιστή: τα αιτήματα στέλνονται χωρίς αυτό."
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "Το {0} έχει χρέωση και ακολουθεί ένα δωρεάν μοντέλο: ένα αίτημα μπορεί τότε να κοστίσει."
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "Το {0} κοστίζει περισσότερο από αυτό το μοντέλο: ${1} / ${2} ανά 1 εκ. token."
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "Το {0} δεν δέχεται εργαλεία: ένα αίτημα με εργαλεία, όπως αυτά ενός πράκτορα, στέλνεται χωρίς αυτό."
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "Το {0} έχει μικρότερα συμφραζόμενα από αυτό το μοντέλο: {1} token."
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "Κανένα αίτημα προς μοντέλο συνομιλίας δεν στέλνεται σε πάροχο με υψηλότερη τιμή ανά token. Το όριο αφορά την τιμή ανά token, όχι το συνολικό κόστος μιας εκτέλεσης· ένα δωρεάν μοντέλο είναι πάντα εντός του· και οι εικόνες, οι ενσωματώσεις και οι αποφάσεις δεν υπόκεινται σε αυτό. Αφήστε και τα δύο κενά για κανένα όριο τιμής."
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "Κάθε τιμή του ορίου τιμής είναι ένας αριθμός δολαρίων ΗΠΑ πάνω από 0· αφήστε το κενό για κανένα όριο."
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "Ένας διακομιστής του τύπου {type} δεν δέχεται όριο τιμής."
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "Κανένας πάροχος αυτού του μοντέλου δεν είναι εντός του ορίου τιμής του διακομιστή {host}: {ceiling}. Επιλέξτε άλλο μοντέλο ή αλλάξτε το όριο: ανοίξτε τη «Διαχείριση διακομιστών» και επεξεργαστείτε τον {host}."
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "Το {fallback}, εφεδρικό του {model}, δεν υπάρχει πια στο OpenRouter, που απορρίπτει κάθε αίτημα που το αναφέρει. Ανοίξτε τη «Διαχείριση μοντέλων» και αφαιρέστε το από τα εφεδρικά μοντέλα του {model}."
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "Μέγιστο ανά 1 εκ. token εισόδου (δολάρια ΗΠΑ)"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "Μέγιστο ανά 1 εκ. token εξόδου (δολάρια ΗΠΑ)"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "${0} για είσοδο ανά 1 εκ. token"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "${0} για έξοδο ανά 1 εκ. token"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "${0} για είσοδο και ${1} για έξοδο ανά 1 εκ. token"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "Όταν αυτό το μοντέλο δεν μπορεί να απαντήσει, η πύλη ρωτά αυτά με τη σειρά. Η απάντηση λέει ποιο μοντέλο την έδωσε και κοστίζει όσο κοστίζει εκείνο."
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "Εφεδρικό {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "Ένα αίτημα σε αυτό το μοντέλο περιορίζεται σε {0} token, τα μικρότερα συμφραζόμενα ανάμεσα σε αυτό και τα εφεδρικά του."
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "Πάνω από το όριο τιμής του διακομιστή ({0}): τα αιτήματα προς αυτό θα απορρίπτονται"
 
 #: src/host_manager.py:24
 msgid "Edit Host"
@@ -1272,6 +1671,102 @@ msgstr "Αποδεσμεύστε αυτό το μοντέλο από τη μνή
 msgid "Unloading…"
 msgstr "Αποφόρτωση…"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size you gave this model, {0}, is more than the {1} it takes."
+msgstr "Το μέγεθος πλαισίου που δώσατε σε αυτό το μοντέλο, {0}, είναι μεγαλύτερο από το {1} που δέχεται."
+
+#: src/chat_run.py
+msgid "Wait for this model to finish loading before sending."
+msgstr "Περιμένετε να ολοκληρωθεί η φόρτωση αυτού του μοντέλου πριν από την αποστολή."
+
+#: src/engine/models.py
+msgid "This model is no longer loaded."
+msgstr "Αυτό το μοντέλο δεν είναι πλέον φορτωμένο."
+
+#: src/engine/models.py
+#, python-brace-format
+msgid "This model is loaded already, with another context size ({0}). Reload it to load it with yours."
+msgstr "Αυτό το μοντέλο είναι ήδη φορτωμένο με άλλο μέγεθος πλαισίου ({0}). Φορτώστε το ξανά για να φορτωθεί με το δικό σας."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "Copy: {0}"
+msgstr "Αντίγραφο: {0}"
+
+#: src/model_manager.py src/widgets/load_row.py
+#, python-brace-format
+msgid "Context: {0}"
+msgstr "Πλαίσιο: {0}"
+
+#: src/model_manager.py
+msgid "Load loads the model at this size. A model that the host loads by itself, because a request came with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the host reports."
+msgstr "Η «Φόρτωση» φορτώνει το μοντέλο σε αυτό το μέγεθος. Ένα μοντέλο που ο κεντρικός υπολογιστής φορτώνει μόνος του, επειδή ήρθε ένα αίτημα χωρίς να είναι φορτωμένο, παίρνει το μέγεθος του κεντρικού υπολογιστή. Το Tureen υπολογίζει με το δικό σας, ποτέ με περισσότερο από όσο αναφέρει ο κεντρικός υπολογιστής."
+
+#: src/providers/lmstudio.py
+msgid "This LM Studio is too old to say which models are loaded, and to load and unload them. Update LM Studio."
+msgstr "Αυτό το LM Studio είναι πολύ παλιό για να πει ποια μοντέλα είναι φορτωμένα και για να τα φορτώσει ή να τα αποφορτώσει. Ενημερώστε το LM Studio."
+
+#: src/providers/lmstudio.py
+#, python-brace-format
+msgid "The model was not loaded within {0} minutes. The server may still be loading it."
+msgstr "Το μοντέλο δεν φορτώθηκε μέσα σε {0} λεπτά. Ο διακομιστής ίσως το φορτώνει ακόμη."
+
+#: src/widgets/load_row.py
+msgid "In Memory"
+msgstr "Στη μνήμη"
+
+#: src/widgets/load_row.py
+msgid "The load was stopped."
+msgstr "Η φόρτωση διακόπηκε."
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Could not load the model: {0}"
+msgstr "Δεν ήταν δυνατή η φόρτωση του μοντέλου: {0}"
+
+#: src/widgets/load_row.py
+msgid "This can take minutes. The load goes on if you close this page."
+msgstr "Αυτό μπορεί να διαρκέσει λεπτά. Η φόρτωση συνεχίζεται αν κλείσετε αυτή τη σελίδα."
+
+#: src/widgets/load_row.py
+msgid "Not known"
+msgstr "Δεν είναι γνωστό"
+
+#: src/widgets/load_row.py
+msgid "Not loaded"
+msgstr "Δεν είναι φορτωμένο"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Load uses the context size you gave this model: {0}."
+msgstr "Η φόρτωση χρησιμοποιεί το μέγεθος πλαισίου που δώσατε σε αυτό το μοντέλο: {0}."
+
+#: src/widgets/load_row.py
+msgid "Load uses the host’s own context size."
+msgstr "Η φόρτωση χρησιμοποιεί το μέγεθος πλαισίου του κεντρικού υπολογιστή."
+
+#: src/widgets/load_row.py
+msgid "Load"
+msgstr "Φόρτωση"
+
+#: src/widgets/load_row.py
+msgid "Loaded with another context size"
+msgstr "Φορτωμένο με άλλο μέγεθος πλαισίου"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "It is loaded with {0}, and you gave it {1}. Reload unloads it, for whoever else uses it on this server too, and loads it with {1}."
+msgstr "Είναι φορτωμένο με {0}, και του δώσατε {1}. Η επαναφόρτωση το αποφορτώνει, και για όποιον άλλο το χρησιμοποιεί σε αυτόν τον διακομιστή, και το φορτώνει με {1}."
+
+#: src/widgets/load_row.py
+msgid "Reload"
+msgstr "Επαναφόρτωση"
+
+#: src/widgets/load_row.py
+msgid "Loaded"
+msgstr "Φορτωμένο"
+
 #: src/model_manager.py:209
 msgid "A chat or embedding job is using this model in Tureen."
 msgstr "Μια συνομιλία ή εργασία ενσωματώσεων χρησιμοποιεί αυτό το μοντέλο στο Tureen."
@@ -1582,6 +2077,11 @@ msgstr "Το {key} πρέπει να είναι λίστα ονομάτων, χ�
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} names, none twice."
+msgstr "Το {key} πρέπει να είναι λίστα με το πολύ {most} ονόματα, χωρίς επαναλήψεις."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
 msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
 msgstr[0] "Το {key} πρέπει να είναι λίστα με το πολύ {most} ακέραιο αριθμό από {minimum} έως {maximum}, χωρίς επαναλήψεις."
@@ -1617,16 +2117,16 @@ msgid "Maximum tool calls"
 msgstr "Μέγιστες κλήσεις εργαλείων"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks."
-msgstr "Πόσα εργαλεία μπορεί να καλέσει μια εκτέλεση πριν σταματήσει και ρωτήσει."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
+msgstr "Πόσα εργαλεία μπορεί να καλέσει μια εκτέλεση πριν σταματήσει και ρωτήσει. Το 0 δεν επιτρέπει καμία κλήση εργαλείου. Κενό σημαίνει χωρίς όριο."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Μέγιστοι γύροι"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks."
-msgstr "Πόσους γύρους μπορεί να κάνει ο ενορχηστρωτής πριν σταματήσει και ρωτήσει."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
+msgstr "Πόσους γύρους μπορεί να κάνει ο ενορχηστρωτής πριν σταματήσει και ρωτήσει. Κενό σημαίνει χωρίς όριο."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -1665,8 +2165,40 @@ msgid "Rounds of tool calls in a chat"
 msgstr "Γύροι κλήσεων εργαλείων σε μια συνομιλία"
 
 #: src/settings_policy.py
-msgid "How many times a chat’s model may call tools in one turn before the turn ends."
-msgstr "Πόσες φορές μπορεί το μοντέλο μιας συνομιλίας να καλέσει εργαλεία σε μία σειρά πριν τελειώσει η σειρά."
+msgid "How many times a chat’s model may call tools in one turn before the turn ends. Empty means no limit."
+msgstr "Πόσες φορές μπορεί το μοντέλο μιας συνομιλίας να καλέσει εργαλεία σε μία σειρά πριν τελειώσει η σειρά. Κενό σημαίνει χωρίς όριο."
+
+#: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "Αναζητήσεις ιστού του διακομιστή σε ένα αίτημα"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "Πόσες αναζητήσεις στο διαδίκτυο μπορεί να κάνει ο διακομιστής ενός μοντέλου για ένα αίτημα, και ποτέ περισσότερες από τις μέγιστες κλήσεις εργαλείων. Η προεπιλογή είναι 5· με μια μεγαλύτερη τιμή μια απάντηση μπορεί να αναζητήσει περισσότερα και να κοστίσει περισσότερο."
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "Εντολές που συνεχίζουν σε μια εκτέλεση"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "Πόσες εντολές μιας εκτέλεσης μπορούν να συνεχίζουν ταυτόχρονα μετά το χρονικό τους όριο. Η προεπιλογή είναι 4· με μια μικρότερη τιμή, περισσότερες εντολές διακόπτονται στο χρονικό τους όριο."
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr "Απεριόριστο"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price."
+msgstr "Δεν έχει οριστεί προϋπολογισμός κόστους. Χωρίς όριο εδώ, τίποτα δεν σταματά τις κλήσεις ενός εξωτερικού προγράμματος. Ο προϋπολογισμός κόστους δεν μετράει τίποτα σε διακομιστή που δεν δίνει τιμή."
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, a chat’s turn ends only by its answer, Maximum tool calls or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Δεν έχει οριστεί προϋπολογισμός κόστους. Χωρίς όριο εδώ, η σειρά μιας συνομιλίας τελειώνει μόνο με την απάντησή της, με το «Μέγιστες κλήσεις εργαλείων» ή με τη Διακοπή. Ο προϋπολογισμός κόστους δεν μετράει τίποτα σε διακομιστή που δεν δίνει τιμή."
+
+#: src/settings_policy.py
+msgid "Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Δεν έχει οριστεί ούτε προϋπολογισμός κόστους ούτε χρονικό όριο εκτέλεσης. Χωρίς όριο εδώ, μια εκτέλεση τελειώνει μόνο με την απάντησή της, με άλλο όριο, με τους κανόνες για κολλημένες εκτελέσεις ή με τη Διακοπή. Ο προϋπολογισμός κόστους δεν μετράει τίποτα σε διακομιστή που δεν δίνει τιμή."
 
 #: src/settings_policy.py
 msgid "Paid hosts"
@@ -2071,6 +2603,11 @@ msgstr "Οι ρυθμίσεις δεν έχουν τμήμα με όνομα {pa
 #, python-brace-format
 msgid "{key} can only be set in Preferences."
 msgstr "Το {key} ορίζεται μόνο στις Προτιμήσεις."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "Το {key} το ορίζετε μόνο εσείς: μια συνταγή ή ένας εισαγόμενος πράκτορας δεν μπορεί να το φέρει."
 
 #: src/engine/engine.py
 msgid "This model is not allowed."
@@ -2547,6 +3084,47 @@ msgstr[1] "Διακόπηκε μετά από {0} γύρους κλήσεων ε
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Το μοντέλο έδωσε μόνο τη συλλογιστική του, και καμία απάντηση όταν ρωτήθηκε ξανά."
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr ""
+"Το μέγεθος συμφραζομένων πρέπει να είναι ακέραιος αριθμός token από {0} έως "
+"{1}."
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "Μέγεθος συμφραζομένων (token)"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "Αφήστε το κενό για να ισχύει ό,τι λέει ο κεντρικός υπολογιστής."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "Ο κεντρικός υπολογιστής αναφέρει {0}."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "Το μοντέλο δέχεται το πολύ {0}."
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr ""
+"Το μέγεθος στέλνεται στον κεντρικό υπολογιστή με κάθε αίτημα, εκτός αν οι "
+"επιλογές μιας συνομιλίας ορίζουν άλλο."
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+"Λέει στο Tureen με τι να υπολογίζει, ποτέ περισσότερο από όσο αναφέρει ο "
+"κεντρικός υπολογιστής, και δεν φορτώνει το μοντέλο σε αυτό το μέγεθος."
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "Μορφή επεξεργασίας"
@@ -2690,6 +3268,10 @@ msgstr "Προβολή εικόνας"
 #: src/tools/tureen.py
 msgid "Read Stored Result"
 msgstr "Ανάγνωση αποθηκευμένου αποτελέσματος"
+
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "Ανάγνωση εγγράφου"
 
 #: src/tools/tureen.py
 msgid "Generate Text"
@@ -2940,6 +3522,15 @@ msgstr "Το «{0}» έχει κωδικό πρόσβασης. Επισυνάψ�
 #: src/sent_files.py
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "Αυτό το PDF έχει κωδικό πρόσβασης. Επισυνάψτε ένα αντίγραφο χωρίς κωδικό."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "Αυτό το PDF δεν έχει κείμενο που να διαβάζεται: μπορεί να είναι σάρωση. Το μοντέλο {0} διαβάζει τα PDF μόνο ως κείμενο."
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "Η ανάγνωση αυτού του PDF ως κειμένου πήρε πολύ χρόνο."
 
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
@@ -3349,6 +3940,29 @@ msgid "PDF"
 msgstr "PDF"
 
 #: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "Στέλνεται ως κείμενο"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "Ανάγνωση…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "Κανένα κείμενο για αποστολή"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "Η σελίδα {0} δεν έχει κείμενο"
+msgstr[1] "Οι σελίδες {0} δεν έχουν κείμενο"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "Αυτό το μοντέλο δεν διαβάζει PDF: στέλνεται μόνο το κείμενο. Πίνακες, στήλες και σχήματα μπορεί να χαθούν, και μια σάρωση δεν διαβάζεται."
+
+#: src/widgets/chat_input.py
 msgid "Remove PDF"
 msgstr "Αφαίρεση PDF"
 
@@ -3371,6 +3985,42 @@ msgstr "Έλεγχος μοντέλων εικόνας…"
 #: src/widgets/chat_input.ui:35
 msgid "Select Model"
 msgstr "Επιλογή μοντέλου"
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr "Η Γρήγορη απαντά νωρίτερα, σε περίπου διπλάσια τιμή. Αυτός ο διακομιστής δεν δίνει τιμή, οπότε ο προϋπολογισμός κόστους δεν μετράει τίποτα σε αυτόν."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr "Ταχύτητα"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr "Κανονική"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr "Γρήγορη"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
+msgstr "Αυτό το μοντέλο δεν έχει Γρήγορη ταχύτητα. Η ταχύτητα είναι πάλι Κανονική."
+
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr "Ζητά από το μοντέλο συντομότερες ή πληρέστερες απαντήσεις. Το Αυτόματα το αφήνει στο μοντέλο."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr "Λεπτομέρεια απάντησης"
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr "Αυτό το μοντέλο δεν δέχεται Λεπτομέρεια απάντησης. Είναι πάλι Αυτόματα."
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
+msgstr "Αυτό το μοντέλο δεν έχει Γρήγορη ταχύτητα και δεν δέχεται Λεπτομέρεια απάντησης. Η ταχύτητα είναι πάλι Κανονική και η Λεπτομέρεια απάντησης πάλι Αυτόματα."
 
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
@@ -5145,9 +5795,29 @@ msgstr "Γενικά"
 msgid "When to Ask"
 msgstr "Πότε να ρωτάει"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "Όρια"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "Όρια εκτέλεσης"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "Όρια απάντησης"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "Όρια αποτελεσμάτων εργαλείων"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "Όρια δεξιοτήτων και οδηγιών"
+
+#: src/settings_descriptors.py
+msgid "Compact Limits"
+msgstr "Όρια συμπύκνωσης"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5320,8 +5990,8 @@ msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is
 msgstr "Τα προγράμματα αυτού του υπολογιστή μπορούν επίσης να φτάσουν στο Tureen μέσω HTTP όσο το Tureen χρησιμοποιείται, κάθε αίτημα με το διακριτικό. Ένας πελάτης που εκκινεί το «tureen mcp» δεν χρειάζεται τίποτα από αυτά."
 
 #: src/preferences.py
-msgid "How many tools one outside client may call before its calls are refused."
-msgstr "Πόσα εργαλεία μπορεί να καλέσει ένας εξωτερικός πελάτης πριν απορριφθούν οι κλήσεις του."
+msgid "How many tools one outside client may call before its calls are refused. Empty means no limit."
+msgstr "Πόσα εργαλεία μπορεί να καλέσει ένας εξωτερικός πελάτης πριν απορριφθούν οι κλήσεις του. Κενό σημαίνει χωρίς όριο."
 
 #: src/preferences.py
 msgid "The most one outside client may spend on paid hosts. Empty means no budget."
@@ -5348,6 +6018,11 @@ msgstr "Προτιμήσεις"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "Επαναφορά στην προεπιλογή"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "Προεπιλογή: {value}."
 
 #: src/window.ui:82
 msgid "_Preferences"
@@ -5506,6 +6181,14 @@ msgstr "Εργασία"
 #: src/widgets/agent_view.py
 msgid "Agent"
 msgstr "Πράκτορας"
+
+#: src/agent/saved.py src/widgets/agent_view.py
+msgid "Small Model"
+msgstr "Μικρό μοντέλο"
+
+#: src/agent/saved.py
+msgid "For a small model on this computer: five file tools, short instructions, no skills and lower limits."
+msgstr "Για ένα μικρό μοντέλο σε αυτόν τον υπολογιστή: πέντε εργαλεία αρχείων, σύντομες οδηγίες, χωρίς δεξιότητες και με χαμηλότερα όρια."
 
 #: src/widgets/agent_view.py
 msgid "More Actions"
@@ -6775,9 +7458,9 @@ msgstr "Διακοπή…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "Γύρος {0} · {1} · Προσπάθεια {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "Το ιστορικό πλησιάζει το καθορισμένο μέγεθος συμφραζομένων."
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "Το ιστορικό πλησιάζει το μέγεθος συμφραζομένων στο οποίο βασίζεται αυτή η εκτίμηση."
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -8489,6 +9172,19 @@ msgstr "Απάντησε"
 msgid "What it said"
 msgstr "Τι είπε"
 
+#: src/cli/hosts.py
+msgid "Show what is left on a host’s account"
+msgstr "Εμφάνιση του υπολοίπου στον λογαριασμό ενός κεντρικού υπολογιστή"
+
+#: src/cli/hosts.py
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr "Ερώτηση σε κεντρικό υπολογιστή OpenRouter ή Vercel AI Gateway τι έχει ξοδέψει το κλειδί ή ο λογαριασμός του και τι απομένει, σε δολάρια ΗΠΑ. Το όριο ενός κλειδιού δεν είναι το υπόλοιπο του λογαριασμού."
+
+#: src/cli/hosts.py
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr "Ένας διακομιστής του τύπου {type} δεν αναφέρει τι απομένει στον λογαριασμό του."
+
 #: src/cli/model_options.py
 msgid ""
 "The model’s host, by its name or its short name, as tureen hosts list gives "
@@ -8808,8 +9504,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "Μια εικόνα που αποστέλλεται με την προτροπή. Μπορεί να δοθεί περισσότερες από μία φορές"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "Ένα PDF που στέλνεται με το μήνυμα σε μοντέλο που διαβάζει έγγραφα. Μπορεί να δοθεί περισσότερες από μία φορές"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "Ένα PDF που στέλνεται με το μήνυμα· σε μοντέλο που δεν διαβάζει PDF στέλνεται το κείμενό του. Μπορεί να δοθεί περισσότερες από μία φορές"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "Στέλνεται το κείμενο του {0}: το {1} διαβάζει τα PDF μόνο ως κείμενο."
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -8979,8 +9680,8 @@ msgstr[0] "Το --max-minutes μπορεί μόνο να χαμηλώσει το
 msgstr[1] "Το --max-minutes μπορεί μόνο να χαμηλώσει το χρονικό όριο, που είναι {0} λεπτά για μια εντολή."
 
 #: src/cli/run.py
-msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
-msgstr "Ένας αποθηκευμένος πράκτορας από τις ρυθμίσεις του οποίου ξεκινά η εκτέλεση: το μοντέλο του, ο συλλογισμός, οι οδηγίες, τα εργαλεία, οι συνταγές, οι ρόλοι, τα επιτρεπόμενα μοντέλα και οι ρυθμίσεις του, με τις άλλες επιλογές από πάνω"
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them. Small Model, built in, is for a small model on this computer"
+msgstr "Ένας αποθηκευμένος πράκτορας από τις ρυθμίσεις του οποίου ξεκινά η εκτέλεση: το μοντέλο του, ο συλλογισμός, οι οδηγίες, τα εργαλεία, οι συνταγές, οι ρόλοι, τα επιτρεπόμενα μοντέλα και οι ρυθμίσεις του, με τις άλλες επιλογές από πάνω. Το «Μικρό μοντέλο», ενσωματωμένο, είναι για ένα μικρό μοντέλο σε αυτόν τον υπολογιστή"
 
 #: src/cli/run.py
 #, python-brace-format
@@ -9163,6 +9864,27 @@ msgid "This session has no plan."
 msgstr "Αυτή η συνεδρία δεν έχει σχέδιο."
 
 #: src/cli/history.py
+msgid "Show this version of the plan document in place of the newest"
+msgstr "Εμφάνιση αυτής της έκδοσης του εγγράφου σχεδίου στη θέση της νεότερης"
+
+#: src/cli/history.py
+msgid "List the versions kept of the plan document, newest first"
+msgstr "Λίστα των εκδόσεων του εγγράφου σχεδίου που διατηρούνται, οι νεότερες πρώτες"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "This session keeps no version {0} of a plan document."
+msgstr "Αυτή η συνεδρία δεν διατηρεί έκδοση {0} εγγράφου σχεδίου."
+
+#: src/cli/history.py
+msgid "This session has no plan document."
+msgstr "Αυτή η συνεδρία δεν έχει έγγραφο σχεδίου."
+
+#: src/cli/history.py
+msgid "Written"
+msgstr "Γράφτηκε"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "Εμφάνιση μιας συνεδρίας: η προτροπή και η απάντηση κάθε γύρου και όσα έκανε κάθε εκτέλεση."
 
@@ -9173,6 +9895,43 @@ msgstr "Το αναγνωριστικό της συνεδρίας, όπως το
 #: src/cli/history.py
 msgid "Print the session and its runs as JSON"
 msgstr "Εκτύπωση της συνεδρίας και των εκτελέσεών της ως JSON"
+
+#: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "Συμπύκνωση μιας συνομιλίας ή της συνεδρίας ενός πράκτορα"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "Αντικαθιστά το παλαιότερο μέρος μιας συνομιλίας ή της συνεδρίας ενός πράκτορα, σε ό,τι αποστέλλεται στο μοντέλο, με μια σύνοψη που γράφει το μοντέλο. Τίποτα δεν αφαιρείται από τη συνεδρία. Το αίτημα για τη σύνοψη γίνεται στην τιμή του κεντρικού υπολογιστή, χωρίς ερώτηση."
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "Τι δεν πρέπει να χάσει η σύνοψη, με δικά σας λόγια"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "Σύνταξη της σύνοψης από το πλήρες ιστορικό και όχι από την προηγούμενη σύνοψη"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "Εμφάνιση του τι θα περιείχε το επόμενο αίτημα, χωρίς συμπύκνωση"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "Αναίρεση της πιο πρόσφατης συμπύκνωσης, όσο δεν έχει σταλεί μήνυμα ούτε έχει αρχίσει εκτέλεση από τότε"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "Εκτύπωση του αποτελέσματος της κλήσης ως JSON, με τα στοιχεία της συμπύκνωσης που έγινε"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "Το --undo δεν συνδυάζεται με --keep, --rebuild ή --dry-run."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Η υπηρεσία παρασκηνίου του Tureen δεν είχε απαντήσει και η συμπύκνωση ενδέχεται να γίνει παρ’ όλα αυτά: το tureen history show {0} δείχνει αν έγινε."
 
 #: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
@@ -9422,9 +10181,27 @@ msgstr "Σταμάτησε πριν γραφτεί η συνεδρία."
 msgid "List, read, export and import the settings"
 msgstr "Λίστα, ανάγνωση, εξαγωγή και εισαγωγή των ρυθμίσεων"
 
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "Οι ρυθμίσεις του Tureen. Αλλάζουν στο παράθυρο του Tureen, εκτός από το μέγεθος συμφραζομένων ενός μοντέλου και τα εφεδρικά μοντέλα του, που τα ορίζει το tureen settings model."
+
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "Ανάγνωση των ρυθμίσεων ενός μοντέλου ή ορισμός του μεγέθους συμφραζομένων ή των εφεδρικών μοντέλων του"
+
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "Εμφάνιση των ρυθμίσεων ενός μοντέλου: το μέγεθος συμφραζομένων του, αν του δώσατε, η μορφή επεξεργασίας του και τα εφεδρικά μοντέλα του. Το μοντέλο δεν αναζητείται στον κεντρικό υπολογιστή του, που μπορεί να είναι κλειστός."
+
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Οι ρυθμίσεις του Tureen. Αλλάζουν στο παράθυρο του Tureen."
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr ""
+"Ορισμός πρώτα του μεγέθους συμφραζομένων του μοντέλου, σε token· το none το "
+"αφαιρεί"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "Δεν δόθηκε"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"
@@ -9915,6 +10692,10 @@ msgstr "Εργαλεία για προγράμματα-πελάτες MCP"
 #: src/widgets/mcp_clients.py
 msgid "Models for MCP clients"
 msgstr "Μοντέλα για προγράμματα-πελάτες MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "The library has no collections yet."
+msgstr "Η βιβλιοθήκη δεν έχει ακόμη συλλογές."
 
 #: src/widgets/mcp_clients.py
 msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
@@ -10601,6 +11382,90 @@ msgid "The most tokens of one tool result a model is given, whatever its context
 msgstr "Τα περισσότερα διακριτικά ενός αποτελέσματος εργαλείου που δίνονται σε ένα μοντέλο, όποιο κι αν είναι το πλαίσιό του. Το κενό είναι αυτόματο: 32.768. Όπου το πλαίσιο ενός μοντέλου δεν είναι γνωστό, ένα αποτέλεσμα κόβεται στα 4.096 διακριτικά, ή σε αυτή την τιμή όπου είναι μικρότερη."
 
 #: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "Υποτιθέμενο μέγεθος συμφραζομένων (token)"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "Τα συμφραζόμενα που θεωρείται ότι έχει ένα μοντέλο όπου δεν τα δηλώνετε ούτε εσείς ούτε ο κεντρικός υπολογιστής του. Το δικό του μέγεθος συμφραζομένων στη Διαχείριση μοντέλων παίρνει τη θέση τους."
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "Σχεδόν γεμάτο σε αυτό το μερίδιο του πλαισίου (%)"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "Πόσο μπορεί να γεμίσει το πλαίσιο ενός μοντέλου, ως ποσοστό, πριν γίνει αυτόματη συμπύκνωση ή πριν προειδοποιήσει γι’ αυτό μια εκτέλεση ή η εκτίμηση μιας συνομιλίας. Η προεπιλογή είναι 80· με μικρότερη τιμή αυτό γίνεται νωρίτερα."
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "Μερίδιο αυτόματης απάντησης στο πλαίσιο (%)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "Όταν το μέγιστο μήκος απάντησης είναι αυτόματο, πόσο από το πλαίσιο ενός μοντέλου κρατιέται για μια απάντηση, ως ποσοστό. Η προεπιλογή είναι 25· μια μεγαλύτερη τιμή επιτρέπει μεγαλύτερες απαντήσεις και αφήνει λιγότερο χώρο για την εργασία πριν από αυτές."
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "Μέγιστη αυτόματη απάντηση (διακριτικά)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "Όταν το μέγιστο μήκος απάντησης είναι αυτόματο, τα περισσότερα διακριτικά που μπορεί να έχει μια απάντηση, όποιο κι αν είναι το πλαίσιο του μοντέλου. Η προεπιλογή είναι 32.768· μια μεγαλύτερη τιμή επιτρέπει μεγαλύτερες απαντήσεις από ένα μοντέλο με μεγάλο πλαίσιο."
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "Αυτόματη συμπύκνωση στις εκτελέσεις πρακτόρων"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "Πριν από ένα αίτημα που θα γέμιζε σχεδόν το πλαίσιο του μοντέλου, το παλαιότερο μέρος της εργασίας αντικαθίσταται, σε ό,τι στέλνεται στο μοντέλο, από μια σύνοψη που γράφει το μοντέλο. Όταν είναι ανενεργό, μια εκτέλεση το κάνει μόνο όταν ένα αίτημα δεν χωράει."
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "Αυτόματη συμπύκνωση στις συνομιλίες"
+
+#: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "Μοντέλο για τη συμπύκνωση"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "Το μοντέλο που γράφει τη σύνοψη όταν συμπυκνώνεται η συνεδρία ενός πράκτορα ή μια συνομιλία. Η συνομιλία στέλνεται στον κεντρικό υπολογιστή αυτού του μοντέλου χωρίς ερώτηση, ακόμη και όταν χρεώνει. Όπου το μοντέλο δεν μπορεί να τη γράψει, τη γράφει το μοντέλο της ίδιας της συνεδρίας."
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "Της ίδιας της συνεδρίας"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "Πριν σταλεί ένα μήνυμα που θα γέμιζε σχεδόν το πλαίσιο του μοντέλου, τα παλαιότερα μηνύματα αντικαθίστανται, σε ό,τι στέλνεται στο μοντέλο, από μια σύνοψη που γράφει το μοντέλο. Όταν είναι ανενεργό, η συνομιλία προτείνει εκεί τη συμπύκνωση."
+
+#: src/settings_registry.py
+msgid "Recent work kept word for word (%)"
+msgstr "Πρόσφατη εργασία που διατηρείται αυτολεξεί (%)"
+
+#: src/settings_registry.py
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "Όταν συμπυκνώνεται προηγούμενη εργασία επειδή ένα αίτημα δεν χωράει, πόσο από τον χώρο στο πλαίσιο μπορεί να κρατήσει αυτολεξεί η πιο πρόσφατη εργασία, ως ποσοστό. Η προεπιλογή είναι 50· μια μεγαλύτερη τιμή κρατά περισσότερη και αφήνει λιγότερο χώρο ως την επόμενη συμπύκνωση."
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "Αποτέλεσμα εργαλείων ανάγνωσης (φορές ένα αποτέλεσμα εργαλείου)"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "Πόσες φορές το μέγεθος ενός αποτελέσματος εργαλείου λαμβάνει ένα μοντέλο όταν διαβάζει ένα αρχείο, μια ιστοσελίδα ή μια δεξιότητα. Η προεπιλογή είναι 2· μια μεγαλύτερη τιμή διαβάζει ένα μεγάλο κείμενο με λιγότερες κλήσεις και γεμίζει νωρίτερα το πλαίσιο."
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "Μέγιστες οδηγίες έργου (KiB)"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "Πόσο από το AGENTS.md ενός έργου λαμβάνει ένας πράκτορας με κάθε αίτημα. Η προεπιλογή είναι 32· μια μεγαλύτερη τιμή δίνει περισσότερο από ένα μεγάλο αρχείο και αφήνει λιγότερο χώρο για την εργασία."
+
+#: src/settings_registry.py
 msgid "Skill list share of the context (%)"
 msgstr "Μερίδιο της λίστας δεξιοτήτων στο πλαίσιο (%)"
 
@@ -10639,57 +11504,92 @@ msgstr "Η απάντηση κόπηκε ενώ το μοντέλο συλλογ
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "Αυτό το αίτημα γεμίζει περίπου το {percent} του πλαισίου του μοντέλου: περίπου {used} από τα {limit} διακριτικά του."
 
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "Αυτό το αίτημα γεμίζει το {percent} του πλαισίου του μοντέλου, όπως το μέτρησε ο κεντρικός υπολογιστής: {used} από τα {limit} διακριτικά του."
+
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "Η προηγούμενη εργασία συνοψίστηκε, και το επόμενο αίτημα εξακολουθεί να μη χωράει."
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "Η προηγούμενη εργασία συμπυκνώθηκε, και το επόμενο αίτημα εξακολουθεί να μη χωράει."
+
+#: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "Δεν έδωσε σύνοψη."
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "Ακόμη και συντομευμένη, η προηγούμενη εργασία είναι πολύ μεγάλη για τα συμφραζόμενά του."
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "Τα συμφραζόμενά του δεν είναι γνωστά: δώστε στο μοντέλο το μέγεθος συμφραζομένων του στη Διαχείριση μοντέλων."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "Ο διακομιστής απέρριψε το αίτημα ως πολύ μεγάλο για το πλαίσιο του μοντέλου, ακόμη και αφού συνοψίστηκε η προηγούμενη εργασία: {0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "Ο διακομιστής απέρριψε το αίτημα ως πολύ μεγάλο για το πλαίσιο του μοντέλου, ακόμη και αφού συμπυκνώθηκε η προηγούμενη εργασία: {0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "Ο διακομιστής απέρριψε το αίτημα ως πολύ μεγάλο για το πλαίσιο του μοντέλου, και δεν υπήρχε προηγούμενη εργασία για σύνοψη: {0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "Ο διακομιστής απέρριψε το αίτημα ως πολύ μεγάλο για το πλαίσιο του μοντέλου, και δεν υπήρχε προηγούμενη εργασία για συμπύκνωση: {0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "Η προηγούμενη εργασία δεν μπόρεσε να συνοψιστεί ώστε να χωρά στο πλαίσιο του μοντέλου: το μοντέλο δεν έδωσε σύνοψη."
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "Η προηγούμενη εργασία δεν μπόρεσε να συμπυκνωθεί ώστε να χωρά στο πλαίσιο του μοντέλου: το μοντέλο δεν έδωσε σύνοψη."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "Η προηγούμενη εργασία δεν μπόρεσε να συνοψιστεί ώστε να χωρά στο πλαίσιο του μοντέλου: {0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "Η προηγούμενη εργασία δεν μπόρεσε να συμπυκνωθεί ώστε να χωρά στο πλαίσιο του μοντέλου: {0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "Η προηγούμενη εργασία συνοψίστηκε ώστε να χωρά στο πλαίσιο του μοντέλου."
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "Η προηγούμενη εργασία συμπυκνώθηκε ώστε να χωρά στο πλαίσιο του μοντέλου."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "Η προηγούμενη εργασία συνοψίστηκε ώστε να χωρά στο πλαίσιο του μοντέλου: περίπου {0} διακριτικά έγιναν περίπου {1}."
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Η προηγούμενη εργασία συμπυκνώθηκε ώστε να χωρά στο πλαίσιο του μοντέλου: περίπου {0} διακριτικά έγιναν περίπου {1}."
 
-#: src/widgets/timeline.py
+#: src/widgets/chat_view.py src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "Εμφάνιση της σύνοψης"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "Σύνοψη της προηγούμενης εργασίας"
-
-#: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "Σύνοψη προηγούμενης εργασίας"
-
-#: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "Η προηγούμενη εργασία δεν μπόρεσε να συνοψιστεί ώστε να χωρά στο πλαίσιο του μοντέλου: ακόμη και συντομευμένη, είναι πολύ μεγάλη για να σταλεί."
+msgid "Old tool results trimmed"
+msgstr "Τα παλιά αποτελέσματα εργαλείων περικόπηκαν"
 
 #: src/widgets/timeline.py
+msgid "Earlier work compacted"
+msgstr "Η προηγούμενη εργασία συμπυκνώθηκε"
+
+#: src/widgets/agent_view.py src/widgets/chat_view.py
+msgid "Compacting earlier work"
+msgstr "Συμπύκνωση προηγούμενης εργασίας"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "Η προηγούμενη εργασία δεν μπόρεσε να συμπυκνωθεί ώστε να χωρά στο πλαίσιο του μοντέλου: ακόμη και συντομευμένη, είναι πολύ μεγάλη για να σταλεί."
+
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "Η σύνοψη κόπηκε στο όριο μήκους της."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "Η σύνοψη γράφτηκε από: {0}."
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "Το παλαιότερο μέρος συντομεύτηκε ώστε να χωρά στα συμφραζόμενα εκείνου του μοντέλου."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "Το {0} δεν μπόρεσε να γράψει τη σύνοψη, οπότε την έγραψε το μοντέλο της ίδιας της συνεδρίας: {1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -10862,6 +11762,11 @@ msgstr "{field}: πρέπει να είναι όνομα δεξιότητας: 1
 
 #: src/agent/recipe.py
 #, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr "{field}: μια συνταγή δεν μπορεί να ζητά τη Γρήγορη, που κοστίζει περίπου τα διπλάσια. Παραλείψτε το: μια συνταγή εκτελείται με Κανονική ταχύτητα."
+
+#: src/agent/recipe.py
+#, python-brace-format
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: μια συνταγή δεν έχει τέτοιο πεδίο."
 
@@ -10872,8 +11777,8 @@ msgstr "{field}: ένας πράκτορας δεν έχει τέτοιο πεδ
 
 #: src/agent/saved.py
 #, python-brace-format
-msgid "{field}: {name} is the built-in agent’s name. Choose another."
-msgstr "{field}: το {name} είναι το όνομα του ενσωματωμένου πράκτορα. Επιλέξτε άλλο."
+msgid "{field}: {name} is a built-in agent’s name. Choose another."
+msgstr "{field}: το {name} είναι το όνομα ενός ενσωματωμένου πράκτορα. Επιλέξτε άλλο."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -11441,11 +12346,6 @@ msgstr "μια κεφαλίδα δεν μπόρεσε να σταλεί"
 #, python-brace-format
 msgid "The server {name} did not answer at {address}: {reason}."
 msgstr "Ο διακομιστής {name} δεν απάντησε στη διεύθυνση {address}: {reason}."
-
-#: src/mcp/client_http.py
-#, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "Ο διακομιστής {name} ζητά σύνδεση λογαριασμού (OAuth), κάτι που το Tureen δεν κάνει ακόμη."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -12555,6 +13455,11 @@ msgstr "Πληκτρολογήστε το όνομά του, με κεφαλαί
 #: src/cli/agents.py
 msgid "The agent was already gone."
 msgstr "Ο πράκτορας είχε ήδη φύγει."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is built in, and cannot be deleted."
+msgstr "Το {0} είναι ενσωματωμένο και δεν μπορεί να διαγραφεί."
 
 #: src/cli/agents.py
 #, python-brace-format
@@ -14514,10 +15419,6 @@ msgid "This turn has images: select a vision model to run it again."
 msgstr "Αυτή η σειρά έχει εικόνες: επιλέξτε μοντέλο όρασης για να την εκτελέσετε ξανά."
 
 #: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "Αυτός ο γύρος έχει PDF: επιλέξτε ένα μοντέλο που διαβάζει έγγραφα για να τον εκτελέσετε ξανά."
-
-#: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "Δεν παραλήφθηκε. Πατήστε ξανά «Εκτέλεση ξανά»."
 
@@ -14530,6 +15431,21 @@ msgstr "{field}: αυτό δεν είναι αρχείο ρυθμίσεων το
 #, python-brace-format
 msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
 msgstr "{field}: αυτό το αρχείο φτιάχτηκε από νεότερη έκδοση του Tureen (έκδοση {version}). Ενημερώστε το Tureen για να το εισαγάγετε."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr "{field}: πρέπει να είναι fast ή να παραλείπεται για Κανονική."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr "{field}: πρέπει να είναι low, medium ή high ή να παραλείπεται για Αυτόματα."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr "{field}: ένας εισαγόμενος πράκτορας δεν μπορεί να ζητά τη Γρήγορη, που κοστίζει περίπου τα διπλάσια. Παραλείψτε το και επιλέξτε Γρήγορη στον πράκτορα μετά την εισαγωγή του."
 
 #: src/settings_file.py
 #, python-brace-format
@@ -15175,6 +16091,48 @@ msgstr "Ο πράκτορας μπορεί να ξεκινά άλλους πρά
 msgid "Keep a Plan"
 msgstr "Τήρηση σχεδίου"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "Σύνταξη σχεδίου"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "Το σχέδιο γράφτηκε, έκδοση {0}: {1}"
+
+#. Translators: a line in an agent's run: the agent cleared the session's plan document.
+#: src/run_words.py
+msgid "Plan document cleared"
+msgstr "Το έγγραφο σχεδίου εκκαθαρίστηκε"
+
+#. Translators: over the text of a session's plan document in a terminal; {0} is the version's number. What the version
+#. is follows after a comma, as in "Plan document, version 3, approved on 2026-12-25 10:30".
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan document, version {0}"
+msgstr "Έγγραφο σχεδίου, έκδοση {0}"
+
+#. Translators: of a version of a plan document; {0} is a date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "approved on {0}"
+msgstr "εγκρίθηκε στις {0}"
+
+#. Translators: after "Plan document, version 3": the person approved another version; {0} is its number, {1} a
+#. date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "(version {0} was approved on {1})"
+msgstr "(η έκδοση {0} εγκρίθηκε στις {1})"
+
+#. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
+#. {1} the document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan kept from the answer, version {0}: {1}"
+msgstr "Το σχέδιο κρατήθηκε από την απάντηση, έκδοση {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "Κάντε μια ερώτηση"
@@ -15294,6 +16252,505 @@ msgstr "Επιστροφή με λόγια"
 msgid "Approve the plan?"
 msgstr "Έγκριση του σχεδίου;"
 
+#. Translators: the heading of the card that asks for a plan's approval; {n} is the plan document's version.
+#: src/widgets/plan_question.py
+#, python-brace-format
+msgid "Approve the plan, version {n}?"
+msgstr "Έγκριση του σχεδίου, έκδοση {n};"
+
+#: src/widgets/plan_page.py src/widgets/plan_question.py
+msgid "Open Plan"
+msgstr "Άνοιγμα σχεδίου"
+
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "Εκκαθάριση σχεδίου…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "Εκκαθάριση του σχεδίου;"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "Οι επόμενες εκτελέσεις αυτής της συνεδρίας δεν λαμβάνουν πλέον το έγγραφο σχεδίου. Οι εκδόσεις του διατηρούνται και το «Άνοιγμα» στη γραμμή μιας έκδοσης στο χρονολόγιο τις εμφανίζει ακόμη."
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "Εκκαθάριση σχεδίου"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "Μια εκτέλεση αυτής της συνεδρίας εργάζεται ή περιμένει απάντηση. Διακόψτε την ή απαντήστε της πρώτα και μετά εκκαθαρίστε το σχέδιο."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "Το σχέδιο δεν εκκαθαρίστηκε: {0}"
+
+#: src/tab.ui src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "Συμπύκνωση…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "Συμπύκνωση αυτής της συνεδρίας;"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "Το {0} γράφει τη σύνοψη: η συνομιλία στέλνεται στον κεντρικό υπολογιστή αυτού του μοντέλου."
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "Συμπύκνωση"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "Το παλαιότερο μέρος της συνεδρίας αντικαθίσταται, σε ό,τι στέλνεται στο μοντέλο, από μια σύνοψη που γράφει το μοντέλο. Τίποτα δεν αφαιρείται από το χρονολόγιο."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "Το επόμενο αίτημα θα είχε περίπου {0} διακριτικά, το {1}% του πλαισίου του μοντέλου."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "Το επόμενο αίτημα θα είχε περίπου {0} διακριτικά."
+
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "Δεν υπάρχει προηγούμενη σύνοψη για αναδημιουργία."
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "Μια εκτέλεση αυτής της συνεδρίας βρίσκεται σε εξέλιξη. Περιμένετε ή διακόψτε την και μετά κάντε αναδημιουργία από το πλήρες ιστορικό."
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "Η συμπύκνωση ξόδεψε ${0}, περισσότερα από τον προϋπολογισμό κόστους των ${1}, και γι’ αυτό τερματίστηκε. Η προηγούμενη σύνοψη παραμένει σε χρήση."
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "Αναδημιουργία από το πλήρες ιστορικό"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "Η σύνοψη γράφεται από όλα όσα ειπώθηκαν πριν και όχι από την προηγούμενη σύνοψη, την οποία αντικαθιστά."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "Αυτό χρειάζεται περίπου {0} αίτημα προς το μοντέλο."
+msgstr[1] "Αυτό χρειάζεται περίπου {0} αιτήματα προς το μοντέλο."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "Αναδημιουργήθηκε από το πλήρες ιστορικό, με {0} αίτημα προς το μοντέλο."
+msgstr[1] "Αναδημιουργήθηκε από το πλήρες ιστορικό, με {0} αιτήματα προς το μοντέλο."
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "Τι να διατηρηθεί (προαιρετικό)"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "{0} από {1} χαρακτήρες"
+
+#: src/run_words.py src/widgets/agent_view.py
+msgid "There is too little earlier work to compact."
+msgstr "Η προηγούμενη εργασία είναι πολύ λίγη για συμπύκνωση."
+
+#: src/run_words.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "Μια εκτέλεση βρίσκεται σε εξέλιξη: η συμπύκνωση γίνεται πριν από το επόμενο αίτημά της."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "Η συμπύκνωση περιμένει το επόμενο αίτημα της εκτέλεσης."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "Η συμπύκνωση περιμένει το επόμενο αίτημα…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "Γίνεται συμπύκνωση…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "Η συνεδρία δεν συμπυκνώθηκε: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Η προηγούμενη εργασία συμπυκνώθηκε, όπως ζητήσατε: περίπου {0} διακριτικά έγιναν περίπου {1}. Το επόμενο αίτημα έχει περίπου {2}, ενώ είχε {3}."
+
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Η προηγούμενη εργασία συμπυκνώθηκε πριν γεμίσει το πλαίσιο του μοντέλου: περίπου {0} διακριτικά έγιναν περίπου {1}. Το επόμενο αίτημα έχει περίπου {2}, ενώ είχε {3}."
+
+#: src/run_words.py
+msgid "{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgid_plural "{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgstr[0] "{0} παλιό αποτέλεσμα εργαλείου περικόπηκε για να γίνει χώρος: περίπου {1} διακριτικά έγιναν περίπου {2}. Το επόμενο αίτημα έχει περίπου {3}, ενώ είχε {4}."
+msgstr[1] "{0} παλιά αποτελέσματα εργαλείων περικόπηκαν για να γίνει χώρος: περίπου {1} διακριτικά έγιναν περίπου {2}. Το επόμενο αίτημα έχει περίπου {3}, ενώ είχε {4}."
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "Έγινε από την αυτόματη συμπύκνωση, πριν γεμίσει το πλαίσιο του μοντέλου."
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "Η προηγούμενη εργασία ήταν πολύ λίγη για συμπύκνωση."
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "Η εκτέλεση συνεχίστηκε χωρίς τη συμπύκνωση."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Η αυτόματη συμπύκνωση δεν κάνει τίποτα εδώ: η προτροπή συστήματος, τα εργαλεία και ο χώρος που κρατιέται για μια απάντηση καταλαμβάνουν από μόνα τους το {0}% του πλαισίου του μοντέλου."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "Η συμπύκνωση δεν έγινε: η εκτέλεση περιμένει απάντηση."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "Η συμπύκνωση δεν έγινε: η εκτέλεση διακόπηκε ή τελείωσε πριν από το επόμενο αίτημά της."
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Chat?"
+msgstr "Συμπύκνωση αυτής της συνομιλίας;"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
+msgstr "Το παλαιότερο μέρος της συνομιλίας αντικαθίσταται, σε ό,τι στέλνεται στο μοντέλο, από μια σύνοψη που γράφει το μοντέλο. Τίποτα δεν αφαιρείται από τη συνομιλία."
+
+#: src/run_words.py
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "Οι εικόνες, τα PDF και τα συνημμένα κείμενα στο παλαιότερο μέρος δεν στέλνονται πλέον στο μοντέλο."
+
+#: src/run_words.py
+msgid "There is too little in the earlier messages to compact."
+msgstr "Τα προηγούμενα μηνύματα είναι πολύ λίγα για συμπύκνωση."
+
+#: src/widgets/chat_view.py
+msgid "Earlier messages compacted"
+msgstr "Τα προηγούμενα μηνύματα συμπυκνώθηκαν"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The model is sent this summary in place of the messages above: about {0} tokens became about {1}."
+msgstr "Το μοντέλο λαμβάνει αυτή τη σύνοψη στη θέση των παραπάνω μηνυμάτων: περίπου {0} διακριτικά έγιναν περίπου {1}."
+
+#: src/widgets/timeline.py
+msgid "Compact and Try Again"
+msgstr "Συμπύκνωση και νέα προσπάθεια"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "The chat was not compacted: {0}"
+msgstr "Η συνομιλία δεν συμπυκνώθηκε: {0}"
+
+#: src/engine/engine.py
+msgid "A reply is on its way in this chat. Wait for it or stop it, then compact."
+msgstr "Μια απάντηση βρίσκεται σε εξέλιξη σε αυτή τη συνομιλία. Περιμένετέ την ή διακόψτε την και μετά κάντε συμπύκνωση."
+
+#: src/engine/engine.py
+msgid "This chat waits for an answer. Answer it or stop it first, then compact."
+msgstr "Αυτή η συνομιλία περιμένει απάντηση. Απαντήστε ή διακόψτε την πρώτα και μετά κάντε συμπύκνωση."
+
+#: src/engine/engine.py
+msgid "Only a chat or an agent’s session can be compacted."
+msgstr "Μόνο μια συνομιλία ή η συνεδρία ενός πράκτορα μπορεί να συμπυκνωθεί."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "Μια εκτέλεση αυτής της συνεδρίας περιμένει απάντηση. Απαντήστε ή διακόψτε την πρώτα και μετά κάντε συμπύκνωση."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "Αυτή η συνεδρία συμπυκνώνεται ήδη."
+
+#: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "Μια εκτέλεση ή συμπύκνωση αυτής της συνεδρίας βρίσκεται σε εξέλιξη. Περιμένετε ή διακόψτε την και μετά κάντε αναίρεση."
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "Δεν υπάρχει συμπύκνωση για αναίρεση."
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "Μετά τη συμπύκνωση στάλθηκε μήνυμα ή ξεκίνησε εκτέλεση, οπότε δεν μπορεί πλέον να αναιρεθεί."
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "Αυτή η συμπύκνωση αναιρέθηκε: η προηγούμενη εργασία στέλνεται ξανά στο μοντέλο."
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "Η συμπύκνωση δεν αναιρέθηκε: {0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "Αναίρεση"
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "Η εκτέλεση μόλις τελείωνε. Δοκιμάστε ξανά."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "Συμπύκνωση {0}"
+
+#: src/widgets/plan_window.py
+msgid "Added"
+msgstr "Προστέθηκε"
+
+#: src/widgets/plan_window.py
+msgid "Removed"
+msgstr "Αφαιρέθηκε"
+
+#: src/widgets/plan_window.py
+msgid "Changed"
+msgstr "Άλλαξε"
+
+#: src/widgets/plan_window.py
+msgid "No differences"
+msgstr "Καμία διαφορά"
+
+#. Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with version {n}: {counts}"
+msgstr "Σε σύγκριση με την έκδοση {n}: {counts}"
+
+#. Translators: under a block of a plan document that was changed: opens to the block as it was.
+#: src/widgets/plan_window.py
+msgid "Before"
+msgstr "Πριν"
+
+#. Translators: before a drop-down of the versions of a plan document.
+#: src/widgets/plan_window.py
+msgid "Compare with"
+msgstr "Σύγκριση με"
+
+#: src/widgets/plan_window.py
+msgid "Copy"
+msgstr "Αντιγραφή"
+
+#: src/widgets/plan_window.py
+msgid "Save as Markdown…"
+msgstr "Αποθήκευση ως Markdown…"
+
+#: src/widgets/plan_window.py
+msgid "Show It"
+msgstr "Εμφάνιση"
+
+#. Translators: over the headings of a plan document.
+#: src/widgets/plan_window.py
+msgid "Contents"
+msgstr "Περιεχόμενα"
+
+#: src/widgets/plan_window.py
+msgid "Plan document"
+msgstr "Έγγραφο σχεδίου"
+
+#: src/widgets/plan_window.py
+msgid "Previous Change"
+msgstr "Προηγούμενη αλλαγή"
+
+#: src/widgets/plan_window.py
+msgid "Next Change"
+msgstr "Επόμενη αλλαγή"
+
+#: src/widgets/plan_window.py
+msgid "Send Back"
+msgstr "Επιστροφή"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Words…"
+msgstr "Επιστροφή με λόγια…"
+
+#. Translators: the title of the window with a session's plan document; {title} is the session's.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan · {title}"
+msgstr "Σχέδιο · {title}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be read: {0}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση του σχεδίου: {0}"
+
+#. Translators: a version of a plan document with which the agent took the document away.
+#: src/widgets/plan_window.py
+msgid "cleared"
+msgstr "εκκαθαρισμένη"
+
+#. Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
+#: src/widgets/plan_window.py
+msgid "newest"
+msgstr "νεότερη"
+
+#: src/widgets/plan_window.py
+msgid "approved"
+msgstr "εγκεκριμένη"
+
+#: src/widgets/plan_window.py
+msgid "from the answer"
+msgstr "από την απάντηση"
+
+#: src/widgets/plan_window.py
+msgid "from a replaced turn"
+msgstr "από γύρο που αντικαταστάθηκε"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n}"
+msgstr "Έκδοση {n}"
+
+#. Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} ({words})"
+msgstr "Έκδοση {n} ({words})"
+
+#. Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} has been written."
+msgstr "Γράφτηκε η έκδοση {n}."
+
+#: src/widgets/plan_window.py
+msgid "This version is no longer kept."
+msgstr "Αυτή η έκδοση δεν διατηρείται πλέον."
+
+#: src/widgets/plan_window.py
+msgid "The plan was cleared here."
+msgstr "Το σχέδιο εκκαθαρίστηκε εδώ."
+
+#. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
+#. "Change 2 of 5: Added".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Change {n} of {count}: {mark}"
+msgstr "Αλλαγή {n} από {count}: {mark}"
+
+#. Translators: in the window of a plan document, at another version than the one to approve.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The question is about version {n}."
+msgstr "Η ερώτηση αφορά την έκδοση {n}."
+
+#. Translators: a button that opens a form to comment on the words selected in a plan document.
+#: src/widgets/plan_window.py src/widgets/plan_comment_list.py
+msgid "Comment"
+msgstr "Σχόλιο"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comments"
+msgstr "Σχόλια"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comment on the Whole Plan"
+msgstr "Σχόλιο για όλο το σχέδιο"
+
+#: src/widgets/plan_comment_list.py
+msgid "On the whole plan"
+msgstr "Για όλο το σχέδιο"
+
+#. Translators: beside a comment on a plan document that was written on another version than the one shown.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "on version {n}"
+msgstr "για την έκδοση {n}"
+
+#. Translators: under a comment whose quoted words the version of the plan document shown does not have.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Not in version {n}."
+msgstr "Δεν υπάρχει στην έκδοση {n}."
+
+#. Translators: over the comments on a plan document; {n} is how many there are.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Comments ({n})"
+msgid_plural "Comments ({n})"
+msgstr[0] "Σχόλια ({n})"
+msgstr[1] "Σχόλια ({n})"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Comments"
+msgstr "Επιστροφή με τα σχόλια"
+
+#: src/widgets/plan_window.py
+msgid "Send Comments"
+msgstr "Αποστολή σχολίων"
+
+#: src/widgets/plan_window.py
+msgid "Put Comments in the Next Message"
+msgstr "Προσθήκη σχολίων στο επόμενο μήνυμα"
+
+#: src/widgets/plan_window.py
+msgid "They can be sent once the run goes on or has ended."
+msgstr "Μπορούν να σταλούν μόλις η εκτέλεση συνεχιστεί ή τελειώσει."
+
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "The comments could not be sent: {0}"
+msgstr "Δεν ήταν δυνατή η αποστολή των σχολίων: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Comment added"
+msgstr "Το σχόλιο προστέθηκε"
+
+#: src/widgets/plan_window.py
+msgid "Plan saved"
+msgstr "Το σχέδιο αποθηκεύτηκε"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be saved: {0}"
+msgstr "Δεν ήταν δυνατή η αποθήκευση του σχεδίου: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Save Plan"
+msgstr "Αποθήκευση σχεδίου"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} added"
+msgid_plural "{n} added"
+msgstr[0] "{n} προστέθηκε"
+msgstr[1] "{n} προστέθηκαν"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} removed"
+msgid_plural "{n} removed"
+msgstr[0] "{n} αφαιρέθηκε"
+msgstr[1] "{n} αφαιρέθηκαν"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "{n} άλλαξε"
+msgstr[1] "{n} άλλαξαν"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "Το σχέδιο δεν εγκρίθηκε: δεν υπήρχε κανείς να ερωτηθεί."
@@ -15301,6 +16758,16 @@ msgstr "Το σχέδιο δεν εγκρίθηκε: δεν υπήρχε καν�
 #: src/agent/plan_first.py
 msgid "The plan was not approved in time."
 msgstr "Το σχέδιο δεν εγκρίθηκε εγκαίρως."
+
+#: src/agent/plan_first.py
+msgid "Plan first is on and no plan is approved yet: nothing was changed."
+msgstr "Το «Πρώτα σχέδιο» είναι ενεργό και κανένα σχέδιο δεν έχει εγκριθεί ακόμη: δεν άλλαξε τίποτα."
+
+#. Translators: an answer to "Approve the plan?" was refused; {0} is the version answered, {1} the newest one.
+#: src/agent/plan_first.py
+#, python-brace-format
+msgid "Your answer was for version {0} of the plan, and version {1} has been written since. Read it and answer again."
+msgstr "Η απάντησή σας αφορούσε την έκδοση {0} του σχεδίου και από τότε γράφτηκε η έκδοση {1}. Διαβάστε την και απαντήστε ξανά."
 
 #: src/agent/plan_first.py
 msgid "The plan was not answered, so it was not approved."
@@ -15324,6 +16791,27 @@ msgstr "Νέο σχέδιο"
 msgid "Approved on {date}"
 msgstr "Εγκρίθηκε στις {date}"
 
+#. Translators: over the plan document on the agent tab's Plan page; {n} is the number of its version.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved: version {n}"
+msgstr "Εγκρίθηκε: έκδοση {n}"
+
+#. Translators: over the plan document on the agent tab's Plan page, where the agent changed it after the
+#. person approved it; {n} is the number of the version approved.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Changed since you approved it (version {n} approved)"
+msgstr "Άλλαξε αφότου το εγκρίνατε (εγκρίθηκε η έκδοση {n})"
+
+#: src/widgets/plan_page.py
+msgid "Show the Approved Version"
+msgstr "Εμφάνιση της εγκεκριμένης έκδοσης"
+
+#: src/widgets/plan_page.py
+msgid "Show the Newest Version"
+msgstr "Εμφάνιση της νεότερης έκδοσης"
+
 #: src/cli/run.py
 msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
 msgstr "Σχεδιασμός πριν αλλάξει οτιδήποτε, και αναμονή για έγκριση του σχεδίου· σε συνεδρία της οποίας το σχέδιο εγκρίθηκε, νέος σχεδιασμός"
@@ -15343,6 +16831,12 @@ msgstr "διακοπή της εκτέλεσης"
 #: src/cli/approver.py
 msgid "The answer:"
 msgstr "Η απάντηση:"
+
+#. Translators: over a plan's text in a terminal, before its approval is asked; {0} is its version's number.
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The plan, version {0}:"
+msgstr "Το σχέδιο, έκδοση {0}:"
 
 #: src/cli/approver.py
 #, python-brace-format
@@ -16000,3 +17494,877 @@ msgstr[1] "{0} δεξιότητες που αντικαταστάθηκαν δε
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "επιτρέπονται τα σενάρια"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "Σελίδες {0} έως {1}"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "Παρατίθενται:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "Παρατίθεται"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "Το παράθεμα κόβεται εδώ."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "Ο ιστότοπος {site} αρνήθηκε τη σύνδεση: {error}."
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "ένα σφάλμα"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "Ο διακομιστής {name} περιγράφει τον εαυτό του με άλλη διεύθυνση από τη δική του, οπότε δεν έγινε σύνδεση σε αυτόν."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "Ο διακομιστής {name} δεν λέει πού γίνεται η σύνδεση σε αυτόν."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "Τίποτα στο {site} δεν λέει πώς γίνεται η σύνδεση εκεί."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "Το {site} περιγράφει τον εαυτό του ως άλλον διακομιστή σύνδεσης, οπότε δεν χρησιμοποιήθηκε."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "Το {site} δεν λέει ότι προστατεύει τη σύνδεση με PKCE (S256), οπότε δεν χρησιμοποιήθηκε."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "Το {site} έδωσε μια απάντηση που το Tureen δεν δέχεται."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "Το {site} αρνήθηκε να καταχωρίσει το Tureen: {error}."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "Η απάντηση στον περιηγητή δεν ήρθε από το {site}, οπότε η σύνδεση τερματίστηκε."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "Το {site} δεν απάντησε: {reason}."
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "Η σύνδεση εγκαταλείφθηκε."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "Η σύνδεση αναφέρει μια διεύθυνση που το Tureen δεν χρησιμοποιεί, στο {site}: κάθε μία πρέπει να είναι διεύθυνση HTTPS δημόσιου ιστοτόπου."
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "το όνομά του δεν βρέθηκε"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "η απάντησή του ήταν πολύ μεγάλη"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "Το Tureen συνδέθηκε. Μπορείτε να κλείσετε αυτή την καρτέλα."
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "Η σύνδεση απέτυχε και το Tureen λέει γιατί. Μπορείτε να κλείσετε αυτή την καρτέλα."
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "Το Tureen έχει την απάντηση και ολοκληρώνει τη σύνδεση. Μπορείτε να κλείσετε αυτή την καρτέλα."
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "Αυτή δεν είναι η απάντηση σύνδεσης που περιμένει το Tureen. Μπορείτε να κλείσετε αυτή την καρτέλα."
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "Η απάντηση μιας σύνδεσης έρχεται σε μία από τις θύρες {ports} αυτού του υπολογιστή, και άλλα προγράμματα τις κατέχουν όλες· κλείστε ένα από αυτά και δοκιμάστε ξανά."
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "Ο διακομιστής {name} σας ζητά να συνδεθείτε."
+
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "Σας ζητά να συνδεθείτε"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "Σύνδεση σε εξέλιξη…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "Ολοκληρώστε την στον περιηγητή σας ή εγκαταλείψτε την."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "Συνδεδεμένοι"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "Στο {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "Αποσυνδεδεμένοι"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "Αυτός ο διακομιστής σάς ζητά να συνδεθείτε."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "Συνδεθείτε ξανά"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "Η σύνδεση σε αυτόν τον διακομιστή γίνεται πλέον σε άλλον ιστότοπο."
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "Αυτός ο διακομιστής ζητά περισσότερα δικαιώματα από όσα δώσατε."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "Η σύνδεσή σας έληξε."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "Σύνδεση"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "Αυτός ο διακομιστής δεν σας έχει ζητήσει να συνδεθείτε."
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "Σε διακομιστή με δική του κεφαλίδα Authorization δεν γίνεται σύνδεση."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "Σύνδεση…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "Εγκατάλειψη"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "Αποσύνδεση"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "Πελάτης σύνδεσης"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "Οι περισσότεροι διακομιστές δεν χρειάζονται κανένα από τα δύο: το Tureen συστήνεται μόνο του. Εισαγάγετέ τα μόνο για διακομιστή του οποίου ο ιστότοπος σύνδεσης δεν δέχεται πρόγραμμα που δεν γνωρίζει, με το αναγνωριστικό που σας έδωσε εκείνος ο ιστότοπος για το Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "Μυστικό πελάτη (φυλάσσεται στην κλειδοθήκη)"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "Αποσυνδεθήκατε. Το {site} επιβεβαίωσε ότι ανακάλεσε τη σύνδεση."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "Αποσυνδεθήκατε εδώ. Το {site} δεν επιβεβαίωσε ότι ανακάλεσε τη σύνδεση: ίσως ισχύει ακόμη εκεί μέχρι να λήξει."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "Σύνδεση στον {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "Αναζήτηση του τόπου σύνδεσης…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "Το Tureen θα ανοίξει το {site} στον περιηγητή σας για σύνδεση στον {server}."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "Το {browser} κάνει τη σύνδεση για το {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "Άνοιγμα περιηγητή"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "Αντιγραφή διεύθυνσης"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "Ο περιηγητής δεν άνοιξε"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "Ανοίξτε αυτή τη διεύθυνση στον περιηγητή σας για να συνεχίσετε. Είναι μόνο για εσάς."
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "Συνδεθείτε σε αυτόν στις Προτιμήσεις, στους Διακομιστές MCP."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "Μόνο η υπηρεσία παρασκηνίου του Tureen συνδέεται σε διακομιστές MCP."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "Η σύνδεση στον διακομιστή {name} γίνεται πλέον σε άλλον ιστότοπο, οπότε πρέπει να συνδεθείτε ξανά σε αυτόν."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "Ο διακομιστής {name} ζητά περισσότερα δικαιώματα από όσα δώσατε όταν συνδεθήκατε, οπότε πρέπει να συνδεθείτε ξανά σε αυτόν."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "Η σύνδεσή σας στον διακομιστή {name} έληξε, οπότε πρέπει να συνδεθείτε ξανά σε αυτόν."
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "Δεν ήταν δυνατή η πρόσβαση σε καμία κλειδοθήκη, και μια σύνδεση δεν φυλάσσεται πουθενά αλλού, οπότε δεν μπορείτε να συνδεθείτε σε διακομιστή."
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "Η κλειδοθήκη είναι κλειδωμένη, και μια σύνδεση δεν φυλάσσεται πουθενά αλλού: ξεκλειδώστε την και δοκιμάστε ξανά."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "Δεν ήταν δυνατή η πρόσβαση σε καμία κλειδοθήκη, οπότε δεν ήταν δυνατή η ανάγνωση της σύνδεσης στον διακομιστή {name}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "Η κλειδοθήκη είναι κλειδωμένη, οπότε δεν ήταν δυνατή η ανάγνωση της σύνδεσης στον διακομιστή {name}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "Δεν ήταν δυνατή η ανανέωση της σύνδεσής σας στον διακομιστή {name}: {reason}."
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "ο διακομιστής σύνδεσης έδωσε μια απάντηση που το Tureen δεν δέχεται"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "Μια άλλη σύνδεση βρίσκεται σε εξέλιξη: ολοκληρώστε την στον περιηγητή ή εγκαταλείψτε την."
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "Σύνδεση γίνεται μόνο σε διακομιστή στον οποίο η πρόσβαση γίνεται μέσω HTTP."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "Στον διακομιστή {name} δίνεται κεφαλίδα Authorization: αφαιρέστε πρώτα αυτή την κεφαλίδα και μετά συνδεθείτε."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "Το αναγνωριστικό πελάτη που φυλάσσεται για τον διακομιστή {name} είναι άλλου διακομιστή σύνδεσης και όχι του {site}: εισαγάγετε αυτό που σας έδωσε το {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "Το {site} δεν δέχεται πρόγραμμα που δεν γνωρίζει: εισαγάγετε για τον διακομιστή {name} ένα αναγνωριστικό πελάτη, που σας δίνει το {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "Κανείς δεν ολοκλήρωσε τη σύνδεση μέσα σε {minutes} λεπτά, οπότε εγκαταλείφθηκε."
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "Η σύνδεση απέτυχε για λόγο που το Tureen δεν γνωρίζει."
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "Ένα αναγνωριστικό πελάτη είναι γράμματα, ψηφία και σύμβολα σε μία γραμμή, χωρίς κενό στην αρχή ή στο τέλος."
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "Ένα μυστικό πελάτη συνοδεύει ένα αναγνωριστικό πελάτη."
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "Δεν φυλάσσεται μυστικό για αυτό το αναγνωριστικό πελάτη· εισαγάγετέ το."
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "Μυστικό πελάτη"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "Αναγνωριστικό πελάτη"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a list of at most {most} saved agents, none twice, each with the folders it works in."
+msgstr "Το {key} πρέπει να είναι λίστα με το πολύ {most} αποθηκευμένους πράκτορες, κανέναν δύο φορές, καθέναν με τους φακέλους όπου εργάζεται."
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no saved agent here has the id {id}."
+msgstr "{key}: κανένας αποθηκευμένος πράκτορας εδώ δεν έχει το αναγνωριστικό {id}."
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no collection here has the id {id}."
+msgstr "{key}: καμία συλλογή εδώ δεν έχει το αναγνωριστικό {id}."
+
+#: src/settings_registry.py
+msgid "Agents MCP clients may start"
+msgstr "Πράκτορες που μπορούν να ξεκινούν οι πελάτες MCP"
+
+#: src/settings_registry.py src/widgets/mcp_clients.py
+msgid "Collections shared with MCP clients"
+msgstr "Συλλογές κοινόχρηστες με πελάτες MCP"
+
+#: src/settings_registry.py
+msgid "The collections of your library that programs that reach Tureen over MCP may search and read."
+msgstr "Οι συλλογές της βιβλιοθήκης σας στις οποίες τα προγράμματα που φτάνουν στο Tureen μέσω MCP μπορούν να αναζητούν και τις οποίες μπορούν να διαβάζουν."
+
+#: src/settings_registry.py
+msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
+msgstr "Οι αποθηκευμένοι πράκτορες που μπορούν να ξεκινούν τα προγράμματα που φτάνουν στο Tureen μέσω MCP, καθένας στους φακέλους που επιλέχθηκαν για αυτόν."
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "Ένας πελάτης χωρίς όνομα"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}: ο {agent} ρωτά"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "Ένας πελάτης MCP μπορεί να ξεκινήσει έναν πράκτορα που επιτρέπετε εδώ, με μια εργασία με δικά του λόγια. Ο πράκτορας εργάζεται στους φακέλους που επιλέγετε γι’ αυτόν, με τα δικά του εργαλεία και μοντέλα, και ρωτά στο Tureen όπως κάνει και για εσάς. Στην αρχή δεν επιτρέπεται κανένας."
+
+#: src/preferences.py
+msgid "An MCP client can search a collection you share here and read its documents whole. It may send what it reads to the company whose model it uses. None is shared to begin with."
+msgstr "Ένας πελάτης MCP μπορεί να αναζητά σε μια συλλογή που μοιράζεστε εδώ και να διαβάζει ολόκληρα τα έγγραφά της. Μπορεί να στείλει όσα διαβάζει στην εταιρεία της οποίας το μοντέλο χρησιμοποιεί. Στην αρχή δεν μοιράζεται καμία."
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "{client}: ξεκίνησε τον πράκτορα {agent}, ο οποίος ρωτά:"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first} και {last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "να διαβάσει αρχεία ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "να αλλάξει αρχεία ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "να εκτελέσει εντολές ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "να χρησιμοποιήσει το git ({tools})"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "Ένας πελάτης μπορεί να τον βάλει να εργαστεί με τα άλλα εργαλεία του, ανάμεσά τους και εκείνα εξωτερικών διακομιστών MCP. Δεν έχει κανένα εργαλείο του Tureen για αρχεία ή εντολές."
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "Ένας πελάτης μπορεί να τον βάλει να εργαστεί με τα άλλα εργαλεία του. Δεν έχει πρόσβαση σε αρχεία και δεν εκτελεί εντολές."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "Ένας πελάτης μπορεί να τον βάλει {what} στον φάκελο {folder} και σε {count} ακόμη φάκελο."
+msgstr[1] "Ένας πελάτης μπορεί να τον βάλει {what} στον φάκελο {folder} και σε {count} ακόμη φακέλους."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "Ένας πελάτης μπορεί να τον βάλει {what} στον φάκελο {folder}."
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "Σε αυτόν τον φάκελο αλλάζει αρχεία χωρίς να σας ρωτήσει."
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "Για μια εντολή που εκτελείται απομονωμένη και με το δίκτυο κλειστό δεν γίνεται ερώτηση."
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "Το μοντέλο του δεν είναι ανάμεσα στα μοντέλα που μπορούν να χρησιμοποιούν οι πελάτες MCP, γι’ αυτό οι εκτελέσεις του απορρίπτονται. Προσθέστε το στα Μοντέλα ή επιλέξτε άλλο για τον πράκτορα."
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "κάθε μοντέλο"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "κάθε μοντέλο του {0}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{model} στο {host}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "υποπράκτορες"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "το εργαλείο {names}"
+msgstr[1] "τα εργαλεία {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "το μοντέλο {names}"
+msgstr[1] "τα μοντέλα {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "τις δεξιότητες που είναι ενεργές στο Tureen"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "τη δεξιότητα {names}"
+msgstr[1] "τις δεξιότητες {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "τη συνταγή {names}"
+msgstr[1] "τις συνταγές {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count} ακόμη"
+msgstr[1] "{count} ακόμη"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "Άλλαξε από τότε που τον επιτρέψατε: τώρα έχει επίσης {what}. Οι πελάτες δεν μπορούν να τον ξεκινήσουν μέχρι να τον επιτρέψετε ξανά."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "Ο φάκελος {folder} δεν είναι πια παραχωρημένος σε πράκτορες. Οι πελάτες δεν μπορούν να τον ξεκινήσουν μέχρι να παραχωρήσετε ξανά τον φάκελο ή να επιλέξετε άλλον."
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "Οι κλήσεις εργαλείων του δεν έχουν όριο, γι’ αυτό οι πελάτες δεν μπορούν να τον ξεκινήσουν. Ορίστε πρώτα ένα όριο γι’ αυτόν ή για τους πελάτες MCP."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "Να επιτραπεί ένας πράκτορας"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "Επεξεργασία: {0}"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "Να επιτραπεί"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "Πράκτορας και φάκελος εργασίας"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "Η εκτέλεση ενός πελάτη δεν είναι ποτέ χωρίς όριο κλήσεων εργαλείων, εργάζεται το πολύ {minutes} λεπτά, και κάθε πελάτης έχει μία τη φορά."
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "Παραχωρήστε πρώτα έναν φάκελο σε πράκτορες."
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "Κάθε πράκτορας που αποθηκεύσατε επιτρέπεται ήδη."
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "Αποθηκεύστε πρώτα έναν πράκτορα στην καρτέλα Πράκτορες."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "Να επιτραπεί ένας πράκτορας…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "Να επιτραπεί ξανά"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "Επεξεργασία…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "Αφαίρεση: {0}"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "Πόροι και προτροπές"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "Να επιτρέπεται στους πράκτορες να ανοίγουν ό,τι προσφέρει αυτός ο διακομιστής για ανάγνωση και να προσφέρονται οι προτροπές του εκεί όπου γράφετε μήνυμα. Ό,τι λέει ένας πόρος ή μια προτροπή είναι του διακομιστή, όχι δικό σας."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "Αυτό το κείμενο είναι {size} και μπορούν να επισυναφθούν το πολύ {most}."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}, από {server}, {size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}, από {server}"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "Αυτός ο πόρος δεν περιέχει τίποτα."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "Αυτός ο πόρος είναι {type} και δεν μπορεί να επισυναφθεί."
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "άγνωστου τύπου"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "Ο διακομιστής {name} είναι απενεργοποιημένος."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "Ο διακομιστής {name} δεν προσφέρει το {address}."
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "Επισύναψη από διακομιστή"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "Από διακομιστή"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "Αναζήτηση σε όσα προσφέρει ο διακομιστής"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "Αναμονή για τον διακομιστή"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "Τι προσφέρει ο διακομιστής"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "Προεπισκόπηση"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "Επισύναψη"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "Εισαγωγή"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "και άλλα, που δεν διαβάστηκαν"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "Τίποτα από όσα προσφέρει δεν περιέχει αυτές τις λέξεις."
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "Αυτός ο διακομιστής δεν προσφέρει τίποτα για ανάγνωση."
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Το Tureen δεν διαβάζει αυτή τη μορφή διεύθυνσης, οπότε δεν μπορεί να ανοιχτεί."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "Ο διακομιστής {name} είπε: {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "Αυτό το κείμενο έχει ήδη επισυναφθεί."
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "Αφαίρεση κειμένου"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "Ένα μήνυμα μπορεί να έχει το πολύ {0} συνημμένα από διακομιστές."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "{n} ακόμη μέρος δεν επισυνάπτεται"
+msgstr[1] "{n} ακόμη μέρη δεν επισυνάπτονται"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "Ο διακόπτης «Πόροι και προτροπές» του διακομιστή {name} είναι ανενεργός."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "Ο διακομιστής {name} δεν προσφέρει πόρους."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "Ο διακομιστής {name} δεν προσφέρει προτροπές."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "Ο διακομιστής {name} δεν προσφέρει προτροπή {prompt}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "Η προτροπή {prompt} του διακομιστή {name} δίνει πάνω από {size} KiB κειμένου· δεν έγινε δεκτή."
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "Η προτροπή {prompt} του διακομιστή {name} περιέχει κρυφό χαρακτήρα, U+{code}· δεν έγινε δεκτή."
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "Βοηθός:"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "μια εικόνα"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "ήχος"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "ένα μέρος είδους που το Tureen δεν διαβάζει"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "Παραλείφθηκαν από την προτροπή: {what}."
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "Προτροπές"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "Δεξιότητες και προτροπές"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "Προτάσεις"
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "Ανάγνωση πόρου"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "Να επιτραπεί στο {0} να εμφανίσει τι προσφέρει για ανάγνωση ο εξωτερικός διακομιστής {1};"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "Να επιτραπεί στο {0} να ανοίξει το {1} από τον εξωτερικό διακομιστή {2};"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "Διακομιστής: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "From the MCP server {server}: {address}"
+msgstr "Από τον διακομιστή MCP {server}: {address}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "Saved: {0}"
+msgstr "Αποθηκεύτηκε: {0}"
+
+#: src/widgets/server_button.py
+#: src/widgets/chat_input.py
+#: src/widgets/chat_view.py
+msgid "Save to Collection…"
+msgstr "Αποθήκευση σε συλλογή…"
+
+#: src/widgets/knowledge_import.py
+msgid "Save to Collection"
+msgstr "Αποθήκευση σε συλλογή"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "γραμμένο από τον πράκτορα"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "ένα αποτέλεσμα αυτής της εκτέλεσης"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}, από τον διακομιστή MCP {server}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "το έγγραφο «{title}» της βιβλιοθήκης"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "Μοντέλο ενσωματώσεων: {0} στο {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "Αποθηκεύτηκε από πράκτορα: {source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "Αποθηκεύτηκε από τον πράκτορα {agent}: {source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "Μέγεθος: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "Πηγή: {0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "Άνοιγμα συνεδρίας"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "Η συνεδρία διαγράφηκε."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "Τα κείμενα που προστίθενται σε αυτήν στέλνονται στο {host} για να προετοιμαστούν για αναζήτηση."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "Να επιτραπεί στον πράκτορα να δημιουργήσει τη συλλογή «{name}» στη βιβλιοθήκη σας;"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "Να επιτραπεί στον πράκτορα να προσθέσει το «{title}» στη συλλογή «{collection}» της βιβλιοθήκης σας;"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "Το κείμενο στέλνεται στο {host} για να προετοιμαστεί για αναζήτηση."

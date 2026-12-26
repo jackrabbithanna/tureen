@@ -15,11 +15,14 @@ host, is an error the model reads (`ToolError`). The call then runs on the host 
 made is stored, and the result gives its handle, the host's id, the model, the tokens used and, where the host
 reports it, the cost.
 
+`read_document`, of the same source, has a module of its own (`tools.documents`).
+
 `tureen_tools(app)` makes the tools over the application's context (`AppContext`: its knowledge service, storage,
 providers and catalog); `runtime.Runtime.start` registers them before the engine re-arms the runs that wait, so a
 run that waited across a restart finds its tool. The search the app makes before a chat turn and before a
 comparison goes through `search` as `search_collection` does; it stays the engine's own call there, unchecked by the
-policy, since the person asked for it.
+policy, since the person asked for it. `search_collection` and `list_models` see the collections the run may see, as
+`tools.shared` says at each call: for an outside client those the person shares, and every one for any other run.
 
 What a model reads (descriptions, errors, summaries) is English and not translated; a tool's title is. Every
 check a tool can make before it calls the function the app shares with a tab (`chat_run.check_target`,
@@ -54,10 +57,10 @@ from ..knowledge import DEFAULT_RAG, NothingFound, passage
 from ..lanes import model_key
 from ..providers import ProviderError, RequestCancelled, supports
 from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
-from . import handles as found_handles, target as targets
-from .policy import OUTSIDE_MODELS
-from .types import (PAID, READ, READ_RESULT, ROLE, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult,
-                    how_to_read, result_bytes)
+from . import handles as found_handles, shared, target as targets
+from .policy import OUTSIDE_COLLECTIONS, OUTSIDE_MODELS
+from .types import (CARRIED, CARRIED_SCHEMA, ORIGINS, ORIGINS_MOST, PAID, READ, READ_RESULT, ROLE, Risk,
+                    RoleUnbound, Tool, ToolContext, ToolError, ToolResult, how_to_read, object_schema, result_bytes)
 
 log = logging.getLogger(__name__)
 
@@ -202,12 +205,23 @@ def _names(rows: list) -> str:
     return ', '.join(names) + (', …' if len(rows) > NAMED else '') if names else 'none'
 
 
+# What `_hit` gives, and `search_collection`'s object.
+HIT = object_schema({
+    'title': {'type': 'string'}, 'text': {'type': 'string'}, 'score': {'type': 'number'},
+    'document_id': {'type': 'string'}, 'offset': {'type': 'integer'},
+    'pages': {'type': 'array', 'items': {'type': 'integer'}}, 'truncated': {'type': 'boolean'},
+    'web_source': object_schema({'final_url': {'type': 'string'}}), 'media': object_schema({'type': {'type': 'string'}}),
+}, optional=('truncated', 'web_source', 'media'))
+HITS = object_schema({'hits': {'type': 'array', 'items': HIT}, CARRIED: CARRIED_SCHEMA}, optional=(CARRIED,))
+
+
 def _hit(found: dict) -> dict:
-    """A retrieved hit as `structured.hits` holds it: its title, text and score, its document and pages, and, where
-    they apply, the web page it came from and that it is an image's caption. `knowledge.passage` reads it as it reads
-    the retrieval's own, so `{{passages#n}}` gives the text the result gave."""
+    """A retrieved hit as `structured.hits` holds it: its title, text and score, its document, the character its passage
+    starts at there (`offset`, as `read_document` takes it) and its pages, and, where they apply, the web page it came
+    from and that it is an image's caption. `knowledge.passage` reads it as it reads the retrieval's own, so `{{passages#n}}` gives the text the result gave."""
     hit: dict = {'title': found['title'], 'text': found['text'], 'score': found['score'],
-                 'document_id': found['document_id'], 'pages': list(found.get('pages') or [])}
+                 'document_id': found['document_id'], 'offset': found.get('start', 0),
+                 'pages': list(found.get('pages') or [])}
     if found.get('truncated'):
         hit['truncated'] = True
     web = found.get('web_source')
@@ -218,12 +232,50 @@ def _hit(found: dict) -> dict:
     return hit
 
 
+def _origins(hits: list) -> Optional[dict]:
+    """Where the documents of `hits` came from, by their ids, for those an outside MCP server gave or an agent saved: kept in the result's
+    facts, which the person's views read and no model does, since the hits' object is closed. None for none; what would pass
+    `ORIGINS_MOST` bytes is left out."""
+    made: dict = {}
+    size = 0
+    for hit in hits:
+        origin = hit.get('origin')
+        if not origin or hit['document_id'] in made:
+            continue
+        origin = {key: value for key, value in origin.items() if value is not None and key != 'is_open'}
+        size += len(json.dumps(origin, ensure_ascii=False).encode('utf-8'))
+        if size > ORIGINS_MOST:
+            break
+        made[hit['document_id']] = origin
+    return {ORIGINS: made} if made else None
+
+
+def collection_named(app, settings, named: str, profile: Optional[str]) -> tuple:
+    """(The collection, None), or (None, the error a model reads): by its id, else by its name, case aside, among those a
+    run of `profile` may see alone (`tools.shared`)."""
+    rows = shared.collections(app, settings, profile)
+    found = [row for row in rows if row['id'] == named]
+    if not found:
+        wanted = named.strip().casefold()
+        found = [row for row in rows if row['name'].strip().casefold() == wanted]
+    if len(found) == 1:
+        return found[0], None
+    if found:
+        ids = ', '.join(row['id'] for row in found)
+        return None, f'More than one collection is named {named}. Name one by its id: {ids}.'
+    if not rows and profile == shared.OUTSIDE:
+        return None, f'There is no collection named {named}. {shared.NONE_SHARED}'
+    return None, f'There is no collection named {named}. The collections are: {_names(rows)}.'
+
+
 class SearchCollection(Tool):
     """Searches one collection of the library by its saved embedding configuration; stores the hits as `passages#n`."""
     name = 'search_collection'
     description = ('Search a collection of the knowledge library for passages relevant to a query. The passages are '
                    'stored as passages#n: write {{passages#n}} in a later call to put them into text, or a path such '
-                   'as {{passages#n.hits[0].text}} for one. list_models with kind "collections" lists the collections.')
+                   'as {{passages#n.hits[0].text}} for one. Each hit has its document_id and offset, which '
+                   'read_document takes to open the document there. list_models with kind "collections" lists the '
+                   'collections.')
     input_schema = {
         'type': 'object',
         'properties': {
@@ -236,33 +288,20 @@ class SearchCollection(Tool):
         'required': ['collection', 'query'],
         'additionalProperties': False,
     }
+    output_schema = HITS
     kind = 'passages'
     read_only = True  # its risk is `read` for every call
 
-    def __init__(self, app):
-        self.app = app
+    def __init__(self, app, settings):
+        self.app, self.settings = app, settings
         self.title = _('Search Collection')
 
     def risk(self, args, ctx):
         return READ
 
-    def _collection(self, named: str) -> tuple:
-        """(the collection, None), or (None, the error a model reads): by its id, else by its name, case aside."""
-        rows = self.app.storage.library.knowledge_collections()
-        found = [row for row in rows if row['id'] == named]
-        if not found:
-            wanted = named.strip().casefold()
-            found = [row for row in rows if row['name'].strip().casefold() == wanted]
-        if len(found) == 1:
-            return found[0], None
-        if found:
-            ids = ', '.join(row['id'] for row in found)
-            return None, f'More than one collection is named {named}. Name one by its id: {ids}.'
-        return None, f'There is no collection named {named}. The collections are: {_names(rows)}.'
-
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         began = time.monotonic()
-        collection, error = self._collection(args['collection'])
+        collection, error = collection_named(self.app, self.settings, args['collection'], ctx.profile)
         if error is not None:
             return ToolResult(error=error)
         name = collection['name']
@@ -284,7 +323,8 @@ class SearchCollection(Tool):
             return ToolResult(error=f'The search of the collection {name} failed: {said}')
         structured = {'hits': [_hit(hit) for hit in found['hits']]}
         handle = ctx.store_artifact('passages', structured=structured) if ctx.store_artifact is not None else None
-        texts = [passage(number, hit) for number, hit in enumerate(found['hits'], 1)]
+        # Of the hits as they are stored, so that {{passages#n}} gives the same.
+        texts = [passage(number, hit) for number, hit in enumerate(structured['hits'], 1)]
         count = len(structured['hits'])
         stored = f', stored as {handle}' if handle else ''
         summary = f'{count} passage{"s" if count != 1 else ""} found in the collection {name}{stored}.'
@@ -293,7 +333,7 @@ class SearchCollection(Tool):
             summary = _passages_shown(summary, texts, handle, ctx)
         return ToolResult(artifact=handle, content=[{'type': 'text', 'text': '\n\n'.join(texts)}],
                           structured=structured, summary=summary, told=told, model=collection['model'],
-                          elapsed_seconds=time.monotonic() - began)
+                          facts=_origins(found['hits']), elapsed_seconds=time.monotonic() - began)
 
 
 def _fits_reading(structured: dict, ctx: ToolContext) -> bool:
@@ -416,7 +456,7 @@ class ListModels(Tool):
         if kind == 'collections':
             if args.get('host') is not None:
                 return ToolResult(error='Collections have no host: list_models with kind "collections" takes none.')
-            return self._collections(args, list_bytes(ctx))
+            return self._collections(args, list_bytes(ctx), ctx.profile)
         empty = {'kind': kind, 'count': 0, 'listed': 0, 'hosts': []}
         words = 'No models are allowed for this run.'
         none = ToolResult(structured=empty, summary=f'{words} {OUTSIDE_MODELS}' if ctx.profile == 'mcp' else words)
@@ -519,11 +559,12 @@ class ListModels(Tool):
                     'questionLimit': capabilities.decision_question_limit or None}
         return {'settings': asdict(connection.image_parameters(entry))}
 
-    def _collections(self, args: dict, most: int) -> ToolResult:
-        """The collections whose name holds the query's words: the first `limit` of them, as many as fit in `most`
-        bytes."""
+    def _collections(self, args: dict, most: int, profile: Optional[str]) -> ToolResult:
+        """The collections the run may see (`tools.shared`) whose name holds the query's words: the first `limit` of them,
+        as many as fit in `most` bytes."""
         query = targets.words(args.get('query'))
-        rows = [row for row in self.app.storage.library.knowledge_collections() if targets.holds(row['name'], query)]
+        seen = shared.collections(self.app, self.settings, profile)
+        rows = [row for row in seen if targets.holds(row['name'], query)]
         collections = [{'name': row['name'], 'id': row['id'], 'documents': row['documents'],
                         'ready': bool(row['documents']) and row['ready'] == row['documents']} for row in rows]
         count = len(collections)
@@ -535,6 +576,8 @@ class ListModels(Tool):
         where = f' whose name holds {_joined(query)}' if query else ''
         if not count:
             summary = f'No collection{where} was found.' if query else 'The library has no collections.'
+            if not seen and profile == shared.OUTSIDE:
+                summary = f'{summary} {OUTSIDE_COLLECTIONS}' if query else shared.NONE_SHARED
         elif listed == count:
             summary = f'{_plural(count, "collection")}{where}.'
         else:
@@ -752,6 +795,20 @@ def _as_text(value: Any) -> str:
     return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=1)
 
 
+def page_cut(piece: str, left: int, room: int) -> str:
+    """What a page gives of `piece`, the start of a text's `left` characters still to give: at most `room` bytes of it as
+    UTF-8, never cut inside a character, ended at a line break in its last fifth where the text goes on. The one rule of
+    `read_result`'s pages and `read_document`'s."""
+    raw = piece.encode('utf-8')
+    if len(raw) > room:
+        piece = raw[:room].decode('utf-8', 'ignore')
+    if len(piece) < left:
+        line = piece.rfind('\n', len(piece) * 4 // 5)
+        if line >= 0:
+            piece = piece[:line + 1]
+    return piece
+
+
 def _page_of(name: str, text: str, offset: int, limit: Optional[int], most: int) -> ToolResult:
     """A page of `text`, stored as `name`, from the character `offset`: at most `limit` characters, and with its head
     and its note at most `most` bytes as UTF-8, never cut inside a character, ended at a line break in its last fifth
@@ -765,14 +822,7 @@ def _page_of(name: str, text: str, offset: int, limit: Optional[int], most: int)
     widest = max(len(f'{head}\n\n[More follows: read_result again with offset {total} to go on.]'.encode('utf-8')),
                  len(f'{head}\n\n[That is the end of {name}.]'.encode('utf-8')))
     room = max(most - widest, PAGE_LEAST)
-    piece = text[offset:offset + min(limit or room, room)]
-    raw = piece.encode('utf-8')
-    if len(raw) > room:
-        piece = raw[:room].decode('utf-8', 'ignore')
-    if offset + len(piece) < total:
-        line = piece.rfind('\n', len(piece) * 4 // 5)
-        if line >= 0:
-            piece = piece[:line + 1]
+    piece = page_cut(text[offset:offset + min(limit or room, room)], total - offset, room)
     end = offset + len(piece)
     if not offset and end == total:
         head, note = f'{name} — all {_plural(total, "character")}:', ''
@@ -881,6 +931,8 @@ def cannot_send(reason: str, model: str, host_name: Optional[str], role: Optiona
         return f'{who} is no longer listed by its host, so it cannot be asked.'
     if reason == chat_run.UNLOADING:
         return f'{who} is being unloaded, so it cannot be asked now. Try again shortly.'
+    if reason == chat_run.LOADING:
+        return f'{who} is being loaded, so it cannot be asked now. Try again shortly.'
     if reason == chat_run.NO_HOST:
         return f'The host of {model} is not configured, so it cannot be asked.'
     if reason == chat_run.NO_MODEL:
@@ -1125,7 +1177,9 @@ class GenerateText(_AsksAModel):
 
     What it cost is what its host said, else its tokens at the prices the model's details list
     (`chat_run.reply_cost`), which the run's cost budget counts; None where neither says, a cost not known. A paid
-    host is asked about by its class."""
+    host is asked about by its class.
+
+    The reply so far is told to the person as it comes (`_tell`), never to the model whose call this is."""
     name = 'generate_text'
     description = ('Ask another model for text: a prompt, with an optional system prompt and images as '
                    '{"ref": "image#n"}. Name the model by role (writer by default) or as model {"host", "name"} from '
@@ -1134,6 +1188,7 @@ class GenerateText(_AsksAModel):
                    'text, or a path such as {{text#n.title}} for part of a JSON reply.')
     input_schema = GENERATE_TEXT
     kind = 'text'
+    live_output = True
     role = 'writer'
     model_kind = 'chat'
     near_names = True
@@ -1158,6 +1213,17 @@ class GenerateText(_AsksAModel):
                 return f'The schema refers to {ref}, which it does not hold; give a self-contained schema.'
             return 'The schema is not a JSON Schema this app can check a reply against.'
         return None
+
+    @staticmethod
+    def _tell(ctx: ToolContext, text: str, thought: bool, last: bool = False) -> None:
+        """Tell the run the reply so far (`ToolContext.progress`), thinned and cut there; before it has any text, that the
+        model reasons, and never a word of the reasoning. `last`: the reply has ended, however it did."""
+        if ctx.progress is None:
+            return
+        if text and not text.isspace():
+            ctx.progress({'progress': len(text), 'output': text, 'thinking': False, 'last': last})
+        elif thought and not last:
+            ctx.progress({'progress': 0, 'thinking': True})
 
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         from .. import chat_run  # late: chat_run imports this module
@@ -1193,6 +1259,7 @@ class GenerateText(_AsksAModel):
         if images and sees is False:
             return ToolResult(error=f'{who} cannot see images, so it cannot be sent '
                                     f'{_plural(len(images), "image")}.', host=host_id, model=model)
+        wire, _sizes = chat_run.with_sizes(self.app, connection, model, details, wire, cancel=cancel)
         user: dict = {'role': 'user', 'content': args['prompt']}
         if images:
             user['images'] = images
@@ -1207,6 +1274,7 @@ class GenerateText(_AsksAModel):
                     content, thinking, _logprobs, _calls, _carried = chat_run._piece(chunk)
                     text += content
                     thought = thought or bool(thinking)
+                    self._tell(ctx, text, thought)
                     if chunk.get('done'):
                         done = chunk
                         break
@@ -1220,8 +1288,11 @@ class GenerateText(_AsksAModel):
             if cancel is not None and cancel.is_cancelled():
                 return self.stopped(host, model, ctx)
             return self.failed(host, model, exc, ctx=ctx)
+        finally:
+            self._tell(ctx, text, thought, last=True)
         usage = chat_run._usage(connection.kind, model, {key: done[key] for key in METRIC_KEYS if key in done})
-        figures: dict = dict(host=host_id, model=model, usage=usage, cost=chat_run.reply_cost(details, usage, done),
+        cost = chat_run.reply_cost(details, usage, done, wire.fallbacks)
+        figures: dict = dict(host=host_id, model=model, usage=usage, cost=cost,
                              elapsed_seconds=time.monotonic() - began)
         if not text.strip() and done.get('done_reason') == 'length':
             spent = ', having spent them on reasoning' if thought else ''
@@ -1234,6 +1305,10 @@ class GenerateText(_AsksAModel):
         except Exception as exc:
             return self.unkept(host, exc, ctx=ctx, **figures)
         stored = f', stored as {handle}' if handle else ''
+        answered = done.get('answered_by')
+        if answered:  # another model of the host gave the reply, not the one named
+            said += f' in place of {model}'
+        by = answered or model
         if schema is None:
             if len(text) <= SHOWN:
                 shown = text
@@ -1242,7 +1317,7 @@ class GenerateText(_AsksAModel):
                     'the rest is not stored)'
                 shown = text[:SHOWN] + f'\n… (cut here; {whole}'
             return ToolResult(artifact=handle, content=[{'type': 'text', 'text': text}],
-                              summary=f'{model} on {named} replied{said}{stored}:\n{shown}', **figures)
+                              summary=f'{by} on {named} replied{said}{stored}:\n{shown}', **figures)
         checked = validate_response(text, schema, chat_run.COMPLETE)
         if checked['status'] != 'valid':
             if checked['status'] == 'invalid_json':
@@ -1259,7 +1334,7 @@ class GenerateText(_AsksAModel):
         value = parse_json(text)
         structured = value if isinstance(value, dict) else {'value': value}
         return ToolResult(artifact=handle, content=[{'type': 'text', 'text': text}], structured=_plain(structured),
-                          summary=f'{model} on {named} replied{said} with JSON that matches the schema{stored}.',
+                          summary=f'{by} on {named} replied{said} with JSON that matches the schema{stored}.',
                           **figures)
 
 
@@ -1433,7 +1508,7 @@ class GenerateImage(_AsksAModel):
 def tureen_tools(app) -> list:
     """Tureen's own tools over the application's context `app`, to register under `SOURCE`."""
     db = app.storage.db
-    return [SearchCollection(app), ListModels(app, db.settings), ViewImage(), ReadResult(),
+    return [SearchCollection(app, db.settings), ListModels(app, db.settings), ViewImage(), ReadResult(),
             GenerateText(app, db.settings), Decide(app, db.settings), GenerateImage(app, db.settings)]
 
 

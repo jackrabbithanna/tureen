@@ -32,8 +32,8 @@ from src.app_context import AppContext
 from src.engine.errors import FolderRefusedError
 from src.preferences import CommandRulesList, PreferencesDialog
 from src.settings_descriptors import reach_words
-from src.settings_registry import (COMMAND_SECONDS, COMMAND_SECONDS_MAX, CONTAIN, HIDE_HOME, NETWORK_PORTS,
-                                   SECRET_PATTERNS)
+from src.settings_registry import (COMMAND_SECONDS, COMMAND_SECONDS_MAX, CONTAIN, HIDE_HOME, LIMIT_KEYS,
+                                   NETWORK_PORTS, SECRET_PATTERNS)
 from src.tools import contain
 from src.tools import git as git_tool
 from src.widgets import agent_folders
@@ -807,8 +807,7 @@ class PageRowsTests(FoldersPageCase):
 
     def test_each_setting_of_the_page_writes_what_its_reader_reads(self):
         rows = self.dialog.setting_rows
-        limits = ('agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens')  # the Tools page's
-        self.assertEqual([key for key in rows if key.startswith('agent.') and key not in limits],
+        self.assertEqual([key for key in rows if key.startswith('agent.') and key not in LIMIT_KEYS],  # the Tools page's
                          [CONTAIN, HIDE_HOME, NETWORK_PORTS, COMMAND_SECONDS, COMMAND_SECONDS_MAX, SECRET_PATTERNS])
         # Turned off only after a question, Cancel its default; cancelled, the row shows the value stored.
         for key, heading in ((CONTAIN, 'Stop Containing Commands?'), (HIDE_HOME, 'Show Your Home Folder to Commands?')):

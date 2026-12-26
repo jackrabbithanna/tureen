@@ -57,20 +57,24 @@ NOT_CALLS = {'register', 'kind', 'start', 'stop', 'idle', 'stopped', 'write', 's
              'later', 'arm', 'deleted', 'on_host', 'start_job', 'find_job', 'delete_unkept', 'kept', 'holder',
              'let_go', 'unkept_ended', 'start_sweeping', 'sweep_activity', 'starter_here', 'may_answer',
              'reachable', 'held_by_questions', 'artifact_held', 'window_reachable', 'answer_as_client',
-             'server_moved', 'keep_server_tools', 'look_at_made', 'install_made'}
+             'server_moved', 'keep_server_tools', 'look_at_made', 'install_made', 'compact'}
 WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessions/delete', 'SendStreamingMessage',
           'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig', 'sessions/update',
-          'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export',
-          'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/unload', 'models/pull', 'models/delete',
+          'sessions/clearPlanDocument', 'sessions/compact', 'sessions/undoCompact',
+          'sessions/countTokens', 'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export',
+          'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/unload', 'models/load', 'models/pull', 'models/delete',
           'jobs/cancel', 'settings/set', 'settings/clear', 'rules/delete', 'collections/create', 'collections/update',
           'collections/build', 'collections/remove', 'collections/delete', 'documents/update', 'documents/delete',
           'documents/extract', 'documents/fetch', 'documents/discard', 'documents/import', 'documents/saveWeb',
           'indexes/create', 'indexes/build', 'indexes/delete', 'notices/get', 'notices/settle', 'storage/retry',
           'roles/set', 'roles/clear', 'allowedModels/set', 'recipes/put', 'recipes/delete', 'recipes/import',
           'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
-          'servers/log', 'folders/add', 'folders/update', 'folders/remove', 'changes/revert', 'modelSettings/set',
+          'servers/log', 'servers/resources', 'servers/readResource', 'servers/prompts',
+          'servers/getPrompt', 'servers/completePrompt', 'servers/signIn', 'servers/giveUpSignIn',
+          'servers/signOut',
+          'folders/add', 'folders/update', 'folders/remove', 'changes/revert', 'modelSettings/set',
           'workspace/files', 'workspace/export', 'settings/import', 'settings/imports', 'settings/confirmImport',
-          'agents/put', 'agents/delete', 'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview', 'skills/install',
+          'agents/put', 'agents/delete', 'agents/import', 'agents/forClients', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview', 'skills/install',
           'skills/discard', 'skillsmp/setToken', 'skillsmp/search'}
 REFUSED = {'SendMessage', 'SendMessage#steer', 'SendMessage#answer', 'CancelTask', 'runs/pause',
            'runs/stopSubagent', 'sessions/delete'}
@@ -412,7 +416,7 @@ class OpeningTests(ServerCase):
         self.assertTrue(card['capabilities']['streaming'])
         self.assertEqual(card['capabilities']['extensions'][0]['uri'], rec.EXT)
         self.assertTrue(card['capabilities']['extensions'][0]['required'])
-        self.assertEqual([skill['id'] for skill in card['skills']], list(rec.KINDS))
+        self.assertEqual([skill['id'] for skill in card['skills']], [name for name in rec.KINDS if name != rec.COMPACT])
         again = raw.initialize()
         self.assertEqual(again['error']['code'], -32600)
         self.assertEqual(raw.request(2, 'GetTask', {'id': 'x'})['error']['code'], -32001)
@@ -940,7 +944,7 @@ class DaemonTests(unittest.TestCase):
         noticed: list = []
         client.on(LIST_CHANGED, noticed.append)
         card = client.server['agentCard']
-        self.assertEqual([skill['id'] for skill in card['skills']], list(rec.KINDS))
+        self.assertEqual([skill['id'] for skill in card['skills']], [name for name in rec.KINDS if name != rec.COMPACT])
         task = client.call('SendMessage', started('reply'), WAIT)['task']
         stream = client.stream('events/subscribe', {'taskId': task['id']})
         events = stream.wait(WAIT)

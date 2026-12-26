@@ -96,7 +96,8 @@ def add(commands):
     run.add_argument('prompt', nargs='?', metavar=_('PROMPT'), help=_('The task'))
     run.add_argument('--agent', metavar=_('NAME'),
                      help=_('A saved agent whose settings the run starts from: its model, Thinking, instructions, '
-                            'tools, recipes, roles, allowed models and settings, the other options laid over them'))
+                            'tools, recipes, roles, allowed models and settings, the other options laid over them. Small '
+                            'Model, built in, is for a small model on this computer'))
     run.add_argument('--tools', metavar=_('NAMES'),
                      help=_('The tools the model may call, their names parted by commas, as tureen tools list gives '
                             'them; all for every tool, none for none. Without it, all of Tureen’s tools'))
@@ -278,9 +279,10 @@ def run_agent(arguments, service) -> int:
         listed = service.call(lambda engine: engine.list_tools(listing)).get('tools', [])
         titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed if tool.get('name')}
         ok, tools = tools_of(arguments.tools, list(titles), output, FILE_TOOLS if where.working is None else ())
-        from ..agent.presets import CREATE_SKILL
-        from ..run_words import create_skill_title
+        from ..agent.presets import CREATE_SKILL, WRITE_PLAN
+        from ..run_words import create_skill_title, write_plan_title
         titles[CREATE_SKILL] = create_skill_title()  # in no list: `--tools` may name it
+        titles[WRITE_PLAN] = write_plan_title()  # nor this: it is under `update_plan`'s switch
     else:
         ok, tools, titles = agents.agent_tools(service, found['document'], arguments.tools, where.working is not None,
                                                output)
@@ -302,7 +304,7 @@ def run_agent(arguments, service) -> int:
         # A role the agent binds is its binding, as the session's own roles are the run's.
         own = (lay.session.get('roles') or {}).get(model.role) if lay is not None and model.role is not None else None
         target = dict(own) if own is not None else model.target(service)
-    if target is not None and tools != [] and chat.can_call_tools(service, target) is False:
+    if target is not None and tools != [] and chat.can(service, target, 'tools') is False:
         output.say(_('{0} cannot call tools. Give --tools none to run it with none.').format(target['model']))
         return statuses.USAGE
     layer: dict = {}
@@ -341,24 +343,25 @@ def run_agent(arguments, service) -> int:
             return status
     system = arguments.system if arguments.system is not None or lay is None else lay.system
     recipes = lay.recipes if lay is not None and sends_recipes else None
-    thinking = lay.thinking if lay is not None else None
+    thinking, speed, verbosity = (lay.thinking, lay.speed, lay.verbosity) if lay is not None else (None, None, None)
     skills = lay.skills if lay is not None else None
     if getattr(arguments, 'no_skills', False):
         skills = {**(skills or {}), 'on': False}
     session = None
     if lay is not None:
-        part = agents.request_part(tools, system, thinking, recipes, skills)
+        part = agents.request_part(tools, system, thinking, recipes, skills, speed, verbosity)
         session = {**lay.session, **({'request': part} if part is not None else {})}
     return start(service, chosen, prompt, target=target, system=system, tools=tools, overrides=layer or None,
                  titles=titles, where=where, grants=grants, thinking=thinking, agent_recipes=recipes,
-                 session_settings=session, skills=skills, load_skills=loads)
+                 session_settings=session, skills=skills, load_skills=loads, speed=speed, verbosity=verbosity)
 
 
 def start(service, chosen, prompt: str, target: Optional[dict] = None, system: Optional[str] = None,
           tools: Optional[list] = None, overrides: Optional[dict] = None, titles: Optional[dict] = None,
           where: Optional[folders.Chosen] = None, grants: Optional[list] = None, thinking: Optional[bool] = None,
           agent_recipes: Optional[list] = None, session_settings: Optional[dict] = None,
-          skills: Optional[dict] = None, load_skills: Optional[list] = None) -> int:
+          skills: Optional[dict] = None, load_skills: Optional[list] = None, speed: Optional[str] = None,
+          verbosity: Optional[str] = None) -> int:
     """Run an agent on `prompt` and print it (`follow`); the exit status. `chosen` are the run options
     (`options.read`); `target` the orchestrator (`{hostId, model}`), or None for the role's; `system` the editable
     part of the system prompt, or None for the setting's; `tools` the names switched on, or None for the default;
@@ -366,8 +369,8 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
     `where`, the folders of `--folder` and `--allow-folder`: with a working folder the run works there with the tools
     for files and commands, `grants` the folders granted on the terminal for this run alone (the request's
     `runGrants`); a refusal of one as the home folder asks the second question (`folders.confirm_home`) and sends the
-    run again. A saved agent's run (`--agent`) gives its Thinking (`thinking`, None for the run's default), the ids of
-    the recipes its sub-agents may run (`agent_recipes`), and the new session's own settings (`session_settings`, the
+    run again. A saved agent's run (`--agent`) gives its Thinking (`thinking`, None for the run's default), its speed
+    (`speed`, `fast` or None for Standard), its Reply Detail (`verbosity`, None for Automatic), the ids of the recipes its sub-agents may run (`agent_recipes`), and the new session's own settings (`session_settings`, the
     starting message's `sessionSettings`). `skills`, what is chosen of skills, None for nothing; `load_skills`,
     the names of those loaded for this run alone."""
     from ..engine import records as rec
@@ -379,7 +382,7 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
                                     allowed_folders=list(where.allowed) if where is not None and where.allowed
                                     else None,
                                     run_grants=grants or None, thinking=thinking, agent_recipes=agent_recipes,
-                                    skills=skills, load_skills=load_skills or None)
+                                    skills=skills, load_skills=load_skills or None, speed=speed, verbosity=verbosity)
     except rec.InvalidRecord as error:
         output = service.output
         output.say(_('The run cannot be asked: {0}').format(error))

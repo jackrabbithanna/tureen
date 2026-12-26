@@ -44,7 +44,7 @@ from test_cli_chat import BASES, MODEL, VERSION, WAIT, Piped, setUpModule, tearD
 LOCAL = {'hostId': 'a41d', 'model': 'one'}
 # An agent with every field.
 REVIEWER = {'format': 1, 'name': 'Reviewer', 'description': 'Reads a change.', 'target': {'hostId': 'a41d', 'model': 'two'},
-            'thinking': True, 'system': 'Be exact.\nBe brief.', 'tools': ['kit_read', 'kit_counted'],
+            'thinking': True, 'verbosity': 'low', 'system': 'Be exact.\nBe brief.', 'tools': ['kit_read', 'kit_counted'],
             'agentRecipes': ['Summarise'], 'roles': {'writer': dict(LOCAL), 'orchestrator': None},
             'allowedModels': [{'hostId': 'a41d', 'model': None}],
             'skills': {'choices': {'sums': 'always', 'tidy': 'off', 'far': 'choose'}},
@@ -124,6 +124,7 @@ class ListShowTests(Case):
         self.assertEqual((status, err), (statuses.OK, ''))
         lines = out.splitlines()
         for words in ('Name: Reviewer', 'Description: Reads a change.', 'Model: two on Local', 'Thinking: On',
+                      'Speed: Standard', 'Reply Detail: Low',
                       'Tools: Look, Counted', 'Recipes sub-agents may run: Summarise', 'Roles', '  writer: one on Local',
                       '  orchestrator: Not bound', 'Allowed Models', '  Every model of Local', 'Settings',
                       'Skills: On', '  sums: Always Loaded', '  tidy: Off', '  far: Model Chooses',
@@ -160,7 +161,7 @@ class ExportImportTests(Case):
     def test_an_agent_exported_and_imported_again_has_every_field(self):
         stored = self.put(REVIEWER)
         document = self.engine.get_agent({'id': stored['id']})['document']
-        self.assertEqual(set(document), set(saved.FIELDS))
+        self.assertEqual(set(document), set(saved.FIELDS) - {'speed'})  # an import may not ask for Fast
         status, out, err = self.tureen('agents', 'export', 'reviewer')
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertEqual(out, agent_json(document))
@@ -340,7 +341,7 @@ class ElsewhereTests(Case):
             self.assertEqual((status, out, err), (statuses.OK, 'Imported Reviewer.\n' + NOT_ON, ''))
             there = engine.get_agent({'name': 'Reviewer'})
             self.assertEqual(there['document'], document)
-            self.assertEqual(set(there['document']), set(saved.FIELDS))
+            self.assertEqual(set(there['document']), set(saved.FIELDS) - {'speed'})
             self.assertNotEqual(there['id'], stored['id'])
         # Here, nothing changed.
         self.assertEqual(self.agents(), ['Reviewer'])
@@ -373,6 +374,9 @@ class RunTests(Case):
                          (rec.target('a41d', 'two'), True, 'Be exact.\nBe brief.', ['kit_read', 'kit_counted']))
         # The tools of sub-agents are off: its recipes are not sent.
         self.assertNotIn('agentRecipes', request)
+        # The scripted host's models take no Reply Detail: the run asks, and the request does not.
+        self.assertEqual(request['verbosity'], 'low')
+        self.assertNotIn('verbosity', self.calls[-1])
         self.assertEqual(self.offered(), ['kit_read', 'kit_counted'])
         self.assertEqual(self.calls[-1]['model'], 'two')
         self.assertTrue(self.given()[0]['content'].endswith('\n\nBe exact.\nBe brief.'))
@@ -384,23 +388,42 @@ class RunTests(Case):
             'roles': {'writer': LOCAL}, 'allowedModels': REVIEWER['allowedModels'], 'overrides': REVIEWER['settings'],
             'agent': {'id': stored['id'], 'name': 'Reviewer', 'updatedAt': stored['updatedAt']},
             'request': {'kind': 'agent', 'tools': ['kit_read', 'kit_counted'], 'thinking': True,
-                        'system': 'Be exact.\nBe brief.', 'skills': REVIEWER['skills']}})
+                        'verbosity': 'low', 'system': 'Be exact.\nBe brief.', 'skills': REVIEWER['skills']}})
         self.assertEqual(presets.requested(session['settings']), {'tools': ['kit_read', 'kit_counted'],
                                                                   'system': 'Be exact.\nBe brief.', 'thinking': True,
-                                                                  'skills': REVIEWER['skills']})
+                                                                  'verbosity': 'low', 'skills': REVIEWER['skills']})
         self.assertEqual(request['settings']['limits.max_turns'], {'value': 5, 'layer': 'session'})
+
+    def test_a_fast_agent_is_shown_so_and_its_run_and_session_ask_for_fast_and_its_file_is_refused(self):
+        stored = self.put({'format': 1, 'name': 'Quick', 'target': LOCAL, 'speed': 'fast'})
+        _status, out, _err = self.tureen('agents', 'show', 'Quick')
+        self.assertIn('Speed: Fast', out.splitlines())
+        self.replies([piece('Done.'), done()])
+        status, _out, err = self.ask('--agent', 'Quick', 'Do it.')
+        self.assertEqual(status, statuses.OK, err)
+        self.assertEqual(self.request()['speed'], 'fast')
+        self.assertEqual(presets.requested(self.session()['settings'])['speed'], 'fast')
+        # The scripted host's models have no Fast: the request asks for none.
+        self.assertNotIn('speed', self.calls[-1])
+        self.engine.delete_agent({'id': stored['id']})
+        path = self.written({'format': 1, 'name': 'Quick', 'target': LOCAL, 'speed': 'fast'})
+        status, _out, err = self.tureen('agents', 'import', path)
+        self.assertNotEqual(status, statuses.OK)
+        self.assertIn('speed: an imported agent may not ask for Fast', err)
+        self.assertEqual(self.agents(), [])
 
     def test_the_new_session_s_request_is_what_the_run_is_sent_and_a_run_without_it_sends_no_session_settings(self):
         self.put(REVIEWER)
         self.put({'format': 1, 'name': 'Default', 'target': LOCAL})
         self.replies(*[[piece('Done.'), done()]] * 5)
         for argv, kept in ((('--agent', 'Reviewer', '--tools', 'kit_read', '--system', 'Other.'),
-                            {'tools': ['kit_read'], 'system': 'Other.', 'thinking': True, 'skills': REVIEWER['skills']}),
+                            {'tools': ['kit_read'], 'system': 'Other.', 'thinking': True, 'verbosity': 'low',
+                             'skills': REVIEWER['skills']}),
                            (('--agent', 'Reviewer', '--tools', 'none', '--no-skills'),
-                            {'tools': [], 'system': 'Be exact.\nBe brief.', 'thinking': True,
+                            {'tools': [], 'system': 'Be exact.\nBe brief.', 'thinking': True, 'verbosity': 'low',
                              'skills': {**REVIEWER['skills'], 'on': False}}),
                            (('--agent', 'Reviewer', '--tools', 'none'),
-                            {'tools': [], 'system': 'Be exact.\nBe brief.', 'thinking': True,
+                            {'tools': [], 'system': 'Be exact.\nBe brief.', 'thinking': True, 'verbosity': 'low',
                              'skills': REVIEWER['skills']}),
                            # One that names no tools, no instructions and no Thinking: the one default, nothing kept.
                            (('--agent', 'Default'), None)):

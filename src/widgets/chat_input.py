@@ -4,14 +4,39 @@ from gi.repository import Gtk, GObject, Gio, GLib, Gdk, Pango
 import base64
 import binascii
 import os
+import threading
 
-from .. import image_files, sent_files
-from ..model_summary import prices, summary_parts
-from ..providers import RequestCancelled, generates, supports, thinking_values
+from .. import attached_text, image_files, pdf_text, sent_files
+from ..context import estimate_tokens
+from ..model_summary import ceiling_of, prices, summary_parts
+from ..providers import RequestCancelled, generates, supports, takes_fast, takes_verbosity, thinking_values
+from ..notifications import plain
 from ..providers.base import THINKING
-from ..sending import is_document
+from ..records import FAST, VERBOSITIES
+from ..sending import is_document, is_image
 from .search import searchable
+from . import feedback
 from .composer import Composer  # noqa: F401 - registers the type chat_input.ui names
+
+# What a model may have and a request ask for besides its thinking, as the composer, a draft and a session name each, and
+# their values in the order they are offered, None first: Standard speed, and Automatic detail.
+CHOICES = ('speed', 'verbosity')
+SPEEDS = (None, FAST)
+DETAILS = (None, *VERBOSITIES)
+
+
+# One PDF's text is taken out at a time, whatever the composers hold.
+_ONE = threading.Lock()
+
+
+class _Text:
+    """What the composer knows of a PDF's text: being read at first, then the tokens it is estimated at and its pages
+    with none, or why it cannot be sent (`scan`: it has no text). `cancel` ends the reading."""
+
+    def __init__(self):
+        self.cancel = Gio.Cancellable()
+        self.reading, self.tokens, self.empty, self.refused, self.scan = True, 0, (), '', False
+
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/widgets/chat_input.ui')
 class ChatInput(Gtk.Box):
@@ -19,11 +44,20 @@ class ChatInput(Gtk.Box):
     __gsignals__ = {'capabilities-changed': (GObject.SignalFlags.RUN_FIRST, None, ()),
                     'attachments-ready': (GObject.SignalFlags.RUN_FIRST, None, ()),
                     # Images began to be read (`pending_imports` raised); `attachments-ready` once they are in.
-                    'attachments-pending': (GObject.SignalFlags.RUN_FIRST, None, ())}
+                    'attachments-pending': (GObject.SignalFlags.RUN_FIRST, None, ()),
+                    # The speed or Reply Detail was chosen, or went back with a model that does not have it; not one
+                    # loaded.
+                    'choice-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
 
     connection_box = Gtk.Template.Child()
     model_dropdown: Gtk.DropDown = Gtk.Template.Child()
     thinking_dropdown: Gtk.DropDown = Gtk.Template.Child()
+    speed_cell: Gtk.FlowBoxChild = Gtk.Template.Child()
+    speed_box: Gtk.Box = Gtk.Template.Child()
+    speed_dropdown: Gtk.DropDown = Gtk.Template.Child()
+    verbosity_cell: Gtk.FlowBoxChild = Gtk.Template.Child()
+    verbosity_box: Gtk.Box = Gtk.Template.Child()
+    verbosity_dropdown: Gtk.DropDown = Gtk.Template.Child()
     model_summary: Gtk.Label = Gtk.Template.Child()
     model_summary_cell = Gtk.Template.Child()
     entry: Gtk.Entry = Gtk.Template.Child()
@@ -32,6 +66,8 @@ class ChatInput(Gtk.Box):
     image_preview_scrolled: Gtk.ScrolledWindow = Gtk.Template.Child()
     image_preview_box: Gtk.Box = Gtk.Template.Child()
     attach_button: Gtk.Button = Gtk.Template.Child()
+    # Attach from a Server (`server_button.ServerButton`), shown by whoever offers it.
+    server_button: Gtk.Button = Gtk.Template.Child()
     image_label: Gtk.Label = Gtk.Template.Child()
     clear_image_button: Gtk.Button = Gtk.Template.Child()
     capability_notice = Gtk.Template.Child()
@@ -67,6 +103,13 @@ class ChatInput(Gtk.Box):
         self._running = False
         self._desired_thinking = None
         self._thinking_values: List[Any] = []
+        # The speed chosen, `FAST` or None for Standard, and the Reply Detail, one of `VERBOSITIES` or None for Automatic
+        # (`load_choices`); where they are offered (`offer_choices`), each is shown for a model that has it alone.
+        # `_chosen_on` holds, by name, the host and model a choice made was last shown for.
+        self.speed: Optional[str] = None
+        self.verbosity: Optional[str] = None
+        self._offers_choices = self._showing_choices = False
+        self._chosen_on: Dict[str, tuple] = {}
         self.image_support = None
         # Set where another widget chooses the model: why images cannot be attached, or '' where they can.
         self.image_refusal = None
@@ -76,11 +119,25 @@ class ChatInput(Gtk.Box):
         self.unavailable = ''  # Why this host cannot be sent to at all, if it cannot.
         self.has_history_images = False
         # Whether this composer's turn may take a PDF (a chat's, `Tab`), and whether its model reads one: its host's
-        # type and its details say so. A PDF attached is kept with the images, by its base64; `documents` holds its
-        # name and its pages, counted once as it was attached.
+        # type and its details say so; one that does not is sent the PDF's text (`pdf_text`). A PDF attached is kept
+        # with the images, by its base64; `documents` holds its name and its pages, counted once as it was attached.
         self.takes_documents = False
         self.document_support = False
+        self.model_details = None
         self.documents: Dict[str, tuple] = {}
+        # The images and PDFs of the draft that came from an outside MCP server, and how many are being read: with the
+        # texts, which all did, the most a message takes is `attached_text.SERVED_MOST`.
+        self._served: set = set()
+        self._serving = 0
+        # Set where Attach from a Server writes into the message what was chosen (an agent's), which no model's sight limits.
+        self.inserts_resources = False
+        # Set by the tab that can: `save_text(data, served)` puts an attached text of a server into a collection of the
+        # library, for which its chip then has a button.
+        self.save_text = None
+        # What is known of each PDF's text, by its base64, for a model that is sent it: `_Text`.
+        self._texts: Dict[str, _Text] = {}
+        # The PDFs attached and not yet known to have a text: one that has none is taken off again, and said.
+        self._attached: set = set()
         factory = Gtk.SignalListItemFactory()
         factory.connect('setup', lambda f, item: item.set_child(Gtk.Label(ellipsize=Pango.EllipsizeMode.END, max_width_chars=24, xalign=0)))
         factory.connect('bind', lambda f, item: item.get_child().set_text(item.get_item().get_string()))
@@ -103,6 +160,10 @@ class ChatInput(Gtk.Box):
         self.entry.connect('paste-attachment', self.on_paste_attachment)
         self.model_dropdown.connect('notify::selected-item', self._model_changed)
         self.thinking_dropdown.connect('notify::selected-item', self._thinking_changed)
+        self.speed_dropdown.set_model(Gtk.StringList.new([_('Standard'), _('Fast')]))
+        self.verbosity_dropdown.set_model(Gtk.StringList.new([_('Automatic'), _('Low'), _('Medium'), _('High')]))
+        for dropdown in (self.speed_dropdown, self.verbosity_dropdown):
+            dropdown.connect('notify::selected', self._choice_made)
 
     def _thinking_changed(self, *args):
         self._desired_thinking = self.get_thinking_value()
@@ -141,13 +202,84 @@ class ChatInput(Gtk.Box):
         if value in self._thinking_values:
             self.thinking_dropdown.set_selected(self._thinking_values.index(value))
 
+    def offer_choices(self):
+        """Offer the choice of a speed and of Reply Detail here, each for a model that has it: a chat's and an agent's
+        composer, no other."""
+        self._offers_choices = True
+        self._show_choices()
+
+    def detach_choices(self):
+        """Hand the controls of the speed and of Reply Detail to a view that places them elsewhere."""
+        for cell in (self.speed_cell, self.verbosity_cell):
+            cell.set_child(None)
+            self.connection_box.remove(cell)
+        return self.speed_box, self.verbosity_box
+
+    def choices(self):
+        """`{'speed': …, 'verbosity': …}`, each only where one is chosen, as a draft and a session keep them."""
+        return {name: getattr(self, name) for name in CHOICES if getattr(self, name)}
+
+    def load_choices(self, speed, verbosity):
+        """Show what something kept holds: Fast, or for anything else Standard; a Reply Detail, or for anything else
+        Automatic."""
+        self.speed = speed if speed in SPEEDS else None
+        self.verbosity = verbosity if verbosity in DETAILS else None
+        self._chosen_on.clear()
+        self._show_choices()
+
+    def _choice_made(self, *args):
+        if self._showing_choices:
+            return
+        self.speed = SPEEDS[self.speed_dropdown.get_selected()]
+        self.verbosity = DETAILS[self.verbosity_dropdown.get_selected()]
+        self._show_choices()
+        self.emit('choice-changed')
+
+    def _show_choices(self):
+        """Each choice shown for a model that has it, else hidden. One made goes back to Standard, or to Automatic,
+        which is said, once the model is known not to have it, or is another than the one it was shown for and its host
+        does not say; while a list or a model's details are on their way, it waits for them."""
+        model = self.get_selected_model()
+        here = (self._host_identity, model)
+        ready = model and not self.capabilities_loading and not self.pending_model_selection
+        lost = []
+        for name, has, values, dropdown, parts in (
+                ('speed', takes_fast, SPEEDS, self.speed_dropdown, (self.speed_box, self.speed_cell)),
+                ('verbosity', takes_verbosity, DETAILS, self.verbosity_dropdown,
+                 (self.verbosity_box, self.verbosity_cell))):
+            offered = self._offers_choices and has(self.model_details)
+            if getattr(self, name) and offered:
+                self._chosen_on[name] = here
+            elif getattr(self, name) and ready and (self.model_details is not None
+                                                    or self._chosen_on.get(name, here) != here):
+                lost.append(name)
+                setattr(self, name, None)
+                self._chosen_on.pop(name, None)
+            for part in parts:
+                part.set_visible(offered)
+            self._showing_choices = True
+            dropdown.set_selected(values.index(getattr(self, name)))
+            self._showing_choices = False
+        if lost:
+            # In one telling, a toast waiting for the one before it; from a choice itself, which stands in the window
+            # where the composer may not (`detach_choices`, `ModelTarget`).
+            if len(lost) == 2:
+                words = _('This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is '
+                          'Automatic again.')
+            elif lost == ['speed']:
+                words = _('This model has no Fast speed. Speed is Standard again.')
+            else:
+                words = _('This model takes no Reply Detail. It is Automatic again.')
+            feedback.toast(self.speed_box, words)
+            self.emit('choice-changed')
+
     def set_running(self, running):
         self._running = running
         self.send_button.set_icon_name('media-playback-stop-symbolic' if running else 'system-search-symbolic')
         self.send_button.set_tooltip_text(_('Stop response') if running else _('Send Message'))
         blocked = (self.pending_imports or self.capabilities_loading or self.unavailable or
                    (self.image_support is False and self.has_draft_images()) or
-                   (not self.document_support and self.has_draft_documents()))
+                   self._refused_documents())
         self.send_button.set_sensitive(running or (self.get_selected_model() is not None and not blocked and not self.awaiting_tools))
         self.entry.set_sensitive(not self.awaiting_tools)
 
@@ -158,14 +290,45 @@ class ChatInput(Gtk.Box):
 
     def set_model_details(self, details, loading=False):
         self.capabilities_loading = loading
+        self.model_details = details  # what the host says of the chosen model, None until it has
         # None where the server did not say.
         self.image_support = supports(details, 'vision')
+        before = self.document_support, self._sends_text()
         self.document_support = self._reads_documents(details)
+        if self.document_support:
+            self._attached.clear()  # taken whole: a change of the model does not take one off
         self.tool_support = supports(details, 'tools')
         self._set_thinking_options(details)
-        self._show_summary('' if loading else ' · '.join(summary_parts(details)), bool(prices(details)))
-        self.update_capability_controls()
+        self._show_choices()
+        region = self._host.get('region') if self._host else None
+        parts = [] if loading else summary_parts(details, region, ceiling_of(self._host))
+        self._show_summary(' · '.join(parts), bool(prices(details)))
+        if before != (self.document_support, self._sends_text()) and self.has_draft_documents():
+            self.update_image_preview()  # what goes of each PDF, on its chip
+        else:
+            self.update_capability_controls()
         self.emit('capabilities-changed')
+
+    def _sends_text(self):
+        """Whether a PDF of the draft goes as its text: a chat's, its model known and reading none."""
+        return bool(self.takes_documents and self.kind == 'chat' and self._host is not None
+                    and not self.capabilities_loading and self.get_selected_model() and not self.document_support)
+
+    def _refused_documents(self):
+        """Why the draft's PDFs stop a send, or '': this composer takes none, or the model reads none and one has no
+        text to send in its place."""
+        if not self.has_draft_documents():
+            return ''
+        if not self.takes_documents:
+            return ' '.join([sent_files.no_documents(), sent_files.remove_documents()])
+        if not self._sends_text():
+            return ''
+        return next((words for image in self.restored_images if image in self._texts
+                     for words in [self._refusal(self._texts[image])] if words), '')
+
+    def _refusal(self, found):
+        """Why a PDF's text cannot go to the chosen model, or ''."""
+        return sent_files.no_text(self.get_selected_model()) if found.scan else found.refused
 
     def _reads_documents(self, details):
         """Whether the model of `details` reads a PDF in this composer: a chat's, on a host whose type reads them, for
@@ -186,8 +349,10 @@ class ChatInput(Gtk.Box):
 
     def update_capability_controls(self):
         self.attach_button.set_sensitive(self.get_selected_model() is not None and not self.capabilities_loading and
-                                         (self.image_support is not False or self.document_support) and
+                                         (self.image_support is not False or self.takes_documents) and
                                          not self.awaiting_tools)
+        self.server_button.set_sensitive(self.attach_button.get_sensitive()
+                                         or self.inserts_resources and not self.awaiting_tools)
         if self.unavailable:
             notice = self.unavailable
         elif not self.get_selected_model():
@@ -202,13 +367,14 @@ class ChatInput(Gtk.Box):
                          ([_('Earlier images remain saved; only text history will be sent.')] if self.has_history_images else [])
                 if needed:
                     notices.append(' '.join([_('This model does not support images.')] + needed))
-            if not self.document_support and self.has_draft_documents():
-                notices.append(' '.join([sent_files.no_documents(), sent_files.remove_documents()]))
+            refused_documents = self._refused_documents()
+            if refused_documents:
+                notices.append(refused_documents)
             notice = ' '.join(notices)
-        refused = (self.image_support is False and not self.document_support and not self.capabilities_loading and
+        refused = (self.image_support is False and not self.takes_documents and not self.capabilities_loading and
                    self.get_selected_model())
         attach = _('Attach Image')
-        if self.document_support:
+        if self.takes_documents:
             attach = _('Attach an Image or a PDF') if self.image_support is not False else _('Attach a PDF')
         self.attach_button.set_tooltip_text(_('This model does not support images.') if refused else attach)
         if self.image_refusal is not None:
@@ -426,7 +592,7 @@ class ChatInput(Gtk.Box):
                               cancel).add_done_callback(finished)
 
     def on_attach_clicked(self, btn: Gtk.Button) -> None:
-        """Opens a file chooser to attach one or multiple images, and PDFs where the model reads them."""
+        """Opens a file chooser to attach one or multiple images, and PDFs to a chat."""
         if not self.attach_button.get_sensitive():
             return
         parent_window = self.get_root()
@@ -434,7 +600,7 @@ class ChatInput(Gtk.Box):
             return
 
         dialog = Gtk.FileDialog()
-        pictures, documents = self.image_support is not False, self.document_support
+        pictures, documents = self.image_support is not False, self.takes_documents
         dialog.set_title(_('Select PDFs') if not pictures else _('Select Images or PDFs') if documents else
                          _("Select Images"))
 
@@ -503,24 +669,43 @@ class ChatInput(Gtk.Box):
         clipboard.read_value_async(Gdk.FileList, GLib.PRIORITY_DEFAULT, None, files_read)
 
     def attach_pasted(self, sources):
-        """Attach what was pasted: a PDF for a model that reads none, and an image for one that sees none, are refused
-        in words, each in its own (`import_images`): which a file is, is known only once it is read."""
+        """Attach what was pasted: an image for a model that sees none is refused in words (`import_images`): which a
+        file is, is known only once it is read."""
         if self.image_support is False and not self.takes_documents:
             self._toast(_('This model does not support images.'))
             return
         self.import_images(sources, refuse_images=self.image_support is False)
 
+    def attach_served(self, kind, data, served):
+        """Attach what an outside MCP server gave (`attached_text.Served`): a text as it is, an image or a PDF as from a file.
+        '' once it is attached or being read, else why it is not."""
+        texts = [each for each in self.restored_images if attached_text.is_text(each)]
+        if len(texts) + len(self._served) + self._serving >= attached_text.SERVED_MOST:
+            return _('At most {0} attachments from servers go with one message.').format(attached_text.SERVED_MOST)
+        if kind != 'text':
+            self._serving += 1
+            self.import_images([(data, served.name)], refuse_images=self.image_support is False, served=True)
+            return ''
+        held = attached_text.held(data, served)
+        if any(each.partition(',')[2] == held.partition(',')[2] for each in texts):
+            return _('This text is attached already.')  # kept once with a message, where one name stands beside it
+        self.restored_images.append(held)
+        self.update_image_preview()
+        self.emit('attachments-ready')
+        return ''
+
     def _toast(self, message):
         from .feedback import toast
         toast(self, message)
 
-    def import_images(self, sources, refuse_images=False):
+    def import_images(self, sources, refuse_images=False, served=False):
         """Adds draft images from file paths, Gdk.Texture objects, or the bytes of a file already read (an image
-        opened from the desktop, `TureenWindow.open_files`); and a PDF, where the model reads one, its pages counted
-        here, once. A PDF that cannot be read, or has a password, is refused in words, as is one for a model that
-        reads none, and an image where `refuse_images`."""
+        opened from the desktop, `TureenWindow.open_files`), or those with their name (what a server gave, `served`);
+        and a PDF, in a chat's composer, its pages counted here, once. A PDF that cannot be read, or has a password, is
+        refused in words, as is any in another composer, and an image where `refuse_images`; one with no text, for a
+        model that is sent the text alone, once that is known (`_read_text`)."""
         limit = sent_files.IMAGE_BYTES
-        documents = self.document_support
+        documents = self.takes_documents
         self.pending_imports += 1
         self.set_running(self._running)
         self.emit('attachments-pending')
@@ -528,6 +713,9 @@ class ChatInput(Gtk.Box):
         def read():
             images, errors, found = [], [], {}
             for source in sources:
+                name = os.path.basename(source) if isinstance(source, str) else ''
+                if isinstance(source, tuple):
+                    source, name = source
                 try:
                     if isinstance(source, Gdk.Texture):
                         raw = source.save_to_png_bytes().get_data()
@@ -542,7 +730,6 @@ class ChatInput(Gtk.Box):
                     if sent_files.is_pdf(raw):
                         if not documents:
                             raise ValueError(sent_files.no_documents())
-                        name = os.path.basename(source) if isinstance(source, str) else ''
                         found[encoded] = (name, sent_files.pdf_pages(raw, name))
                     else:
                         if refuse_images:
@@ -553,8 +740,14 @@ class ChatInput(Gtk.Box):
                 except (OSError, ValueError, GLib.Error) as exc:
                     errors.append(str(exc))
             def deliver():
+                if served:
+                    self._serving -= 1
                 if generation == self._image_generation:
+                    if served:
+                        self._served.update(images)
                     self.documents.update(found)
+                    if not self.document_support:
+                        self._attached.update(found)
                     self.restored_images.extend(images)
                     self.update_image_preview()
                 self.pending_imports -= 1
@@ -578,8 +771,8 @@ class ChatInput(Gtk.Box):
         return images
 
     def has_draft_images(self):
-        """Whether the draft holds an image (a PDF is no image)."""
-        return bool(self.selected_image_paths or any(not is_document(image) for image in self.restored_images))
+        """Whether the draft holds an image (a PDF is no image, nor is a text)."""
+        return bool(self.selected_image_paths or any(is_image(image) for image in self.restored_images))
 
     def has_draft_documents(self):
         """Whether the draft holds a PDF."""
@@ -588,6 +781,77 @@ class ChatInput(Gtk.Box):
     def document_pages(self):
         """The pages of each PDF the draft holds, by its base64, where they were counted."""
         return {image: self._document(image)[1] for image in self.restored_images if is_document(image)}
+
+    def document_names(self):
+        """The file's name of each PDF the draft holds, by its base64, where it is known: not of one restored from a
+        draft, which keeps none; and where each text it holds came from (`attached_text.Served`)."""
+        return {**{image: known[0] for image, known in self.documents.items() if known[0] and image in self.restored_images},
+                **{image: attached_text.origin(image) for image in self.restored_images if attached_text.is_text(image)}}
+
+    def document_tokens(self):
+        """The tokens the text of each PDF the draft holds is estimated at, by its base64, where it goes as its text and
+        that is known."""
+        if not self._sends_text():
+            return {}
+        return {image: self._texts[image].tokens for image in self.restored_images
+                if image in self._texts and self._texts[image].tokens}
+
+    def stop_reading(self):
+        """Give up what is being read of the draft's PDFs: the composer is going."""
+        for found in self._texts.values():
+            found.cancel.cancel()
+        self._texts = {}
+
+    def _read_texts(self):
+        """Take out the text of each PDF of the draft that goes as its text, where it is not known; let go of those of
+        the PDFs that went."""
+        held = {image for image in self.restored_images if is_document(image)}
+        for image in [image for image in self._texts if image not in held]:
+            self._texts.pop(image).cancel.cancel()
+        self._attached &= held
+        if self._sends_text() and self.services is not None:
+            for image in held - set(self._texts):
+                self._read_text(image)
+
+    def _read_text(self, encoded):
+        """Take a PDF's text out on a thread of its own, which `pdf_text.SECONDS` or its removal ends: what is kept of it
+        is its size and its pages with none. One just attached that has no text to send is taken off the draft, its
+        reason said; one restored, or held as the model changed, stays and stops the send (`_refused_documents`). A send
+        meanwhile is not held up: the engine takes the text out itself, and refuses the same."""
+        found = self._texts[encoded] = _Text()
+        model = self.get_selected_model()
+
+        def read():
+            tokens, empty, refused, scan = 0, (), '', False
+            try:
+                with _ONE:
+                    if found.cancel.is_cancelled():
+                        return
+                    text = pdf_text.take_out(base64.b64decode(encoded), model, found.cancel)
+                tokens, empty = estimate_tokens(pdf_text.block(text)), text.empty
+            except RequestCancelled:
+                return
+            except pdf_text.Unsendable as exc:
+                refused, scan = str(exc), exc.scan
+            except (ValueError, binascii.Error) as exc:
+                refused = str(exc)
+
+            def deliver():
+                if self._texts.get(encoded) is not found:
+                    return False
+                found.reading, found.tokens, found.empty, found.refused, found.scan = False, tokens, empty, refused, scan
+                attached = encoded in self._attached
+                self._attached.discard(encoded)
+                if refused and attached and self._sends_text():
+                    words = self._refusal(found)
+                    self.restored_images = [image for image in self.restored_images if image != encoded]
+                    self.update_image_preview()
+                    self._toast(words)
+                else:
+                    self.update_image_preview()
+                return False
+            GLib.idle_add(deliver)
+        threading.Thread(target=read, name='TureenPdfText', daemon=True).start()
 
     def _document(self, encoded):
         """(the name, the pages) of a PDF the draft holds: as counted when it was attached. One restored from a draft
@@ -621,19 +885,25 @@ class ChatInput(Gtk.Box):
         self.restored_images.extend(images)
         self.update_image_preview()
 
-    def restore_images(self, images, pages=None):
+    def restore_images(self, images, pages=None, names=None):
         """Hold `images` (base64) in place of what the draft held; `pages`, a PDF's stored count by its base64,
-        where the daemon gave one: one with none is counted on a worker (`_document`)."""
+        where the daemon gave one: one with none is counted on a worker (`_document`); `names`, the PDFs' files', where a
+        message being edited gave them."""
         self._image_generation += 1
         self.selected_image_paths = []
         self.restored_images = list(images)
         for image, count in (pages or {}).items():
             if image in self.restored_images and self.documents.get(image, ('', None))[1] is None:
                 self.documents[image] = (self.documents.get(image, ('', None))[0], count)
+        for image in self.restored_images if names else ():
+            if names.get(image) and is_document(image):
+                known = self._document(image)
+                self.documents[image] = (known[0] or names[image], known[1])
         self.update_image_preview()
 
     def update_image_preview(self) -> None:
         """Updates the image preview UI based on selected paths."""
+        self._read_texts()
         self.update_capability_controls()
         child = self.image_preview_box.get_first_child()
         while child:
@@ -644,6 +914,7 @@ class ChatInput(Gtk.Box):
         # What is known of a PDF goes with it: removed, cleared, restored over or sent.
         held = set(self.restored_images)
         self.documents = {encoded: known for encoded, known in self.documents.items() if encoded in held}
+        self._served &= held
         if not (self.selected_image_paths or self.restored_images):
             self.image_preview_scrolled.set_visible(False)
             self.image_label.set_text(_("No image selected"))
@@ -653,7 +924,7 @@ class ChatInput(Gtk.Box):
 
         self.image_preview_scrolled.set_visible(True)
         count = len(self.selected_image_paths) + len(self.restored_images)
-        if self.has_draft_documents():
+        if any(not is_image(image) for image in self.restored_images):
             self.image_label.set_text(ngettext('{0} file selected', '{0} files selected', count).format(count))
         else:
             self.image_label.set_text(ngettext("{0} image selected", "{0} images selected", count).format(count))
@@ -687,6 +958,9 @@ class ChatInput(Gtk.Box):
             if is_document(encoded):
                 self.image_preview_box.append(self._document_chip(index, encoded))
                 continue
+            if attached_text.is_text(encoded):
+                self.image_preview_box.append(self._text_chip(index, encoded))
+                continue
             try:
                 texture = image_files.texture(base64.b64decode(encoded))
                 picture = Gtk.Picture.new_for_paintable(texture)
@@ -704,19 +978,59 @@ class ChatInput(Gtk.Box):
         self.entry.emit('changed')
 
     def _document_chip(self, index, encoded):
-        """A PDF attached, as its preview: its name and its pages, and a button that removes it; it is not drawn."""
+        """A PDF attached, as its preview: its name and its pages, and a button that removes it; it is not drawn. Where
+        its text alone goes, the chip says so, and what is known of that text."""
         name, pages = self._document(encoded)
         chip = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER,
                        css_classes=['card'], tooltip_text=name or None)
         chip.set_size_request(80, 80)
+        lines = [ngettext('{0} page', '{0} pages', pages).format(pages)] if pages else []
+        if self._sends_text():
+            lines.append(_('Sent as text'))
+            found = self._texts.get(encoded)
+            if found is not None and found.reading:
+                lines.append(_('Reading…'))
+            elif found is not None and found.refused:
+                lines.append(_('No text to send'))
+            elif found is not None and found.empty:
+                lines.append(ngettext('Page {0} has no text', 'Pages {0} have no text',
+                                      len(found.empty)).format(pdf_text.ranges(found.empty)))
+            told = _('This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, '
+                     'and a scan cannot be read.')
+            chip.set_tooltip_text(f'{name}\n{told}' if name else told)
         chip.append(Gtk.Image(icon_name='x-office-document-symbolic', pixel_size=32, margin_top=6))
         chip.append(Gtk.Label(label=name or _('PDF'), ellipsize=Pango.EllipsizeMode.MIDDLE, max_width_chars=14,
                               margin_start=6, margin_end=6))
-        if pages:
-            chip.append(Gtk.Label(label=ngettext('{0} page', '{0} pages', pages).format(pages),
-                                  css_classes=['dim-label'], margin_bottom=6))
+        for line in lines:
+            chip.append(Gtk.Label(label=line, ellipsize=Pango.EllipsizeMode.END, max_width_chars=24,
+                                  css_classes=['dim-label'], margin_start=6, margin_end=6,
+                                  margin_bottom=6 if line is lines[-1] else 0))
+        return self._removable(index, chip, _('Remove PDF'))
+
+    def _text_chip(self, index, encoded):
+        """A text a server gave, as its preview: its name, its server and its size, a button that removes it, and, where the tab
+        can, one that saves it to a collection."""
+        served = attached_text.origin(encoded)
+        words = plain(attached_text.words(served))
+        chip = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER, css_classes=['card'],
+                       tooltip_text=words)
+        chip.set_size_request(80, 80)
+        chip.append(Gtk.Image(icon_name='text-x-generic-symbolic', pixel_size=32, margin_top=6))
+        chip.append(Gtk.Label(label=words, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, lines=3, max_width_chars=24,
+                              ellipsize=Pango.EllipsizeMode.END, margin_start=6, margin_end=6, margin_bottom=6))
+        overlay = self._removable(index, chip, _('Remove Text'))
+        if self.save_text is not None and served.server:
+            save = Gtk.Button(icon_name='folder-download-symbolic', halign=Gtk.Align.START, valign=Gtk.Align.START,
+                              tooltip_text=_('Save to Collection…'))
+            save.update_property([Gtk.AccessibleProperty.LABEL], [_('Save to Collection…')])
+            save.connect('clicked', lambda button: self.save_text(attached_text.data_of(encoded), served))
+            overlay.add_overlay(save)
+        return overlay
+
+    def _removable(self, index, chip, words):
+        """`chip` under the button that removes the attachment `index`, which says so in `words`."""
         remove = Gtk.Button(icon_name='window-close-symbolic', halign=Gtk.Align.END, valign=Gtk.Align.START)
-        remove.set_tooltip_text(_('Remove PDF'))
+        remove.set_tooltip_text(words)
         overlay = Gtk.Overlay(child=chip)
         overlay.add_overlay(remove)
         remove.connect('clicked', lambda button, n=index: self._remove_restored(n))

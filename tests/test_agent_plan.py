@@ -6,6 +6,7 @@ a sub-agent's own plan; a summary that keeps the plan word for word and never ch
 run`, `tureen history show` and the export say it."""
 import io
 import json
+import time
 import unittest
 from unittest.mock import patch
 
@@ -440,6 +441,25 @@ class ClearTests(PlanCase):
                          {'plan': None, 'taskId': None, 'current': False, 'done': 0, 'count': 0, 'agents': [],
                           'text': None, 'approval': None})
         self.assertWellFormed(task_id)
+
+    def test_the_calls_of_one_reply_are_written_one_after_another_in_the_order_they_came(self):
+        # Each plan stands in place of the one before: run at once, the plan left would be whichever call ended last
+        # (seen on CI, 2026-12-25: a plan cleared in the reply that wrote it was given to the next run).
+        real, begun = plans.UpdatePlan.run, []
+
+        def run(tool, args, ctx, cancel):
+            begun.append(args)
+            if len(begun) == 1:
+                time.sleep(0.3)  # at once, the two calls after it would be written before it
+            return real(tool, args, ctx, cancel)
+        with patch.object(plans.UpdatePlan, 'run', run):
+            task = self.run_agent([piece(calls=[planning(*FIRST), planning(*SECOND), call(plans.NAME, plan=[])]), done()],
+                                  [piece('Cleared.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual([event['content']['steps'] for event in self.snapshots(task['id'])],
+                         [steps(*FIRST), steps(*SECOND), []])
+        self.assertEqual(self.plan_results(task['id']), [plans.UPDATED, plans.UPDATED, plans.CLEARED])
+        self.assertIsNone(self.engine.session_plan({'contextId': task['contextId']})['plan'])
 
     def test_written_and_newest_tell_a_plan_cleared_from_none(self):
         content = {'steps': [], 'callId': 'c'}

@@ -19,6 +19,7 @@ import tempfile
 import threading
 import time
 import unittest
+from concurrent.futures import Future
 from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
@@ -26,7 +27,7 @@ from unittest.mock import patch
 import test_chat_run
 import test_tool_run
 from engine_kind import until
-from pdf_kit import BROKEN, TWO_PAGES, encoded, locked
+from pdf_kit import BROKEN, TWO_PAGES, encoded, locked, pdf
 from provider_fixture import READING, provider_patch
 from src.cli import approver, chat, files, runner, statuses
 from src.cli import main as cli
@@ -38,12 +39,16 @@ from src.engine.errors import InvalidParamsError
 from src.engine.reader import RunReader, SessionReader
 from src.engine.schema import validate_event
 from src.providers import PROVIDERS, OllamaProvider
+from src.providers.openai_platform import describe
 from src.tools import policy
 from test_chat_run import call, done, piece
 from test_cli_approval import AT_PROMPT, Screen, resumed, within
 from test_cli_run import RUN_ID, Terminal
 from test_cli_run import Child as CommandChild
 from test_daemon import cmdline, ours, signal_exactly
+from test_documents import GATEWAYS, GatewayHost
+from test_openai_search import NANO, Host, ended
+from test_openai_search import said as answered
 
 ROOT = Path(__file__).resolve().parents[1]
 CHILD = ROOT / 'tests' / 'daemon_child.py'
@@ -262,6 +267,30 @@ class AnswerTests(Case):
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(self.last()['status']['state'], rec.FAILED)
 
+    def test_a_request_refused_as_too_long_says_the_size_gone_by_and_the_command_that_gives_one(self):
+        # WP-324: after the host's own words; none of it with --json; the status as before.
+        words = "This model's maximum context length is 8192 tokens. However, you requested 9000 tokens"
+        self.engine.update_host({'id': 'a41d', 'name': 'My Host'})
+        named = ('--host', 'My Host', '--model', 'one')
+        for refusal, size in ((words, '8192'), ('Your input exceeds the context window of this model.', 'N')):
+            self.script.append(test_chat_run.broken(message=refusal))
+            with patch.object(OllamaProvider, 'capabilities', replace(OllamaProvider.capabilities, context_size=False,
+                                                                      running_models=False)):
+                status, out, err = self.tureen('chat', *named, 'Tell me.')
+            self.assertEqual((status, out, err), (statuses.FAILED, '', f'tureen: {refusal}\n'
+                             'tureen: Tureen went by a context of 128000 tokens, which is assumed: the host does not '
+                             'say.\ntureen: Set the model’s context size with: tureen settings model --host '
+                             f"'My Host' --model one --context-size {size}\n"))
+        self.script.append(test_chat_run.broken(message=words))
+        status, out, err = self.tureen('chat', *named, '--json', 'Tell me.')
+        self.assertEqual(status, statuses.FAILED)
+        self.assertNotIn('context size', out + err)
+        self.assertNotIn('went by', out + err)
+        # Another failure has no such lines.
+        self.script.append(test_chat_run.broken(message='The server is on fire.'))
+        self.assertEqual(self.tureen('chat', *named, 'Tell me.'),
+                         (statuses.FAILED, '', 'tureen: The server is on fire.\n'))
+
     def test_a_request_the_model_declined_is_said_and_ends_with_1(self):
         # WP-245: what it said before is printed as it came; the words on standard error; not asked again.
         self.script.append(test_chat_run.declined(piece('Part of it')))
@@ -383,9 +412,22 @@ class PromptTests(Case):
         self.assertEqual([part['source']['mimeType'] for part in sources], ['image/png', 'image/png'])
 
 
+def answer_details(case):
+    """Have the hosts of `case` answer for one model's details with those of its list, as a real one does."""
+    catalog = case.context.services.catalog
+
+    def details(connection, name, cancel=None):
+        future = Future()
+        future.set_result(dict(catalog.models(connection)).get(name))
+        return future
+    patched = patch.object(catalog, 'request_details', side_effect=details)
+    patched.start()
+    case.addCleanup(patched.stop)
+
+
 class DocumentTests(Case):
     """`--document` (WP-253): a PDF, known by its first bytes, read and counted before anything is sent, and sent to
-    a model that reads one; a host of `ReadingProvider` whose `reader` does."""
+    a model that reads one, as its text to any other (WP-321); a host of `ReadingProvider` whose `reader` does."""
 
     def setUp(self):
         registered = patch.dict(PROVIDERS, READING)
@@ -424,10 +466,10 @@ class DocumentTests(Case):
                 self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: ' + words.format(path) + '\n'))
         self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
 
-    def test_a_turn_on_a_model_that_reads_none_says_once_that_earlier_pdfs_were_left_out(self):
+    def test_a_turn_on_a_model_that_reads_none_says_once_that_an_earlier_pdf_with_no_text_was_left_out(self):
         self.replies([piece('Grey.'), done()], [piece('Fine.'), done()], [piece('Still.'), done()])
         status, _out, err = self.tureen('chat', '--host', 'Reading', '--model', 'reader', '--document',
-                                        self.file('notes.pdf', TWO_PAGES), 'What colour is the heron?')
+                                        self.file('scan.pdf', pdf('')), 'What colour is the heron?')
         self.assertEqual((status, err), (statuses.OK, ''))
         context_id = self.last()['contextId']
         words = 'tureen: Earlier PDFs were left out: this model does not read documents.\n'
@@ -439,15 +481,74 @@ class DocumentTests(Case):
                                        'Again?')
         self.assertEqual((status, out, err), (statuses.OK, 'Still.\n', ''))
 
-    def test_a_model_that_reads_none_is_refused_in_the_window_s_words(self):
+    def test_a_model_that_reads_none_is_sent_the_text_which_standard_error_says(self):
+        answer_details(self)
         path = self.file('notes.pdf', TWO_PAGES)
         for argv in (MODEL, ('--host', 'Reading', '--model', 'one')):
             with self.subTest(argv=argv):
+                self.replies([piece('Grey.'), done()])
                 status, out, err = self.tureen('chat', *argv, '--document', path, 'Read this.')
-                self.assertEqual(out, '')
-                self.assertIn('Remove the PDFs or select a model that reads documents to send.', err)
-                self.assertNotEqual(status, statuses.OK)
-        self.assertEqual(self.chat.call_count, 0)
+                self.assertEqual((status, out, err), (
+                    statuses.OK, 'Grey.\n', f'tureen: Sending the text of {path}: one reads PDFs as text only.\n'))
+                content = self.sent()['content']
+                self.assertTrue(content.startswith('[The text of the attached PDF, 2 pages.'), content)
+                self.assertTrue(content.endswith('[End of the attached PDF]\n\nRead this.'), content)
+                self.assertNotIn('notes', content)
+
+    def test_a_scan_for_a_model_that_reads_none_is_refused_before_anything_is_sent(self):
+        answer_details(self)
+        good, scan = self.file('notes.pdf', TWO_PAGES), self.file('scan.pdf', pdf('', ''))
+        status, out, err = self.tureen('chat', *MODEL, '--document', good, '--document', scan, 'Read these.')
+        self.assertEqual((status, out, err), (statuses.USAGE, '', (
+            f'tureen: {scan}: This PDF has no text that can be read: it may be a scan. The model one reads PDFs as text '
+            'only.\n')))
+        self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
+
+
+class OpenAIDocumentTests(Host, Case):
+    """`--document` on a scripted OpenAI host (WP-319), whose chat models read a PDF."""
+
+    def test_a_pdf_is_sent_as_a_file_under_no_name_of_the_person_s(self):
+        self.db.hosts.add_host('f0a1', 'OpenAI', self.url, False, provider='openai_official')
+        self.server.replies.append([*answered(0, 'Grey.'), ended()])
+        with patch.object(self.context.services.catalog, 'models',
+                          side_effect=lambda *_args, **_named: [(NANO, describe({'id': NANO}))]):
+            status, out, err = self.tureen('chat', '--host', 'OpenAI', '--model', NANO, '--document',
+                                           self.file('birds.pdf', TWO_PAGES), 'What colour is the heron?')
+        self.assertEqual((status, out, err), (statuses.OK, 'Grey.\n', ''))
+        body, = self.bodies()
+        self.assertEqual(body['input'], [{'role': 'user', 'content': [
+            {'type': 'input_file', 'filename': 'document.pdf', 'file_data': 'data:application/pdf;base64,' + encoded()},
+            {'type': 'input_text', 'text': 'What colour is the heron?'}]}])
+        self.assertNotIn('birds', json.dumps(body))
+
+
+class GatewayDocumentTests(GatewayHost, Case):
+    """`--document` on each scripted gateway (WP-320): sent to a model whose list entry says it reads files, and as its
+    text to one whose entry does not."""
+
+    def test_a_pdf_is_sent_to_a_model_that_lists_files_and_as_text_to_one_that_does_not(self):
+        path = self.file('birds.pdf', TWO_PAGES)
+        for kind in GATEWAYS:
+            host = self.gateway(kind)
+            answer_details(self)
+            reader, *others = self.MODELS[kind]
+            with self.subTest(kind=kind):
+                self.server.replies[:] = [self.answer_of()]
+                self.assertEqual(self.tureen('chat', '--host', host, '--model', reader, '--document', path,
+                                             'What colour is the heron?'), (statuses.OK, 'Grey.\n', ''))
+                body, = self.bodies()
+                self.assertEqual(body['messages'], [
+                    {'role': 'user', 'content': self.content('What colour is the heron?', TWO_PAGES)}])
+                self.assertNotIn('birds', json.dumps(body))
+            for model in others:
+                with self.subTest(kind=kind, model=model):
+                    self.server.replies[:] = [self.answer_of()]
+                    status, out, err = self.tureen('chat', '--host', host, '--model', model, '--document', path, 'Read.')
+                    self.assertEqual((status, out, err), (
+                        statuses.OK, 'Grey.\n', f'tureen: Sending the text of {path}: {model} reads PDFs as text only.\n'))
+                    message, = self.bodies()[-1]['messages']
+                    self.assertTrue(message['content'].endswith('[End of the attached PDF]\n\nRead.'), message)
 
 
 class SchemaTests(Case):
@@ -585,6 +686,26 @@ class ContinueTests(Case):
         self.replies([piece('Still air.'), done()])
         status, _out, _err = self.tureen('chat', *MODEL, '--continue', context_id, 'Sure?')
         self.assertEqual((status, self.request()['target']), (statuses.OK, rec.target('a41d', 'one')))
+
+    def test_a_new_turn_in_a_chat_compacted_goes_by_the_last_turn_and_from_the_summary(self):
+        filled = 'lorem ipsum ' * 300
+        settings = self.settings(model='two', system='Be brief.')
+        self.replies([piece('Blue. ' + filled), done()], [piece('Air. ' + filled), done()], [piece('No.'), done()],
+                     [piece('The sky is blue.'), done()], [piece('At night.'), done()])
+        first = self.made('What colour is the sky? ' + filled, settings=settings)
+        context_id = first['contextId']
+        self.made('Why?', context_id, settings)
+        self.made('Always?', context_id, settings)
+        made = self.engine.compact_session({'contextId': context_id})
+        self.reach(made['taskId'], *rec.TERMINAL)
+        self.assertEqual(self.last()['id'], made['taskId'])
+        status, out, err = self.tureen('chat', '--continue', context_id, 'When not?')
+        self.assertEqual((status, out), (statuses.OK, 'At night.\n'), err)
+        self.assertEqual((self.request()['kind'], self.request()['target'], self.request()['system']),
+                         ('chat', rec.target('a41d', 'two'), 'Be brief.'))
+        sent = [message['content'] for message in self.calls[-1]['messages']]
+        self.assertEqual((sent[0], sent[2:]), ('Be brief.', ['Always?', 'No.', 'When not?']))
+        self.assertIn('The sky is blue.', sent[1])
 
     def test_an_unknown_session_and_one_that_is_no_chat_are_bad_arguments(self):
         status, out, err = self.tureen('chat', '--continue', 'no-such-session', 'Why?')

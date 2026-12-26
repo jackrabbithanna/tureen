@@ -287,7 +287,7 @@ class FileTests(InstructionsCase):
         self.engine.update_folder({'id': str(self.folder_id), 'instructions': 'yes'})
 
     def test_a_file_over_the_size_is_cut_on_a_character_s_boundary_and_said_so(self):
-        most = instructions.INSTRUCTIONS_BYTES
+        most = instructions.most_bytes({})
         self.instructions('a' * (most - 1) + 'é' + 'tail\n')  # the two bytes of é straddle the bound
         task = self.done_run()
         value, = self.kept(task['id'])
@@ -320,9 +320,9 @@ class FileTests(InstructionsCase):
             stream.write(b'ok \xff here\n')
         found = instructions.read(self.folders())
         self.assertEqual((found['content'], found['bytes'], found['cut']), ('ok � here\n', 10, False))
-        self.instructions('b' * instructions.INSTRUCTIONS_BYTES)
+        self.instructions('b' * instructions.most_bytes({}))
         found = instructions.read(self.folders())
-        self.assertEqual((found['bytes'], found['cut']), (instructions.INSTRUCTIONS_BYTES, False))
+        self.assertEqual((found['bytes'], found['cut']), (instructions.most_bytes({}), False))
 
     def test_a_link_out_a_folder_an_empty_file_and_a_guarded_one_are_not_read_nor_asked_about(self):
         outside = os.path.join(self.elsewhere, 'AGENTS.md')

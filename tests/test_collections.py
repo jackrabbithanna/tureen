@@ -21,6 +21,7 @@ from src.app_context import AppContext
 from src.widgets.collection_views import CollectionDialog, DocumentPicker
 from src.widgets.knowledge_view import KnowledgeView
 from src.widgets.source_views import KnowledgeControl, SourcePicker
+from src.search_reader import SCHEMA_VERSION
 from test_knowledge import TAG, indexed
 from test_ui import pump_until
 from test_vectors import add_index
@@ -51,6 +52,7 @@ class CollectionTests(unittest.TestCase):
         for p in self.patches:
             p.start()
         self.widgets = []
+        window_modes.connect(self)
 
     def tearDown(self):
         for widget in self.widgets:
@@ -564,7 +566,7 @@ class CollectionMigrationTests(unittest.TestCase):
             with sqlite3.connect(upgraded.backup_path) as conn:
                 self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 7)
                 self.assertEqual(json.loads(conn.execute("SELECT options FROM chats WHERE id='saved'").fetchone()[0]), options)
-            self.assertIn('.pre-v45-', upgraded.backup_path)
+            self.assertIn(f'.pre-v{SCHEMA_VERSION}-', upgraded.backup_path)
             self.assertIsNone(DatabaseManager(str(path)).backup_path)
 
     def test_collection_migration_failure_rolls_back_and_retries(self):
@@ -585,14 +587,3 @@ class CollectionMigrationTests(unittest.TestCase):
                 self.assertIsNone(conn.execute("SELECT name FROM sqlite_master WHERE name='knowledge_collections'").fetchone())
             upgraded = DatabaseManager(str(path))
             self.assertEqual(upgraded.knowledge.knowledge_vector(chunks[0]['id']), chunks[0]['vector'])
-
-
-# With no database connection (`window_modes`): the library's views reach it through the engine's calls alone.
-NO_DATABASE = {'CollectionTests': (
-    'test_library_bulk_picker_and_chat_sources_keep_collection_ids',
-    'test_collection_page_searches_below_its_options_and_keeps_results_across_refreshes',
-    'test_collection_copy_dialog_prefills_settings',
-    'test_a_collection_another_client_renames_shows_in_an_open_picker',
-    'test_collection_only_picker_replaces_legacy_sources_explicitly_and_restores_metric')}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

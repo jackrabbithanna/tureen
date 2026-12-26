@@ -13,7 +13,8 @@ A kind that knows the model whose calls these are passes it to both as `caller=`
 must know who looks (`view_image`), and for what it may read of a result: the round's figure is worked out once from
 the caller's context and the run's `agent.result_share` and `agent.max_result_tokens` (`agent.context.result_tokens`,
 WP-278) and handed to every call (`ToolContext.result_bytes`); a run with no caller (a `tool` run, an outside client
-of Tureen's MCP server) reads neither setting, and has the fixed figure (`types.RESULT_BYTES`). Whether the caller's
+of Tureen's MCP server) reads neither setting, and has the fixed figure (`types.RESULT_BYTES`), but where the
+client reads the library as a resource (its request's `resource`: `types.RESOURCE_BYTES`). Whether the caller's
 context is known goes with the figure (`ToolContext.context_known`), for the file tools' caps (`types.reading_bytes`,
 WP-279). Each interrupt the round asks with keeps its figure and that (`RESULT_KEY`, `CONTEXT_KEY`), and `resume`
 measures the calls it takes up by them, whatever caller it is given: a later stretch needs no host to know the model's context. A kind makes at most one `run_calls` that asks in a stretch: the stretch ends with that round's `ask`. `resume`
@@ -131,8 +132,9 @@ and counts toward `limits.max_tool_calls` as a call allowed does; `calls_left` s
 
 Progress. A running tool may say how far its call has come (`ToolContext.progress`, an outside MCP server's progress
 notices): an `ACTIVITY_SNAPSHOT` of the type `progress`, one activity for the call, thinned to one a second; one that
-carries the latest of a command's output (`output`, `tools.runner`, from a tool of the source `os` alone) to one each
-half second.
+carries the latest of what the tool is given (`output`, from a tool that shows it alone, `Tool.live_output`: a command's
+output, `tools.runner`, or the reply `generate_text` is reading) to one each half second, a reply's to a command's own
+pace after its first seconds (`runner.ACTIVITY_FAST_SECONDS`, `runner.ACTIVITY_SLOW_SECONDS`).
 
 A role with no model. A tool that asks a model by role raises `RoleUnbound` from its risk when the role has no binding
 the run may use. A run that asks roles (`asks_roles`: somebody can answer, and it is no command's, whose terminal
@@ -153,7 +155,9 @@ window can be asked now: a window attached, or a notification the daemon can sen
 found as the calls are checked (`can_ask`). With nobody, the policy refuses where it would ask. An outside client that
 asks its own user (`asks_client`: the run's `askClient`, WP-137) is somebody always: its question offers a yes for this
 call and a no (`CLIENT_OPTIONS`), never a rule nor an answer for the session, and a limit it reaches is refused at
-once, not raised, as with nobody to ask. Such a run asks no
+once, not raised, as with nobody to ask. An agent's run that an outside client started (`client_agent`, WP-359) asks
+Tureen's window everything, never the client, and has its limits raised by nobody (`raises_nothing`). A client's own
+call asks no
 role's model (the models an outside client may use are set in Preferences), and its answer "for this run" is named
 and kept for its session (`SESSION_ANSWERS`): read from the session's other runs too, it covers the session's later
 calls. The call a user typed (`typed`: the
@@ -285,6 +289,7 @@ import uuid
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from decimal import Decimal
+from functools import partial
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, Iterable, Optional
 
@@ -300,8 +305,9 @@ from ..model_summary import amount as _amount
 from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, NAMED, NETWORK, READ, READ_RESULT, RISKS, SENT, WRITE, Asking, Caller, Preview,
-                    Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted, how_to_read,
+from .types import (ARTIFACT_KINDS, NAMED, NETWORK, NEVER_OUTSIDE, READ, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
+                    SENT, WRITE, Asking,
+                    Caller, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted, how_to_read,
                     only_waited, result_bytes, uncounted)
 from .types import notes as note_list
 
@@ -352,9 +358,12 @@ def outside_of(tools: Optional[ToolSet], name: str) -> Optional[dict]:
 def outside_off(tool_context: ToolContext, name: str) -> bool:
     """Whether a run of an outside client (the `mcp` profile) calls a tool the user switched off for outside
     clients (`mcp_server.tools`, as the run started with it): the policy refuses it as switched off, whatever path
-    started the run, as the MCP server neither lists nor takes it."""
+    started the run, as the MCP server neither lists nor takes it. `read_resource` and the tools
+    that keep something in the library are never theirs (`NEVER_OUTSIDE`)."""
     if tool_context.profile != 'mcp':
         return False
+    if name in NEVER_OUTSIDE:
+        return True
     off = (tool_context.settings or {}).get(MCP_TOOLS)
     return isinstance(off, list) and name in off
 
@@ -362,6 +371,20 @@ def outside_off(tool_context: ToolContext, name: str) -> bool:
 def asks_client(profile: str, request: dict) -> bool:
     """Whether a run asks its outside client's own user (`ANSWERED_BY_CLIENT`, its request's `askClient`)."""
     return profile in ANSWERED_BY_CLIENT and request.get('askClient') is True
+
+
+def client_agent(profile: str, request: dict) -> bool:
+    """Whether a run is an agent's that an outside MCP client started (`run_agent`, `mcp.agent_runs`), or a sub-agent's
+    of one, whose record is its parent's: told from the client's own calls, runs of kind `tool` with the same profile, by
+    the record's kind alone."""
+    return profile == 'mcp' and request.get('kind') == 'agent'
+
+
+def raises_nothing(profile: str, request: dict) -> bool:
+    """Whether a run that reaches a limit ends there though somebody could be asked to raise it: one that asks its outside
+    client's own user, as a raise is the user of Tureen's alone (WP-137), and an agent's that an outside client started,
+    whose limits nobody raises (WP-359)."""
+    return asks_client(profile, request) or client_agent(profile, request)
 
 
 def answerable(profile: str, request: dict, here: bool = True, window: bool = False) -> bool:
@@ -393,10 +416,11 @@ def can_ask(context) -> bool:
 def asks_roles(profile: str, request: dict) -> bool:
     """Whether a run asks which model a role with none is to use (`tureen:question`): it has somebody to answer
     (`answerable`) and is no command's, as a terminal answers only the options of an approval, nor an outside
-    client's, whose models are allowed in Preferences alone; with nobody, the call ends with the error the model
-    reads."""
-    return (answerable(profile, request) and profile not in ANSWERED_BY_REQUEST
-            and profile not in ANSWERED_BY_WINDOW)
+    client's own call, whose models are allowed in Preferences alone; with nobody, the call ends with the error the
+    model reads. An agent's run an outside client started asks Tureen's window, as it does every question: whether a
+    window can be asked now is the caller's to find (`can_ask`)."""
+    return client_agent(profile, request) or (answerable(profile, request) and profile not in ANSWERED_BY_REQUEST
+                                               and profile not in ANSWERED_BY_WINDOW)
 
 
 def works_in_folders(context) -> bool:
@@ -430,6 +454,8 @@ GIT = 'git'
 # figure; past it, the summary and where the whole is, stored by the executor where the tool stored nothing
 # (`_too_large`, `_keep_whole`).
 LOG_BYTES = 16 * 1024
+# The most of an address a question's sentence says; its card shows the whole.
+ADDRESS_SHOWN = 300
 # How long the calls still running are waited for once they are told to stop (the run stopped, or a write was
 # refused); a tool that takes no notice by then is given up on and its thread left to end by itself.
 STOP_WAIT_SECONDS = 3.0
@@ -451,8 +477,8 @@ BLOCK = 'block'  # a search/replace block of the model's text that is no edit (W
 HOSTED = 'hosted'  # a call of a tool a model's host runs (`tools.host_search`), which is never run
 # The media types what a tool stores as text, and as structured data, is kept under.
 # A call's progress in the run's log (`ToolContext.progress`): the activity's type, how often at most, and the most
-# of a message kept; how often at most one that carries the latest of a command's output, and the most of it kept (its
-# end, in bytes of UTF-8), taken from a tool of the source `os` alone.
+# of a message kept; how often at most one that carries the latest of a command's output or of a model's reply, and the
+# most of it kept (its end, in bytes of UTF-8), taken from a tool that shows it alone (`Tool.live_output`).
 PROGRESS = 'progress'
 PROGRESS_SECONDS = 1.0
 PROGRESS_WORDS = 200
@@ -626,6 +652,7 @@ class _Log:
     plan_approved: bool = False  # the run's plan was approved in it (`agent.plan_first`, WP-285)
     skills: Optional[dict] = None  # the list of skills the run was given (`agent.skill_list.kept`, WP-298)
     planning: bool = False  # the run plans first and its plan is not approved (`_planning`), set as a round settles
+    documents: bool = False  # and the agent whose round it is may write the plan document (WP-322a), set with it
 
 
 def _text(arguments: Any) -> str:
@@ -966,9 +993,11 @@ def _waits_for(call: '_Call', ahead: list) -> bool:
     """Whether `call` must wait for one of `ahead`, the calls before it in the round that have not ended: one of the
     two changes files and their paths meet (`_meets`), or one of the two keeps its place (`_in_order`) and the other
     is an OS call too, a file tool's, a command or a git call. Two reads run at once, and a call that is no OS call
-    beside any other."""
+    beside any other, but one of a tool whose calls keep their order (`Tool.in_turn`), which waits for that tool's."""
     named = _paths_of(call)
     for other in ahead:
+        if getattr(call.tool, 'in_turn', False) and other.tool is call.tool:
+            return True
         theirs = _paths_of(other)
         if WRITE in (_class(call), _class(other)) and _meets(named, theirs):
             return True
@@ -1085,7 +1114,7 @@ def _answer_of(option: str, facts: dict) -> policy.Answer:
     return policy.Answer(option, facts.get('tool', ''), facts.get('risk', ''), facts.get('hostId'), facts.get('model'),
                          facts.get('site'), facts.get('source'), facts.get('path'), facts.get('folder'),
                          facts.get('command'), facts.get('contained'), facts.get('network'),
-                         bool(facts.get('reaches')))
+                         bool(facts.get('reaches')), _reads_kept(facts)[0], _keeps_kept(facts)[0])
 
 
 def _work(risk: Risk) -> dict:
@@ -1107,23 +1136,46 @@ def _work(risk: Risk) -> dict:
         facts['reaches'] = True
     if risk.script is not None:  # a script of a loaded skill (WP-301): its question, its card and its result say so
         facts.update(risk.script.facts())
+    if risk.reads is not None:  # the server `read_resource` asks, and the address as it is shown (WP-366)
+        facts['reads'] = {'serverId': risk.reads.server_id, 'server': clean(risk.reads.server),
+                          **({'address': risk.reads.address} if risk.reads.address is not None else {})}
+    if risk.keeps is not None:  # where it keeps something for later, and the file it takes in (WP-370)
+        facts['keeps'] = {'into': risk.keeps.into, 'name': clean(risk.keeps.name),
+                          **({'path': risk.keeps.path} if risk.keeps.path is not None else {})}
     return facts
+
+
+def _reads_kept(facts: dict) -> tuple:
+    """The id of the server and the address a question's facts keep of a call of `read_resource`; None for each of any
+    other's."""
+    found = facts.get('reads')
+    return (found.get('serverId'), found.get('address')) if isinstance(found, dict) else (None, None)
+
+
+def _keeps_kept(facts: dict) -> tuple:
+    """Where a call keeps something for later and the file it takes in, as a question's facts have them (`Risk.keeps`); None
+    for each of any other's."""
+    found = facts.get('keeps')
+    return (found.get('into'), found.get('path')) if isinstance(found, dict) else (None, None)
 
 
 def _compared(risk: Risk) -> tuple:
     """What a call's risk is compared by with the facts its question kept (`_same`, `_kept`), beside its class,
-    always-ask mark, site, host and model: its path and folder, its command and how it runs."""
+    always-ask mark, site, host and model: its path and folder, its command and how it runs, the outside server and address
+    it reads, and where it keeps something for later, with the file it takes in."""
     where = risk.where
     ran = risk.command is not None
     return (where.path if where is not None else None,
             where.grant.path if where is not None and where.grant is not None else None,
             risk.command, risk.contained if ran else None, risk.network if ran else None, risk.ask_every,
-            risk.reaches)
+            risk.reaches, *((risk.reads.server_id, risk.reads.address) if risk.reads is not None else (None, None)),
+            *((risk.keeps.into, risk.keeps.path) if risk.keeps is not None else (None, None)))
 
 
 def _kept_work(facts: dict) -> tuple:
     return (facts.get('path'), facts.get('folder'), facts.get('command'), facts.get('contained'),
-            facts.get('network'), bool(facts.get('askEvery')), bool(facts.get('reaches')))
+            facts.get('network'), bool(facts.get('askEvery')), bool(facts.get('reaches')), *_reads_kept(facts),
+            *_keeps_kept(facts))
 
 
 def _named_by(context, message: str, facts: dict) -> str:
@@ -1201,27 +1253,46 @@ def _progress(context, call_id: str, output: bool = False) -> Callable[[dict], N
     """`ToolContext.progress` for one call: an `ACTIVITY_SNAPSHOT` of the type `progress` in the run's log, one
     activity for the call, its content the call's id, `progress`, and `total` and `message` where given (the
     message the server's words, cleaned as outside text and cut); at most one each `PROGRESS_SECONDS`, and none once
-    the run has stopped. For a tool of the source `os` (`output` true) alone, a notice's `output`, the latest of a
-    command's output, cleaned and its end kept, in place of the one before (`tools.runner`), at most one each
-    `OUTPUT_SECONDS`; any other tool's `output` is left out."""
-    last = [0.0]
+    the run has stopped. For a tool that shows it (`output`, its `Tool.live_output`) alone, a notice's `output`, the
+    latest of a command's output (`tools.runner`) or of a model's reply, cleaned and its end kept, in place of the one
+    before, at most one each `OUTPUT_SECONDS`. `thinking` is on every notice of a model's reply, true while it has only
+    reasoned, and then `seconds`, the whole seconds since the call began, is beside it. A reply's text comes at the pace
+    the runner tells a command's output: slower once the call has gone on for `runner.ACTIVITY_FAST_SECONDS`, but for its
+    first; its end, marked `last`, waits for no pace; one with nothing new is left out. Any other tool's `output`
+    and `thinking` are left out."""
+    began = time.monotonic()
+    last, told = [0.0], [0]  # when the last notice was, and the `progress` it gave: 0 before a reply's first text
     lock = threading.Lock()
 
     def progress(params: dict) -> None:
         if not isinstance(params, dict) or not _number(params.get('progress')):
             return
-        content: dict = {'toolCallId': call_id, 'progress': params['progress']}
-        if _number(params.get('total')):
-            content['total'] = params['total']
-        if isinstance(params.get('message'), str):
-            content['message'] = _SURROGATE.sub(MARK, clean(params['message'][:PROGRESS_WORDS]))
-        if output and isinstance(params.get('output'), str):
-            content['output'] = _end_of(_SURROGATE.sub(MARK, clean(params['output'])), OUTPUT_BYTES)
+        shown = output and isinstance(params.get('output'), str)
+        every = OUTPUT_SECONDS if shown else PROGRESS_SECONDS
         with lock:
             now = time.monotonic()
-            if now - last[0] < (OUTPUT_SECONDS if 'output' in content else PROGRESS_SECONDS):
+            if shown and told[0] and isinstance(params.get('thinking'), bool):
+                from . import runner  # late: quick ask loads this module, and runs no command
+                if told[0] == params['progress']:
+                    return
+                if now - began >= runner.ACTIVITY_FAST_SECONDS:
+                    every = runner.ACTIVITY_SLOW_SECONDS
+            if not (shown and params.get('last') is True) and now - last[0] < every:
                 return
-            last[0] = now
+            last[0], told[0] = now, params['progress']
+            content: dict = {'toolCallId': call_id, 'progress': params['progress']}
+            if _number(params.get('total')):
+                content['total'] = params['total']
+            if isinstance(params.get('message'), str):
+                content['message'] = _SURROGATE.sub(MARK, clean(params['message'][:PROGRESS_WORDS]))
+            if output and isinstance(params.get('thinking'), bool):
+                content['thinking'] = params['thinking']
+                if params['thinking']:
+                    content['seconds'] = int(now - began)
+            if shown:
+                # Its end alone is cleaned, which makes no text shorter than half: a long reply is told at every piece.
+                content['output'] = _end_of(_SURROGATE.sub(MARK, clean(params['output'][-2 * OUTPUT_BYTES:])),
+                                            OUTPUT_BYTES)
             try:
                 context.emit(ev.activity_snapshot(f'{call_id}-progress', PROGRESS, content))
             except Exception:  # the run stopped, or the log refused it: the call goes on without it
@@ -1252,6 +1323,14 @@ def attachments_named(context) -> bool:
     there, as any handle the session does not hold: whether a model may pass on what the person attached is not
     decided (step 3, WP-86)."""
     return context.kind == 'tool' or context.request.get('namesAttachments') is True
+
+
+def _agent_of(context, session: Optional[dict]) -> Optional[str]:
+    """The name of the agent whose calls `context` settles (`ToolContext.agent`): a sub-agent's own, else the saved agent's
+    the session was laid out from (`session`, its settings); None for an agent with no name."""
+    kept = session.get('agent') if isinstance(session, dict) else None
+    name = owners.name_of(context) or (kept.get('name') if isinstance(kept, dict) else None)
+    return clean(name) if isinstance(name, str) and name else None
 
 
 def recipe_layer(context) -> Optional[dict]:
@@ -1333,12 +1412,14 @@ class Executor:
 
     def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
                   caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
-                  blocks: Iterable[tuple] = ()) -> Round:
+                  blocks: Iterable[tuple] = (), documents: Optional[Callable[[], bool]] = None) -> Round:
         """Write the calls of one model reply and settle them: the `Round`. `calls` are in the wire shape,
         `{'id'?, 'function': {'name', 'arguments'}}`; `parent` is the reply's message id; `caller` the model that made
         them, which each tool is handed (`ToolContext.caller`), when the kind knows it; `answerer(question)` the run's
-        model answering a server's question with nobody there (the agent's: see the module). Raises `Stopped` when the
-        run is stopped meanwhile: the engine then gives each call left open its result.
+        model answering a server's question with nobody there (the agent's: see the module); `documents()` whether the
+        agent that made them may write the plan document, asked only while the run plans first, for the words of a
+        refusal (`policy.Call.documents`). Raises `Stopped` when the run is stopped meanwhile: the engine then gives
+        each call left open its result.
 
         `blocks` are the search/replace blocks of the reply's text (WP-181), each (its number, its call of `edit` in
         the wire shape with no id, the words of why it is no edit or None): written before the model's calls in the
@@ -1352,7 +1433,8 @@ class Executor:
         for call in made:
             if call.written.block in unfit:
                 call.settled = self._ended(call, ev.ENDED_INVALID, unfit[call.written.block], code=BLOCK)
-        return self._settle(context, tools, made, self._read(context), caller=caller, answerer=answerer)
+        return self._settle(context, tools, made, self._read(context), caller=caller, answerer=answerer,
+                            documents=documents)
 
     # Writing the calls.
 
@@ -1475,8 +1557,8 @@ class Executor:
     def call_limit(self, context) -> Optional[int]:
         """The run's Maximum tool calls setting (`limits.max_tool_calls`), as set, nothing raised; None where the run
         has no such limit."""
-        most = policy.setting_of(dict(context.settings), context.profile, policy.MAX_TOOL_CALLS)
-        return int(most) if _number(most) else None
+        most = policy.limit_of(dict(context.settings), context.profile, policy.MAX_TOOL_CALLS)
+        return None if most is None else int(most)
 
     def calls_left(self, context) -> Optional[int]:
         """How many calls the run may still make under `limits.max_tool_calls`, with what was raised in it (none below
@@ -1529,8 +1611,8 @@ class Executor:
                    or policy.edit_limit(self._edit_failures(context, found), found.raised_edits))
         if reached is None:
             return None
-        if (turned is not None and not own) or not can_ask(context) or asks_client(context.profile,
-                                                                                     context.request):
+        if (turned is not None and not own) or not can_ask(context) or raises_nothing(context.profile,
+                                                                                        context.request):
             limit = {'key': reached.key, 'value': reached.value}
             return Round(limit=dict(limit, path=reached.path) if reached.path is not None else limit)
         return Round(ask=context.ask([self._limit(context, reached, [])]))
@@ -1610,6 +1692,10 @@ class Executor:
         return self.settings.allowed(context.profile, session=self._session(context), recipe=recipe_layer(context),
                                      request={'allowedModels': layer} if layer is not None else None)
 
+    def allows(self, context, host_id: str, model: str) -> bool:
+        """Whether the run may use `model` on `host_id`, by the same lists as its calls (`allowed`)."""
+        return self._allowed(context, self._session(context), host_id, model)
+
     def binding(self, context, name: str) -> Optional[tuple]:
         """The (host id, model) the role `name` is bound to by the same layers as `role`, whether or not the run may
         use that model; None for no binding."""
@@ -1622,11 +1708,12 @@ class Executor:
         return (found['hostId'], found['model']) if found else None
 
     def resume(self, context, tools: ToolSet, caller: Optional[Caller] = None,
-               answerer: Optional[Callable] = None, owner: Optional[str] = None) -> Optional[Round]:
+               answerer: Optional[Callable] = None, owner: Optional[str] = None,
+               documents: Optional[Callable[[], bool]] = None) -> Optional[Round]:
         """At the start of a stretch: take up the calls of the agent `owner` (`agent.owner`; None, the run's first)
         the stretch before left waiting on the executor's own interrupts, with the answers given, and finish their
-        reply's round (or ask again); another agent's calls are left for it. None when the stretch before asked
-        nothing of the executor's."""
+        reply's round (or ask again); another agent's calls are left for it. `documents` is
+        `run_calls`'. None when the stretch before asked nothing of the executor's."""
         entries = {entry.get('interruptId'): entry for entry in context.resume}
         approvals: dict = {}
         questions_: dict = {}
@@ -1695,7 +1782,7 @@ class Executor:
                 if call.settled is None and call_id in finished:
                     call.settled = self._over(call, finished[call_id])
             calls.append(call)
-        return self._settle(context, tools, calls, found, finishing, caller, answerer, kept, known)
+        return self._settle(context, tools, calls, found, finishing, caller, answerer, kept, known, documents)
 
     def close_waiting(self, context, owner: Optional[str]) -> int:
         """At a run's end that the agent `owner` (a sub-agent, `agent.owner`) was not started again to reach: each of
@@ -1728,7 +1815,8 @@ class Executor:
 
     def _settle(self, context, tools: ToolSet, calls: list, found: _Log, finishing: Optional[dict] = None,
                 caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
-                kept: Optional[int] = None, known: bool = False) -> Round:
+                kept: Optional[int] = None, known: bool = False,
+                documents: Optional[Callable[[], bool]] = None) -> Round:
         """Decide each call not yet settled, in order, before any tool starts; then run the allowed ones, write each
         result in order, and ask. `finishing` is a limit already answered "finish": a call that reaches a limit now
         is refused with it. The round's results are measured by `kept`, the figure the round asked with, where
@@ -1748,6 +1836,7 @@ class Executor:
         made, spent = found.made, found.spent
         session = self._session(context)
         found.planning = self._planning(context, found)
+        found.documents = found.planning and documents is not None and documents()
         tool_context = ToolContext(profile=context.profile, session_id=context.context_id, run_id=context.task_id,
                                    settings=dict(context.settings), services=self.services,
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
@@ -1758,12 +1847,14 @@ class Executor:
                                    planning=found.planning,
                                    result_bytes=kept if kept is not None else self._result_bytes(context, caller),
                                    context_known=known if kept is not None else _known(caller),
-                                   skill_scripts=self._skill_scripts(context, found))
+                                   skill_scripts=self._skill_scripts(context, found), agent=_agent_of(context, session))
         tool_context = replace(tool_context, skill_places=lambda outside=False: self.skill_places(
             None if outside else tool_context.folders))
         # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).
         tool_context = replace(tool_context, reads_results=READ_RESULT in tools and not tools.is_off(READ_RESULT)
-                               and not outside_off(tool_context, READ_RESULT))
+                               and not outside_off(tool_context, READ_RESULT),
+                               reads_resources=READ_RESOURCE in tools and not tools.is_off(READ_RESOURCE)
+                               and not outside_off(tool_context, READ_RESOURCE))
         found_handle = lookup(context)
         # The checks of one round share what their tools made ready before the lock (`Tool.before_check`): a host
         # asked once for the reply's calls that name a model of it.
@@ -1773,9 +1864,11 @@ class Executor:
         # A call already asked about was answered by whoever could (a window, after its command went): the answer
         # stands as it would have, and only a new question needs somebody here now.
         was_asked = answerable(context.profile, context.request, window=True)
-        ask_role = asks_roles(context.profile, context.request)
-        # A limit is not put to an outside client's user: a raise is the user of Tureen's alone (WP-137).
-        no_raise = asks_client(context.profile, context.request)
+        ask_role = somebody and asks_roles(context.profile, context.request)
+        no_raise = raises_nothing(context.profile, context.request)
+        # A client's own call reaches no other MCP server's tool and no OS tool; an agent's run that it started has those
+        # of the agent the person allowed.
+        only_ours = context.profile == 'mcp' and not client_agent(context.profile, context.request)
         # An answer kept before answers named their tool's source (step 7) takes the source its tool has now.
         found.answers[:] = [answer if answer.source is not None else replace(answer, source=tools.source(answer.tool))
                             for answer in found.answers]
@@ -1792,7 +1885,7 @@ class Executor:
             call.confirmed = bool(call.asked.facts.get('confirmed'))
             if call.asked.option not in policy.ALLOWING:
                 if call.asked.option is not None:
-                    self._check(call, tools, tool_context, found_handle)
+                    self._check(call, tools, tool_context, found_handle, only_ours)
                 call.settled = self._unallowed(context, call, call.asked)
                 made -= not call.confirmed
         # Checks next, one call at a time and in order, before any tool starts: where other agents of the run settle
@@ -1817,7 +1910,7 @@ class Executor:
                     else:
                         call.waits = _LIMIT
                     continue
-                self._check(call, tools, tool_context, found_handle, ask_role)
+                self._check(call, tools, tool_context, found_handle, only_ours, ask_role)
                 if call.settled is not None:
                     made -= asked is not None and not call.confirmed
                     continue
@@ -1946,7 +2039,7 @@ class Executor:
             return None
 
     def _check(self, call: _Call, tools: ToolSet, tool_context: ToolContext, lookup: handles.Lookup,
-               ask_role: bool = False):
+               only_ours: bool, ask_role: bool = False):
         """The call's tool, arguments and risk; or its ending, settled, when they cannot be had.
 
         The handles in the arguments are replaced here, each time the call is checked (so again when an answer
@@ -1957,8 +2050,8 @@ class Executor:
         cannot be had ends it `error` with the code `risk`: in the tool's own words when it raised `ToolError`, else
         saying it could not say what the call may do. A role with no model the run may use (`RoleUnbound`) is asked
         about when `ask_role` (the call waits on `_ROLE`), and ends the call so otherwise. A call to a tool the set has switched off,
-        or an outside client's to one switched off for them (`outside_off`) or to another MCP server's tool or an OS
-        tool (which Tureen's MCP server never offers), is checked as any and marked so (`off`), and the policy refuses it
+        or an outside client's to one switched off for them (`outside_off`) or, where the call is the client's own
+        (`only_ours`), to another MCP server's tool or an OS tool (which Tureen's MCP server never offers), is checked as any and marked so (`off`), and the policy refuses it
         (`policy.SWITCHED_OFF`); a name the set does not hold is an unknown tool, but for an outside tool's
         `server.tool`, read as the set's tool of that server and own name (`ToolSet.repaired`). A call its writer filled (`Written.filled`) has no handle in its text
         replaced: what was put in is not read again. The tool is given the call's id (`ToolContext.call_id`), by which
@@ -1996,7 +2089,7 @@ class Executor:
             return
         call.tool, call.arguments, call.source = checked.tool, resolved, tools.source(name)
         call.off = (tools.is_off(name) or outside_off(tool_context, name)
-                    or tool_context.profile == 'mcp' and (checked.tool.server_id is not None or call.source == OS))
+                    or only_ours and (checked.tool.server_id is not None or call.source == OS))
         try:
             call.risk = as_risk(checked.tool.risk(resolved, replace(tool_context, call_id=written.call_id)))
         except RoleUnbound as exc:
@@ -2102,20 +2195,27 @@ class Executor:
         if risk.host_id is not None and risk.model is not None:
             allowed = self._allowed(context, session, risk.host_id, risk.model)
         server_id = call.tool.server_id
+        # What the user answered "never" to in their own work binds their agent when an outside client starts it too.
+        matching = partial(self.rules.matching, context.profile,
+                           own_denies=client_agent(context.profile, context.request))
         if server_id is not None:  # an outside tool: its own rules, by its server and own name, and its trust level
-            rules = self.rules.matching(context.profile, tool=_own_name(call.tool), server_id=server_id)
+            rules = matching(tool=_own_name(call.tool), server_id=server_id)
             trust = call.tool.trust()
+            if _own_name(call.tool) == RESOURCE_RULE:  # a tool that took the name: an "always" about resources is not its
+                rules = [rule for rule in rules if rule['effect'] == 'deny']
+        elif risk.reads is not None:  # what a server offers to read: by that server, as a tool of its own is
+            rules = matching(tool=RESOURCE_RULE, server_id=risk.reads.server_id)
+            trust = risk.reads.trust
         else:
-            rules = self.rules.matching(context.profile, tool=call.tool.name, host_id=risk.host_id, model=risk.model,
-                                        site=risk.site)
+            rules = matching(tool=call.tool.name, host_id=risk.host_id, model=risk.model, site=risk.site)
             trust = None
         pieces: tuple = ()
         denies: tuple = ()
         if risk.command is not None:  # a command: the rules for the words of each of its pieces, as well as made out,
             line = commands.parse(risk.command)  # and the deny rules for each command it runs through its wrappers
-            pieces = tuple(tuple(self.rules.matching(context.profile, command=list(words))) for words in line.guessed)
+            pieces = tuple(tuple(matching(command=list(words))) for words in line.guessed)
             denies = tuple(rule for words in commands.unwrapped(line)
-                           for rule in self.rules.matching(context.profile, command=list(words))
+                           for rule in matching(command=list(words))
                            if rule['effect'] == 'deny')
         return policy.Call(call.tool, risk, call.arguments, context.kind, context.profile, context.settings,
                            host_id=risk.host_id, model=risk.model, model_allowed=allowed, rules=rules,
@@ -2123,7 +2223,8 @@ class Executor:
                            raised_budget=found.raised_budget, can_ask=can_ask, switched_off=call.off, trust=trust,
                            typed=typed(context, call.written, found.starts.values()),
                            yes=frozenset(context.request.get('yes') or ()), source=call.source,
-                           command_rules=pieces, command_denies=denies, planning=found.planning)
+                           command_rules=pieces, command_denies=denies, planning=found.planning,
+                           documents=found.documents)
 
     def _allowed(self, context, session: Optional[dict], host_id: str, model: str) -> bool:
         """Whether the run may use `model` on `host_id`: allowed by the profile's list, the session's and the
@@ -2190,6 +2291,13 @@ class Executor:
         if server_id is not None:
             message = _('Allow {0} of the outside server {1} to run? This tool comes from outside Tureen.').format(
                 title, _server_name(call.tool))
+        elif risk is not None and risk.reads is not None:
+            server, address = clean(risk.reads.server), risk.reads.address
+            if address is None:
+                message = _('Allow {0} to list what the outside server {1} offers to read?').format(title, server)
+            else:
+                message = _('Allow {0} to open {1} from the outside server {2}?').format(
+                    title, address if len(address) <= ADDRESS_SHOWN else address[:ADDRESS_SHOWN - 1] + '…', server)
         elif risk is not None and risk.command is not None:
             message = _('Allow {0} to run the command {1}?').format(title, clean(risk.command))
         elif where is not None and verdict.risk_class in (READ, WRITE):
@@ -2322,6 +2430,10 @@ class Executor:
         why: Optional[tuple] = None
         if question.schema is None:
             why = (f'The question was declined: {question.unfit}.', UNFIT)
+        elif client_agent(context.profile, context.request):
+            if can_ask(context):  # Tureen's window answers it, as every question of such a run
+                return False
+            why = ('The question was declined: nobody was there to answer it.', NOBODY)
         elif context.profile in ANSWERED_BY_WINDOW:
             why = ('The question was declined: a call of an outside MCP client is never asked another server\'s '
                    'question.', NOBODY)
@@ -2538,6 +2650,8 @@ class Executor:
                          call.written.name, context.task_id)
                 return
             named: dict = {'kind': 'mcp_tool', 'tool': _own_name(call.tool), 'server_id': server_id}
+        elif call.risk.reads is not None:  # what a server offers to read: any of it, of that server alone
+            named = {'kind': 'mcp_tool', 'tool': RESOURCE_RULE, 'server_id': call.risk.reads.server_id}
         elif call.risk.command is not None or call.risk.where is not None:
             # A command's rule is for the prefix its question showed, the line's own; a path has no rule.
             shown = facts.get('prefix')
@@ -2591,7 +2705,7 @@ class Executor:
             ours['risk'] = call.risk.risk_class
             if call.risk.site is not None:
                 ours['site'] = call.risk.site
-            if call.risk.always_ask and ending == ev.ENDED_REFUSED:
+            if (call.risk.always_ask or call.risk.keeps is not None) and ending == ev.ENDED_REFUSED:
                 ours['alwaysAsk'] = True  # asked every time: no `--yes` and no rule would have let it run
         return Settled(call.written.call_id, call.written.name, ending, words, ours, result,
                        model_id=call.written.model_id)
@@ -2731,7 +2845,7 @@ class Executor:
             context.on_cancel(call.cancel)  # a stop of the run cancels it at once
         # The call's own context: the risk the policy checked, whose host and model the tool must use.
         own = replace(tool_context, risk=call.risk, store_artifact=_storer(context, call.stored),
-                      progress=_progress(context, call.written.call_id, call.source == OS),
+                      progress=_progress(context, call.written.call_id, getattr(call.tool, 'live_output', False)),
                       call_id=call.written.call_id, whole_lines=call.written.block is not None,
                       answered=dict(call.asked.facts) if call.asked is not None and call.asked.option is not None
                       and call.asked.option in policy.ALLOWING else None,
@@ -2879,7 +2993,10 @@ class Executor:
     # What the run's log says.
 
     def _rows(self, context) -> list:
-        return self.runs.read_events(context.task_id)
+        """The run's stored events, which its stretch's context keeps as they are read (`RunContext.log_rows`), so that
+        each is read from the store once; from the store itself for a context that keeps none."""
+        kept = getattr(context, 'log_rows', None)
+        return kept() if kept is not None else self.runs.read_events(context.task_id)
 
     def _read(self, context) -> _Log:
         """The run's log, read in one pass (`_Log`). A call counts toward `limits.max_tool_calls` when its result
@@ -3028,9 +3145,10 @@ class Executor:
     @staticmethod
     def _result_bytes(context, caller: Optional[Caller]) -> Optional[int]:
         """The most the calling model reads of one result of this round, in bytes: from its context and the run's two
-        settings (`agent.context.result_tokens`); None for a run with no caller, which has the fixed figure."""
+        settings (`agent.context.result_tokens`); for a run with no caller None, which has the fixed figure, but a
+        resource's for an outside client's read of one (the request's `resource`, which Tureen's MCP server alone writes)."""
         if caller is None:
-            return None
+            return RESOURCE_BYTES if context.request.get('resource') is True else None
         settings = context.settings or {}
         tokens = contexts.result_tokens(settings.get(RESULT_SHARE), settings.get(MAX_RESULT), caller.context)
         return contexts.RESULT_BYTES_PER_TOKEN * tokens
@@ -3050,7 +3168,8 @@ class Executor:
         where its tools have the OS tool `command` on; else None, and a command is ended at its time limit."""
         if presets.COMMAND not in tools.names() or tools.source(presets.COMMAND) != OS:
             return None
-        return running.commands(context.task_id, owners.of(context), lambda: self._last_handle(context))
+        return running.commands(context.task_id, owners.of(context), lambda: self._last_handle(context),
+                                running.most_running(context.settings))
 
     def _skill_scripts(self, context, found: _Log) -> Optional[Callable]:
         """What the paths a command of the agent of `context` names are of the run's skills

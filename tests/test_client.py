@@ -42,6 +42,7 @@ from src.engine.errors import EngineError
 from src.engine.reader import Follower, find_all, MESSAGE
 from src.engine.run import Finish
 from src.engine.server import Server
+from src.mcp import sign_in
 from src.tools import os_write
 from src.runtime import Runtime
 from test_daemon import CHILD, cmdline, gone, signal_exactly
@@ -138,7 +139,7 @@ class MemberTests(unittest.TestCase):
         self.assertEqual((client_module.HOST_SECONDS, client_module.WRITE_SECONDS, client_module.EMBEDDING_SECONDS),
                          (hosts.HOST_SECONDS, models.WRITE_SECONDS, models.EMBEDDING_SECONDS))
         # Its time in the host's lane, then its own.
-        for method in ('hosts/test', 'models/get', 'models/running'):
+        for method in ('hosts/test', 'hosts/account', 'models/get', 'models/running', 'sessions/countTokens'):
             self.assertGreater(client_module.TIMEOUTS[method], 2 * hosts.HOST_SECONDS)
         self.assertGreater(client_module.TIMEOUTS['models/list'], models.EMBEDDING_SECONDS)
         # A search, or a check of indexes' models, waits for the host's lane, then takes the library's time.
@@ -440,13 +441,21 @@ class DeadlineTests(ClientCase):
         self.assertEqual(found.pop('sessions/delete'), engine_module.STOP_SECONDS + CALL_SECONDS)
         self.assertEqual(found.pop('sessions/deleteAll'), names.DELETE_ALL_SECONDS)
         # A call that asks a host outlasts the engine's own deadline on it; a host's write, the keyring's prompt.
-        for method in ('hosts/test', 'models/get', 'models/running'):
+        for method in ('hosts/test', 'hosts/account', 'models/get', 'models/running', 'sessions/countTokens'):
             self.assertEqual(found.pop(method), 2 * hosts.HOST_SECONDS + 10.0)
         self.assertEqual(found.pop('models/list'), models.EMBEDDING_SECONDS + CALL_SECONDS)
+        # What a server offers is asked within the server's own times, and given up by whoever waits.
+        for method in ('servers/resources', 'servers/readResource', 'servers/prompts', 'servers/getPrompt',
+                       'servers/completePrompt'):
+            self.assertEqual(found.pop(method), client_module.SERVER_READ_SECONDS)
         for method in ('models/unload', 'models/delete'):
             self.assertEqual(found.pop(method), hosts.HOST_SECONDS + models.WRITE_SECONDS + CALL_SECONDS)
         for method in ('hosts/add', 'hosts/update', 'hosts/delete', 'servers/add', 'servers/update', 'servers/remove'):
             self.assertEqual(found.pop(method), client_module.KEYRING_SECONDS)
+        # A sign-in's start finds everything within its time, after the keyring's prompt; a sign-out asks for less.
+        self.assertEqual(client_module.SIGN_IN_SECONDS, client_module.KEYRING_SECONDS + sign_in.FIND_SECONDS)
+        for method in ('servers/signIn', 'servers/signOut'):
+            self.assertEqual(found.pop(method), client_module.SIGN_IN_SECONDS)
         # A confirmation of an import: the keyring's prompt once, and many small writes.
         self.assertEqual(found.pop('settings/confirmImport'), client_module.KEYRING_SECONDS + 600.0)
         # The library's: a search and a check of models in a host's lane, and its writes behind the storage writer.
@@ -467,13 +476,15 @@ class DeadlineTests(ClientCase):
         # SkillsMP's token goes to the keyring, and a search there has half a minute.
         self.assertEqual(found.pop('skillsmp/setToken'), client_module.KEYRING_SECONDS)
         self.assertEqual(found.pop('skillsmp/search'), 45.0)
+        # A model's settings: a fallback model new to them is looked for on the model's host.
+        self.assertEqual(found.pop('modelSettings/set'), client_module.HOST_CALL_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 100)  # with hosts/address, the library's 20 others, the store's 3, the rules' 2,
-        # tools/list, models/resolve, the roles' 3, the allowed models' 2, the recipes' 6, the saved agents' 5, the
+        self.assertEqual(len(found), 106)  # with hosts/address, models/load (a job: the call returns at once), the library's 20 others, the store's 3, the rules' 2,
+        # tools/list, models/resolve, the roles' 3, the allowed models' 2, the recipes' 6, the saved agents' 6, the
         # skills' 3 beside their removal, a fetch of one from GitHub and a check for updates (jobs), a preview of an import and its letting go,
-        # the servers' 2 reads, and their test (a job: the call returns at once), accept, setTool and log, the granted folders' 4, the workspace's
+        # the servers' 2 reads, and their test (a job: the call returns at once), accept, setTool, log and giveUpSignIn, the granted folders' 4, the workspace's
         # list, and the file changes' 2, and a model's own settings' 2, and the settings file's export, its import and
-        # the list of imports that wait, and the session's plan (`sessions/plan`), and SkillsMP's status
+        # the list of imports that wait, and the session's plan and its document (`sessions/plan`, `sessions/planDocument`) and the document's clearing, an agent's session's compact and its undo, and SkillsMP's status
 
 
 class LostTests(ClientCase):

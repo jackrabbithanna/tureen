@@ -318,6 +318,11 @@ msgstr "कैश किए गए टोकन: {0}"
 msgid "Written to cache: {0} tokens"
 msgstr "कैश में लिखे गए टोकन: {0}"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "इनमें से एक घंटे के लिए: {0} टोकन"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -342,6 +347,14 @@ msgstr "टोकन/सेकंड: {0}"
 #, python-brace-format
 msgid "Finish: {0}"
 msgstr "समाप्ति का कारण: {0}"
+
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr "गति: तेज़"
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
+msgstr "गति: मानक (तेज़ माँगी गई थी और नहीं मिली)"
 
 #: src/bubbles.py:225
 #, python-brace-format
@@ -449,6 +462,63 @@ msgstr "आउटपुट के लिए आरक्षित सीमा: 
 msgid "Explicit context: {0}"
 msgstr "स्पष्ट रूप से तय संदर्भ: {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "इस मॉडल को आपका दिया कॉन्टेक्स्ट का आकार: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "होस्ट का बताया संदर्भ: {0}"
+
+#: src/too_long.py
+msgid "The server refused this request as too long for the model’s context."
+msgstr "सर्वर ने इस अनुरोध को मॉडल के संदर्भ के लिए बहुत लंबा मानकर अस्वीकार कर दिया।"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which the host reports."
+msgstr "Tureen ने {0} टोकन के संदर्भ को माना, जो होस्ट बताता है।"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which you gave this model."
+msgstr "Tureen ने {0} टोकन के संदर्भ को माना, जो आपने इस मॉडल को दिया।"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which this request’s options name."
+msgstr "Tureen ने {0} टोकन के संदर्भ को माना, जो इस अनुरोध के विकल्प बताते हैं।"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which is assumed: the host does not say."
+msgstr "Tureen ने {0} टोकन के संदर्भ को माना, जो एक अनुमान है: होस्ट नहीं बताता।"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens."
+msgstr "Tureen ने {0} टोकन के संदर्भ को माना।"
+
+#: src/too_long.py
+msgid "Tureen does not know this model’s context."
+msgstr "Tureen को इस मॉडल का संदर्भ पता नहीं है।"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Set the model’s context size with: {0}"
+msgstr "मॉडल का कॉन्टेक्स्ट का आकार इससे सेट करें: {0}"
+
+#: src/widgets/timeline.py
+msgid "Set Context Size…"
+msgstr "कॉन्टेक्स्ट का आकार सेट करें…"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "माना गया संदर्भ: {0}। होस्ट नहीं बताता; “मॉडल प्रबंधित करें” में इस मॉडल को उसका कॉन्टेक्स्ट का आकार दें।"
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr "संदर्भ आकार सर्वर के डिफ़ॉल्ट का उपयोग करता है; मॉडल की क्षमता अलग हो सकती है।"
@@ -459,10 +529,43 @@ msgstr ""
 "छवियों और चैट टेम्पलेट का अतिरिक्त खर्च अज्ञात है। यह अनुमान केवल मार्गदर्शन के लिए "
 "है।"
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "अनुमानित इनपुट और आउटपुट की आरक्षित सीमा तय संदर्भ के {percent} तक पहुँचती है।"
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "अनुमानित इनपुट और आउटपुट की आरक्षित सीमा इस संदर्भ के {percent} तक पहुँचती है।"
+
+#: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "होस्ट द्वारा गिने गए: {0} टोकन"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "गिने गए इनपुट और आउटपुट की आरक्षित सीमा इस संदर्भ के {percent} तक पहुँचती है।"
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "गिनती हो रही है…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "अनुरोध की गिनती नहीं हो सकी: {0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "सटीक गिनती करें"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "ड्राफ़्ट, उसके अटैचमेंट और अब तक की चैट को गिनती के लिए होस्ट को भेजता है। कोई उत्तर नहीं दिया जाता और इसका कोई खर्च नहीं है।"
+
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "अगला संदेश मॉडल के संदर्भ के {0}% तक पहुँच जाएगा।"
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "इस संदर्भ के {percent} पर, अगला संदेश भेजने से पहले पहले के संदेश कॉम्पैक्ट किए जाते हैं, जब कॉम्पैक्ट करने के लिए पर्याप्त हो।"
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -684,6 +787,304 @@ msgstr "अस्वीकार किए गए अनुरोध का उ�
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "जहाँ मॉडल के पास कोई विकल्प है, वहाँ उसके द्वारा अस्वीकार किया गया अनुरोध इस होस्ट के किसी दूसरे मॉडल को भेजा जाता है, और उत्तर में उत्तर देने वाले मॉडल का नाम होता है।"
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "एजेंट रन का कैश एक घंटे तक रखें"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "तब कैश में लिखने की लागत इनपुट की कीमत की 1.25 गुना नहीं, 2 गुना होती है, इसलिए यह तभी फ़ायदेमंद है जब कोई रन किसी स्वीकृति, लंबे कमांड या उप-एजेंट के लिए पाँच मिनट से ज़्यादा इंतज़ार करता है। इससे चैट नहीं बदलतीं।"
+
+#: src/records.py:29
+msgid "Only Providers That Keep Nothing"
+msgstr "केवल वे प्रदाता जो कुछ नहीं रखते"
+
+#: src/records.py:34
+msgid "Only Providers That Do Not Train on Requests"
+msgstr "केवल वे प्रदाता जो अनुरोधों पर प्रशिक्षण नहीं देते"
+
+#: src/records.py:40
+msgid "Any"
+msgstr "कोई भी"
+
+#: src/records.py:41
+msgid "United States"
+msgstr "संयुक्त राज्य अमेरिका"
+
+#: src/records.py:41
+msgid "European Union"
+msgstr "यूरोपीय संघ"
+
+#: src/records.py:41
+msgid "Australia"
+msgstr "ऑस्ट्रेलिया"
+
+#: src/records.py:42
+msgid "Japan"
+msgstr "जापान"
+
+#: src/host_manager.py:96 src/import_words.py:173
+msgid "Region"
+msgstr "क्षेत्र"
+
+#: src/cli/hosts.py src/host_manager.py
+msgid "Account"
+msgstr "खाता"
+
+#: src/host_account.py
+msgid "Unknown"
+msgstr "अज्ञात"
+
+#: src/host_account.py
+msgid "Every day (UTC)"
+msgstr "हर दिन (UTC)"
+
+#: src/host_account.py
+msgid "Every week (UTC)"
+msgstr "हर सप्ताह (UTC)"
+
+#: src/host_account.py
+msgid "Every month (UTC)"
+msgstr "हर महीने (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent in all"
+msgstr "इस कुंजी ने कुल खर्च किया है"
+
+#: src/host_account.py
+msgid "This key has spent today (UTC)"
+msgstr "इस कुंजी ने आज खर्च किया है (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this week (UTC)"
+msgstr "इस कुंजी ने इस सप्ताह खर्च किया है (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this month (UTC)"
+msgstr "इस कुंजी ने इस महीने खर्च किया है (UTC)"
+
+#: src/host_account.py src/host_account.py
+msgid "This key’s limit"
+msgstr "इस कुंजी की सीमा"
+
+#: src/host_account.py
+msgid "No limit"
+msgstr "कोई सीमा नहीं"
+
+#: src/host_account.py
+msgid "Left of this key’s limit"
+msgstr "इस कुंजी की सीमा में से बचा हुआ"
+
+#: src/host_account.py
+msgid "This key’s limit begins again"
+msgstr "इस कुंजी की सीमा फिर से शुरू होती है"
+
+#: src/host_account.py
+msgid "Account balance"
+msgstr "खाते की शेष राशि"
+
+#: src/host_account.py
+msgid "This key may not read the account’s balance."
+msgstr "इस कुंजी को खाते की शेष राशि पढ़ने की अनुमति नहीं है।"
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr "खरीदे गए {1} में से {0}"
+
+#: src/host_account.py
+msgid "The account has spent"
+msgstr "खाते ने खर्च किया है"
+
+#: src/host_manager.py
+msgid "Asking the host…"
+msgstr "सर्वर से पूछा जा रहा है…"
+
+#: src/host_manager.py
+#, python-brace-format
+msgid "The account could not be read: {0}"
+msgstr "खाता पढ़ा नहीं जा सका: {0}"
+
+#: src/model_manager.py:639
+msgid "Regions"
+msgstr "क्षेत्र"
+
+#: src/providers/base.py:455
+#, python-brace-format
+msgid "A host of the type {type} has no switch “{name}”."
+msgstr "{type} प्रकार के सर्वर में “{name}” स्विच नहीं है।"
+
+#: src/providers/base.py:458
+#, python-brace-format
+msgid "A host of the type {type} takes no region."
+msgstr "{type} प्रकार का सर्वर कोई क्षेत्र नहीं लेता।"
+
+#: src/providers/base.py:460
+#, python-brace-format
+msgid "A host of the type {type} has no region “{region}”. It has: {regions}."
+msgstr "{type} प्रकार के सर्वर में क्षेत्र “{region}” नहीं है। इसमें हैं: {regions}।"
+
+#: src/providers/openrouter.py:133
+msgid "No provider of this model meets this host’s privacy switches. Choose another model, or change the switches of this host."
+msgstr "इस मॉडल का कोई प्रदाता इस सर्वर के गोपनीयता स्विचों को पूरा नहीं करता। कोई दूसरा मॉडल चुनें, या इस सर्वर के स्विच बदलें।"
+
+#: src/providers/vercel.py:204
+#, python-brace-format
+msgid "No provider of this model runs it in this host’s region, {0}. Choose another model, or change the region of this host."
+msgstr "इस मॉडल का कोई प्रदाता इसे इस सर्वर के क्षेत्र, {0}, में नहीं चलाता। कोई दूसरा मॉडल चुनें, या इस सर्वर का क्षेत्र बदलें।"
+
+#: src/host_manager.py:35
+msgid "Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only."
+msgstr "अनुरोध केवल शून्य डेटा प्रतिधारण वाले प्रदाताओं को जाते हैं। OpenRouter फिर भी ऐसे प्रदाताओं की अनुमति देता है जो केवल दुरुपयोग रोकने के लिए अनुरोध रख सकते हैं, जब तक कि आपका OpenRouter खाता स्वयं केवल ZDR पर सेट न हो।"
+
+#: src/host_manager.py:37
+msgid "Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused."
+msgstr "अनुरोध केवल उन प्रदाताओं को जाते हैं जो उन्हें एकत्र नहीं करते और न उन पर प्रशिक्षण देते हैं। तब अनुरोधों पर प्रशिक्षण देने वाला मुफ़्त मॉडल अस्वीकार किया जाता है।"
+
+#: src/host_manager.py:41
+msgid "Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request."
+msgstr "अनुरोध केवल उन प्रदाताओं को जाते हैं जो शून्य डेटा प्रतिधारण का वचन देते हैं। इसके लिए सशुल्क योजना, खरीदे गए क्रेडिट या Token Pass चाहिए: इनके बिना Vercel हर अनुरोध अस्वीकार करता है और यह बताता है। इसमें प्रदाता द्वारा चलाए गए टूल शामिल नहीं हैं, और प्रदाता का अल्पकालिक प्रॉम्प्ट कैश अनुरोध रखना नहीं माना जाता।"
+
+#: src/host_manager.py:44
+msgid "Requests go only to providers that do not train on them."
+msgstr "अनुरोध केवल उन प्रदाताओं को जाते हैं जो उन पर प्रशिक्षण नहीं देते।"
+
+#: src/host_manager.py:45
+msgid "Where a provider runs the model. Vercel itself may still receive and process the request in any of its regions before passing it on. A model with no endpoint there is refused, and picture models have none."
+msgstr "प्रदाता मॉडल को कहाँ चलाता है। Vercel स्वयं फिर भी अनुरोध को आगे भेजने से पहले अपने किसी भी क्षेत्र में प्राप्त और संसाधित कर सकता है। जिस मॉडल का वहाँ कोई एंडपॉइंट नहीं है वह अस्वीकार किया जाता है, और चित्र मॉडलों का कोई एंडपॉइंट नहीं है।"
+
+#: src/model_summary.py:83
+#, python-brace-format
+msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
+msgstr "सर्वर के क्षेत्र ({0}) में कोई एंडपॉइंट नहीं: इसे भेजे गए अनुरोध अस्वीकार होंगे"
+
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "उसी होस्ट का ऐसा मॉडल तय करें जिससे गेटवे इस मॉडल की जगह पूछ सके; क्रम से अधिकतम तीन। none उन्हें हटाता है"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "वैकल्पिक मॉडल"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "{type} प्रकार का सर्वर वैकल्पिक मॉडल नहीं लेता।"
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "किसी मॉडल के अधिकतम {0} वैकल्पिक मॉडल हो सकते हैं।"
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "{0} अपना ही वैकल्पिक मॉडल नहीं हो सकता।"
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "{0} वैकल्पिक मॉडलों में दो बार है।"
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "{0} इस सर्वर का चैट मॉडल नहीं है।"
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "{0} अब सर्वर की सूची में नहीं है: अनुरोध इसके बिना भेजे जाते हैं।"
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "{0} सशुल्क है और एक मुफ़्त मॉडल के बाद आता है: तब अनुरोध की लागत लग सकती है।"
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "{0} इस मॉडल से महँगा है: ${1} / ${2} प्रति 10 लाख टोकन।"
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "{0} टूल नहीं लेता: टूल वाला अनुरोध, जैसे एजेंट के होते हैं, इसके बिना भेजा जाता है।"
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "{0} का कॉन्टेक्स्ट इस मॉडल से छोटा है: {1} टोकन।"
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "चैट मॉडल का कोई अनुरोध ऐसे प्रदाता को नहीं भेजा जाता जिसकी प्रति टोकन दर इससे अधिक हो। सीमा दर पर लागू होती है, रन की कुल लागत पर नहीं; मुफ़्त मॉडल हमेशा इसके भीतर होता है; और चित्र, एम्बेडिंग तथा निर्णय इसके अधीन नहीं हैं। कोई सीमा न रखने के लिए दोनों को खाली छोड़ें।"
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "मूल्य सीमा का हर अंक 0 से अधिक अमेरिकी डॉलर की संख्या है; कोई सीमा न रखने के लिए इसे खाली छोड़ें।"
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "{type} प्रकार का सर्वर मूल्य सीमा नहीं लेता।"
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "इस मॉडल का कोई प्रदाता होस्ट {host} की मूल्य सीमा के भीतर नहीं है: {ceiling}। कोई दूसरा मॉडल चुनें, या सीमा बदलें: “होस्ट प्रबंधित करें” खोलें और {host} को संपादित करें।"
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "{model} का वैकल्पिक मॉडल {fallback} अब OpenRouter पर नहीं है, और वह इसका नाम लेने वाले हर अनुरोध को अस्वीकार करता है। “मॉडल प्रबंधित करें” खोलें और इसे {model} के वैकल्पिक मॉडलों से हटाएँ।"
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "प्रति 10 लाख इनपुट टोकन अधिकतम (अमेरिकी डॉलर)"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "प्रति 10 लाख आउटपुट टोकन अधिकतम (अमेरिकी डॉलर)"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "इनपुट ${0} प्रति 10 लाख टोकन"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "आउटपुट ${0} प्रति 10 लाख टोकन"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "इनपुट ${0} और आउटपुट ${1} प्रति 10 लाख टोकन"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "जहाँ यह मॉडल उत्तर नहीं दे सकता, गेटवे इनसे क्रम से पूछता है। उत्तर बताता है कि किस मॉडल ने दिया, और उसकी लागत उसी मॉडल की होती है।"
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "विकल्प {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "इस मॉडल का अनुरोध {0} टोकन तक सीमित है, जो इसके और इसके वैकल्पिक मॉडलों में सबसे छोटा कॉन्टेक्स्ट है।"
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "सर्वर की मूल्य सीमा ({0}) से ऊपर: इसे भेजे गए अनुरोध अस्वीकार होंगे"
 
 #: src/host_manager.py:24
 msgid "Edit Host"
@@ -1231,6 +1632,102 @@ msgstr "डाउनलोड की गई फ़ाइलें रखते �
 msgid "Unloading…"
 msgstr "मेमोरी से हटाया जा रहा है…"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size you gave this model, {0}, is more than the {1} it takes."
+msgstr "इस मॉडल को आपने जो संदर्भ आकार दिया है, {0}, वह इसके लिए स्वीकार्य {1} से अधिक है।"
+
+#: src/chat_run.py
+msgid "Wait for this model to finish loading before sending."
+msgstr "भेजने से पहले इस मॉडल के लोड होने की प्रक्रिया पूरी होने दें।"
+
+#: src/engine/models.py
+msgid "This model is no longer loaded."
+msgstr "यह मॉडल अब लोड नहीं है।"
+
+#: src/engine/models.py
+#, python-brace-format
+msgid "This model is loaded already, with another context size ({0}). Reload it to load it with yours."
+msgstr "यह मॉडल पहले से किसी दूसरे संदर्भ आकार ({0}) के साथ लोड है। अपने आकार के साथ लोड करने के लिए इसे फिर से लोड करें।"
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "Copy: {0}"
+msgstr "प्रति: {0}"
+
+#: src/model_manager.py src/widgets/load_row.py
+#, python-brace-format
+msgid "Context: {0}"
+msgstr "संदर्भ: {0}"
+
+#: src/model_manager.py
+msgid "Load loads the model at this size. A model that the host loads by itself, because a request came with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the host reports."
+msgstr "“मेमोरी में लोड करें” मॉडल को इसी आकार में लोड करता है। जिस मॉडल को होस्ट अपने आप लोड करता है, क्योंकि अनुरोध आने पर वह लोड नहीं था, उसे होस्ट का अपना आकार मिलता है। Tureen आपके आकार से हिसाब करता है, होस्ट के बताए से कभी अधिक से नहीं।"
+
+#: src/providers/lmstudio.py
+msgid "This LM Studio is too old to say which models are loaded, and to load and unload them. Update LM Studio."
+msgstr "यह LM Studio इतना पुराना है कि यह नहीं बता सकता कि कौन से मॉडल लोड हैं, और न उन्हें लोड कर सकता है या मेमोरी से हटा सकता है। LM Studio को अपडेट करें।"
+
+#: src/providers/lmstudio.py
+#, python-brace-format
+msgid "The model was not loaded within {0} minutes. The server may still be loading it."
+msgstr "मॉडल {0} मिनट में लोड नहीं हुआ। हो सकता है सर्वर इसे अब भी लोड कर रहा हो।"
+
+#: src/widgets/load_row.py
+msgid "In Memory"
+msgstr "मेमोरी में"
+
+#: src/widgets/load_row.py
+msgid "The load was stopped."
+msgstr "लोड करना रोक दिया गया।"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Could not load the model: {0}"
+msgstr "मॉडल लोड नहीं हो सका: {0}"
+
+#: src/widgets/load_row.py
+msgid "This can take minutes. The load goes on if you close this page."
+msgstr "इसमें कई मिनट लग सकते हैं। यह पेज बंद करने पर भी लोड होना जारी रहता है।"
+
+#: src/widgets/load_row.py
+msgid "Not known"
+msgstr "पता नहीं"
+
+#: src/widgets/load_row.py
+msgid "Not loaded"
+msgstr "लोड नहीं है"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Load uses the context size you gave this model: {0}."
+msgstr "लोड करने में वह संदर्भ आकार इस्तेमाल होता है जो आपने इस मॉडल को दिया है: {0}।"
+
+#: src/widgets/load_row.py
+msgid "Load uses the host’s own context size."
+msgstr "लोड करने में होस्ट का अपना संदर्भ आकार इस्तेमाल होता है।"
+
+#: src/widgets/load_row.py
+msgid "Load"
+msgstr "मेमोरी में लोड करें"
+
+#: src/widgets/load_row.py
+msgid "Loaded with another context size"
+msgstr "दूसरे संदर्भ आकार के साथ लोड है"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "It is loaded with {0}, and you gave it {1}. Reload unloads it, for whoever else uses it on this server too, and loads it with {1}."
+msgstr "यह {0} के साथ लोड है, और आपने इसे {1} दिया है। फिर से लोड करने पर यह मेमोरी से हटता है, इस सर्वर पर इसे इस्तेमाल करने वाले दूसरे लोगों के लिए भी, और {1} के साथ लोड होता है।"
+
+#: src/widgets/load_row.py
+msgid "Reload"
+msgstr "फिर से लोड करें"
+
+#: src/widgets/load_row.py
+msgid "Loaded"
+msgstr "लोड है"
+
 #: src/model_manager.py:209
 msgid "A chat or embedding job is using this model in Tureen."
 msgstr "Tureen में कोई चैट या एम्बेडिंग कार्य इस मॉडल को इस्तेमाल कर रहा है।"
@@ -1537,6 +2034,11 @@ msgstr "{key} नामों की सूची होनी चाहिए, 
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} names, none twice."
+msgstr "{key} अधिक से अधिक {most} नामों की सूची होनी चाहिए, कोई भी दो बार नहीं।"
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
 msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
 msgstr[0] "{key} {minimum} से {maximum} तक की अधिकतम {most} पूर्ण संख्या की सूची होनी चाहिए, कोई भी दो बार नहीं।"
@@ -1572,16 +2074,16 @@ msgid "Maximum tool calls"
 msgstr "अधिकतम टूल कॉल"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks."
-msgstr "रुककर पूछने से पहले एक रन कितने टूल कॉल कर सकता है।"
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
+msgstr "रुककर पूछने से पहले एक रन कितने टूल कॉल कर सकता है। 0 किसी टूल कॉल की अनुमति नहीं देता। खाली का अर्थ है कोई सीमा नहीं।"
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "अधिकतम बारी"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks."
-msgstr "रुककर पूछने से पहले ऑर्केस्ट्रेटर कितनी बारी ले सकता है।"
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
+msgstr "रुककर पूछने से पहले ऑर्केस्ट्रेटर कितनी बारी ले सकता है। खाली का अर्थ है कोई सीमा नहीं।"
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -1620,8 +2122,40 @@ msgid "Rounds of tool calls in a chat"
 msgstr "किसी चैट में टूल कॉल के दौर"
 
 #: src/settings_policy.py
-msgid "How many times a chat’s model may call tools in one turn before the turn ends."
-msgstr "किसी चैट का मॉडल एक बारी में कितनी बार टूल कॉल कर सकता है, इससे पहले कि बारी समाप्त हो।"
+msgid "How many times a chat’s model may call tools in one turn before the turn ends. Empty means no limit."
+msgstr "किसी चैट का मॉडल एक बारी में कितनी बार टूल कॉल कर सकता है, इससे पहले कि बारी समाप्त हो। खाली का अर्थ है कोई सीमा नहीं।"
+
+#: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "एक अनुरोध में होस्ट की वेब खोजें"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "मॉडल का होस्ट एक अनुरोध के लिए कितनी वेब खोजें कर सकता है, और अधिकतम टूल कॉल से अधिक कभी नहीं। डिफ़ॉल्ट 5 है; बड़ा मान एक उत्तर को अधिक खोजने देता है, और उसका खर्च भी अधिक हो सकता है।"
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "रन में चलते छोड़े गए कमांड"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "एक रन के कितने कमांड अपनी समय सीमा के बाद एक साथ चलते रह सकते हैं। डिफ़ॉल्ट 4 है; छोटे मान पर अधिक कमांड अपनी समय सीमा पर रोक दिए जाते हैं।"
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr "असीमित"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price."
+msgstr "कोई लागत बजट तय नहीं है। यहाँ सीमा न होने पर किसी बाहरी प्रोग्राम की कॉल को कुछ नहीं रोकता। जो सर्वर कोई कीमत नहीं बताता, उस पर लागत बजट कुछ नहीं गिनता।"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, a chat’s turn ends only by its answer, Maximum tool calls or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "कोई लागत बजट तय नहीं है। यहाँ सीमा न होने पर चैट की बारी केवल अपने उत्तर, “अधिकतम टूल कॉल” या “रोकें” से समाप्त होती है। जो सर्वर कोई कीमत नहीं बताता, उस पर लागत बजट कुछ नहीं गिनता।"
+
+#: src/settings_policy.py
+msgid "Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "न लागत बजट तय है, न रन की समय सीमा। यहाँ सीमा न होने पर रन केवल अपने उत्तर, किसी दूसरी सीमा, फँसे हुए रन के नियमों या “रोकें” से समाप्त होता है। जो सर्वर कोई कीमत नहीं बताता, उस पर लागत बजट कुछ नहीं गिनता।"
 
 #: src/settings_policy.py
 msgid "Paid hosts"
@@ -2026,6 +2560,11 @@ msgstr "सेटिंग में {part} नाम का कोई भाग
 #, python-brace-format
 msgid "{key} can only be set in Preferences."
 msgstr "{key} केवल प्राथमिकताओं में सेट किया जा सकता है।"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "{key} केवल आप सेट कर सकते हैं: कोई रेसिपी या आयात किया गया एजेंट इसे नहीं ला सकता।"
 
 #: src/engine/engine.py
 msgid "This model is not allowed."
@@ -2503,6 +3042,45 @@ msgstr[1] "टूल कॉल के {0} दौरों के बाद र�
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "मॉडल ने केवल अपना तर्क दिया, और दोबारा पूछे जाने पर कोई उत्तर नहीं दिया।"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr "कॉन्टेक्स्ट का आकार {0} से {1} टोकन तक की पूर्ण संख्या होना चाहिए।"
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "कॉन्टेक्स्ट का आकार (टोकन)"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "होस्ट जो बताता है उसी को मानने के लिए इसे खाली छोड़ें।"
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "होस्ट {0} बताता है।"
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "मॉडल अधिकतम {0} लेता है।"
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr ""
+"यह आकार हर अनुरोध के साथ होस्ट को भेजा जाता है, जब तक किसी चैट के अपने "
+"विकल्प दूसरा आकार न बताएँ।"
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+"यह Tureen को बताता है कि किस आकार से हिसाब करना है, होस्ट के बताए से कभी "
+"अधिक नहीं, और मॉडल को उस आकार में लोड नहीं करता।"
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "संपादन प्रारूप"
@@ -2646,6 +3224,10 @@ msgstr "चित्र देखें"
 #: src/tools/tureen.py
 msgid "Read Stored Result"
 msgstr "सहेजा गया परिणाम पढ़ें"
+
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "दस्तावेज़ पढ़ें"
 
 #: src/tools/tureen.py
 msgid "Generate Text"
@@ -2896,6 +3478,15 @@ msgstr "“{0}” पर पासवर्ड है। बिना पास�
 #: src/sent_files.py
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "इस PDF पर पासवर्ड है। बिना पासवर्ड की प्रति संलग्न करें।"
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "इस PDF में पढ़ने योग्य टेक्स्ट नहीं है: यह स्कैन हो सकती है। मॉडल {0} PDF को केवल टेक्स्ट के रूप में पढ़ता है।"
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "इस PDF को टेक्स्ट के रूप में पढ़ने में बहुत समय लगा।"
 
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
@@ -3291,6 +3882,29 @@ msgid "PDF"
 msgstr "PDF"
 
 #: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "टेक्स्ट के रूप में भेजी जाती है"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "पढ़ी जा रही है…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "भेजने के लिए टेक्स्ट नहीं"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "पृष्ठ {0} में टेक्स्ट नहीं है"
+msgstr[1] "पृष्ठों {0} में टेक्स्ट नहीं है"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "यह मॉडल PDF नहीं पढ़ता: केवल टेक्स्ट भेजा जाता है। तालिकाएँ, कॉलम और आकृतियाँ खो सकती हैं, और स्कैन नहीं पढ़ा जा सकता।"
+
+#: src/widgets/chat_input.py
 msgid "Remove PDF"
 msgstr "PDF हटाएँ"
 
@@ -3313,6 +3927,42 @@ msgstr "छवि मॉडल जाँचे जा रहे हैं…"
 #: src/widgets/chat_input.ui:35
 msgid "Select Model"
 msgstr "मॉडल चुनें"
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr "तेज़ लगभग दोगुनी कीमत पर जल्दी उत्तर देता है। यह सर्वर कोई कीमत नहीं बताता, इसलिए इस पर लागत बजट कुछ नहीं गिनता।"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr "गति"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr "मानक"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr "तेज़"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
+msgstr "इस मॉडल में तेज़ गति नहीं है। गति फिर से मानक है।"
+
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr "मॉडल से छोटे या अधिक विस्तृत उत्तर माँगता है। स्वचालित इसे मॉडल पर छोड़ता है।"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr "उत्तर का विस्तार"
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr "यह मॉडल उत्तर का विस्तार नहीं लेता। वह फिर से स्वचालित है।"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
+msgstr "इस मॉडल में तेज़ गति नहीं है और यह उत्तर का विस्तार नहीं लेता। गति फिर से मानक है और उत्तर का विस्तार फिर से स्वचालित।"
 
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
@@ -5066,9 +5716,29 @@ msgstr "सामान्य"
 msgid "When to Ask"
 msgstr "कब पूछना है"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "सीमाएँ"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "रन की सीमाएँ"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "उत्तर की सीमाएँ"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "टूल परिणाम की सीमाएँ"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "स्किल और निर्देशों की सीमाएँ"
+
+#: src/settings_descriptors.py
+msgid "Compact Limits"
+msgstr "कॉम्पैक्ट करने की सीमाएँ"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5241,8 +5911,8 @@ msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is
 msgstr "इस कंप्यूटर के प्रोग्राम Tureen के उपयोग में रहते हुए HTTP से भी Tureen तक पहुँच सकते हैं, हर अनुरोध टोकन के साथ। “tureen mcp” शुरू करने वाले क्लाइंट को इनमें से किसी की ज़रूरत नहीं है।"
 
 #: src/preferences.py
-msgid "How many tools one outside client may call before its calls are refused."
-msgstr "कोई बाहरी क्लाइंट कितने टूल कॉल कर सकता है, इससे पहले कि उसकी कॉल अस्वीकार हों।"
+msgid "How many tools one outside client may call before its calls are refused. Empty means no limit."
+msgstr "कोई बाहरी क्लाइंट कितने टूल कॉल कर सकता है, इससे पहले कि उसकी कॉल अस्वीकार हों। खाली का अर्थ है कोई सीमा नहीं।"
 
 #: src/preferences.py
 msgid "The most one outside client may spend on paid hosts. Empty means no budget."
@@ -5269,6 +5939,11 @@ msgstr "वरीयताएँ"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "डिफ़ॉल्ट पर रीसेट करें"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "डिफ़ॉल्ट: {value}।"
 
 #: src/window.ui:82
 msgid "_Preferences"
@@ -5427,6 +6102,14 @@ msgstr "कार्य"
 #: src/widgets/agent_view.py
 msgid "Agent"
 msgstr "एजेंट"
+
+#: src/agent/saved.py src/widgets/agent_view.py
+msgid "Small Model"
+msgstr "छोटा मॉडल"
+
+#: src/agent/saved.py
+msgid "For a small model on this computer: five file tools, short instructions, no skills and lower limits."
+msgstr "इस कंप्यूटर पर किसी छोटे मॉडल के लिए: पाँच फ़ाइल टूल, छोटे निर्देश, कोई स्किल नहीं और कम सीमाएँ।"
 
 #: src/widgets/agent_view.py
 msgid "More Actions"
@@ -6696,9 +7379,9 @@ msgstr "रोक रहे हैं…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "चक्र {0} · {1} · प्रयास {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "इतिहास निर्धारित संदर्भ आकार के निकट है।"
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "इतिहास उस संदर्भ आकार के निकट है जिस पर यह अनुमान आधारित है।"
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -8404,6 +9087,19 @@ msgstr "जवाब दिया"
 msgid "What it said"
 msgstr "उसने क्या कहा"
 
+#: src/cli/hosts.py
+msgid "Show what is left on a host’s account"
+msgstr "दिखाएँ कि होस्ट के खाते में कितना बचा है"
+
+#: src/cli/hosts.py
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr "OpenRouter या Vercel AI Gateway होस्ट से पूछें कि उसकी कुंजी या उसके खाते ने कितना खर्च किया है और कितना बचा है, अमेरिकी डॉलर में। कुंजी की सीमा खाते की शेष राशि नहीं है।"
+
+#: src/cli/hosts.py
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr "{type} प्रकार का सर्वर नहीं बताता कि उसके खाते में कितना बचा है।"
+
 #: src/cli/model_options.py
 msgid ""
 "The model’s host, by its name or its short name, as tureen hosts list gives "
@@ -8714,8 +9410,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "प्रॉम्प्ट के साथ भेजी जाने वाली एक छवि। एक से अधिक बार दी जा सकती है"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "प्रॉम्प्ट के साथ दस्तावेज़ पढ़ने वाले मॉडल को भेजी जाने वाली PDF। एक से अधिक बार दी जा सकती है"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "प्रॉम्प्ट के साथ भेजी जाने वाली PDF; जो मॉडल PDF नहीं पढ़ता, उसे उसका टेक्स्ट भेजा जाता है। एक से अधिक बार दी जा सकती है"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "{0} का टेक्स्ट भेजा जा रहा है: {1} PDF को केवल टेक्स्ट के रूप में पढ़ता है।"
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -8885,8 +9586,8 @@ msgstr[0] "--max-minutes केवल समय सीमा घटा सकत
 msgstr[1] "--max-minutes केवल समय सीमा घटा सकता है, जो किसी कमांड के लिए {0} मिनट है।"
 
 #: src/cli/run.py
-msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
-msgstr "एक सहेजा गया एजेंट जिसकी सेटिंग्स से रन शुरू होता है: उसका मॉडल, विचार, निर्देश, टूल, रेसिपी, भूमिकाएँ, अनुमत मॉडल और सेटिंग्स, बाकी विकल्प उनके ऊपर रखे जाते हैं"
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them. Small Model, built in, is for a small model on this computer"
+msgstr "एक सहेजा गया एजेंट जिसकी सेटिंग्स से रन शुरू होता है: उसका मॉडल, विचार, निर्देश, टूल, रेसिपी, भूमिकाएँ, अनुमत मॉडल और सेटिंग्स, बाकी विकल्प उनके ऊपर रखे जाते हैं। अंतर्निहित \"छोटा मॉडल\" इस कंप्यूटर पर किसी छोटे मॉडल के लिए है"
 
 #: src/cli/run.py
 #, python-brace-format
@@ -9069,6 +9770,27 @@ msgid "This session has no plan."
 msgstr "इस सत्र की कोई योजना नहीं है।"
 
 #: src/cli/history.py
+msgid "Show this version of the plan document in place of the newest"
+msgstr "सबसे नए के स्थान पर योजना दस्तावेज़ का यह संस्करण दिखाएँ"
+
+#: src/cli/history.py
+msgid "List the versions kept of the plan document, newest first"
+msgstr "योजना दस्तावेज़ के रखे गए संस्करणों को सूचीबद्ध करें, सबसे नए पहले"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "This session keeps no version {0} of a plan document."
+msgstr "यह सत्र योजना दस्तावेज़ का कोई संस्करण {0} नहीं रखता।"
+
+#: src/cli/history.py
+msgid "This session has no plan document."
+msgstr "इस सत्र का कोई योजना दस्तावेज़ नहीं है।"
+
+#: src/cli/history.py
+msgid "Written"
+msgstr "लिखा गया"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "एक सत्र दिखाएँ: हर बारी का प्रॉम्प्ट और जवाब, और हर रन ने क्या किया।"
 
@@ -9079,6 +9801,43 @@ msgstr "सत्र की id, जैसी tureen history list देता �
 #: src/cli/history.py
 msgid "Print the session and its runs as JSON"
 msgstr "सत्र और उसके रन JSON के रूप में प्रिंट करें"
+
+#: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "किसी चैट या एजेंट के सत्र को कॉम्पैक्ट करें"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "मॉडल को जो भेजा जाता है, उसमें चैट या एजेंट के सत्र के पुराने भाग की जगह मॉडल का लिखा सारांश रखें। सत्र से कुछ नहीं हटाया जाता। सारांश का अनुरोध बिना पूछे, होस्ट की कीमत पर किया जाता है।"
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "सारांश में क्या नहीं छूटना चाहिए, आपके शब्दों में"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "सारांश पूरे इतिहास से लिखें, पिछले सारांश से नहीं"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "बताएँ कि अगले अनुरोध में क्या होगा, और कुछ भी कॉम्पैक्ट न करें"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "सबसे नए कॉम्पैक्ट को पूर्ववत करें, जब तक उसके बाद कोई संदेश न भेजा गया हो और कोई रन शुरू न हुआ हो"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "कॉल का परिणाम JSON के रूप में, किए गए कॉम्पैक्ट के आँकड़ों सहित, प्रिंट करें"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "--undo के साथ --keep, --rebuild या --dry-run नहीं दिए जा सकते।"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Tureen की बैकग्राउंड सेवा ने उत्तर नहीं दिया था, और कॉम्पैक्ट फिर भी हो सकता है: tureen history show {0} बताता है कि वह हुआ या नहीं।"
 
 #: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
@@ -9328,9 +10087,25 @@ msgstr "सत्र लिखे जाने से पहले रोक द
 msgid "List, read, export and import the settings"
 msgstr "सेटिंग्स सूचीबद्ध करें, पढ़ें, निर्यात और आयात करें"
 
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "Tureen की सेटिंग्स। इन्हें Tureen की विंडो में बदला जाता है, सिवाय मॉडल के कॉन्टेक्स्ट के आकार और उसके वैकल्पिक मॉडलों के, जिन्हें tureen settings model तय करता है।"
+
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "किसी मॉडल की अपनी सेटिंग्स पढ़ें, या उसके कॉन्टेक्स्ट का आकार या वैकल्पिक मॉडल तय करें"
+
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "किसी मॉडल की अपनी सेटिंग्स दिखाएँ: उसके कॉन्टेक्स्ट का आकार, अगर आपने दिया हो, उसका संपादन प्रारूप, और उसके वैकल्पिक मॉडल। मॉडल को उसके होस्ट पर नहीं खोजा जाता, जो बंद हो सकता है।"
+
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Tureen की सेटिंग्स। इन्हें Tureen की विंडो में बदला जाता है।"
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr "पहले मॉडल के कॉन्टेक्स्ट का आकार टोकन में तय करें; none उसे हटाता है"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "कोई नहीं दिया गया"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"
@@ -9821,6 +10596,10 @@ msgstr "MCP क्लाइंट के लिए टूल"
 #: src/widgets/mcp_clients.py
 msgid "Models for MCP clients"
 msgstr "MCP क्लाइंट के लिए मॉडल"
+
+#: src/widgets/mcp_clients.py
+msgid "The library has no collections yet."
+msgstr "पुस्तकालय में अभी कोई संग्रह नहीं है।"
 
 #: src/widgets/mcp_clients.py
 msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
@@ -10507,6 +11286,90 @@ msgid "The most tokens of one tool result a model is given, whatever its context
 msgstr "एक टूल परिणाम के अधिकतम टोकन जो मॉडल को दिए जाते हैं, उसका संदर्भ जो भी हो। खाली स्वचालित है: 32,768। जहाँ मॉडल का संदर्भ ज्ञात नहीं है, वहाँ परिणाम 4,096 टोकन पर काटा जाता है, या इस मान पर जहाँ यह कम हो।"
 
 #: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "माना गया कॉन्टेक्स्ट का आकार (टोकन)"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "वह संदर्भ जो मॉडल का माना जाता है जहाँ न उसका होस्ट बताता है और न आप। “मॉडल प्रबंधित करें” में मॉडल का अपना कॉन्टेक्स्ट का आकार इसकी जगह लेता है।"
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "संदर्भ के इस हिस्से पर लगभग भरा (%)"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "मॉडल का संदर्भ कितने प्रतिशत तक भर सकता है, इससे पहले कि अपने-आप कॉम्पैक्ट किया जाए या कोई रन या चैट का अनुमान इसकी चेतावनी दे। डिफ़ॉल्ट 80 है; छोटे मान पर यह जल्दी होता है।"
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "संदर्भ में स्वचालित उत्तर का हिस्सा (%)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "जब अधिकतम उत्तर लंबाई स्वचालित हो, तब मॉडल के संदर्भ का कितना भाग उत्तर के लिए रखा जाता है, प्रतिशत में। डिफ़ॉल्ट 25 है; बड़ा मान लंबे उत्तर देने देता है और उनसे पहले के काम के लिए कम जगह छोड़ता है।"
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "स्वचालित उत्तर अधिक से अधिक (टोकन)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "जब अधिकतम उत्तर लंबाई स्वचालित हो, तब एक उत्तर में अधिक से अधिक कितने टोकन हो सकते हैं, मॉडल का संदर्भ चाहे जितना हो। डिफ़ॉल्ट 32,768 है; बड़ा मान बड़े संदर्भ वाले मॉडल को लंबे उत्तर देने देता है।"
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "एजेंट के रन में अपने-आप कॉम्पैक्ट"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "ऐसे अनुरोध से पहले जो मॉडल का संदर्भ लगभग भर देगा, मॉडल को जो भेजा जाता है उसमें काम के पुराने भाग की जगह मॉडल का लिखा सारांश रखें। बंद होने पर रन ऐसा तभी करता है जब अनुरोध संदर्भ में नहीं समाता।"
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "चैट में अपने-आप कॉम्पैक्ट"
+
+#: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "कॉम्पैक्ट करने का मॉडल"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "वह मॉडल जो किसी एजेंट का सत्र या चैट कॉम्पैक्ट करते समय सारांश लिखता है। बातचीत उस मॉडल के होस्ट को बिना पूछे भेजी जाती है, होस्ट सशुल्क हो तब भी। जहाँ वह मॉडल इसे नहीं लिख सकता, सत्र का अपना मॉडल लिखता है।"
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "सत्र का अपना"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "ऐसा संदेश भेजने से पहले जो मॉडल का संदर्भ लगभग भर देगा, मॉडल को जो भेजा जाता है उसमें पुराने संदेशों की जगह मॉडल का लिखा सारांश रखें। बंद होने पर चैट वहाँ कॉम्पैक्ट करने का विकल्प देती है।"
+
+#: src/settings_registry.py
+msgid "Recent work kept word for word (%)"
+msgstr "शब्दशः रखा गया हाल का काम (%)"
+
+#: src/settings_registry.py
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "जब कोई अनुरोध न समाने पर पहले का काम कॉम्पैक्ट किया जाता है, तब सबसे हाल का काम संदर्भ की जगह का कितना भाग शब्दशः रख सकता है, प्रतिशत में। डिफ़ॉल्ट 50 है; बड़ा मान उसका अधिक भाग रखता है और अगली बार कॉम्पैक्ट करने से पहले कम जगह छोड़ता है।"
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "पढ़ने वाले टूल का परिणाम (टूल परिणाम का गुना)"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "जब मॉडल कोई फ़ाइल, वेब पेज या स्किल पढ़ता है, तब उसे एक टूल परिणाम के आकार का कितना गुना दिया जाता है। डिफ़ॉल्ट 2 है; बड़ा मान लंबे पाठ को कम कॉल में पढ़ता है और संदर्भ को जल्दी भरता है।"
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "प्रोजेक्ट के निर्देश अधिक से अधिक (KiB)"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "प्रोजेक्ट की AGENTS.md का कितना भाग एजेंट को हर अनुरोध के साथ दिया जाता है। डिफ़ॉल्ट 32 है; बड़ा मान लंबी फ़ाइल का अधिक भाग देता है और काम के लिए कम जगह छोड़ता है।"
+
+#: src/settings_registry.py
 msgid "Skill list share of the context (%)"
 msgstr "संदर्भ में स्किल सूची का हिस्सा (%)"
 
@@ -10545,57 +11408,92 @@ msgstr "मॉडल के तर्क करते समय उत्तर 
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "यह अनुरोध मॉडल के संदर्भ का लगभग {percent} भरता है: उसके {limit} टोकन में से लगभग {used}।"
 
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "होस्ट की गिनती के अनुसार यह अनुरोध मॉडल के संदर्भ का {percent} भरता है: उसके {limit} टोकन में से {used}।"
+
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "पहले का काम सारांशित किया गया, और अगला अनुरोध फिर भी नहीं समाता।"
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "पहले का काम कॉम्पैक्ट किया गया, और अगला अनुरोध फिर भी नहीं समाता।"
+
+#: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "उसने कोई सारांश नहीं दिया।"
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "छोटा करने पर भी पहले का काम उसके संदर्भ के लिए बहुत बड़ा है।"
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "उसका संदर्भ ज्ञात नहीं है: “मॉडल प्रबंधित करें” में मॉडल को उसका कॉन्टेक्स्ट का आकार दें।"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "होस्ट ने अनुरोध को मॉडल के संदर्भ के लिए बहुत लंबा मानकर अस्वीकार कर दिया, पहले का काम सारांशित करने के बाद भी: {0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "होस्ट ने अनुरोध को मॉडल के संदर्भ के लिए बहुत लंबा मानकर अस्वीकार कर दिया, पहले का काम कॉम्पैक्ट करने के बाद भी: {0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "होस्ट ने अनुरोध को मॉडल के संदर्भ के लिए बहुत लंबा मानकर अस्वीकार कर दिया, और सारांशित करने के लिए पहले का कोई काम नहीं था: {0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "होस्ट ने अनुरोध को मॉडल के संदर्भ के लिए बहुत लंबा मानकर अस्वीकार कर दिया, और कॉम्पैक्ट करने के लिए पहले का कोई काम नहीं था: {0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "पहले के काम को मॉडल के संदर्भ में समाने लायक सारांशित नहीं किया जा सका: मॉडल ने कोई सारांश नहीं दिया।"
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "पहले के काम को मॉडल के संदर्भ में समाने लायक कॉम्पैक्ट नहीं किया जा सका: मॉडल ने कोई सारांश नहीं दिया।"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "पहले के काम को मॉडल के संदर्भ में समाने लायक सारांशित नहीं किया जा सका: {0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "पहले के काम को मॉडल के संदर्भ में समाने लायक कॉम्पैक्ट नहीं किया जा सका: {0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "पहले के काम को मॉडल के संदर्भ में समाने के लिए सारांशित किया गया।"
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "पहले के काम को मॉडल के संदर्भ में समाने के लिए कॉम्पैक्ट किया गया।"
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "पहले के काम को मॉडल के संदर्भ में समाने के लिए सारांशित किया गया: लगभग {0} टोकन लगभग {1} बन गए।"
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "पहले के काम को मॉडल के संदर्भ में समाने के लिए कॉम्पैक्ट किया गया: लगभग {0} टोकन लगभग {1} बन गए।"
 
-#: src/widgets/timeline.py
+#: src/widgets/chat_view.py src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "सारांश दिखाएँ"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "पहले के काम का सारांश"
-
-#: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "पहले के काम का सारांश बनाया जा रहा है"
-
-#: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "पहले के काम को मॉडल के संदर्भ में समाने लायक सारांशित नहीं किया जा सका: छोटा करने पर भी यह भेजने के लिए बहुत बड़ा है।"
+msgid "Old tool results trimmed"
+msgstr "पुराने टूल परिणाम छोटे किए गए"
 
 #: src/widgets/timeline.py
+msgid "Earlier work compacted"
+msgstr "पहले का काम कॉम्पैक्ट किया गया"
+
+#: src/widgets/agent_view.py src/widgets/chat_view.py
+msgid "Compacting earlier work"
+msgstr "पहले का काम कॉम्पैक्ट किया जा रहा है"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "पहले के काम को मॉडल के संदर्भ में समाने लायक कॉम्पैक्ट नहीं किया जा सका: छोटा करने पर भी यह भेजने के लिए बहुत बड़ा है।"
+
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "सारांश अपनी लंबाई सीमा पर कट गया।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "सारांश {0} ने लिखा।"
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "पुराने भाग को उस मॉडल के संदर्भ में समाने के लिए छोटा किया गया।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "{0} सारांश नहीं लिख सका, इसलिए सत्र के अपने मॉडल ने लिखा: {1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -10768,6 +11666,11 @@ msgstr "{field}: किसी स्किल का नाम होना च�
 
 #: src/agent/recipe.py
 #, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr "{field}: रेसिपी तेज़ गति नहीं माँग सकती, जिसकी लागत लगभग दोगुनी है। इसे छोड़ दें: रेसिपी मानक गति पर चलती है।"
+
+#: src/agent/recipe.py
+#, python-brace-format
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: रेसिपी में ऐसा कोई फ़ील्ड नहीं है।"
 
@@ -10778,8 +11681,8 @@ msgstr "{field}: एजेंट में ऐसा कोई फ़ील्�
 
 #: src/agent/saved.py
 #, python-brace-format
-msgid "{field}: {name} is the built-in agent’s name. Choose another."
-msgstr "{field}: {name} अंतर्निहित एजेंट का नाम है। कोई दूसरा चुनें।"
+msgid "{field}: {name} is a built-in agent’s name. Choose another."
+msgstr "{field}: {name} एक अंतर्निहित एजेंट का नाम है। कोई दूसरा चुनें।"
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -11347,11 +12250,6 @@ msgstr "एक हेडर भेजा नहीं जा सका"
 #, python-brace-format
 msgid "The server {name} did not answer at {address}: {reason}."
 msgstr "सर्वर {name} ने {address} पर उत्तर नहीं दिया: {reason}।"
-
-#: src/mcp/client_http.py
-#, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "सर्वर {name} साइन इन (OAuth) माँगता है, जो Tureen अभी नहीं करता।"
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -12461,6 +13359,11 @@ msgstr "हटाने के लिए उसका नाम, बड़े �
 #: src/cli/agents.py
 msgid "The agent was already gone."
 msgstr "एजेंट पहले ही हट चुका था।"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is built in, and cannot be deleted."
+msgstr "{0} अंतर्निहित है और हटाया नहीं जा सकता।"
 
 #: src/cli/agents.py
 #, python-brace-format
@@ -14420,10 +15323,6 @@ msgid "This turn has images: select a vision model to run it again."
 msgstr "इस बारी में चित्र हैं: इसे फिर चलाने के लिए दृष्टि मॉडल चुनें।"
 
 #: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "इस बारी में PDF हैं: इसे फिर से चलाने के लिए दस्तावेज़ पढ़ने वाला मॉडल चुनें।"
-
-#: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "यह प्राप्त नहीं हुआ। फिर चलाएँ एक बार और दबाएँ।"
 
@@ -14436,6 +15335,21 @@ msgstr "{field}: यह Tureen की सेटिंग्स फ़ाइल �
 #, python-brace-format
 msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
 msgstr "{field}: यह फ़ाइल Tureen के नए संस्करण से बनी थी (संस्करण {version})। इसे आयात करने के लिए Tureen अपडेट करें।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr "{field}: fast होना चाहिए, या मानक के लिए छोड़ दिया जाना चाहिए।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr "{field}: low, medium या high होना चाहिए, या स्वचालित के लिए छोड़ दिया जाना चाहिए।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr "{field}: आयात किया गया एजेंट तेज़ गति नहीं माँग सकता, जिसकी लागत लगभग दोगुनी है। इसे छोड़ दें, और आयात करने के बाद एजेंट में तेज़ चुनें।"
 
 #: src/settings_file.py
 #, python-brace-format
@@ -15081,6 +15995,48 @@ msgstr "एजेंट दूसरे एजेंट शुरू करक�
 msgid "Keep a Plan"
 msgstr "योजना रखें"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "योजना लिखें"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "योजना लिखी गई, संस्करण {0}: {1}"
+
+#. Translators: a line in an agent's run: the agent cleared the session's plan document.
+#: src/run_words.py
+msgid "Plan document cleared"
+msgstr "योजना दस्तावेज़ साफ़ किया गया"
+
+#. Translators: over the text of a session's plan document in a terminal; {0} is the version's number. What the version
+#. is follows after a comma, as in "Plan document, version 3, approved on 2026-12-25 10:30".
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan document, version {0}"
+msgstr "योजना दस्तावेज़, संस्करण {0}"
+
+#. Translators: of a version of a plan document; {0} is a date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "approved on {0}"
+msgstr "{0} को स्वीकृत"
+
+#. Translators: after "Plan document, version 3": the person approved another version; {0} is its number, {1} a
+#. date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "(version {0} was approved on {1})"
+msgstr "(संस्करण {0} को {1} को स्वीकृत किया गया)"
+
+#. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
+#. {1} the document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan kept from the answer, version {0}: {1}"
+msgstr "योजना उत्तर से रखी गई, संस्करण {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "प्रश्न पूछें"
@@ -15200,6 +16156,505 @@ msgstr "शब्दों के साथ वापस भेजें"
 msgid "Approve the plan?"
 msgstr "योजना स्वीकृत करें?"
 
+#. Translators: the heading of the card that asks for a plan's approval; {n} is the plan document's version.
+#: src/widgets/plan_question.py
+#, python-brace-format
+msgid "Approve the plan, version {n}?"
+msgstr "योजना, संस्करण {n} स्वीकृत करें?"
+
+#: src/widgets/plan_page.py src/widgets/plan_question.py
+msgid "Open Plan"
+msgstr "योजना खोलें"
+
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "योजना साफ़ करें…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "योजना साफ़ करें?"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "इस सत्र के बाद के रन को अब योजना दस्तावेज़ नहीं दिया जाएगा। इसके संस्करण रखे जाते हैं, और टाइमलाइन में किसी संस्करण की पंक्ति पर “खोलें” उन्हें अब भी दिखाता है।"
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "योजना साफ़ करें"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "इस सत्र का एक रन काम कर रहा है या उत्तर की प्रतीक्षा में है। पहले उसे रोकें या उसका उत्तर दें, फिर योजना साफ़ करें।"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "योजना साफ़ नहीं की गई: {0}"
+
+#: src/tab.ui src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "कॉम्पैक्ट करें…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "यह सत्र कॉम्पैक्ट करें?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "{0} सारांश लिखता है: बातचीत उस मॉडल के होस्ट को भेजी जाती है।"
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "कॉम्पैक्ट करें"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "मॉडल को जो भेजा जाता है, उसमें सत्र के पुराने भाग की जगह मॉडल का लिखा सारांश आ जाता है। टाइमलाइन से कुछ नहीं हटाया जाता।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "अगले अनुरोध में लगभग {0} टोकन होंगे, मॉडल के संदर्भ का {1}%।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "अगले अनुरोध में लगभग {0} टोकन होंगे।"
+
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "फिर से बनाने के लिए कोई पिछला सारांश नहीं है।"
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "इस सत्र का कोई रन चल रहा है। उसकी प्रतीक्षा करें या उसे रोकें, फिर पूरे इतिहास से दोबारा बनाएँ।"
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "कॉम्पैक्ट ने ${0} खर्च किए, जो ${1} के लागत बजट से अधिक है, इसलिए उसे समाप्त कर दिया गया। पिछला सारांश उपयोग में बना रहता है।"
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "पूरे इतिहास से दोबारा बनाएँ"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "सारांश पहले कही गई सभी बातों से लिखा जाता है, न कि पिछले सारांश से, जिसकी यह जगह लेता है।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "इसमें मॉडल को लगभग {0} अनुरोध लगता है।"
+msgstr[1] "इसमें मॉडल को लगभग {0} अनुरोध लगते हैं।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "इसे पूरे इतिहास से दोबारा बनाया गया, मॉडल को {0} अनुरोध में।"
+msgstr[1] "इसे पूरे इतिहास से दोबारा बनाया गया, मॉडल को {0} अनुरोधों में।"
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "क्या रखना है (वैकल्पिक)"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "{1} में से {0} वर्ण"
+
+#: src/run_words.py src/widgets/agent_view.py
+msgid "There is too little earlier work to compact."
+msgstr "कॉम्पैक्ट करने के लिए पहले का काम बहुत कम है।"
+
+#: src/run_words.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "एक रन चल रहा है: उसके अगले अनुरोध से पहले कॉम्पैक्ट किया जाएगा।"
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "कॉम्पैक्ट करना रन के अगले अनुरोध की प्रतीक्षा में है।"
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "कॉम्पैक्ट करना अगले अनुरोध की प्रतीक्षा में है…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "कॉम्पैक्ट किया जा रहा है…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "सत्र कॉम्पैक्ट नहीं किया गया: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "आपके कहने पर पहले का काम कॉम्पैक्ट किया गया: लगभग {0} टोकन लगभग {1} बन गए। अगले अनुरोध में लगभग {2} हैं, जहाँ पहले {3} थे।"
+
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "मॉडल का संदर्भ भरने से पहले ही पहले का काम कॉम्पैक्ट किया गया: लगभग {0} टोकन लगभग {1} बन गए। अगले अनुरोध में लगभग {2} हैं, जहाँ पहले {3} थे।"
+
+#: src/run_words.py
+msgid "{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgid_plural "{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgstr[0] "जगह बनाने के लिए {0} पुराना टूल परिणाम छोटा किया गया: लगभग {1} टोकन लगभग {2} बन गए। अगले अनुरोध में लगभग {3} हैं, जहाँ पहले {4} थे।"
+msgstr[1] "जगह बनाने के लिए {0} पुराने टूल परिणाम छोटे किए गए: लगभग {1} टोकन लगभग {2} बन गए। अगले अनुरोध में लगभग {3} हैं, जहाँ पहले {4} थे।"
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "इसे अपने-आप कॉम्पैक्ट ने मॉडल का संदर्भ भरने से पहले बनाया।"
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "कॉम्पैक्ट करने के लिए पहले का काम बहुत कम था।"
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "रन कॉम्पैक्ट किए बिना आगे बढ़ा।"
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "अपने-आप कॉम्पैक्ट यहाँ कुछ नहीं करता: सिस्टम प्रॉम्प्ट, टूल और उत्तर के लिए रखी गई जगह ही मॉडल के संदर्भ का {0}% ले लेते हैं।"
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "कॉम्पैक्ट नहीं किया गया: रन उत्तर की प्रतीक्षा में है।"
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "कॉम्पैक्ट नहीं किया गया: रन अपने अगले अनुरोध से पहले रुक गया या समाप्त हो गया।"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Chat?"
+msgstr "यह चैट कॉम्पैक्ट करें?"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
+msgstr "मॉडल को जो भेजा जाता है, उसमें चैट के पुराने भाग की जगह मॉडल का लिखा सारांश आ जाता है। चैट से कुछ नहीं हटाया जाता।"
+
+#: src/run_words.py
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "पुराने भाग की तस्वीरें, PDF और संलग्न टेक्स्ट अब मॉडल को नहीं भेजे जाते।"
+
+#: src/run_words.py
+msgid "There is too little in the earlier messages to compact."
+msgstr "पहले के संदेशों में कॉम्पैक्ट करने के लिए बहुत कम है।"
+
+#: src/widgets/chat_view.py
+msgid "Earlier messages compacted"
+msgstr "पहले के संदेश कॉम्पैक्ट किए गए"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The model is sent this summary in place of the messages above: about {0} tokens became about {1}."
+msgstr "मॉडल को ऊपर के संदेशों की जगह यह सारांश भेजा जाता है: लगभग {0} टोकन लगभग {1} बन गए।"
+
+#: src/widgets/timeline.py
+msgid "Compact and Try Again"
+msgstr "कॉम्पैक्ट करके फिर से प्रयास करें"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "The chat was not compacted: {0}"
+msgstr "चैट कॉम्पैक्ट नहीं की गई: {0}"
+
+#: src/engine/engine.py
+msgid "A reply is on its way in this chat. Wait for it or stop it, then compact."
+msgstr "इस चैट में एक उत्तर आ रहा है। उसकी प्रतीक्षा करें या उसे रोकें, फिर कॉम्पैक्ट करें।"
+
+#: src/engine/engine.py
+msgid "This chat waits for an answer. Answer it or stop it first, then compact."
+msgstr "यह चैट उत्तर की प्रतीक्षा में है। पहले उसका उत्तर दें या उसे रोकें, फिर कॉम्पैक्ट करें।"
+
+#: src/engine/engine.py
+msgid "Only a chat or an agent’s session can be compacted."
+msgstr "केवल चैट या एजेंट का सत्र कॉम्पैक्ट किया जा सकता है।"
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "इस सत्र का एक रन उत्तर की प्रतीक्षा में है। पहले उसका उत्तर दें या उसे रोकें, फिर कॉम्पैक्ट करें।"
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "यह सत्र पहले से कॉम्पैक्ट किया जा रहा है।"
+
+#: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "इस सत्र का कोई रन या कॉम्पैक्ट चल रहा है। उसकी प्रतीक्षा करें या उसे रोकें, फिर पूर्ववत करें।"
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "पूर्ववत करने के लिए कोई कॉम्पैक्ट नहीं है।"
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "कॉम्पैक्ट के बाद कोई संदेश भेजा गया या कोई रन शुरू हुआ, इसलिए उसे अब पूर्ववत नहीं किया जा सकता।"
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "यह कॉम्पैक्ट पूर्ववत किया गया: मॉडल को पहले का काम फिर से भेजा जाता है।"
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "कॉम्पैक्ट पूर्ववत नहीं किया गया: {0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "पूर्ववत करें"
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "रन बस समाप्त हो रहा था। फिर से प्रयास करें।"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "कॉम्पैक्ट {0}"
+
+#: src/widgets/plan_window.py
+msgid "Added"
+msgstr "जोड़ा गया"
+
+#: src/widgets/plan_window.py
+msgid "Removed"
+msgstr "हटाया गया"
+
+#: src/widgets/plan_window.py
+msgid "Changed"
+msgstr "बदला गया"
+
+#: src/widgets/plan_window.py
+msgid "No differences"
+msgstr "कोई अंतर नहीं"
+
+#. Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with version {n}: {counts}"
+msgstr "संस्करण {n} की तुलना में: {counts}"
+
+#. Translators: under a block of a plan document that was changed: opens to the block as it was.
+#: src/widgets/plan_window.py
+msgid "Before"
+msgstr "पहले"
+
+#. Translators: before a drop-down of the versions of a plan document.
+#: src/widgets/plan_window.py
+msgid "Compare with"
+msgstr "इससे तुलना करें"
+
+#: src/widgets/plan_window.py
+msgid "Copy"
+msgstr "कॉपी करें"
+
+#: src/widgets/plan_window.py
+msgid "Save as Markdown…"
+msgstr "Markdown के रूप में सहेजें…"
+
+#: src/widgets/plan_window.py
+msgid "Show It"
+msgstr "इसे दिखाएँ"
+
+#. Translators: over the headings of a plan document.
+#: src/widgets/plan_window.py
+msgid "Contents"
+msgstr "विषय-सूची"
+
+#: src/widgets/plan_window.py
+msgid "Plan document"
+msgstr "योजना दस्तावेज़"
+
+#: src/widgets/plan_window.py
+msgid "Previous Change"
+msgstr "पिछला बदलाव"
+
+#: src/widgets/plan_window.py
+msgid "Next Change"
+msgstr "अगला बदलाव"
+
+#: src/widgets/plan_window.py
+msgid "Send Back"
+msgstr "वापस भेजें"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Words…"
+msgstr "शब्दों के साथ वापस भेजें…"
+
+#. Translators: the title of the window with a session's plan document; {title} is the session's.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan · {title}"
+msgstr "योजना · {title}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be read: {0}"
+msgstr "योजना पढ़ी नहीं जा सकी: {0}"
+
+#. Translators: a version of a plan document with which the agent took the document away.
+#: src/widgets/plan_window.py
+msgid "cleared"
+msgstr "साफ़ किया गया"
+
+#. Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
+#: src/widgets/plan_window.py
+msgid "newest"
+msgstr "नवीनतम"
+
+#: src/widgets/plan_window.py
+msgid "approved"
+msgstr "स्वीकृत"
+
+#: src/widgets/plan_window.py
+msgid "from the answer"
+msgstr "उत्तर से"
+
+#: src/widgets/plan_window.py
+msgid "from a replaced turn"
+msgstr "बदली गई बारी से"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n}"
+msgstr "संस्करण {n}"
+
+#. Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} ({words})"
+msgstr "संस्करण {n} ({words})"
+
+#. Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} has been written."
+msgstr "संस्करण {n} लिखा गया है।"
+
+#: src/widgets/plan_window.py
+msgid "This version is no longer kept."
+msgstr "यह संस्करण अब रखा नहीं गया है।"
+
+#: src/widgets/plan_window.py
+msgid "The plan was cleared here."
+msgstr "योजना यहाँ साफ़ की गई।"
+
+#. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
+#. "Change 2 of 5: Added".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Change {n} of {count}: {mark}"
+msgstr "{count} में से बदलाव {n}: {mark}"
+
+#. Translators: in the window of a plan document, at another version than the one to approve.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The question is about version {n}."
+msgstr "प्रश्न संस्करण {n} के बारे में है।"
+
+#. Translators: a button that opens a form to comment on the words selected in a plan document.
+#: src/widgets/plan_window.py src/widgets/plan_comment_list.py
+msgid "Comment"
+msgstr "टिप्पणी"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comments"
+msgstr "टिप्पणियाँ"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comment on the Whole Plan"
+msgstr "पूरी योजना पर टिप्पणी करें"
+
+#: src/widgets/plan_comment_list.py
+msgid "On the whole plan"
+msgstr "पूरी योजना पर"
+
+#. Translators: beside a comment on a plan document that was written on another version than the one shown.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "on version {n}"
+msgstr "संस्करण {n} पर"
+
+#. Translators: under a comment whose quoted words the version of the plan document shown does not have.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Not in version {n}."
+msgstr "संस्करण {n} में नहीं है।"
+
+#. Translators: over the comments on a plan document; {n} is how many there are.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Comments ({n})"
+msgid_plural "Comments ({n})"
+msgstr[0] "टिप्पणियाँ ({n})"
+msgstr[1] "टिप्पणियाँ ({n})"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Comments"
+msgstr "टिप्पणियों के साथ वापस भेजें"
+
+#: src/widgets/plan_window.py
+msgid "Send Comments"
+msgstr "टिप्पणियाँ भेजें"
+
+#: src/widgets/plan_window.py
+msgid "Put Comments in the Next Message"
+msgstr "टिप्पणियाँ अगले संदेश में रखें"
+
+#: src/widgets/plan_window.py
+msgid "They can be sent once the run goes on or has ended."
+msgstr "रन के आगे बढ़ने या समाप्त होने पर इन्हें भेजा जा सकता है।"
+
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "The comments could not be sent: {0}"
+msgstr "टिप्पणियाँ भेजी नहीं जा सकीं: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Comment added"
+msgstr "टिप्पणी जोड़ी गई"
+
+#: src/widgets/plan_window.py
+msgid "Plan saved"
+msgstr "योजना सहेजी गई"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be saved: {0}"
+msgstr "योजना सहेजी नहीं जा सकी: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Save Plan"
+msgstr "योजना सहेजें"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} added"
+msgid_plural "{n} added"
+msgstr[0] "{n} जोड़ा गया"
+msgstr[1] "{n} जोड़े गए"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} removed"
+msgid_plural "{n} removed"
+msgstr[0] "{n} हटाया गया"
+msgstr[1] "{n} हटाए गए"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "{n} बदला गया"
+msgstr[1] "{n} बदले गए"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "योजना स्वीकृत नहीं हुई: पूछने के लिए कोई नहीं था।"
@@ -15207,6 +16662,16 @@ msgstr "योजना स्वीकृत नहीं हुई: पूछ�
 #: src/agent/plan_first.py
 msgid "The plan was not approved in time."
 msgstr "योजना समय पर स्वीकृत नहीं हुई।"
+
+#: src/agent/plan_first.py
+msgid "Plan first is on and no plan is approved yet: nothing was changed."
+msgstr "“पहले योजना” चालू है और अभी तक कोई योजना स्वीकृत नहीं हुई है: कुछ भी नहीं बदला गया।"
+
+#. Translators: an answer to "Approve the plan?" was refused; {0} is the version answered, {1} the newest one.
+#: src/agent/plan_first.py
+#, python-brace-format
+msgid "Your answer was for version {0} of the plan, and version {1} has been written since. Read it and answer again."
+msgstr "आपका उत्तर योजना के संस्करण {0} के लिए था, और उसके बाद संस्करण {1} लिखा गया है। उसे पढ़ें और फिर से उत्तर दें।"
 
 #: src/agent/plan_first.py
 msgid "The plan was not answered, so it was not approved."
@@ -15230,6 +16695,27 @@ msgstr "फिर से योजना बनाएँ"
 msgid "Approved on {date}"
 msgstr "{date} को स्वीकृत"
 
+#. Translators: over the plan document on the agent tab's Plan page; {n} is the number of its version.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved: version {n}"
+msgstr "स्वीकृत: संस्करण {n}"
+
+#. Translators: over the plan document on the agent tab's Plan page, where the agent changed it after the
+#. person approved it; {n} is the number of the version approved.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Changed since you approved it (version {n} approved)"
+msgstr "आपकी स्वीकृति के बाद बदली गई (संस्करण {n} स्वीकृत)"
+
+#: src/widgets/plan_page.py
+msgid "Show the Approved Version"
+msgstr "स्वीकृत संस्करण दिखाएँ"
+
+#: src/widgets/plan_page.py
+msgid "Show the Newest Version"
+msgstr "नवीनतम संस्करण दिखाएँ"
+
 #: src/cli/run.py
 msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
 msgstr "कुछ भी बदलने से पहले योजना बनाएँ, और योजना के स्वीकृत होने की प्रतीक्षा करें; जिस सत्र की योजना स्वीकृत हो चुकी है, उसमें फिर से योजना बनाएँ"
@@ -15249,6 +16735,12 @@ msgstr "रन रोकें"
 #: src/cli/approver.py
 msgid "The answer:"
 msgstr "उत्तर:"
+
+#. Translators: over a plan's text in a terminal, before its approval is asked; {0} is its version's number.
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The plan, version {0}:"
+msgstr "योजना, संस्करण {0}:"
 
 #: src/cli/approver.py
 #, python-brace-format
@@ -15906,3 +17398,877 @@ msgstr[1] "बदले गए {0} स्किल कूड़ेदान म�
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "स्क्रिप्ट की अनुमति है"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "पृष्ठ {0} से {1}"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "उद्धृत:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "उद्धृत"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "उद्धृत शब्द यहाँ काट दिए गए हैं।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "{site} ने साइन-इन अस्वीकार किया: {error}।"
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "एक त्रुटि"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "सर्वर {name} अपना वर्णन अपने पते के बजाय किसी दूसरे पते से करता है, इसलिए उसमें साइन इन नहीं किया गया।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "सर्वर {name} नहीं बताता कि उसमें साइन इन कहाँ करना है।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "{site} पर कुछ भी नहीं बताता कि वहाँ साइन इन कैसे करना है।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "{site} स्वयं को किसी दूसरे साइन-इन सर्वर के रूप में बताता है, इसलिए उसका उपयोग नहीं किया गया।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "{site} नहीं बताता कि वह साइन-इन को PKCE (S256) से सुरक्षित रखता है, इसलिए उसका उपयोग नहीं किया गया।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "{site} ने ऐसा उत्तर दिया जिसे Tureen स्वीकार नहीं करता।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "{site} ने Tureen को पंजीकृत करने से इनकार किया: {error}।"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "ब्राउज़र में आया उत्तर {site} से नहीं था, इसलिए साइन-इन समाप्त कर दिया गया।"
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "{site} ने उत्तर नहीं दिया: {reason}।"
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "साइन-इन छोड़ दिया गया।"
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "साइन-इन {site} पर ऐसा पता बताता है जिसका Tureen उपयोग नहीं करता: हर पता किसी सार्वजनिक साइट का HTTPS पता होना चाहिए।"
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "उसका नाम नहीं मिला"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "उसका उत्तर बहुत बड़ा था"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "Tureen साइन इन हो गया है। आप यह टैब बंद कर सकते हैं।"
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "साइन-इन विफल रहा, और Tureen कारण बताता है। आप यह टैब बंद कर सकते हैं।"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "Tureen को उत्तर मिल गया है और वह साइन-इन पूरा कर रहा है। आप यह टैब बंद कर सकते हैं।"
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "यह उस साइन-इन का उत्तर नहीं है जिसकी Tureen प्रतीक्षा कर रहा है। आप यह टैब बंद कर सकते हैं।"
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "साइन-इन का उत्तर इस कंप्यूटर के पोर्ट {ports} में से किसी एक पर आता है, और सभी दूसरे प्रोग्रामों के पास हैं; उनमें से एक को बंद करें और फिर से प्रयास करें।"
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "सर्वर {name} आपसे साइन इन करने को कहता है।"
+
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "आपसे साइन इन करने को कहता है"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "साइन इन हो रहा है…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "अपने ब्राउज़र में पूरा करें, या छोड़ दें।"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "साइन इन है"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "{site} पर।"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "साइन आउट है"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "यह सर्वर आपसे साइन इन करने को कहता है।"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "फिर से साइन इन करें"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "इस सर्वर का साइन-इन अब किसी दूसरी साइट पर होता है।"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "यह सर्वर आपके दिए अधिकारों से अधिक माँगता है।"
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "आपका साइन-इन समाप्त हो गया है।"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "साइन-इन"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "इस सर्वर ने आपसे साइन इन करने को नहीं कहा है।"
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "जिस सर्वर को Authorization हेडर दिया गया हो, उसमें साइन इन नहीं किया जाता।"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "साइन इन करें…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "छोड़ दें"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "साइन आउट करें"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "साइन-इन क्लाइंट"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "अधिकतर सर्वरों को इनमें से किसी की ज़रूरत नहीं होती: Tureen अपना परिचय खुद देता है। इन्हें केवल ऐसे सर्वर के लिए दर्ज करें जिसकी साइन-इन साइट अनजान प्रोग्राम स्वीकार नहीं करती, उस ID के साथ जो उस साइट ने आपको Tureen के लिए दिया है।"
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "क्लाइंट सीक्रेट (कीरिंग में रखा गया)"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "साइन आउट हो गया। {site} ने पुष्टि की कि उसने साइन-इन वापस ले लिया।"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "यहाँ साइन आउट हो गया। {site} ने पुष्टि नहीं की कि उसने साइन-इन वापस ले लिया: समाप्त होने तक वह वहाँ मान्य रह सकता है।"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "{0} में साइन इन करें"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "साइन इन करने की जगह खोजी जा रही है…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "{server} में साइन इन करने के लिए Tureen आपके ब्राउज़र में {site} खोलेगा।"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "{browser}, {site} के लिए साइन-इन कराता है।"
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "ब्राउज़र खोलें"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "पता कॉपी करें"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "ब्राउज़र नहीं खुला"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "आगे बढ़ने के लिए यह पता अपने ब्राउज़र में खोलें। यह केवल आपके लिए है।"
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "वरीयताएँ में, MCP सर्वर के अंतर्गत उसमें साइन इन करें।"
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "केवल Tureen की पृष्ठभूमि सेवा MCP सर्वरों में साइन इन करती है।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "सर्वर {name} का साइन-इन अब किसी दूसरी साइट पर होता है, इसलिए आपको उसमें फिर से साइन इन करना होगा।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "सर्वर {name} उससे अधिक अधिकार माँगता है जो आपने साइन इन करते समय दिए थे, इसलिए आपको उसमें फिर से साइन इन करना होगा।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "सर्वर {name} में आपका साइन-इन समाप्त हो गया है, इसलिए आपको उसमें फिर से साइन इन करना होगा।"
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "कोई कीरिंग नहीं मिल सकी, और साइन-इन कहीं और नहीं रखा जाता, इसलिए आप किसी सर्वर में साइन इन नहीं कर सकते।"
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "कीरिंग लॉक है, और साइन-इन कहीं और नहीं रखा जाता: इसे अनलॉक करें और फिर से प्रयास करें।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "कोई कीरिंग नहीं मिल सकी, इसलिए सर्वर {name} का साइन-इन पढ़ा नहीं जा सका।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "कीरिंग लॉक है, इसलिए सर्वर {name} का साइन-इन पढ़ा नहीं जा सका।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "सर्वर {name} में आपका साइन-इन नवीनीकृत नहीं हो सका: {reason}।"
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "साइन-इन सर्वर ने ऐसा उत्तर दिया जिसे Tureen स्वीकार नहीं करता"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "एक और साइन-इन जारी है: उसे ब्राउज़र में पूरा करें या छोड़ दें।"
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "केवल HTTP से पहुँचे जाने वाले सर्वर में साइन इन किया जा सकता है।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "सर्वर {name} को Authorization हेडर दिया जाता है: पहले उस हेडर को हटाएँ, फिर साइन इन करें।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "सर्वर {name} के लिए रखी क्लाइंट ID {site} के बजाय किसी दूसरे साइन-इन सर्वर की है: वह दर्ज करें जो {site} ने आपको दी है।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "{site} ऐसा कोई प्रोग्राम स्वीकार नहीं करता जिसे वह नहीं जानता: सर्वर {name} के लिए वह क्लाइंट ID दर्ज करें जो {site} आपको देता है।"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "किसी ने {minutes} मिनट में साइन-इन पूरा नहीं किया, इसलिए उसे छोड़ दिया गया।"
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "साइन-इन ऐसे कारण से विफल रहा जिसे Tureen नहीं जानता।"
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "क्लाइंट ID एक पंक्ति में अक्षर, अंक और चिह्न होती है, जिसके किसी भी सिरे पर रिक्त स्थान नहीं होता।"
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "क्लाइंट सीक्रेट किसी क्लाइंट ID के साथ होता है।"
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "इस क्लाइंट ID के लिए कोई सीक्रेट नहीं रखा है; उसे दर्ज करें।"
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "क्लाइंट सीक्रेट"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "क्लाइंट ID"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a list of at most {most} saved agents, none twice, each with the folders it works in."
+msgstr "{key} अधिकतम {most} सहेजे गए एजेंटों की सूची होनी चाहिए, कोई भी दो बार नहीं, हर एक उन फ़ोल्डरों के साथ जिनमें वह काम करता है।"
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no saved agent here has the id {id}."
+msgstr "{key}: यहाँ किसी सहेजे गए एजेंट की आईडी {id} नहीं है।"
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no collection here has the id {id}."
+msgstr "{key}: यहाँ किसी संग्रह की आईडी {id} नहीं है।"
+
+#: src/settings_registry.py
+msgid "Agents MCP clients may start"
+msgstr "एजेंट जिन्हें MCP क्लाइंट शुरू कर सकते हैं"
+
+#: src/settings_registry.py src/widgets/mcp_clients.py
+msgid "Collections shared with MCP clients"
+msgstr "MCP क्लाइंट के साथ साझा किए गए संग्रह"
+
+#: src/settings_registry.py
+msgid "The collections of your library that programs that reach Tureen over MCP may search and read."
+msgstr "आपके पुस्तकालय के वे संग्रह जिनमें MCP से Tureen तक पहुँचने वाले प्रोग्राम खोज सकते हैं और जिन्हें पढ़ सकते हैं।"
+
+#: src/settings_registry.py
+msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
+msgstr "वे सहेजे गए एजेंट जिन्हें MCP से Tureen तक पहुँचने वाले प्रोग्राम शुरू कर सकते हैं, हर एक उसके लिए चुने गए फ़ोल्डरों में।"
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "बिना नाम का एक क्लाइंट"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}: {agent} पूछ रहा है"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "कोई MCP क्लाइंट उस एजेंट को अपने शब्दों में दिए गए कार्य के साथ शुरू कर सकता है जिसकी आप यहाँ अनुमति दें। एजेंट उन फ़ोल्डरों में काम करता है जो आप उसके लिए चुनते हैं, अपने टूल और मॉडलों के साथ, और Tureen में वैसे ही पूछता है जैसे आपके लिए। शुरू में किसी की अनुमति नहीं है।"
+
+#: src/preferences.py
+msgid "An MCP client can search a collection you share here and read its documents whole. It may send what it reads to the company whose model it uses. None is shared to begin with."
+msgstr "कोई MCP क्लाइंट उस संग्रह में खोज सकता है जिसे आप यहाँ साझा करें, और उसके दस्तावेज़ पूरे पढ़ सकता है। वह जो पढ़ता है उसे उस कंपनी को भेज सकता है जिसका मॉडल वह उपयोग करता है। शुरू में कोई साझा नहीं है।"
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "{client} ने {agent} शुरू किया, जो पूछ रहा है:"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first} और {last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "फ़ाइलें पढ़ना ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "फ़ाइलें बदलना ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "कमांड चलाना ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "git का उपयोग करना ({tools})"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "कोई क्लाइंट उससे उसके दूसरे टूल से काम करा सकता है, जिनमें बाहरी MCP सर्वरों के टूल भी हैं। उसके पास फ़ाइलों या कमांड के लिए Tureen का कोई टूल नहीं है।"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "कोई क्लाइंट उससे उसके दूसरे टूल से काम करा सकता है। वह किसी फ़ाइल तक नहीं पहुँचता और कोई कमांड नहीं चलाता।"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "कोई क्लाइंट उससे {folder} में और {count} और फ़ोल्डर में ये काम करा सकता है: {what}।"
+msgstr[1] "कोई क्लाइंट उससे {folder} में और {count} और फ़ोल्डरों में ये काम करा सकता है: {what}।"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "कोई क्लाइंट उससे {folder} में ये काम करा सकता है: {what}।"
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "इस फ़ोल्डर में वह आपसे पूछे बिना फ़ाइलें बदलता है।"
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "नेटवर्क बंद रखकर सीमित रूप से चलने वाली कमांड के बारे में नहीं पूछा जाता।"
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "इसका मॉडल उन मॉडलों में नहीं है जिनका उपयोग MCP क्लाइंट कर सकते हैं, इसलिए इसके रन अस्वीकार किए जाते हैं। इसे मॉडल के अंतर्गत जोड़ें या एजेंट के लिए दूसरा चुनें।"
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "हर मॉडल"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "{0} का हर मॉडल"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{host} पर {model}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "उप-एजेंट"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "टूल {names}"
+msgstr[1] "टूल {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "मॉडल {names}"
+msgstr[1] "मॉडल {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "Tureen में चालू स्किल"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "स्किल {names}"
+msgstr[1] "स्किल {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "रेसिपी {names}"
+msgstr[1] "रेसिपी {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count} और"
+msgstr[1] "{count} और"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "आपकी अनुमति के बाद बदला गया: अब इसके पास ये भी हैं: {what}। जब तक आप फिर से अनुमति न दें, क्लाइंट इसे शुरू नहीं कर सकते।"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "{folder} अब एजेंटों को नहीं दिया गया है। जब तक आप फ़ोल्डर फिर से न दें या दूसरा न चुनें, क्लाइंट इसे शुरू नहीं कर सकते।"
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "इसकी टूल कॉल की कोई सीमा नहीं है, इसलिए क्लाइंट इसे शुरू नहीं कर सकते। पहले इसके लिए या MCP क्लाइंटों के लिए सीमा तय करें।"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "एजेंट की अनुमति दें"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "{0} संपादित करें"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "अनुमति दें"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "एजेंट और कार्य फ़ोल्डर"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "क्लाइंट का रन कभी टूल कॉल की सीमा के बिना नहीं होता, अधिकतम {minutes} मिनट काम करता है, और हर क्लाइंट का एक समय में एक ही रन होता है।"
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "पहले एजेंटों को कोई फ़ोल्डर दें।"
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "आपके सहेजे हर एजेंट की अनुमति पहले से है।"
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "पहले एजेंट टैब में कोई एजेंट सहेजें।"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "एजेंट की अनुमति दें…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "फिर से अनुमति दें"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "संपादित करें…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "{0} हटाएँ"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "संसाधन और प्रॉम्प्ट"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "एजेंटों को वह खोलने दें जो यह सर्वर पढ़ने के लिए देता है, और जहाँ आप संदेश लिखते हैं वहाँ इसके प्रॉम्प्ट दिखाएँ। संसाधन या प्रॉम्प्ट जो कहता है वह सर्वर का है, आपका नहीं।"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "यह टेक्स्ट {size} का है, और अधिकतम {most} संलग्न किया जा सकता है।"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}, {server} से, {size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}, {server} से"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "इस संसाधन में कुछ नहीं है।"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "यह संसाधन {type} है, जिसे संलग्न नहीं किया जा सकता।"
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "अज्ञात प्रकार का"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "सर्वर {name} बंद है।"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "सर्वर {name} {address} नहीं देता।"
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "सर्वर से संलग्न करें"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "सर्वर से"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "सर्वर जो देता है उसमें खोजें"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "सर्वर की प्रतीक्षा"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "सर्वर क्या देता है"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "पूर्वावलोकन"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "संलग्न करें"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "सम्मिलित करें"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "और भी हैं, जिन्हें पढ़ा नहीं गया"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "यह जो देता है उसमें ये शब्द कहीं नहीं हैं।"
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "यह सर्वर पढ़ने के लिए कुछ नहीं देता।"
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Tureen पते का यह रूप नहीं पढ़ता, इसलिए इसे खोला नहीं जा सकता।"
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "सर्वर {name} ने कहा: {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "यह टेक्स्ट पहले से संलग्न है।"
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "टेक्स्ट हटाएँ"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "एक संदेश के साथ सर्वरों से अधिकतम {0} संलग्नक जा सकते हैं।"
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "{n} और भाग संलग्न नहीं है"
+msgstr[1] "{n} और भाग संलग्न नहीं हैं"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "सर्वर {name} का स्विच “संसाधन और प्रॉम्प्ट” बंद है।"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "सर्वर {name} कोई संसाधन नहीं देता।"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "सर्वर {name} कोई प्रॉम्प्ट नहीं देता।"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "सर्वर {name} {prompt} नाम का कोई प्रॉम्प्ट नहीं देता।"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "सर्वर {name} का प्रॉम्प्ट {prompt} {size} KiB से अधिक पाठ देता है; इसे नहीं लिया गया।"
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "सर्वर {name} के प्रॉम्प्ट {prompt} में एक छिपा हुआ वर्ण है, U+{code}; इसे नहीं लिया गया।"
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "सहायक:"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "एक छवि"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "ऑडियो"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "ऐसे प्रकार का एक भाग जिसे Tureen नहीं पढ़ता"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "प्रॉम्प्ट से छोड़ा गया: {what}।"
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "प्रॉम्प्ट"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "स्किल और प्रॉम्प्ट"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "सुझाव"
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "संसाधन पढ़ें"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "{0} को यह सूची बनाने की अनुमति दें कि बाहरी सर्वर {1} पढ़ने के लिए क्या देता है?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "{0} को बाहरी सर्वर {2} से {1} खोलने की अनुमति दें?"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "सर्वर: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "From the MCP server {server}: {address}"
+msgstr "MCP सर्वर {server} से: {address}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "Saved: {0}"
+msgstr "सहेजने का समय: {0}"
+
+#: src/widgets/server_button.py
+#: src/widgets/chat_input.py
+#: src/widgets/chat_view.py
+msgid "Save to Collection…"
+msgstr "संग्रह में सहेजें…"
+
+#: src/widgets/knowledge_import.py
+msgid "Save to Collection"
+msgstr "संग्रह में सहेजें"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "एजेंट का लिखा हुआ"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "इस रन का एक परिणाम"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}, MCP सर्वर {server} से"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "पुस्तकालय का दस्तावेज़ “{title}”"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "एम्बेडिंग मॉडल: {1} पर {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "एक एजेंट ने सहेजा: {source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "एजेंट {agent} ने सहेजा: {source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "आकार: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "स्रोत: {0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "सत्र खोलें"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "सत्र हटा दिया गया।"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "इसमें जोड़े गए पाठ खोज के लिए तैयार होने हेतु {host} को भेजे जाते हैं।"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "एजेंट को आपके पुस्तकालय में संग्रह “{name}” बनाने की अनुमति दें?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "एजेंट को आपके पुस्तकालय के संग्रह “{collection}” में “{title}” जोड़ने की अनुमति दें?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "पाठ खोज के लिए तैयार होने हेतु {host} को भेजा जाता है।"

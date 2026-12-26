@@ -8,7 +8,7 @@
 
 # The options that take a value, in every command that has them; but --file of `recipe run` takes none, nor does --yes of
 # `skills`.
-_tureen_valued='--agent --allow-folder --args --budget --continue --count --criteria --document --file --folder --format --from --host --image --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --schema --skill --sort --state --system --tool --tools --var --yes'
+_tureen_valued='--agent --allow-folder --args --budget --context-size --continue --count --criteria --document --fallback --file --folder --format --from --host --image --keep --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --schema --skill --sort --state --system --tool --tools --var --version --yes'
 # The commands that hold commands of their own.
 _tureen_groups='agents collections history hosts recipe rules settings skills tools'
 
@@ -18,11 +18,11 @@ _tureen_actions()
         '') echo 'agents chat collections decide history hosts image mcp models quick-ask recipe rules run search settings skills tools' ;;
         'agents') echo 'list show import export delete' ;;
         'collections') echo 'list create add build delete' ;;
-        'history') echo 'list show plan export' ;;
-        'hosts') echo 'list test' ;;
+        'history') echo 'list show plan compact export' ;;
+        'hosts') echo 'list test account' ;;
         'recipe') echo 'list show run import export' ;;
         'rules') echo 'list' ;;
-        'settings') echo 'list get export import' ;;
+        'settings') echo 'list get model export import' ;;
         'skills') echo 'list show on off add update remove check search' ;;
         'tools') echo 'list call' ;;
     esac
@@ -50,11 +50,13 @@ _tureen_options()
         'history') echo '-h --help' ;;
         'history list') echo '-h --help --activity --kind --limit --json' ;;
         'history show') echo '-h --help --json' ;;
-        'history plan') echo '-h --help --json' ;;
+        'history plan') echo '-h --help --version --versions --json' ;;
+        'history compact') echo '-h --help --keep --rebuild --dry-run --undo --json' ;;
         'history export') echo '-h --help --format -o --output' ;;
         'hosts') echo '-h --help' ;;
         'hosts list') echo '-h --help --json' ;;
         'hosts test') echo '-h --help --json' ;;
+        'hosts account') echo '-h --help --json' ;;
         'image') echo "-h --help -o --output --count --host --model --role $run" ;;
         'mcp') echo '' ;;
         'models') echo "-h --help --kind --host --query --limit $run" ;;
@@ -72,6 +74,7 @@ _tureen_options()
         'settings') echo '-h --help' ;;
         'settings list') echo '-h --help --profile --json' ;;
         'settings get') echo '-h --help --profile --json' ;;
+        'settings model') echo '-h --help --host --model --context-size --fallback --json' ;;
         'settings export') echo '-h --help -o --output' ;;
         'settings import') echo '-h --help --json' ;;
         'skills') echo '-h --help' ;;
@@ -163,6 +166,7 @@ _tureen_value()
             _tureen_words 'library agents claude codex system folder builtin'
             case $1 in 'skills list'|'skills show') COMPREPLY+=($(compgen -W 'project' -- "$cur")) ;; esac ;;
         --profile) _tureen_words 'tab cli mcp agent' ;;
+        --context-size|--fallback) _tureen_words 'none' ;;
         --from) _tureen_words 'zip folder github' ;;
         --sort) _tureen_words 'stars recent' ;;
         --format) _tureen_words 'markdown json' ;;
@@ -187,9 +191,9 @@ _tureen_argument()
         'search:0'|'collections add:0'|'collections build:0'|'collections delete:0') _tureen_names collections ;;
         'collections add:'*) _tureen_files '' ;;
         'tools call:0') _tureen_names tools ;;
-        'history show:0'|'history plan:0'|'history export:0') _tureen_names sessions ;;
+        'history show:0'|'history plan:0'|'history compact:0'|'history export:0') _tureen_names sessions ;;
         'settings get:0') _tureen_names settings ;;
-        'hosts test:0') _tureen_names hosts ;;
+        'hosts test:0'|'hosts account:0') _tureen_names hosts ;;
         'recipe run:0') if [[ -n $as_file ]]; then _tureen_files ''; else _tureen_names recipes; fi ;;
         'recipe show:0'|'recipe export:0') _tureen_names recipes ;;
         'agents show:0'|'agents export:0'|'agents delete:0') _tureen_names agents ;;

@@ -63,6 +63,23 @@ class WordsTests(unittest.TestCase):
         switched = change('hosts[3]', 'host', 'change', HOME, {'refusalFallback': True}, {'refusalFallback': False})
         self.assertEqual(self.said(switched), ('Change the host Home (ollama)',
                                                ['Let another model answer a declined request: Yes → No']))
+        # WP-350: the host's switch for a cache kept an hour.
+        switched = change('hosts[4]', 'host', 'change', HOME, {'cacheHour': False}, {'cacheHour': True})
+        self.assertEqual(self.said(switched), ('Change the host Home (ollama)',
+                                               ['Keep an Agent Run’s Cache for an Hour: No → Yes']))
+        # WP-352: a gateway's two switches and its region.
+        router = {'name': 'Gate', 'provider': 'vercel'}
+        switched = change('hosts[5]', 'host', 'change', router, {'keepNothing': False, 'noTraining': True, 'region': None},
+                          {'keepNothing': True, 'noTraining': False, 'region': 'jp'})
+        self.assertEqual(self.said(switched), ('Change the host Gate (vercel)', [
+            'Only Providers That Keep Nothing: No → Yes', 'Only Providers That Do Not Train on Requests: Yes → No',
+            'Region: Any → Japan']))
+        # WP-353: an OpenRouter host's price ceiling.
+        router = {'name': 'Router', 'provider': 'openrouter'}
+        priced = change('hosts[6]', 'host', 'change', router, {'maxInputPrice': None, 'maxOutputPrice': 2.0},
+                        {'maxInputPrice': 0.5, 'maxOutputPrice': None})
+        self.assertEqual(self.said(priced), ('Change the host Router (openrouter)', [
+            'Most per 1M Input Tokens (US dollars): None → $0.5', 'Most per 1M Output Tokens (US dollars): $2 → None']))
 
     def test_a_server_added_and_changed_its_secret_kept_secret(self):
         added = change('mcpServers[1]', 'server', 'add', {'name': 'files'}, None,
@@ -95,6 +112,17 @@ class WordsTests(unittest.TestCase):
                        {'name': 'web', 'transport': 'http', 'url': 'https://a.example/mcp', 'isEnabled': False,
                         'roots': True})
         self.assertIn('Tell This Server the Agent’s Folders: Yes', self.said(added)[1])
+
+    def test_a_server_s_resources_are_said_by_the_switch_s_own_title(self):
+        """WP-366: `resources`, changed or given to a server added, in the servers page's words."""
+        changed = change('mcpServers[1]', 'server', 'change', {'name': 'files'},
+                         {'resources': False, 'isEnabled': True}, {'resources': True, 'isEnabled': False})
+        self.assertEqual(self.said(changed), ('Change the server files', [
+            'Switched on: Yes → No', 'Resources and Prompts: No → Yes']))
+        added = change('mcpServers[2]', 'server', 'add', {'name': 'web'}, None,
+                       {'name': 'web', 'transport': 'http', 'url': 'https://a.example/mcp', 'isEnabled': False,
+                        'resources': True})
+        self.assertIn('Resources and Prompts: Yes', self.said(added)[1])
 
     def test_a_folder_added_and_changed(self):
         added = change('folders[1]', 'folder', 'add', {'path': '/home/u/code'}, None,

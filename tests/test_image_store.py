@@ -16,6 +16,7 @@ from src.engine import records as rec
 from src.image_run import session_title
 from src.providers import ProviderError
 from src.records import ImageSettings, ModelTarget, has_saved_work
+from src.search_reader import SCHEMA_VERSION
 from test_image_run import ImageCase
 import store_reads
 
@@ -54,16 +55,16 @@ class ImageStoreTests(unittest.TestCase):
         progress = []
         upgraded = DatabaseManager(path, progress=progress.append)
         self.addCleanup(upgraded.close)
-        self.assertIn('.pre-v45-', upgraded.backup_path)
+        self.assertIn(f'.pre-v{SCHEMA_VERSION}-', upgraded.backup_path)
         with sqlite3.connect(upgraded.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 14)
             self.assertEqual(backup.execute("SELECT content FROM messages WHERE uid='question'").fetchone()[0], 'kept words')
             self.assertEqual(backup.execute("SELECT status FROM decision_runs WHERE id='decision'").fetchone()[0], 'running')
-        # Version 15 made the table, on the way; version 19 dropped it with the old sessions.
+        # Version 15 made the table, on the way; version 47 dropped it with the old sessions.
         self.assertIn('Upgrading the database to version 15…', progress)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 45)
-            for name in ('image_runs', 'decision_runs', 'chats', 'legacy_messages'):
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
+            for name in ('image_runs', 'decision_runs', 'chats', 'message_images'):
                 self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (name,)).fetchone(), name)
         reopened = DatabaseManager(path)
         self.addCleanup(reopened.close)

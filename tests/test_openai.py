@@ -9,10 +9,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
 from gi.repository import Gdk, Gio, Gtk
+from pdf_kit import encoded
 from src.comparison import check_targets
 from src.credentials import CredentialError, CredentialStore
 from src.model_conversation import validate_participants
-from src.providers import (CLOUD_URL, OllamaCloudProvider, OllamaProvider, OpenAICompatibleProvider,
+from src.providers import (CLOUD_URL, PROVIDERS, OllamaCloudProvider, OllamaProvider, OpenAICompatibleProvider,
                            ProviderError, RequestCancelled)
 from src.providers.openai import chat_body, fingerprint, wire_messages
 from src.records import RequestSettings, WireOptions
@@ -30,6 +31,7 @@ JPEG = base64.b64encode(b'\xff\xd8\xff\xe0' + b'\0' * 16).decode()
 GIF = base64.b64encode(b'GIF89a' + b'\0' * 16).decode()
 WEBP = base64.b64encode(b'RIFF\x10\0\0\0WEBPVP8 ' + b'\0' * 8).decode()
 USER = [{'role': 'user', 'content': 'hello'}]
+DOCUMENT = {'data': encoded(), 'pages': 2}
 
 
 def event(delta=None, finish=None, **extra):
@@ -622,6 +624,42 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(sent[4]['content'], [{'type': 'text', 'text': 'and this'},
                                               {'type': 'image_url', 'image_url': {'url': 'data:image/png;base64,' + PNG}}])
         self.assertEqual(wire_messages(history[:3], images=[PNG])[2], {'role': 'assistant', 'content': 'seen'})
+
+    def test_a_pdf_is_a_file_part_only_when_asked_for(self):
+        history = [{'role': 'user', 'content': 'look', 'documents': [DOCUMENT], 'images': [PNG]},
+                   {'role': 'assistant', 'content': 'seen', 'documents': [DOCUMENT]},
+                   {'role': 'user', 'content': '', 'documents': [DOCUMENT, DOCUMENT]}, {'role': 'user', 'content': 'so?'}]
+        before = json.dumps(history)
+        plain = [{key: value for key, value in message.items() if key != 'documents'} for message in history]
+        self.assertEqual(json.dumps(wire_messages(history)), json.dumps(wire_messages(plain)))
+        self.assertEqual(json.dumps(wire_messages(plain, documents=True)), json.dumps(wire_messages(plain)))
+        file = {'type': 'file', 'file': {'filename': 'document.pdf',
+                                         'file_data': 'data:application/pdf;base64,' + DOCUMENT['data']}}
+        picture = {'type': 'image_url', 'image_url': {'url': 'data:image/png;base64,' + PNG}}
+        self.assertEqual(wire_messages(history, documents=True), [
+            {'role': 'user', 'content': [file, {'type': 'text', 'text': 'look'}, picture]},
+            {'role': 'assistant', 'content': 'seen'}, {'role': 'user', 'content': [file, file]},
+            {'role': 'user', 'content': 'so?'}])
+        self.assertEqual(json.dumps(history), before)
+
+    def test_no_type_but_the_two_gateways_sends_a_file_part(self):
+        from test_settings import RecordingTransport
+
+        def sent(cls, *messages):
+            recording = RecordingTransport()
+            list(cls(cls.fixed_url or 'http://localhost:9', 'host', transport=recording).chat('test', list(messages)))
+            body, = recording.bodies
+            return json.dumps(body)
+        bare = {'role': 'user', 'content': 'look'}
+        having = set()
+        for kind, cls in PROVIDERS.items():
+            with self.subTest(kind=kind):
+                body = sent(cls, dict(bare, documents=[DOCUMENT]))
+                if '"type": "file"' in body:
+                    having.add(kind)
+                if kind in ('openai', 'lmstudio', 'inference_manager'):
+                    self.assertEqual(body, sent(cls, bare))
+        self.assertEqual(having, {'openrouter', 'vercel'})
 
     def test_tool_history_with_ids(self):
         history = [{'role': 'user', 'content': 'find'},

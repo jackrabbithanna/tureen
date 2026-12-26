@@ -46,15 +46,21 @@ PNG = export_files.PNG
 # Calls with params any session may be given, for the access tables: each method's least valid params.
 SOME = {
     'sessions/get': {'contextId': 'x'}, 'sessions/overview': {}, 'sessions/list': {}, 'sessions/search': {'query': 'a'},
-    'sessions/context': {'contextId': 'x'}, 'sessions/plan': {'contextId': 'x'}, 'sessions/export': {'contextId': 'x', 'format': 'json'},
+    'sessions/context': {'contextId': 'x'}, 'sessions/plan': {'contextId': 'x'},
+    'sessions/planDocument': {'contextId': 'x'}, 'sessions/clearPlanDocument': {'contextId': 'x'},
+    'sessions/compact': {'contextId': 'x'},
+    'sessions/undoCompact': {'contextId': 'x'}, 'sessions/countTokens': {'message': {}, 'metadata': {}},
+    'sessions/export': {'contextId': 'x', 'format': 'json'},
     'sessions/update': {'contextId': 'x', 'title': 'T'}, 'sessions/deleteAll': {'kinds': ['image']},
     'drafts/list': {}, 'drafts/get': {'id': 'x'},
     'drafts/save': {'draft': {'id': 'x', 'mode': 'chat', 'revision': 1}}, 'drafts/delete': {'id': 'x'},
     'artifacts/read': {'artifactId': '00000000-0000-4000-8000-000000000000'}, 'artifacts/write': {'mediaType': 'image/png', 'data': ''},
     'hosts/list': {}, 'hosts/get': {'id': 'x'}, 'hosts/address': {'id': 'x'}, 'hosts/test': {'id': 'x'},
+    'hosts/account': {'id': 'x'},
     'hosts/add': {'name': 'n', 'url': 'not a url', 'provider': 'ollama'}, 'hosts/update': {'id': 'x', 'name': 'n'},
     'hosts/delete': {'id': 'x'}, 'models/list': {'hostId': 'x', 'kind': 'chat'}, 'models/get': {'hostId': 'x', 'model': 'm'},
     'models/resolve': {'model': {'host': 'x', 'name': 'm'}}, 'models/running': {'hostId': 'x'}, 'models/unload': {'hostId': 'x', 'model': 'm'},
+    'models/load': {'hostId': 'x', 'model': 'm'},
     'models/pull': {'hostId': 'x', 'model': 'm'}, 'models/delete': {'hostId': 'x', 'model': 'm'},
     'jobs/list': {}, 'jobs/get': {'id': 'x'}, 'jobs/cancel': {'id': 'x'}, 'settings/get': {'keys': ['limits.max_turns']},
     'settings/set': {'key': 'x', 'value': 1}, 'settings/clear': {'key': 'x'},
@@ -73,6 +79,8 @@ SOME = {
     # Saved agents (`test_agent_calls` makes them work): a document no check passes, stored by none.
     'agents/list': {}, 'agents/get': {'id': 'x'}, 'agents/put': {'document': {}}, 'agents/delete': {'id': 'x'},
     'agents/import': {'document': {}},
+    # What outside clients may start (`test_agent_allowance` makes it work).
+    'agents/forClients': {},
     # Skills outside a project (`test_skill_calls` makes them work): none of this name in the run's own home folder.
     'skills/list': {'folder': '/nowhere'}, 'skills/get': {'place': 'agents', 'name': 'x'},
     'skills/update': {'place': 'agents', 'name': 'x', 'on': True},
@@ -92,6 +100,13 @@ SOME = {
     'servers/update': {'id': 'x', 'trust': 'ask'}, 'servers/remove': {'id': 'x'},
     'servers/test': {'transport': 'stdio'}, 'servers/accept': {'id': 'x', 'tools': ['t']},
     'servers/setTool': {'id': 'x', 'tool': 't', 'isEnabled': True}, 'servers/log': {'id': 'x'},
+    # What servers offer to read (`test_server_resources` makes them work).
+    'servers/resources': {}, 'servers/readResource': {'id': 'x', 'address': 'doc://x'},
+    # Their prompts (`test_server_prompts`).
+    'servers/prompts': {}, 'servers/getPrompt': {'id': 'x', 'name': 'greet'},
+    'servers/completePrompt': {'id': 'x', 'name': 'greet', 'argument': 'who', 'value': ''},
+    # Signing in (`test_mcp_sign_in_calls` makes them work).
+    'servers/signIn': {'id': 'x'}, 'servers/giveUpSignIn': {'id': 'x'}, 'servers/signOut': {'id': 'x'},
     'folders/list': {}, 'folders/add': {'path': '/'}, 'folders/update': {'id': 'x', 'trust': 'ask'},
     'folders/remove': {'id': 'x'},
     # The Flatpak's workspace (`test_flatpak_workspace` makes them work): there is none natively.
@@ -120,18 +135,23 @@ SOME = {
     'notices/get': {}, 'notices/settle': {}, 'storage/retry': {}}
 
 # The classes of the calls: these write (export too: it stores its text), and this one is the window's alone.
-WRITES = {'sessions/update', 'sessions/export', 'drafts/save', 'drafts/delete', 'artifacts/write', 'models/unload',
-          'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
+WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
+          'sessions/undoCompact', 'sessions/export', 'drafts/save', 'drafts/delete', 'artifacts/write', 'models/unload',
+          'models/load', 'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
           'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import', 'agents/delete',
           'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview',
-          'skills/install', 'skills/discard', 'skillsmp/search'}
-WINDOW_CALLS = {'sessions/deleteAll', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
+          'skills/install', 'skills/discard', 'skillsmp/search', 'modelSettings/set'}
+WINDOW_CALLS = {'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
-                'servers/log', 'folders/add', 'folders/update', 'folders/remove', 'changes/revert', 'modelSettings/set',
+                'servers/log', 'servers/resources', 'servers/readResource', 'servers/prompts',
+                'servers/getPrompt', 'servers/completePrompt', 'servers/signIn', 'servers/giveUpSignIn',
+                'servers/signOut',
+                'folders/add', 'folders/update', 'folders/remove', 'changes/revert',
                 'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
+                'agents/forClients',
                 'skillsmp/setToken'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
 WINDOW_UNLESS_OWN = {'roles/set', 'roles/clear', 'allowedModels/set'}
@@ -643,6 +663,20 @@ class AccessTests(test_engine.EngineCase):
         self.assertEqual(set(SOME), set(OWN_ACCESS))
         self.assertEqual(set(OWN_ACCESS), set(own.CALLS))
 
+    def test_a_command_sets_a_model_s_own_settings_as_a_window_does_and_a_marked_one_does_not(self):
+        named = {'hostId': 'a41d', 'model': 'one'}
+        for size, kind, marked in ((4096, 'window', False), (8192, 'command', False), (None, 'command', True)):
+            client, checker = self.connect(marked, kind)
+            with self.subTest(kind=kind, marked=marked):
+                change = {**named, 'contextSize': size, 'editFormat': 'tool'}
+                if marked:
+                    with self.assertRaises(ClientNotPermittedError):
+                        client.set_model_settings(change)
+                else:
+                    self.assertEqual(client.set_model_settings(change), {'changed': True})
+                self.assertEqual(client.get_model_settings(named)['contextSize'], size or 8192)
+                checker.assertClean(self)
+
     def test_a_marked_connection_may_read_and_nothing_else(self):
         client, checker = self.connect(True)
         answers = self.answers(client)
@@ -685,6 +719,8 @@ class AccessTests(test_engine.EngineCase):
         client.update_session({'contextId': session_id, 'title': 'Lantern room'})
         client.session_context({'contextId': session_id})
         client.session_plan({'contextId': session_id})
+        client.session_plan_document({'contextId': session_id})
+        self.assertEqual(client.clear_plan_document({'contextId': session_id}), {'cleared': False})
         exported = client.export_session({'contextId': session_id, 'format': 'markdown'})
         read_whole(client, exported['artifactId'])
         client.delete_draft({'id': 'd'})
@@ -755,7 +791,7 @@ class AccessTests(test_engine.EngineCase):
         self.assertEqual(client.revert_changes({'runId': 'none'}), {'reverted': [], 'changedSince': [], 'refused': []})
         client.set_model_settings({'hostId': 'a41d', 'model': 'one', 'editFormat': 'block'})
         self.assertEqual(client.get_model_settings({'hostId': 'a41d', 'model': 'one'}),
-                         {'editFormat': 'block', 'layer': 'model'})
+                         {'editFormat': 'block', 'layer': 'model', 'contextSize': None, 'fallbacks': []})
         client.delete_all_sessions({})
         until(lambda: len(notices) >= 2, WAIT)
         self.assertEqual(self.answers(client)['sessions/get'], 'ok')

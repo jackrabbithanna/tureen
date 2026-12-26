@@ -53,6 +53,21 @@ def pump_until(predicate, timeout=4):
     raise AssertionError('Timed out waiting for GTK/background work')
 
 
+def shown_row(timeline, row_id):
+    """The widget showing a row of a timeline now, the row brought into view; None until the list has bound one. To
+    be asked each time and never kept over a wait: the list binds widgets only to the rows near what is on screen, and
+    may bind another to the row meanwhile. `pump_until(lambda: shown_row(timeline, row_id) is not None)`."""
+    found = timeline.row_widget(row_id)
+    if found is None or not found.get_mapped():
+        timeline.show_row(row_id)
+        return None
+    return found
+
+
+# Broadway, which local runs use, gives a window its new width too late for these tests; CI's X11 runs them.
+not_on_broadway = unittest.skipIf(os.environ.get('GDK_BACKEND') == 'broadway', 'Broadway is too slow to resize')
+
+
 def wait_for_model(tab, model='test'):
     # Worker completion can precede delivery of model capabilities to GTK.
     pump_until(lambda: tab.chat_input.get_selected_model() == model
@@ -72,6 +87,7 @@ class UITests(unittest.TestCase):
         self.stack.enter_context(provider_patch('show_model', return_value={'capabilities': ['thinking']}))
         self.tabs = []
         self.windows = []
+        window_modes.connect(self)
 
     def tearDown(self):
         for tab in self.tabs:
@@ -263,11 +279,11 @@ class UITests(unittest.TestCase):
         pump_until(lambda: widget.entry.read_draft() == notes)
         self.assertEqual(len(widget.restored_images), 1)
 
-    def test_a_copied_pdf_is_attached_only_by_a_chat_s_composer_and_refused_there_in_the_words_of_documents(self):
-        """WP-253: any other composer pastes a PDF's path as text, as before; a chat's attaches it, and on a model
-        that reads none says so in the words about documents, never those about images."""
+    def test_a_copied_pdf_is_attached_only_by_a_chat_s_composer(self):
+        """WP-253: any other composer pastes a PDF's path as text, as before; a chat's attaches it, on a model
+        that sees no image too, whatever it reads (WP-321)."""
         from gi.repository import Gio, GObject
-        from pdf_kit import TWO_PAGES
+        from pdf_kit import TWO_PAGES, encoded
         widget = self.picker()
         clipboard = widget.entry.view.get_clipboard()
         folder = tempfile.TemporaryDirectory()
@@ -289,9 +305,8 @@ class UITests(unittest.TestCase):
             widget.entry.clear_draft()
             widget.takes_documents, widget.image_support = True, False
             widget.entry.view.emit('paste-clipboard')
-            pump_until(lambda: said and not widget.pending_imports)
-        self.assertEqual((said, widget.restored_images, widget.entry.read_draft()),
-                         (['This model does not read documents.'], [], ''))
+            pump_until(lambda: widget.restored_images and not widget.pending_imports)
+        self.assertEqual((said, widget.restored_images, widget.entry.read_draft()), ([], [encoded(TWO_PAGES)], ''))
 
     def test_statistics_distinguish_missing_zero_and_speed(self):
         # A zero duration is reported, but gives no rate; a missing count is left out, a zero one is not.
@@ -303,6 +318,10 @@ class UITests(unittest.TestCase):
                                   'Tokens/s: 10.00 | Finish: stop')
         self.assertEqual(format_statistics({'prompt_eval_cache_write_count': 1}), 'Written to cache: 1 tokens')
         self.assertEqual(format_statistics({'prompt_eval_cache_write_count': -1}), '')
+        # WP-350: what was written for an hour, under it, and nothing where nothing was.
+        self.assertEqual(format_statistics({'prompt_eval_cache_write_count': 9, 'prompt_eval_cache_write_hour_count': 7}),
+                         'Written to cache: 9 tokens | Of it for an hour: 7 tokens')
+        self.assertEqual(format_statistics({'prompt_eval_cache_write_hour_count': 0}), '')
         # WP-245: another model than the one asked answered; said last, and never for what is no name.
         self.assertEqual(format_statistics({'eval_count': 4, 'done_reason': 'stop', 'answered_by': 'claude-opus-5'}),
                          'Generated: 4 tokens | Finish: stop | Answered by: claude-opus-5')
@@ -634,7 +653,8 @@ class UITests(unittest.TestCase):
         # The right key pasted: the host is listed as it was, and its models are asked again.
         self.runtime.engine.update_host({'id': host['id'], 'name': host['name']})
         pump_until(lambda: tab.chat_input.get_selected_model() == 'test')
-        self.assertIsNone(self.context.directory.model(host['id'], 'test'))
+        # The copy from before is gone: none is held, or the one the host was asked for since.
+        self.assertNotEqual(self.context.directory.model(host['id'], 'test'), {'details': {}})
 
     def test_tabs_asking_one_server_for_its_models_share_one_request_and_its_error(self):
         host = self.context.directory.hosts[0]
@@ -891,7 +911,7 @@ class UITests(unittest.TestCase):
             self.sent(tab, 'describe this')
             self.assertIn('images', requests[0][0])
             model('completion')
-            self.assertFalse(tab.chat_input.attach_button.get_sensitive())
+            self.assertEqual(tab.chat_input.attach_button.get_tooltip_text(), 'Attach a PDF')  # and no image
             self.assertIn('only text history', tab.chat_input.capability_notice.get_text())
             self.sent(tab, 'continue without vision')
             self.assertTrue(all('images' not in msg for msg in requests[-1]))
@@ -1239,17 +1259,3 @@ class UITests(unittest.TestCase):
         self.assertEqual(tab.chat_input.entry.get_text(), 'Keep this prompt')
         panel._schema_dialog.close()
         pump_until(lambda: panel._schema_dialog is None)
-
-
-# The window's tests with no database connection (`window_modes`): the model manager, the pull dialog, the tab's
-# host and model pickers, and a host another client changes.
-NO_DATABASE = {'UITests': (
-    'test_single_responses_are_blocked_where_the_host_lacks_them', 'test_host_refresh_preserves_selected_host',
-    'test_stale_model_and_capability_results_are_ignored',
-    'test_chat_model_picker_filters_by_capabilities_and_reuses_details',
-    'test_chat_model_refresh_preserves_selection_and_handles_embedding_only_host',
-    'test_chat_model_filter_ignores_cancelled_host_capabilities', 'test_generate_mode_and_model_pull_dialog_cancellation',
-    'test_running_models_refresh_unload_busy_and_close', 'test_running_model_refresh_ignores_old_host_and_does_not_overlap',
-    'test_a_host_another_client_changes_shows_in_the_window', 'test_manager_dialogs_attach_to_window_and_close_on_shutdown')}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

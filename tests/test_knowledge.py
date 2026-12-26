@@ -13,7 +13,6 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 
-import window_modes
 from src.providers import OllamaProvider, ProviderError, RequestCancelled
 
 from engine_kind import result_of, stored_result
@@ -26,6 +25,7 @@ from src.vectors import vector_blob
 from src.app_context import AppContext
 from src.widgets.knowledge_common import IndexDialog
 from src.widgets.source_views import ChunkPicker, SourcePicker, SourcesView
+from src.search_reader import SCHEMA_VERSION
 from test_transport import Server
 import test_ui
 from test_ui import pump_until
@@ -239,7 +239,7 @@ class KnowledgeTests(unittest.TestCase):
         self.addCleanup(migrated.close)
         self.assertEqual(migrated.knowledge.knowledge_documents(), [])
         with migrated._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 45)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
         with sqlite3.connect(migrated.backup_path) as backup:
             self.assertEqual(backup.execute('SELECT content FROM messages').fetchall(), [('saved',)])
 
@@ -454,9 +454,3 @@ class KnowledgeUITests(unittest.TestCase):
         self.assertEqual(self.storage.db.knowledge.model_embedding_usage(TAG['digest'])['vectors'], 0)
         self.assertIsNotNone(self.storage.db.knowledge.knowledge_document(doc['id']))
         manager.requests.close()
-
-
-# With no database connection (`window_modes`): the library's views reach it through the engine's calls alone.
-NO_DATABASE = {'KnowledgeUITests': ('test_library_dialogs_select_chunks_validate_hosts_and_search',)}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

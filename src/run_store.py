@@ -1,39 +1,45 @@
 """The run store: sessions, their runs' event logs, artifacts, and the rows derived from them.
 
-Version 17 creates its tables. Four of today's tables had the names the new ones take, so they are
-renamed first and kept under `legacy_` names while the types moved; version 19 drops them.
+Version 47 makes its tables (`database.migrate_engine`). Four of them take the names of the old sessions' tables, which it
+drops first.
 
 A run's log holds the AG-UI events it stored, numbered by `sequence`; `run_changes` holds what A2A saw,
 numbered by `generation`, which the store writes into each change it keeps. An event, the change it brings and
 what it implies for `messages`, their artifacts and search are written in one transaction. The derived rows can be dropped and written again from the log.
+The store holds, in memory, what the log of a run it is writing implies so far (`_Held`), so that an event writes the rows
+it changes alone; whatever does not match what is held is derived whole from the log.
 """
 import json
 import sqlite3
 import time
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from gettext import gettext as _
 from typing import Any, Optional
 
+from .attached_text import is_text_type, served_of
+from .citations import file_names
 from .engine import events, records
 from .engine.records import OPEN, TERMINAL, supersedes
 from .history import QUICK
-from .run_derived import DERIVING, READ, SEARCHED, derive_run
+from .run_derived import DERIVING, READ, SEARCHED, Fold, fold_run
 from .store_common import Repository
 
-# Today's tables that the new schema takes the names of.
-LEGACY = ('messages', 'drafts', 'title_search', 'message_search')
-
+# A session's origin: the history's (`window`), a command's (`cli`), an outside client's (`mcp`), and a quick ask's
+# (`history.QUICK`), which no list shows. `plan_approval` is the approval of its plan, `{at, taskId, text, version}` as
+# JSON, which the engine alone writes (`approve_plan`, `clear_plan_approval`); null for a session with none. An artifact's
+# `pages` are a PDF's, kept as it is stored; null for every other.
 SCHEMA = '''
 CREATE TABLE sessions(
     id TEXT PRIMARY KEY,
     kind TEXT NOT NULL,
     title TEXT NOT NULL,
     is_pinned INTEGER NOT NULL DEFAULT 0,
-    origin TEXT NOT NULL DEFAULT 'window' CHECK(origin IN ('window', 'cli', 'mcp')),
+    origin TEXT NOT NULL DEFAULT 'window' CHECK(origin IN ('window', 'cli', 'mcp', 'quick')),
     settings TEXT NOT NULL DEFAULT '{}',
     created_at REAL NOT NULL,
-    updated_at REAL NOT NULL);
+    updated_at REAL NOT NULL,
+    plan_approval TEXT);
 CREATE INDEX sessions_recent ON sessions(is_pinned DESC, updated_at DESC, id);
 CREATE TABLE runs(
     id TEXT PRIMARY KEY,
@@ -80,7 +86,8 @@ CREATE TABLE artifacts(
     media_type TEXT NOT NULL,
     size INTEGER NOT NULL,
     sha256 TEXT NOT NULL,
-    created_at REAL NOT NULL);
+    created_at REAL NOT NULL,
+    pages INTEGER);
 CREATE INDEX artifacts_by_run ON artifacts(run_id);
 CREATE INDEX artifacts_by_session ON artifacts(session_id);
 CREATE TABLE messages(
@@ -120,84 +127,29 @@ CREATE TABLE draft_artifacts(
 '''
 
 
-def migrate_runs(conn, progress=None):
-    """Version 17: move the four old tables aside, then create the new schema beside the rest."""
-    # Renaming also rewrites the triggers, foreign keys and indexes that name them.
-    for name in LEGACY:
-        conn.execute(f'ALTER TABLE {name} RENAME TO legacy_{name}')
-    for statement in SCHEMA.split(';'):
-        if statement.strip():
-            conn.execute(statement)
+# A session's plan document (step 14, WP-330, `agent.plan_document`): the most bytes of UTF-8 one version may have, and
+# how many versions a session keeps, the oldest removed as a newer is written.
+MOST_DOCUMENT_BYTES = 65536
+MOST_DOCUMENT_VERSIONS = 50
+PLAN_DOCUMENTS = """CREATE TABLE plan_documents(
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    version INTEGER NOT NULL,
+    run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    at REAL NOT NULL,
+    size INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    PRIMARY KEY(session_id, version))"""
 
 
-# A session's origin: the history's (`window`), a command's (`cli`), an outside client's (`mcp`), and, from version
-# 31, a quick ask's (`history.QUICK`), which no list shows. Version 17's `sessions` (`SCHEMA`) knew the first three.
-SESSIONS_V31 = '''CREATE TABLE sessions_v31(
-    id TEXT PRIMARY KEY,
-    kind TEXT NOT NULL,
-    title TEXT NOT NULL,
-    is_pinned INTEGER NOT NULL DEFAULT 0,
-    origin TEXT NOT NULL DEFAULT 'window' CHECK(origin IN ('window', 'cli', 'mcp', 'quick')),
-    settings TEXT NOT NULL DEFAULT '{}',
-    created_at REAL NOT NULL,
-    updated_at REAL NOT NULL)'''
-SESSION_COLUMNS = 'id, kind, title, is_pinned, origin, settings, created_at, updated_at'
-# The tables whose foreign keys name `sessions`.
-SESSION_CHILDREN = ('runs', 'artifacts', 'messages', 'drafts')
-
-
-def migrate_quick_origin(conn, progress=None):
-    """Version 31: `sessions` made again with the origin `quick`, every row kept with its rowid, and its index. SQLite
-    cannot change a CHECK, and the run store's other tables name this one: the runner turns foreign keys off for it
-    (`database.REBUILDS`), so that dropping the old table deletes nothing that names it, and the new one is made
-    under another name and renamed, which leaves their keys naming `sessions` as they did. With the keys still on,
-    the drop would take every run with it: it is refused then, before anything is changed."""
-    if conn.execute('PRAGMA foreign_keys').fetchone()[0]:
-        raise ValueError('The sessions table is not made again with foreign keys on')
-    conn.execute(SESSIONS_V31)
-    conn.execute(f'INSERT INTO sessions_v31(rowid, {SESSION_COLUMNS}) SELECT rowid, {SESSION_COLUMNS} FROM sessions')
-    conn.execute('DROP TABLE sessions')
-    conn.execute('ALTER TABLE sessions_v31 RENAME TO sessions')
-    conn.execute('CREATE INDEX sessions_recent ON sessions(is_pinned DESC, updated_at DESC, id)')
-    for table in SESSION_CHILDREN:
-        if conn.execute(f'PRAGMA foreign_key_check({table})').fetchone():
-            raise ValueError(f'A row of {table} names a session that is not there')
-
-
-def migrate_artifact_pages(conn, progress=None):
-    """Version 35: a PDF's pages, kept with its artifact as it is stored (`artifact_store.ArtifactWriter.finish`);
-    null for every other artifact and for every one kept before."""
-    conn.execute('ALTER TABLE artifacts ADD COLUMN pages INTEGER')
-
-
-def migrate_plan_approval(conn, progress=None):
-    """Version 39 (step 12, WP-285): a session's approval of its plan, `{at, taskId, text}` as JSON, which the engine
-    alone writes as the person approves a plan (`RunStore.approve_plan`) and the person clears to plan again
-    (`clear_plan_approval`); null for every session kept before, none approved."""
-    conn.execute('ALTER TABLE sessions ADD COLUMN plan_approval TEXT')
-
-
-# Version 37 (step 11, WP-270): an agent session or draft that named no preset and no tools had Conductor's default,
-# where now it would have the one default (`agent.presets`). Each is marked with Conductor's preset, which keeps its
-# meaning: a session's `request` (made, with its kind, where there was none), a draft of an agent's tab its settings.
-# A preset other than the two was read as Conductor's too, and tools that are not a list of names, as `presets.names`
-# reads them (the window's drafts and the sessions' settings alike), as none. Nothing else changes.
-CONDUCTOR_MARKS = '''
-UPDATE sessions SET settings = json_set(settings, '$.request', json('{"kind":"agent","preset":"conductor"}'))
-WHERE kind = 'agent' AND json_valid(settings) AND json_type(settings) = 'object'
-    AND json_type(settings, '$.request') IS NOT 'object';
-UPDATE sessions SET settings = json_set(settings, '$.request.preset', 'conductor')
-WHERE kind = 'agent' AND json_valid(settings) AND json_type(settings) = 'object'
-    AND json_type(settings, '$.request') = 'object'
-    AND coalesce(json_extract(settings, '$.request.preset'), '') NOT IN ('conductor', 'agent')
-    AND (json_type(settings, '$.request.tools') IS NOT 'array'
-         OR EXISTS (SELECT 1 FROM json_each(sessions.settings, '$.request.tools') WHERE type != 'text' OR value = ''));
-UPDATE drafts SET settings = json_set(settings, '$.preset', 'conductor')
-WHERE mode = 'agent' AND json_valid(settings) AND json_type(settings) = 'object'
-    AND coalesce(json_extract(settings, '$.preset'), '') NOT IN ('conductor', 'agent')
-    AND (json_type(settings, '$.tools') IS NOT 'array'
-         OR EXISTS (SELECT 1 FROM json_each(drafts.settings, '$.tools') WHERE type != 'text' OR value = ''));
-'''
+def fitted_document(text: str) -> str:
+    """A text the model did not write with `write_plan`, as a version of the plan document keeps it: cleaned as outside
+    text (`agent.plan.cleaned`), and cut to `MOST_DOCUMENT_BYTES`, saying so with an ellipsis, never refused."""
+    from .agent.plan import cleaned
+    text = cleaned(text)
+    data = text.encode('utf-8')
+    if len(data) <= MOST_DOCUMENT_BYTES:
+        return text
+    return data[:MOST_DOCUMENT_BYTES - len('…'.encode('utf-8'))].decode('utf-8', 'ignore') + '…'
 
 
 # What a restart closes; the two waiting states are left to be answered.
@@ -211,10 +163,14 @@ RUN_COLUMNS = ('id, session_id, ordinal, kind, state, status_message, generation
 # with later requests are made from (`chat_run.context_of`). Never the whole metadata: it may hold log probabilities.
 END_KEYS = ('status', 'again', 'callsAsText', 'warned')
 ENDS = ', '.join(f"'{key}', json_extract(e.event, '$.metadata.\"{events.TUREEN}\".{key}')" for key in END_KEYS)
+# Of a table `runs`: a compact made between runs that completed, whose summary is read.
+COMPACTED = f"(kind='{records.COMPACT}' AND state='{records.COMPLETED}')"
 EVENT_COLUMNS = 'e.ordinal, e.sequence, e.stretch_id, e.type, e.at, e.event, e.content'
 MESSAGE_COLUMNS = 'uid, run_id, position, role, name, content, tool_calls, tool_call_id'
 # After these, a start event's content is already in a derived row.
 CLOSING = ('TEXT_MESSAGE_END', 'TOOL_CALL_END', 'RUN_ERROR', 'SUBAGENT_ERROR')
+# How many runs' folds are held at once, the least lately written let go first: one let go costs a whole derivation.
+MOST_HELD = 16
 
 
 class RunStoreError(Exception):
@@ -223,6 +179,14 @@ class RunStoreError(Exception):
 
 class SessionBusy(RunStoreError):
     """The session already has a run that is not finished."""
+
+
+class DocumentTooLarge(RunStoreError):
+    """A plan document over `MOST_DOCUMENT_BYTES`: its size in bytes, `size`."""
+
+    def __init__(self, size):
+        super().__init__(size)
+        self.size = size
 
 
 class RunFinished(RunStoreError):
@@ -271,9 +235,45 @@ class RunChange:
     usage: Any = None
 
 
+@dataclass
+class _Held:
+    """What the log of a run being written implies up to `sequence`, and what it was made with: `before`, the highest
+    position of the session's other current messages and the messages the run replaces (`RunDatabase._before`), and
+    `seen`, the connection that wrote it and what it had seen of the others' writes (`RunDatabase._seen`).
+    `lacking` are the artifacts its messages name that had no row when they were written."""
+    session_id: str
+    fold: Fold
+    sequence: int
+    before: tuple
+    seen: tuple
+    lacking: set = field(default_factory=set)
+
+
+@dataclass
+class KeptDetails:
+    """What one caller of `RunDatabase.context_details` has read of its session: `events` as it answered, and `given`,
+    each user's message with the (ordinal, sequence) of the event that gave it, `served`, where the texts attached to one
+    came from (`attached_text.Served`), by its id and theirs; `at`, the (ordinal, sequence) up to which
+    neither can change any more, the first `whole` events; and `runs`, each run they are of (those that held a current
+    message and the compacts that had completed), in order, as (ordinal, id, last sequence) when they were read. What is
+    after `at` is dropped and read again each time."""
+    events: list = field(default_factory=list)
+    given: dict = field(default_factory=dict)
+    served: dict = field(default_factory=dict)
+    whole: int = 0
+    at: tuple = (-1, 0)
+    runs: list = field(default_factory=list)
+
+    def stands(self, runs):
+        """Whether what is kept is still what the session's runs `runs` have up to `at`: the same runs up to there, and
+        nothing written since to one before the run it ends in, whose later events are read."""
+        return ([run[:2] for run in runs if run[0] <= self.at[0]] == [run[:2] for run in self.runs if run[0] <= self.at[0]]
+                and [run for run in runs if run[0] < self.at[0]] == [run for run in self.runs if run[0] < self.at[0]])
+
+
 def plan_approval(value) -> Optional[dict]:
-    """A session's approval of its plan as its row keeps it (`{at, taskId, text}`), or None: none, or one not in that
-    shape."""
+    """A session's approval of its plan as its row keeps it (`{at, taskId, text, version?}`, `version` the plan document's
+    it approved, WP-331), or None: none, or one not in that shape."""
     if isinstance(value, str):
         try:
             value = json.loads(value)
@@ -305,7 +305,7 @@ def _event(row):
 
 def _context_messages(conn, session_id):
     rows = conn.execute(f"""SELECT {', '.join('m.' + c for c in MESSAGE_COLUMNS.split(', '))},
-            a.id AS artifact_id, a.media_type, a.pages
+            a.id AS artifact_id, a.media_type, a.pages, a.size
         FROM messages m LEFT JOIN message_artifacts ma ON ma.message_uid=m.uid
         LEFT JOIN artifacts a ON a.id=ma.artifact_id
         WHERE m.session_id=? AND m.is_current ORDER BY m.position, ma.position""", (session_id,)).fetchall()
@@ -318,7 +318,8 @@ def _context_messages(conn, session_id):
             messages.append(message)
         if row['artifact_id'] is not None:
             messages[-1]['artifacts'].append({'id': row['artifact_id'], 'media_type': row['media_type'],
-                                              'pages': row['pages']})
+                                              'pages': row['pages'],
+                                              **({'size': row['size']} if is_text_type(row['media_type']) else {})})
     return messages
 
 
@@ -349,6 +350,9 @@ class RunDatabase(Repository):
         super().__init__(connections)
         self.artifacts = artifacts
         self.settings = settings
+        # run id -> `_Held`, the least lately written first. A transaction takes a run's out (`_fold_held`, into its `run`)
+        # and puts it back once it has committed (`_keep`): one rolled back leaves none, never one ahead of the log.
+        self._folds: dict = {}
 
     # Sessions. Listing, pinning and reading search come later.
 
@@ -411,8 +415,9 @@ class RunDatabase(Repository):
         return True
 
     def approve_plan(self, session_id, approval):
-        """Mark a session's plan approved (WP-285): `approval` is `{at, taskId, text}`, the answer that ended planning
-        its text. Only the run that asked writes it; no settings part can. Returns whether the session exists."""
+        """Mark a session's plan approved (WP-285): `approval` is `{at, taskId, text, version?}`, the version of
+        the plan document approved and its text (WP-331). Only the run that asked writes it; no settings part can.
+        Returns whether the session exists."""
         with self._get_conn() as conn:
             changed = conn.execute('UPDATE sessions SET plan_approval=? WHERE id=?',
                                    (_dump(approval), session_id)).rowcount
@@ -427,6 +432,98 @@ class RunDatabase(Repository):
                                    (session_id,)).rowcount
             conn.commit()
         return bool(changed)
+
+    # A session's plan document (WP-330): a version is superseded where the run that wrote it holds none of the session's
+    # current messages (its turn was edited or made again), as `newest_activity` tells a run of now. A version of no bytes
+    # is one the agent cleared the document with (WP-334), or the person (`sessions/clearPlanDocument`): while it is the
+    # newest, the session has no document.
+
+    _DOCUMENT = """SELECT version, run_id, at, size, {text}run_id NOT IN (
+        SELECT run_id FROM messages WHERE session_id=? AND is_current) AS superseded
+        FROM plan_documents WHERE session_id=? {where}"""
+
+    def _documents(self, conn, session_id, where='', values=(), text=True):
+        rows = conn.execute(self._DOCUMENT.format(text='text, ' if text else '', where=where),
+                            (session_id, session_id, *values)).fetchall()
+        return [dict(row, superseded=bool(row['superseded'])) for row in rows]
+
+    def _newest_version(self, conn, session_id):
+        return next((row for row in self._documents(conn, session_id, 'ORDER BY version DESC', text=False)
+                     if not row['superseded']), None)
+
+    def _current_document(self, conn, session_id):
+        # The versions newest first without their text, then the one's text alone.
+        found = self._newest_version(conn, session_id)
+        return self._documents(conn, session_id, 'AND version=?', (found['version'],))[0] \
+            if found and found['size'] else None
+
+    def write_plan_document(self, session_id, run_id, make, keep=(), at=None):
+        """Write the next version of a session's plan document, by its run `run_id`, in one transaction: `make(newest)`
+        is given the newest version that is not superseded (as `plan_document` gives it; None for none) and gives the
+        text; what it raises is raised, and a text over the bound raises `DocumentTooLarge`, with nothing written. A
+        number is never used again. The oldest versions past `MOST_DOCUMENT_VERSIONS` are removed, but none whose
+        number is in `keep`. A text the same as the newest one's, that this run wrote, makes no version. Returns (the
+        version, without its text; whether it was written now)."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            try:
+                newest = self._current_document(conn, session_id)
+                text = make(newest)
+                size = len(text.encode('utf-8'))
+                if size > MOST_DOCUMENT_BYTES:
+                    raise DocumentTooLarge(size)
+                if newest is not None and (newest['text'], newest['run_id']) == (text, run_id):
+                    conn.rollback()
+                    return {key: value for key, value in newest.items() if key != 'text'}, False
+                numbers = [row[0] for row in conn.execute(
+                    'SELECT version FROM plan_documents WHERE session_id=? ORDER BY version', (session_id,))]
+                row = {'version': (numbers[-1] if numbers else 0) + 1, 'run_id': run_id,
+                       'at': time.time() if at is None else at, 'size': size, 'superseded': False}
+                conn.execute('INSERT INTO plan_documents(session_id, version, run_id, at, size, text) '
+                             'VALUES (?,?,?,?,?,?)', (session_id, row['version'], run_id, row['at'], size, text))
+                over = len(numbers) + 1 - MOST_DOCUMENT_VERSIONS
+                removed = [number for number in numbers if number not in keep][:max(over, 0)]
+                conn.executemany('DELETE FROM plan_documents WHERE session_id=? AND version=?',
+                                 [(session_id, number) for number in removed])
+            except BaseException:
+                conn.rollback()
+                raise
+            conn.commit()
+        return row, True
+
+    def plan_document(self, session_id, version=None):
+        """A session's plan document: its newest version that is not superseded, or the one numbered `version`,
+        superseded or not, as `{version, run_id, at, size, text, superseded}`; None for none, and with no number where
+        the newest is one that cleared the document."""
+        with self._get_conn() as conn:
+            if version is None:
+                return self._current_document(conn, session_id)
+            return next(iter(self._documents(conn, session_id, 'AND version=?', (version,))), None)
+
+    def plan_document_cleared(self, session_id):
+        """Whether the newest version of a session's plan document that is not superseded is one that cleared it."""
+        with self._get_conn() as conn:
+            found = self._newest_version(conn, session_id)
+        return found is not None and not found['size']
+
+    def plan_document_versions(self, session_id):
+        """Every version kept of a session's plan document, newest first, each as `plan_document` gives it without its
+        text."""
+        with self._get_conn() as conn:
+            return self._documents(conn, session_id, 'ORDER BY version DESC', text=False)
+
+    def has_open_run(self, session_id):
+        """Whether a run of the session is not finished: at work, or waiting for an answer or an approval."""
+        with self._get_conn() as conn:
+            return conn.execute(f'SELECT 1 FROM runs WHERE session_id=? AND state IN {OPEN}',
+                                (session_id,)).fetchone() is not None
+
+    def followed(self, run_id):
+        """Whether a run of its session's that is no compact (`records.COMPACT`), whatever came of it, came after a run:
+        a message was sent since, or a run began."""
+        with self._get_conn() as conn:
+            return conn.execute('''SELECT 1 FROM runs r JOIN runs one ON one.session_id=r.session_id
+                WHERE one.id=? AND r.ordinal>one.ordinal AND r.kind<>?''', (run_id, records.COMPACT)).fetchone() is not None
 
     def move_to_history(self, session_id, origin='cli'):
         """A command's session (origin `cli`), or with `origin` `quick` a quick ask's, becomes one of the history's
@@ -461,14 +558,15 @@ class RunDatabase(Repository):
     def unkept_sessions(self, limit=None, session_id=None):
         """The ids of the sessions a command asked not to keep, or whether `session_id` is one (a list of it, or
         empty): their first run's request says `keep: none` (which only the request that made a session may say),
-        they are still the activity's (origin `cli`), nothing else was done in them (no second run), and their one
-        run has ended. A session continued or moved to the history is kept."""
+        they are still the activity's (origin `cli`), nothing else was done in them (no second run but a compact), and
+        each run has ended. A session continued or moved to the history is kept."""
         with self._get_conn() as conn:
             return [row[0] for row in conn.execute(f"""SELECT r.session_id FROM runs r
                 JOIN sessions s ON s.id=r.session_id
                 WHERE r.ordinal=1 AND json_extract(r.request,'$.keep')=? AND s.origin='cli'
                 AND (? IS NULL OR r.session_id=?)
-                AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.session_id=r.session_id AND o.ordinal>1)
+                AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.session_id=r.session_id AND o.ordinal>1
+                                AND o.kind<>'{records.COMPACT}')
                 AND NOT EXISTS (SELECT 1 FROM runs o WHERE o.session_id=r.session_id AND o.state IN {OPEN})
                 ORDER BY r.created_at, r.session_id LIMIT ?""",
                 (records.NOT_KEPT, session_id, session_id, -1 if limit is None else limit))]
@@ -493,6 +591,8 @@ class RunDatabase(Repository):
             ids = self.artifacts.delete_rows(conn, self.artifacts.held_by_session(conn, session_id))
             deleted = conn.execute('DELETE FROM sessions WHERE id=?', (session_id,)).rowcount
             conn.commit()
+        for run_id in [run_id for run_id, held in list(self._folds.items()) if held.session_id == session_id]:
+            self._folds.pop(run_id, None)
         self.artifacts.remove_files(ids)
         return bool(deleted)
 
@@ -628,7 +728,7 @@ class RunDatabase(Repository):
     # Writing a run.
 
     def start_run(self, session_id, run_id, kind, request, change, at=None, changes=(), artifacts=(), session=None,
-                  taken=(), draft=None, new_only=False):
+                  taken=(), draft=None, new_only=False, events=()):
         """Accept a request, in one transaction: the session's next run, submitted, at generation 1 with its
         first change, stamped 1.
 
@@ -640,7 +740,8 @@ class RunDatabase(Repository):
         draft's images, an upload), that the run takes. `draft` is the (id, revision) of the draft the message was
         written in: the artifacts the run takes leave it, and it is deleted when it is still at that revision (a
         newer one stays, as edits made since); an id there is none of is ignored. With `new_only` the run must make
-        its session: one of that id already there is refused (`SessionTaken`). A refusal (`SessionBusy`,
+        its session: one of that id already there is refused (`SessionTaken`). `events`, (stretch id, event) each, are its whole
+        log, for a run that is over as it is written (a compact's undo), which `changes` then end. A refusal (`SessionBusy`,
         `SessionTaken`) or any other failure leaves nothing: no session, no run, no change, no artifact row, the
         draft as it was.
         """
@@ -675,10 +776,15 @@ class RunDatabase(Repository):
                 self.artifacts.take(artifact_id, run_id, conn=conn)
             removed = self._consume_draft(conn, draft, taken) if draft else []
             run = self._read_run(conn, run_id)
+            for stretch_id, event in events:
+                self._append(conn, run, stretch_id, event, at)
             for item in changes:
                 self._change(conn, run, item, at)
+            held = run
             run = self._read_run(conn, run_id)
+            held['state'] = run['state']  # one over as it is written is let go of, not held
             conn.commit()
+            self._keep(held)
         self.artifacts.remove_files(removed)
         return run
 
@@ -724,6 +830,7 @@ class RunDatabase(Repository):
             for item in applied:
                 self._change(conn, run, item, at)
             conn.commit()
+            self._keep(run)
         return sequence, run['generation']
 
     def record_change(self, run_id, change, at=None, expected_generation=None):
@@ -739,6 +846,7 @@ class RunDatabase(Repository):
                 raise StaleGeneration(run_id, run['generation'])
             self._change(conn, run, change, at)
             conn.commit()
+            self._keep(run)
         return run['generation']
 
     def set_content(self, run_id, sequence, content):
@@ -758,8 +866,13 @@ class RunDatabase(Repository):
             conn.execute('UPDATE run_events SET content=? WHERE session_id=? AND ordinal=? AND sequence=?', (content, *key))
             if conn.execute(f'SELECT 1 FROM run_events WHERE session_id=? AND ordinal=? AND sequence>? AND type IN {CLOSING}',
                             key).fetchone():
-                self._derive(conn, run)
+                held = self._fold_held(run, run['last_sequence'])
+                # Nothing is derived from a message or call still open, nor ever from reasoning.
+                if held is None or not self._stands(conn, run, held) or (
+                        row['type'] in READ and not held.fold.waits_for(sequence)):
+                    self._derive(conn, run)
             conn.commit()
+            self._keep(run)
 
     def close_interrupted(self, at=None):
         """Close the runs a stopped daemon left unfinished. Called by the process that owns the store, as it opens it.
@@ -780,6 +893,7 @@ class RunDatabase(Repository):
                 self._close(conn, run, at)
                 run = self._read_run(conn, run_id)
                 conn.commit()
+            self._folds.pop(run_id, None)
             closed.append(run)
         return closed
 
@@ -819,15 +933,21 @@ class RunDatabase(Repository):
     def context_messages(self, session_id):
         """The session's current messages by position, as a model's context is built from them.
 
-        Each has its artifacts in order, as dicts of `id` and `media_type`, and its `tool_calls` decoded.
+        Each has its artifacts in order, as dicts of `id`, `media_type` and `pages`, a text's with its `size`, and its
+        `tool_calls` decoded.
         """
         with self._get_conn() as conn:
             return _context_messages(conn, session_id)
 
-    def context_details(self, session_id):
+    def context_details(self, session_id, kept=None):
         """What the session's current messages leave out, for the runs that hold one, read in one query that
         folds no log and decodes no whole event, from one snapshot: `{'messages': context_messages,
         'runs': {run id: state}, 'events': [...]}`.
+
+        The events of each compact made between runs (`records.COMPACT`) that completed are among them, in its place,
+        though it holds no message and is not among `runs`: its summary is read as a run's own. One that is not
+        completed, stopped or failed is not read. One that was undone (`events.COMPACT_UNDONE`, WP-342) is left out whole,
+        and what undid it: what is read is what it would be had the compact never been made.
 
         `events` are, in order, each such run's starts of text, reasoning and tool calls, its message ends, the
         parts its replies carried (`REASONING_ENCRYPTED_VALUE`), its tool results and the events that close its
@@ -836,12 +956,19 @@ class RunDatabase(Repository):
         `call_id`, `name`, `parent`, `code` (a closing error's), `value` (a carried part's `encryptedValue`), and
         `ours`: Tureen's metadata of a call's start, a result, a carried part or a closing event, and of a message's
         end what `END_KEYS` name, those it has; and each summary of an agent's earlier work (`CUSTOM` named
-        `events.SUMMARY`), each plan a run was given (`events.PLAN_GIVEN`), the skills Tureen loaded for one
-        (`events.SKILLS_GIVEN`) and each answer to a plan's question
+        `events.SUMMARY`), the old tool results a run trimmed (`events.TRIMMED`, WP-341), each plan a
+        run was given (`events.PLAN_GIVEN`), the skills Tureen loaded for one (`events.SKILLS_GIVEN`) and each answer to a plan's question
         (`events.PLAN_ANSWERED`), and each model a stretch was asked of where it is not the run's record's
         (`events.STRETCH_MODEL`, WP-289), its `value` as `ours` and its `name` as `name`. `given`: {message id: sequence} of the user's messages each
-        stretch was given as it started (its `RUN_STARTED`), the first stretch to give one; nothing else is read of
-        `RUN_STARTED`, nor the task's changes."""
+        stretch was given as it started (its `RUN_STARTED`), the first stretch to give one; a text attached to one has among
+        its message's artifacts where it came from (`served`, `attached_text.Served`). Nothing else is read of
+        `RUN_STARTED`, nor the task's changes.
+
+        `kept`, a `KeptDetails` one caller gives each time, keeps the events read, so that each is read once: an event
+        never changes once stored, but a reasoning start's text grows until it ends, so those from the first still open
+        are read again. The messages and the runs' states are always read. What an event's `ours` holds is then
+        shared by every answer, and is not to be changed."""
+        kept = KeptDetails() if kept is None else kept
         ours = f'$.metadata."{events.TUREEN}"'
         with self._get_conn() as conn:
             began = not conn.in_transaction
@@ -850,9 +977,17 @@ class RunDatabase(Repository):
             try:
                 messages = _context_messages(conn, session_id)
                 held = 'SELECT DISTINCT run_id FROM messages WHERE session_id=? AND is_current'
-                runs = {row['id']: row['state'] for row in conn.execute(
-                    f'SELECT id, state FROM runs WHERE session_id=? AND id IN ({held})', (session_id, session_id))}
-                rows = conn.execute(f"""SELECT r.id AS run_id, e.sequence, e.stretch_id, e.type,
+                found = conn.execute(f"""SELECT ordinal, id, last_sequence, state, id IN ({held}) AS holds FROM runs
+                                     WHERE session_id=? AND (id IN ({held}) OR {COMPACTED}) ORDER BY ordinal""",
+                                     (session_id, session_id, session_id)).fetchall()
+                runs = {row['id']: row['state'] for row in found if row['holds']}
+                holding = [(row['ordinal'], row['id'], row['last_sequence']) for row in found]
+                if not kept.stands(holding):
+                    kept.whole, kept.at = 0, (-1, 0)
+                kept.given = {uid: place for uid, place in kept.given.items() if place <= kept.at}
+                kept.served = {uid: told for uid, told in kept.served.items() if uid in kept.given}
+                after = (kept.at[0], *kept.at)
+                rows = conn.execute(f"""SELECT r.ordinal, r.id AS run_id, e.sequence, e.stretch_id, e.type,
                         CASE WHEN e.type='REASONING_MESSAGE_START' THEN e.content END AS content,
                         CASE WHEN e.type='REASONING_ENCRYPTED_VALUE' THEN json_extract(e.event, '$.entityId')
                              ELSE json_extract(e.event, '$.messageId') END AS message_id,
@@ -872,46 +1007,86 @@ class RunDatabase(Repository):
                              THEN json_object({ENDS})
                              WHEN e.type='CUSTOM' THEN json_extract(e.event, '$.value') END AS ours
                     FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
-                    WHERE r.session_id=? AND r.id IN ({held})
+                    WHERE r.session_id=? AND (r.id IN ({held}) OR {COMPACTED})
+                      AND r.ordinal>=? AND e.sequence>CASE WHEN r.ordinal=? THEN ? ELSE 0 END
                       AND (e.type IN ('TEXT_MESSAGE_START', 'TEXT_MESSAGE_END', 'REASONING_MESSAGE_START',
-                                      'REASONING_ENCRYPTED_VALUE', 'TOOL_CALL_START', 'TOOL_CALL_RESULT',
+                                      'REASONING_MESSAGE_END', 'REASONING_ENCRYPTED_VALUE', 'TOOL_CALL_START', 'TOOL_CALL_RESULT',
                                       'RUN_FINISHED', 'RUN_ERROR')
-                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?, ?, ?, ?)))
-                    ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, events.SUMMARY,
+                           OR (e.type='CUSTOM' AND json_extract(e.event, '$.name') IN (?, ?, ?, ?, ?, ?, ?)))
+                    ORDER BY r.ordinal, e.sequence""", (ours, session_id, session_id, *after, events.SUMMARY,
                                                        events.PLAN_GIVEN, events.SKILLS_GIVEN,
-                                                       events.PLAN_ANSWERED, events.STRETCH_MODEL)).fetchall()
-                given = {}
-                for row in conn.execute(f"""SELECT e.sequence, json_extract(e.event, '$.input.messages') AS given
+                                                       events.PLAN_ANSWERED, events.STRETCH_MODEL,
+                                                       events.TRIMMED, events.COMPACT_UNDONE)).fetchall()
+                for row in conn.execute(f"""SELECT r.ordinal, e.sequence, json_extract(e.event, '$.input.messages') AS given
                         FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
                         WHERE r.session_id=? AND r.id IN ({held}) AND e.type='RUN_STARTED'
-                        ORDER BY r.ordinal, e.sequence""", (session_id, session_id)):
+                          AND r.ordinal>=? AND e.sequence>CASE WHEN r.ordinal=? THEN ? ELSE 0 END
+                        ORDER BY r.ordinal, e.sequence""", (session_id, session_id, *after)):
                     for message in json.loads(row['given']) if isinstance(row['given'], str) else ():
                         if isinstance(message, dict) and message.get('role') == 'user' and isinstance(message.get('id'), str):
-                            given.setdefault(message['id'], row['sequence'])
+                            if message['id'] not in kept.given:
+                                kept.given[message['id']] = (row['ordinal'], row['sequence'])
+                                told = served_of(message.get('content'), events.TUREEN)
+                                if told:
+                                    kept.served[message['id']] = told
             finally:
                 if began:
                     conn.rollback()
-        found = []
+        for message in messages:
+            told = kept.served.get(message['uid'], {})
+            for artifact in message['artifacts']:
+                if artifact['id'] in told:
+                    artifact['served'] = told[artifact['id']]
+        del kept.events[kept.whole:]
+        opened = {}  # reasoning started and not ended: (run, message) -> how many events are before it, and its place
         for row in rows:
             item = dict(row)
+            at = (item.pop('ordinal'), item['sequence'])
+            key = (item['run_id'], item['message_id'])
+            if item['type'] == events.REASONING_MESSAGE_END:
+                opened.pop(key, None)
+                continue
+            if item['type'] in (events.RUN_FINISHED, events.RUN_ERROR):  # what a stretch leaves open grows no more
+                opened = {one: place for one, place in opened.items() if one[0] != item['run_id']}
+            if item['type'] == events.REASONING_MESSAGE_START:
+                opened[key] = (len(kept.events), (at[0], at[1] - 1))
             item['ours'] = json.loads(item['ours']) if isinstance(item['ours'], str) else None
             if item['type'] == events.TEXT_MESSAGE_END:
                 item['ours'] = {key: value for key, value in item['ours'].items() if value is not None} or None
-            found.append(item)
-        return {'messages': messages, 'runs': runs, 'events': found, 'given': given}
+            kept.events.append(item)
+        kept.runs = holding
+        end = (holding[-1][0], holding[-1][2]) if holding else (-1, 0)
+        kept.whole, kept.at = min(opened.values(), default=(len(kept.events), end))
+        passed = {run_id for item in kept.events if item['name'] == events.COMPACT_UNDONE
+                  for run_id in (item['ours']['taskId'], item['run_id'])}
+        return {'messages': messages, 'runs': runs,
+                'events': [dict(item) for item in kept.events if item['run_id'] not in passed],
+                'given': {uid: place[1] for uid, place in kept.given.items()}}
+
+    def attachment_names(self, session_id, artifact_ids):
+        """The names of the files of `artifact_ids`, by id, as the user's messages of the session's runs name them
+        (`citations.file_names`); one no message names has none."""
+        wanted, found = set(artifact_ids), {}
+        with self._get_conn() as conn:
+            for row in conn.execute("""SELECT json_extract(event, '$.input.messages') AS given FROM run_events
+                    WHERE session_id=? AND type='RUN_STARTED' ORDER BY ordinal, sequence""", (session_id,)):
+                for message in json.loads(row['given']) if isinstance(row['given'], str) else ():
+                    named = file_names(message.get('content')) if isinstance(message, dict) else {}
+                    found.update({artifact: name for artifact, name in named.items() if artifact in wanted})
+        return found
 
     def newest_activity(self, session_id, activity_type, runs=None):
         """The newest activity of `activity_type` of a session's runs' first agents (no `subagentRunId`), among the
         runs that hold its current messages (and of those, the runs `runs` alone where given), read in one query that
-        folds no log, from the newest event back to the first that is one: `{'newest': the id of the session's newest run, or None, 'found': {'taskId': the run it
+        folds no log, from the newest event back to the first that is one: `{'newest': the id of the session's newest run that is no compact, or None, 'found': {'taskId': the run it
         is in, 'content': its content} or None}`."""
         with self._get_conn() as conn:
             began = not conn.in_transaction
             if began:
                 conn.execute('BEGIN')  # one snapshot for the runs and the event
             try:
-                newest = conn.execute('SELECT id FROM runs WHERE session_id=? ORDER BY ordinal DESC LIMIT 1',
-                                      (session_id,)).fetchone()
+                newest = conn.execute('SELECT id FROM runs WHERE session_id=? AND kind<>? ORDER BY ordinal DESC '
+                                      'LIMIT 1', (session_id, records.COMPACT)).fetchone()
                 row = conn.execute("""SELECT r.id AS run_id, json_extract(e.event, '$.content') AS content
                     FROM run_events e JOIN runs r ON r.session_id=e.session_id AND r.ordinal=e.ordinal
                     WHERE e.session_id=? AND e.type=?
@@ -931,6 +1106,36 @@ class RunDatabase(Repository):
             content = json.loads(row['content']) if isinstance(row['content'], str) else None
             found = {'taskId': row['run_id'], 'content': content}
         return {'newest': newest['id'] if newest is not None else None, 'found': found}
+
+    def outside_resources(self, session_id, server_id) -> list:
+        """What the results of an outside MCP server's tools in a session name of its resources (WP-366), the newest
+        first, a sub-agent's among them: for each result, (its content parts as kept, or None; the addresses among its
+        facts, or None)."""
+        ours = f'$.metadata."{events.TUREEN}"'
+        with self._get_conn() as conn:
+            rows = conn.execute('''SELECT json_extract(event, ?) AS content, json_extract(event, ?) AS given
+                FROM run_events WHERE session_id=? AND type=? AND json_extract(event, '$.toolCallId') IN (
+                    SELECT json_extract(event, '$.toolCallId') FROM run_events
+                    WHERE session_id=? AND type=? AND json_extract(event, ?)=?)
+                ORDER BY ordinal DESC, sequence DESC''',
+                                (f'{ours}.content', f'{ours}.facts.resources', session_id, events.TOOL_CALL_RESULT,
+                                 session_id, events.TOOL_CALL_START, f'{ours}.outside.serverId', server_id)).fetchall()
+        return [tuple(json.loads(found) if isinstance(found, str) else None for found in (row['content'], row['given']))
+                for row in rows]
+
+    def stored_by(self, session_id, url):
+        """The call of a session, a sub-agent's among them, that stored the artifact of the address `url` (WP-370): (its
+        tool's name, its result's metadata under Tureen's key); None where the session's record has none."""
+        ours = f'$.metadata."{events.TUREEN}"'
+        with self._get_conn() as conn:
+            row = conn.execute('''SELECT json_extract(s.event, '$.toolCallName') AS tool, json_extract(r.event, ?) AS ours
+                FROM run_events r JOIN run_events s ON s.session_id=r.session_id AND s.type=?
+                    AND json_extract(s.event, '$.toolCallId')=json_extract(r.event, '$.toolCallId')
+                WHERE r.session_id=? AND r.type=? AND EXISTS (SELECT 1 FROM json_each(r.event, ?) WHERE value=?)
+                ORDER BY r.ordinal, r.sequence LIMIT 1''',
+                               (ours, events.TOOL_CALL_START, session_id, events.TOOL_CALL_RESULT, f'{ours}.artifactUrls',
+                                url)).fetchone()
+        return (row['tool'], json.loads(row['ours'])) if row is not None else None
 
     def get_run(self, run_id):
         with self._get_conn() as conn:
@@ -1050,28 +1255,92 @@ class RunDatabase(Repository):
         return run
 
     def _append(self, conn, run, stretch_id, event, at):
-        sequence = run['last_sequence'] + 1
+        sequence, text = run['last_sequence'] + 1, _dump(event)
         conn.execute('INSERT INTO run_events(session_id,ordinal,sequence,stretch_id,type,at,event) VALUES (?,?,?,?,?,?,?)',
-                     (run['session_id'], run['ordinal'], sequence, stretch_id, event['type'], at, _dump(event)))
+                     (run['session_id'], run['ordinal'], sequence, stretch_id, event['type'], at, text))
         conn.execute('UPDATE runs SET last_sequence=?, updated_at=? WHERE id=?', (sequence, at, run['id']))
         run['last_sequence'] = sequence
         # What the event implies for messages and search, in its transaction.
-        if event['type'] in DERIVING:
-            self._derive(conn, run)
+        self._follow(conn, run, event['type'], text)
         return sequence
 
-    def _derive(self, conn, run):
-        """Bring the run's derived rows in line with its log: the same derivation the rebuild makes."""
-        session_id = run['session_id']
-        events = [(row['type'], json.loads(row['event']), row['content']) for row in conn.execute(
-            f'SELECT type, event, content FROM run_events WHERE session_id=? AND ordinal=? AND type IN {READ} '
-            'ORDER BY sequence', (session_id, run['ordinal']))]
+    def _follow(self, conn, run, kind, text):
+        """Bring the run's derived rows in line with the event just stored, `text` as its row has it: the rows it
+        changed alone where what is held of the run is the log up to it, else all of them (`_derive`)."""
+        sequence = run['last_sequence']
+        held = self._fold_held(run, sequence - 1)
+        if kind in DERIVING and (held is None or not self._stands(conn, run, held)):
+            self._derive(conn, run)
+            return
+        if held is None:
+            return
+        held.sequence = sequence
+        if kind not in READ:
+            return
+
+        def content(start):
+            return conn.execute('SELECT content FROM run_events WHERE session_id=? AND ordinal=? AND sequence=?',
+                                (run['session_id'], run['ordinal'], start)).fetchone()[0]
+        # The event as the log gives it back, which nobody else holds; a start's text is read as what it opened ends.
+        changed = held.fold.feed(kind, json.loads(text), sequence, content)
+        self._supersede(conn, changed.superseded)
+        for message in changed.messages:
+            row = conn.execute(f'SELECT {MESSAGE_COLUMNS} FROM messages WHERE uid=? AND run_id=?',
+                               (message.uid, run['id'])).fetchone()
+            held.lacking |= self._write_message(conn, run, message, row)
+
+    @staticmethod
+    def _before(conn, run):
+        """What a run's derivation is given of the session around it: the highest position of the other runs' current
+        messages, and the messages it replaces."""
         last = conn.execute('SELECT position FROM messages WHERE session_id=? AND is_current AND run_id<>? '
-                            'ORDER BY position DESC LIMIT 1', (session_id, run['id'])).fetchone()
-        derived = derive_run(run['id'], run['request'], events, last[0] if last else 0, self._replaced(conn, run))
-        for uid in derived.superseded:
-            if conn.execute('UPDATE messages SET is_current=0 WHERE uid=? AND is_current', (uid,)).rowcount:
-                self._unindex(conn, uid)
+                            'ORDER BY position DESC LIMIT 1', (run['session_id'], run['id'])).fetchone()
+        return last[0] if last else 0, RunDatabase._replaced(conn, run)
+
+    def _fold_held(self, run, sequence):
+        """What is held of the run, taken out for this transaction, where it is the log up to `sequence`; else None."""
+        held = run.get('fold') or self._folds.pop(run['id'], None)
+        run['fold'] = held if held is not None and held.sequence == sequence else None
+        return run['fold']
+
+    def _stands(self, conn, run, held):
+        """Whether what is held was made with the session around the run as it is now, no other connection has written
+        since, and no artifact a message was written without has come."""
+        return (held.seen == self._seen(conn) and held.before == self._before(conn, run)
+                and not any(self._is_kept(conn, one) for one in held.lacking))
+
+    @staticmethod
+    def _seen(conn):
+        """The connection, with SQLite's number that changes for it when another one, of any process, commits."""
+        return conn, conn.execute('PRAGMA data_version').fetchone()[0]
+
+    def _keep(self, run):
+        """Once a transaction of the run's has committed: hold what it left, or let go of a run that has ended."""
+        held = run.pop('fold', None)
+        if run['state'] in TERMINAL:
+            self._folds.pop(run['id'], None)
+        elif held is not None:
+            self._folds.pop(run['id'], None)
+            self._folds[run['id']] = held
+            for run_id in list(self._folds)[:-MOST_HELD]:
+                self._folds.pop(run_id, None)
+
+    @staticmethod
+    def _is_kept(conn, artifact_id):
+        return conn.execute('SELECT 1 FROM artifacts WHERE id=?', (artifact_id,)).fetchone() is not None
+
+    def _derive(self, conn, run):
+        """Bring the run's derived rows in line with its whole log, and hold what it implies."""
+        rows = conn.execute(
+            f'SELECT sequence, type, event, content FROM run_events WHERE session_id=? AND ordinal=? AND type IN {READ} '
+            'ORDER BY sequence', (run['session_id'], run['ordinal'])).fetchall()
+        texts = {row['sequence']: row['content'] for row in rows}
+        before = self._before(conn, run)
+        fold = fold_run(run['id'], ((row['type'], json.loads(row['event']), row['sequence']) for row in rows), *before,
+                        texts.__getitem__)
+        held = run['fold'] = _Held(run['session_id'], fold, run['last_sequence'], before, self._seen(conn))
+        derived = fold.derived()
+        self._supersede(conn, derived.superseded)
         stored = {row['uid']: row for row in conn.execute(
             f'SELECT {MESSAGE_COLUMNS} FROM messages WHERE run_id=?', (run['id'],))}
         wanted = {message.uid for message in derived.messages}
@@ -1079,37 +1348,48 @@ class RunDatabase(Repository):
             self._unindex(conn, uid)
             conn.execute('DELETE FROM messages WHERE uid=?', (uid,))
         for message in derived.messages:
-            row = stored.get(message.uid)
-            values = (message.position, message.role, message.name, message.content, _dump(message.tool_calls),
-                      message.tool_call_id)
-            # A message names only artifacts that exist; one removed since is left out.
-            artifacts = [(index, artifact_id) for index, artifact_id in enumerate(message.artifacts)
-                         if conn.execute('SELECT 1 FROM artifacts WHERE id=?', (artifact_id,)).fetchone()]
-            if row is None:
-                conn.execute(f'INSERT INTO messages(session_id, {MESSAGE_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?)',
-                             (session_id, message.uid, run['id'], *values))
+            held.lacking |= self._write_message(conn, run, message, stored.get(message.uid))
+
+    def _supersede(self, conn, uids):
+        for uid in uids:
+            if conn.execute('UPDATE messages SET is_current=0 WHERE uid=? AND is_current', (uid,)).rowcount:
+                self._unindex(conn, uid)
+
+    def _write_message(self, conn, run, message, row):
+        """Write a message of the run where its row (`row`, None for none), its artifacts or its search entry differ.
+        Returns the artifacts it names that there are none of."""
+        values = (message.position, message.role, message.name, message.content, _dump(message.tool_calls),
+                  message.tool_call_id)
+        # A message names only artifacts that exist; one removed since is left out.
+        artifacts = [(index, artifact_id) for index, artifact_id in enumerate(message.artifacts)
+                     if self._is_kept(conn, artifact_id)]
+        lacking = set(message.artifacts) - {artifact_id for _index, artifact_id in artifacts}
+        if row is None:
+            conn.execute(f'INSERT INTO messages(session_id, {MESSAGE_COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?)',
+                         (run['session_id'], message.uid, run['id'], *values))
+        else:
+            if (row['position'], row['role'], row['name'], row['content'], row['tool_calls'],
+                    row['tool_call_id']) != values:
+                conn.execute('UPDATE messages SET position=?, role=?, name=?, content=?, tool_calls=?, tool_call_id=? '
+                             'WHERE uid=?', (*values, message.uid))
+            if [tuple(item) for item in conn.execute('SELECT position, artifact_id FROM message_artifacts '
+                                                     'WHERE message_uid=? ORDER BY position', (message.uid,))] != artifacts:
+                conn.execute('DELETE FROM message_artifacts WHERE message_uid=?', (message.uid,))
             else:
-                if (row['position'], row['role'], row['name'], row['content'], row['tool_calls'],
-                        row['tool_call_id']) != values:
-                    conn.execute('UPDATE messages SET position=?, role=?, name=?, content=?, tool_calls=?, tool_call_id=? '
-                                 'WHERE uid=?', (*values, message.uid))
-                if [tuple(item) for item in conn.execute('SELECT position, artifact_id FROM message_artifacts '
-                                                         'WHERE message_uid=? ORDER BY position', (message.uid,))] != artifacts:
-                    conn.execute('DELETE FROM message_artifacts WHERE message_uid=?', (message.uid,))
-                else:
-                    artifacts = []
-            conn.executemany('INSERT INTO message_artifacts(message_uid,position,artifact_id) VALUES (?,?,?)',
-                             [(message.uid, index, artifact_id) for index, artifact_id in artifacts])
-            # Whether it is indexed now: a tool's result is when its content was parts, which a result's event
-            # never changes once it is written.
-            searched = row is not None and bool(row['content']) and (
-                row['role'] in SEARCHED and not message.told or (row['role'] == 'tool' and message.written))
-            if row is None or (searched, row['content']) != (message.searched, message.content):
-                if searched:
-                    self._unindex(conn, message.uid)
-                if message.searched:
-                    conn.execute('INSERT INTO message_search(session_id,message_uid,content) VALUES (?,?,?)',
-                                 (session_id, message.uid, message.content))
+                artifacts = []
+        conn.executemany('INSERT INTO message_artifacts(message_uid,position,artifact_id) VALUES (?,?,?)',
+                         [(message.uid, index, artifact_id) for index, artifact_id in artifacts])
+        # Whether it is indexed now: a tool's result is when its content was parts, which a result's event
+        # never changes once it is written.
+        searched = row is not None and bool(row['content']) and (
+            row['role'] in SEARCHED and not message.told or (row['role'] == 'tool' and message.written))
+        if row is None or (searched, row['content']) != (message.searched, message.content):
+            if searched:
+                self._unindex(conn, message.uid)
+            if message.searched:
+                conn.execute('INSERT INTO message_search(session_id,message_uid,content) VALUES (?,?,?)',
+                             (run['session_id'], message.uid, message.content))
+        return lacking
 
     @staticmethod
     def _replaced(conn, run):
@@ -1144,6 +1424,7 @@ class RunDatabase(Repository):
         self._index_title(conn, session_id)
         for row in conn.execute(f'SELECT {RUN_COLUMNS} FROM runs WHERE session_id=? ORDER BY ordinal',
                                 (session_id,)).fetchall():
+            self._folds.pop(row['id'], None)
             self._derive(conn, _run(row))
         return True
 
@@ -1166,6 +1447,7 @@ class RunDatabase(Repository):
         if change.state is not None:
             sets += ['state=?', 'status_message=?', 'finished_at=?']
             values += [change.state, _dump(change.status_message), at if change.state in TERMINAL else None]
+            run['state'] = change.state
         if change.usage is not None:
             sets.append('usage=?')
             values.append(_dump(change.usage))

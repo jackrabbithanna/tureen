@@ -79,7 +79,7 @@ class ModuleTests(unittest.TestCase):
 
     def test_what_is_offered_and_what_is_written(self):
         # One number for a run: the run's Maximum tool calls where below `MOST`, at least one; what was left beside it.
-        self.assertEqual(host_search.MOST, 5)
+        self.assertEqual(host_search.most_searches({}), 5)
         self.assertEqual(host_search.entry(4), {'type': 'web_search', 'max_uses': 4, 'left': None})
         self.assertEqual(host_search.entry(20, 17), {'type': 'web_search', 'max_uses': 5, 'left': 17})
         self.assertEqual(host_search.entry(0, 0), {'type': 'web_search', 'max_uses': 1, 'left': 0})
@@ -162,8 +162,8 @@ class ChatTests(SearchCase):
                       'the tokens.', item['message'])
         task = self.respond(task['id'], 'allow_once')
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        # `limits.max_tool_calls` for a chat is 20: five at most for a request, twenty left.
-        self.assertEqual(self.calls[0]['tools'], [{'type': 'web_search', 'max_uses': 5, 'left': 20}])
+        # `limits.max_tool_calls` for a chat is 100: five at most for a request, a hundred left.
+        self.assertEqual(self.calls[0]['tools'], [{'type': 'web_search', 'max_uses': 5, 'left': 100}])
         # One permit, never counted; the search written after the reply, under it, with its result from outside.
         permit, = self.permits(task['id'])
         self.assertEqual(permit['toolCallName'], 'web_search')

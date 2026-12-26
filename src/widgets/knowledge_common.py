@@ -3,7 +3,7 @@ from gettext import gettext as _
 from gi.repository import Adw, Gtk, Gio, GLib, Pango
 
 from .search import searchable
-from ..knowledge import (PRESETS, embedding_host_key, new_config)
+from ..knowledge import (PRESETS, embedding_host_key, new_config, preset_for)
 from ..providers import RequestCancelled, supports
 
 
@@ -323,9 +323,7 @@ class IndexDialog(WorkDialog):
             return
         model = self.host_models.model()
         name = model['name'] if model else ''
-        gemma = 'embeddinggemma' in name or name.startswith('gemini-embedding-2')  # Google's words for both.
-        self.preset.set_selected(1 if gemma else 2 if 'nomic-embed-text' in name
-                                 else 3 if 'qwen3-embedding' in name.lower() else 0)
+        self.preset.set_selected(list(PRESETS).index(preset_for(name)))
 
     def _preset_changed(self, *args):
         key = list(PRESETS)[self.preset.get_selected()]

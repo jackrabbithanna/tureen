@@ -23,6 +23,7 @@ each stretch that is not the run's record's (`stretch_model`); every view says e
 (`model_at`, `first_model`), the note where the orchestrator's takes over (`took_over_words`), and the card's line
 where the two differ (`planned_by_words`)."""
 from gettext import gettext as _, ngettext
+import re
 import time
 from datetime import datetime
 from decimal import Decimal
@@ -43,6 +44,16 @@ _CANCELLED, _CLOSED = 'cancelled', 'closed'
 # The type of the activity that holds an agent's plan, and a step's status there (`agent.plan.TYPE`, `STATUSES`),
 # named here so that a view loads nothing of the loop's; each status's mark, as every view writes it.
 PLAN = 'plan'
+# The type of the activity a written version of the session's plan document leaves (`agent.plan_document.TYPE`, WP-330).
+PLAN_DOCUMENT = 'planDocument'
+# What such a version says it is `from` where Tureen kept a planning run's answer as one (WP-331).
+PLAN_FROM_ANSWER = 'answer'
+# The kind of a compact between runs (`engine.records.COMPACT`), and the reason of a summary the person asked for
+# (`agent.summary.ASKED`), WP-337, and of one Autocompact made (`agent.summary.AUTO`), WP-339.
+COMPACT, ASKED, AUTO = 'compact', 'asked', 'auto'
+# The most characters of its title, and the line that is a heading of it (`plan_title`).
+TITLE_CHARS = 120
+_HEADING = re.compile(r' {0,3}#{1,6}[ \t]')
 PENDING, IN_PROGRESS, COMPLETED = 'pending', 'in_progress', 'completed'
 _MARKS = {COMPLETED: '[x]', IN_PROGRESS: '[>]', PENDING: '[ ]'}
 # Why a stretch's model is written (`events.STRETCH_MODEL`, WP-289): the planner's, as the run plans first; the
@@ -151,11 +162,16 @@ def _cost(given: dict):
 
 def spending(reader):
     """What a run has spent as its log says: (the cost known, in US dollars, or None; whether some is not known).
+    A compact between runs says it on its closing, where it wrote no summary too, and so is counted once.
     A reply's cost is on its end, a tool's on its result, a summary's of earlier work on its record; a reply a host
     answered, a call that asked a model, or a summary, with no cost is spending not known."""
     from .engine import events as ev
     from .engine import reader as rd
     known, unknown = None, False
+    if is_compact(reader.root.fields):
+        spent = _cost(reader.root.fields.get('figures') or {})
+        return spent, spent is None and (bool(reader.root.fields.get('usage')) or any(
+            asked_for(item.fields) for item in walk(reader.root)))
     for item in walk(reader.root):
         given = ours(item.fields)
         if item.kind == rd.MESSAGE and item.fields.get('role') == 'assistant':
@@ -173,6 +189,195 @@ def spending(reader):
         elif asked:
             unknown = True
     return known, unknown
+
+
+def is_compact(fields: dict) -> bool:
+    """Whether a run, by its fields as the reader gives them, is a compact between an agent's session's runs (the kind
+    `compact`, WP-336): no run of the agent's, so a view passes over it where it says how the last run went."""
+    return (fields.get('request') or {}).get('kind') == COMPACT
+
+
+def asked_for(fields: dict) -> bool:
+    """Whether a custom event, by its fields as the reader gives them, is the summary of a compact the person asked
+    for."""
+    from .engine import events as ev
+    value = fields.get('value')
+    return fields.get('name') == ev.SUMMARY and isinstance(value, dict) and value.get('reason') == ASKED
+
+
+def rebuilt_words(value: dict) -> list:
+    """That a summary (its record `value`) was rebuilt from the full history (WP-343), and in how many requests, a line; nothing
+    for any other."""
+    count = value.get('rebuilt')
+    return [ngettext('It was rebuilt from the full history, in {0} request to the model.',
+                     'It was rebuilt from the full history, in {0} requests to the model.', count).format(count)] \
+        if type(count) is int else []
+
+
+def summary_words(value: Any) -> str:
+    """What a summary of an agent's earlier work (a custom event named `events.SUMMARY`) says of itself: how much was
+    compacted, by estimate, with the next request's size before and after for one the person asked for or Autocompact
+    made, whether it was rebuilt (`rebuilt_words`), who wrote it (`writer_words`), and whether the summary was cut off at its length."""
+    tokens = value.get('tokens') if isinstance(value, dict) else None
+    tokens = tokens if isinstance(tokens, dict) else {}
+    taken, made, before, after = (found if type(found) is int else None for found in (
+        tokens.get('summarised'), tokens.get('summary'), tokens.get('before'), tokens.get('after')))
+    if taken is None or made is None:
+        said = _('Earlier work was compacted to fit the model’s context.')
+    elif value.get('reason') == ASKED and before is not None and after is not None:
+        said = _('Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds '
+                 'about {2}, where it held {3}.').format(taken, made, after, before)
+    elif value.get('reason') == AUTO and before is not None and after is not None:
+        said = _('Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The '
+                 'next request holds about {2}, where it held {3}.').format(taken, made, after, before)
+    else:
+        said = _('Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}.').format(
+            taken, made)
+    if isinstance(value, dict):
+        said += ''.join('\n' + line for line in (*rebuilt_words(value), *writer_words(value)))
+    if isinstance(value, dict) and value.get('truncated') is True:
+        said += '\n' + _('The summary was cut off at its length limit.')
+    return said
+
+
+def trimmed_words(fields: dict) -> Optional[str]:
+    """What a run's trimming of old tool results (`events.TRIMMED`, `agent.trimming`, WP-341) says to a person, from the
+    item's or the event's fields: how many, what they took and take now, and the next request's size after and before;
+    None for any other event."""
+    from .engine import events as ev
+    value = fields.get('value')
+    if fields.get('name') != ev.TRIMMED or not isinstance(value, dict):
+        return None
+    tokens, count = value.get('tokens') or {}, len(value.get('results') or ())
+    return ngettext('{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request '
+                    'holds about {3}, where it held {4}.',
+                    '{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next '
+                    'request holds about {3}, where it held {4}.', count).format(
+        count, tokens.get('results'), tokens.get('lines'), tokens.get('after'), tokens.get('before'))
+
+
+def model_words(target: dict) -> str:
+    """A model and its host in words, from a target as a record keeps it, each on one line."""
+    from .hidden_text import visible_line
+    model = visible_line(target.get('model'))
+    return _('{0} on {1}').format(model, visible_line(target['hostName'])) if target.get('hostName') else model
+
+
+def writer_words(value: dict) -> list:
+    """Who wrote a summary (its record `value`), a line each: nothing where the session's own model did, as it is unless the
+    settings name another (WP-340); the model they name, and that the older part was shortened to its context where it was;
+    or that the model named could not, and why, and the session's own did."""
+    from .hidden_text import visible_line
+    writer, instead = value.get('writer'), value.get('insteadOf')
+    if isinstance(writer, dict):
+        return [_('The summary was written by {0}.').format(model_words(writer)),
+                *([_('The older part was shortened to fit that model’s context.')] if value.get('fitted') else [])]
+    if isinstance(instead, dict):
+        return [_('{0} could not write the summary, so the session’s own model wrote it: {1}').format(
+            model_words(instead), visible_line(instead.get('error')))]
+    return []
+
+
+def summary_of(root: Any) -> Optional[dict]:
+    """The record of the last summary in a run (`root`, its item as the reader has it), or None."""
+    from .engine import events as ev
+    found = None
+    for item in walk(root):
+        value = item.fields.get('value')
+        if item.fields.get('name') == ev.SUMMARY and isinstance(value, dict):
+            found = value
+    return found
+
+
+def undone_by(root: Any) -> Optional[str]:
+    """The run of the compact a run undid (`events.COMPACT_UNDONE`, WP-342), from its item as the reader has it, or as the
+    plain tree gives it; None for any run but a compact's undo."""
+    from .engine import events as ev
+    if not is_compact(_parts(root)[1]):
+        return None
+    for item in _all(root):
+        fields = _parts(item)[1]
+        if fields.get('name') == ev.COMPACT_UNDONE:
+            return (fields.get('value') or {}).get('taskId')
+    return None
+
+
+def undone(roots: Any) -> dict:
+    """{the id of each compact undone among a session's runs: the id of the run that undid it}, from the runs' items or
+    plain trees."""
+    found = {}
+    for root in roots:
+        gone = undone_by(root)
+        if gone is not None:
+            found[gone] = _parts(root)[1].get('taskId')
+    return found
+
+
+def undoable(roots: Any) -> Optional[str]:
+    """The id of the compact between runs that can be undone now, from the items of a session's runs, oldest first: the
+    latest that wrote a summary and was not undone, while nothing but compacts came after it, as the engine has it
+    (`agent.compact_run.CompactKind.undoable`); None for none, and while a compact works."""
+    roots = list(roots)
+    gone = undone(roots)
+    for root in reversed(roots):
+        fields = root.fields
+        if not is_compact(fields) or fields.get('state') in (None, 'new', 'working'):
+            return None
+        if fields.get('taskId') not in gone and fields.get('state') == 'finished' and summary_of(root) is not None:
+            return fields.get('taskId')
+    return None
+
+
+def undone_words() -> str:
+    """What is said beside a compact that was undone."""
+    return _('This compact was undone: the model is sent the earlier work again.')
+
+
+def compact_size_words(figures: dict) -> str:
+    """What a session's next request would hold, by `sessions/compact`'s figures, and its share of the model's context
+    where that is known. These and the words after them are said before a compact is made, by the window's dialog and by
+    `tureen history compact`."""
+    used, limit = figures.get('tokens') or 0, figures.get('limit')
+    if limit:
+        return _('The next request would hold about {0} tokens, {1}% of the model’s context.').format(
+            f'{used:,}', round(100 * used / limit))
+    return _('The next request would hold about {0} tokens.').format(f'{used:,}')
+
+
+def compact_nothing_words(chat: bool) -> str:
+    """That a chat, or an agent's session, has too little to compact."""
+    return (_('There is too little in the earlier messages to compact.') if chat else
+            _('There is too little earlier work to compact.'))
+
+
+def compact_waits_words() -> str:
+    return _('A run is under way: the compact is made before its next request.')
+
+
+def compact_files_words() -> str:
+    return _('Pictures, PDFs and attached texts in the older part are no longer sent to the model.')
+
+
+def compact_writer_words(writer: dict) -> str:
+    """Which other model than the session's own is to write the summary."""
+    return _('{0} writes the summary: the conversation is sent to that model’s host.').format(model_words(writer))
+
+
+def compact_requests_words(count: int) -> str:
+    """About how many requests to the model a rebuild takes."""
+    return ngettext('This takes about {0} request to the model.', 'This takes about {0} requests to the model.',
+                    count).format(f'{count:,}')
+
+
+def marker_words(value: dict) -> str:
+    """What the marker of a chat's summary (its record) says above the first turn still sent word for word."""
+    tokens = value.get('tokens') or {}
+    said = _('The model is sent this summary in place of the messages above: about {0} tokens became about {1}.').format(
+        f"{tokens.get('summarised') or 0:,}", f"{tokens.get('summary') or 0:,}")
+    if value.get('reason') == AUTO:
+        said += '\n' + _('It was made by Autocompact, before the model’s context was full.')
+    said += ''.join('\n' + line for line in (*rebuilt_words(value), *writer_words(value)))
+    return said + '\n' + _('The summary was cut off at its length limit.') if value.get('truncated') is True else said
 
 
 def cost_words(known, unknown: bool) -> str:
@@ -382,6 +587,80 @@ def plan_status_words(status: str) -> str:
     return {COMPLETED: _('Done'), IN_PROGRESS: _('In progress')}.get(status, _('Pending'))
 
 
+def plan_written_words(fields: dict) -> Optional[str]:
+    """What a person reads of a version of the plan document written in a run (WP-330), from the activity's fields; None
+    for any other."""
+    content = fields.get('content')
+    if fields.get('activityType') != PLAN_DOCUMENT or not isinstance(content, dict):
+        return None
+    if content.get('size') == 0:
+        # Translators: a line in an agent's run: the agent cleared the session's plan document.
+        return _('Plan document cleared')
+    if content.get('from') == PLAN_FROM_ANSWER:
+        # Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
+        # {1} the document's title.
+        words = _('Plan kept from the answer, version {0}: {1}')
+    else:
+        # Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+        words = _('Plan written, version {0}: {1}')
+    return words.format(content.get('version'), content.get('title') or '')
+
+
+def _heading_words(line: str) -> str:
+    """The words of a heading's line, without the marks before them and after."""
+    words = line.strip().lstrip('#').strip()
+    bare = words.rstrip('#')
+    return words if bare and not bare[-1].isspace() else bare
+
+
+def plan_version_written(fields: dict) -> Optional[int]:
+    """The number of the version of the plan document an activity's fields say was written, whose text can be read; None for
+    any other, and for one that cleared the document."""
+    content = fields.get('content')
+    if fields.get('activityType') != PLAN_DOCUMENT or not isinstance(content, dict) or content.get('size') == 0:
+        return None
+    version = content.get('version')
+    return version if type(version) is int else None
+
+
+def plan_title(text: str) -> str:
+    """A plan document's title: its first heading that says something, else its first line that does, on one line, at most
+    `TITLE_CHARS` characters."""
+    lines = text.splitlines()
+    headings = (_heading_words(line) for line in lines if _HEADING.match(line))
+    said = next((line for line in (*headings, *lines) if line.strip()), '')
+    said = ' '.join(said.split())
+    return said if len(said) <= TITLE_CHARS else said[:TITLE_CHARS - 1].rstrip() + '…'
+
+
+def plan_version_words(row: dict, approval: Optional[dict] = None) -> str:
+    """The line a command prints over a version of a session's plan document (`row`, as `sessions/planDocument` gives one):
+    its number and what it is; and, where the person's approval (`approval`, as `sessions/plan` gives it) names a version,
+    when this one was approved, or which other. One that cleared the document says that alone of itself."""
+    approved, date = (approval or {}).get('version'), when((approval or {}).get('at'))
+    # Translators: over the text of a session's plan document in a terminal; {0} is the version's number. What the version
+    # is follows after a comma, as in "Plan document, version 3, approved on 2026-12-25 10:30".
+    said = [_('Plan document, version {0}').format(row['version'])]
+    if not row.get('size'):
+        said.append(_('cleared'))
+    elif approved == row['version']:
+        # Translators: of a version of a plan document; {0} is a date and time.
+        said.append(_('approved on {0}').format(date))
+    if row.get('superseded'):
+        said.append(_('from a replaced turn'))
+    words = ', '.join(said)
+    if row.get('size') and approved is not None and approved != row['version']:
+        # Translators: after "Plan document, version 3": the person approved another version; {0} is its number, {1} a
+        # date and time.
+        words += ' ' + _('(version {0} was approved on {1})').format(approved, date)
+    return words
+
+
+def write_plan_title() -> str:
+    """The title of the tool that writes the plan document (`write_plan`), which no list of tools gives."""
+    return _('Write a Plan')
+
+
 def plan_at_end(run) -> Optional[dict]:
     """The plan of a run's first agent as it stands at the run's end (WP-286), from the run (its reader's root item,
     or the plain tree): the newest it wrote in the run, else the session's plan the run was given as it began
@@ -454,6 +733,35 @@ def first_model(run) -> Optional[dict]:
         if kind == 'message' and fields.get('role') == 'assistant' and not fields.get('owner'):
             return None
     return None
+
+
+def refusal_of(run, node, found: Optional[list] = None):
+    """The refusal as too long (`too_long.Refusal`, WP-324) of a reply of the run whose item is `node`, with the host
+    and the model that reply was asked of: what its end says; for one written before it did, a sub-agent's its
+    record's (`found`, the run's `agents`, where they are read already), the first agent's the log's where it says
+    one (`model_at`), else the run's request's; None for a reply that did not end so."""
+    from . import too_long
+    kind, fields, _children = _parts(node)
+    if kind != 'message' or fields.get('role') != 'assistant' or too_long.refusal(ours(fields)) is None:
+        return None
+    owner = fields.get('owner')
+    target = (_parts(run)[1].get('request') or {}).get('target')
+    if owner:
+        target = next((agent.target for agent in (agents(run) if found is None else found) if agent.id == owner), None)
+    else:
+        target = model_at(run, node['id'] if isinstance(node, dict) else node.id) or target
+    return too_long.refusal(ours(fields), target)
+
+
+def last_refusal(run):
+    """The refusal as too long (`refusal_of`) of the last reply of a run's first agent; None where that reply did not end
+    so."""
+    last = None
+    for node in _all(run):
+        kind, fields, _children = _parts(node)
+        if kind == 'message' and fields.get('role') == 'assistant' and not fields.get('owner'):
+            last = node
+    return refusal_of(run, last) if last is not None else None
 
 
 def took_over_words(fields: dict) -> Optional[str]:
@@ -536,3 +844,69 @@ def answer_lines(questions: list, payload: Any) -> list:
             # Translators: an answer to a question the agent asked: the option the person picked.
             made.append(_('{question} — {answer}').format(question=text, answer=answer['label']))
     return made
+
+
+def saved_from_words(origin: dict) -> str:
+    """What an agent saved a document from, or asks to (the columns of its `origin`, `knowledge.agent_source`)."""
+    from . import knowledge  # asked for here: a command that prints no origin does not load the library's rules
+    found = knowledge.agent_source(origin)
+    if found == knowledge.OWN_WORDS:
+        return _('written by the agent')
+    if found == knowledge.FROM_RESULT:
+        return _('a result of this run')
+    if found == knowledge.FROM_FILE:
+        return str(origin['path'])
+    if found == knowledge.FROM_SERVER:
+        return _('{address}, from the MCP server {server}').format(address=origin['address'], server=origin['server'])
+    if found == knowledge.FROM_DOCUMENT and origin.get('title'):
+        return _('the document “{title}” of the library').format(title=origin['title'])
+    return str(origin['address'])
+
+
+def _file_size(size: int) -> str:
+    if size < 1024:
+        return _('{0} bytes').format(size)
+    if size < 1024 * 1024:
+        return _('{0} KiB').format(f'{size / 1024:.1f}')
+    return _('{0} MiB').format(f'{size / 1024 / 1024:.1f}')
+
+
+def adding_lines(facts: Any) -> list:
+    """The lines of a question about a call that keeps something in the library (`tools.collections`, WP-370), of its facts
+    (`adds`): what, how large, where it came from, and the embedding model with its host, which nobody types; none for any
+    other question. The window's card and a terminal both show them."""
+    adds = facts.get('adds') if isinstance(facts, dict) else None
+    if not isinstance(adds, dict):
+        return []
+    lines = [_('Collection: {0}').format(adds.get('collection') or '')]
+    if adds.get('title') is not None:
+        lines.append(_('Title: {0}').format(adds['title']))
+    if isinstance(adds.get('characters'), int):
+        lines.append(_('Size: {0}').format(
+            ngettext('{0} character', '{0} characters', adds['characters']).format(adds['characters'])))
+    elif isinstance(adds.get('bytes'), int):
+        size = _('Size: {0}').format(_file_size(adds['bytes']))
+        if isinstance(adds.get('pages'), int):
+            size += ', ' + ngettext('{0} page', '{0} pages', adds['pages']).format(adds['pages'])
+        lines.append(size)
+    if isinstance(adds.get('origin'), dict):
+        lines.append(_('Source: {0}').format(saved_from_words(adds['origin'])))
+    lines.append(_('Embedding model: {0} on {1}').format(adds.get('model') or '', adds.get('host') or ''))
+    return lines
+
+
+def origin_words(origin: Any) -> str:
+    """Where a document of the library came from (its `origin`, `origin_store`), as every place that shows a document or a
+    passage of it says it: one that an outside MCP server gave, or that an agent saved; '' for any other. A server's or a
+    model's words may be in it, which the caller draws as plain text."""
+    if not isinstance(origin, dict) or origin.get('kind') not in ('server', 'agent'):
+        return ''
+    if origin['kind'] == 'agent':
+        source = saved_from_words(origin)
+        if origin.get('agent'):
+            # Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+            # file, or words such as "written by the agent".
+            return _('Saved by the agent {agent}: {source}').format(agent=origin['agent'], source=source)
+        return _('Saved by an agent: {source}').format(source=source)
+    return _('From the MCP server {server}: {address}').format(server=origin.get('server') or '',
+                                                               address=origin.get('address') or '')

@@ -45,4 +45,4 @@ Model conversations appear under **Recent model conversations** and support draf
 
 Because both models receive the whole conversation, long runs can outgrow a model's context. **Context estimate** reports text size as UTF-8 bytes divided by four, plus a positive configured output allowance. Image and chat-template overhead are unknown.
 
-An advisory appears at 80% of an explicitly configured context size. Estimates never truncate the conversation or change settings, so the server may still truncate context or reject an oversized request.
+An advisory appears at 80% of the model's context, the default of **Nearly full at this share of the context (%)** in Preferences. The estimate says where that size comes from, as [a chat's](chats.md#context-estimate) does. Estimates never truncate the conversation or change settings, so the server may still truncate context or reject an oversized request.

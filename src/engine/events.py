@@ -37,6 +37,9 @@ PASSING = frozenset({TEXT_MESSAGE_CONTENT, TOOL_CALL_ARGS, REASONING_MESSAGE_CON
 CONTENT = {TEXT_MESSAGE_START: (TEXT_MESSAGE_CONTENT, 'messageId'),
            REASONING_MESSAGE_START: (REASONING_MESSAGE_CONTENT, 'messageId'),
            TOOL_CALL_START: (TOOL_CALL_ARGS, 'toolCallId')}
+# The end event of each of them, which carries the same key.
+ENDS = {TEXT_MESSAGE_END: TEXT_MESSAGE_START, REASONING_MESSAGE_END: REASONING_MESSAGE_START,
+        TOOL_CALL_END: TOOL_CALL_START}
 
 # Interrupt reasons, outcome kinds, resume statuses, and ACP's four kinds of permission option.
 APPROVAL, QUESTION, LIMIT, PAUSED = 'tureen:approval', 'tureen:question', 'tureen:limit', 'tureen:paused'
@@ -45,6 +48,21 @@ ELICITATION = 'tureen:elicitation'
 # The name of the `CUSTOM` event that records a summary of an agent's earlier work (`agent.summary`): its `value` holds
 # the summary's text and what the model no longer sees. A custom event's name begins with `TUREEN`.
 SUMMARY = TUREEN + ':summary'
+# The name of the `CUSTOM` event that says what came of a compact the person asked for that wrote no summary (step 15,
+# WP-337), or of one a run was to make by itself (Autocompact, WP-339, marked `auto`): its `value` holds the `state`
+# (`COMPACT_NOTHING`, too little to win; `COMPACT_FAILED`; `COMPACT_LEFT`, the run ended, stopped or waits before its next
+# request; `COMPACT_FIXED`, what every request holds alone reaches the share Autocompact works at) and the words a person
+# reads (`text`). Never a message to the model.
+COMPACT = TUREEN + ':compact'
+COMPACT_NOTHING, COMPACT_FAILED, COMPACT_LEFT, COMPACT_FIXED = 'nothing', 'failed', 'left', 'fixed'
+# The name of the `CUSTOM` event by which an agent's run keeps which old tool results it sends no more, to make room before
+# a summary would be made (`agent.trimming`, step 15, WP-341): its `value` holds each call trimmed with the words every
+# later request sends in its place, and the figures. No `text`, which would make it a summary to a reader of the log.
+TRIMMED = TUREEN + ':trimmed'
+# The name of the `CUSTOM` event by which a compact made between runs is undone (step 15, WP-342): the one event of a run
+# of the kind `compact` of its own, its `value` the undone compact's run (`taskId`) and the `sequence` of its summary's
+# event there, which no request is built from any more. No `text`, as above.
+COMPACT_UNDONE = TUREEN + ':compactUndone'
 # The name of the `CUSTOM` event by which an agent's run suggests the other edit format for its model, once a run, after
 # edits that did not match (`agent.blocks`, step 7, WP-181): its `value` names the model, its host, the form the run
 # uses and the one suggested, and holds the words a person reads (`text`).

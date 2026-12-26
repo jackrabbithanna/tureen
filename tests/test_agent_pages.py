@@ -13,13 +13,16 @@ import unittest
 import uuid
 from unittest.mock import patch
 
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk
+from gi.repository import Adw, Gdk, GLib, Gtk
 
 import store_reads
 import test_ui
 from src.agent import presets
 from src.engine import records as rec
-from src.settings_registry import MAX_OUTPUT, MAX_RESULT, RESULT_SHARE
+from src.settings_policy import CHAT_TOOL_ROUNDS, COST_BUDGET, MAX_MINUTES, MAX_TOOL_CALLS, MAX_TURNS, unstopped_words
+from src.settings_registry import (ASSUMED_CONTEXT, CHAT_AUTOCOMPACT, LIMIT_KEYS, LIMIT_ROWS, MAX_OUTPUT, MAX_RESULT,
+                                   READING_FACTOR, RESULT_SHARE)
+from src.widgets.session_guards import ASKING
 from src.window import TureenWindow
 from test_agent_view import WAIT, AgentCase, made, strings
 from test_chat_view import answer, calls, find, script, silent
@@ -102,9 +105,9 @@ class AgentPagesTests(AgentCase):
         stored = self.runtime.engine.put_agent({'document': {'format': 1, 'name': name}})['agent']
         window = self.sized()
         tab = self.ready(self.opened(window.new_agent_tab(stored['id'])))
-        pump_until(lambda: tab._agent is not None and tab.agent_choice.get_selected() == 1
+        pump_until(lambda: tab._agent is not None and tab.agent_choice.get_selected() == 2
                    and not tab._agents_reading and tab.agent_choice.get_mapped(), timeout=WAIT)
-        self.assertEqual(strings(tab.agent_choice), [_('Agent'), name])
+        self.assertEqual(strings(tab.agent_choice), [_('Agent'), _('Small Model'), name])
         self.six_rows(window, tab)
         self.assertLessEqual(tab.agent_row.get_height(), tab.picker.get_height())
 
@@ -130,9 +133,11 @@ class AgentPagesTests(AgentCase):
         tab = self.ready(self.opened(window.new_agent_tab()))
         pump_until(lambda: tab.guards.roles is not None and tab.guards.pickers, timeout=WAIT)
         self.assertEqual(list(tab.page_scrollers),
-                         ['folders', 'tools', 'agents', 'skills', 'models', 'asking', 'instructions', 'plan'])
+                         ['folders', 'tools', 'agents', 'skills', 'models', 'asking', 'limits', 'instructions',
+                          'plan'])
         self.assertEqual([tab.pages.get_page(scroller).get_title() for scroller in tab.page_scrollers.values()][2:],
-                         [_('Sub-agents'), _('Skills'), _('Models'), _('Asking'), _('Instructions'), _('Plan')])
+                         [_('Sub-agents'), _('Skills'), _('Models'), _('Asking'), _('Limits'), _('Instructions'),
+                          _('Plan')])
         self.assertIs(tab.switcher.get_stack(), tab.pages)
         for name, scroller in tab.page_scrollers.items():
             with self.subTest(page=name):
@@ -326,15 +331,19 @@ class AgentPagesTests(AgentCase):
         tab.agent_switches.recipe_switches[recipe['id']].set_active(True)
         self.show_page(tab, 'asking')
         guards = tab.guards
-        read, longest = guards.asking['approval.read'], guards.asking[MAX_OUTPUT]
+        read, longest = guards.asking['approval.read'], guards.limits[MAX_OUTPUT]
         # What a model reads of a tool's result, where the reply's length is (WP-278).
-        share, most = guards.asking[RESULT_SHARE], guards.asking[MAX_RESULT]
-        pump_until(lambda: read.loaded and longest.loaded and share.loaded and most.loaded, timeout=WAIT)
+        share, most = guards.limits[RESULT_SHARE], guards.limits[MAX_RESULT]
+        assumed = guards.limits[ASSUMED_CONTEXT]  # the context assumed where nobody says (WP-324)
+        pump_until(lambda: read.loaded and longest.loaded and share.loaded and most.loaded and assumed.loaded, timeout=WAIT)
         read.row.set_selected(read.descriptor.choices.index('always'))
+        self.show_page(tab, 'limits')
         for row, text in ((longest, '2048'), (share, '6.5'), (most, '1024')):
             row.row.set_text(text)
             row.row.emit('apply')
-        chosen = {'approval.read': 'always', MAX_OUTPUT: 2048, RESULT_SHARE: 6.5, MAX_RESULT: 1024}
+        assumed.row.set_value(32000)
+        chosen = {'approval.read': 'always', MAX_OUTPUT: 2048, RESULT_SHARE: 6.5, MAX_RESULT: 1024,
+                  ASSUMED_CONTEXT: 32000}
         pump_until(lambda: tab.read_draft()['settings']['guards'].get('overrides') == chosen, timeout=WAIT)
         draft_id = tab.draft.id
         tab.draft.flush()
@@ -352,9 +361,10 @@ class AgentPagesTests(AgentCase):
                     and again.folders.further == [self.other] and again.agent_switches.on()
                     and again.agent_switches.recipe_ids() == [recipe['id']]
                     and again.guards.own_overrides == chosen
-                    and again.guards.asking[MAX_OUTPUT].row.get_text() == '2048'
-                    and again.guards.asking[RESULT_SHARE].row.get_text() == '6.5'
-                    and again.guards.asking[MAX_RESULT].row.get_text() == '1024'
+                    and again.guards.limits[MAX_OUTPUT].row.get_text() == '2048'
+                    and again.guards.limits[RESULT_SHARE].row.get_text() == '6.5'
+                    and again.guards.limits[MAX_RESULT].row.get_text() == '1024'
+                    and again.guards.limits[ASSUMED_CONTEXT].row.get_value() == 32000
                     and again.guards.asking['approval.read'].row.get_selected()
                     == read.descriptor.choices.index('always'))
         self.show_page(opened, 'agents')
@@ -375,6 +385,122 @@ class AgentPagesTests(AgentCase):
         again = self.ready(self.reopen(window, session))
         self.show_page(again, 'agents')
         pump_until(lambda: shown(again), timeout=WAIT)
+
+    def limits_tab(self, window):
+        """A new tab on its Limits page, every row with its value."""
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        self.show_page(tab, 'limits')
+        pump_until(lambda: all(row.loaded for row in tab.guards.limits.values()), timeout=WAIT)
+        return tab
+
+    def test_the_limits_page_has_preferences_five_groups_and_asking_only_when_to_ask(self):
+        window, _first = self.window()
+        tab = self.limits_tab(window)
+        guards = tab.guards
+
+        def titled(page):
+            return [row.get_title() for row in find(page, Adw.PreferencesRow) if row.get_title()]
+        # A chat's rounds of tool calls and its Autocompact are a chat's: an agent's run never reads them.
+        chat = (CHAT_TOOL_ROUNDS, CHAT_AUTOCOMPACT)
+        shown = [(group, [key for key in keys if key not in chat]) for group, keys in LIMIT_ROWS]
+        self.assertEqual(list(guards.limits), [key for key in LIMIT_KEYS if key not in chat])
+        self.assertEqual([label.get_text() for label in find(guards.limits_page, Gtk.Label)
+                          if label.has_css_class('heading')], [group.title() for group, _keys in shown])
+        for group, keys in shown:
+            with self.subTest(group=group.id):
+                self.assertEqual(titled(guards.limits_lists[group.id]),
+                                 [guards.limits[key].descriptor.label() for key in keys])
+        self.assertEqual(titled(guards.asking_page),
+                         [_('Ask a Question'), *[guards.asking[key].descriptor.label() for key in ASKING]])
+        # With nothing set each row shows the profile's value, with nothing to take back and no warning.
+        self.assertFalse(any(row.reset.get_visible() for row in guards.limits.values()))
+        self.assertFalse(any(note.get_visible() for note in guards.unstopped.notes.values()))
+
+    def test_the_switcher_with_the_limits_page_asks_for_no_more_width_than_the_pages(self):
+        window, _first = self.window()
+        tab = self.limits_tab(window)
+        pump_until(lambda: tab.guards.pickers and tab.switcher.get_mapped(), timeout=WAIT)
+
+        def least(widget):
+            return widget.measure(Gtk.Orientation.HORIZONTAL, -1).minimum
+        self.assertTrue(tab.switcher.get_can_shrink())
+        self.assertLessEqual(least(tab.switcher), least(tab.pages))
+        # The new page asks for less than the window's narrowest, its warnings shown too.
+        for note in tab.guards.unstopped.notes.values():
+            note.set_visible(True)
+        self.assertLessEqual(least(tab.page_scrollers['limits']), 336)
+
+    def test_a_limit_typed_is_the_draft_s_then_the_session_s_own_and_goes_back_to_the_profile_s(self):
+        engine = self.runtime.engine
+        engine.set_setting({'key': MAX_TURNS, 'value': 30})  # the profile's own, which a session inherits
+        window, _first = self.window()
+        tab = self.limits_tab(window)
+        tab.switches.files_switch.set_active(False)  # no folder needed
+        turns, factor = tab.guards.limits[MAX_TURNS], tab.guards.limits[READING_FACTOR]
+        self.assertEqual((turns.row.get_text(), turns.reset.get_visible()), ('30', False))
+        turns.row.set_text('7')
+        turns.row.emit('apply')
+        pump_until(lambda: tab.read_draft()['settings']['guards'].get('overrides') == {MAX_TURNS: 7}
+                   and turns.reset.get_visible(), timeout=WAIT)
+        self.begin(tab, 'Hello.', answer('Hi.'))
+        self.settled(tab)
+
+        def held():
+            return (engine.get_session({'contextId': tab.strategy.chat_id})['settings'] or {}).get('overrides')
+        self.assertEqual(held(), {MAX_TURNS: 7})
+        # In the session: another, written to it alone.
+        self.show_page(tab, 'limits')
+        pump_until(lambda: tab.guards.session == tab.strategy.chat_id and tab.guards.own_overrides == {MAX_TURNS: 7}
+                   and not tab.guards._reading and turns.reset.get_visible(), timeout=WAIT)
+        factor.row.set_value(3)
+        pump_until(lambda: held() == {MAX_TURNS: 7, READING_FACTOR: 3} and factor.reset.get_visible(), timeout=WAIT)
+        self.assertEqual(engine.get_settings({'keys': [READING_FACTOR], 'profile': 'agent'})['values'][READING_FACTOR],
+                         {'value': 2, 'layer': 'default'})
+        # Each taken back: what the session inherits, shown as not its own.
+        self.click(turns.reset)
+        pump_until(lambda: held() == {READING_FACTOR: 3} and turns.row.get_text() == '30'
+                   and not turns.reset.get_visible(), timeout=WAIT)
+        self.click(factor.reset)
+        pump_until(lambda: not held() and factor.row.get_value() == 2 and not factor.reset.get_visible(), timeout=WAIT)
+
+    def test_a_session_s_unlimited_turns_warn_by_the_values_its_runs_would_have(self):
+        engine = self.runtime.engine
+        window, _first = self.window()
+        tab = self.limits_tab(window)
+        limits, notes = tab.guards.limits, tab.guards.unstopped.notes
+        self.assertEqual(list(notes), [MAX_TURNS, MAX_TOOL_CALLS])
+
+        def enter(key, text):
+            limits[key].row.set_text(text)
+            limits[key].row.emit('apply')
+        for key, note in notes.items():
+            with self.subTest(key=key):
+                self.assertIs(limits[key].row.get_next_sibling(), note)
+                self.assertEqual([label.get_text() for label in find(note, Gtk.Label)], [unstopped_words(key)])
+                enter(key, '')
+                pump_until(lambda: note.get_visible() and limits[key].empty.get_visible(), timeout=WAIT)
+                self.assertEqual([other for other in notes if notes[other].get_visible()], [key])
+                # The session's own budget hides it, and its time limit.
+                for stop in (COST_BUDGET, MAX_MINUTES):
+                    enter(stop, '5')
+                    pump_until(lambda: not note.get_visible(), timeout=WAIT)
+                    self.click(limits[stop].reset)
+                    pump_until(lambda: note.get_visible(), timeout=WAIT)
+                self.click(limits[key].reset)
+                pump_until(lambda: not note.get_visible(), timeout=WAIT)
+        # And one set in Preferences for every session, which a new tab's runs would have.
+        engine.set_setting({'key': COST_BUDGET, 'value': 2})
+        other = self.limits_tab(window)
+        other.guards.limits[MAX_TURNS].row.set_text('')
+        other.guards.limits[MAX_TURNS].row.emit('apply')
+        pump_until(lambda: other.guards.limits[MAX_TURNS].empty.get_visible(), timeout=WAIT)
+        self.assertFalse(other.guards.unstopped.notes[MAX_TURNS].get_visible())
+        # Taken away there while the tab is open, the warning comes, and the budget's row shows what it now is.
+        budget = other.guards.limits[COST_BUDGET]
+        self.assertEqual(budget.row.get_text(), '2')
+        engine.clear_setting({'key': COST_BUDGET})
+        pump_until(lambda: other.guards.unstopped.notes[MAX_TURNS].get_visible() and budget.row.get_text() == '',
+                   timeout=WAIT)
 
     def test_an_old_conductor_s_session_opens_with_no_file_tool_on_and_runs_with_no_folder(self):
         window, _first = self.window()
@@ -398,7 +524,7 @@ class AgentPagesTests(AgentCase):
         self.assertEqual(self.request(tab), {'kind': 'agent', 'preset': presets.CONDUCTOR})
 
     def test_old_drafts_of_each_preset_open_with_the_tools_they_had_and_are_kept_with_none(self):
-        """WP-270: a draft of before as the upgrade to version 37 leaves it: one that named no tools marked with
+        """WP-270: a draft of before as it is kept: one that named no tools marked with
         Conductor's preset, and one of the New Agent's with its folder. Each opens with the tools it had; the
         Conductor's is sent and kept as their names, with no preset."""
         self.storage.db.folders.add(self.work, trust='ask')
@@ -440,41 +566,13 @@ class AgentPagesTests(AgentCase):
         self.assertEqual((record['tools'], 'preset' in record, 'folder' in record), (self.default(), False, False))
         self.assertNotIn('preset', self.request(conductor))
 
-    def test_new_conductor_is_gone(self):
-        from src.main import DESKTOP_ACTIONS, NEW_TAB_ACTIONS, TureenApplication
+    def test_the_window_offers_one_new_agent(self):
         from test_agent_view import menu_items
         window, _first = self.window()
-        self.assertIsNone(window.lookup_action('new_conductor'))
-        self.assertNotIn('new_conductor', NEW_TAB_ACTIONS)
-        self.assertNotIn('new-conductor', DESKTOP_ACTIONS)
-        self.assertFalse(hasattr(window, 'new_conductor_tab'))
-        # The application's actions and shortcuts, on an application of the test's own, registered as it starts.
-        app = TureenApplication('0.0.0')
-        app.set_application_id('io.github.jackrabbithanna.Tureen.Test' + uuid.uuid4().hex)
-        app.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
-        app.register(None)
-        self.assertIsNotNone(app.lookup_action('new-agent'))  # the desktop's action: the application has its own
-        self.assertIsNone(app.lookup_action('new_conductor'))
-        self.assertIsNone(app.lookup_action('new-conductor'))
-        self.assertEqual(app.get_accels_for_action('win.new_conductor'), [])
-        # Nothing has the Conductor's key: each of the window's and the application's actions, its keys parsed (the
-        # application's own lookups by key and of the actions with keys find nothing on an application made as this one
-        # is, so prove nothing). The window's Ctrl+Shift+A is found so (`test_agent_view`).
-        key = Gtk.accelerator_parse('<Control><Shift>c')
-        actions = [f'win.{name}' for name in window.list_actions()] + [f'app.{name}' for name in app.list_actions()]
-        self.assertTrue(actions)
-        self.assertEqual([name for name in actions
-                          if key in [Gtk.accelerator_parse(accel) for accel in app.get_accels_for_action(name)]], [])
-        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data',
-                            'io.github.jackrabbithanna.Tureen.desktop.in')
-        with open(path, encoding='utf-8') as file:
-            desktop = file.read()
-        self.assertNotIn('conductor', desktop.casefold())
         # One New in the window's menu for an agent, and one button on the Agents section's empty page.
         button, = [button for button in find(window, Gtk.MenuButton) if button.get_primary()]
         items = menu_items(button.get_menu_model())
         self.assertEqual([item for item in items if 'agent' in item[1]], [(_('New Agent'), 'win.new_agent')])
-        self.assertFalse([item for item in items if 'conductor' in item[1]])
         section = window.sections['agents']
         buttons = [widget for widget in walk(section.empty) if isinstance(widget, Gtk.Button)]
         self.assertEqual([(button.get_label(), button.get_action_name()) for button in buttons],

@@ -37,6 +37,7 @@ from src.runtime import Runtime
 from src.settings_registry import default_registry
 from test_settings_file import SECRETS, SettingsFileCase
 from test_socket import Checker
+from test_tureen_tools import add_collection
 
 FILE = 'tureen-settings.json'
 MARKER = {'secret': True}
@@ -255,8 +256,8 @@ class TableTests(ImportCase):
         document = self.document(settings=[
             {'key': 'notify.reply_finished', 'profile': '', 'value': True},
             {'key': 'notify.run_finished', 'profile': '', 'value': False},  # as it is stored: no change
-            {'key': 'limits.max_turns', 'profile': '', 'value': 50},  # looser than 12
-            {'key': 'limits.max_tool_calls', 'profile': 'cli', 'value': 5},  # tighter than 20
+            {'key': 'limits.max_turns', 'profile': '', 'value': 60},  # looser than 50
+            {'key': 'limits.max_tool_calls', 'profile': 'cli', 'value': 5},  # tighter than 100
             {'key': 'activity.record_commands', 'profile': '', 'value': False},  # hides what commands do: waits
             {'key': 'limits.max_minutes', 'profile': '', 'value': 30}])  # a limit, tighter than none: waits
         made = self.imported(document, command)
@@ -271,7 +272,7 @@ class TableTests(ImportCase):
         self.assertNotIn(('activity.record_commands', ''), rows)
         self.assertNotIn(('limits.max_minutes', ''), rows)
         self.assertEqual([(change['id'], change['action'], change['becomes']) for change in made['waiting']],
-                         [('settings[3]', 'add', {'value': 50}), ('settings[4]', 'add', {'value': 5}),
+                         [('settings[3]', 'add', {'value': 60}), ('settings[4]', 'add', {'value': 5}),
                           ('settings[5]', 'add', {'value': False}), ('settings[6]', 'add', {'value': 30})])
         self.assertIsNotNone(made['importId'])
         # A file with nothing that waits keeps no import.
@@ -314,7 +315,9 @@ class TableTests(ImportCase):
             with self.subTest(member=member):
                 self.assertEqual([entry for entry in after[member] if entry not in before[member]],
                                  {'hosts': [{**studio, 'shortName': 'studio', 'url': 'http://127.0.0.1:8',
-                                             'isDefault': False, 'paid': False, 'refusalFallback': True}],
+                                             'isDefault': False, 'paid': False, 'refusalFallback': True,
+                                             'cacheHour': False, 'keepNothing': False, 'noTraining': False,
+                                             'region': None, 'maxInputPrice': None, 'maxOutputPrice': None}],
                                   'rules': [document['rules'][0]]}.get(member, []))
                 self.assertEqual([entry for entry in before[member] if entry not in after[member]], [])
         allowed = {entry['profile']: entry['models'] for entry in after['allowedModels']}
@@ -488,6 +491,38 @@ class KindTests(ImportCase):
         self.assertEqual(self.db.servers.tool_list(rows['new-one']['id']), [])
         # Imported again with the file saying on: still nothing to change.
         self.assertEqual(self.imported(document)['waiting'], [])
+
+    def test_the_agents_outside_clients_may_start_wait_for_the_window_and_are_agents_there_are(self):
+        # WP-359: the value that names an agent, by its id; the file carries no agent.
+        agent = self.engine.put_agent({'document': {'format': 1, 'name': 'Reviewer'}})['agent']
+        found, = self.engine.agents_for_clients()['agents']
+        entry = {'agent': agent['id'], 'folder': self.work, 'folders': [], 'allowed': found['allowed']}
+        for given, refused in ((entry, None), ({**entry, 'agent': 'elsewhere'}, 'no saved agent here has the id')):
+            with self.subTest(refused=refused):
+                document = self.document(settings=[{'key': 'mcp_server.agents', 'profile': '', 'value': [given]}])
+                made = self.imported(document)
+                self.assertEqual(([change['becomes'] for change in made['waiting']], made['applied']),
+                                 ([{'value': [given]}], []))
+                found = self.confirmed(made['importId'], [made['waiting'][0]['id']])
+                self.assertEqual([refused in each['reason'] for each in found['refused']], [True] if refused else [])
+                self.assertEqual(self.db.settings.resolve('mcp_server.agents', 'tab')[0], [entry])
+
+    def test_the_collections_shared_with_outside_clients_are_carried_by_id_and_refused_where_they_are_not(self):
+        # WP-361: the other value that holds ids; the file carries no collection.
+        key, collection = 'mcp_server.collections', add_collection(self.inner.storage)
+        self.engine.set_setting({'key': key, 'value': [collection]})
+        setting, = [each for each in self.members()['settings'] if each['key'] == key]
+        self.assertEqual(setting, {'key': key, 'profile': '', 'value': [collection]})
+        self.engine.clear_setting({'key': key})
+        for given, refused in ((collection, False), ('elsewhere', True)):
+            with self.subTest(refused=refused):
+                made = self.imported(self.document(settings=[{'key': key, 'profile': '', 'value': [given]}]))
+                self.assertEqual(([change['becomes'] for change in made['waiting']], made['applied']),
+                                 ([{'value': [given]}], []))
+                found = self.confirmed(made['importId'], [made['waiting'][0]['id']])
+                self.assertEqual([each['reason'] for each in found['refused']],
+                                 [f'{key}: no collection here has the id elsewhere.'] if refused else [])
+                self.assertEqual(self.db.settings.resolve(key, 'tab').value, [collection])
 
     def test_a_folder_that_is_not_there_or_holds_the_home_folder_is_not_importable_and_says_why(self):
         gone = os.path.join(self.root, 'gone')
@@ -723,7 +758,8 @@ class RoundTripTests(ImportCase):
                                    'containedFolders': [{'path': self.tools, 'write': False}]})
         engine.add_server({'name': 'remote-search', 'transport': 'http', 'url': 'https://mcp.example.invalid/mcp',
                            'headers': {'X-Plain': 'yes'}, 'trust': 'ask_writes', 'callSeconds': 30, 'roots': True,
-                           'isEnabled': False})
+                           'resources': True,
+                           'isEnabled': False, 'clientId': 'tureen-here'})
         rules = self.db.rules
         rules.add('tool', tool='generate_text', host_id=studio['id'], model='rule-model', added_by='preferences')
         rules.add('mcp_tool', effect='deny', profile='mcp', tool='search', server_id=local['id'])
@@ -881,6 +917,34 @@ class ServerChangeTests(ImportCase):
         self.assertEqual(sorted(self.keys.server_secrets.values()), sorted([ENV_SECRET, FOLDER_SECRET]))
         self.assertNotIn(ENV_SECRET, json.dumps([made, done]))
 
+    def test_a_client_secret_is_kept_with_its_id_and_never_taken_from_a_file(self):
+        """WP-357: a client secret here stays while the file gives its id, goes with another, never goes to another
+        address, and is named where there is none here."""
+        self.on({'name': 'remote', 'transport': 'http', 'url': 'https://mcp.example.invalid/a', 'clientId': 'mine',
+                 'clientSecret': {'secret': ENV_SECRET}})
+        document = self.document()
+        self.assertEqual(self.entry(document, 'remote')['clientSecret'], MARKER)
+        self.assertNotIn(ENV_SECRET, json.dumps(document))
+        self.entry(document, 'remote')['callSeconds'] = 99
+        document['mcpServers'].append(dict(self.entry(document, 'remote'), name='fresh'))
+        waiting = {change['named']['name']: change for change in self.imported(document)['waiting']}
+        self.assertNotIn('clientSecret', waiting['remote']['becomes'])
+        self.assertNotIn('clientSecret', waiting['fresh']['becomes'])
+        self.assertIn('Client Secret', ' '.join(waiting['fresh']['notes']))
+        document = self.document()
+        self.entry(document, 'remote')['url'] = 'https://elsewhere.example.invalid/a'
+        change, = self.imported(document)['waiting']
+        self.assertFalse(change['importable'])
+        self.assertIn('Client Secret', change['reason'])
+        document = self.document()
+        self.entry(document, 'remote')['clientId'] = 'theirs'
+        made = self.imported(document)
+        change, = made['waiting']
+        self.assertEqual((change['now']['clientSecret'], change['becomes']['clientSecret']), (MARKER, None))
+        self.assertEqual(self.confirmed(made['importId'], [change['id']])['refused'], [])
+        self.assertEqual((self.rows()['remote']['client_id'], self.rows()['remote']['client_secret']), ('theirs', None))
+        self.assertEqual(self.keys.server_secrets, {})
+
     def test_a_change_of_a_server_that_is_on_switches_it_off_along_one_address_too(self):
         self.on({'name': 'remote', 'transport': 'http', 'url': 'https://mcp.example.invalid/a',
                  'headers': {'Authorization': {'secret': ENV_SECRET}}})
@@ -933,6 +997,33 @@ class ServerChangeTests(ImportCase):
         # A file without the field leaves it as it is here.
         document = self.document()
         del self.entry(document, 'plain')['roots']
+        self.assertEqual(self.imported(document)['waiting'], [])
+
+    def test_a_server_s_resources_wait_switch_the_server_off_and_is_applied_only_when_accepted(self):
+        """WP-366: `resources` from a file is a change that waits, as any of a server's, and switches the server off; it
+        is not applied by the import, nor by a confirmation that leaves it out, nor where it is dismissed."""
+        self.on({'name': 'plain', 'transport': 'stdio', 'command': '/bin/true'})
+        self.assertIs(self.rows()['plain']['resources'], False)
+        document = self.document()
+        self.assertIs(self.entry(document, 'plain')['resources'], False)
+        self.entry(document, 'plain')['resources'] = True
+        made = self.imported(document)
+        self.assertEqual(made['applied'], [])
+        waiting, = made['waiting']
+        self.assertEqual((waiting['importable'], waiting['now'], waiting['becomes'], waiting['notes']),
+                         (True, {'resources': False, 'isEnabled': True}, {'resources': True, 'isEnabled': False},
+                          [SWITCHED_OFF]))
+        self.assertEqual((self.rows()['plain']['resources'], self.rows()['plain']['is_enabled']), (False, True))
+        # Confirmed with nothing accepted, nothing changes; the import is then let go.
+        self.assertEqual(self.confirmed(made['importId'], [])['applied'], [])
+        self.assertEqual((self.rows()['plain']['resources'], self.rows()['plain']['is_enabled']), (False, True))
+        again = self.imported(document)
+        done = self.confirmed(again['importId'], [again['waiting'][0]['id']])
+        self.assertEqual(done['refused'], [])
+        self.assertEqual((self.rows()['plain']['resources'], self.rows()['plain']['is_enabled']), (True, False))
+        # A file without the field leaves it as it is here.
+        document = self.document()
+        del self.entry(document, 'plain')['resources']
         self.assertEqual(self.imported(document)['waiting'], [])
 
     def test_a_change_of_transport_is_not_importable(self):

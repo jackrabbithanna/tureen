@@ -17,6 +17,9 @@ You may have some of these tools and not others. Use only those among your tools
 | Get a yes or no, a choice, a score or a region, with probabilities | `decide` |
 | Make an image | `generate_image`, then `view_image` to look at it |
 | Find passages in the person's collections | `search_collection` |
+| Read a document of theirs, from a passage found in it or whole | `read_document` |
+| Keep a page, a file or your own text for later sessions to find | `add_to_collection` |
+| Make a new collection to keep things in | `create_collection` |
 | Read a web page or a PDF at an address | `fetch_url` |
 | Read on in a result that was too large | `read_result` |
 | Find a tool of an outside server that is not listed | `find_tools` |

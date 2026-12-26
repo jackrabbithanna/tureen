@@ -1,9 +1,11 @@
 """Portable, credential-free conversation snapshots."""
 from gettext import gettext as _
+import base64
 import copy
 import json
 import re
 
+from .citations import listed, marks, numbered
 from .decision import EDGES, parse_questions, parse_result
 from .image_generation import LABELS, media_type
 from .run_words import plan_markdown
@@ -146,6 +148,23 @@ def _image_run(run):
     return parts
 
 
+def _escaped(text) -> str:
+    """Words that are no markup, a file's or a passage's, as Markdown holds them as they are."""
+    return re.sub(r'^(\s*\d+)\.', r'\1\\.', re.sub(r'([\\`*_{}\[\]()<>#+!|~$&=-])', r'\\\1', str(text)), flags=re.M)
+
+
+def _cited(found) -> list:
+    """The list under a reply that cites (`citations.marks`): a number for each `[1]` of its text, what it cites, and the
+    words quoted."""
+    parts = []
+    for number, heading, url, quotes in listed(found, translated=False):
+        parts += [f'{number}. {_escaped(heading)}' + (f' · <{url}>' if url and not re.search(r'[\s<>]', url) else ''), '']
+        for words, cut in quotes:
+            lines = (words.strip() + (' […]' if cut else '')).splitlines()
+            parts += ['   > ' + _escaped(line) if line.strip() else '   >' for line in lines] + ['']
+    return parts
+
+
 def _heading_name(name) -> str:
     """A name a model chose (a sub-agent's), as a Markdown heading holds it: one line, with no character that
     Markdown reads as markup."""
@@ -190,34 +209,67 @@ def export_markdown(snapshot):
         if message['role'] == 'plan':
             # An agent's plan (WP-265): a step a line, as a list, so that each stays a line of its own.
             content = plan_markdown(content)
-        parts += ['## ' + heading, '', content, '']
+        elif message['role'] == 'trimmed':
+            # Old tool results an agent's run sent in short from here on (`agent.trimming`): each is whole above.
+            tokens = message['trimmed'].get('tokens') or {}
+            content = 'Old tool results trimmed to make room: {}, about {} tokens became about {}.'.format(
+                ', '.join(each['handle'] for each in message['trimmed'].get('results') or ()), tokens.get('results'),
+                tokens.get('lines'))
+        found = marks(content, (message.get('response_metadata') or {}).get('citations')) if message['role'] == 'assistant' else []
+        parts += ['## ' + heading, '', numbered(content, found) if found else content, '', *_cited(found)]
         tokens = (message.get('summary') or {}).get('tokens') if message['role'] == 'summary' else None
         if isinstance(tokens, dict):
-            parts += ['Summarised to fit the model’s context: about {} tokens became about {}.'.format(
+            # One made before the context was full: asked for, or Autocompact's (`agent.summary.EARLY`).
+            early = message['summary'].get('reason') in ('asked', 'auto')
+            parts += [('Compacted: about {} tokens became about {}.' if early else
+                       'Compacted to fit the model’s context: about {} tokens became about {}.').format(
                 tokens.get('summarised'), tokens.get('summary')), '']
+        rebuilt = (message.get('summary') or {}).get('rebuilt') if message['role'] == 'summary' else None
+        if type(rebuilt) is int:  # from the full history, and not from an earlier summary (WP-343)
+            parts += ['Rebuilt from the full history, in {} request{} to the model.'.format(
+                rebuilt, '' if rebuilt == 1 else 's'), '']
+        if 'undoneBy' in message:  # made between runs, and undone before the next message (WP-342)
+            parts += ['This compact was undone: the model is sent the earlier work again.', '']
         for index, encoded in enumerate(message.get('images', [])):
             parts += [_image(index, encoded), '']
         # A PDF as a link of its own type, never as an image; numbered after the message's images.
         for index, encoded in enumerate(message.get('documents', []), len(message.get('images', []))):
             parts += [f'[Attachment {index + 1}](data:application/pdf;base64,{encoded.rpartition(",")[2]})', '']
+        # A text attached, as a link that holds it, after the PDFs: what a server gave, and not the message's own words.
+        for index, given in enumerate(message.get('texts', []),
+                                      len(message.get('images', [])) + len(message.get('documents', []))):
+            data = base64.b64encode(given['text'].encode('utf-8')).decode('ascii')
+            source = f', from {_heading_name(given["server"])}' if given['server'] else ''
+            parts += [f'[Attachment {index + 1}: {_heading_name(given["name"] or "Text")}{source}]'
+                      f'(data:text/plain;charset=utf-8;base64,{data})', '']
         metadata = message.get('response_metadata') or {}
         if metadata.get('status'):
             parts += ['Status: ' + metadata['status'], '']
         for hit in (metadata.get('retrieval') or {}).get('hits', []):
             parts += ['### ' + str(hit.get('label', hit.get('id', 'Source'))), '',
                       str(hit.get('title', '')), '', hit.get('text', ''), '']
+    document = snapshot.get('planDocument')
+    if document:
+        # The session's plan document (WP-330), as it was written.
+        parts += [f"## Plan document, version {document['version']}", '', document['text'], '']
     return '\n'.join(parts)
 
 
 def session_snapshot(runs, read_artifact, host_name, session):
     """What export writes of a listed session (a run store row), by its kind's `snapshot` over its runs, read from
-    the run store `runs`; `read_artifact` gives an artifact's bytes, `host_name` a host's name."""
+    the run store `runs`; `read_artifact` gives an artifact's bytes, `host_name` a host's name. An agent's session with a
+    plan document (WP-330) has the newest version as `planDocument`: `{version, at, taskId, text}`."""
     from . import chat_run, comparison, decision_run, image_run, model_conversation
     from .agent import loop
     exports = {'decision': decision_run.snapshot, 'image': image_run.snapshot, 'comparison': comparison.snapshot,
                'conversation': model_conversation.snapshot, 'chat': chat_run.snapshot, 'agent': loop.snapshot}
     read, _before = runs.read_session(session['id'])
-    return exports[session['kind']](session, read, read_artifact, host_name)
+    made = exports[session['kind']](session, read, read_artifact, host_name)
+    document = runs.plan_document(session['id']) if session['kind'] == 'agent' else None
+    if document is not None:
+        made['planDocument'] = {'version': document['version'], 'at': document['at'], 'taskId': document['run_id'],
+                                'text': document['text']}
+    return made
 
 
 def choose_export(parent, engine, submit, chat_id, format):
@@ -263,11 +315,11 @@ NAME_BYTES = 200
 READ_TIMES = 4
 
 
-def _file_name(name, fallback):
+def _file_name(name, fallback, ending='.json'):
     kept = ''.join('_' if character in '/\\' or not character.isprintable() else character for character in name or '')
     kept = kept.strip(' .')
     cut = kept.encode('utf-8')[:NAME_BYTES].decode('utf-8', 'ignore').strip(' .')
-    return (cut or fallback) + '.json'
+    return (cut or fallback) + ending
 
 
 def recipe_file_name(name):
@@ -279,6 +331,11 @@ def recipe_file_name(name):
 def agent_file_name(name):
     """The name a saved agent's file is offered under, made as a recipe's (`recipe_file_name`)."""
     return _file_name(name, 'agent')
+
+
+def plan_file_name(title):
+    """The name a version of a plan document is offered under: its title, made as a recipe's name is, and `.md`."""
+    return _file_name(title, 'plan', '.md')
 
 
 def _most_read():
@@ -370,11 +427,34 @@ def choose_agent_import(parent, submit, done):
     _choose_import(parent, submit, done, _('Import Agent'), read_agent)
 
 
+def choose_save(parent, submit, title, name, data, done):
+    """Ask where to save `data`, offering `name`, and write it there on a worker (`submit`); `done(error)` on the main loop
+    once it is written, with None or the words of why it is not. Nothing where the person chose no place."""
+    from gi.repository import Gio, GLib, Gtk
+    dialog = Gtk.FileDialog(title=title, initial_name=name)
+
+    def chosen(dialog, result):
+        try:
+            file = dialog.save_finish(result)
+        except GLib.Error:
+            return
+
+        def write():
+            error = None
+            try:
+                file.replace_contents(data, None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
+            except Exception as exc:
+                error = (exc.message if isinstance(exc, GLib.Error) else str(exc)) or _('Error occurred.')
+            GLib.idle_add(lambda: done(error) and False)
+        submit(write)
+    dialog.save(parent, None, chosen)
+
+
 def _choose_export(parent, submit, get, title, file_name, exported, gone):
     """Ask where to save what `get()` reads on a worker (`submit`), a stored record with its `name` and `document`
     (None: gone), offering `file_name(name)`; it is written on a worker as JSON (`recipe_json`). What happens is said
     in the window's plain words (`say`): `exported`, `gone`, or what went wrong."""
-    from gi.repository import Gio, GLib, Gtk
+    from gi.repository import GLib
 
     def say(words):
         parent.say(words)
@@ -391,24 +471,8 @@ def _choose_export(parent, submit, get, title, file_name, exported, gone):
         if found is None:
             say(error or gone)
             return
-        dialog = Gtk.FileDialog(title=title, initial_name=file_name(found['name']))
-        text = recipe_json(found['document']).encode('utf-8')
-
-        def chosen(dialog, result):
-            try:
-                file = dialog.save_finish(result)
-            except GLib.Error:
-                return
-
-            def write():
-                try:
-                    file.replace_contents(text, None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
-                    GLib.idle_add(say, exported)
-                except Exception as exc:
-                    GLib.idle_add(say, (exc.message if isinstance(exc, GLib.Error) else str(exc))
-                                  or _('Error occurred.'))
-            submit(write)
-        dialog.save(parent, None, chosen)
+        choose_save(parent, submit, title, file_name(found['name']), recipe_json(found['document']).encode('utf-8'),
+                    lambda error: say(exported if error is None else error))
     submit(read)
 
 

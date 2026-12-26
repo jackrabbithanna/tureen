@@ -8,6 +8,13 @@ permissions:
   contents: read
 jobs:
   core:
+    # The core tests on Python 3.11 run as three jobs, about a third of the time each (tests/run_core.py, which takes
+    # TUREEN_TEST_PART as tests/run.py does): as one job they took 43 minutes on 2026-12-24. The checks of the source
+    # are part 1's.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
@@ -17,6 +24,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libgirepository1.0-dev libcairo2-dev gir1.2-soup-3.0 gir1.2-secret-1
       - run: pip install PyGObject==3.50.0 -r requirements.lock ruff==0.17.6 mypy==2.4.1
       - name: Report whether bubblewrap starts here (reports only, never fails; WP-170)
+        if: matrix.part == 1
         continue-on-error: true
         run: |
           ls -l /usr/bin/bwrap || true
@@ -31,8 +39,10 @@ jobs:
           code=0; sh -c "$(cat "$RUNNER_TEMP/bwrap-line")" || code=$?; echo "exit code: $code"
           rmdir "$folder" || true
       - run: ruff check .
+        if: matrix.part == 1
       - run: mypy
-      - run: python tests/run_core.py
+        if: matrix.part == 1
+      - run: TUREEN_TEST_PART=${{ matrix.part }}/3 python tests/run_core.py
   conformance:
     # The protocol's conformance suite, pinned in tools/conformance, against the MCP listener of a test daemon, at
     # both revisions Tureen serves; tools/conformance/expected-failures.json says what may fail and why (WP-141).
@@ -63,16 +73,38 @@ jobs:
           path: |
             conformance-results/
             conformance-client-results/
+  runners:
+    # Which kinds of runner the Flatpak's tests run on. A push to a pull request runs them on x86_64; on ARM as well
+    # where the pushed commit's message holds [arm], which the last commit of a set of packages and the last before a
+    # merge have. A push to main and a run started by hand have both. (The ARM jobs were 97 of a push's 247 minutes.)
+    runs-on: ubuntu-26.04
+    outputs:
+      flatpak: ${{ steps.choose.outputs.flatpak }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - id: choose
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != pull_request ] || git log -1 --format=%B | grep -qF '[arm]'; then
+            echo 'flatpak=["ubuntu-26.04", "ubuntu-26.04-arm"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'flatpak=["ubuntu-26.04"]' >> "$GITHUB_OUTPUT"
+          fi
   flatpak:
-    # The regression tests run as two jobs on each kind of runner, half of the test files each (tests/suite_parts.py):
-    # as one job the suite took 60 to 76 minutes on 2026-12-13, by the runner's speed, against meson's limit of 90.
-    # The numbers of `part` are 1 to the number after the stroke in TUREEN_TEST_PART; tests/test_suite_parts.py holds
-    # the two together. What is recorded but for the tests is recorded by part 1.
+    # The regression tests run as five jobs on each kind of runner, about a fifth of the time each
+    # (tests/suite_parts.py): as one job the suite took 60 to 76 minutes on 2026-12-13, by the runner's speed, against
+    # meson's limit of 90, and as two jobs 29 and 51 minutes on 2026-12-24. The numbers of `part` are 1 to the number
+    # after the stroke in TUREEN_TEST_PART; tests/test_suite_parts.py holds the two together, here and in `core`. What
+    # is recorded but for the tests is recorded by part 1.
+    needs: runners
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-26.04, ubuntu-26.04-arm]
-        part: [1, 2]
+        runner: ${{ fromJSON(needs.runners.outputs.flatpak) }}
+        part: [1, 2, 3, 4, 5]
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -88,7 +120,7 @@ jobs:
       - name: Build and test
         run: |
           flatpak-builder --user --force-clean --disable-rofiles-fuse _flatpak io.github.jackrabbithanna.Tureen.json
-          xvfb-run -a flatpak build --readonly --share=network --socket=x11 --filesystem="$PWD" --build-dir="$PWD" --env=TUREEN_REQUIRE_DISPLAY=1 --env=TUREEN_TEST_PART=${{ matrix.part }}/2 --env=GDK_BACKEND=x11 --env=GSK_RENDERER=cairo _flatpak sh -c 'python3 tools/check_dependencies.py && meson setup _build --prefix=/app && meson compile -C _build && meson test -C _build --print-errorlogs'
+          xvfb-run -a flatpak build --readonly --share=network --socket=x11 --filesystem="$PWD" --build-dir="$PWD" --env=TUREEN_REQUIRE_DISPLAY=1 --env=TUREEN_TEST_PART=${{ matrix.part }}/5 --env=GDK_BACKEND=x11 --env=GSK_RENDERER=cairo _flatpak sh -c 'python3 tools/check_dependencies.py && meson setup _build --prefix=/app && meson compile -C _build && meson test -C _build --print-errorlogs'
       - name: Capture GTK layouts
         if: matrix.part == 1
         run: xvfb-run -a flatpak build --readonly --share=network --socket=x11 --filesystem="$PWD" --build-dir="$PWD" --env=GDK_BACKEND=x11 --env=GSK_RENDERER=cairo _flatpak python3 tools/review_layout.py --resource _build/src/tureen.gresource --output validation-screenshots

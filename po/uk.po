@@ -323,6 +323,11 @@ msgstr "Кешовані токени: {0}"
 msgid "Written to cache: {0} tokens"
 msgstr "Записані в кеш токени: {0}"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "З них на годину: {0} токенів"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -347,6 +352,14 @@ msgstr "Токенів/с: {0}"
 #, python-brace-format
 msgid "Finish: {0}"
 msgstr "Завершення: {0}"
+
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr "Швидкість: швидка"
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
+msgstr "Швидкість: стандартна (запитано швидку, але її не надано)"
 
 #: src/bubbles.py:225
 #, python-brace-format
@@ -454,6 +467,63 @@ msgstr "Резерв виводу: {0}"
 msgid "Explicit context: {0}"
 msgstr "Явний контекст: {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "Розмір контексту, який ви задали цій моделі: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "Контекст, про який повідомляє хост: {0}"
+
+#: src/too_long.py
+msgid "The server refused this request as too long for the model’s context."
+msgstr "Сервер відхилив цей запит як задовгий для контексту моделі."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which the host reports."
+msgstr "Tureen виходив із контексту на {0} токенів, про який повідомляє хост."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which you gave this model."
+msgstr "Tureen виходив із контексту на {0} токенів, який ви задали цій моделі."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which this request’s options name."
+msgstr "Tureen виходив із контексту на {0} токенів, який вказано в параметрах цього запиту."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which is assumed: the host does not say."
+msgstr "Tureen виходив із контексту на {0} токенів, який є припущенням: хост його не повідомляє."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens."
+msgstr "Tureen виходив із контексту на {0} токенів."
+
+#: src/too_long.py
+msgid "Tureen does not know this model’s context."
+msgstr "Tureen не знає контексту цієї моделі."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Set the model’s context size with: {0}"
+msgstr "Задайте розмір контексту моделі командою: {0}"
+
+#: src/widgets/timeline.py
+msgid "Set Context Size…"
+msgstr "Задати розмір контексту…"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "Припущений контекст: {0}. Хост його не повідомляє; задайте цій моделі розмір контексту в «Керуванні моделями»."
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr ""
@@ -464,10 +534,43 @@ msgstr ""
 msgid "Image and chat-template overhead are unknown. This is an advisory estimate."
 msgstr "Додаткові витрати на зображення й шаблон чату невідомі. Ця оцінка орієнтовна."
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "Оцінка вводу та резерв виводу досягають {percent} налаштованого контексту."
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "Оцінка вводу та резерв виводу досягають {percent} цього контексту."
+
+#: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "Підраховано хостом: {0} токенів"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "Підрахований ввід та резерв виводу досягають {percent} цього контексту."
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "Підрахунок…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "Не вдалося підрахувати запит: {0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "Підрахувати точно"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "Надсилає чернетку, її вкладення та дотеперішній чат хосту для підрахунку. Відповідь не створюється, і це нічого не коштує."
+
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "Наступне повідомлення сягнуло б {0}% контексту моделі."
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "На рівні {percent} цього контексту попередні повідомлення стискаються перед надсиланням наступного повідомлення, якщо є достатньо що стискати."
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -690,6 +793,304 @@ msgstr "Дозволити іншій моделі відповісти на в�
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "Якщо модель має запасну, запит, який вона відхиляє, передається іншій моделі цього сервера, а відповідь називає модель, що відповіла."
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "Зберігати кеш запуску агента протягом години"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "Запис у кеш тоді коштує 2 ціни вхідних даних, а не 1,25, тож це вигідно лише там, де запуск чекає понад п’ять хвилин на схвалення, довгу команду чи субагента. Чати від цього не змінюються."
+
+#: src/records.py:29
+msgid "Only Providers That Keep Nothing"
+msgstr "Лише провайдери, які нічого не зберігають"
+
+#: src/records.py:34
+msgid "Only Providers That Do Not Train on Requests"
+msgstr "Лише провайдери, які не навчають моделі на запитах"
+
+#: src/records.py:40
+msgid "Any"
+msgstr "Будь-який"
+
+#: src/records.py:41
+msgid "United States"
+msgstr "Сполучені Штати"
+
+#: src/records.py:41
+msgid "European Union"
+msgstr "Європейський Союз"
+
+#: src/records.py:41
+msgid "Australia"
+msgstr "Австралія"
+
+#: src/records.py:42
+msgid "Japan"
+msgstr "Японія"
+
+#: src/host_manager.py:96 src/import_words.py:173
+msgid "Region"
+msgstr "Регіон"
+
+#: src/cli/hosts.py src/host_manager.py
+msgid "Account"
+msgstr "Рахунок"
+
+#: src/host_account.py
+msgid "Unknown"
+msgstr "Невідомо"
+
+#: src/host_account.py
+msgid "Every day (UTC)"
+msgstr "Щодня (UTC)"
+
+#: src/host_account.py
+msgid "Every week (UTC)"
+msgstr "Щотижня (UTC)"
+
+#: src/host_account.py
+msgid "Every month (UTC)"
+msgstr "Щомісяця (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent in all"
+msgstr "Цей ключ витратив загалом"
+
+#: src/host_account.py
+msgid "This key has spent today (UTC)"
+msgstr "Цей ключ витратив сьогодні (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this week (UTC)"
+msgstr "Цей ключ витратив цього тижня (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this month (UTC)"
+msgstr "Цей ключ витратив цього місяця (UTC)"
+
+#: src/host_account.py src/host_account.py
+msgid "This key’s limit"
+msgstr "Ліміт цього ключа"
+
+#: src/host_account.py
+msgid "No limit"
+msgstr "Без ліміту"
+
+#: src/host_account.py
+msgid "Left of this key’s limit"
+msgstr "Лишилося від ліміту цього ключа"
+
+#: src/host_account.py
+msgid "This key’s limit begins again"
+msgstr "Ліміт цього ключа починається знову"
+
+#: src/host_account.py
+msgid "Account balance"
+msgstr "Баланс рахунку"
+
+#: src/host_account.py
+msgid "This key may not read the account’s balance."
+msgstr "Цей ключ не має права читати баланс рахунку."
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr "{0} із придбаних {1}"
+
+#: src/host_account.py
+msgid "The account has spent"
+msgstr "Рахунок витратив"
+
+#: src/host_manager.py
+msgid "Asking the host…"
+msgstr "Запит до сервера…"
+
+#: src/host_manager.py
+#, python-brace-format
+msgid "The account could not be read: {0}"
+msgstr "Не вдалося прочитати рахунок: {0}"
+
+#: src/model_manager.py:639
+msgid "Regions"
+msgstr "Регіони"
+
+#: src/providers/base.py:455
+#, python-brace-format
+msgid "A host of the type {type} has no switch “{name}”."
+msgstr "Сервер типу {type} не має перемикача «{name}»."
+
+#: src/providers/base.py:458
+#, python-brace-format
+msgid "A host of the type {type} takes no region."
+msgstr "Сервер типу {type} не приймає регіону."
+
+#: src/providers/base.py:460
+#, python-brace-format
+msgid "A host of the type {type} has no region “{region}”. It has: {regions}."
+msgstr "Сервер типу {type} не має регіону «{region}». Доступні: {regions}."
+
+#: src/providers/openrouter.py:133
+msgid "No provider of this model meets this host’s privacy switches. Choose another model, or change the switches of this host."
+msgstr "Жоден провайдер цієї моделі не відповідає перемикачам приватності цього сервера. Виберіть іншу модель або змініть перемикачі цього сервера."
+
+#: src/providers/vercel.py:204
+#, python-brace-format
+msgid "No provider of this model runs it in this host’s region, {0}. Choose another model, or change the region of this host."
+msgstr "Жоден провайдер цієї моделі не запускає її в регіоні цього сервера, {0}. Виберіть іншу модель або змініть регіон цього сервера."
+
+#: src/host_manager.py:35
+msgid "Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only."
+msgstr "Запити надходять лише провайдерам, які не зберігають жодних даних. OpenRouter усе ще допускає провайдерів, які можуть зберігати запит лише для запобігання зловживанням, якщо сам ваш обліковий запис OpenRouter не налаштовано лише на ZDR."
+
+#: src/host_manager.py:37
+msgid "Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused."
+msgstr "Запити надходять лише провайдерам, які їх не збирають і не навчають на них моделі. Безкоштовна модель, яку навчають на запитах, тоді відхиляється."
+
+#: src/host_manager.py:41
+msgid "Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request."
+msgstr "Запити надходять лише провайдерам, які зобов’язуються не зберігати жодних даних. Для цього потрібен платний план, придбані кредити або Token Pass: без них Vercel відхиляє кожен запит і повідомляє про це. Це не поширюється на інструменти, які запускає провайдер, а короткочасний кеш запитів провайдера не вважається зберіганням запиту."
+
+#: src/host_manager.py:44
+msgid "Requests go only to providers that do not train on them."
+msgstr "Запити надходять лише провайдерам, які не навчають на них моделі."
+
+#: src/host_manager.py:45
+msgid "Where a provider runs the model. Vercel itself may still receive and process the request in any of its regions before passing it on. A model with no endpoint there is refused, and picture models have none."
+msgstr "Де провайдер запускає модель. Сам Vercel усе одно може отримувати й обробляти запит у будь-якому зі своїх регіонів, перш ніж передати його далі. Модель без кінцевої точки там відхиляється, а моделі зображень не мають жодної."
+
+#: src/model_summary.py:83
+#, python-brace-format
+msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
+msgstr "Немає кінцевої точки в регіоні сервера ({0}): запити до неї буде відхилено"
+
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "Задати модель того самого хоста, яку шлюз може запитати замість цієї; до трьох, у потрібному порядку. none вилучає їх"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "Запасні моделі"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "Сервер типу {type} не приймає запасних моделей."
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "Модель може мати щонайбільше {0} запасні моделі."
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "{0} не може бути запасною моделлю для самої себе."
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "{0} двічі вказано серед запасних моделей."
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "{0} не є моделлю чату цього сервера."
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "{0} більше немає в списку сервера: запити надсилаються без неї."
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "{0} платна і йде після безкоштовної моделі: запит тоді може коштувати грошей."
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "{0} коштує більше, ніж ця модель: ${1} / ${2} за 1 млн токенів."
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "{0} не приймає інструментів: запит з інструментами, як-от запити агента, надсилається без неї."
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "{0} має менший контекст, ніж ця модель: {1} токенів."
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "Жоден запит до моделі чату не надсилається провайдеру з вищою ціною за токен. Межа стосується ціни за токен, а не загальної вартості запуску; безкоштовна модель завжди в її межах; зображення, ембединги та рішення їй не підлягають. Залиште обидва поля порожніми, щоб не мати межі."
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "Кожне значення цінової межі — це число доларів США, більше за 0; залиште порожнім, щоб не мати межі."
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "Сервер типу {type} не приймає цінової межі."
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "Жоден провайдер цієї моделі не вкладається в цінову межу сервера {host}: {ceiling}. Виберіть іншу модель або змініть межу: відкрийте «Керування серверами» і відредагуйте {host}."
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "{fallback}, запасної моделі для {model}, в OpenRouter більше немає, і він відхиляє кожен запит, що її називає. Відкрийте «Керування моделями» і вилучіть її із запасних моделей {model}."
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "Найбільше за 1 млн вхідних токенів (долари США)"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "Найбільше за 1 млн вихідних токенів (долари США)"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "${0} на вході за 1 млн токенів"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "${0} на виході за 1 млн токенів"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "${0} на вході та ${1} на виході за 1 млн токенів"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "Коли ця модель не може відповісти, шлюз по черзі запитує ці. Відповідь називає модель, яка її дала, і коштує стільки, скільки та модель."
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "Запасна модель {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "Запит до цієї моделі обмежено {0} токенами — найменшим контекстом серед неї та її запасних моделей."
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "Понад цінову межу сервера ({0}): запити до неї буде відхилено"
 
 #: src/host_manager.py:24
 msgid "Edit Host"
@@ -1255,6 +1656,102 @@ msgstr "Звільнити пам’ять цієї моделі, зберігш
 msgid "Unloading…"
 msgstr "Вивантаження…"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size you gave this model, {0}, is more than the {1} it takes."
+msgstr "Розмір контексту, який ви задали цій моделі, {0}, більший за {1}, які вона приймає."
+
+#: src/chat_run.py
+msgid "Wait for this model to finish loading before sending."
+msgstr "Дочекайтеся завершення завантаження цієї моделі в пам’ять перед надсиланням."
+
+#: src/engine/models.py
+msgid "This model is no longer loaded."
+msgstr "Цю модель уже вивантажено."
+
+#: src/engine/models.py
+#, python-brace-format
+msgid "This model is loaded already, with another context size ({0}). Reload it to load it with yours."
+msgstr "Цю модель уже завантажено з іншим розміром контексту ({0}). Перезавантажте її, щоб завантажити з вашим."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "Copy: {0}"
+msgstr "Копія: {0}"
+
+#: src/model_manager.py src/widgets/load_row.py
+#, python-brace-format
+msgid "Context: {0}"
+msgstr "Контекст: {0}"
+
+#: src/model_manager.py
+msgid "Load loads the model at this size. A model that the host loads by itself, because a request came with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the host reports."
+msgstr "«Завантажити в пам’ять» завантажує модель із цим розміром. Модель, яку хост завантажує сам, бо надійшов запит, а її не було завантажено, отримує власний розмір хоста. Tureen розраховує на ваш, але ніколи не на більший, ніж повідомляє хост."
+
+#: src/providers/lmstudio.py
+msgid "This LM Studio is too old to say which models are loaded, and to load and unload them. Update LM Studio."
+msgstr "Цей LM Studio застарий, щоб повідомляти, які моделі завантажено, і щоб завантажувати й вивантажувати їх. Оновіть LM Studio."
+
+#: src/providers/lmstudio.py
+#, python-brace-format
+msgid "The model was not loaded within {0} minutes. The server may still be loading it."
+msgstr "Модель не завантажилася за {0} хв. Можливо, сервер досі її завантажує."
+
+#: src/widgets/load_row.py
+msgid "In Memory"
+msgstr "У пам’яті"
+
+#: src/widgets/load_row.py
+msgid "The load was stopped."
+msgstr "Завантаження зупинено."
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Could not load the model: {0}"
+msgstr "Не вдалося завантажити модель: {0}"
+
+#: src/widgets/load_row.py
+msgid "This can take minutes. The load goes on if you close this page."
+msgstr "Це може тривати кілька хвилин. Завантаження триватиме, якщо закрити цю сторінку."
+
+#: src/widgets/load_row.py
+msgid "Not known"
+msgstr "Невідомо"
+
+#: src/widgets/load_row.py
+msgid "Not loaded"
+msgstr "Не завантажено"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Load uses the context size you gave this model: {0}."
+msgstr "Під час завантаження використовується розмір контексту, який ви задали цій моделі: {0}."
+
+#: src/widgets/load_row.py
+msgid "Load uses the host’s own context size."
+msgstr "Під час завантаження використовується власний розмір контексту хоста."
+
+#: src/widgets/load_row.py
+msgid "Load"
+msgstr "Завантажити в пам’ять"
+
+#: src/widgets/load_row.py
+msgid "Loaded with another context size"
+msgstr "Завантажено з іншим розміром контексту"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "It is loaded with {0}, and you gave it {1}. Reload unloads it, for whoever else uses it on this server too, and loads it with {1}."
+msgstr "Її завантажено з {0}, а ви задали {1}. Перезавантаження вивантажить її, зокрема й для інших, хто користується нею на цьому сервері, і завантажить із {1}."
+
+#: src/widgets/load_row.py
+msgid "Reload"
+msgstr "Перезавантажити"
+
+#: src/widgets/load_row.py
+msgid "Loaded"
+msgstr "Завантажено"
+
 #: src/model_manager.py:209
 msgid "A chat or embedding job is using this model in Tureen."
 msgstr "Ця модель використовується в чаті або завданні векторизації у Tureen."
@@ -1565,6 +2062,11 @@ msgstr "{key} має бути списком назв, без повторів."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} names, none twice."
+msgstr "{key} має бути списком щонайбільше з {most} назв, без повторів."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
 msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
 msgstr[0] "{key} має бути списком щонайбільше з {most} цілого числа від {minimum} до {maximum}, без повторів."
@@ -1601,16 +2103,16 @@ msgid "Maximum tool calls"
 msgstr "Найбільше викликів інструментів"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks."
-msgstr "Скільки інструментів може викликати запуск, перш ніж зупинитися й запитати."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
+msgstr "Скільки інструментів може викликати запуск, перш ніж зупинитися й запитати. 0 не дозволяє жодного виклику інструментів. Порожнє поле означає без ліміту."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Найбільше ходів"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks."
-msgstr "Скільки ходів може зробити оркестратор, перш ніж зупинитися й запитати."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
+msgstr "Скільки ходів може зробити оркестратор, перш ніж зупинитися й запитати. Порожнє поле означає без ліміту."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -1649,8 +2151,40 @@ msgid "Rounds of tool calls in a chat"
 msgstr "Раунди викликів інструментів у чаті"
 
 #: src/settings_policy.py
-msgid "How many times a chat’s model may call tools in one turn before the turn ends."
-msgstr "Скільки разів модель чату може викликати інструменти за один хід, перш ніж хід завершиться."
+msgid "How many times a chat’s model may call tools in one turn before the turn ends. Empty means no limit."
+msgstr "Скільки разів модель чату може викликати інструменти за один хід, перш ніж хід завершиться. Порожнє поле означає без ліміту."
+
+#: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "Вебпошуки хоста в одному запиті"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "Скільки вебпошуків може зробити хост моделі для одного запиту, і ніколи не більше за найбільшу кількість викликів інструментів. Типове значення — 5; з більшим значенням одна відповідь може шукати більше й коштувати більше."
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "Команди, що далі працюють у запуску"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "Скільки команд одного запуску можуть одночасно працювати після свого ліміту часу. Типове значення — 4; з меншим значенням більше команд зупиняються на своєму ліміті часу."
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr "Без обмежень"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price."
+msgstr "Бюджет витрат не задано. Без ліміту тут ніщо не зупиняє виклики зовнішньої програми. Бюджет витрат нічого не рахує на сервері, який не повідомляє ціни."
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, a chat’s turn ends only by its answer, Maximum tool calls or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Бюджет витрат не задано. Без ліміту тут хід чату завершується лише відповіддю, лімітом «Найбільше викликів інструментів» або кнопкою «Зупинити». Бюджет витрат нічого не рахує на сервері, який не повідомляє ціни."
+
+#: src/settings_policy.py
+msgid "Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Не задано ні бюджету витрат, ні ліміту часу запуску. Без ліміту тут запуск завершується лише своєю відповіддю, іншим лімітом, правилами для застряглих запусків або кнопкою «Зупинити». Бюджет витрат нічого не рахує на сервері, який не повідомляє ціни."
 
 #: src/settings_policy.py
 msgid "Paid hosts"
@@ -2055,6 +2589,11 @@ msgstr "Налаштування не мають частини з назвою 
 #, python-brace-format
 msgid "{key} can only be set in Preferences."
 msgstr "{key} можна задати лише в Параметрах."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "{key} можете задати лише ви: рецепт або імпортований агент не може його принести."
 
 #: src/engine/engine.py
 msgid "This model is not allowed."
@@ -2537,6 +3076,45 @@ msgstr[2] "Зупинено після {0} раундів викликів ін�
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Модель надала лише свої міркування і не дала відповіді, коли її запитали знову."
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr "Розмір контексту має бути цілим числом токенів від {0} до {1}."
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "Розмір контексту (токени)"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "Залиште порожнім, щоб зважати на те, що повідомляє хост."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "Хост повідомляє {0}."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "Модель приймає щонайбільше {0}."
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr ""
+"Розмір надсилається хосту з кожним запитом, якщо власні параметри чату не "
+"вказують іншого."
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+"Він каже Tureen, на що розраховувати, ніколи не більше, ніж повідомляє "
+"хост, і не завантажує модель із таким розміром."
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "Формат редагування"
@@ -2680,6 +3258,10 @@ msgstr "Переглянути зображення"
 #: src/tools/tureen.py
 msgid "Read Stored Result"
 msgstr "Прочитати збережений результат"
+
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "Прочитати документ"
 
 #: src/tools/tureen.py
 msgid "Generate Text"
@@ -2930,6 +3512,15 @@ msgstr "«{0}» має пароль. Додайте копію без парол
 #: src/sent_files.py
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "Цей PDF має пароль. Додайте копію без пароля."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "Цей PDF не має тексту, який можна прочитати: можливо, це скан. Модель {0} читає PDF лише як текст."
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "Читання цього PDF як тексту тривало надто довго."
 
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
@@ -3338,6 +3929,30 @@ msgid "PDF"
 msgstr "PDF"
 
 #: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "Надсилається як текст"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "Читання…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "Немає тексту для надсилання"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "Сторінки без тексту: {0}"
+msgstr[1] "Сторінки без тексту: {0}"
+msgstr[2] "Сторінки без тексту: {0}"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "Ця модель не читає PDF: надсилається лише текст. Таблиці, стовпці й рисунки можуть загубитися, а скан прочитати неможливо."
+
+#: src/widgets/chat_input.py
 msgid "Remove PDF"
 msgstr "Вилучити PDF"
 
@@ -3360,6 +3975,42 @@ msgstr "Перевірка моделей зображень…"
 #: src/widgets/chat_input.ui:35
 msgid "Select Model"
 msgstr "Обрати модель"
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr "«Швидка» відповідає раніше приблизно за подвійну ціну. Цей сервер не повідомляє ціни, тож бюджет витрат нічого на ньому не рахує."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr "Швидкість"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr "Стандартна"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr "Швидка"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
+msgstr "Ця модель не має швидкості «Швидка». Швидкість знову «Стандартна»."
+
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr "Просить модель відповідати коротше або повніше. «Автоматично» залишає це на розсуд моделі."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr "Докладність відповіді"
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr "Ця модель не приймає докладності відповіді. Вона знову «Автоматично»."
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
+msgstr "Ця модель не має швидкості «Швидка» й не приймає докладності відповіді. Швидкість знову «Стандартна», а докладність відповіді знову «Автоматично»."
 
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
@@ -5128,9 +5779,29 @@ msgstr "Загальне"
 msgid "When to Ask"
 msgstr "Коли питати"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "Обмеження"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "Обмеження запуску"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "Обмеження відповіді"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "Обмеження результатів інструментів"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "Обмеження навичок та інструкцій"
+
+#: src/settings_descriptors.py
+msgid "Compact Limits"
+msgstr "Обмеження стиснення"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5303,8 +5974,8 @@ msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is
 msgstr "Програми на цьому комп’ютері також можуть звертатися до Tureen через HTTP, поки Tureen використовується, кожен запит — з токеном. Клієнтові, який запускає «tureen mcp», нічого з цього не потрібно."
 
 #: src/preferences.py
-msgid "How many tools one outside client may call before its calls are refused."
-msgstr "Скільки інструментів може викликати зовнішній клієнт, перш ніж його виклики відхилятимуться."
+msgid "How many tools one outside client may call before its calls are refused. Empty means no limit."
+msgstr "Скільки інструментів може викликати зовнішній клієнт, перш ніж його виклики відхилятимуться. Порожнє поле означає без ліміту."
 
 #: src/preferences.py
 msgid "The most one outside client may spend on paid hosts. Empty means no budget."
@@ -5331,6 +6002,11 @@ msgstr "Параметри"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "Скинути до типового"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "Типово: {value}."
 
 #: src/window.ui:82
 msgid "_Preferences"
@@ -5489,6 +6165,14 @@ msgstr "Завдання"
 #: src/widgets/agent_view.py
 msgid "Agent"
 msgstr "Агент"
+
+#: src/agent/saved.py src/widgets/agent_view.py
+msgid "Small Model"
+msgstr "Мала модель"
+
+#: src/agent/saved.py
+msgid "For a small model on this computer: five file tools, short instructions, no skills and lower limits."
+msgstr "Для малої моделі на цьому комп’ютері: п’ять інструментів для файлів, короткі інструкції, без навичок і з нижчими обмеженнями."
 
 #: src/widgets/agent_view.py
 msgid "More Actions"
@@ -6774,9 +7458,9 @@ msgstr "Зупинення…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "Раунд {0} · {1} · Спроба {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "Історія наближається до налаштованого розміру контексту."
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "Історія наближається до розміру контексту, на який спирається ця оцінка."
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -8480,6 +9164,19 @@ msgstr "Відповів"
 msgid "What it said"
 msgstr "Що він сказав"
 
+#: src/cli/hosts.py
+msgid "Show what is left on a host’s account"
+msgstr "Показати, що лишилося на рахунку хоста"
+
+#: src/cli/hosts.py
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr "Запитати хост OpenRouter або Vercel AI Gateway, скільки витратив його ключ або рахунок і скільки лишилося, у доларах США. Ліміт ключа — це не баланс рахунку."
+
+#: src/cli/hosts.py
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr "Сервер типу {type} не повідомляє, що лишилося на його рахунку."
+
 #: src/cli/model_options.py
 msgid ""
 "The model’s host, by its name or its short name, as tureen hosts list gives "
@@ -8790,8 +9487,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "Зображення, яке надсилається разом із запитом. Можна вказати кілька разів"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "PDF, що надсилається з запитом до моделі, яка читає документи. Можна вказати кілька разів"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "PDF, що надсилається із запитом; моделі, яка не читає PDF, надсилається його текст. Можна вказати кілька разів"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "Надсилається текст {0}: {1} читає PDF лише як текст."
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -8962,8 +9664,8 @@ msgstr[1] "--max-minutes може лише знизити ліміт часу, �
 msgstr[2] "--max-minutes може лише знизити ліміт часу, який для команди становить {0} хвилин."
 
 #: src/cli/run.py
-msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
-msgstr "Збережений агент, з налаштувань якого починається запуск: його модель, міркування, інструкції, інструменти, рецепти, ролі, дозволені моделі й налаштування, а інші параметри накладаються поверх"
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them. Small Model, built in, is for a small model on this computer"
+msgstr "Збережений агент, з налаштувань якого починається запуск: його модель, міркування, інструкції, інструменти, рецепти, ролі, дозволені моделі й налаштування, а інші параметри накладаються поверх. Вбудований агент «Мала модель» — для малої моделі на цьому комп’ютері"
 
 #: src/cli/run.py
 #, python-brace-format
@@ -9147,6 +9849,27 @@ msgid "This session has no plan."
 msgstr "Цей сеанс не має плану."
 
 #: src/cli/history.py
+msgid "Show this version of the plan document in place of the newest"
+msgstr "Показати цю версію документа плану замість найновішої"
+
+#: src/cli/history.py
+msgid "List the versions kept of the plan document, newest first"
+msgstr "Перелічити збережені версії документа плану, найновіші першими"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "This session keeps no version {0} of a plan document."
+msgstr "Цей сеанс не зберігає версії {0} документа плану."
+
+#: src/cli/history.py
+msgid "This session has no plan document."
+msgstr "Цей сеанс не має документа плану."
+
+#: src/cli/history.py
+msgid "Written"
+msgstr "Написано"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "Показати сеанс: запит і відповідь кожного ходу та що зробив кожен запуск."
 
@@ -9157,6 +9880,43 @@ msgstr "Ідентифікатор сеансу, як його дає tureen his
 #: src/cli/history.py
 msgid "Print the session and its runs as JSON"
 msgstr "Вивести сеанс і його запуски як JSON"
+
+#: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "Стиснути чат або сеанс агента"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "Замінює давнішу частину чату або сеансу агента в тому, що надсилається моделі, підсумком, який пише модель. Із сеансу нічого не вилучається. Запит на підсумок виконується за ціною хоста, без запитання."
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "Чого підсумок не має втратити, вашими словами"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "Написати підсумок із повної історії, а не з попереднього підсумку"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "Сказати, скільки міститиме наступний запит, і нічого не стискати"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "Скасувати найновіше стискання, доки відтоді не надіслано повідомлення й не почато запуск"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "Вивести результат виклику як JSON разом із цифрами виконаного стискання"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "--undo не поєднується з --keep, --rebuild або --dry-run."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Фонова служба Tureen не відповіла, але стискання все одно може бути виконане: tureen history show {0} покаже, чи це сталося."
 
 #: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
@@ -9406,9 +10166,25 @@ msgstr "Зупинено до того, як сеанс було записан�
 msgid "List, read, export and import the settings"
 msgstr "Перелічити, прочитати, експортувати й імпортувати налаштування"
 
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "Налаштування Tureen. Їх змінюють у вікні Tureen, крім розміру контексту моделі та її запасних моделей, які задає tureen settings model."
+
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "Прочитати власні налаштування моделі або задати її розмір контексту чи запасні моделі"
+
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "Показати власні налаштування моделі: розмір контексту, якщо ви його задали, формат редагування та запасні моделі. Модель не шукають на її хості, який може бути вимкнений."
+
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Налаштування Tureen. Їх змінюють у вікні Tureen."
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr "Спершу задати розмір контексту моделі, у токенах; none прибирає його"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "Не задано"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"
@@ -9900,6 +10676,10 @@ msgstr "Інструменти для клієнтів MCP"
 #: src/widgets/mcp_clients.py
 msgid "Models for MCP clients"
 msgstr "Моделі для клієнтів MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "The library has no collections yet."
+msgstr "У бібліотеці ще немає колекцій."
 
 #: src/widgets/mcp_clients.py
 msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
@@ -10588,6 +11368,90 @@ msgid "The most tokens of one tool result a model is given, whatever its context
 msgstr "Найбільше токенів одного результату інструмента, які отримує модель, хоч би яким був її контекст. Порожнє — автоматично: 32 768. Де контекст моделі невідомий, результат обрізається до 4096 токенів або до цього значення, де воно менше."
 
 #: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "Припущений розмір контексту (токени)"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "Контекст, який, як вважається, має модель, коли його не вказали ні її хост, ні ви. Власний розмір контексту моделі в «Керуванні моделями» має перевагу над ним."
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "Майже заповнено за цієї частки контексту (%)"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "Наскільки може заповнитися контекст моделі, у відсотках, перш ніж спрацює автоматичне стиснення або запуск чи оцінка чату попередить про це. Типове значення 80; за меншого значення це стається раніше."
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "Частка контексту для автоматичної відповіді (%)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "Коли максимальна довжина відповіді автоматична, яку частину контексту моделі залишено для відповіді, у відсотках. Типове значення — 25; більше значення дозволяє довші відповіді й лишає менше місця для роботи перед ними."
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "Автоматична відповідь щонайбільше (токени)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "Коли максимальна довжина відповіді автоматична, скільки щонайбільше токенів може містити відповідь, хоч би яким був контекст моделі. Типове значення — 32 768; більше значення дозволяє довші відповіді моделі з великим контекстом."
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "Автоматичне стиснення в запусках агентів"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "Перед запитом, який майже заповнив би контекст моделі, замінювати старішу частину роботи в тому, що надсилається моделі, підсумком, який пише модель. Якщо вимкнено, запуск робить це лише тоді, коли запит не вміщається."
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "Автоматичне стиснення в чатах"
+
+#: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "Модель для стиснення"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "Модель, яка пише підсумок, коли стискається сеанс агента або чат. Розмова надсилається на хост цієї моделі без запитання, навіть якщо хост платний. Якщо модель не може його написати, це робить власна модель сеансу."
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "Власна модель сеансу"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "Перед надсиланням повідомлення, яке майже заповнило б контекст моделі, замінювати старіші повідомлення в тому, що надсилається моделі, підсумком, який пише модель. Якщо вимкнено, чат у цей момент пропонує стиснення."
+
+#: src/settings_registry.py
+msgid "Recent work kept word for word (%)"
+msgstr "Недавня робота, збережена дослівно (%)"
+
+#: src/settings_registry.py
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "Коли попередню роботу стискають, бо запит не вміщується, яку частину місця в контексті найновіша робота може зберегти дослівно, у відсотках. Типове значення — 50; більше значення зберігає її більше й лишає менше місця до наступного стиснення."
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "Результат інструментів читання (у скільки разів більший за результат інструмента)"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "У скільки разів більше за розмір одного результату інструмента отримує модель, коли читає файл, вебсторінку або навичку. Типове значення — 2; більше значення читає довгий текст за менше викликів і швидше заповнює контекст."
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "Інструкції проєкту щонайбільше (KiB)"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "Скільки з файлу AGENTS.md проєкту отримує агент із кожним запитом. Типове значення — 32; більше значення дає більше з довгого файлу й лишає менше місця для роботи."
+
+#: src/settings_registry.py
 msgid "Skill list share of the context (%)"
 msgstr "Частка контексту для списку навичок (%)"
 
@@ -10626,57 +11490,92 @@ msgstr "Відповідь обірвалася, поки модель мірк�
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "Цей запит заповнює близько {percent} контексту моделі: близько {used} з його {limit} токенів."
 
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "За підрахунком хоста цей запит заповнює {percent} контексту моделі: {used} з його {limit} токенів."
+
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "Попередню роботу підсумовано, але наступний запит усе одно не вміщується."
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "Попередню роботу стиснуто, але наступний запит усе одно не вміщується."
+
+#: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "Вона не дала підсумку."
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "Навіть скорочена, попередня робота завелика для її контексту."
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "Її контекст невідомий: задайте моделі розмір контексту в «Керуванні моделями»."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "Хост відхилив запит як задовгий для контексту моделі, навіть після того як попередню роботу підсумовано: {0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "Хост відхилив запит як задовгий для контексту моделі, навіть після того як попередню роботу стиснуто: {0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "Хост відхилив запит як задовгий для контексту моделі, а попередньої роботи для підсумку не було: {0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "Хост відхилив запит як задовгий для контексту моделі, а попередньої роботи для стиснення не було: {0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "Не вдалося підсумувати попередню роботу так, щоб вона вмістилася в контекст моделі: модель не дала підсумку."
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "Не вдалося стиснути попередню роботу так, щоб вона вмістилася в контекст моделі: модель не дала підсумку."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "Не вдалося підсумувати попередню роботу так, щоб вона вмістилася в контекст моделі: {0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "Не вдалося стиснути попередню роботу так, щоб вона вмістилася в контекст моделі: {0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "Попередню роботу підсумовано, щоб вона вмістилася в контекст моделі."
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "Попередню роботу стиснуто, щоб вона вмістилася в контекст моделі."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "Попередню роботу підсумовано, щоб вона вмістилася в контекст моделі: близько {0} токенів стали близько {1}."
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Попередню роботу стиснуто, щоб вона вмістилася в контекст моделі: близько {0} токенів стали близько {1}."
 
-#: src/widgets/timeline.py
+#: src/widgets/chat_view.py src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "Показати підсумок"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "Підсумок попередньої роботи"
-
-#: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "Підсумовування попередньої роботи"
-
-#: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "Не вдалося підсумувати попередню роботу так, щоб вона вмістилася в контекст моделі: навіть скорочена, вона завелика для надсилання."
+msgid "Old tool results trimmed"
+msgstr "Старі результати інструментів скорочено"
 
 #: src/widgets/timeline.py
+msgid "Earlier work compacted"
+msgstr "Попередню роботу стиснуто"
+
+#: src/widgets/agent_view.py src/widgets/chat_view.py
+msgid "Compacting earlier work"
+msgstr "Стиснення попередньої роботи"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "Не вдалося стиснути попередню роботу так, щоб вона вмістилася в контекст моделі: навіть скорочена, вона завелика для надсилання."
+
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "Підсумок обірвався на межі довжини."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "Підсумок написала модель {0}."
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "Старішу частину скорочено, щоб вона вмістилася в контекст цієї моделі."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "{0} не вдалося написати підсумок, тому його написала власна модель сеансу: {1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -10851,6 +11750,11 @@ msgstr "{field}: має бути назвою навички: від 1 до 64 �
 
 #: src/agent/recipe.py
 #, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr "{field}: рецепт не може запитувати швидку швидкість, яка коштує приблизно вдвічі більше. Пропустіть це поле: рецепт виконується зі стандартною швидкістю."
+
+#: src/agent/recipe.py
+#, python-brace-format
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: рецепт не має такого поля."
 
@@ -10861,8 +11765,8 @@ msgstr "{field}: агент не має такого поля."
 
 #: src/agent/saved.py
 #, python-brace-format
-msgid "{field}: {name} is the built-in agent’s name. Choose another."
-msgstr "{field}: {name} — це назва вбудованого агента. Виберіть іншу."
+msgid "{field}: {name} is a built-in agent’s name. Choose another."
+msgstr "{field}: {name} — це назва одного з вбудованих агентів. Виберіть іншу."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -11430,11 +12334,6 @@ msgstr "не вдалося надіслати заголовок"
 #, python-brace-format
 msgid "The server {name} did not answer at {address}: {reason}."
 msgstr "Сервер {name} не відповів за адресою {address}: {reason}."
-
-#: src/mcp/client_http.py
-#, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "Сервер {name} просить увійти (OAuth), чого Tureen поки не вміє."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -12546,6 +13445,11 @@ msgstr "Введіть його назву, великими літерами ч
 #: src/cli/agents.py
 msgid "The agent was already gone."
 msgstr "Агента вже не було."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is built in, and cannot be deleted."
+msgstr "{0} — вбудований агент, його не можна видалити."
 
 #: src/cli/agents.py
 #, python-brace-format
@@ -14533,10 +15437,6 @@ msgid "This turn has images: select a vision model to run it again."
 msgstr "Цей хід містить зображення: оберіть модель із підтримкою зору, щоб запустити його знову."
 
 #: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "У цьому ході є PDF: виберіть модель, що читає документи, щоб запустити його знову."
-
-#: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "Його не отримано. Натисніть «Запустити знову» ще раз."
 
@@ -14549,6 +15449,21 @@ msgstr "{field}: це не файл налаштувань Tureen."
 #, python-brace-format
 msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
 msgstr "{field}: цей файл створено новішою версією Tureen (версія {version}). Оновіть Tureen, щоб його імпортувати."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr "{field}: має бути fast або бути пропущеним для стандартної швидкості."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr "{field}: має бути low, medium або high або бути пропущеним для «Автоматично»."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr "{field}: імпортований агент не може запитувати швидку швидкість, яка коштує приблизно вдвічі більше. Пропустіть це поле й виберіть «Швидка» в агенті після імпорту."
 
 #: src/settings_file.py
 #, python-brace-format
@@ -15203,6 +16118,48 @@ msgstr "Агент може запускати інших агентів і да
 msgid "Keep a Plan"
 msgstr "Вести план"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "Написати план"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "План написано, версія {0}: {1}"
+
+#. Translators: a line in an agent's run: the agent cleared the session's plan document.
+#: src/run_words.py
+msgid "Plan document cleared"
+msgstr "Документ плану очищено"
+
+#. Translators: over the text of a session's plan document in a terminal; {0} is the version's number. What the version
+#. is follows after a comma, as in "Plan document, version 3, approved on 2026-12-25 10:30".
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan document, version {0}"
+msgstr "Документ плану, версія {0}"
+
+#. Translators: of a version of a plan document; {0} is a date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "approved on {0}"
+msgstr "схвалена {0}"
+
+#. Translators: after "Plan document, version 3": the person approved another version; {0} is its number, {1} a
+#. date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "(version {0} was approved on {1})"
+msgstr "(версію {0} схвалено {1})"
+
+#. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
+#. {1} the document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan kept from the answer, version {0}: {1}"
+msgstr "План узято з відповіді, версія {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "Поставити запитання"
@@ -15323,6 +16280,512 @@ msgstr "Повернути зі словами"
 msgid "Approve the plan?"
 msgstr "Схвалити план?"
 
+#. Translators: the heading of the card that asks for a plan's approval; {n} is the plan document's version.
+#: src/widgets/plan_question.py
+#, python-brace-format
+msgid "Approve the plan, version {n}?"
+msgstr "Схвалити план, версія {n}?"
+
+#: src/widgets/plan_page.py src/widgets/plan_question.py
+msgid "Open Plan"
+msgstr "Відкрити план"
+
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "Очистити план…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "Очистити план?"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "Наступні запуски цього сеансу більше не отримують документ плану. Його версії зберігаються, і «Відкрити» в рядку версії на часовій шкалі й надалі їх показує."
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "Очистити план"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "Запуск цього сеансу працює або чекає на відповідь. Спершу зупиніть його або дайте відповідь, а потім очистьте план."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "План не очищено: {0}"
+
+#: src/tab.ui src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "Стиснути…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "Стиснути цей сеанс?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "Підсумок пише {0}: розмова надсилається на хост цієї моделі."
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "Стиснути"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "У тому, що надсилається моделі, старішу частину сеансу замінює підсумок, який пише модель. З часової шкали нічого не вилучається."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "Наступний запит містив би близько {0} токенів, {1}% контексту моделі."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "Наступний запит містив би близько {0} токенів."
+
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "Немає попереднього підсумку, який можна створити заново."
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "Триває запуск цього сеансу. Зачекайте на завершення або зупиніть його, а потім створіть підсумок заново з повної історії."
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "Стискання витратило ${0}, більше за бюджет витрат у ${1}, тому його завершено. Попередній підсумок залишається в ужитку."
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "Створити заново з повної історії"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "Підсумок пишеться з усього сказаного раніше, а не з попереднього підсумку, який він замінює."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "Для цього потрібен приблизно {0} запит до моделі."
+msgstr[1] "Для цього потрібно приблизно {0} запити до моделі."
+msgstr[2] "Для цього потрібно приблизно {0} запитів до моделі."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "Його створено заново з повної історії за {0} запит до моделі."
+msgstr[1] "Його створено заново з повної історії за {0} запити до моделі."
+msgstr[2] "Його створено заново з повної історії за {0} запитів до моделі."
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "Що зберегти (необов’язково)"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "{0} з {1} символів"
+
+#: src/run_words.py src/widgets/agent_view.py
+msgid "There is too little earlier work to compact."
+msgstr "Попередньої роботи замало для стиснення."
+
+#: src/run_words.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "Триває запуск: стиснення виконується перед його наступним запитом."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "Стиснення чекає на наступний запит запуску."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "Стиснення чекає на наступний запит…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "Стиснення…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "Сеанс не стиснуто: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Попередню роботу стиснуто, як ви просили: близько {0} токенів стали близько {1}. Наступний запит містить близько {2}, а містив {3}."
+
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Попередню роботу стиснуто до того, як контекст моделі заповнився: близько {0} токенів стали близько {1}. Наступний запит містить близько {2}, а містив {3}."
+
+#: src/run_words.py
+msgid "{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgid_plural "{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgstr[0] "{0} старий результат інструмента скорочено, щоб звільнити місце: близько {1} токенів стали близько {2}. Наступний запит містить близько {3}, а містив {4}."
+msgstr[1] "{0} старі результати інструментів скорочено, щоб звільнити місце: близько {1} токенів стали близько {2}. Наступний запит містить близько {3}, а містив {4}."
+msgstr[2] "{0} старих результатів інструментів скорочено, щоб звільнити місце: близько {1} токенів стали близько {2}. Наступний запит містить близько {3}, а містив {4}."
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "Його зроблено автоматичним стисненням, до того як контекст моделі заповнився."
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "Попередньої роботи було замало для стиснення."
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "Запуск продовжився без стиснення."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Автоматичне стиснення тут нічого не робить: системна підказка, інструменти та місце, залишене для відповіді, самі займають {0}% контексту моделі."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "Стиснення не виконано: запуск чекає на відповідь."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "Стиснення не виконано: запуск зупинено або завершено до його наступного запиту."
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Chat?"
+msgstr "Стиснути цей чат?"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
+msgstr "У тому, що надсилається моделі, старішу частину чату замінює підсумок, який пише модель. З чату нічого не вилучається."
+
+#: src/run_words.py
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "Зображення, PDF і долучені тексти зі старішої частини більше не надсилаються моделі."
+
+#: src/run_words.py
+msgid "There is too little in the earlier messages to compact."
+msgstr "У попередніх повідомленнях замало для стиснення."
+
+#: src/widgets/chat_view.py
+msgid "Earlier messages compacted"
+msgstr "Попередні повідомлення стиснуто"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The model is sent this summary in place of the messages above: about {0} tokens became about {1}."
+msgstr "Моделі надсилається цей підсумок замість повідомлень вище: близько {0} токенів стали близько {1}."
+
+#: src/widgets/timeline.py
+msgid "Compact and Try Again"
+msgstr "Стиснути й спробувати знову"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "The chat was not compacted: {0}"
+msgstr "Чат не стиснуто: {0}"
+
+#: src/engine/engine.py
+msgid "A reply is on its way in this chat. Wait for it or stop it, then compact."
+msgstr "У цьому чаті надходить відповідь. Дочекайтеся її або зупиніть, а потім стискайте."
+
+#: src/engine/engine.py
+msgid "This chat waits for an answer. Answer it or stop it first, then compact."
+msgstr "Цей чат чекає на відповідь. Спершу дайте відповідь або зупиніть його, а потім стискайте."
+
+#: src/engine/engine.py
+msgid "Only a chat or an agent’s session can be compacted."
+msgstr "Стиснути можна лише чат або сеанс агента."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "Запуск цього сеансу чекає на відповідь. Спершу дайте відповідь або зупиніть його, а потім стискайте."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "Цей сеанс уже стискається."
+
+#: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "Триває запуск або стискання цього сеансу. Зачекайте на завершення або зупиніть, а потім скасуйте."
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "Немає стискання, яке можна скасувати."
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "Після стискання було надіслано повідомлення або почався запуск, тому його вже не можна скасувати."
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "Це стискання скасовано: моделі знову надсилається попередня робота."
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "Стискання не скасовано: {0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "Скасувати"
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "Запуск саме завершувався. Спробуйте ще раз."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "Стиснення {0}"
+
+#: src/widgets/plan_window.py
+msgid "Added"
+msgstr "Додано"
+
+#: src/widgets/plan_window.py
+msgid "Removed"
+msgstr "Вилучено"
+
+#: src/widgets/plan_window.py
+msgid "Changed"
+msgstr "Змінено"
+
+#: src/widgets/plan_window.py
+msgid "No differences"
+msgstr "Відмінностей немає"
+
+#. Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with version {n}: {counts}"
+msgstr "Порівняно з версією {n}: {counts}"
+
+#. Translators: under a block of a plan document that was changed: opens to the block as it was.
+#: src/widgets/plan_window.py
+msgid "Before"
+msgstr "До зміни"
+
+#. Translators: before a drop-down of the versions of a plan document.
+#: src/widgets/plan_window.py
+msgid "Compare with"
+msgstr "Порівняти з"
+
+#: src/widgets/plan_window.py
+msgid "Copy"
+msgstr "Копіювати"
+
+#: src/widgets/plan_window.py
+msgid "Save as Markdown…"
+msgstr "Зберегти як Markdown…"
+
+#: src/widgets/plan_window.py
+msgid "Show It"
+msgstr "Показати"
+
+#. Translators: over the headings of a plan document.
+#: src/widgets/plan_window.py
+msgid "Contents"
+msgstr "Зміст"
+
+#: src/widgets/plan_window.py
+msgid "Plan document"
+msgstr "Документ плану"
+
+#: src/widgets/plan_window.py
+msgid "Previous Change"
+msgstr "Попередня зміна"
+
+#: src/widgets/plan_window.py
+msgid "Next Change"
+msgstr "Наступна зміна"
+
+#: src/widgets/plan_window.py
+msgid "Send Back"
+msgstr "Повернути"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Words…"
+msgstr "Повернути зі словами…"
+
+#. Translators: the title of the window with a session's plan document; {title} is the session's.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan · {title}"
+msgstr "План · {title}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be read: {0}"
+msgstr "Не вдалося прочитати план: {0}"
+
+#. Translators: a version of a plan document with which the agent took the document away.
+#: src/widgets/plan_window.py
+msgid "cleared"
+msgstr "очищено"
+
+#. Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
+#: src/widgets/plan_window.py
+msgid "newest"
+msgstr "найновіша"
+
+#: src/widgets/plan_window.py
+msgid "approved"
+msgstr "схвалена"
+
+#: src/widgets/plan_window.py
+msgid "from the answer"
+msgstr "з відповіді"
+
+#: src/widgets/plan_window.py
+msgid "from a replaced turn"
+msgstr "із заміненого ходу"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n}"
+msgstr "Версія {n}"
+
+#. Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} ({words})"
+msgstr "Версія {n} ({words})"
+
+#. Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} has been written."
+msgstr "Записано версію {n}."
+
+#: src/widgets/plan_window.py
+msgid "This version is no longer kept."
+msgstr "Ця версія більше не зберігається."
+
+#: src/widgets/plan_window.py
+msgid "The plan was cleared here."
+msgstr "Тут план очищено."
+
+#. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
+#. "Change 2 of 5: Added".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Change {n} of {count}: {mark}"
+msgstr "Зміна {n} з {count}: {mark}"
+
+#. Translators: in the window of a plan document, at another version than the one to approve.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The question is about version {n}."
+msgstr "Запитання стосується версії {n}."
+
+#. Translators: a button that opens a form to comment on the words selected in a plan document.
+#: src/widgets/plan_window.py src/widgets/plan_comment_list.py
+msgid "Comment"
+msgstr "Коментувати"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comments"
+msgstr "Коментарі"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comment on the Whole Plan"
+msgstr "Коментувати весь план"
+
+#: src/widgets/plan_comment_list.py
+msgid "On the whole plan"
+msgstr "Щодо всього плану"
+
+#. Translators: beside a comment on a plan document that was written on another version than the one shown.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "on version {n}"
+msgstr "щодо версії {n}"
+
+#. Translators: under a comment whose quoted words the version of the plan document shown does not have.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Not in version {n}."
+msgstr "Немає у версії {n}."
+
+#. Translators: over the comments on a plan document; {n} is how many there are.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Comments ({n})"
+msgid_plural "Comments ({n})"
+msgstr[0] "Коментарі ({n})"
+msgstr[1] "Коментарі ({n})"
+msgstr[2] "Коментарі ({n})"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Comments"
+msgstr "Повернути з коментарями"
+
+#: src/widgets/plan_window.py
+msgid "Send Comments"
+msgstr "Надіслати коментарі"
+
+#: src/widgets/plan_window.py
+msgid "Put Comments in the Next Message"
+msgstr "Додати коментарі до наступного повідомлення"
+
+#: src/widgets/plan_window.py
+msgid "They can be sent once the run goes on or has ended."
+msgstr "Їх можна буде надіслати, коли запуск продовжиться або завершиться."
+
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "The comments could not be sent: {0}"
+msgstr "Не вдалося надіслати коментарі: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Comment added"
+msgstr "Коментар додано"
+
+#: src/widgets/plan_window.py
+msgid "Plan saved"
+msgstr "План збережено"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be saved: {0}"
+msgstr "Не вдалося зберегти план: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Save Plan"
+msgstr "Зберегти план"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} added"
+msgid_plural "{n} added"
+msgstr[0] "{n} додано"
+msgstr[1] "{n} додано"
+msgstr[2] "{n} додано"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} removed"
+msgid_plural "{n} removed"
+msgstr[0] "{n} вилучено"
+msgstr[1] "{n} вилучено"
+msgstr[2] "{n} вилучено"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "{n} змінено"
+msgstr[1] "{n} змінено"
+msgstr[2] "{n} змінено"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "План не схвалено: не було кого запитати."
@@ -15330,6 +16793,16 @@ msgstr "План не схвалено: не було кого запитати.
 #: src/agent/plan_first.py
 msgid "The plan was not approved in time."
 msgstr "План не схвалено вчасно."
+
+#: src/agent/plan_first.py
+msgid "Plan first is on and no plan is approved yet: nothing was changed."
+msgstr "«Спершу план» увімкнено, і жодного плану ще не схвалено: нічого не змінено."
+
+#. Translators: an answer to "Approve the plan?" was refused; {0} is the version answered, {1} the newest one.
+#: src/agent/plan_first.py
+#, python-brace-format
+msgid "Your answer was for version {0} of the plan, and version {1} has been written since. Read it and answer again."
+msgstr "Ваша відповідь стосувалася версії {0} плану, а відтоді написано версію {1}. Прочитайте її та дайте відповідь знову."
 
 #: src/agent/plan_first.py
 msgid "The plan was not answered, so it was not approved."
@@ -15353,6 +16826,27 @@ msgstr "Спланувати знову"
 msgid "Approved on {date}"
 msgstr "Схвалено {date}"
 
+#. Translators: over the plan document on the agent tab's Plan page; {n} is the number of its version.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved: version {n}"
+msgstr "Схвалено: версія {n}"
+
+#. Translators: over the plan document on the agent tab's Plan page, where the agent changed it after the
+#. person approved it; {n} is the number of the version approved.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Changed since you approved it (version {n} approved)"
+msgstr "Змінено після вашого схвалення (схвалено версію {n})"
+
+#: src/widgets/plan_page.py
+msgid "Show the Approved Version"
+msgstr "Показати схвалену версію"
+
+#: src/widgets/plan_page.py
+msgid "Show the Newest Version"
+msgstr "Показати найновішу версію"
+
 #: src/cli/run.py
 msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
 msgstr "Планувати, перш ніж щось змінити, і чекати схвалення плану; у сеансі, план якого схвалено, спланувати знову"
@@ -15372,6 +16866,12 @@ msgstr "зупинити запуск"
 #: src/cli/approver.py
 msgid "The answer:"
 msgstr "Відповідь:"
+
+#. Translators: over a plan's text in a terminal, before its approval is asked; {0} is its version's number.
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The plan, version {0}:"
+msgstr "План, версія {0}:"
 
 #: src/cli/approver.py
 #, python-brace-format
@@ -16037,3 +17537,884 @@ msgstr[2] "{0} замінених навичок не вдалося перем�
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "скрипти дозволено"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "Сторінки {0}–{1}"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "Процитовано:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "Процитовано"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "Процитовані слова тут обрізано."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "{site} відхилив вхід: {error}."
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "помилка"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "Сервер {name} описує себе під іншою адресою, ніж його власна, тож вхід до нього не виконано."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "Сервер {name} не вказує, де до нього входити."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "Ніщо на {site} не вказує, як туди входити."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "{site} описує себе як інший сервер входу, тож його не використано."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "{site} не вказує, що захищає вхід за допомогою PKCE (S256), тож його не використано."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "{site} дав відповідь, якої Tureen не приймає."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "{site} відмовився зареєструвати Tureen: {error}."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "Відповідь у браузері надійшла не від {site}, тож вхід припинено."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "{site} не відповів: {reason}."
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "Вхід скасовано."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "Вхід називає адресу, якої Tureen не використовує, на {site}: кожна має бути адресою HTTPS загальнодоступного сайту."
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "його ім’я не знайдено"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "його відповідь завелика"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "Tureen увійшов. Можете закрити цю вкладку."
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "Увійти не вдалося, і Tureen пояснює чому. Можете закрити цю вкладку."
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "Tureen має відповідь і завершує вхід. Можете закрити цю вкладку."
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "Це не відповідь входу, на який чекає Tureen. Можете закрити цю вкладку."
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "Відповідь входу надходить на один із портів {ports} цього комп’ютера, а всі їх зайняли інші програми; закрийте одну з них і спробуйте ще раз."
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "Сервер {name} просить вас увійти."
+
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "Просить вас увійти"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "Триває вхід…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "Завершіть його в браузері або відмовтеся від нього."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "Вхід виконано"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "На {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "Вхід не виконано"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "Цей сервер просить вас увійти."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "Увійдіть знову"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "Вхід до цього сервера тепер відбувається на іншому сайті."
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "Цей сервер просить більше прав, ніж ви надали."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "Ваш вхід закінчився."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "Вхід"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "Цей сервер не просив вас увійти."
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "До сервера, якому надано заголовок Authorization, вхід не виконується."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "Увійти…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "Відмовитися"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "Вийти"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "Клієнт для входу"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "Більшості серверів не потрібне ні те, ні інше: Tureen представляється сам. Вводьте їх лише для сервера, чий сайт входу не приймає невідомих йому програм, з ідентифікатором, який цей сайт дав вам для Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "Секрет клієнта (зберігається у сховищі ключів)"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "Ви вийшли. {site} підтвердив, що відкликав вхід."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "Ви вийшли тут. {site} не підтвердив, що відкликав вхід: там він може діяти, доки не закінчиться."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "Увійти до {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "Пошук місця входу…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "Tureen відкриє {site} у вашому браузері, щоб увійти до {server}."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "{browser} виконує вхід для {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "Відкрити браузер"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "Копіювати адресу"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "Браузер не відкрився"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "Щоб продовжити, відкрийте цю адресу у своєму браузері. Вона лише для вас."
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "Увійдіть до нього в Параметрах, у розділі «MCP-сервери»."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "До MCP-серверів входить лише фонова служба Tureen."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "Вхід до сервера {name} тепер відбувається на іншому сайті, тож ви маєте увійти до нього знову."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "Сервер {name} просить більше прав, ніж ви надали під час входу, тож ви маєте увійти до нього знову."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "Ваш вхід до сервера {name} закінчився, тож ви маєте увійти до нього знову."
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "Не вдалося дістатися жодної в’язки ключів, а більше ніде вхід не зберігається, тож ви не можете увійти до сервера."
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "В’язку ключів заблоковано, а більше ніде вхід не зберігається: розблокуйте її і спробуйте ще раз."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "Не вдалося дістатися жодної в’язки ключів, тож вхід до сервера {name} не вдалося прочитати."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "В’язку ключів заблоковано, тож вхід до сервера {name} не вдалося прочитати."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "Ваш вхід до сервера {name} не вдалося поновити: {reason}."
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "сервер входу дав відповідь, якої Tureen не приймає"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "Триває інший вхід: завершіть його в браузері або скасуйте."
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "Увійти можна лише до сервера, доступного через HTTP."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "Серверу {name} надсилається заголовок Authorization: спершу вилучіть цей заголовок, а потім увійдіть."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "Ідентифікатор клієнта, збережений для сервера {name}, належить іншому серверу входу, а не {site}: введіть той, який вам дав {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "{site} не приймає невідомих йому програм: введіть для сервера {name} ідентифікатор клієнта, який вам дає {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "Ніхто не завершив вхід за {minutes} хв, тож його скасовано."
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "Увійти не вдалося з причини, якої Tureen не знає."
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "Ідентифікатор клієнта — це літери, цифри та знаки в одному рядку, без пробілу на початку чи в кінці."
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "Секрет клієнта належить до ідентифікатора клієнта."
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "Для цього ідентифікатора клієнта немає збереженого секрету; введіть його."
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "Секрет клієнта"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "Ідентифікатор клієнта"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a list of at most {most} saved agents, none twice, each with the folders it works in."
+msgstr "{key} має бути списком щонайбільше з {most} збережених агентів без повторів, кожен із теками, у яких він працює."
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no saved agent here has the id {id}."
+msgstr "{key}: тут немає збереженого агента з ідентифікатором {id}."
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no collection here has the id {id}."
+msgstr "{key}: тут немає колекції з ідентифікатором {id}."
+
+#: src/settings_registry.py
+msgid "Agents MCP clients may start"
+msgstr "Агенти, яких можуть запускати клієнти MCP"
+
+#: src/settings_registry.py src/widgets/mcp_clients.py
+msgid "Collections shared with MCP clients"
+msgstr "Колекції, спільні з клієнтами MCP"
+
+#: src/settings_registry.py
+msgid "The collections of your library that programs that reach Tureen over MCP may search and read."
+msgstr "Колекції вашої бібліотеки, у яких програми, що звертаються до Tureen через MCP, можуть шукати і які можуть читати."
+
+#: src/settings_registry.py
+msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
+msgstr "Збережені агенти, яких можуть запускати програми, що звертаються до Tureen через MCP, кожен у вибраних для нього теках."
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "Клієнт без назви"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}: {agent} запитує"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "Клієнт MCP може запустити агента, якого ви дозволите тут, із завданням своїми словами. Агент працює в теках, які ви для нього оберете, зі своїми інструментами й моделями, і запитує в Tureen так само, як і для вас. Спочатку не дозволено жодного."
+
+#: src/preferences.py
+msgid "An MCP client can search a collection you share here and read its documents whole. It may send what it reads to the company whose model it uses. None is shared to begin with."
+msgstr "Клієнт MCP може шукати в колекції, якою ви поділитеся тут, і читати її документи повністю. Він може надсилати прочитане компанії, моделлю якої користується. Спочатку не поділено жодної."
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "{client} запускає {agent}; агент запитує:"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first} і {last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "читати файли ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "змінювати файли ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "виконувати команди ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "користуватися git ({tools})"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "Клієнт може доручити йому працювати з іншими його інструментами, зокрема із зовнішніх серверів MCP. Він не має інструментів Tureen для файлів чи команд."
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "Клієнт може доручити йому працювати з іншими його інструментами. Він не має доступу до файлів і не виконує команд."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "Клієнт може доручити йому {what} у {folder} і ще в {count} теці."
+msgstr[1] "Клієнт може доручити йому {what} у {folder} і ще в {count} теках."
+msgstr[2] "Клієнт може доручити йому {what} у {folder} і ще в {count} теках."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "Клієнт може доручити йому {what} у {folder}."
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "У цій теці він змінює файли, не питаючи вас."
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "Про команду, що виконується ізольовано з вимкненою мережею, запитання не буде."
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "Його модель не входить до моделей, які можуть використовувати клієнти MCP, тому його запуски відхиляються. Додайте її в розділі «Моделі» або оберіть іншу для агента."
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "усі моделі"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "усі моделі {0}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{model} на {host}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "субагенти"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "інструмент {names}"
+msgstr[1] "інструменти {names}"
+msgstr[2] "інструменти {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "модель {names}"
+msgstr[1] "моделі {names}"
+msgstr[2] "моделі {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "навички, увімкнені в Tureen"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "навичка {names}"
+msgstr[1] "навички {names}"
+msgstr[2] "навички {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "рецепт {names}"
+msgstr[1] "рецепти {names}"
+msgstr[2] "рецепти {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "ще {count}"
+msgstr[1] "ще {count}"
+msgstr[2] "ще {count}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "Змінено, відколи ви його дозволили; тепер у нього є також: {what}. Клієнти не можуть запустити його, доки ви не дозволите його знову."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "{folder} більше не надано агентам. Клієнти не можуть запустити його, доки ви не надасте теку знову або не оберете іншу."
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "Його виклики інструментів не мають ліміту, тому клієнти не можуть його запустити. Спершу встановіть ліміт для нього або для клієнтів MCP."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "Дозволити агента"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "Редагувати: {0}"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "Дозволити"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "Агент і робоча тека"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "Запуск клієнта ніколи не буває без ліміту викликів інструментів, працює щонайбільше {minutes} хв, і кожен клієнт має один одночасно."
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "Спершу надайте теку агентам."
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "Усіх збережених вами агентів уже дозволено."
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "Спершу збережіть агента на вкладці «Агенти»."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "Дозволити агента…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "Дозволити знову"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "Редагувати…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "Вилучити: {0}"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "Ресурси та запити"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "Дозволити агентам відкривати те, що цей сервер пропонує для читання, і пропонувати його запити там, де ви пишете повідомлення. Те, що сказано в ресурсі чи запиті, належить серверу, а не вам."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "Цей текст має розмір {size}, а долучити можна щонайбільше {most}."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}, з {server}, {size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}, з {server}"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "Цей ресурс нічого не містить."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "Цей ресурс — {type}, його не можна долучити."
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "невідомого типу"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "Сервер {name} вимкнено."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "Сервер {name} не пропонує {address}."
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "Долучити із сервера"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "Із сервера"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "Шукати серед того, що пропонує сервер"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "Очікування сервера"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "Що пропонує сервер"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "Попередній перегляд"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "Долучити"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "Вставити"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "та інші, які не було прочитано"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "Ніщо з того, що він пропонує, не містить цих слів."
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "Цей сервер не пропонує нічого для читання."
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Tureen не читає такої форми адреси, тому її не можна відкрити."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "Сервер {name} повідомив: {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "Цей текст уже долучено."
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "Вилучити текст"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "З одним повідомленням може бути щонайбільше {0} вкладень із серверів."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "Ще {n} частину не долучено"
+msgstr[1] "Ще {n} частини не долучено"
+msgstr[2] "Ще {n} частин не долучено"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "Перемикач «Ресурси та запити» сервера {name} вимкнено."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "Сервер {name} не пропонує ресурсів."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "Сервер {name} не пропонує запитів."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "Сервер {name} не пропонує запиту {prompt}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "Запит {prompt} сервера {name} дає понад {size} КіБ тексту; його не прийнято."
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "Запит {prompt} сервера {name} містить прихований символ, U+{code}; його не прийнято."
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "Асистент:"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "зображення"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "аудіо"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "частина типу, який Tureen не читає"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "Вилучено із запиту: {what}."
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "Запити"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "Навички та запити"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "Пропозиції"
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "Прочитати ресурс"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "Дозволити {0} показати список того, що зовнішній сервер {1} пропонує для читання?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "Дозволити {0} відкрити {1} із зовнішнього сервера {2}?"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "Сервер: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "From the MCP server {server}: {address}"
+msgstr "З MCP-сервера {server}: {address}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "Saved: {0}"
+msgstr "Збережено: {0}"
+
+#: src/widgets/server_button.py
+#: src/widgets/chat_input.py
+#: src/widgets/chat_view.py
+msgid "Save to Collection…"
+msgstr "Зберегти до колекції…"
+
+#: src/widgets/knowledge_import.py
+msgid "Save to Collection"
+msgstr "Зберегти до колекції"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "написано агентом"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "результат цього запуску"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}, з MCP-сервера {server}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "документ «{title}» з бібліотеки"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "Модель векторних подань: {0} на {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "Збережено агентом: {source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "Збережено агентом {agent}: {source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "Розмір: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "Джерело: {0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "Відкрити сеанс"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "Сеанс видалено."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "Додані до неї тексти надсилаються на {host} для підготовки до пошуку."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "Дозволити агенту створити колекцію «{name}» у вашій бібліотеці?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "Дозволити агенту додати «{title}» до колекції «{collection}» у вашій бібліотеці?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "Текст надсилається на {host} для підготовки до пошуку."

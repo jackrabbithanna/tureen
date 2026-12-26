@@ -8,7 +8,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from gi.repository import Gdk, Gio
-import window_modes
 from src.app_context import AppContext
 from src import database
 from src.providers import ProviderError, RequestCancelled
@@ -24,6 +23,7 @@ from web_fixture import GUIDE, WebServer
 import test_ui
 from test_ui import pump_until
 from src.widgets.json_view import buffer_text
+from src.search_reader import SCHEMA_VERSION
 
 class ExtractionTests(unittest.TestCase):
     def test_normalization_preserves_query_identity_and_validates_schemes(self):
@@ -232,7 +232,7 @@ class WebKnowledgeTests(unittest.TestCase):
             new = DatabaseManager(path)
             self.assertEqual(new.knowledge.knowledge_document(self.doc['id'])['text'], self.doc['text'])
             self.assertIsNone(new.knowledge.knowledge_document(self.doc['id'])['web_source'])
-            self.assertIn('.pre-v45-', new.backup_path)
+            self.assertIn(f'.pre-v{SCHEMA_VERSION}-', new.backup_path)
 
     def test_failed_replacement_rolls_back_text_vectors_and_provenance(self):
         db = self.storage.db
@@ -481,10 +481,3 @@ class URLDialogTests(unittest.TestCase):
         self.assertEqual(self.storage.db.knowledge.knowledge_document(old['id'])['text'], 'A replacement page reviewed by the user.')
         dialog.close()
         pump_until(lambda: dialog.closed)
-
-
-# With no database connection (`window_modes`): the library's views reach it through the engine's calls alone.
-NO_DATABASE = {'URLDialogTests': ('test_batch_preview_selector_edit_save_and_mixed_failure',
-                                  'test_replacement_requires_confirmation_and_cancel_preserves_document')}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

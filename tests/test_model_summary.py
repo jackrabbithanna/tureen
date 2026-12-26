@@ -241,6 +241,30 @@ class WidgetTests(unittest.TestCase):
             composer.fetch_models(None)
             self.assertIsNone(self.shown(composer))
 
+    def test_summary_says_a_model_has_no_endpoint_in_the_host_s_region(self):
+        details = {'test': dict(PRICED, regions=['us'])}
+        with provider_patch('list_models', return_value=list(details)), \
+                provider_patch('show_model', side_effect=lambda host, name, **kw: details[name]):
+            composer = self.make_tab().chat_input
+            host, said = self.context.directory.hosts[0], 'No endpoint in the host’s region ({0}): requests to it will be refused'
+            for region, words in ((None, '262K context'), ('us', '262K context'), ('jp', said.format('Japan'))):
+                with self.subTest(region=region):
+                    composer.fetch_models(dict(host, region=region))
+                    pump_until(lambda: composer.get_selected_model() and not composer.capabilities_loading)
+                    self.assertTrue(self.shown(composer).endswith(words), self.shown(composer))
+                    self.assertEqual(composer.get_selected_model(), 'test')  # it can be chosen all the same
+
+    def test_summary_says_a_model_is_priced_over_the_host_s_ceiling(self):
+        with provider_patch('list_models', return_value=['test']), provider_patch('show_model', return_value=PRICED):
+            composer = self.make_tab().chat_input
+            host = self.context.directory.hosts[0]
+            for most, words in ((None, '262K context'), (1, '262K context'), (0.05, (
+                    'Over the host’s price ceiling ($0.05 input per 1M tokens): requests to it will be refused'))):
+                with self.subTest(most=most):
+                    composer.fetch_models(dict(host, max_input_price=most))
+                    pump_until(lambda: composer.get_selected_model() and not composer.capabilities_loading)
+                    self.assertTrue(self.shown(composer).endswith(words), self.shown(composer))
+
     def test_summary_wraps_and_never_widens_the_composer(self):
         widget = self.composer()
         box, across, down = widget.connection_box, Gtk.Orientation.HORIZONTAL, Gtk.Orientation.VERTICAL
@@ -304,10 +328,10 @@ class WidgetTests(unittest.TestCase):
 
 class Dialog:
     """The model details dialog filled from given details, as its titled fields."""
-    def fields(self, show):
+    def fields(self, show, region=None, ceiling=(None, None)):
         from src.model_manager import ModelDetailsView, ModelManagerDialog
         view = ModelDetailsView('model')
-        ModelManagerDialog.populate_model_details(None, view, copy.deepcopy(show), {'name': 'model'})
+        ModelManagerDialog.populate_model_details(None, view, copy.deepcopy(show), {'name': 'model'}, region, ceiling)
         found, box = {}, view.main_box.get_first_child()
         while box:
             title, card = box.get_first_child(), box.get_last_child()
@@ -327,6 +351,19 @@ class DetailsDialogTests(Dialog, unittest.TestCase):
         for unpriced in ({'capabilities': ['completion']}, SHOW, {'pricing': {'prompt': 'soon'}}, {'pricing': {}}):
             with self.subTest(details=unpriced):
                 self.assertNotIn('Pricing', self.fields(unpriced))
+
+    def test_regions_are_said_in_words_and_that_the_host_s_is_not_among_them(self):
+        said = 'No endpoint in the host’s region (Japan): requests to it will be refused'
+        chat = {'capabilities': ['completion']}
+        self.assertEqual(self.fields(dict(chat, regions=['us', 'eu']))['Regions'], 'United States, European Union')
+        self.assertEqual(self.fields(dict(chat, regions=['us']), 'jp')['Regions'], 'United States\n' + said)
+        self.assertEqual(self.fields(chat, 'jp')['Regions'], said)
+        self.assertNotIn('Regions', self.fields(chat))
+
+    def test_a_price_over_the_host_s_ceiling_is_said_with_the_prices(self):
+        said = 'Over the host’s price ceiling ($0.05 input per 1M tokens): requests to it will be refused'
+        self.assertEqual(self.fields(PRICED, ceiling=(0.05, None))['Pricing'].splitlines()[-1], said)
+        self.assertEqual(self.fields(PRICED, ceiling=(1, 1)), self.fields(PRICED))
 
     def test_ollama_details_gain_only_the_context_length(self):
         fields = self.fields(dict(SHOW, context_length=131072))
@@ -379,6 +416,146 @@ class ModelSettingsTests(unittest.TestCase):
         self.assertIsNone(row.error)
         view.force_close()
         manager.force_close()
+
+    def details(self, shown):
+        """The page of the model `test`, its host's details `shown`."""
+        from unittest.mock import patch
+        from src.model_manager import ModelDetailsView, ModelManagerDialog
+        self.stack.enter_context(provider_patch('show_model', return_value=shown))
+        manager, views = ModelManagerDialog(self.context), []
+        with patch.object(ModelDetailsView, 'present', lambda view, parent: views.append(view)):
+            manager.on_model_info_clicked(None, {'name': 'test'})
+        view, = views
+        self.addCleanup(manager.force_close)
+        self.addCleanup(view.force_close)
+        return view
+
+    def stored(self):
+        return self.storage.db.settings.model_setting(self.storage.get_all_hosts()[0]['id'], 'test', 'context_size')
+
+    def test_a_chat_model_s_context_size_is_given_changed_refused_and_removed(self):
+        view = self.details({'capabilities': ['completion'], 'context_length': 131072})
+        row = view.context_size
+        pump_until(lambda: row.loaded and row.row.get_visible())
+        self.assertEqual((row.row.get_title(), row.row.get_text()), ('Context Size (tokens)', ''))
+        self.assertFalse(row.reset.get_visible())
+        words = view.context_words.get_text()
+        self.assertTrue(view.context_words.get_visible() and view.context_words.get_wrap())
+        self.assertIn('The model takes at most 131072.', words)
+        self.assertIn('sent to the host with each request', words)
+
+        def apply(text):
+            row.row.set_text(text)
+            row.row.emit('apply')
+        apply('32768')
+        pump_until(lambda: self.stored() == 32768 and row.reset.get_visible())
+        apply('12')
+        pump_until(lambda: row.error is not None)
+        self.assertIn('from 1024 to 100000000', row.error)
+        self.assertEqual(self.stored(), 32768)
+        apply('8192')
+        pump_until(lambda: self.stored() == 8192 and row.error is None)
+        apply('')
+        pump_until(lambda: self.stored() is None and not row.reset.get_visible())
+        # The words wrap: the page is as narrow with them as without.
+        narrow = view.main_box.measure(0, -1)[0]
+        view.context_words.set_visible(False)
+        self.assertEqual(view.main_box.measure(0, -1)[0], narrow)
+
+    def test_elsewhere_the_words_say_what_the_host_reports_and_that_nothing_is_loaded_by_it(self):
+        from dataclasses import replace
+        from unittest.mock import patch
+        self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', replace(
+            OllamaProvider.capabilities, context_size=False)))
+        self.context.directory.load()
+        view = self.details({'capabilities': ['completion'], 'context_length': 8192})
+        pump_until(lambda: view.context_words.get_visible())
+        self.assertIn('The host reports 8192.', view.context_words.get_text())
+        self.assertIn('does not load the model at that size', view.context_words.get_text())
+
+    def gateway(self, listed, details):
+        """The scripted host as a gateway's, its models `listed` (name to prices) and what it says of each (`details`)."""
+        from dataclasses import replace
+        from unittest.mock import patch
+        self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', replace(
+            OllamaProvider.capabilities, context_size=False, running_models=False, model_management=False,
+            fallback_models=3)))
+        self.stack.enter_context(provider_patch('list_models', side_effect=lambda host, *args, **kwargs: [
+            {'name': name, 'pricing': pricing} for name, pricing in listed.items()]))
+        self.stack.enter_context(provider_patch('show_model', side_effect=lambda host, name, **kwargs: details[name]))
+        self.context.directory.load()
+
+    def test_a_gateway_s_model_is_given_fallbacks_in_order_with_what_to_expect_of_them(self):
+        from unittest.mock import patch
+        from src import fallbacks
+        from src.model_manager import ModelDetailsView, ModelManagerDialog
+        free, dear = {'prompt': '0', 'completion': '0'}, {'prompt': '0.000001', 'completion': '0.000002'}
+        details = {'test': {'capabilities': ['completion', 'tools'], 'context_length': 100000, 'pricing': free},
+                   'dear': {'capabilities': ['completion', 'tools'], 'context_length': 200000, 'pricing': dear},
+                   'small': {'capabilities': ['completion'], 'context_length': 8000, 'pricing': free},
+                   'third': {'capabilities': ['completion', 'tools'], 'pricing': free}}
+        self.gateway({name: found['pricing'] for name, found in details.items()}, details)
+        settings, host = self.storage.db.settings, self.storage.get_all_hosts()[0]
+
+        def kept():
+            return settings.model_setting(host['id'], 'test', fallbacks.KEY)
+        manager, views = ModelManagerDialog(self.context), []
+        with patch.object(ModelDetailsView, 'present', lambda view, parent: views.append(view)):
+            manager.on_model_info_clicked(None, {'name': 'test'})
+        view, = views
+        self.addCleanup(manager.force_close)
+        self.addCleanup(view.force_close)
+        rows = view.fallbacks.rows
+
+        def shown():
+            return [row.get_selected_item().get_string() for row in rows if row.get_visible()]
+        pump_until(lambda: view.fallbacks.get_visible() and rows[0].get_model().get_n_items() == 4)
+        self.assertEqual((view.fallbacks.get_title(), shown(), kept()), ('Fallback Models', ['None'], None))
+        names = [rows[0].get_model().get_string(place) for place in range(4)]
+        self.assertEqual(names, ['None', 'dear', 'small', 'third'])
+        self.assertTrue(rows[0].get_enable_search())
+        rows[0].set_selected(names.index('dear'))
+        pump_until(lambda: kept() == ['dear'] and shown() == ['dear', 'None'] and view.fallbacks.notes.get_visible())
+        paid = 'dear is paid, and comes after a free model: a request may then cost.'
+        self.assertEqual(view.fallbacks.notes.get_text(), paid)
+        rows[1].set_selected(names.index('small'))
+        lines = [paid, 'small takes no tools: a request with tools, as an agent’s are, is sent without it.',
+                 'small has a smaller context than this model: 8K tokens.',
+                 'A request to this model is held to 8000 tokens, the smallest context among it and its fallbacks.']
+        pump_until(lambda: view.fallbacks.notes.get_text().splitlines() == lines)
+        # One that stands in another row changes places with it.
+        rows[0].set_selected(names.index('small'))
+        pump_until(lambda: kept() == ['small', 'dear'] and shown() == ['small', 'dear', 'None'])
+        # What the engine refuses is said, and what is kept shown again.
+        with patch.object(manager.engine, 'set_model_settings', side_effect=ValueError('Not that one.')):
+            rows[2].set_selected(names.index('third'))
+            pump_until(lambda: view.fallbacks.error.get_visible())
+        self.assertEqual((view.fallbacks.error.get_text(), shown()), ('Not that one.', ['small', 'dear', 'None']))
+        rows[0].set_selected(0)
+        pump_until(lambda: kept() == ['dear'] and shown() == ['dear', 'None'])
+        self.assertFalse(view.fallbacks.error.get_visible())
+        rows[0].set_selected(0)
+        pump_until(lambda: kept() is None and shown() == ['None'] and not view.fallbacks.notes.get_visible())
+
+    def test_the_list_marks_a_model_priced_over_the_host_s_ceiling(self):
+        from src.model_manager import ModelManagerDialog
+        self.gateway({'test': {'prompt': '0.000001', 'completion': '0.000002'}, 'free': {'prompt': '0', 'completion': '0'}},
+                     {'test': {'capabilities': ['completion']}, 'free': {'capabilities': ['completion']}})
+        settings, host = self.storage.db.settings, self.storage.get_all_hosts()[0]
+        settings.set_price_ceiling(host['id'], 'output', 1.5)
+        self.context.directory.load()
+        manager = ModelManagerDialog(self.context)
+        self.addCleanup(manager.force_close)
+        pump_until(lambda: len(manager.model_rows) == 2)
+        said = 'Over the host’s price ceiling ($1.50 output per 1M tokens): requests to it will be refused'
+        self.assertEqual([said in row.get_subtitle() for row in manager.model_rows], [True, False])
+
+    def test_an_embedding_model_has_no_context_size_row(self):
+        view = self.details({'capabilities': ['embedding'], 'context_length': 512})
+        pump_until(lambda: view.edit_format.loaded and view.main_box.get_first_child().get_next_sibling() is not None
+                   and self.context.services.idle)
+        self.assertFalse(view.context_size.row.get_visible())
+        self.assertFalse(view.context_words.get_visible())
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')

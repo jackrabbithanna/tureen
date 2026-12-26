@@ -34,6 +34,9 @@ META_VERSION = 'io.modelcontextprotocol/protocolVersion'
 META_CAPABILITIES = 'io.modelcontextprotocol/clientCapabilities'
 META_CLIENT = 'io.modelcontextprotocol/clientInfo'
 META_SERVER = 'io.modelcontextprotocol/serverInfo'
+# The extension of the second form by which a call is answered with a task to ask about later, as its server and its
+# client name it among their capabilities' `extensions`.
+TASKS = 'io.modelcontextprotocol/tasks'
 # The revisions Tureen speaks, as a server and as a client, in one place. The first form's, opened by `initialize`,
 # latest first: a client's is agreed when it is one of them, and a server's answer taken.
 FIRST_FORM = ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05')
@@ -73,6 +76,15 @@ class HeaderMismatchError(EngineError):
     """MCP 2026-07-28 over HTTP: a request's headers do not say what its body does, or one it needs is missing or
     malformed (basic/transports/streamable-http, "Server Validation"); answered with 400."""
     code, name = -32020, 'HeaderMismatchError'
+
+
+class MissingRequiredClientCapabilityError(EngineError):
+    """MCP 2026-07-28: the request needs a capability its client did not say it has, `required` in the shape of a
+    client's capabilities (basic/index, "Error Codes"); over HTTP answered with 400."""
+    code, name = -32021, 'MissingRequiredClientCapabilityError'
+
+    def __init__(self, required: dict):
+        super().__init__('Missing required client capability', {'requiredCapabilities': required})
 
 
 def parse(line: bytes) -> wire.Message:

@@ -316,6 +316,11 @@ msgstr "وحدات النص المخزنة مؤقتًا: {0}"
 msgid "Written to cache: {0} tokens"
 msgstr "وحدات النص المكتوبة في الذاكرة المؤقتة: {0}"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "منها لمدة ساعة: {0}"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -340,6 +345,14 @@ msgstr "وحدات النص/ثانية: {0}"
 #, python-brace-format
 msgid "Finish: {0}"
 msgstr "سبب الانتهاء: {0}"
+
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr "السرعة: سريعة"
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
+msgstr "السرعة: قياسية (طُلبت السريعة ولم تُمنح)"
 
 #: src/bubbles.py:225
 #, python-brace-format
@@ -447,6 +460,63 @@ msgstr "المساحة المحجوزة للإخراج: {0}"
 msgid "Explicit context: {0}"
 msgstr "السياق المحدد صراحةً: {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "حجم السياق الذي أعطيته لهذا النموذج: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "السياق الذي يذكره المضيف: {0}"
+
+#: src/too_long.py
+msgid "The server refused this request as too long for the model’s context."
+msgstr "رفض الخادم هذا الطلب لأنه أطول من سياق النموذج."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which the host reports."
+msgstr "اعتمد Tureen على سياق حجمه {0} من وحدات النص، وهو ما يذكره المضيف."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which you gave this model."
+msgstr "اعتمد Tureen على سياق حجمه {0} من وحدات النص، وهو ما أعطيته لهذا النموذج."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which this request’s options name."
+msgstr "اعتمد Tureen على سياق حجمه {0} من وحدات النص، وهو ما تحدده خيارات هذا الطلب."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which is assumed: the host does not say."
+msgstr "اعتمد Tureen على سياق حجمه {0} من وحدات النص، وهو مفترض: المضيف لا يذكره."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens."
+msgstr "اعتمد Tureen على سياق حجمه {0} من وحدات النص."
+
+#: src/too_long.py
+msgid "Tureen does not know this model’s context."
+msgstr "لا يعرف Tureen سياق هذا النموذج."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Set the model’s context size with: {0}"
+msgstr "عيّن حجم سياق النموذج بالأمر: {0}"
+
+#: src/widgets/timeline.py
+msgid "Set Context Size…"
+msgstr "تعيين حجم السياق…"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "السياق المفترض: {0}. المضيف لا يذكره؛ أعطِ هذا النموذج حجم سياقه في «إدارة النماذج»."
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr "يستخدم حجم السياق القيمة الافتراضية للخادم؛ وقد تختلف سعة النموذج."
@@ -455,10 +525,43 @@ msgstr "يستخدم حجم السياق القيمة الافتراضية لل�
 msgid "Image and chat-template overhead are unknown. This is an advisory estimate."
 msgstr "التكلفة الإضافية للصور وقالب المحادثة غير معروفة. هذا تقدير إرشادي."
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "يبلغ الإدخال المقدر والمساحة المحجوزة للإخراج {percent} من السياق المضبوط."
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "يبلغ الإدخال المقدر والمساحة المحجوزة للإخراج {percent} من هذا السياق."
+
+#: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "أحصاها المضيف: {0} رمزًا"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "يبلغ الإدخال المُحصى والمساحة المحجوزة للإخراج {percent} من هذا السياق."
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "جارٍ الإحصاء…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "تعذّر إحصاء الطلب: {0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "إحصاء دقيق"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "يرسل المسودة ومرفقاتها والدردشة حتى الآن إلى المضيف لإحصائها. لا يُجاب عن شيء، ولا يكلف ذلك شيئًا."
+
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "ستبلغ الرسالة التالية {0}% من سياق النموذج."
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "عند {percent} من هذا السياق تُضغط الرسائل السابقة قبل إرسال الرسالة التالية، إذا كان هناك ما يكفي لضغطه."
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -682,6 +785,304 @@ msgstr "السماح لنموذج آخر بالإجابة عن طلب مرفوض
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "إذا كان للنموذج بديل، يُمرَّر الطلب الذي يرفضه إلى نموذج آخر على هذا المضيف، ويذكر الرد اسم النموذج الذي أجاب."
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "إبقاء ذاكرة تشغيل الوكيل المؤقتة لمدة ساعة"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "تكلّف الكتابة في الذاكرة المؤقتة حينها ضعفي سعر الإدخال بدلاً من 1.25، فلا يفيد ذلك إلا حيث ينتظر التشغيل أكثر من خمس دقائق، من أجل موافقة أو أمر طويل أو وكيل فرعي. ولا يغيّر ذلك الدردشات."
+
+#: src/records.py:29
+msgid "Only Providers That Keep Nothing"
+msgstr "المزوّدون الذين لا يحتفظون بشيء فقط"
+
+#: src/records.py:34
+msgid "Only Providers That Do Not Train on Requests"
+msgstr "المزوّدون الذين لا يدرّبون على الطلبات فقط"
+
+#: src/records.py:40
+msgid "Any"
+msgstr "أي منطقة"
+
+#: src/records.py:41
+msgid "United States"
+msgstr "الولايات المتحدة"
+
+#: src/records.py:41
+msgid "European Union"
+msgstr "الاتحاد الأوروبي"
+
+#: src/records.py:41
+msgid "Australia"
+msgstr "أستراليا"
+
+#: src/records.py:42
+msgid "Japan"
+msgstr "اليابان"
+
+#: src/host_manager.py:96 src/import_words.py:173
+msgid "Region"
+msgstr "المنطقة"
+
+#: src/cli/hosts.py src/host_manager.py
+msgid "Account"
+msgstr "الحساب"
+
+#: src/host_account.py
+msgid "Unknown"
+msgstr "غير معروف"
+
+#: src/host_account.py
+msgid "Every day (UTC)"
+msgstr "كل يوم (UTC)"
+
+#: src/host_account.py
+msgid "Every week (UTC)"
+msgstr "كل أسبوع (UTC)"
+
+#: src/host_account.py
+msgid "Every month (UTC)"
+msgstr "كل شهر (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent in all"
+msgstr "أنفق هذا المفتاح إجمالًا"
+
+#: src/host_account.py
+msgid "This key has spent today (UTC)"
+msgstr "أنفق هذا المفتاح اليوم (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this week (UTC)"
+msgstr "أنفق هذا المفتاح هذا الأسبوع (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this month (UTC)"
+msgstr "أنفق هذا المفتاح هذا الشهر (UTC)"
+
+#: src/host_account.py src/host_account.py
+msgid "This key’s limit"
+msgstr "حدّ هذا المفتاح"
+
+#: src/host_account.py
+msgid "No limit"
+msgstr "بلا حدّ"
+
+#: src/host_account.py
+msgid "Left of this key’s limit"
+msgstr "المتبقي من حدّ هذا المفتاح"
+
+#: src/host_account.py
+msgid "This key’s limit begins again"
+msgstr "يبدأ حدّ هذا المفتاح من جديد"
+
+#: src/host_account.py
+msgid "Account balance"
+msgstr "رصيد الحساب"
+
+#: src/host_account.py
+msgid "This key may not read the account’s balance."
+msgstr "لا يُسمح لهذا المفتاح بقراءة رصيد الحساب."
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr "{0} من أصل {1} مشتراة"
+
+#: src/host_account.py
+msgid "The account has spent"
+msgstr "أنفق الحساب"
+
+#: src/host_manager.py
+msgid "Asking the host…"
+msgstr "جارٍ سؤال المضيف…"
+
+#: src/host_manager.py
+#, python-brace-format
+msgid "The account could not be read: {0}"
+msgstr "تعذرت قراءة الحساب: {0}"
+
+#: src/model_manager.py:639
+msgid "Regions"
+msgstr "المناطق"
+
+#: src/providers/base.py:455
+#, python-brace-format
+msgid "A host of the type {type} has no switch “{name}”."
+msgstr "ليس لخادم من النوع {type} مفتاح تبديل باسم «{name}»."
+
+#: src/providers/base.py:458
+#, python-brace-format
+msgid "A host of the type {type} takes no region."
+msgstr "لا يقبل خادم من النوع {type} منطقة."
+
+#: src/providers/base.py:460
+#, python-brace-format
+msgid "A host of the type {type} has no region “{region}”. It has: {regions}."
+msgstr "ليس لخادم من النوع {type} منطقة «{region}». المناطق المتاحة: {regions}."
+
+#: src/providers/openrouter.py:133
+msgid "No provider of this model meets this host’s privacy switches. Choose another model, or change the switches of this host."
+msgstr "لا يوجد مزوّد لهذا النموذج يستوفي مفاتيح الخصوصية لهذا الخادم. اختر نموذجًا آخر، أو غيّر مفاتيح هذا الخادم."
+
+#: src/providers/vercel.py:204
+#, python-brace-format
+msgid "No provider of this model runs it in this host’s region, {0}. Choose another model, or change the region of this host."
+msgstr "لا يوجد مزوّد يشغّل هذا النموذج في منطقة هذا الخادم، {0}. اختر نموذجًا آخر، أو غيّر منطقة هذا الخادم."
+
+#: src/host_manager.py:35
+msgid "Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only."
+msgstr "لا تذهب الطلبات إلا إلى المزوّدين الذين لا يحتفظون بأي بيانات. يظل OpenRouter يسمح بمزوّدين قد يحتفظون بالطلب لمنع إساءة الاستخدام فقط، ما لم يكن حسابك نفسه في OpenRouter مضبوطًا على ZDR فقط."
+
+#: src/host_manager.py:37
+msgid "Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused."
+msgstr "لا تذهب الطلبات إلا إلى المزوّدين الذين لا يجمعونها ولا يدرّبون عليها. ويُرفض عندئذ النموذج المجاني الذي يدرّب على الطلبات."
+
+#: src/host_manager.py:41
+msgid "Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request."
+msgstr "لا تذهب الطلبات إلا إلى المزوّدين الذين يلتزمون بعدم الاحتفاظ بأي بيانات. يتطلب هذا خطة مدفوعة أو رصيدًا مشترى أو Token Pass: وبدونها يرفض Vercel كل طلب ويذكر ذلك. ولا يشمل الأدوات التي يشغّلها مزوّد، ولا تُعدّ ذاكرة المطالبات المؤقتة القصيرة الأمد لدى المزوّد احتفاظًا بالطلب."
+
+#: src/host_manager.py:44
+msgid "Requests go only to providers that do not train on them."
+msgstr "لا تذهب الطلبات إلا إلى المزوّدين الذين لا يدرّبون عليها."
+
+#: src/host_manager.py:45
+msgid "Where a provider runs the model. Vercel itself may still receive and process the request in any of its regions before passing it on. A model with no endpoint there is refused, and picture models have none."
+msgstr "المكان الذي يشغّل فيه المزوّد النموذج. قد يظل Vercel نفسه يستقبل الطلب ويعالجه في أي من مناطقه قبل تمريره. ويُرفض النموذج الذي ليست له نقطة نهاية هناك، وليس لنماذج الصور أي منها."
+
+#: src/model_summary.py:83
+#, python-brace-format
+msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
+msgstr "لا نقطة نهاية له في منطقة الخادم ({0}): ستُرفض الطلبات إليه"
+
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "ضبط نموذج على المضيف نفسه يمكن للبوابة أن تسأله بدلًا من هذا النموذج؛ ثلاثة على الأكثر، بالترتيب. تزيلها none"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "النماذج البديلة"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "لا يقبل خادم من النوع {type} نماذج بديلة."
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "يمكن أن يكون للنموذج {0} نماذج بديلة على الأكثر."
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "لا يمكن أن يكون {0} بديلًا لنفسه."
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "يرد {0} مرتين بين النماذج البديلة."
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "{0} ليس نموذج محادثة على هذا الخادم."
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "لم يعد {0} في قائمة الخادم: تُرسل الطلبات من دونه."
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "{0} مدفوع ويأتي بعد نموذج مجاني: قد يكلف الطلب عندئذ مالًا."
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "{0} أغلى من هذا النموذج: ${1} / ${2} لكل مليون وحدة نصية."
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "لا يقبل {0} الأدوات: يُرسل من دونه أي طلب فيه أدوات، كطلبات الوكيل."
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "سياق {0} أصغر من سياق هذا النموذج: {1} وحدة نصية."
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "لا يُرسل أي طلب إلى نموذج محادثة إلى مزوّد يعلن سعرًا أعلى للوحدة النصية. يسري السقف على هذا السعر، لا على التكلفة الكلية للتشغيل؛ والنموذج المجاني ضمنه دائمًا؛ ولا تخضع له الصور والتضمينات والقرارات. اترك الحقلين فارغين إن لم ترد سقفًا."
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "كل رقم في سقف السعر هو مبلغ بالدولار الأمريكي أكبر من 0؛ اتركه فارغًا إن لم ترد سقفًا."
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "لا يقبل خادم من النوع {type} سقفًا للسعر."
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "لا يوجد مزوّد لهذا النموذج ضمن سقف السعر للمضيف {host}: {ceiling}. اختر نموذجًا آخر، أو غيّر السقف: افتح «إدارة المضيفين» وعدّل {host}."
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "لم يعد {fallback}، وهو نموذج بديل للنموذج {model}، موجودًا لدى OpenRouter، الذي يرفض كل طلب يذكره. افتح «إدارة النماذج» وأزله من النماذج البديلة للنموذج {model}."
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "الحد الأقصى لكل مليون وحدة إدخال (بالدولار الأمريكي)"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "الحد الأقصى لكل مليون وحدة إخراج (بالدولار الأمريكي)"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "${0} للإدخال لكل مليون وحدة نصية"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "${0} للإخراج لكل مليون وحدة نصية"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "${0} للإدخال و${1} للإخراج لكل مليون وحدة نصية"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "حين يتعذر على هذا النموذج أن يجيب، تسأل البوابة هذه النماذج بالترتيب. تذكر الإجابة النموذج الذي قدّمها، وتكلفتها هي تكلفة ذلك النموذج."
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "البديل {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "يقتصر الطلب إلى هذا النموذج على {0} وحدة نصية، وهو أصغر سياق بينه وبين نماذجه البديلة."
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "فوق سقف السعر للخادم ({0}): ستُرفض الطلبات إليه"
 
 #: src/host_manager.py:24
 msgid "Edit Host"
@@ -1231,6 +1632,102 @@ msgstr "حرر هذا النموذج من الذاكرة مع الاحتفاظ �
 msgid "Unloading…"
 msgstr "جارٍ الإفراغ من الذاكرة…"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size you gave this model, {0}, is more than the {1} it takes."
+msgstr "حجم السياق الذي أعطيته لهذا النموذج، {0}، أكبر من {1} الذي يقبله."
+
+#: src/chat_run.py
+msgid "Wait for this model to finish loading before sending."
+msgstr "انتظر اكتمال تحميل هذا النموذج قبل الإرسال."
+
+#: src/engine/models.py
+msgid "This model is no longer loaded."
+msgstr "لم يعد هذا النموذج محمّلًا."
+
+#: src/engine/models.py
+#, python-brace-format
+msgid "This model is loaded already, with another context size ({0}). Reload it to load it with yours."
+msgstr "هذا النموذج محمّل بالفعل بحجم سياق آخر ({0}). أعد تحميله ليُحمَّل بالحجم الذي أعطيته."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "Copy: {0}"
+msgstr "النسخة: {0}"
+
+#: src/model_manager.py src/widgets/load_row.py
+#, python-brace-format
+msgid "Context: {0}"
+msgstr "السياق: {0}"
+
+#: src/model_manager.py
+msgid "Load loads the model at this size. A model that the host loads by itself, because a request came with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the host reports."
+msgstr "زر «تحميل في الذاكرة» يحمّل النموذج بهذا الحجم. أما النموذج الذي يحمّله المضيف من تلقاء نفسه، لأن طلبًا وصل ولم يكن محمّلًا، فيأخذ حجم المضيف نفسه. يحسب Tureen بحجمك، ولا يتجاوز أبدًا ما يذكره المضيف."
+
+#: src/providers/lmstudio.py
+msgid "This LM Studio is too old to say which models are loaded, and to load and unload them. Update LM Studio."
+msgstr "هذا الإصدار من LM Studio أقدم من أن يذكر النماذج المحمّلة أو أن يحمّلها ويفرغها. حدّث LM Studio."
+
+#: src/providers/lmstudio.py
+#, python-brace-format
+msgid "The model was not loaded within {0} minutes. The server may still be loading it."
+msgstr "لم يُحمَّل النموذج خلال {0} دقائق. قد يكون الخادم ما زال يحمّله."
+
+#: src/widgets/load_row.py
+msgid "In Memory"
+msgstr "في الذاكرة"
+
+#: src/widgets/load_row.py
+msgid "The load was stopped."
+msgstr "أُوقف التحميل."
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Could not load the model: {0}"
+msgstr "تعذر تحميل النموذج: {0}"
+
+#: src/widgets/load_row.py
+msgid "This can take minutes. The load goes on if you close this page."
+msgstr "قد يستغرق هذا دقائق. يستمر التحميل إذا أغلقت هذه الصفحة."
+
+#: src/widgets/load_row.py
+msgid "Not known"
+msgstr "غير معروف"
+
+#: src/widgets/load_row.py
+msgid "Not loaded"
+msgstr "غير محمّل"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Load uses the context size you gave this model: {0}."
+msgstr "يستخدم التحميل حجم السياق الذي أعطيته لهذا النموذج: {0}."
+
+#: src/widgets/load_row.py
+msgid "Load uses the host’s own context size."
+msgstr "يستخدم التحميل حجم السياق الخاص بالمضيف."
+
+#: src/widgets/load_row.py
+msgid "Load"
+msgstr "تحميل في الذاكرة"
+
+#: src/widgets/load_row.py
+msgid "Loaded with another context size"
+msgstr "محمّل بحجم سياق آخر"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "It is loaded with {0}, and you gave it {1}. Reload unloads it, for whoever else uses it on this server too, and loads it with {1}."
+msgstr "إنه محمّل بالحجم {0}، وأنت أعطيته {1}. إعادة التحميل تفرغه من الذاكرة، حتى لمن يستخدمه غيرك على هذا الخادم، ثم تحمّله بالحجم {1}."
+
+#: src/widgets/load_row.py
+msgid "Reload"
+msgstr "إعادة التحميل"
+
+#: src/widgets/load_row.py
+msgid "Loaded"
+msgstr "محمّل"
+
 #: src/model_manager.py:209
 msgid "A chat or embedding job is using this model in Tureen."
 msgstr "تستخدم دردشة أو مهمة تضمين هذا النموذج في Tureen."
@@ -1535,6 +2032,11 @@ msgstr "يجب أن يكون {key} قائمة أسماء، بلا تكرار."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} names, none twice."
+msgstr "يجب أن يكون {key} قائمة من {most} من الأسماء على الأكثر، بلا تكرار."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
 msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
 msgstr[0] "يجب أن يكون {key} قائمة من {most} أعداد صحيحة على الأكثر، من {minimum} إلى {maximum}، بلا تكرار."
@@ -1574,16 +2076,16 @@ msgid "Maximum tool calls"
 msgstr "الحد الأقصى لاستدعاءات الأدوات"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks."
-msgstr "عدد الأدوات التي يمكن للتشغيل استدعاؤها قبل أن يتوقف ويسأل."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
+msgstr "عدد الأدوات التي يمكن للتشغيل استدعاؤها قبل أن يتوقف ويسأل. الرقم 0 لا يسمح بأي استدعاء للأدوات. الفراغ يعني بلا حد."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "الحد الأقصى للأدوار"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks."
-msgstr "عدد الأدوار التي يمكن للمنسّق أخذها قبل أن يتوقف ويسأل."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
+msgstr "عدد الأدوار التي يمكن للمنسّق أخذها قبل أن يتوقف ويسأل. الفراغ يعني بلا حد."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -1622,8 +2124,40 @@ msgid "Rounds of tool calls in a chat"
 msgstr "جولات استدعاء الأدوات في المحادثة"
 
 #: src/settings_policy.py
-msgid "How many times a chat’s model may call tools in one turn before the turn ends."
-msgstr "عدد المرات التي يمكن فيها لنموذج المحادثة استدعاء الأدوات في دور واحد قبل أن ينتهي الدور."
+msgid "How many times a chat’s model may call tools in one turn before the turn ends. Empty means no limit."
+msgstr "عدد المرات التي يمكن فيها لنموذج المحادثة استدعاء الأدوات في دور واحد قبل أن ينتهي الدور. الفراغ يعني بلا حد."
+
+#: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "عمليات بحث المضيف في الويب لكل طلب"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "كم عملية بحث في الويب قد يجريها مضيف النموذج لطلب واحد، ولا تزيد أبدًا على الحد الأقصى لاستدعاءات الأدوات. الافتراضي 5؛ والقيمة الأكبر تتيح للرد الواحد بحثًا أكثر وتكلفة أكبر."
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "الأوامر التي تُترك جارية في التشغيل"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "كم أمرًا من تشغيل واحد قد يستمر في الوقت نفسه بعد مهلته. الافتراضي 4؛ ومع قيمة أصغر يُوقَف عدد أكبر من الأوامر عند مهلتها."
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr "غير محدود"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price."
+msgstr "لم تُحدَّد ميزانية تكلفة. بلا حد هنا، لا شيء يوقف استدعاءات برنامج خارجي. لا تحسب ميزانية التكلفة شيئًا على خادم لا يذكر سعرًا."
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, a chat’s turn ends only by its answer, Maximum tool calls or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "لم تُحدَّد ميزانية تكلفة. بلا حد هنا، لا ينتهي دور المحادثة إلا بإجابته أو بـ«الحد الأقصى لاستدعاءات الأدوات» أو بزر «إيقاف». لا تحسب ميزانية التكلفة شيئًا على خادم لا يذكر سعرًا."
+
+#: src/settings_policy.py
+msgid "Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "لم تُحدَّد ميزانية تكلفة ولا حد زمني للتشغيل. بلا حد هنا، لا ينتهي التشغيل إلا بإجابته أو بحد آخر أو بقواعد التشغيلات العالقة أو بزر «إيقاف». لا تحسب ميزانية التكلفة شيئًا على خادم لا يذكر سعرًا."
 
 #: src/settings_policy.py
 msgid "Paid hosts"
@@ -2028,6 +2562,11 @@ msgstr "لا تحتوي الإعدادات على جزء باسم {part}."
 #, python-brace-format
 msgid "{key} can only be set in Preferences."
 msgstr "لا يمكن ضبط {key} إلا في التفضيلات."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "ضبط {key} لك وحدك: لا يجوز لوصفة أو لوكيل مستورد أن يأتي به."
 
 #: src/engine/engine.py
 msgid "This model is not allowed."
@@ -2528,6 +3067,45 @@ msgstr[5] "توقف بعد {0} جولة من استدعاءات الأدوات."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "لم يقدّم النموذج سوى استدلاله، ولم يقدّم أي إجابة عند سؤاله مرة أخرى."
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr "يجب أن يكون حجم السياق عددًا صحيحًا من وحدات النص من {0} إلى {1}."
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "حجم السياق (بوحدات النص)"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "اتركه فارغًا للأخذ بما يقوله المضيف."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "يذكر المضيف {0}."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "يقبل النموذج {0} على الأكثر."
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr ""
+"يُرسَل الحجم إلى المضيف مع كل طلب، ما لم تحدد خيارات المحادثة نفسها حجمًا "
+"آخر."
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+"يخبر Tureen بالحجم الذي يحسب به، ولا يتجاوز أبدًا ما يذكره المضيف، ولا "
+"يحمّل النموذج بذلك الحجم."
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "تنسيق التعديل"
@@ -2671,6 +3249,10 @@ msgstr "عرض صورة"
 #: src/tools/tureen.py
 msgid "Read Stored Result"
 msgstr "قراءة نتيجة محفوظة"
+
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "قراءة مستند"
 
 #: src/tools/tureen.py
 msgid "Generate Text"
@@ -2921,6 +3503,15 @@ msgstr "“{0}” محمي بكلمة مرور. أرفق نسخة بدونها."
 #: src/sent_files.py
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "ملف PDF هذا محمي بكلمة مرور. أرفق نسخة بدونها."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "لا يحتوي ملف PDF هذا على نص يمكن قراءته: قد يكون مسحًا ضوئيًا. النموذج {0} يقرأ ملفات PDF كنص فقط."
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "استغرقت قراءة ملف PDF هذا كنص وقتًا طويلًا جدًا."
 
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
@@ -3318,6 +3909,33 @@ msgid "PDF"
 msgstr "PDF"
 
 #: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "يُرسل كنص"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "جارٍ القراءة…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "لا نص لإرساله"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "لا صفحات بلا نص ({0})"
+msgstr[1] "الصفحة {0} بلا نص"
+msgstr[2] "الصفحتان {0} بلا نص"
+msgstr[3] "الصفحات {0} بلا نص"
+msgstr[4] "الصفحات {0} بلا نص"
+msgstr[5] "الصفحات {0} بلا نص"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "هذا النموذج لا يقرأ ملفات PDF: يُرسل النص وحده. قد تضيع الجداول والأعمدة والأشكال، ولا يمكن قراءة المسح الضوئي."
+
+#: src/widgets/chat_input.py
 msgid "Remove PDF"
 msgstr "إزالة ملف PDF"
 
@@ -3340,6 +3958,42 @@ msgstr "جارٍ التحقق من نماذج الصور…"
 #: src/widgets/chat_input.ui:35
 msgid "Select Model"
 msgstr "اختيار نموذج"
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr "الوضع السريع يجيب أسرع بنحو ضعف السعر. لا يذكر هذا الخادم سعرًا، فلا تحسب ميزانية التكلفة شيئًا عليه."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr "السرعة"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr "قياسية"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr "سريعة"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
+msgstr "ليس لهذا النموذج سرعة «سريعة». عادت السرعة إلى «قياسية»."
+
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr "يطلب من النموذج ردودًا أقصر أو أوفى. «تلقائي» يترك ذلك للنموذج."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr "تفصيل الرد"
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr "لا يقبل هذا النموذج تفصيل الرد. عاد إلى «تلقائي»."
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
+msgstr "ليس لهذا النموذج سرعة «سريعة» ولا يقبل تفصيل الرد. عادت السرعة إلى «قياسية» وتفصيل الرد إلى «تلقائي»."
 
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
@@ -5079,9 +5733,29 @@ msgstr "عام"
 msgid "When to Ask"
 msgstr "متى يُسأل"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "الحدود"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "حدود التشغيل"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "حدود الرد"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "حدود نتائج الأدوات"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "حدود المهارات والتعليمات"
+
+#: src/settings_descriptors.py
+msgid "Compact Limits"
+msgstr "حدود الضغط"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5254,8 +5928,8 @@ msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is
 msgstr "يمكن للبرامج على هذا الحاسوب أيضًا الوصول إلى Tureen عبر HTTP ما دام Tureen قيد الاستخدام، وكل طلب مع الرمز المميز. العميل الذي يشغّل «tureen mcp» لا يحتاج إلى أي من هذا."
 
 #: src/preferences.py
-msgid "How many tools one outside client may call before its calls are refused."
-msgstr "عدد الأدوات التي يمكن لعميل خارجي استدعاؤها قبل أن تُرفض استدعاءاته."
+msgid "How many tools one outside client may call before its calls are refused. Empty means no limit."
+msgstr "عدد الأدوات التي يمكن لعميل خارجي استدعاؤها قبل أن تُرفض استدعاءاته. الفراغ يعني بلا حد."
 
 #: src/preferences.py
 msgid "The most one outside client may spend on paid hosts. Empty means no budget."
@@ -5282,6 +5956,11 @@ msgstr "التفضيلات"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "إعادة إلى الافتراضي"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "الافتراضي: {value}."
 
 #: src/window.ui:82
 msgid "_Preferences"
@@ -5440,6 +6119,14 @@ msgstr "المهمة"
 #: src/widgets/agent_view.py
 msgid "Agent"
 msgstr "وكيل"
+
+#: src/agent/saved.py src/widgets/agent_view.py
+msgid "Small Model"
+msgstr "نموذج صغير"
+
+#: src/agent/saved.py
+msgid "For a small model on this computer: five file tools, short instructions, no skills and lower limits."
+msgstr "لنموذج صغير على هذا الحاسوب: خمس أدوات للملفات وتعليمات قصيرة وبلا مهارات وحدود أدنى."
 
 #: src/widgets/agent_view.py
 msgid "More Actions"
@@ -6773,9 +7460,9 @@ msgstr "جارٍ الإيقاف…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "الجولة {0} · {1} · المحاولة {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "يقترب السجل من حجم السياق المحدد."
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "يقترب السجل من حجم السياق الذي يستند إليه هذا التقدير."
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -8481,6 +9168,19 @@ msgstr "أجاب"
 msgid "What it said"
 msgstr "ما قاله"
 
+#: src/cli/hosts.py
+msgid "Show what is left on a host’s account"
+msgstr "عرض ما تبقى في حساب المضيف"
+
+#: src/cli/hosts.py
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr "سؤال مضيف من نوع OpenRouter أو Vercel AI Gateway عمّا أنفقه مفتاحه أو حسابه وما تبقى، بالدولار الأمريكي. حدّ المفتاح ليس رصيد الحساب."
+
+#: src/cli/hosts.py
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr "لا يذكر خادم من النوع {type} ما تبقى في حسابه."
+
 #: src/cli/model_options.py
 msgid ""
 "The model’s host, by its name or its short name, as tureen hosts list gives "
@@ -8787,8 +9487,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "صورة تُرسل مع المطالبة. يمكن إعطاؤها أكثر من مرة"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "ملف PDF يُرسل مع الطلب إلى نموذج يقرأ المستندات. يمكن تمريره أكثر من مرة"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "ملف PDF يُرسل مع الطلب؛ النموذج الذي لا يقرأ ملفات PDF يُرسل إليه نصه. يمكن تمريره أكثر من مرة"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "يُرسل نص {0}: النموذج {1} يقرأ ملفات PDF كنص فقط."
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -8962,8 +9667,8 @@ msgstr[4] "يمكن لـ --max-minutes فقط خفض الحد الزمني، و�
 msgstr[5] "يمكن لـ --max-minutes فقط خفض الحد الزمني، وهو {0} دقيقة لأمر."
 
 #: src/cli/run.py
-msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
-msgstr "وكيل محفوظ يبدأ التشغيل من إعداداته: نموذجه والتفكير وتعليماته وأدواته ووصفاته وأدواره والنماذج المسموح بها وإعداداته، وتوضع الخيارات الأخرى فوقها"
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them. Small Model, built in, is for a small model on this computer"
+msgstr "وكيل محفوظ يبدأ التشغيل من إعداداته: نموذجه والتفكير وتعليماته وأدواته ووصفاته وأدواره والنماذج المسموح بها وإعداداته، وتوضع الخيارات الأخرى فوقها. و«نموذج صغير»، المدمج، مخصص لنموذج صغير على هذا الحاسوب"
 
 #: src/cli/run.py
 #, python-brace-format
@@ -9150,6 +9855,27 @@ msgid "This session has no plan."
 msgstr "ليست لهذه الجلسة خطة."
 
 #: src/cli/history.py
+msgid "Show this version of the plan document in place of the newest"
+msgstr "اعرض هذا الإصدار من وثيقة الخطة بدلًا من الأحدث"
+
+#: src/cli/history.py
+msgid "List the versions kept of the plan document, newest first"
+msgstr "اعرض الإصدارات المحفوظة من وثيقة الخطة، الأحدث أولًا"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "This session keeps no version {0} of a plan document."
+msgstr "لا تحتفظ هذه الجلسة بإصدار {0} من وثيقة خطة."
+
+#: src/cli/history.py
+msgid "This session has no plan document."
+msgstr "ليست لهذه الجلسة وثيقة خطة."
+
+#: src/cli/history.py
+msgid "Written"
+msgstr "كُتب في"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "اعرض جلسة: موجّه كل دور وردّه، وما فعلته كل عملية."
 
@@ -9160,6 +9886,43 @@ msgstr "معرّف الجلسة كما يعطيه tureen history list"
 #: src/cli/history.py
 msgid "Print the session and its runs as JSON"
 msgstr "اطبع الجلسة وعملياتها بصيغة JSON"
+
+#: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "اضغط دردشة أو جلسة وكيل"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "استبدل الجزء الأقدم من دردشة أو من جلسة وكيل، فيما يُرسل إلى النموذج، بملخص يكتبه النموذج. لا يُزال شيء من الجلسة. يُرسل طلب الملخص بسعر المضيف، من دون سؤال."
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "ما يجب ألا يفقده الملخص، بكلماتك"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "اكتب الملخص من السجل الكامل، لا من الملخص السابق"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "اذكر ما سيحمله الطلب التالي، من دون ضغط شيء"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "تراجع عن أحدث ضغط، ما دامت لم تُرسل رسالة ولم يبدأ تشغيل منذ ذلك"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "اطبع نتيجة الاستدعاء بصيغة JSON، مع أرقام الضغط الذي أُجري"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "لا يُستخدم --undo مع --keep أو --rebuild أو --dry-run."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "لم تكن خدمة Tureen في الخلفية قد أجابت، وقد يُجرى الضغط رغم ذلك: يبيّن tureen history show {0} هل أُجري."
 
 #: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
@@ -9409,9 +10172,25 @@ msgstr "توقف قبل كتابة الجلسة."
 msgid "List, read, export and import the settings"
 msgstr "اعرض الإعدادات واقرأها وصدّرها واستوردها"
 
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "إعدادات Tureen. تُغيَّر في نافذة Tureen، ما عدا حجم سياق النموذج ونماذجه البديلة التي يضبطها tureen settings model."
+
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "قراءة إعدادات النموذج الخاصة أو ضبط حجم سياقه أو نماذجه البديلة"
+
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "طباعة إعدادات النموذج الخاصة: حجم سياقه إن كنت قد أعطيته واحدًا، وتنسيق تعديله، ونماذجه البديلة. لا يُبحث عن النموذج على مضيفه، الذي قد يكون متوقفًا."
+
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "إعدادات Tureen. تُغيَّر في نافذة Tureen."
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr "ضبط حجم سياق النموذج أولًا، بوحدات النص؛ none تزيله"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "لم يُعطَ حجم"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"
@@ -9906,6 +10685,10 @@ msgstr "أدوات لعملاء MCP"
 #: src/widgets/mcp_clients.py
 msgid "Models for MCP clients"
 msgstr "نماذج لعملاء MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "The library has no collections yet."
+msgstr "لا توجد مجموعات في المكتبة بعد."
 
 #: src/widgets/mcp_clients.py
 msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
@@ -10600,6 +11383,90 @@ msgid "The most tokens of one tool result a model is given, whatever its context
 msgstr "أكبر عدد من الرموز من نتيجة أداة واحدة يُعطى للنموذج، مهما كان سياقه. الفارغ تلقائي: 32,768. حيث لا يُعرف سياق النموذج، تُقطع النتيجة عند 4,096 رمزًا، أو عند هذه القيمة حيث تكون أقل."
 
 #: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "حجم السياق المفترض (رموز)"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "السياق الذي يُفترض أن النموذج يملكه حيث لا يذكره المضيف ولا أنت. ويحل محله حجم السياق الخاص بالنموذج في «إدارة النماذج»."
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "شبه ممتلئ عند هذه الحصة من السياق (%)"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "إلى أي حد يمكن أن يمتلئ سياق النموذج، كنسبة مئوية، قبل أن يعمل الضغط التلقائي أو أن تنبّه إلى ذلك عملية تشغيل أو تقدير دردشة. القيمة الافتراضية 80؛ والقيمة الأصغر تجعل ذلك أبكر."
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "حصة الرد التلقائي من السياق (%)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "حين يكون أقصى طول للرد تلقائيًا، مقدار ما يُحجز من سياق النموذج للرد، كنسبة مئوية. الافتراضي 25؛ والقيمة الأكبر تسمح بردود أطول وتترك مساحة أقل للعمل الذي يسبقها."
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "أقصى رد تلقائي (رموز)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "حين يكون أقصى طول للرد تلقائيًا، أكبر عدد من الرموز قد يحويه الرد، أيًا كان سياق النموذج. الافتراضي 32,768؛ والقيمة الأكبر تسمح بردود أطول من نموذج ذي سياق كبير."
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "الضغط التلقائي في عمليات تشغيل الوكلاء"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "قبل طلب يكاد يملأ سياق النموذج، يُستبدل الجزء الأقدم من العمل، فيما يُرسل إلى النموذج، بملخص يكتبه النموذج. عند الإيقاف لا تفعل عملية التشغيل ذلك إلا حين لا يتسع السياق للطلب."
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "الضغط التلقائي في الدردشات"
+
+#: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "نموذج الضغط"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "النموذج الذي يكتب الملخص عند ضغط جلسة وكيل أو محادثة. تُرسل المحادثة إلى مضيف ذلك النموذج دون سؤال، حتى إن كان المضيف مدفوعًا. وحيث يتعذر على النموذج كتابته، يكتبه نموذج الجلسة نفسها."
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "نموذج الجلسة نفسها"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "قبل إرسال رسالة تكاد تملأ سياق النموذج، تُستبدل الرسائل الأقدم، فيما يُرسل إلى النموذج، بملخص يكتبه النموذج. عند الإيقاف تعرض الدردشة الضغط عندئذ."
+
+#: src/settings_registry.py
+msgid "Recent work kept word for word (%)"
+msgstr "العمل الأخير المحفوظ حرفيًا (%)"
+
+#: src/settings_registry.py
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "عند ضغط العمل السابق لأن طلبًا لا يتسع، مقدار ما قد يحتفظ به أحدث عمل حرفيًا من المساحة في السياق، كنسبة مئوية. الافتراضي 50؛ والقيمة الأكبر تبقي منه أكثر وتترك مساحة أقل قبل الضغط التالي."
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "نتيجة أدوات القراءة (أضعاف نتيجة أداة)"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "كم ضعفًا من حجم نتيجة أداة واحدة يُعطى النموذج حين يقرأ ملفًا أو صفحة ويب أو مهارة. الافتراضي 2؛ والقيمة الأكبر تقرأ النص الطويل في استدعاءات أقل وتملأ السياق أسرع."
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "أقصى تعليمات المشروع (KiB)"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "مقدار ما يُعطى الوكيل من ملف AGENTS.md الخاص بالمشروع مع كل طلب. الافتراضي 32؛ والقيمة الأكبر تعطي المزيد من ملف طويل وتترك مساحة أقل للعمل."
+
+#: src/settings_registry.py
 msgid "Skill list share of the context (%)"
 msgstr "حصة قائمة المهارات من السياق (%)"
 
@@ -10638,57 +11505,92 @@ msgstr "انقطع الرد والنموذج يستدل. وأُخبر النمو
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "يملأ هذا الطلب نحو {percent} من سياق النموذج: نحو {used} من أصل {limit} رمزًا."
 
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "يملأ هذا الطلب {percent} من سياق النموذج بحسب إحصاء المضيف: {used} من أصل {limit} رمزًا."
+
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "لُخّص العمل السابق، ولا يزال الطلب التالي لا يتسع."
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "ضُغط العمل السابق، ولا يزال الطلب التالي لا يتسع."
+
+#: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "لم يقدّم أي ملخص."
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "العمل السابق أكبر من أن يتسع في سياقه، حتى بعد اختصاره."
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "سياقه غير معروف: أعطِ النموذج حجم سياقه في «إدارة النماذج»."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "رفض المضيف الطلب لأنه أطول من سياق النموذج، حتى بعد تلخيص العمل السابق: {0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "رفض المضيف الطلب لأنه أطول من سياق النموذج، حتى بعد ضغط العمل السابق: {0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "رفض المضيف الطلب لأنه أطول من سياق النموذج، ولم يكن هناك عمل سابق لتلخيصه: {0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "رفض المضيف الطلب لأنه أطول من سياق النموذج، ولم يكن هناك عمل سابق لضغطه: {0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "تعذّر تلخيص العمل السابق ليتسع في سياق النموذج: لم يقدّم النموذج ملخصًا."
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "تعذّر ضغط العمل السابق ليتسع في سياق النموذج: لم يقدّم النموذج ملخصًا."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "تعذّر تلخيص العمل السابق ليتسع في سياق النموذج: {0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "تعذّر ضغط العمل السابق ليتسع في سياق النموذج: {0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "لُخّص العمل السابق ليتسع في سياق النموذج."
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "ضُغط العمل السابق ليتسع في سياق النموذج."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "لُخّص العمل السابق ليتسع في سياق النموذج: صار نحو {0} رمزًا نحو {1}."
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "ضُغط العمل السابق ليتسع في سياق النموذج: صار نحو {0} رمزًا نحو {1}."
 
-#: src/widgets/timeline.py
+#: src/widgets/chat_view.py src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "إظهار الملخص"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "ملخص العمل السابق"
-
-#: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "تلخيص العمل السابق"
-
-#: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "تعذّر تلخيص العمل السابق ليتسع في سياق النموذج: حتى بعد تقصيره، هو أكبر من أن يُرسل."
+msgid "Old tool results trimmed"
+msgstr "قُلّصت نتائج أدوات قديمة"
 
 #: src/widgets/timeline.py
+msgid "Earlier work compacted"
+msgstr "ضُغط العمل السابق"
+
+#: src/widgets/agent_view.py src/widgets/chat_view.py
+msgid "Compacting earlier work"
+msgstr "ضغط العمل السابق"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "تعذّر ضغط العمل السابق ليتسع في سياق النموذج: حتى بعد تقصيره، هو أكبر من أن يُرسل."
+
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "انقطع الملخص عند حد طوله."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "كتب الملخصَ {0}."
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "اختُصر الجزء الأقدم ليتسع في سياق ذلك النموذج."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "تعذّر على {0} كتابة الملخص، فكتبه نموذج الجلسة نفسها: {1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -10869,6 +11771,11 @@ msgstr "{field}: يجب أن يكون اسم مهارة: من 1 إلى 64 من �
 
 #: src/agent/recipe.py
 #, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr "{field}: لا يجوز لوصفة أن تطلب السرعة السريعة، فهي تكلّف نحو الضعف. احذف الحقل: تعمل الوصفة بالسرعة القياسية."
+
+#: src/agent/recipe.py
+#, python-brace-format
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: لا يوجد في الوصفة حقل كهذا."
 
@@ -10879,8 +11786,8 @@ msgstr "{field}: لا يوجد في الوكيل حقل كهذا."
 
 #: src/agent/saved.py
 #, python-brace-format
-msgid "{field}: {name} is the built-in agent’s name. Choose another."
-msgstr "{field}: {name} هو اسم الوكيل المدمج. اختر اسمًا آخر."
+msgid "{field}: {name} is a built-in agent’s name. Choose another."
+msgstr "{field}: {name} هو اسم وكيل مدمج. اختر اسمًا آخر."
 
 #: src/agent/recipe.py
 #, python-brace-format
@@ -11448,11 +12355,6 @@ msgstr "تعذّر إرسال ترويسة"
 #, python-brace-format
 msgid "The server {name} did not answer at {address}: {reason}."
 msgstr "لم يُجب الخادم {name} على العنوان {address}: {reason}."
-
-#: src/mcp/client_http.py
-#, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "يطلب الخادم {name} تسجيل الدخول (OAuth)، وهو ما لا يفعله Tureen بعد."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -12570,6 +13472,11 @@ msgstr "اكتب اسمه، بأحرف كبيرة أو لا، لحذفه، أو 
 #: src/cli/agents.py
 msgid "The agent was already gone."
 msgstr "كان الوكيل قد حُذف بالفعل."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is built in, and cannot be deleted."
+msgstr "{0} مدمج ولا يمكن حذفه."
 
 #: src/cli/agents.py
 #, python-brace-format
@@ -14641,10 +15548,6 @@ msgid "This turn has images: select a vision model to run it again."
 msgstr "لهذا الدور صور: اختر نموذجًا يدعم الرؤية لتشغيله مجددًا."
 
 #: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "في هذا الدور ملفات PDF: اختر نموذجًا يقرأ المستندات لتشغيله مرة أخرى."
-
-#: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "لم تُستلم. اضغط «تشغيل مجددًا» مرة أخرى."
 
@@ -14657,6 +15560,21 @@ msgstr "{field}: هذا ليس ملف إعدادات لـ Tureen."
 #, python-brace-format
 msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
 msgstr "{field}: صُنع هذا الملف بإصدار أحدث من Tureen (الإصدار {version}). حدّث Tureen لاستيراده."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr "{field}: يجب أن تكون fast، أو تُحذف للسرعة القياسية."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr "{field}: يجب أن تكون low أو medium أو high، أو تُحذف للوضع التلقائي."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr "{field}: لا يجوز لوكيل مستورد أن يطلب السرعة السريعة، فهي تكلّف نحو الضعف. احذف الحقل، واختر «سريعة» في الوكيل بعد استيراده."
 
 #: src/settings_file.py
 #, python-brace-format
@@ -15338,6 +16256,48 @@ msgstr "يمكن للوكيل أن يبدأ وكلاء آخرين ويكلّفه
 msgid "Keep a Plan"
 msgstr "الاحتفاظ بخطة"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "كتابة خطة"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "كُتبت الخطة، الإصدار {0}: {1}"
+
+#. Translators: a line in an agent's run: the agent cleared the session's plan document.
+#: src/run_words.py
+msgid "Plan document cleared"
+msgstr "مُسحت وثيقة الخطة"
+
+#. Translators: over the text of a session's plan document in a terminal; {0} is the version's number. What the version
+#. is follows after a comma, as in "Plan document, version 3, approved on 2026-12-25 10:30".
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan document, version {0}"
+msgstr "وثيقة الخطة، الإصدار {0}"
+
+#. Translators: of a version of a plan document; {0} is a date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "approved on {0}"
+msgstr "تمت الموافقة عليه في {0}"
+
+#. Translators: after "Plan document, version 3": the person approved another version; {0} is its number, {1} a
+#. date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "(version {0} was approved on {1})"
+msgstr "(تمت الموافقة على الإصدار {0} في {1})"
+
+#. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
+#. {1} the document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan kept from the answer, version {0}: {1}"
+msgstr "حُفظت الخطة من الإجابة، الإصدار {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "طرح سؤال"
@@ -15461,6 +16421,533 @@ msgstr "إعادتها مع كلمات"
 msgid "Approve the plan?"
 msgstr "الموافقة على الخطة؟"
 
+#. Translators: the heading of the card that asks for a plan's approval; {n} is the plan document's version.
+#: src/widgets/plan_question.py
+#, python-brace-format
+msgid "Approve the plan, version {n}?"
+msgstr "الموافقة على الخطة، الإصدار {n}؟"
+
+#: src/widgets/plan_page.py src/widgets/plan_question.py
+msgid "Open Plan"
+msgstr "فتح الخطة"
+
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "مسح الخطة…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "هل تريد مسح الخطة؟"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "لن تُعطى عمليات التشغيل اللاحقة في هذه الجلسة وثيقة الخطة بعد الآن. تُحفظ إصداراتها، ولا يزال زر «فتح» في سطر الإصدار ضمن المخطط الزمني يعرضها."
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "مسح الخطة"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "هناك تشغيل في هذه الجلسة يعمل أو ينتظر إجابة. أوقفه أو أجب عنه أولًا، ثم امسح الخطة."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "لم تُمسح الخطة: {0}"
+
+#: src/tab.ui src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "ضغط…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "هل تريد ضغط هذه الجلسة؟"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "يكتب {0} الملخص: تُرسل المحادثة إلى مضيف ذلك النموذج."
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "ضغط"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "يُستبدل الجزء الأقدم من الجلسة، فيما يُرسل إلى النموذج، بملخص يكتبه النموذج. لا يُزال شيء من المخطط الزمني."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "سيحتوي الطلب التالي على نحو {0} رمزًا، أي {1}% من سياق النموذج."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "سيحتوي الطلب التالي على نحو {0} رمزًا."
+
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "لا يوجد ملخص سابق لإعادة البناء بدلًا منه."
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "توجد عملية تشغيل جارية في هذه الجلسة. انتظرها أو أوقفها، ثم أعد البناء من السجل الكامل."
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "أنفق الضغط ${0}، أي أكثر من ميزانية التكلفة البالغة ${1}، فأُنهي. يبقى الملخص السابق مستخدمًا."
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "إعادة البناء من السجل الكامل"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "يُكتب الملخص من كل ما قيل من قبل، لا من الملخص السابق الذي يحل محله."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "يحتاج هذا إلى نحو {0} طلب إلى النموذج."
+msgstr[1] "يحتاج هذا إلى نحو طلب واحد ({0}) إلى النموذج."
+msgstr[2] "يحتاج هذا إلى نحو طلبين ({0}) إلى النموذج."
+msgstr[3] "يحتاج هذا إلى نحو {0} طلبات إلى النموذج."
+msgstr[4] "يحتاج هذا إلى نحو {0} طلبًا إلى النموذج."
+msgstr[5] "يحتاج هذا إلى نحو {0} طلب إلى النموذج."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "أُعيد بناؤه من السجل الكامل، في {0} طلب إلى النموذج."
+msgstr[1] "أُعيد بناؤه من السجل الكامل، في طلب واحد ({0}) إلى النموذج."
+msgstr[2] "أُعيد بناؤه من السجل الكامل، في طلبين ({0}) إلى النموذج."
+msgstr[3] "أُعيد بناؤه من السجل الكامل، في {0} طلبات إلى النموذج."
+msgstr[4] "أُعيد بناؤه من السجل الكامل، في {0} طلبًا إلى النموذج."
+msgstr[5] "أُعيد بناؤه من السجل الكامل، في {0} طلب إلى النموذج."
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "ما يجب الاحتفاظ به (اختياري)"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "{0} من {1} حرفًا"
+
+#: src/run_words.py src/widgets/agent_view.py
+msgid "There is too little earlier work to compact."
+msgstr "العمل السابق أقل من أن يستحق الضغط."
+
+#: src/run_words.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "هناك عملية تشغيل جارية: يُجرى الضغط قبل طلبها التالي."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "ينتظر الضغط الطلب التالي لعملية التشغيل."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "الضغط في انتظار الطلب التالي…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "جارٍ الضغط…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "لم تُضغط الجلسة: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "ضُغط العمل السابق كما طلبت: صار نحو {0} رمزًا نحو {1}. يحتوي الطلب التالي على نحو {2}، وكان يحتوي على {3}."
+
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "ضُغط العمل السابق قبل أن يمتلئ سياق النموذج: صار نحو {0} رمزًا نحو {1}. يحتوي الطلب التالي على نحو {2}، وكان يحتوي على {3}."
+
+#: src/run_words.py
+msgid "{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgid_plural "{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgstr[0] "لم تُقلَّص أي نتيجة أداة قديمة ({0}) لإفساح المجال: صار نحو {1} رمزًا نحو {2}. يحتوي الطلب التالي على نحو {3}، وكان يحتوي على {4}."
+msgstr[1] "قُلّصت نتيجة أداة قديمة واحدة ({0}) لإفساح المجال: صار نحو {1} رمزًا نحو {2}. يحتوي الطلب التالي على نحو {3}، وكان يحتوي على {4}."
+msgstr[2] "قُلّصت نتيجتا أداتين قديمتان ({0}) لإفساح المجال: صار نحو {1} رمزًا نحو {2}. يحتوي الطلب التالي على نحو {3}، وكان يحتوي على {4}."
+msgstr[3] "قُلّصت {0} نتائج أدوات قديمة لإفساح المجال: صار نحو {1} رمزًا نحو {2}. يحتوي الطلب التالي على نحو {3}، وكان يحتوي على {4}."
+msgstr[4] "قُلّصت {0} نتيجة أدوات قديمة لإفساح المجال: صار نحو {1} رمزًا نحو {2}. يحتوي الطلب التالي على نحو {3}، وكان يحتوي على {4}."
+msgstr[5] "قُلّصت {0} نتيجة أدوات قديمة لإفساح المجال: صار نحو {1} رمزًا نحو {2}. يحتوي الطلب التالي على نحو {3}، وكان يحتوي على {4}."
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "أجراه الضغط التلقائي قبل أن يمتلئ سياق النموذج."
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "كان العمل السابق أقل من أن يستحق الضغط."
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "تابعت عملية التشغيل من دون الضغط."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "الضغط التلقائي لا يفعل شيئًا هنا: موجّه النظام والأدوات والمساحة المحجوزة للرد تشغل وحدها {0}% من سياق النموذج."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "لم يُجرَ الضغط: عملية التشغيل في انتظار إجابة."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "لم يُجرَ الضغط: توقفت عملية التشغيل أو انتهت قبل طلبها التالي."
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Chat?"
+msgstr "هل تريد ضغط هذه الدردشة؟"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
+msgstr "يُستبدل الجزء الأقدم من الدردشة، فيما يُرسل إلى النموذج، بملخص يكتبه النموذج. لا يُزال شيء من الدردشة."
+
+#: src/run_words.py
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "لن تُرسل الصور وملفات PDF والنصوص المرفقة الموجودة في الجزء الأقدم إلى النموذج بعد الآن."
+
+#: src/run_words.py
+msgid "There is too little in the earlier messages to compact."
+msgstr "ما في الرسائل السابقة أقل من أن يستحق الضغط."
+
+#: src/widgets/chat_view.py
+msgid "Earlier messages compacted"
+msgstr "ضُغطت الرسائل السابقة"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The model is sent this summary in place of the messages above: about {0} tokens became about {1}."
+msgstr "يُرسل هذا الملخص إلى النموذج بدلًا من الرسائل أعلاه: صار نحو {0} رمزًا نحو {1}."
+
+#: src/widgets/timeline.py
+msgid "Compact and Try Again"
+msgstr "ضغط وإعادة المحاولة"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "The chat was not compacted: {0}"
+msgstr "لم تُضغط الدردشة: {0}"
+
+#: src/engine/engine.py
+msgid "A reply is on its way in this chat. Wait for it or stop it, then compact."
+msgstr "ثمة رد في الطريق في هذه الدردشة. انتظره أو أوقفه، ثم اضغط الدردشة."
+
+#: src/engine/engine.py
+msgid "This chat waits for an answer. Answer it or stop it first, then compact."
+msgstr "تنتظر هذه الدردشة إجابة. أجب عنها أو أوقفها أولًا، ثم اضغط الدردشة."
+
+#: src/engine/engine.py
+msgid "Only a chat or an agent’s session can be compacted."
+msgstr "لا يمكن ضغط سوى دردشة أو جلسة وكيل."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "تنتظر إحدى عمليات تشغيل هذه الجلسة إجابة. أجب عنها أو أوقفها أولًا، ثم اضغط الجلسة."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "يجري ضغط هذه الجلسة بالفعل."
+
+#: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "توجد عملية تشغيل أو ضغط جارية في هذه الجلسة. انتظرها أو أوقفها، ثم تراجع."
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "لا يوجد ضغط للتراجع عنه."
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "أُرسلت رسالة أو بدأت عملية تشغيل منذ الضغط، لذا لم يعد بالإمكان التراجع عنه."
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "تم التراجع عن هذا الضغط: يُرسل العمل السابق إلى النموذج من جديد."
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "لم يتم التراجع عن الضغط: {0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "تراجع"
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "كانت عملية التشغيل على وشك الانتهاء. حاول مرة أخرى."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "الضغط {0}"
+
+#: src/widgets/plan_window.py
+msgid "Added"
+msgstr "أُضيف"
+
+#: src/widgets/plan_window.py
+msgid "Removed"
+msgstr "أُزيل"
+
+#: src/widgets/plan_window.py
+msgid "Changed"
+msgstr "تغيّر"
+
+#: src/widgets/plan_window.py
+msgid "No differences"
+msgstr "لا فروق"
+
+#. Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with version {n}: {counts}"
+msgstr "مقارنةً بالإصدار {n}: {counts}"
+
+#. Translators: under a block of a plan document that was changed: opens to the block as it was.
+#: src/widgets/plan_window.py
+msgid "Before"
+msgstr "قبل"
+
+#. Translators: before a drop-down of the versions of a plan document.
+#: src/widgets/plan_window.py
+msgid "Compare with"
+msgstr "مقارنة مع"
+
+#: src/widgets/plan_window.py
+msgid "Copy"
+msgstr "نسخ"
+
+#: src/widgets/plan_window.py
+msgid "Save as Markdown…"
+msgstr "حفظ بصيغة Markdown…"
+
+#: src/widgets/plan_window.py
+msgid "Show It"
+msgstr "عرضه"
+
+#. Translators: over the headings of a plan document.
+#: src/widgets/plan_window.py
+msgid "Contents"
+msgstr "المحتويات"
+
+#: src/widgets/plan_window.py
+msgid "Plan document"
+msgstr "وثيقة الخطة"
+
+#: src/widgets/plan_window.py
+msgid "Previous Change"
+msgstr "التغيير السابق"
+
+#: src/widgets/plan_window.py
+msgid "Next Change"
+msgstr "التغيير التالي"
+
+#: src/widgets/plan_window.py
+msgid "Send Back"
+msgstr "إعادة"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Words…"
+msgstr "إعادتها مع كلمات…"
+
+#. Translators: the title of the window with a session's plan document; {title} is the session's.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan · {title}"
+msgstr "الخطة · {title}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be read: {0}"
+msgstr "تعذّرت قراءة الخطة: {0}"
+
+#. Translators: a version of a plan document with which the agent took the document away.
+#: src/widgets/plan_window.py
+msgid "cleared"
+msgstr "ممسوح"
+
+#. Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
+#: src/widgets/plan_window.py
+msgid "newest"
+msgstr "الأحدث"
+
+#: src/widgets/plan_window.py
+msgid "approved"
+msgstr "موافَق عليه"
+
+#: src/widgets/plan_window.py
+msgid "from the answer"
+msgstr "من الإجابة"
+
+#: src/widgets/plan_window.py
+msgid "from a replaced turn"
+msgstr "من دور استُبدل"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n}"
+msgstr "الإصدار {n}"
+
+#. Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} ({words})"
+msgstr "الإصدار {n} ({words})"
+
+#. Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} has been written."
+msgstr "كُتب الإصدار {n}."
+
+#: src/widgets/plan_window.py
+msgid "This version is no longer kept."
+msgstr "لم يعد هذا الإصدار محفوظًا."
+
+#: src/widgets/plan_window.py
+msgid "The plan was cleared here."
+msgstr "مُسحت الخطة هنا."
+
+#. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
+#. "Change 2 of 5: Added".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Change {n} of {count}: {mark}"
+msgstr "التغيير {n} من {count}: {mark}"
+
+#. Translators: in the window of a plan document, at another version than the one to approve.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The question is about version {n}."
+msgstr "السؤال عن الإصدار {n}."
+
+#. Translators: a button that opens a form to comment on the words selected in a plan document.
+#: src/widgets/plan_window.py src/widgets/plan_comment_list.py
+msgid "Comment"
+msgstr "تعليق"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comments"
+msgstr "التعليقات"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comment on the Whole Plan"
+msgstr "التعليق على الخطة كاملة"
+
+#: src/widgets/plan_comment_list.py
+msgid "On the whole plan"
+msgstr "على الخطة كاملة"
+
+#. Translators: beside a comment on a plan document that was written on another version than the one shown.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "on version {n}"
+msgstr "على الإصدار {n}"
+
+#. Translators: under a comment whose quoted words the version of the plan document shown does not have.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Not in version {n}."
+msgstr "غير موجود في الإصدار {n}."
+
+#. Translators: over the comments on a plan document; {n} is how many there are.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Comments ({n})"
+msgid_plural "Comments ({n})"
+msgstr[0] "التعليقات ({n})"
+msgstr[1] "التعليقات ({n})"
+msgstr[2] "التعليقات ({n})"
+msgstr[3] "التعليقات ({n})"
+msgstr[4] "التعليقات ({n})"
+msgstr[5] "التعليقات ({n})"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Comments"
+msgstr "إعادتها مع التعليقات"
+
+#: src/widgets/plan_window.py
+msgid "Send Comments"
+msgstr "إرسال التعليقات"
+
+#: src/widgets/plan_window.py
+msgid "Put Comments in the Next Message"
+msgstr "وضع التعليقات في الرسالة التالية"
+
+#: src/widgets/plan_window.py
+msgid "They can be sent once the run goes on or has ended."
+msgstr "يمكن إرسالها بعد أن يتابع التشغيل أو ينتهي."
+
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "The comments could not be sent: {0}"
+msgstr "تعذّر إرسال التعليقات: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Comment added"
+msgstr "أُضيف التعليق"
+
+#: src/widgets/plan_window.py
+msgid "Plan saved"
+msgstr "حُفظت الخطة"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be saved: {0}"
+msgstr "تعذّر حفظ الخطة: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Save Plan"
+msgstr "حفظ الخطة"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} added"
+msgid_plural "{n} added"
+msgstr[0] "المضاف: {n}"
+msgstr[1] "المضاف: {n}"
+msgstr[2] "المضاف: {n}"
+msgstr[3] "المضاف: {n}"
+msgstr[4] "المضاف: {n}"
+msgstr[5] "المضاف: {n}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} removed"
+msgid_plural "{n} removed"
+msgstr[0] "المُزال: {n}"
+msgstr[1] "المُزال: {n}"
+msgstr[2] "المُزال: {n}"
+msgstr[3] "المُزال: {n}"
+msgstr[4] "المُزال: {n}"
+msgstr[5] "المُزال: {n}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "المتغيّر: {n}"
+msgstr[1] "المتغيّر: {n}"
+msgstr[2] "المتغيّر: {n}"
+msgstr[3] "المتغيّر: {n}"
+msgstr[4] "المتغيّر: {n}"
+msgstr[5] "المتغيّر: {n}"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "لم تتم الموافقة على الخطة: لم يكن هناك من يُسأل."
@@ -15468,6 +16955,16 @@ msgstr "لم تتم الموافقة على الخطة: لم يكن هناك م�
 #: src/agent/plan_first.py
 msgid "The plan was not approved in time."
 msgstr "لم تتم الموافقة على الخطة في الوقت المحدد."
+
+#: src/agent/plan_first.py
+msgid "Plan first is on and no plan is approved yet: nothing was changed."
+msgstr "«التخطيط أولاً» مفعّل ولم تتم الموافقة على أي خطة بعد: لم يتغيّر شيء."
+
+#. Translators: an answer to "Approve the plan?" was refused; {0} is the version answered, {1} the newest one.
+#: src/agent/plan_first.py
+#, python-brace-format
+msgid "Your answer was for version {0} of the plan, and version {1} has been written since. Read it and answer again."
+msgstr "كانت إجابتك عن الإصدار {0} من الخطة، وقد كُتب الإصدار {1} بعد ذلك. اقرأه وأجب مرة أخرى."
 
 #: src/agent/plan_first.py
 msgid "The plan was not answered, so it was not approved."
@@ -15491,6 +16988,27 @@ msgstr "التخطيط من جديد"
 msgid "Approved on {date}"
 msgstr "تمت الموافقة في {date}"
 
+#. Translators: over the plan document on the agent tab's Plan page; {n} is the number of its version.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved: version {n}"
+msgstr "تمت الموافقة: الإصدار {n}"
+
+#. Translators: over the plan document on the agent tab's Plan page, where the agent changed it after the
+#. person approved it; {n} is the number of the version approved.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Changed since you approved it (version {n} approved)"
+msgstr "تغيّرت منذ موافقتك عليها (تمت الموافقة على الإصدار {n})"
+
+#: src/widgets/plan_page.py
+msgid "Show the Approved Version"
+msgstr "عرض الإصدار الموافق عليه"
+
+#: src/widgets/plan_page.py
+msgid "Show the Newest Version"
+msgstr "عرض أحدث إصدار"
+
 #: src/cli/run.py
 msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
 msgstr "التخطيط قبل تغيير أي شيء، وانتظار الموافقة على الخطة؛ وفي جلسة تمت الموافقة على خطتها، التخطيط من جديد"
@@ -15510,6 +17028,12 @@ msgstr "إيقاف التشغيل"
 #: src/cli/approver.py
 msgid "The answer:"
 msgstr "الإجابة:"
+
+#. Translators: over a plan's text in a terminal, before its approval is asked; {0} is its version's number.
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The plan, version {0}:"
+msgstr "الخطة، الإصدار {0}:"
 
 #: src/cli/approver.py
 #, python-brace-format
@@ -16199,3 +17723,905 @@ msgstr[5] "تعذّر نقل {0} مهارة مستبدلة إلى المهملا
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "النصوص البرمجية مسموح بها"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "الصفحات من {0} إلى {1}"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "ما استُشهد به:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "استُشهد به"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "قُطعت الكلمات المقتبسة هنا."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "رفض {site} تسجيل الدخول: {error}."
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "خطأ"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "يصف الخادم {name} نفسه بعنوان غير عنوانه، لذا لم يُسجَّل الدخول إليه."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "لا يذكر الخادم {name} أين يُسجَّل الدخول إليه."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "لا شيء في {site} يذكر كيفية تسجيل الدخول هناك."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "يصف {site} نفسه بأنه خادم تسجيل دخول آخر، لذا لم يُستخدم."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "لا يذكر {site} أنه يحمي تسجيل الدخول باستخدام PKCE (S256)، لذا لم يُستخدم."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "أعطى {site} إجابة لا يقبلها Tureen."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "رفض {site} تسجيل Tureen لديه: {error}."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "لم تأتِ الإجابة في المتصفح من {site}، لذا أُنهي تسجيل الدخول."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "لم يُجب {site}: {reason}."
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "أُلغي تسجيل الدخول."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "يذكر تسجيل الدخول عنوانًا لا يستخدمه Tureen، في {site}: يجب أن يكون كل عنوان عنوان HTTPS لموقع عام."
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "لم يُعثر على اسمه"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "كانت إجابته كبيرة جدًا"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "سجّل Tureen الدخول. يمكنك إغلاق علامة التبويب هذه."
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "فشل تسجيل الدخول، ويذكر Tureen السبب. يمكنك إغلاق علامة التبويب هذه."
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "لدى Tureen الإجابة وهو يُكمل تسجيل الدخول. يمكنك إغلاق علامة التبويب هذه."
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "ليست هذه إجابة تسجيل دخول ينتظره Tureen. يمكنك إغلاق علامة التبويب هذه."
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "تصل إجابة تسجيل الدخول إلى أحد المنافذ {ports} في هذا الحاسوب، وتشغلها كلها برامج أخرى؛ أغلق أحدها وأعد المحاولة."
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "يطلب منك الخادم {name} تسجيل الدخول."
+
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "يطلب منك تسجيل الدخول"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "جارٍ تسجيل الدخول…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "أكمله في متصفحك أو ألغِه."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "تم تسجيل الدخول"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "في {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "تم تسجيل الخروج"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "يطلب منك هذا الخادم تسجيل الدخول."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "سجّل الدخول من جديد"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "أصبح تسجيل الدخول إلى هذا الخادم يتم في موقع آخر."
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "يطلب هذا الخادم صلاحيات أكثر مما منحته."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "انتهى تسجيل دخولك."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "تسجيل الدخول"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "لم يطلب منك هذا الخادم تسجيل الدخول."
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "لا يُسجَّل الدخول إلى خادم يُعطى ترويسة Authorization."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "تسجيل الدخول…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "التخلي"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "تسجيل الخروج"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "عميل تسجيل الدخول"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "لا تحتاج معظم الخوادم إلى أي منهما: يعرّف Tureen بنفسه. أدخلهما فقط لخادم لا يقبل موقع تسجيل الدخول إليه برنامجًا لا يعرفه، مع المعرّف الذي أعطاك إياه ذلك الموقع من أجل Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "سر العميل (محفوظ في حلقة المفاتيح)"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "تم تسجيل الخروج. أكد {site} أنه أبطل تسجيل الدخول."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "تم تسجيل الخروج هنا. لم يؤكد {site} أنه أبطل تسجيل الدخول: قد يبقى ساريًا هناك حتى ينتهي."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "تسجيل الدخول إلى {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "جارٍ البحث عن مكان تسجيل الدخول…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "سيفتح Tureen الموقع {site} في متصفحك لتسجيل الدخول إلى {server}."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "يتولى {browser} تسجيل الدخول نيابة عن {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "فتح المتصفح"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "نسخ العنوان"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "لم يُفتح المتصفح"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "افتح هذا العنوان في متصفحك للمتابعة. إنه لك وحدك."
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "سجّل الدخول إليه في التفضيلات، ضمن خوادم MCP."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "لا يسجّل الدخول إلى خوادم MCP إلا خدمة Tureen الخلفية."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "أصبح تسجيل الدخول إلى الخادم {name} يتم في موقع آخر، لذا عليك تسجيل الدخول إليه من جديد."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "يطلب الخادم {name} صلاحيات أكثر مما منحته عند تسجيل الدخول، لذا عليك تسجيل الدخول إليه من جديد."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "انتهى تسجيل دخولك إلى الخادم {name}، لذا عليك تسجيل الدخول إليه من جديد."
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "تعذّر الوصول إلى أي حلقة مفاتيح، ولا يُحفظ تسجيل الدخول في مكان آخر، لذا لا يمكنك تسجيل الدخول إلى خادم."
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "حلقة المفاتيح مقفلة، ولا يُحفظ تسجيل الدخول في مكان آخر: افتح قفلها وأعد المحاولة."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "تعذّر الوصول إلى أي حلقة مفاتيح، لذا تعذّرت قراءة تسجيل الدخول إلى الخادم {name}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "حلقة المفاتيح مقفلة، لذا تعذّرت قراءة تسجيل الدخول إلى الخادم {name}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "تعذّر تجديد تسجيل دخولك إلى الخادم {name}: {reason}."
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "أعطى خادم تسجيل الدخول إجابة لا يقبلها Tureen"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "هناك تسجيل دخول آخر قيد التنفيذ: أكمله في المتصفح أو ألغِه."
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "لا يمكن تسجيل الدخول إلا إلى خادم يُوصل إليه عبر HTTP."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "يُعطى الخادم {name} ترويسة Authorization: أزل تلك الترويسة أولًا، ثم سجّل الدخول."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "معرّف العميل المحفوظ للخادم {name} يخص خادم تسجيل دخول آخر غير {site}: أدخل المعرّف الذي أعطاك إياه {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "لا يقبل {site} برنامجًا لا يعرفه: أدخل للخادم {name} معرّف عميل يعطيك إياه {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "لم يُكمل أحد تسجيل الدخول خلال {minutes} من الدقائق، لذا أُلغي."
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "فشل تسجيل الدخول لسبب لا يعرفه Tureen."
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "يتكوّن معرّف العميل من حروف وأرقام ورموز في سطر واحد، دون مسافة في أوله أو آخره."
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "يرافق سرّ العميل معرّف عميل."
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "لا يوجد سرّ محفوظ لمعرّف العميل هذا؛ أدخله."
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "سرّ العميل"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "معرّف العميل"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a list of at most {most} saved agents, none twice, each with the folders it works in."
+msgstr "يجب أن يكون {key} قائمة من {most} وكيلًا محفوظًا على الأكثر، دون تكرار، لكل منهم المجلدات التي يعمل فيها."
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no saved agent here has the id {id}."
+msgstr "{key}: لا يوجد هنا وكيل محفوظ بالمعرّف {id}."
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no collection here has the id {id}."
+msgstr "{key}: لا توجد هنا مجموعة بالمعرّف {id}."
+
+#: src/settings_registry.py
+msgid "Agents MCP clients may start"
+msgstr "الوكلاء الذين يمكن لعملاء MCP تشغيلهم"
+
+#: src/settings_registry.py src/widgets/mcp_clients.py
+msgid "Collections shared with MCP clients"
+msgstr "المجموعات المشاركة مع عملاء MCP"
+
+#: src/settings_registry.py
+msgid "The collections of your library that programs that reach Tureen over MCP may search and read."
+msgstr "مجموعات مكتبتك التي يمكن للبرامج التي تصل إلى Tureen عبر MCP البحث فيها وقراءتها."
+
+#: src/settings_registry.py
+msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
+msgstr "الوكلاء المحفوظون الذين يمكن للبرامج التي تصل إلى Tureen عبر MCP تشغيلهم، كل منهم في المجلدات المختارة له."
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "عميل بلا اسم"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}: ‏{agent} يسأل"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "يمكن لعميل MCP تشغيل وكيل تسمح به هنا، بمهمة يصوغها بكلماته. يعمل الوكيل في المجلدات التي تختارها له، بأدواته ونماذجه، ويسأل في Tureen كما يفعل معك. لا يُسمح بأي وكيل في البداية."
+
+#: src/preferences.py
+msgid "An MCP client can search a collection you share here and read its documents whole. It may send what it reads to the company whose model it uses. None is shared to begin with."
+msgstr "يمكن لعميل MCP البحث في مجموعة تشاركها هنا وقراءة مستنداتها كاملة. وقد يرسل ما يقرؤه إلى الشركة التي يستخدم نموذجها. لا تُشارَك أي مجموعة في البداية."
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "شغّل {client} الوكيل {agent}، وهو يسأل:"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first} و{last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "قراءة الملفات ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "تغيير الملفات ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "تشغيل الأوامر ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "استخدام git ‏({tools})"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "يمكن لعميل أن يجعله يعمل بأدواته الأخرى، ومنها أدوات خوادم MCP الخارجية. ليست لديه أي أداة من Tureen للملفات أو الأوامر."
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "يمكن لعميل أن يجعله يعمل بأدواته الأخرى. لا يصل إلى أي ملفات ولا يشغّل أي أوامر."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "يمكن لعميل أن يكلّفه بما يلي في {folder} وفي {count} مجلد آخر: {what}."
+msgstr[1] "يمكن لعميل أن يكلّفه بما يلي في {folder} وفي {count} مجلد آخر: {what}."
+msgstr[2] "يمكن لعميل أن يكلّفه بما يلي في {folder} وفي {count} مجلدين آخرين: {what}."
+msgstr[3] "يمكن لعميل أن يكلّفه بما يلي في {folder} وفي {count} مجلدات أخرى: {what}."
+msgstr[4] "يمكن لعميل أن يكلّفه بما يلي في {folder} وفي {count} مجلدًا آخر: {what}."
+msgstr[5] "يمكن لعميل أن يكلّفه بما يلي في {folder} وفي {count} مجلد آخر: {what}."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "يمكن لعميل أن يكلّفه بما يلي في {folder}: {what}."
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "في هذا المجلد يغيّر الملفات دون أن يسألك."
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "لا يُسأل عن أمر يعمل معزولًا والشبكة متوقفة."
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "نموذجه ليس من النماذج التي يمكن لعملاء MCP استخدامها، لذا تُرفض عمليات تشغيله. أضفه ضمن النماذج، أو اختر غيره للوكيل."
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "كل النماذج"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "كل نماذج {0}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{model} على {host}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "الوكلاء الفرعيون"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "الأدوات {names}"
+msgstr[1] "الأداة {names}"
+msgstr[2] "الأداتان {names}"
+msgstr[3] "الأدوات {names}"
+msgstr[4] "الأدوات {names}"
+msgstr[5] "الأدوات {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "النماذج {names}"
+msgstr[1] "النموذج {names}"
+msgstr[2] "النموذجان {names}"
+msgstr[3] "النماذج {names}"
+msgstr[4] "النماذج {names}"
+msgstr[5] "النماذج {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "المهارات المشغّلة في Tureen"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "المهارات {names}"
+msgstr[1] "المهارة {names}"
+msgstr[2] "المهارتان {names}"
+msgstr[3] "المهارات {names}"
+msgstr[4] "المهارات {names}"
+msgstr[5] "المهارات {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "الوصفات {names}"
+msgstr[1] "الوصفة {names}"
+msgstr[2] "الوصفتان {names}"
+msgstr[3] "الوصفات {names}"
+msgstr[4] "الوصفات {names}"
+msgstr[5] "الوصفات {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count} أخرى"
+msgstr[1] "{count} أخرى"
+msgstr[2] "{count} أخرى"
+msgstr[3] "{count} أخرى"
+msgstr[4] "{count} أخرى"
+msgstr[5] "{count} أخرى"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "تغيّر منذ أن سمحت به، ولديه الآن أيضًا: {what}. لا يمكن للعملاء تشغيله حتى تسمح به من جديد."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "لم يعد {folder} ممنوحًا للوكلاء. لا يمكن للعملاء تشغيله حتى تمنح المجلد من جديد أو تختار غيره."
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "استدعاءات أدواته بلا حد، لذا لا يمكن للعملاء تشغيله. عيّن أولًا حدًا له أو لعملاء MCP."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "السماح بوكيل"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "تحرير {0}"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "السماح"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "الوكيل ومجلد العمل"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "لا يكون تشغيل العميل أبدًا بلا حد لاستدعاءات الأدوات، ويعمل {minutes} دقيقة على الأكثر، ولكل عميل تشغيل واحد في كل مرة."
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "امنح الوكلاء مجلدًا أولًا."
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "كل وكيل حفظته مسموح به بالفعل."
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "احفظ وكيلًا في تبويب الوكلاء أولًا."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "السماح بوكيل…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "السماح من جديد"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "تحرير…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "إزالة {0}"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "الموارد والمطالبات"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "السماح للوكلاء بفتح ما يتيحه هذا الخادم للقراءة، وعرض مطالباته حيث تكتب رسالة. ما يقوله مورد أو مطالبة هو كلام الخادم، لا كلامك."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "حجم هذا النص {size}، ويمكن إرفاق {most} على الأكثر."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}، من {server}، {size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}، من {server}"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "هذا المورد فارغ."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "هذا المورد {type}، ولا يمكن إرفاقه."
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "من نوع غير معروف"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "الخادم {name} متوقف."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "لا يتيح الخادم {name} العنوان {address}."
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "إرفاق من خادم"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "من خادم"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "البحث فيما يتيحه الخادم"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "في انتظار الخادم"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "ما يتيحه الخادم"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "معاينة"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "إرفاق"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "إدراج"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "والمزيد، مما لم يُقرأ"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "لا شيء مما يتيحه يحتوي على هذه الكلمات."
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "لا يتيح هذا الخادم شيئًا للقراءة."
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "لا يقرأ Tureen هذا الشكل من العناوين، لذلك لا يمكن فتحه."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "قال الخادم {name}: {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "هذا النص مرفق بالفعل."
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "إزالة النص"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "يمكن أن تصحب الرسالة الواحدة {0} مرفقات من الخوادم على الأكثر."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "لا أجزاء أخرى غير مرفقة"
+msgstr[1] "جزء واحد آخر غير مرفق"
+msgstr[2] "جزءان آخران غير مرفقين"
+msgstr[3] "{n} أجزاء أخرى غير مرفقة"
+msgstr[4] "{n} جزءًا آخر غير مرفق"
+msgstr[5] "{n} جزء آخر غير مرفق"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "مفتاح «الموارد والمطالبات» للخادم {name} متوقف."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "لا يتيح الخادم {name} أي موارد."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "لا يتيح الخادم {name} أي مطالبات."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "لا يتيح الخادم {name} المطالبة {prompt}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "تعطي المطالبة {prompt} من الخادم {name} أكثر من {size} كيلوبايت من النص؛ لم تُؤخذ."
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "تحوي المطالبة {prompt} من الخادم {name} محرفًا مخفيًا، U+{code}؛ لم تُؤخذ."
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "المساعد:"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "صورة"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "صوت"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "جزء من نوع لا يقرؤه Tureen"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "استُبعد من المطالبة: {what}."
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "المطالبات"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "المهارات والمطالبات"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "اقتراحات"
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "قراءة مورد"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "هل تسمح لـ{0} بسرد ما يتيحه الخادم الخارجي {1} للقراءة؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "هل تسمح لـ{0} بفتح {1} من الخادم الخارجي {2}؟"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "الخادم: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "From the MCP server {server}: {address}"
+msgstr "من خادم MCP {server}: {address}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "Saved: {0}"
+msgstr "وقت الحفظ: {0}"
+
+#: src/widgets/server_button.py
+#: src/widgets/chat_input.py
+#: src/widgets/chat_view.py
+msgid "Save to Collection…"
+msgstr "حفظ في مجموعة…"
+
+#: src/widgets/knowledge_import.py
+msgid "Save to Collection"
+msgstr "حفظ في مجموعة"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "كتبه الوكيل"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "نتيجة من هذه العملية"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}، من خادم MCP {server}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "المستند «{title}» من المكتبة"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "نموذج التضمين: {0} على {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "حفظه وكيل: {source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "حفظه الوكيل {agent}: {source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "الحجم: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "المصدر: {0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "فتح الجلسة"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "حُذفت الجلسة."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "تُرسل النصوص المضافة إليها إلى {host} لتجهيزها للبحث."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "هل تسمح للوكيل بإنشاء المجموعة «{name}» في مكتبتك؟"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "هل تسمح للوكيل بإضافة «{title}» إلى المجموعة «{collection}» في مكتبتك؟"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "يُرسل النص إلى {host} لتجهيزه للبحث."

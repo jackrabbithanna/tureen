@@ -48,7 +48,8 @@ a type that needs one cannot be added without it: not importable, with why); a c
 the host's own rule (`providers.keeps_key`), which a note says where the address moves to another server. An address's
 `urlCredentials` marker is said in a note. A secret environment value or header marked in the file is kept where the
 thing here already holds a secret of that name, and is otherwise left out, with a note that names it: no store can hold
-a secret not yet given.
+a secret not yet given. A server's client secret is so too, and one kept here goes with its client id: a file that gives
+another id removes it.
 
 **What cannot be imported here** (`importable` false, with `reason`): a host of a type Tureen does not have, or one that
 needs a key; a host the file names that two hosts here match; a role of another kind than the one here; a rule that
@@ -64,7 +65,7 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 from urllib.parse import urlsplit
 
 from . import settings_file
-from .providers.base import same_origin
+from .providers.base import routing_refusal, same_origin
 from .settings_descriptors import SettingRefused, validate
 from .settings_file import FileRefused
 
@@ -95,7 +96,7 @@ LISTS = {'mcpServers': ('arguments', 'containedFolders'), 'folders': ('binds',),
 class Held:
     """What the stores hold, as plain data: the stored settings (`settings_store.rows`), the rules' rows, each profile's
     allowed models' rows, the roles' rows, the hosts as `hosts/list` gives them, the servers' and the folders' rows, and
-    each host type's `{requiresKey, keyOptional}` by its name."""
+    each host type (its `label`, `requires_key`, `key_optional` and `capabilities`) by its name."""
     settings: list
     rules: list
     allowed: Mapping[str, list]
@@ -103,7 +104,7 @@ class Held:
     hosts: list
     servers: list
     folders: list
-    types: Mapping[str, Mapping[str, bool]]
+    types: Mapping[str, Any]
 
 
 @dataclass
@@ -507,10 +508,14 @@ def _host(here: _Here, index: int, entry: dict) -> Optional[Change]:
                       _('Two hosts here have this name and type, so the file’s cannot be matched to one.'))
     taken = {record['shortName']: record['id'] for record in here.held.hosts if record['shortName']}
     short = entry['shortName']
+    # A gateway's switch or region on a type that does not have it: refused here as the call would refuse it.
+    unoffered = routing_refusal(kind, entry) if kind is not None else None
     notes: list = []
     if not found:
         becomes = {name: copy.deepcopy(entry[name]) for name in entry if name not in ('apiKey', 'urlCredentials')}
-        given = {name: entry[name] for name in ('name', 'url', 'provider', 'isDefault', 'paid', 'refusalFallback')
+        given = {name: entry[name] for name in ('name', 'url', 'provider', 'isDefault', 'paid', 'refusalFallback',
+                                                 'cacheHour', 'keepNothing', 'noTraining', 'region', 'maxInputPrice',
+                                                 'maxOutputPrice')
                  if name in entry}
         if short:
             if short in taken:
@@ -525,10 +530,12 @@ def _host(here: _Here, index: int, entry: dict) -> Optional[Change]:
         if kind is None:
             change.importable, change.reason = False, _('Tureen has no host type {provider}.').format(
                 provider=entry['provider'])
-        elif kind['requiresKey']:
+        elif unoffered:
+            change.importable, change.reason = False, unoffered[1]
+        elif kind.requires_key:
             change.importable, change.reason = False, _('A host of this type needs an API key, which a settings file '
                                                         'never holds: add it in the host manager, with its key.')
-        elif 'apiKey' in entry and kind['keyOptional']:
+        elif 'apiKey' in entry and kind.key_optional:
             notes.append(_('Its API key is not in the file: edit the host to enter it.'))
         return change
     record = found[0]
@@ -548,15 +555,17 @@ def _host(here: _Here, index: int, entry: dict) -> Optional[Change]:
             now['shortName'], becomes['shortName'] = record['shortName'], short
     if entry['paid'] != record['paid']:
         now['paid'], becomes['paid'] = record['paid'], entry['paid']
-    # A file made before the switch was kept says nothing of it: the host keeps its own.
-    if 'refusalFallback' in entry and entry['refusalFallback'] != record['refusalFallback']:
-        now['refusalFallback'], becomes['refusalFallback'] = record['refusalFallback'], entry['refusalFallback']
+    # A file made before a switch was kept says nothing of it: the host keeps its own.
+    for switch in ('refusalFallback', 'cacheHour', 'keepNothing', 'noTraining', 'region', 'maxInputPrice',
+                   'maxOutputPrice'):
+        if switch in entry and entry[switch] != record[switch]:
+            now[switch], becomes[switch] = record[switch], entry[switch]
     if entry['isDefault'] and not record['isDefault']:
         now['isDefault'], becomes['isDefault'] = False, True
     if not becomes:
         return None
-    return Change(place, 'host', CHANGE, named, now, becomes, notes=notes, given={'id': record['id'], **becomes},
-                  target=record['id'])
+    return Change(place, 'host', CHANGE, named, now, becomes, not unoffered, unoffered[1] if unoffered else None,
+                  notes=notes, given={'id': record['id'], **becomes}, target=record['id'])
 
 
 def _server_added(index: int, entry: dict) -> Change:
@@ -566,6 +575,8 @@ def _server_added(index: int, entry: dict) -> Change:
     for name in entry:
         if name not in ('name', 'isEnabled', 'urlCredentials'):
             becomes[name] = (_bare_values(entry[name], left_out) if name in JOINED else copy.deepcopy(entry[name]))
+    if becomes.pop('clientSecret', None) is not None:
+        left_out.append(_('Client Secret'))
     if left_out:
         notes.append(_secret_note(left_out))
     if 'urlCredentials' in entry:
@@ -595,6 +606,10 @@ def _server(here: _Here, resets: Callable[[dict, dict], bool], index: int, entry
         if name in ('name', 'transport', 'isEnabled', 'urlCredentials'):
             continue
         value = entry[name]
+        if name == 'clientSecret':  # the file has none to give: one here stays, unless its id goes
+            if value is not None and shown[name] is None:
+                left_out.append(_('Client Secret'))
+            continue
         if name in JOINED:
             value = _joined_values(shown[name], value, left_out)
         elif name == 'containedFolders':
@@ -606,7 +621,11 @@ def _server(here: _Here, resets: Callable[[dict, dict], bool], index: int, entry
             given[name] = _call_values(value) if name in JOINED else copy.deepcopy(value)
     if not becomes:
         return None
+    if 'clientId' in becomes and shown['clientSecret'] is not None:
+        now['clientSecret'], becomes['clientSecret'], given['clientSecret'] = copy.deepcopy(SECRET), None, None
     kept = sorted({name for part in JOINED for name, value in shown[part].items() if value == SECRET})
+    if shown['clientSecret'] is not None:
+        kept.append(_('Client Secret'))
     moved = [name for name in PROGRAM_FIELDS if name in becomes]
     if 'url' in becomes and not same_origin(row['url'] or '', entry['url'] or ''):
         moved.append('url')

@@ -81,9 +81,19 @@ UNPACK_SKILLS_SECONDS = 120.0
 INSTALL_SKILLS_SECONDS = 120.0
 # A search of SkillsMP has thirty seconds (`skills.skillsmp.REQUEST_SECONDS`), once its name was looked up.
 SKILLSMP_SECONDS = 45.0
+# A sign-in's start finds everything within `mcp.sign_in.FIND_SECONDS`, and a sign-out asks the sign-in server for ten
+# seconds at most; the keyring's prompt may come before either.
+SIGN_IN_SECONDS = KEYRING_SECONDS + 30.0
+# What a server offers is listed or read within the server's own times, which a person may set long (an hour for a call):
+# the engine ends it by those, and whoever waits gives it up (`cancel_search`).
+SERVER_READ_SECONDS = 2 * 3600.0
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
-            'hosts/test': HOST_CALL_SECONDS, 'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
+            'sessions/countTokens': HOST_CALL_SECONDS,
+            'hosts/test': HOST_CALL_SECONDS, 'hosts/account': HOST_CALL_SECONDS,
+            'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
+            # A fallback model new to a model's own settings is looked for on its host.
+            'modelSettings/set': HOST_CALL_SECONDS,
             'models/get': HOST_CALL_SECONDS, 'models/running': HOST_CALL_SECONDS,
             'models/unload': HOST_SECONDS + WRITE_SECONDS + CALL_SECONDS,
             'models/delete': HOST_SECONDS + WRITE_SECONDS + CALL_SECONDS, 'hosts/add': KEYRING_SECONDS,
@@ -94,6 +104,10 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'documents/delete': LIBRARY_WRITE_SECONDS, 'indexes/delete': LIBRARY_WRITE_SECONDS,
             'documents/extract': LIBRARY_WRITE_SECONDS, HTTP_TOKEN: KEYRING_SECONDS, NEW_HTTP_TOKEN: KEYRING_SECONDS,
             'servers/add': KEYRING_SECONDS, 'servers/update': KEYRING_SECONDS, 'servers/remove': KEYRING_SECONDS,
+            'servers/resources': SERVER_READ_SECONDS, 'servers/readResource': SERVER_READ_SECONDS,
+            'servers/prompts': SERVER_READ_SECONDS, 'servers/getPrompt': SERVER_READ_SECONDS,
+            'servers/completePrompt': SERVER_READ_SECONDS,
+            'servers/signIn': SIGN_IN_SECONDS, 'servers/signOut': SIGN_IN_SECONDS,
             'changes/revert': REVERT_SECONDS, 'workspace/export': EXPORT_SECONDS,
             'settings/confirmImport': CONFIRM_IMPORT_SECONDS, 'skills/remove': REMOVE_SKILL_SECONDS,
             'skills/unpack': UNPACK_SKILLS_SECONDS, 'skills/install': INSTALL_SKILLS_SECONDS,
@@ -105,11 +119,13 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'delete_session', 'queue_limit', 'stopped',
             # Tureen's own calls on sessions, drafts and artifacts.
             'sessions_overview', 'list_sessions', 'search_sessions', 'update_session', 'delete_all_sessions',
-            'export_session', 'session_context', 'session_plan', 'listen_sessions', 'list_drafts', 'get_draft', 'save_draft',
-            'delete_draft', 'read_artifact', 'write_artifact',
+            'export_session', 'session_context', 'session_plan', 'session_plan_document', 'clear_plan_document',
+            'compact_session', 'undo_compact', 'count_tokens',
+            'listen_sessions', 'list_drafts', 'get_draft', 'save_draft', 'delete_draft', 'read_artifact', 'write_artifact',
             # On hosts, models, jobs and settings, and their notices.
-            'list_hosts', 'get_host', 'host_address', 'test_host', 'add_host', 'update_host', 'delete_host', 'list_models',
-            'get_model', 'resolve_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
+            'list_hosts', 'get_host', 'host_address', 'test_host', 'host_account', 'add_host', 'update_host', 'delete_host',
+            'list_models',
+            'get_model', 'resolve_model', 'running_models', 'load_model', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'export_settings', 'listen_changes',
             # On importing the settings file.
             'import_settings', 'waiting_imports', 'confirm_import',
@@ -122,7 +138,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On recipes.
             'list_recipes', 'get_recipe', 'check_recipe', 'put_recipe', 'delete_recipe', 'import_recipe',
             # On saved agents.
-            'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent',
+            'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent', 'agents_for_clients',
             # On skills outside a project.
             'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'check_skills',
             'preview_skill', 'install_skills', 'discard_skills',
@@ -130,7 +146,9 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'skillsmp_status', 'set_skillsmp_token', 'search_skillsmp',
             # On outside MCP servers.
             'list_servers', 'get_server', 'add_server', 'update_server', 'remove_server', 'test_server',
-            'accept_server_tools', 'set_server_tool', 'server_log',
+            'accept_server_tools', 'set_server_tool', 'server_log', 'list_server_resources',
+            'read_server_resource', 'list_server_prompts', 'get_server_prompt', 'complete_server_prompt',
+            'sign_in_server', 'give_up_sign_in', 'sign_out_server',
             # On the folders granted to the agent.
             'list_folders', 'add_folder', 'update_folder', 'remove_folder', 'workspace_files', 'export_workspace',
             # On what the file tools changed.
@@ -191,6 +209,8 @@ NOT_MIRRORED = {
     'window_reachable': "The engine's own, as an outside client's run would ask: whether a person at a window can be "
                         "asked now.",
     'held_by_questions': "The daemon's own measure of its life, as `idle` is.",
+    'compact': "The engine's own, in process: a compact between an agent's session's runs (WP-336), which "
+               "`compact_session` starts for a client.",
     'unkept_ended': "The engine's own, as a run whose session is not kept ends.",
     'kept': "The engine's own, as a session not kept has a second turn or is moved to the history.",
     'delete_unkept': 'The daemon deletes what a stop left of sessions not kept, as it starts.',
@@ -333,6 +353,21 @@ class EngineClient:
     def session_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/plan', params, timeout)
 
+    def session_plan_document(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/planDocument', params, timeout)
+
+    def clear_plan_document(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/clearPlanDocument', params, timeout)
+
+    def compact_session(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/compact', params, timeout)
+
+    def undo_compact(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/undoCompact', params, timeout)
+
+    def count_tokens(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/countTokens', params, timeout)
+
     def list_drafts(self, params: Any = None, timeout: Optional[float] = None) -> dict:
         return self._call('drafts/list', params or {}, timeout)
 
@@ -366,6 +401,9 @@ class EngineClient:
     def test_host(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('hosts/test', params, timeout)
 
+    def host_account(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/account', params, timeout)
+
     def add_host(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('hosts/add', params, timeout)
 
@@ -386,6 +424,9 @@ class EngineClient:
 
     def running_models(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('models/running', params, timeout)
+
+    def load_model(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/load', params, timeout)
 
     def unload_model(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('models/unload', params, timeout)
@@ -494,6 +535,9 @@ class EngineClient:
     def import_agent(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('agents/import', params, timeout)
 
+    def agents_for_clients(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('agents/forClients', params or {}, timeout)
+
     # On skills outside a project (`engine.skills`).
 
     def list_skills(self, params: Any = None, timeout: Optional[float] = None) -> dict:
@@ -567,6 +611,30 @@ class EngineClient:
 
     def server_log(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('servers/log', params, timeout)
+
+    def list_server_resources(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/resources', params or {}, timeout)
+
+    def read_server_resource(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/readResource', params, timeout)
+
+    def list_server_prompts(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/prompts', params or {}, timeout)
+
+    def get_server_prompt(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/getPrompt', params, timeout)
+
+    def complete_server_prompt(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/completePrompt', params, timeout)
+
+    def sign_in_server(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/signIn', params, timeout)
+
+    def give_up_sign_in(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/giveUpSignIn', params, timeout)
+
+    def sign_out_server(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('servers/signOut', params, timeout)
 
     # On the folders granted to the agent (`engine.folders`).
 

@@ -31,6 +31,12 @@ change made anywhere, a server's start, failure or ending among them, comes back
   how beside the switch, with its log and "Run Without Sandbox", which asks as turning the switch off does. Each is
   a change to the saved server (`servers/update`), drawn as the record then says; the engine ends its connection, and
   the next use starts it again.
+- **Its sign-in** (a saved HTTP server's that sets no `Authorization` itself; step 16, WP-358): a row that says how it is
+  (the record's `signIn`), with "Sign In…", "Give Up" or "Sign Out". "Sign In…" (`SignInDialog`) has the engine find where
+  to sign in (`servers/signIn`), says which site the browser will open, and opens it once the person says so
+  (`open_address`); how it ended comes with the servers' notice. Nothing else here starts one. The address the browser
+  opens is the dialog's alone, and goes with it. "Sign-in client" takes the id, and its secret, that a sign-in site gave the
+  person for Tureen, saved with the form.
 - **In the Flatpak** (CF4, `flatpak.in_flatpak`) stdio cannot be chosen and the page says why; a stdio server
   that is there all the same is listed as it is (off, or failed for that reason, since the engine starts none), and
   its switch can be turned off but not on.
@@ -46,7 +52,7 @@ import shlex
 from gettext import gettext as _
 from typing import Any, Callable, Optional
 
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 from .. import mcp_import
 from ..mcp_import import NAME_LENGTH
@@ -56,6 +62,7 @@ from ..flatpak import in_flatpak, stdio_refused
 from ..import_words import (SERVER_TRUST as TRUST, TRANSPORTS, access_words, server_trust_words as trust_words,
                             transport_words)
 from ..notifications import plain
+from ..sites import site_at
 from .agent_folders import ask, select_folder
 from .timeline import visible_line
 from .tool_switches import ToolSwitches
@@ -86,6 +93,12 @@ def roots_words() -> str:
              'another computer. A change takes effect when the server is next connected.')
 
 
+def resources_words() -> str:
+    """What the switch for a server's resources and prompts says (WP-366)."""
+    return _('Let agents open what this server offers to read, and offer its prompts where you write a message. What a '
+             'resource or a prompt says is the server’s, not yours.')
+
+
 def state_words(server: dict) -> str:
     """How a server is (`servers/list`'s `state`), in words."""
     state = server.get('state') or {}
@@ -94,11 +107,46 @@ def state_words(server: dict) -> str:
         return _('Off')
     if found == 'starting':
         return _('Starting…')
+    if (server.get('signIn') or {}).get('state') in ('signedOut', 'again'):
+        return _('Asks you to sign in')
     if found == 'connected':
         return _('Connected')
     if found == 'failed':
         return _('Failed: {0}').format(plain(state.get('message') or _('Error occurred.')))
     return _('Not started')
+
+
+def sign_in_words(sign_in: dict) -> tuple:
+    """(the title, the subtitle) of the row that says how the sign-in to a server is (the record's `signIn`)."""
+    if sign_in['waiting']:
+        return _('Signing in…'), _('Finish in your browser, or give it up.')
+    state = sign_in['state']
+    if state == 'signedIn':
+        return _('Signed in'), _('At {site}.').format(site=plain(sign_in.get('site') or '—'))
+    if state == 'signedOut':
+        title, said = _('Signed out'), _('This server asks you to sign in.')
+    elif state == 'again':
+        title = _('Sign in again')
+        said = {'moved': _('This server now signs in at another site.'),
+                'rights': _('This server asks for more rights than you gave.')}.get(sign_in.get('why') or '',
+                                                                                   _('Your sign-in has ended.'))
+    else:
+        title, said = _('Sign-in'), _('This server has not asked you to sign in.')
+    failed = sign_in.get('failed')
+    return title, plain(failed['words']) if failed else said
+
+
+def open_address(window: Optional[Gtk.Window], address: str, done: Callable[[bool], None]) -> None:
+    """Open an address in the person's browser, from the Flatpak through the desktop's portal; `done(whether it was)`. Why
+    it was not is not said: the words may hold the address. The tests put a function of their own in its place."""
+    def opened(launcher, result):
+        try:
+            launcher.launch_finish(result)
+        except GLib.Error:
+            done(False)
+        else:
+            done(True)
+    Gtk.UriLauncher(uri=address).launch(window, None, opened)
 
 
 def left_out_words(code: Optional[str]) -> Optional[str]:
@@ -639,6 +687,9 @@ class ServerEditor:
         self.found: Optional[list] = None  # the tools it found
         self.test_state: Optional[str] = None  # working, cancelling, completed, failed or canceled
         self.question: Optional[Adw.AlertDialog] = None
+        self.sign_dialog: Optional['SignInDialog'] = None
+        self._sign_failed: Optional[dict] = None  # the sign-in's last failure, as last shown
+        self._reading = self._again = False
         self._following: Optional[Callable] = None
         self._waiting: Optional[Callable] = None
         self._on: set = set()  # the tools switched on, as last shown
@@ -688,7 +739,11 @@ class ServerEditor:
         self.headers = ValuesEditor(_('Add Header'), _('Headers'))
         self.headers_group = Adw.PreferencesGroup(title=_('Headers'))
         self.headers_group.add(self.headers.list)
+        self.header_note = _label('dim-label')
+        self.header_note.set_text(_('A server given an Authorization header is not signed in to.'))
+        self.headers_group.add(self.header_note)
         content.add(self.headers_group)
+        self._build_sign_in(content)
         use = Adw.PreferencesGroup(title=_('Use'))
         self.trust = Adw.ComboRow(title=_('When to Ask'), subtitle=_('For each call of this server’s tools, unless '
                                                                       'a tool has a level of its own.'),
@@ -700,10 +755,11 @@ class ServerEditor:
                                                       'what this server asks. Off, the question waits for you.'))
         self.roots = Adw.SwitchRow(title=_('Tell This Server the Agent’s Folders'), subtitle=roots_words(),
                                    subtitle_lines=0)
+        self.resources = Adw.SwitchRow(title=_('Resources and Prompts'), subtitle=resources_words(), subtitle_lines=0)
         self.start_seconds = Adw.EntryRow(title=_('Time to Start (seconds; empty for the default)'))
         self.call_seconds = Adw.EntryRow(title=_('Time for a Call (seconds; empty for the default)'))
-        for widget in (self.trust, self.required, self.model_answers, self.roots, self.start_seconds,
-                       self.call_seconds):
+        for widget in (self.trust, self.required, self.model_answers, self.roots, self.resources,
+                       self.start_seconds, self.call_seconds):
             use.add(widget)
         content.add(use)
         # Test: the long task, as a model's download shows it.
@@ -745,6 +801,112 @@ class ServerEditor:
         notice = Adw.PreferencesGroup()
         notice.add(self.notice)
         content.add(notice)
+
+    def _build_sign_in(self, content: Adw.PreferencesPage) -> None:
+        self.sign_group = Adw.PreferencesGroup()
+        self.sign_row = Adw.ActionRow(use_markup=False, subtitle_lines=0, visible=False)
+        self.sign_in_button = Gtk.Button(label=_('Sign In…'), valign=Gtk.Align.CENTER)
+        self.sign_in_button.connect('clicked', lambda _button: self.sign_in())
+        self.give_up_button = Gtk.Button(label=_('Give Up'), valign=Gtk.Align.CENTER)
+        self.give_up_button.connect('clicked', lambda _button: self.give_up_sign_in())
+        self.sign_out_button = Gtk.Button(label=_('Sign Out'), valign=Gtk.Align.CENTER)
+        self.sign_out_button.connect('clicked', lambda _button: self.sign_out())
+        for button in (self.sign_in_button, self.give_up_button, self.sign_out_button):
+            self.sign_row.add_suffix(button)
+        self.client_row = Adw.ExpanderRow(title=_('Sign-in client'))
+        self.client_row.add_row(Adw.ActionRow(use_markup=False, title_lines=0, title=_(
+            'Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no '
+            'program it does not know, with the id that site gave you for Tureen.')))
+        self.client_id = Adw.EntryRow(title=_('Client ID'))
+        self.client_secret = Adw.PasswordEntryRow(title=_('Client Secret'))
+        self.client_row.add_row(self.client_id)
+        self.client_row.add_row(self.client_secret)
+        self.sign_note = _label('dim-label')
+        self.sign_group.add(self.sign_row)
+        self.sign_group.add(self.client_row)
+        self.sign_group.add(self.sign_note)
+        content.add(self.sign_group)
+
+    def _fill_sign_in(self) -> None:
+        """How the sign-in to the saved server is, as its record says (see the module)."""
+        server = self.server or {}
+        over_http = self.chosen_transport() == HTTP
+        self.sign_group.set_visible(over_http)
+        sign_in = server.get('signIn')
+        self.header_note.set_visible(sign_in is None and server.get('transport') == HTTP and any(
+            name.lower() == 'authorization' for name in server.get('headers') or {}))
+        self.sign_row.set_visible(sign_in is not None)
+        if sign_in is None:
+            return
+        title, said = sign_in_words(sign_in)
+        self.sign_row.set_title(title)
+        self.sign_row.set_subtitle(said)
+        self.give_up_button.set_visible(sign_in['waiting'])
+        self.sign_out_button.set_visible(not sign_in['waiting'] and sign_in['state'] == 'signedIn')
+        self.sign_in_button.set_visible(not sign_in['waiting'] and sign_in['state'] != 'signedIn')
+        failed = sign_in.get('failed')
+        if failed != self._sign_failed:
+            self._sign_failed = failed
+            if failed is not None and failed['code'] == 'noClient':
+                self.client_row.set_expanded(True)
+
+    def _fill_saved(self) -> None:
+        self._fill_sandbox()
+        self._fill_sign_in()
+
+    # Signing in and out.
+
+    def _sign_say(self, words: str) -> None:
+        self.sign_note.set_text(words)
+        self.sign_note.set_visible(bool(words))
+
+    def sign_in(self) -> None:
+        if self.server is None or self.closed or self.sign_dialog is not None:
+            return
+        self._say('')
+        self._sign_say('')
+        self.sign_dialog = SignInDialog(self, self.server)
+
+    def sign_in_refused(self, error: Optional[Exception]) -> None:
+        """A sign-in did not begin: why comes with the server's record, but for what is no failure of a sign-in to it."""
+        if self.closed:
+            return
+        data = getattr(error, 'data', None)
+        code = data.get('code') if isinstance(data, dict) else None
+        if code in (None, 'busy', 'header', 'httpOnly'):
+            self._say(str(error) or _('Error occurred.'))
+        self.read_tools()
+
+    def give_up_sign_in(self) -> None:
+        """Give up the sign-in under way for this server; made for a page just left too."""
+        if self.server is None:
+            return
+
+        def given_up(_found, error) -> None:
+            if error is not None and not self.closed:
+                self._say(str(error) or _('Error occurred.'))
+        self.directory.call(self.engine.give_up_sign_in, given_up, {'id': self.server['id']})
+
+    def sign_out(self) -> None:
+        if self.server is None or self.closed:
+            return
+        self._say('')
+        self._sign_say('')
+        self.sign_out_button.set_sensitive(False)
+        site = plain((self.server.get('signIn') or {}).get('site') or '—')
+
+        def signed_out(found, error) -> None:
+            if self.closed:
+                return
+            self.sign_out_button.set_sensitive(True)
+            if found is None:
+                self._say(str(error) or _('Error occurred.'))
+                return
+            self._sign_say((_('Signed out. {site} confirmed that it took the sign-in back.') if found['revoked'] else
+                            _('Signed out here. {site} did not confirm that it took the sign-in back: it may still count '
+                              'there until it ends.')).format(site=site))
+        self.directory.call_apart(('mcp sign-in', self.server['id']), self.engine.sign_out_server, signed_out,
+                                  {'id': self.server['id']})
 
     def _build_sandbox(self, content: Adw.PreferencesPage) -> None:
         self.sandbox_group = Adw.PreferencesGroup(visible=False)
@@ -907,10 +1069,14 @@ class ServerEditor:
         self.url.set_text(server.get('url') or '')
         self.environment.set(server.get('environment') or {})
         self.headers.set(server.get('headers') or {})
+        self.client_id.set_text(server.get('clientId') or '')
+        if server.get('clientSecret'):
+            self.client_secret.set_title(_('Client Secret (kept in the keyring)'))
         self.trust.set_selected(TRUST.index(server['trust']))
         self.required.set_active(server['isRequired'])
         self.model_answers.set_active(server['modelAnswers'])
         self.roots.set_active(bool(server.get('roots')))
+        self.resources.set_active(bool(server.get('resources')))
         for row, seconds in ((self.start_seconds, server.get('startSeconds')),
                              (self.call_seconds, server.get('callSeconds'))):
             row.set_text('' if seconds is None else f'{seconds:g}')
@@ -926,7 +1092,7 @@ class ServerEditor:
             widget.set_visible(not stdio)
         barred = stdio and self.owner.flatpak
         self.test_button.set_sensitive(not barred and self.test_state not in ('working', 'cancelling'))
-        self._fill_sandbox()
+        self._fill_saved()
 
     @staticmethod
     def _seconds(row: Adw.EntryRow) -> Optional[float]:
@@ -946,7 +1112,7 @@ class ServerEditor:
         transport = self.chosen_transport()
         made: dict = {'transport': transport, 'trust': TRUST[min(self.trust.get_selected(), len(TRUST) - 1)],
                       'isRequired': self.required.get_active(), 'modelAnswers': self.model_answers.get_active(),
-                      'roots': self.roots.get_active(),
+                      'roots': self.roots.get_active(), 'resources': self.resources.get_active(),
                       'startSeconds': self._seconds(self.start_seconds), 'callSeconds': self._seconds(self.call_seconds),
                       'command': None, 'arguments': [], 'workingFolder': None, 'environment': {}, 'url': None,
                       'headers': {}}
@@ -961,7 +1127,11 @@ class ServerEditor:
             made.update(command=self.command.get_text().strip() or None, arguments=arguments,
                         workingFolder=self.folder.get_text().strip() or None, environment=self.environment.values())
         else:
-            made.update(url=self.url.get_text().strip() or None, headers=self.headers.values())
+            made.update(url=self.url.get_text().strip() or None, headers=self.headers.values(),
+                        clientId=self.client_id.get_text().strip() or None)
+            secret = self.client_secret.get_text()
+            if secret:  # left empty, the one kept stays, unless the id is another
+                made['clientSecret'] = {'secret': secret}
         return made
 
     def program_changed(self, fields: dict) -> bool:
@@ -1185,20 +1355,29 @@ class ServerEditor:
         if found is not None:
             self.server = dict(found)
             self.page.set_title(plain(found['name']))
-            self._fill_sandbox()
+            self._fill_saved()
 
     def _servers(self, ids) -> None:
         if self.server is not None and self.server['id'] in (ids or ()):
             self.read_tools()
 
     def read_tools(self) -> None:
+        """Read the server again on a worker; one read at a time, another following one asked during it, so that the last
+        shown is the last there is."""
         if self.server is None or self.closed:
             return
+        if self._reading:
+            self._again = True
+            return
+        self._reading, self._again = True, False
         self.directory.call(self.engine.get_server, self._tools_read, {'id': self.server['id']})
 
     def _tools_read(self, found, error) -> None:
+        self._reading = False
         if self.closed:
             return
+        if self._again:
+            self.read_tools()
         if found is None:
             if error is not None:
                 self._say(str(error))
@@ -1206,7 +1385,7 @@ class ServerEditor:
         self.server = {key: value for key, value in found.items() if key != 'tools'}  # as it is now saved
         self.tools = found['tools']
         self._show_tools()
-        self._fill_sandbox()
+        self._fill_saved()
 
     @staticmethod
     def is_on(tool: dict) -> bool:
@@ -1347,5 +1526,121 @@ class ServerEditor:
             self._waiting()
         if self.question is not None:
             self.question.force_close()
+        if self.sign_dialog is not None:
+            self.sign_dialog.close()
         self.owner.editor_closed(self)
+
+
+class SignInDialog:
+    """A sign-in begun by the person who pressed "Sign In…" (see the module): where to sign in is found, the site the
+    browser will open is said, and "Open Browser" opens it. Until then, leaving it in any way gives the sign-in up. Where
+    the browser does not open, a second dialog has the address to copy, and closing that one leaves the sign-in under way.
+    `opens`, the address, is held here alone and let go as soon as it is of no more use: it is in no log, no words and no
+    other widget."""
+
+    def __init__(self, editor: ServerEditor, server: dict) -> None:
+        self.editor, self.name = editor, plain(server['name'])
+        self.opens: Optional[str] = None
+        self.over = False
+        self.handed = False  # whether the address was handed to the desktop
+        self.address: Optional[Gtk.Label] = None
+        self.copy_button: Optional[Gtk.Button] = None
+        self.dialog = Adw.AlertDialog(heading=_('Sign In to {0}').format(self.name), body=_('Finding where to sign in…'))
+        self.dialog.add_response('cancel', _('Cancel'))
+        self.dialog.set_close_response('cancel')
+        self.dialog.connect('response', self._answered)
+        self.dialog.present(editor.page)
+        editor.directory.call_apart(('mcp sign-in', server['id']), editor.engine.sign_in_server, self._found,
+                                    {'id': server['id']})
+
+    def _end(self) -> None:
+        self.over, self.opens = True, None
+        if self.editor.sign_dialog is self:
+            self.editor.sign_dialog = None
+
+    def _give_up(self) -> None:
+        self._end()
+        self.editor.give_up_sign_in()
+
+    def _found(self, found: Optional[dict], error: Optional[Exception]) -> None:
+        if self.over:
+            if found is not None:  # given up before the engine had begun it
+                self.editor.give_up_sign_in()
+            return
+        if found is None:
+            data = getattr(error, 'data', None)
+            if not (isinstance(data, dict) and data.get('code')):  # no answer: it may be under way all the same
+                self.editor.give_up_sign_in()
+            self._end()
+            self.dialog.force_close()
+            self.editor.sign_in_refused(error)
+            return
+        self.opens = found['opens']
+        browser = plain(site_at(found['opens']))
+        lines = [_('Tureen will open {site} in your browser to sign in to {server}.').format(site=browser,
+                                                                                            server=self.name)]
+        if browser != plain(found['site']):
+            lines.append(_('{browser} signs in for {site}.').format(browser=browser, site=plain(found['site'])))
+        self.dialog.set_body('\n'.join(lines))
+        self.dialog.add_response('open', _('Open Browser'))
+        self.dialog.set_response_appearance('open', Adw.ResponseAppearance.SUGGESTED)
+        self.dialog.set_default_response('open')
+
+    def _answered(self, _dialog, response: str) -> None:
+        if self.over or self.handed:  # answered once
+            return
+        if response != 'open' or self.opens is None:
+            self._give_up()
+            return
+        self.handed = True
+        root = self.editor.page.get_root()
+        open_address(root if isinstance(root, Gtk.Window) else None, self.opens, self._opened)
+
+    def _opened(self, opened: bool) -> None:
+        if self.over:
+            return
+        if opened:
+            self._end()
+        else:
+            self._offer_address()
+
+    def _offer_address(self) -> None:
+        """The browser did not open: the address, for the person to open."""
+        self.address = Gtk.Label(label=self.opens, selectable=True, wrap=True, wrap_mode=Pango.WrapMode.CHAR, xalign=0)
+        self.copy_button = Gtk.Button(label=_('Copy Address'), halign=Gtk.Align.CENTER)
+        self.copy_button.connect('clicked', lambda button: button.get_clipboard().set(self.opens or ''))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        box.append(self.address)
+        box.append(self.copy_button)
+        self.dialog = Adw.AlertDialog(heading=_('The Browser Did Not Open'), extra_child=box, body=_(
+            'Open this address in your browser to go on. It is for you alone.'))
+        self.dialog.add_response('cancel', _('Give Up'))
+        self.dialog.add_response('close', _('Close'))
+        self.dialog.set_close_response('close')
+        self.dialog.connect('response', self._address_answered)
+        self.dialog.present(self.editor.page)
+
+    def _address_answered(self, _dialog, response: str) -> None:
+        self._let_go()
+        if self.over:
+            return
+        if response == 'cancel':
+            self._give_up()
+        else:
+            self._end()
+
+    def _let_go(self) -> None:
+        if self.address is not None:
+            self.address.set_label('')
+
+    def close(self) -> None:
+        """The page is left: a sign-in whose address nobody was given is given up, and another goes on."""
+        if self.over:
+            return
+        if self.handed:
+            self._let_go()
+            self._end()
+        else:
+            self._give_up()
+        self.dialog.force_close()
 

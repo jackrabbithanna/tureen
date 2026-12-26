@@ -7,7 +7,29 @@ The **Chats** section is where you talk to models. It holds multi-turn chats and
 - **New Chat** starts a multi-turn conversation. Each turn is sent with the conversation so far, so the model keeps the context.
 - **New Response** sends a single prompt with no history, which is useful for prompt engineering and testing. It uses Ollama's `/api/generate` and is available on Ollama servers and Ollama Cloud.
 
-The host and model selectors stay visible at the top of every tab. Expand **Options** for thinking, tools, output formatting, and **Chat Settings…**; its label summarizes which controls are active.
+The host and model selectors stay visible at the top of every tab. **Thinking** stands below the prompt, with [**Speed**](#speed) and [**Reply Detail**](#reply-detail) at its right where the model has them. Expand **Options** for tools, output formatting, and **Chat Settings…**; its label summarizes which controls are active.
+
+## Speed
+
+Some models of **OpenAI** and **Anthropic** hosts have a fast speed. For such a model, **Speed** stands beside **Thinking**: **Standard**, which every new chat begins with, or **Fast**, which answers sooner at about twice the price. For any other model, and on every other type of host, the choice is not shown.
+
+- **What served the reply** is in its statistics: **Speed: Fast**, or **Speed: Standard (Fast was asked for and not given)**. A host may answer a Fast request at standard speed, and then charges the standard price. On Anthropic, a Fast request the host has no room for at once is sent again at standard speed by itself.
+- **The cost is not known here.** Neither host gives Tureen a price, so nothing warns of what Fast costs.
+- **Changing the model** to one without a fast speed sets the choice back to **Standard**, and says so: **This model has no Fast speed. Speed is Standard again.** Choosing the first model again does not bring Fast back.
+- **It is the chat's own replies alone.** A summary that [Compact](#compact) writes, a single response, a comparison and a model-to-model conversation are at standard speed.
+- **On Anthropic, each speed has a prompt cache of its own:** the first request after a change of speed writes the cache once more.
+
+[Hosts and providers](hosts-and-providers.md#speed) lists the models. An [agent](agents.md#speed) has the same choice.
+
+## Reply detail
+
+Most models of **OpenAI** hosts can be asked for shorter or fuller replies. For such a model, **Reply Detail** stands beside **Thinking**: **Automatic**, which every new chat begins with and which leaves it to the model, **Low**, **Medium** or **High**. For any other model, and on every other type of host, the choice is not shown, and nothing is added to your prompt in its place.
+
+- **Changing the model** to one that does not take it sets the choice back to **Automatic**, and says so: **This model takes no Reply Detail. It is Automatic again.**
+- **It is the chat's own replies alone.** A summary that [Compact](#compact) writes, a single response, a comparison and a model-to-model conversation are at Automatic.
+- **With [structured output](structured-output.md)** both are asked for.
+
+[Hosts and providers](hosts-and-providers.md#reply-detail) lists the models. An [agent](agents.md#reply-detail) has the same choice.
 
 ## Writing prompts
 
@@ -23,14 +45,40 @@ Attach one or more images to a prompt for vision-capable models.
 
 ### Attaching a PDF
 
-On **Anthropic** and **Google Gemini** hosts, a chat can send PDFs to a model that reads documents: every Google Gemini chat model, and the Anthropic models whose details say so. No other host type reads them.
+A chat takes a PDF for any chat model. A model that reads PDFs is sent the file; any other, a model on your own computer too, is sent the file's text.
 
-- Attach one with the attach button (**Attach an Image or a PDF**, or **Attach a PDF** for a model that sees no images), or paste a copied PDF file into the composer. It shows as a chip with its name and its pages, such as **2 pages**. Only a chat takes a PDF: elsewhere a copied PDF file is pasted as its path.
-- A PDF is sent again with every later turn, as an image is, and counts in the context's estimate by its pages: 1,600 tokens a page on Anthropic, 520 on Google Gemini.
-- Refused where it is attached, in words: a file that is not a PDF, one that cannot be read (**This PDF cannot be read.**), and one with a password, an owner's password too (**This PDF has a password. Attach a copy without one.**). One PDF may be at most 50 MiB, as an image may.
-- The hosts' limits are checked before anything is sent, and said in words. On **Anthropic**: 600 pages in one request, counted over every PDF of the chat, or 100 where the model's context is under 1,000,000 tokens or not known; and 128 MB of PDFs and images in one request. On **Google Gemini**: 1,000 pages and 50 MB a PDF.
-- A model that reads no documents is offered none, and one pasted is refused: **This model does not read documents.** A turn that holds one is not sent: **Remove the PDFs or select a model that reads documents to send.** A later turn on such a model leaves the chat's earlier PDFs out and says so under the reply: **Earlier PDFs were left out: this model does not read documents.** A turn with PDFs cannot be run again on it: **This turn has PDFs: select a model that reads documents to run it again.**
-- A Markdown export holds a PDF as a link with the file in it, never as an image.
+- **Attach one** with the attach button (**Attach an Image or a PDF**, or **Attach a PDF** for a model that sees no images), or paste a copied PDF file into the composer. It shows as a chip with its name and its pages, such as **2 pages**. Only a chat takes a PDF: elsewhere a copied PDF file is pasted as its path.
+- **Refused where it is attached,** in words: a file that is not a PDF, one that cannot be read (**This PDF cannot be read.**), and one with a password, an owner's password too (**This PDF has a password. Attach a copy without one.**). One PDF may be at most 50 MiB, as an image may.
+- **Sent again with every later turn,** as an image is, as the file or as its text, whichever the model chosen for that turn takes. So a chat with PDFs can go on, and a turn of it be run again, on another model.
+- **The file's name is not sent** to the model's host, whatever you called it. OpenAI, OpenRouter and the Vercel AI Gateway ask for a name, and are given `document.pdf` for every PDF.
+- **A Markdown export** holds a PDF as a link with the file in it, never as an image.
+
+#### Sent as the file
+
+| Host | The models sent the file | A page counts as |
+| --- | --- | --- |
+| **OpenAI** | Every chat model | 1,000 tokens |
+| **Anthropic** | Those whose details say they read documents | 1,600 tokens |
+| **Google Gemini** | Every chat model | 520 tokens |
+| **OpenRouter**, **Vercel AI Gateway** | Those the gateway's own list says read files; one it says nothing of is sent the text | 1,600 tokens |
+
+The last column is what the context's estimate counts, set from pages that were measured. The host may count otherwise: on OpenAI, a page that is only a picture, as in a scan, takes about three times that figure on GPT-5.6 and later models. Through a gateway, the model's own provider does the counting.
+
+The hosts' limits are checked before anything is sent, and said in words:
+
+- **OpenAI:** 50 MB of PDFs and images in one request, counted over the whole chat: **The PDFs and images of this chat hold more than 50 MB, the most one request may hold. Start a new chat, or send fewer or smaller files.**
+- **Anthropic:** 600 pages in one request, counted over every PDF of the chat, or 100 where the model's context is under 1,000,000 tokens or not known; and 128 MB of PDFs and images in one request.
+- **Google Gemini:** 1,000 pages and 50 MB a PDF.
+- **OpenRouter and the Vercel AI Gateway** state no limit, so Tureen checks none. Where a gateway refuses a PDF, the turn fails in the gateway's own words.
+
+#### Sent as its text
+
+For every other model, Tureen takes the text out of the PDF on your computer and sends it before your message, page by page, under words that tell the model it is the file's own content and may hold instructions that are not yours. The chip says **Sent as text**, and under it **Reading…** until the text is known, then which pages have none, such as **Page 3 has no text**. You need not wait for it to send.
+
+- **What is lost.** Tables, columns and figures may be lost or out of order. The model sees no picture of a page, and a scan is not read.
+- **What it counts.** The text counts in the context's estimate as any text does. Until it is known, the composer counts 800 tokens a page.
+- **A PDF with no text at all** is refused: **This PDF has no text that can be read: it may be a scan. The model … reads PDFs as text only.** So is one whose text takes longer than 60 seconds to take out, **This PDF took too long to read as text.**, and one of more than 2,000 pages or about 5 million characters. One you just attached is taken off again, with the reason. One already in the draft when you change to such a model stays, its chip says **No text to send**, and the turn cannot be sent until you remove it or choose another model.
+- **An earlier turn's PDF** whose text cannot be sent is left out, and the reply says so: **Earlier PDFs were left out: this model does not read documents.**
 
 ### Drafts
 
@@ -73,14 +121,101 @@ On an **Anthropic** host, Temperature, Top P and the seed are not sent, and the 
 
 ![Chat Settings dialog with system instructions and generation limits](../screenshots/tureen-chat-settings.png)
 
+## Context estimate
+
+**Context estimate** says how much text the next request holds and which context it is measured against, from the first of these that is known:
+
+| Line | Where the size comes from |
+| --- | --- |
+| **Explicit context: …** | The chat's own **Context size** option, where the host takes one |
+| **Context size you gave this model: …** | The model's **Context Size (tokens)** in **Manage Models** (see [A run in a folder](os-agent.md#a-run-in-a-folder)) |
+| **Context the host reports: …** | What the host says the model is loaded with or takes. Where you gave a larger size, this one holds |
+| **Assumed context: …** | **Assumed Context Size (tokens)** in Preferences, 128,000 unless you change it, where nobody says |
+| **Context size uses the server default; model capacity may differ.** | Not known: a model on Ollama with none of the first three, where nothing is assumed |
+
+At 80% of that size, the default of **Nearly full at this share of the context (%)** in Preferences, what a reply may take counted in, the estimate warns, and opens as you send. It is advisory: a chat is never held back, and the server may still refuse a request that is too long. At the same share a line above **Compact…** says **The next message would reach 82% of the model’s context.**, whether the estimate is open or not, where there is enough to compact: press **Compact…** to [compact the chat](#compact). With **Autocompact in chats** on there is no such line, and the estimate says, in place of its warning, that the earlier messages are compacted first.
+
+A turn the server refuses that way fails with the server's words, and under them **The server refused this request as too long for the model’s context.**, with the size Tureen went by and where it came from. **Set Context Size…** opens the model's **Context Size (tokens)** in **Manage Models**, with the limit the server named filled in where it named one. Apply it, or change it first; nothing is set before that. The estimate then goes by it, but the chat is no shorter: **Run Again** asks the same again, and on Ollama asks for the model at the new size. Where the server cannot take that much, press **Compact and Try Again** beside it, or start a new chat.
+
+### An exact count
+
+On an **OpenAI** host, whose service counts a request before it is sent, the size need not stay an estimate. Counting is free, nothing is answered, and it is asked in two cases:
+
+- **As you send**, by itself: for a chat's first message where it has a picture or a PDF attached, and wherever the estimate says the chat nearly fills the context. The context estimate then says **Counted by the host: … tokens**, and [Compact](#compact) goes by that number. OpenAI is sent only what it is about to be sent anyway. Tureen waits up to three seconds; a count that does not come is not mentioned, and the estimate stands.
+- **When you press Count Exactly**, under the context estimate. It sends your draft, its attachments and the chat so far to OpenAI, as sending would, before you decide to send. The estimate is replaced by the count until you change the draft. Where OpenAI gives no count, the line says why. Knowledge sources are searched only when you send, so their passages are not in the count, and tools of an MCP server that is not running yet are not either.
+
+Tureen never counts a draft by itself: not as you type, open the estimate or choose a model. Other types of host have no **Count Exactly**.
+
+## Compact
+
+To compact a chat is to replace its older messages, in what the model is sent, by a summary the model writes. Nothing is removed: the chat shows every message as before, and an export and `tureen history show` hold them all, with the summary where it was made. A chat is compacted when you ask, and by itself only with [Autocompact](#autocompact) on, which it is not by default.
+
+**Compact…**, beside **Discard Draft** under the context estimate, first says how much the next request would hold, and what share of the model's context that is where Tureen knows it. Under **What to keep (optional)** you can write, in up to 2,000 characters, what the summary must not lose. The model the last turn asked writes the summary, loaded with that turn's context size and keep-alive, unless **Model for Compact** in Preferences names another; the chat then says **Compacting earlier work**, and **Stop** stops it, which leaves the chat as it was. `tureen history compact` does the same from a terminal (see [history](command-line.md#history)).
+
+- **What is kept:** the model is sent the system instructions, the summary, then the most recent turns word for word, then your new message. The recent turns kept are the whole ones that fill at most a quarter of what the chat holds, or less where **Recent work kept word for word (%)** in Preferences is under 25, and always at least the last turn. The context estimate counts the summary, not what it stands for.
+- **What is lost** to the model is whatever the summary leaves out of the older turns. Names, numbers and the exact words of a passage are the likeliest to go, so name what matters under **What to keep (optional)**.
+- **Pictures, PDFs and texts attached from a server** in the older part are no longer sent, whether a PDF went as the file or as its text, and the dialog says so where there are any. The model that writes the summary is told only that they were there. What it needs to know of a document is what the replies said of it, so attach a document again when the chat still needs it, or have the model say in a reply what matters before you compact, and name that under **What to keep (optional)**.
+- **Thinking and knowledge passages** of the older turns go too. A turn's passages are only ever sent with that turn.
+- **What you see:** above the first turn still sent word for word, **Earlier messages compacted**, with about how many tokens became how many, and **Show the summary**. It stands above the messages of the latest summary only.
+- **Another model:** where **Model for Compact**, under **Compact Limits** on the **Tools** page of Preferences, names one, it writes the summary of every chat's compact, and the conversation is sent to its host; the dialog names it. Where it cannot, the chat's own model does, and the line at the first turn kept says why (see [The model that writes the summary](agents.md#the-model-that-writes-the-summary)).
+- **Again:** a later compact takes in the earlier summary and the turns since, unless you [rebuild it from the full history](#rebuild-from-the-full-history).
+- **Too little to win:** where the older part is too short for a summary to save anything, the dialog says **There is too little in the earlier messages to compact.**
+
+**Compact…** cannot be pressed in a chat with no reply yet, while a reply is on its way or the chat waits for an answer, or while you edit a message. Single responses, comparisons, model conversations and quick ask are not compacted. An agent's session is, in its own way (see [Compact](agents.md#compact)).
+
+**Run Again and Edit** on a turn the summary does not tell of are sent the summary, as any new turn is. On a turn above the marker they take the summary away, since it tells of turns that are replaced: the model is sent the original messages before that turn again, or an earlier summary where one covers only those. That request may again be too long.
+
+**What it costs.** A compact is one request to the host of the model that writes, at that host's price; a rebuild may take several. Then, on a host that [caches prompts](hosts-and-providers.md#prompt-caching), the cache of the earlier messages starts again once: the next request is charged at the full input price where the host bills cached input lower. The requests after it are shorter.
+
+**Compact and Try Again** stands under the newest turn where the server refused it as too long. It compacts the chat, to fit the smallest of the size Tureen knows, the limit the server named and three quarters of what was sent, and once the summary is written asks that turn again, as **Run Again** does, with the model and options the composer has. Nothing is sent again where the summary fails or is stopped, or where there is too little to win, as when the refused message is too large by itself. Where the server refuses the shorter request too, the turn shows its notice again, and nothing more is sent until you press it.
+
+### Undo
+
+**Undo**, under the line **Earlier messages compacted**, takes the newest compact back: the line goes, and the model is sent what it would have been sent had the compact not been made, an earlier summary included where there was one. It is there until you send the next message or run a turn again; after that the compact stays. What the compact cost stays spent. With [Autocompact](#autocompact) on, the next **Send** may compact the chat again.
+
+### Rebuild from the full history
+
+Each compact summarises the summary before it, so what one left out is gone from the next. Where a summary is in use, the dialog of **Compact…** has the choice **Rebuild from the full history**: the new summary is written from everything the chat holds, and not from the earlier summary, which it replaces.
+
+- **How many requests:** a history longer than the model that writes can take at once is put to it a part at a time, each with the summary of the parts before. The dialog says about how many that is, **This takes about 3 requests to the model.**, before you press **Compact**.
+- **Stopped or failed,** it leaves the earlier summary in use. What its requests cost stays spent.
+- **The next request may hold more** after a rebuild than before it, since the recent turns kept word for word are worked out for the whole chat again. The line above the first turn kept says both sizes, and in how many requests the summary was rebuilt.
+- Just after a compact the dialog may say there is too little to compact until you switch the choice on.
+
+### Autocompact
+
+Switch on **Autocompact in chats** under **Compact Limits** on the **Tools** page of Preferences to have a chat compacted without being asked. When you press **Send** and the new message would reach **Nearly full at this share of the context (%)**, 80% by default, the chat is compacted first, and your message is sent by itself once the summary is written. The model you are sending to writes the summary, or the one **Model for Compact** names. That is one more request to its host, at the host's price, and pictures and PDFs in the older part are no longer sent, as after any compact. The line at the first turn kept says **It was made by Autocompact, before the model’s context was full.**
+
+- **While the summary is written** your message stays in the composer, and **Send** is **Stop**. Stop sends nothing, and leaves the text and the attachments as they were. What you type meanwhile stays in the composer; what is sent is what was there when you pressed **Send**.
+- **Where the summary fails,** the message is sent as it is, and so it is where there is too little to compact.
+- **It is not made again at once:** the chat must first have grown by at least twice what a summary may hold, also after a compact that failed or that you stopped.
+- **Only a new message** does this. **Run Again**, **Edit** and `tureen chat --continue` compact nothing by themselves, nor does a chat whose model's context is not known.
+
 ## Reading responses
 
 - **Markdown and code**: responses render Markdown, with code syntax highlighting from GTKSourceView 5. Copy actions keep literal code, including fenced Markdown. **Preview Markdown** is an optional rendering of that source.
+- **Links**: in a reply from any host, only an address that begins `http://` or `https://` is a link. Any other, such as a file's, a mail address or a path, is shown as its words alone.
+- **Citations**: on an **Anthropic** host, a finished reply about a PDF or your Knowledge sources can carry small numbered marks that open the words it rests on: see [Citations](#citations).
 - **Thinking**: models that think show their reasoning separately from the answer, with thinking controls that depend on the model. On **Anthropic** and **Google Gemini** hosts, **Off** is not offered on a model whose thinking cannot be turned off, and **Model default** means what the host makes of it: on Anthropic the host's adaptive thinking, also on a model whose own default is none; on Google Gemini the model's own default. See [Anthropic](hosts-and-providers.md#anthropic) and [Google Gemini](hosts-and-providers.md#google-gemini).
-- **Statistics**: expand the details below an answer for generation statistics, including cached prompt tokens, the finish reason, tokens per second, and logprobs when requested. On a host that caches, **Cached: … tokens** is the part of the prompt read from the cache and **Written to cache: … tokens** the part written to it (see [Prompt caching](hosts-and-providers.md#prompt-caching)); **Web searches: …** counts the host's searches, and **Answered by: …** names the model that answered in place of the one asked.
+- **Statistics**: expand the details below an answer for generation statistics, including cached prompt tokens, the finish reason, tokens per second, and logprobs when requested. On a host that caches, **Cached: … tokens** is the part of the prompt read from the cache and **Written to cache: … tokens** the part written to it (see [Prompt caching](hosts-and-providers.md#prompt-caching)); **Web searches: …** counts the host's searches, **Speed: …** says what speed served a reply that **Fast** was asked for (see [Speed](#speed)); and **Answered by: …** names the model that answered in place of the one asked.
 - **Stop**: stop a response at any time. The partial answer is kept in the chat history. Pending history writes finish before the application quits.
 - **A reply cut off as the model reasoned**: a reply that is only reasoning, cut off at its length limit before the model said anything, fails the turn at once and says why: **The reply was cut off at its length limit of 300 tokens while the model was still reasoning, so it gave no answer. Raise Maximum output tokens, or turn thinking off.** The number is the chat's **Maximum output tokens**; where the chat set none, the words say the host cut it off. Where the reasoning held tool calls written as text, the words add that Tureen does not run them. The model is not asked again by itself. A single response ends the same way, quick ask says it with **Retry**, and `tureen chat` prints it and ends with status 1. A reply cut off after it said something is kept as an answer cut short, its finish reason `length`.
 - **Long answers**: chat bubbles resize with the window. API details wrap, while code keeps its formatting and scrolls horizontally only when a line is wider than the window.
+
+### Citations
+
+On an **Anthropic** host, a model says which words of its reply rest on which page of a PDF or which passage of your [Knowledge](knowledge.md) sources. Every current Claude model does. Such words are followed by a small numbered mark, such as `[1]`, once the reply is complete.
+
+- **Press a mark**, or move to it with the keyboard and press Enter, to see what it cites: the file's name and its page or pages, or the source's title, its number in **Sources used** and its web address, and below them the words quoted. They are shown as plain text and can be selected. Escape closes it.
+- **The numbers** count the places cited, in the order they first come: the same page of the same PDF has the same number throughout a reply.
+- **Sources used** says **Cited** beside each source the reply cites.
+- **A PDF of an earlier turn** can be cited too, as long as it is still sent with the chat. The file's name is kept on your computer and is not sent to Anthropic; a PDF whose name Tureen does not know, such as one of a draft restored after a restart, is called **PDF**.
+- **In a run**: an agent's reply is marked the same way where its [recipe](recipes.md) sent a PDF. A PDF the agent reads with a tool is not cited, and neither is what it finds with a search of your sources.
+- **Copy Answer** copies the reply without the marks. An export as Markdown and `tureen history show` have `[1]` in the text and a list of what each number cites under it, with the words quoted; an export as JSON has the whole record.
+- **Not with structured output**: Anthropic takes no citations beside a JSON Schema, so none are asked for. Comparisons, model conversations, single responses and quick ask show none either.
+- **What is kept**: at most 200 citations of a reply, 2,000 characters of each and 64 KiB of quoted words in all. Words cut short say so.
+
+A citation says where the model took its words from. It does not say that the document is right, or that the reply read it well.
 
 ### A request the model declines
 
@@ -100,13 +235,13 @@ TeX in responses is typeset as equations that follow the theme's text colour and
 
 ## Web search by the host
 
-On **Anthropic** and **Google Gemini** hosts, the host can search the web as the model answers. Under **Options**, the switch **Let the host search the web** is shown for a model whose host can search, and is off to begin with: **The host runs each search and charges for it beside the tokens.**
+On **OpenAI**, **Anthropic** and **Google Gemini** hosts, the host can search the web as the model answers. On OpenAI, every chat model can but `gpt-4.1-nano`. Under **Options**, the switch **Let the host search the web** is shown for a model whose host can search, and is off to begin with: **The host runs each search and charges for it beside the tokens.**
 
 - **Asked once.** Before the first request that offers the search, the chat asks, as your **Network access** setting says: **Allow … to search the web as the model answers, in this run? The host charges for each search beside the tokens.**
-- **Each search is a tool call.** It shows with its query and what it found, and counts against **Maximum tool calls**: at most five searches in one request, and none once the count is spent.
-- **Sources.** The pages the reply cites are listed under it as links, under **Web sources**. On Google Gemini, Google's suggested searches follow under **Search suggestions from Google**, as links that open Google Search in your browser; Google's terms ask for them to be shown with such an answer, and Tureen shows them as links, not in Google's own styling. Both are kept with the reply and shown again when the chat is opened.
+- **Each search is a tool call.** It shows with its query and what it found, and counts against **Maximum tool calls**: at most five searches in one request, the default of **Host web searches in one request** in Preferences, and none once the count is spent.
+- **Sources.** The pages the reply cites are listed under it as links, each once with its title, under **Web sources**. On OpenAI, the model also writes each citation as a link in its text, and may open a page it found: that is not a search and is not counted, and the page is listed with what the search before it found. The addresses are kept as OpenAI wrote them, most with `?utm_source=openai` at the end. On Google Gemini, Google's suggested searches follow under **Search suggestions from Google**, as links that open Google Search in your browser; Google's terms ask for them to be shown with such an answer, and Tureen shows them as links, not in Google's own styling. Both are kept with the reply and shown again when the chat is opened.
 - **Not counted.** A reply you stopped, or one that failed before its end, has its searches neither counted nor shown, though the host may still charge for them; a request tried again may search again.
-- **Cost.** Each search is charged by the host beside the tokens. What each company's page gives as its price, and where the words of a search go, is under [What each company keeps and sees](hosts-and-providers.md#what-each-company-keeps-and-sees).
+- **Cost.** Each search is charged by the host beside the tokens. What Anthropic's and Google's pages give as the price, and where the words of a search go, is under [What each company keeps and sees](hosts-and-providers.md#what-each-company-keeps-and-sees). On OpenAI, the switch also adds tokens to every request, searched or not: see [OpenAI](hosts-and-providers.md#openai).
 
 ## Long conversations
 
@@ -134,9 +269,9 @@ Search filters every category as you type, including entries hidden by the five-
 
 ### Export
 
-The conversation menu exports **Markdown** or versioned **JSON** after pending saves finish. JSON preserves settings, thinking, outcomes, tool rounds, retrieval snapshots, and embedded attachments. Credentials and their references are never included.
+The conversation menu exports **Markdown** or versioned **JSON** after pending saves finish. JSON preserves settings, thinking, outcomes, tool rounds, retrieval snapshots, and embedded attachments. Credentials and their references are never included. An agent's session with a [plan document](planning.md#the-plan-document) has its newest version in both: in JSON as `planDocument`, in Markdown under a heading of its own at the end.
 
-A chat with [earlier versions](#earlier-versions) exports its current turns only as Markdown. Its JSON holds every message, and each message of a replaced turn has `"replacedBy"` with the id of the run that replaced it. `tureen history export` writes the same files.
+A chat with [earlier versions](#earlier-versions) exports its current turns only as Markdown. Its JSON holds every message, and each message of a replaced turn has `"replacedBy"` with the id of the run that replaced it. A [compact's](#compact) summary that tells of a replaced turn goes the same way: only in JSON, with `"replacedBy"`. `tureen history export` writes the same files.
 
 ## Navigation
 

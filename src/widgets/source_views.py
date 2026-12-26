@@ -9,6 +9,8 @@ from gi.repository import GLib, Gtk
 from ..directory import view_media
 from ..image_files import texture as decoded
 from ..knowledge import (DEFAULT_RAG, validate_rag)
+from ..notifications import plain
+from ..run_words import origin_words
 from ..vectors import SEARCH_METRICS
 from .json_view import TextEditor
 
@@ -53,6 +55,7 @@ class SourcesView(Gtk.Expander):
         super().__init__(label=_('Sources used ({0})').format(len(snapshot['hits'])))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.set_child(box)
+        self._cited = {}  # the word on each passage's row that it was cited, by its number
         box.append(label(_('Search query: {0}').format(snapshot['query'])))
         box.append(label(config_label(snapshot['config']) + '\n' + snapshot['host']))
         metric = snapshot.get('metric', 'cosine')
@@ -69,13 +72,19 @@ class SourcesView(Gtk.Expander):
             title = '[S{0}] {1} · {2}'.format(i, hit['title'], value)
             if pages:
                 title += ' · ' + _('Pages: {0}').format(pages)
-            item = Gtk.Expander(label_widget=label(title, selectable=False))
+            heading = Gtk.Box(spacing=6)
+            heading.append(label(title, selectable=False))
+            self._cited[i] = label(_('Cited'), selectable=False, visible=False, css_classes=['caption', 'accent'], valign=Gtk.Align.START)
+            heading.append(self._cited[i])
+            item = Gtk.Expander(label_widget=heading)
             content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
             source = hit.get('web_source')
             if source:
                 content.append(Gtk.LinkButton(uri=source['final_url'], label=_('Open Source URL'), halign=Gtk.Align.START))
                 content.append(label(source['final_url']))
                 content.append(label(_('Fetched: {0}').format(time.strftime('%Y-%m-%d %H:%M', time.localtime(source['fetched_at'])))))
+            elif origin_words(hit.get('origin')):
+                content.append(label(plain(origin_words(hit['origin']))))
             if hit.get('media') and context is not None:
                 content.append(hit_picture(context, hit))
             text = hit['text'] or (_('Image without a description.') if hit.get('media') else '')
@@ -83,6 +92,11 @@ class SourcesView(Gtk.Expander):
             item.set_child(content)
             box.append(item)
         box.append(label(_('Scores compare embeddings; they are not confidence estimates.')))
+
+    def show_cited(self, numbers):
+        """Say on their rows which passages, by number, the reply cites."""
+        for number, word in self._cited.items():
+            word.set_visible(number in numbers)
 
 
 class CollectionSearch(Gtk.Box):

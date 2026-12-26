@@ -6,6 +6,7 @@ A descriptor also says where Preferences places it and whether it is shown there
 once something reads it, so declaring one never puts a control in the dialog.
 """
 import math
+import os
 from dataclasses import dataclass, field
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, Mapping, Optional
@@ -13,9 +14,18 @@ from typing import Any, Callable, Mapping, Optional
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The layering rule's seven layers, from the bottom up.
 LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request')
-# `names` is a list of names, each a text, none twice (`mcp_server.tools`); `numbers` a list of whole numbers, each
-# within `minimum` and `maximum`, none twice, at most `most` of them (`agent.network_ports`).
-KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names', 'numbers')
+# `names` is a list of names or ids, each a text, none twice (`mcp_server.tools`), at most `most` of them where it is
+# given (`mcp_server.collections`); `numbers` a list of whole numbers, each
+# within `minimum` and `maximum`, none twice, at most `most` of them (`agent.network_ports`); `agents` the saved agents
+# outside MCP clients may start (`mcp_server.agents`), each with where it works (`_agent_entry`), none twice, at most
+# `most` of them.
+KINDS = ('switch', 'number', 'text', 'choice', 'model', 'names', 'numbers', 'agents')
+# The most other folders an entry of `agents` may name.
+MOST_AGENT_FOLDERS = 16
+# What an entry of `agents` keeps as allowed (`agent.allowance`): its lists of names, the most names of each and the most
+# characters of one.
+ALLOWED_LISTS = ('tools', 'runs', 'models', 'skills', 'recipes')
+MOST_ALLOWED, ALLOWED_NAME = 512, 200
 # Which way a policy setting is tighter: a smaller number, a choice later in its order, or a switch on (a layer may
 # switch it on and not off, step 12, WP-285).
 DIRECTIONS = ('smaller', 'later', 'on')
@@ -105,7 +115,13 @@ DESKTOP_SEARCH = Group('desktop_search', GENERAL, lambda: _('Desktop Search'), _
 # The policy's page: when to ask (`approval.*`), the limits on a run, and the remembered answers (`preferences`).
 TOOLS = Page('tools', lambda: _('Tools'), 'applications-engineering-symbolic')
 APPROVALS = Group('approvals', TOOLS, lambda: _('When to Ask'))
-LIMITS = Group('limits', TOOLS, lambda: _('Limits'))
+# The limits (step 14, WP-328), in five groups; their rows and the order they stand in, here and on the agent's tab, are
+# `settings_registry.LIMIT_ROWS`.
+RUN_LIMITS = Group('run_limits', TOOLS, lambda: _('Run Limits'))
+REPLY_LIMITS = Group('reply_limits', TOOLS, lambda: _('Reply Limits'))
+RESULT_LIMITS = Group('result_limits', TOOLS, lambda: _('Tool Result Limits'))
+SKILL_LIMITS = Group('skill_limits', TOOLS, lambda: _('Skill and Instruction Limits'))
+SUMMARY_LIMITS = Group('summary_limits', TOOLS, lambda: _('Compact Limits'))
 RULES = Group('rules', TOOLS, lambda: _('Rules'),
               lambda: _('Answers kept with Always Allow or Never Allow. Remove one to be asked again.'))
 
@@ -158,10 +174,12 @@ class Descriptor:
     choice_labels: Optional[Callable[[], tuple]] = None
     group: Optional[Group] = None
     shown: bool = False
-    # The most items a `numbers` list may hold.
+    # The most items a `numbers` or an `agents` list may hold, and a `names` list where it is given.
     most: Optional[int] = None
     # A word for a nullable setting left empty, called when shown, which Preferences draws on its empty row.
     empty: Optional[Callable[[], str]] = None
+    # Whether a recipe, or a saved agent from elsewhere, may bring it; one that may not is the person's alone to set.
+    brought: bool = True
     # Named by keyword, and never left out: a setting declared without it is refused as it is made.
     imports: str = field(kw_only=True)
 
@@ -183,6 +201,8 @@ class Descriptor:
             raise ValueError(f'{self.key}: labels for choices on a {self.kind}')
         if self.kind == 'numbers' and None in (self.minimum, self.maximum, self.most):
             raise ValueError(f'{self.key}: a list of numbers needs its bounds and its most')
+        if self.kind == 'agents' and self.most is None:
+            raise ValueError(f'{self.key}: a list of agents needs its most')
         if self.empty is not None and not self.nullable:
             raise ValueError(f'{self.key}: a word for an empty value on a setting that needs one')
         if self.shown and self.group is None:
@@ -215,6 +235,31 @@ def finite_number(value) -> bool:
     return _number(value) and (isinstance(value, int) or math.isfinite(value))
 
 
+def _path(value) -> bool:
+    return isinstance(value, str) and os.path.isabs(value) and '\0' not in value
+
+
+def _allowance(value) -> bool:
+    """Whether `value` is what an agent was allowed with (`agent.allowance`): `{tools, runs, models, skills,
+    recipes, subagents}`, each list sorted and without doubles."""
+    return (isinstance(value, dict) and set(value) == {*ALLOWED_LISTS, 'subagents'}
+            and isinstance(value['subagents'], bool)
+            and all(isinstance(value[kind], list) and len(value[kind]) <= MOST_ALLOWED
+                    and all(isinstance(name, str) and 0 < len(name) <= ALLOWED_NAME for name in value[kind])
+                    and value[kind] == sorted(set(value[kind])) for kind in ALLOWED_LISTS))
+
+
+def _agent_entry(value) -> bool:
+    """Whether `value` is an entry of `agents`: `{agent, folder, folders, allowed}`, a saved agent's id, the folder its
+    runs work in, the others they may reach, and what the agent had as the person allowed it (`_allowance`).
+    That the id is a saved agent's is the engine's to look at, as it is set (`engine.settings`)."""
+    return (isinstance(value, dict) and set(value) == {'agent', 'folder', 'folders', 'allowed'}
+            and isinstance(value['agent'], str) and bool(value['agent']) and _allowance(value['allowed'])
+            and _path(value['folder']) and isinstance(value['folders'], list)
+            and len(value['folders']) <= MOST_AGENT_FOLDERS and all(_path(path) for path in value['folders'])
+            and len(set(value['folders'])) == len(value['folders']))
+
+
 def validate(descriptor, value, layer=None):
     """Return `value` if its descriptor allows it; otherwise raise `InvalidValue`. Every write path calls this."""
     key = descriptor.key
@@ -238,6 +283,8 @@ def validate(descriptor, value, layer=None):
     if kind == 'names' and not (isinstance(value, list) and all(isinstance(name, str) and name for name in value)
                                 and len(set(value)) == len(value)):
         refuse(_('{key} must be a list of names, none twice.'))
+    if kind == 'names' and descriptor.most is not None and len(value) > descriptor.most:
+        refuse(_('{key} must be a list of at most {most} names, none twice.'), most=descriptor.most)
     if kind == 'numbers' and not (
             isinstance(value, list) and all(isinstance(item, int) and not isinstance(item, bool) for item in value)
             and all((descriptor.minimum is None or item >= descriptor.minimum)
@@ -249,6 +296,11 @@ def validate(descriptor, value, layer=None):
                                     'none twice.', descriptor.most or 0)
                            .format(key=key, most=descriptor.most, minimum=descriptor.minimum,
                                    maximum=descriptor.maximum), key, layer)
+    if kind == 'agents' and not (isinstance(value, list) and len(value) <= (descriptor.most or 0)
+                                 and all(_agent_entry(entry) for entry in value)
+                                 and len({entry['agent'] for entry in value}) == len(value)):
+        refuse(_('{key} must be a list of at most {most} saved agents, none twice, each with the folders it works in.'),
+               most=descriptor.most)
     if kind == 'number':
         if not finite_number(value):
             refuse(_('{key} must be a number.'))

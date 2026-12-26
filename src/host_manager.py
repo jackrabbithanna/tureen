@@ -1,11 +1,16 @@
 """The host manager and the host editor: the hosts the engine keeps (`hosts/...`), each added, edited, tested and
 removed through its calls, and the types a host may be as `hosts/list` gives them."""
+import re
+from decimal import Decimal
 from gettext import gettext as _
 from typing import Any, List, Dict, Optional
-from gi.repository import Adw, Gtk, GLib, GObject
+from gi.repository import Adw, Gtk, GLib, GObject, Pango
 from .engine.errors import CredentialRefusedError
+from .host_account import account_lines
 from .keys import CredentialError, check_key
 from .providers import ProviderError, on_this_machine, validate_url
+from .records import (ceiling_refused, is_ceiling, keep_nothing_title, max_input_title, max_output_title, no_training_title,
+                      region_words)
 from .widgets.feedback import ViewRequests
 
 def fallback_title():
@@ -15,6 +20,57 @@ def fallback_title():
 def fallback_words():
     return _('Where the model has one, a request it declines is passed to another model of this host, and the reply '
              'names the model that answered.')
+
+
+def cache_title():
+    return _('Keep an Agent Run’s Cache for an Hour')
+
+
+def cache_words():
+    return _('Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits '
+             'more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it.')
+
+
+def ceiling_help():
+    return _('No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, '
+             'not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are '
+             'not held to it. Leave both empty for no ceiling.')
+
+
+def price_text(price):
+    """A figure of the price ceiling as its row holds it; '' for none."""
+    return '' if price is None else format(Decimal(str(price)).normalize(), 'f')
+
+
+def read_price(text):
+    """The figure of the price ceiling `text` gives, None for none; ValueError, in words, where it is none."""
+    text = text.strip().removeprefix('$').strip().replace(',', '.')
+    if not text:
+        return None
+    price = float(text) if re.fullmatch(r'[0-9]*\.?[0-9]*', text) and re.search('[0-9]', text) else None
+    if price is None or not is_ceiling(price):
+        raise ValueError(ceiling_refused())
+    return price
+
+
+# What each gateway promises, and what it does not, of the two switches and of a region: (keep nothing, no training,
+# region). By the type's name, since each company's promise is its own; a row of `documentation/model-updates.md` each.
+def routing_words(provider):
+    return {
+        'openrouter': (
+            _('Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a '
+              'request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only.'),
+            _('Requests go only to providers that do not collect them or train on them. A free model that trains on '
+              'requests is then refused.'),
+            ''),
+        'vercel': (
+            _('Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits '
+              'or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a '
+              'provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request.'),
+            _('Requests go only to providers that do not train on them.'),
+            _('Where a provider runs the model. Vercel itself may still receive and process the request in any of its '
+              'regions before passing it on. A model with no endpoint there is refused, and picture models have none.')),
+    }.get(provider, ('', '', ''))
 
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/host_edit_dialog.ui')
@@ -55,6 +111,48 @@ class HostEditDialog(Adw.Dialog):
         self.key_link = Gtk.LinkButton(label=_('Create an API key'))
         self.key_box.append(self.key_link)
         self.fields_box.insert_child_after(self.key_box, self.hostname_entry)
+        # What is left on the account of a saved host whose type can say it (`follow_account`).
+        self.requests = ViewRequests(self)
+        self._ask_account = None
+        self.account_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
+        heading = Gtk.Box(spacing=6)
+        title = Gtk.Label(label=_('Account'), xalign=0, hexpand=True, css_classes=['heading'])
+        self.account_button = Gtk.Button(label=_('Refresh'), css_classes=['flat'])
+        self.account_button.connect('clicked', self._read_account)
+        heading.append(title)
+        heading.append(self.account_button)
+        self.account_box.append(heading)
+        self.account_status = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
+        self.account_box.append(self.account_status)
+        # The key's figures and the account's, each a list of its own.
+        self.account_parts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.account_box.append(self.account_parts)
+        self.fields_box.insert_child_after(self.account_box, self.key_box)
+        # Where the type is a gateway: which providers it may send a request on to, and where its models run.
+        given = host or {}
+        self.keep_nothing_row = Adw.SwitchRow(title=keep_nothing_title(), subtitle_lines=0,
+                                              active=bool(given.get('keep_nothing', False)))
+        self.no_training_row = Adw.SwitchRow(title=no_training_title(), subtitle_lines=0,
+                                             active=bool(given.get('no_training', False)))
+        self._region = given.get('region') or None
+        self._regions: List[Optional[str]] = [None]
+        self.region_row = Adw.ComboRow(title=_('Region'), subtitle_lines=0)
+        self.routing_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
+        for row in (self.keep_nothing_row, self.no_training_row, self.region_row):
+            self.routing_list.append(row)
+        # And the most a chat model's tokens may cost there, where the type can hold a request to it.
+        self.max_input_row, self.max_output_row = (
+            Adw.EntryRow(title=title(), input_purpose=Gtk.InputPurpose.NUMBER, text=price_text(given.get(field)))
+            for title, field in ((max_input_title, 'max_input_price'), (max_output_title, 'max_output_price')))
+        self.ceiling_words = Gtk.Label(xalign=0, wrap=True, label=ceiling_help())
+        self.ceiling_words.add_css_class('dim-label')
+        self.ceiling_words.add_css_class('caption')
+        for row in (self.max_input_row, self.max_output_row):
+            self.routing_list.append(row)
+            row.update_relation([Gtk.AccessibleRelation.DESCRIBED_BY],
+                                [Gtk.AccessibleList.new_from_list([self.ceiling_words])])
+        self.fields_box.insert_child_after(self.routing_list, self.account_box)
+        self.fields_box.insert_child_after(self.ceiling_words, self.routing_list)
         # What a type warns of an address on another computer.
         self.address_notice = Gtk.Label(xalign=0, wrap=True, visible=False)
         self.address_notice.add_css_class('warning')
@@ -68,6 +166,12 @@ class HostEditDialog(Adw.Dialog):
         self.fallback_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
         self.fallback_list.append(self.fallback_row)
         self.fields_box.insert_child_after(self.fallback_list, self.default_check)
+        # Where the type can keep its cache an hour: the host's switch, for agents' runs.
+        self.cache_row = Adw.SwitchRow(title=cache_title(), subtitle=cache_words(), subtitle_lines=0,
+                                       active=bool(host.get('cache_hour', False)) if host else False)
+        self.cache_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
+        self.cache_list.append(self.cache_row)
+        self.fields_box.insert_child_after(self.cache_list, self.fallback_list)
         self.fields_box.append(self.validation_error)
         self.session_button = Gtk.Button(label=_('Use for This Session'), visible=False)
         self.fields_box.append(self.session_button)
@@ -79,6 +183,9 @@ class HostEditDialog(Adw.Dialog):
         self.api_key_entry.connect('changed', self.validate_fields)
         self.remove_key_check.connect('toggled', self._remove_key_toggled)
         self.provider_dropdown.connect('notify::selected', self._provider_changed)
+        self.region_row.connect('notify::selected', self._region_chosen)
+        for row in (self.max_input_row, self.max_output_row):
+            row.connect('changed', self.validate_fields)
         if host:
             self.name_entry.set_text(host['name'])
             self.hostname_entry.set_text(host['hostname'])
@@ -116,6 +223,98 @@ class HostEditDialog(Adw.Dialog):
         return self.fallback_row.get_active()
 
     @property
+    def offers_cache_hour(self):
+        """Whether the type chosen can keep an agent's cache an hour: the switch is shown, and saved."""
+        return self.kind.capabilities.cache_hour
+
+    @property
+    def cache_hour(self):
+        return self.cache_row.get_active()
+
+    @property
+    def routing(self):
+        """The gateway's switches, its region and its price ceiling as they are saved: those the type chosen has, and
+        shows."""
+        offered, given = self.kind.capabilities, {}
+        if offered.privacy_switches:
+            given.update(keepNothing=self.keep_nothing_row.get_active(), noTraining=self.no_training_row.get_active())
+        if offered.regions:
+            given['region'] = self._regions[self.region_row.get_selected()]
+        return {**given, **self._ceiling()}
+
+    def _ceiling(self):
+        """The price ceiling as it is saved, where the type chosen has one; ValueError, in words, where a row holds none."""
+        if not self.kind.capabilities.price_ceiling:
+            return {}
+        return {'maxInputPrice': read_price(self.max_input_row.get_text()),
+                'maxOutputPrice': read_price(self.max_output_row.get_text())}
+
+    def _show_routing(self):
+        offered = self.kind.capabilities
+        keeping, training, place = routing_words(self.provider)
+        for row, words, shown in ((self.keep_nothing_row, keeping, offered.privacy_switches),
+                                  (self.no_training_row, training, offered.privacy_switches),
+                                  (self.region_row, place, bool(offered.regions))):
+            row.set_subtitle(words)
+            row.set_visible(shown)
+        for part in (self.max_input_row, self.max_output_row, self.ceiling_words):
+            part.set_visible(offered.price_ceiling)
+        self.routing_list.set_visible(offered.privacy_switches or bool(offered.regions))
+        if offered.regions:
+            # One kept that the type no longer lists is still shown as what it is.
+            chosen = self._region
+            kept = [chosen] if chosen and chosen not in offered.regions else []
+            self._regions = [None, *offered.regions, *kept]
+            self.region_row.set_model(Gtk.StringList.new([region_words(region) for region in self._regions]))
+            self.region_row.set_selected(self._regions.index(chosen))
+            self._region = chosen
+
+    def follow_account(self, ask):
+        """Show what is left on the account of the host edited, where the type it is saved as can say it: read now, and
+        again by the button, never by itself. `ask(answered)` asks the host on a worker, and `answered(found, error)` is
+        called there with the result of `hosts/account` or why there is none."""
+        kind = self.kinds.get(self._saved_kind)
+        if self.host and kind is not None and kind.capabilities.account:
+            self._ask_account = ask
+            self._show_account_box()
+            self._read_account()
+
+    def _show_account_box(self):
+        # Of the host as it is saved: another type chosen has no account yet.
+        self.account_box.set_visible(self._ask_account is not None and self.provider == self._saved_kind)
+
+    def _read_account(self, *args):
+        self.account_button.set_sensitive(False)
+        self._say_of_account(_('Asking the host…'))
+        self._ask_account(lambda found, error: self.requests.deliver(self._show_account, found, error))
+
+    def _say_of_account(self, words, failed=False):
+        """`words` in the place of the figures; '' for none."""
+        while (part := self.account_parts.get_first_child()) is not None:
+            self.account_parts.remove(part)
+        self.account_status.set_text(words)
+        self.account_status.set_visible(bool(words))
+        (self.account_status.add_css_class if failed else self.account_status.remove_css_class)('error')
+
+    def _show_account(self, found, error):
+        self.account_button.set_sensitive(True)
+        if error is not None:
+            self._say_of_account(_('The account could not be read: {0}').format(error), True)
+            return
+        self._say_of_account('')
+        for lines in account_lines(found):
+            part = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
+            for title, value in lines:
+                part.append(Adw.ActionRow(use_markup=False, title=title, subtitle=value, subtitle_lines=0, title_lines=0,
+                                          subtitle_selectable=True, css_classes=['property']))
+            self.account_parts.append(part)
+
+    def _region_chosen(self, *args):
+        selected = self.region_row.get_selected()
+        if self.kind.capabilities.regions and selected < len(self._regions):
+            self._region = self._regions[selected]
+
+    @property
     def clear_key(self):
         return self.remove_key_check.get_visible() and self.remove_key_check.get_active()
 
@@ -138,6 +337,9 @@ class HostEditDialog(Adw.Dialog):
         self.hostname_entry.set_placeholder_text(kind.url_example or None)
         self.key_box.set_visible(self.takes_key)
         self.fallback_list.set_visible(self.offers_fallback)
+        self.cache_list.set_visible(self.offers_cache_hour)
+        self._show_routing()
+        self._show_account_box()
         self._show_address_notice()
         self.remove_key_check.set_active(False)
         self._show_key_state()
@@ -203,6 +405,11 @@ class HostEditDialog(Adw.Dialog):
                     check_key(key)
                 except CredentialError as exc:
                     error = str(exc)
+        if not error:
+            try:
+                self._ceiling()
+            except ValueError as exc:
+                error = str(exc)
         self.save_button.set_sensitive(not error and not self.busy)
         self.validation_error.set_text(error)
         self.validation_error.set_visible(bool(error) and bool(args))
@@ -347,6 +554,9 @@ class HostManagerDialog(Adw.Dialog):
                 values.update(id=host['id'], clearKey=dialog.clear_key)
             if dialog.offers_fallback:
                 values['refusalFallback'] = dialog.refusal_fallback
+            if dialog.offers_cache_hour:
+                values['cacheHour'] = dialog.cache_hour
+            values.update(dialog.routing)
             dialog.set_busy(True)
 
             def completed(error, listing, saved):
@@ -381,6 +591,18 @@ class HostManagerDialog(Adw.Dialog):
             
         dialog.connect("response", on_response)
         dialog.present(self)
+        if host:
+            dialog.follow_account(lambda answered: self._ask_account(host, answered))
+
+    def _ask_account(self, host, answered):
+        """Ask the host what is left on its account, in the window's lane to it."""
+        def ask():
+            try:
+                found, error = self.engine.host_account({'id': host['id']}), None
+            except Exception as exc:
+                found, error = None, str(exc)
+            answered(found, error)
+        self.directory.submit_for(host, ask)
 
     def on_delete_clicked(self, btn: Gtk.Button, host: Dict[str, Any], row: Adw.ActionRow) -> None:
         """Shows a confirmation dialog before deleting a host."""

@@ -61,6 +61,7 @@ MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': T
 TEXT = {'type': 'string'}
 FLAG = {'type': 'boolean'}
 COUNT = {'type': 'integer', 'minimum': 0}
+TOKENS = dict(COUNT, maximum=rec.TOKENS_MOST)
 # Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
 MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
 # The kinds of model a role is bound to.
@@ -94,8 +95,10 @@ DEFS: dict = {
                         'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
                         'createdAt': TIME, 'updatedAt': TIME,
                         'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}}),
-    # A session's approval of its plan (step 12, WP-285): when, and in which run; its text is `sessions/plan`'s.
-    'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}}),
+    # A session's approval of its plan (step 12, WP-285): when, in which run, and which version of the plan document
+    # (WP-331; not there for steps approved with no document); its text is `sessions/plan`'s.
+    'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}},
+                            {'version': {'type': 'integer', 'minimum': 1}}),
     'SessionRow': _object({'contextId': ID, 'kind': {'enum': list(LISTED)}, 'title': {'type': 'string'},
                            'isPinned': {'type': 'boolean'}, 'updatedAt': TIME},
                           {'matchId': ID, 'snippet': {'type': 'string'}}),
@@ -113,12 +116,19 @@ DEFS: dict = {
     'ContextMessage': _object({'role': ID, 'content': {'type': 'string'}},
                               {'thinking': {'type': 'string'}, 'toolCalls': {'type': 'array'},
                                'images': {'type': 'array', 'items': ID},
-                               'documents': {'type': 'array', 'items': _object({'id': ID, 'pages': COUNT})}}),
+                               'documents': {'type': 'array', 'items': _object({'id': ID, 'pages': COUNT})},
+                               'texts': {'type': 'array', 'items': _object({'id': ID, 'tokens': COUNT})}}),
     'Attachment': _object({'artifactId': ID, 'mediaType': ID}, {'pages': {'type': 'integer', 'minimum': 1}}),
     # An agent's plan as it stands (`agent.plan`, WP-282): its steps in order, and its explanation where it has one.
     'Plan': _object({'steps': {'type': 'array', 'items': _object({
         'step': TEXT, 'status': {'enum': ['pending', 'in_progress', 'completed']}})}}, {'explanation': TEXT}),
     'AgentPlan': _object({'id': ID, 'name': TEXT, 'state': ID, 'plan': _ref('Plan'), 'done': COUNT, 'count': COUNT}),
+    # A version of a session's plan document (WP-330): its number, when and in which run it was written, its size in
+    # bytes, and whether that run's turn was replaced since.
+    'PlanVersion': _object({'version': {'type': 'integer', 'minimum': 1}, 'at': TIME, 'taskId': ID, 'size': COUNT,
+                            'superseded': FLAG}),
+    'PlanDocument': _object({'version': {'type': 'integer', 'minimum': 1}, 'at': TIME, 'taskId': ID, 'size': COUNT,
+                             'superseded': FLAG, 'text': TEXT}),
     'Draft': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'text': {'type': 'string'},
                       'settings': {'type': 'object'}, 'targets': {'type': 'array'},
                       'attachments': {'type': 'array', 'items': _ref('Attachment')},
@@ -164,6 +174,32 @@ DEFS: dict = {
                                      'count': COUNT, 'agents': {'type': 'array', 'items': _ref('AgentPlan')},
                                      'text': {'type': ['string', 'null']},
                                      'approval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}}),
+    'sessions/planDocument#params': _object({'contextId': ID}, {'version': {'type': 'integer', 'minimum': 1}}),
+    'sessions/planDocument#result': _object({'document': {'oneOf': [{'type': 'null'}, _ref('PlanDocument')]},
+                                             'versions': {'type': 'array', 'items': _ref('PlanVersion')}}),
+    'sessions/clearPlanDocument#params': _object({'contextId': ID}),
+    'sessions/clearPlanDocument#result': _object({'cleared': FLAG}),
+    'sessions/compact#params': _object({'contextId': ID}, {
+        'keepWords': {'type': 'string', 'maxLength': rec.KEEP_WORDS}, 'dryRun': FLAG, 'rebuild': FLAG,
+        'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT}),
+        # The message a chat is to be sent after its Autocompact (WP-339): the model it is for and how that is loaded, the
+        # context it has, and the tokens of the message, of what goes with every request and of the reply's room.
+        'turn': _object({'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT}), 'tokens': TOKENS,
+                         'fixed': TOKENS, 'output': TOKENS, 'limit': dict(TOKENS, minimum=1)},
+                        {'contextSize': dict(TOKENS, minimum=1), 'keepAlive': {'oneOf': [
+                            {'type': 'string', 'minLength': 1, 'maxLength': 40},
+                            {'type': 'integer', 'minimum': -1, 'maximum': 10 ** 9}]}})}),
+    'sessions/compact#result': _object({'state': {'enum': ['ready', 'started', 'waits', 'nothing']}}, {
+        'taskId': ID, 'attached': FLAG, 'earlier': FLAG, 'requests': COUNT, 'figures': _object({'tokens': COUNT, 'older': COUNT, 'least': COUNT}, {'limit': COUNT}),
+        'writer': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT})}),
+    # A chat's next request counted by its host before it is sent (WP-349): the params are those of the `SendMessage` that
+    # would send it, checked as that call's are, its attachments named by `tureen:artifact/<id>`.
+    'sessions/countTokens#params': _object({'message': {'type': 'object'}, 'metadata': {'type': 'object'}},
+                                           {'configuration': {'type': 'object'}}),
+    'sessions/countTokens#result': _object({'tokens': COUNT}),
+    'sessions/undoCompact#params': _object({'contextId': ID}, {'taskId': ID}),
+    'sessions/undoCompact#result': _object({'taskId': ID, 'figures': _object(
+        {'tokens': COUNT, 'older': COUNT, 'least': COUNT}, {'limit': COUNT})}),
     'drafts/list#params': _object({}, {'modes': MODES, 'query': {'type': 'string'}, 'cursor': ID, 'limit': LIMIT}),
     'drafts/list#result': _list('drafts', 'DraftRow'),
     'drafts/get#params': _object({'id': ID}),
@@ -196,12 +232,23 @@ DEFS: dict = {
 
 HOST_FIELDS = {'name': {'type': 'string', 'minLength': 1}, 'url': {'type': 'string', 'minLength': 1}, 'provider': ID}
 # `refusalFallback`: whether another of the host's models may answer a request its model declines, where its type
-# can (`Capabilities.refusal_fallback`; WP-245, on to begin with).
+# can (`Capabilities.refusal_fallback`; WP-245, on to begin with). `cacheHour`: whether what an agent's run caches there is
+# kept an hour, where its type can (`Capabilities.cache_hour`; WP-350, off to begin with). `keepNothing`, `noTraining`: whether
+# a gateway sends a request on only to providers that keep nothing of it, and that do not train on it
+# (`Capabilities.privacy_switches`), off to begin with; `region`: where its models run (`Capabilities.regions`), null for
+# any (WP-352). `maxInputPrice`, `maxOutputPrice`: the most US dollars a million input tokens and a million output tokens
+# of a chat model may cost there (`Capabilities.price_ceiling`), null for no ceiling (WP-353). These five are refused for a
+# type that does not have them.
+DOLLARS = {'type': ['number', 'null']}
+PRICE = {'type': ['number', 'null'], 'exclusiveMinimum': 0}
 HOST_OPTIONS = {'apiKey': TEXT, 'sessionOnly': FLAG, 'isDefault': FLAG, 'shortName': TEXT,
-                'paid': {'type': ['boolean', 'null']}, 'refusalFallback': FLAG}
+                'paid': {'type': ['boolean', 'null']}, 'refusalFallback': FLAG, 'cacheHour': FLAG,
+                'keepNothing': FLAG, 'noTraining': FLAG, 'region': {'type': ['string', 'null']},
+                'maxInputPrice': PRICE, 'maxOutputPrice': PRICE}
 HOST_RECORD = {'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}, 'provider': ID, 'url': TEXT,
-               'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'refusalFallback': FLAG, 'hasKey': FLAG,
-               'keyForSessionOnly': FLAG}
+               'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'refusalFallback': FLAG, 'cacheHour': FLAG,
+               'keepNothing': FLAG, 'noTraining': FLAG, 'region': {'type': ['string', 'null']},
+               'maxInputPrice': PRICE, 'maxOutputPrice': PRICE, 'hasKey': FLAG, 'keyForSessionOnly': FLAG}
 DEFS.update({
     # Records.
     'Capabilities': _capabilities_schema(),
@@ -229,6 +276,17 @@ DEFS.update({
                                     _object({'provider': ID, 'url': {'type': 'string', 'minLength': 1}},
                                             {'apiKey': TEXT})]},
     'hosts/test#result': _object({'ok': FLAG}, {'message': TEXT, 'error': TEXT}),
+    # What the key and the account of a gateway's host have spent and what is left (`host_account`, WP-354), in US
+    # dollars; a figure that could not be read is null, and `limited` null where the host did not say whether the key has
+    # a limit. `key` is null for a type that says nothing of the key; `readable` false where the key may not read the
+    # account's.
+    'hosts/account#params': _object({'id': ID}),
+    'hosts/account#result': _object({
+        'key': {'oneOf': [{'type': 'null'}, _object({
+            'spent': DOLLARS, 'spentToday': DOLLARS, 'spentWeek': DOLLARS, 'spentMonth': DOLLARS,
+            'limited': {'type': ['boolean', 'null']}, 'limit': DOLLARS, 'limitLeft': DOLLARS,
+            'limitReset': {'type': ['string', 'null']}})]},
+        'account': _object({'readable': FLAG, 'bought': DOLLARS, 'spent': DOLLARS, 'left': DOLLARS})}),
     'hosts/add#params': _object(HOST_FIELDS, HOST_OPTIONS),
     'hosts/add#result': _ref('Host'),
     'hosts/update#params': {**_object({'id': ID}, {**HOST_FIELDS, **HOST_OPTIONS, 'clearKey': FLAG}),
@@ -256,8 +314,13 @@ DEFS.update({
     'models/running#result': _object({'models': {'type': 'array', 'items': {
         'allOf': [_ref('Entry'), {'type': 'object', 'properties': {'busy': FLAG, 'unloading': FLAG},
                                   'required': ['busy', 'unloading']}]}}}),
-    'models/unload#params': _object({'hostId': ID, 'model': ID}),
+    # `instance`: one loaded copy of the model alone, by its id among `models/running`, on a host that loads models when
+    # asked (`Capabilities.loads_models`); every copy without it.
+    'models/unload#params': _object({'hostId': ID, 'model': ID}, {'instance': ID}),
     'models/unload#result': _object({}),
+    # `reload`: unload the model's copies first where it is loaded with another context size than the person gave it.
+    'models/load#params': _object({'hostId': ID, 'model': ID}, {'reload': FLAG}),
+    'models/load#result': _object({'jobId': ID}),
     'models/pull#params': _object({'hostId': ID, 'model': ID}, {'insecure': FLAG}),
     'models/pull#result': _object({'jobId': ID}),
     'models/delete#params': _object({'hostId': ID, 'model': ID}, {'digest': TEXT, 'withEmbeddings': FLAG}),
@@ -281,11 +344,20 @@ DEFS.update({
     # The settings file (step 9, WP-227, `settings_file`), stored as an artifact as `sessions/export`'s text is.
     'settings/export#params': _object({}),
     'settings/export#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0}}),
-    # A model's own settings (`model_settings`): its edit format (step 7, WP-181), `tool` unless set apart.
+    # A model's own settings (`model_settings`): its edit format (step 7, WP-181), `tool` unless set apart, and
+    # the context size the person gave it (step 14, WP-323), null for none. Its bounds are the engine's to say in words.
+    # `fallbacks`: the names of the host's other chat models a gateway may ask in its place, in order (WP-353); that they are
+    # some, how many and which are the engine's to say in words too.
     'modelSettings/get#params': _object({'hostId': ID, 'model': ID}),
     'modelSettings/get#result': _object({'editFormat': {'enum': ['tool', 'block']},
-                                         'layer': {'type': ['string', 'null']}}),
-    'modelSettings/set#params': _object({'hostId': ID, 'model': ID, 'editFormat': {'enum': ['tool', 'block']}}),
+                                         'layer': {'type': ['string', 'null']},
+                                         'contextSize': {'type': ['integer', 'null']},
+                                         'fallbacks': {'type': 'array', 'items': ID}}),
+    'modelSettings/set#params': {**_object({'hostId': ID, 'model': ID},
+                                           {'editFormat': {'enum': ['tool', 'block']},
+                                            'contextSize': {'type': ['integer', 'null']},
+                                            'fallbacks': {'type': 'array', 'items': ID}}),
+                                 'minProperties': 3},
     'modelSettings/set#result': _object({'changed': FLAG}),
     # The notices.
     HOSTS_CHANGED: _object({'hostIds': {'type': 'array', 'items': ID}}),
@@ -345,8 +417,16 @@ DEFS.update({
     'DocumentRow': _object(DOCUMENT_ROW),
     'WebSource': _object({'sourceUrl': TEXT, 'finalUrl': TEXT, 'fetchedAt': TIME, 'contentType': TEXT,
                           'selector': TEXT, 'extractor': TEXT, 'edited': FLAG}),
+    # Where a document came from that is no file and no web page of the person's (`origin_store`).
+    'Origin': _object({'kind': {'enum': ['server', 'agent']}, 'server': NULL_TEXT, 'address': NULL_TEXT,
+                       'contextId': NULL_TEXT, 'taskId': NULL_TEXT, 'agent': NULL_TEXT, 'path': NULL_TEXT,
+                       'savedAt': TIME},
+                      # Of one an agent saved: the title now of the document its address names, and whether its session is
+                      # still there.
+                      {'title': NULL_TEXT, 'sessionThere': FLAG}),
     'Document': _object({**DOCUMENT_ROW, 'pages': PAGES,
         'webSource': {'oneOf': [{'type': 'null'}, _ref('WebSource')]},
+        'origin': {'oneOf': [{'type': 'null'}, _ref('Origin')]},
         'collections': {'type': 'array', 'items': _object({'id': ID, 'name': TEXT})},
         'text': TEXT, 'offset': COUNT}),
     'Index': _object({'id': ID, 'documentId': ID, 'configId': ID, 'host': TEXT, 'hostKind': ID, 'model': TEXT,
@@ -408,7 +488,9 @@ DEFS.update({
     'documents/preview#params': _object({'previewId': ID}, {'offset': OFFSET, 'length': PIECE_LENGTH}),
     'documents/preview#result': _object({'text': TEXT, 'offset': COUNT, 'characters': COUNT}),
     'documents/import#params': {'oneOf': [
-        _object({'previewId': ID, 'collectionId': ID}, {'title': TEXT, 'caption': TEXT}),
+        # `origin`, the window's alone to give: the outside MCP server a resource came from, and its address as shown.
+        _object({'previewId': ID, 'collectionId': ID},
+                {'title': TEXT, 'caption': TEXT, 'origin': _object({'server': NAME, 'address': TEXT})}),
         _object({'text': {'type': 'string', 'maxLength': TEXT_PIECE}, 'title': TEXT, 'collectionId': ID}),
         _object({'textArtifactId': ID, 'title': TEXT, 'collectionId': ID})]},
     'documents/import#result': _object({'jobId': ID}),
@@ -532,6 +614,7 @@ DEFS.update({
     RECIPES_CHANGED: _object({'recipeIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
+WORDS = {'type': 'array', 'items': TEXT}
 # Saved agents (`engine.agents`, step 11): an agent as a list shows it and whole; what an import's checks found, each
 # `{field, message}`, as a recipe's.
 DEFS.update({
@@ -549,6 +632,18 @@ DEFS.update({
     'agents/import#params': _object({'document': DOCUMENT}, {'dryRun': FLAG}),
     'agents/import#result': _object({'findings': FINDINGS}, {'agent': _ref('AgentRow'), 'created': FLAG,
                                                              'skillsNotOn': SKILLS_NOT_ON}),
+    # What outside MCP clients may start (WP-360, `agent.allowance`): each saved agent with what it would be allowed with
+    # now and its tools for files and commands by what they do; each entry of `mcp_server.agents`, how it stands, what is
+    # new of an agent widened since, and the folder no longer granted.
+    'Allowance': _object({**{kind: WORDS for kind in ('tools', 'runs', 'models', 'skills', 'recipes')}, 'subagents': FLAG}),
+    'ClientAgent': _object({'id': ID, 'name': NAME, 'allowed': _ref('Allowance'), 'outside': FLAG,
+                            'reaches': _object({kind: WORDS for kind in ('read', 'change', 'run', 'git')})}),
+    'ClientEntry': _object({'agent': ID, 'folder': TEXT, 'folders': WORDS,
+                            'state': {'enum': ['offered', 'gone', 'widened', 'notGranted', 'noLimit', 'modelNotAllowed']}},
+                           {'new': _ref('Allowance'), 'missing': TEXT}),
+    'agents/forClients#params': _object({}),
+    'agents/forClients#result': _object({'agents': {'type': 'array', 'items': _ref('ClientAgent')},
+                                         'entries': {'type': 'array', 'items': _ref('ClientEntry')}}),
     AGENTS_CHANGED: _object({'agentIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
@@ -764,30 +859,41 @@ SECRET_KEPT = _object({'secret': {'const': True}})
 # `contained`: whether a server over stdio runs in a sandbox (WP-188), `containedFolders` the further folders its
 # sandbox shows, each read-only unless `write`; `containedNetwork` whether that sandbox has the network (WP-224, on);
 # `suggestedFolders` (a record's alone) those Tureen suggests for its command and the user has not added. `roots`:
-# whether the server is told the folders of an agent's run while one of its calls waits (WP-232, off).
+# whether the server is told the folders of an agent's run while one of its calls waits (WP-232, off). `resources`:
+# whether its resources and prompts may be asked for (WP-366, off).
 SERVER_FOLDERS = {'type': 'array', 'items': _object({'path': {'type': 'string', 'minLength': 1, 'pattern': '^/'},
                                                      'write': FLAG})}
 SERVER_FIELDS = {'command': NULL_TEXT, 'arguments': {'type': 'array', 'items': TEXT}, 'workingFolder': NULL_TEXT,
                  'url': NULL_TEXT, 'isEnabled': FLAG, 'isRequired': FLAG, 'modelAnswers': FLAG,
                  'trust': {'enum': list(SERVER_TRUST)}, 'startSeconds': SERVER_SECONDS, 'callSeconds': SERVER_SECONDS,
-                 'contained': FLAG, 'containedFolders': SERVER_FOLDERS, 'containedNetwork': FLAG, 'roots': FLAG}
+                 'contained': FLAG, 'containedFolders': SERVER_FOLDERS, 'containedNetwork': FLAG, 'roots': FLAG,
+                 'resources': FLAG, 'clientId': NULL_TEXT}
 SERVER_VALUES_IN = {'type': 'object', 'additionalProperties': {'oneOf': [
     TEXT, SECRET_KEPT, _object({'secret': {'type': 'string', 'minLength': 1}})]}}
+# The secret of `clientId`, the id a server's sign-in server gave the person for Tureen (WP-357): null for none.
+CLIENT_SECRET_IN = {'oneOf': [{'type': 'null'}, SECRET_KEPT, _object({'secret': {'type': 'string', 'minLength': 1}})]}
+CLIENT_SECRET = {'oneOf': [{'type': 'null'}, SECRET_KEPT]}
 SERVER_VALUES = {'type': 'object', 'additionalProperties': {'oneOf': [TEXT, SECRET_KEPT]}}
 # How a server is: off by its row, else as the daemon holds it; `message` the words of a failure.
 SERVER_STATES = ('off', 'notStarted', 'starting', 'connected', 'failed')
 SERVER = {'id': ID, 'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
-          'environment': SERVER_VALUES, 'headers': SERVER_VALUES, 'protocolForm': NULL_TEXT,
+          'environment': SERVER_VALUES, 'headers': SERVER_VALUES, 'clientSecret': CLIENT_SECRET,
+          'protocolForm': NULL_TEXT,
           'protocolProbedAt': {'oneOf': [{'type': 'null'}, TIME]}, 'addedBy': {'enum': list(ADDED_BY)},
           'addedRef': NULL_TEXT, 'addedAt': TIME, 'updatedAt': TIME,
           'state': _object({'state': {'enum': list(SERVER_STATES)}}, {'message': TEXT}),
           'toolCounts': _object({'accepted': COUNT, 'marked': COUNT}), 'suggestedFolders': SERVER_FOLDERS}
+# How the sign-in to a server is (WP-358), for one a person may sign in to: `state` is null where it never asked for one,
+# `why` it must be done again, `site` the sign-in server's; `failed` is how the last one failed, `words` for a person alone.
+SERVER_SIGN_IN = {'signIn': _object({'state': {'enum': ['signedOut', 'signedIn', 'again', None]}, 'waiting': FLAG},
+                                    {'why': {'enum': ['ended', 'moved', 'rights']}, 'site': TEXT,
+                                     'failed': _object({'code': ID, 'words': TEXT})})}
 # What a window shows of a tool: its title and description, cleaned, and whether the server marks it read-only.
 SERVER_TOOL_WORDS = {'title': TEXT, 'description': TEXT, 'readOnly': FLAG}
 SERVER_GIVEN = {'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}, **SERVER_FIELDS,
-                'environment': SERVER_VALUES_IN, 'headers': SERVER_VALUES_IN}
+                'environment': SERVER_VALUES_IN, 'headers': SERVER_VALUES_IN, 'clientSecret': CLIENT_SECRET_IN}
 DEFS.update({
-    'Server': _object(SERVER),
+    'Server': _object(SERVER, SERVER_SIGN_IN),
     # `leftOut`: why the registry left the tool out, as `tools.mcp.LEFT_OUT` codes it, for the window to word.
     # `changes`: what of a changed tool differs from what was accepted, and `acceptedDescription` the description then.
     'ServerTool': _object({'name': NAME, 'mark': {'enum': ['new', 'changed', None]},
@@ -803,7 +909,7 @@ DEFS.update({
                                    {'sandbox': _object({'available': FLAG}, {'why': TEXT})}),
     'servers/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
     'servers/get#result': {'oneOf': [{'type': 'null'}, _object(
-        {**SERVER, 'tools': {'type': 'array', 'items': _ref('ServerTool')}})]},
+        {**SERVER, 'tools': {'type': 'array', 'items': _ref('ServerTool')}}, SERVER_SIGN_IN)]},
     # `importedFrom`: the name of the file a window imported the server from (WP-157), not a path; the server is
     # then kept off, added by `import`.
     'servers/add#params': _object({'name': NAME, 'transport': {'enum': list(SERVER_TRANSPORTS)}},
@@ -831,6 +937,49 @@ DEFS.update({
     'servers/setTool#result': _object({}),
     'servers/log#params': _object({'id': ID}),
     'servers/log#result': _object({'text': TEXT, 'cut': FLAG}),
+    # What servers offer to read, for a person at the window (WP-367): the servers alone, or one's entries as they are
+    # shown, `blanks` null for a template of a form Tureen does not read; `isHidden`: its address holds a sign-in.
+    'ServerResource': _object({'name': TEXT, 'address': TEXT, 'isTemplate': FLAG, 'isHidden': FLAG, 'mediaType': TEXT,
+                               'description': TEXT, 'blanks': {'oneOf': [{'type': 'null'},
+                                                                         {'type': 'array', 'items': TEXT}]}}),
+    'servers/resources#params': {'oneOf': [_object({}), _object(
+        {'id': ID}, {'query': TEXT, 'offset': COUNT, 'searchId': SEARCH_ID})]},
+    'servers/resources#result': {'oneOf': [
+        _object({'servers': {'type': 'array', 'items': _object({'id': ID, 'name': NAME})}}),
+        _object({'resources': {'type': 'array', 'items': _ref('ServerResource')}, 'count': COUNT, 'offset': COUNT,
+                 'cut': FLAG})]},
+    # One read, by its address as shown: `artifactId` holds the part that can be attached, for whoever reads it to its
+    # end, or `why` says why none can; `left`: how many parts are not among it.
+    'servers/readResource#params': _object({'id': ID, 'address': ID}, {'searchId': SEARCH_ID}),
+    'servers/readResource#result': {'oneOf': [
+        _object({'kind': {'enum': ['text', 'image', 'pdf']}, 'artifactId': ID, 'mediaType': TEXT, 'size': COUNT,
+                 'left': COUNT}),
+        _object({'kind': {'const': 'none'}, 'why': TEXT, 'left': COUNT})]},
+    # Their prompts, for the same person (WP-368): each with the server it is of, its names as they are shown and asked for
+    # again by; and what one puts into a message, `attachments` as `servers/readResource` gives one.
+    'ServerPrompt': _object({'serverId': ID, 'serverName': NAME, 'name': TEXT, 'title': TEXT, 'description': TEXT,
+                             'arguments': {'type': 'array', 'items': _object({'name': TEXT, 'description': TEXT,
+                                                                              'isRequired': FLAG})}}),
+    'servers/prompts#params': _object({}, {'id': ID, 'searchId': SEARCH_ID}),
+    'servers/prompts#result': _object({'prompts': {'type': 'array', 'items': _ref('ServerPrompt')}, 'cut': FLAG}),
+    'servers/getPrompt#params': _object({'id': ID, 'name': TEXT}, {
+        'arguments': {'type': 'object', 'additionalProperties': TEXT}, 'attach': FLAG, 'searchId': SEARCH_ID}),
+    'servers/getPrompt#result': _object({
+        'text': TEXT, 'leftOut': {'type': 'array', 'items': TEXT},
+        'attachments': {'type': 'array', 'items': _object({
+            'kind': {'enum': ['text', 'image', 'pdf']}, 'artifactId': ID, 'mediaType': TEXT, 'size': COUNT, 'name': TEXT,
+            'address': TEXT})}}),
+    'servers/completePrompt#params': _object({'id': ID, 'name': TEXT, 'argument': TEXT, 'value': TEXT},
+                                             {'searchId': SEARCH_ID}),
+    'servers/completePrompt#result': _object({'values': {'type': 'array', 'items': TEXT}}),
+    # `site`: the sign-in server's; `opens`: the address for the browser of the person who asked, and for nothing else.
+    'servers/signIn#params': _object({'id': ID}),
+    'servers/signIn#result': _object({'site': TEXT, 'opens': ID}),
+    'servers/giveUpSignIn#params': _object({'id': ID}),
+    'servers/giveUpSignIn#result': _object({}),
+    # `revoked`: whether the sign-in server confirmed that it took the tokens back.
+    'servers/signOut#params': _object({'id': ID}),
+    'servers/signOut#result': _object({'revoked': FLAG}),
     SERVERS_CHANGED: _object({'serverIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
     TOOLS_CHANGED: _object({'serverIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
@@ -950,8 +1099,9 @@ IMPORT_NAMED = {
     'allowedModels': _object({'profile': PROFILE}),
     'role': _object({'name': NAME, 'kind': {'enum': list(ALL_ROLE_KINDS)}})}
 IMPORT_FIELDS = {
-    'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid', 'refusalFallback'),
-    'server': ('name', 'transport', *SERVER_FIELDS, 'environment', 'headers'),
+    'host': ('name', 'shortName', 'provider', 'url', 'isDefault', 'paid', 'refusalFallback', 'cacheHour',
+             'keepNothing', 'noTraining', 'region', 'maxInputPrice', 'maxOutputPrice'),
+    'server': ('name', 'transport', *SERVER_FIELDS, 'environment', 'headers', 'clientSecret'),
     'folder': ('path', *FOLDER_GIVEN),
     'setting': ('value',),
     'rule': ('kind', 'effect', 'profile', 'tool', 'host', 'model', 'server', 'prefix', 'site'),
@@ -1078,14 +1228,18 @@ CALLS = {
     'sessions/get': 'get_session', 'sessions/overview': 'sessions_overview', 'sessions/list': 'list_sessions',
     'sessions/search': 'search_sessions', 'sessions/update': 'update_session',
     'sessions/deleteAll': 'delete_all_sessions', 'sessions/export': 'export_session',
-    'sessions/context': 'session_context', 'sessions/plan': 'session_plan', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
+    'sessions/context': 'session_context', 'sessions/plan': 'session_plan',
+    'sessions/planDocument': 'session_plan_document',
+    'sessions/clearPlanDocument': 'clear_plan_document', 'sessions/compact': 'compact_session',
+    'sessions/undoCompact': 'undo_compact', 'sessions/countTokens': 'count_tokens', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
     'drafts/save': 'save_draft', 'drafts/delete': 'delete_draft', 'artifacts/read': 'read_artifact',
     'artifacts/write': 'write_artifact',
-    'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host', 'hosts/add': 'add_host',
+    'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host',
+    'hosts/account': 'host_account', 'hosts/add': 'add_host',
     'hosts/update': 'update_host', 'hosts/delete': 'delete_host',
     'models/list': 'list_models', 'models/get': 'get_model', 'models/resolve': 'resolve_model',
     'models/running': 'running_models',
-    'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
+    'models/load': 'load_model', 'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
     'jobs/list': 'list_jobs', 'jobs/get': 'get_job', 'jobs/cancel': 'cancel_job',
     'settings/get': 'get_settings', 'settings/set': 'set_setting', 'settings/clear': 'clear_setting',
     'settings/export': 'export_settings', 'settings/import': 'import_settings',
@@ -1111,6 +1265,7 @@ CALLS = {
     'recipes/put': 'put_recipe', 'recipes/delete': 'delete_recipe', 'recipes/import': 'import_recipe',
     'agents/list': 'list_agents', 'agents/get': 'get_agent', 'agents/put': 'put_agent',
     'agents/delete': 'delete_agent', 'agents/import': 'import_agent',
+    'agents/forClients': 'agents_for_clients',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
     'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
     'skills/check': 'check_skills', 'skills/preview': 'preview_skill',
@@ -1119,13 +1274,18 @@ CALLS = {
     'servers/list': 'list_servers', 'servers/get': 'get_server', 'servers/add': 'add_server',
     'servers/update': 'update_server', 'servers/remove': 'remove_server', 'servers/test': 'test_server',
     'servers/accept': 'accept_server_tools', 'servers/setTool': 'set_server_tool', 'servers/log': 'server_log',
+    'servers/resources': 'list_server_resources', 'servers/readResource': 'read_server_resource',
+    'servers/prompts': 'list_server_prompts', 'servers/getPrompt': 'get_server_prompt',
+    'servers/completePrompt': 'complete_server_prompt',
+    'servers/signIn': 'sign_in_server', 'servers/giveUpSignIn': 'give_up_sign_in', 'servers/signOut': 'sign_out_server',
     'folders/list': 'list_folders', 'folders/add': 'add_folder', 'folders/update': 'update_folder',
     'folders/remove': 'remove_folder', 'workspace/files': 'workspace_files', 'workspace/export': 'export_workspace',
     'changes/list': 'list_changes', 'changes/revert': 'revert_changes',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
-# The calls that carry a key or a secret value inwards: a refusal of their params never quotes what was sent.
-SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'folders/add',
-          'folders/update', 'skillsmp/setToken'}
+# The calls that carry a key or a secret value inwards, and those of a sign-in: a refusal of their params never quotes what
+# was sent.
+SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'servers/signIn',
+          'servers/giveUpSignIn', 'servers/signOut', 'folders/add', 'folders/update', 'skillsmp/setToken'}
 
 
 @lru_cache(maxsize=None)
@@ -1213,7 +1373,7 @@ def session(row: Optional[dict]) -> Optional[dict]:
 
 
 def plan_approval(value: Any) -> Optional[dict]:
-    """A session's approval of its plan as a record gives it (`{at, taskId}`, WP-285), from its row's column; None for
+    """A session's approval of its plan as a record gives it (`{at, taskId, version?}`, WP-285), from its row's column; None for
     none. Its text is not given here: `sessions/plan` gives it."""
     found = value
     if isinstance(found, str):  # the column's JSON, read here: the window loads this module, and no store
@@ -1224,8 +1384,16 @@ def plan_approval(value: Any) -> Optional[dict]:
     if not isinstance(found, dict) or not isinstance(found.get('at'), (int, float)) \
             or isinstance(found.get('at'), bool) or not isinstance(found.get('text'), str):
         return None
-    task_id = found.get('taskId')
-    return {'at': rec.timestamp(found['at']), 'taskId': task_id if isinstance(task_id, str) and task_id else None}
+    task_id, version = found.get('taskId'), found.get('version')
+    return {'at': rec.timestamp(found['at']), 'taskId': task_id if isinstance(task_id, str) and task_id else None,
+            **({'version': version} if type(version) is int and version > 0 else {})}
+
+
+def plan_version(row: dict) -> dict:
+    """A version of a session's plan document from its row (`RunStore.plan_document`), its text where the row has it."""
+    made = {'version': row['version'], 'at': rec.timestamp(row['at']), 'taskId': row['run_id'], 'size': row['size'],
+            'superseded': row['superseded']}
+    return dict(made, text=row['text']) if 'text' in row else made
 
 
 def session_row(row: dict) -> dict:
@@ -1274,6 +1442,8 @@ def context_message(message: dict) -> dict:
     if message.get('documents'):
         made['documents'] = [{'id': str(document['id']), 'pages': document.get('pages') or 0}
                              for document in message['documents']]
+    if message.get('texts'):
+        made['texts'] = [{'id': str(text['id']), 'tokens': text['tokens']} for text in message['texts']]
     return made
 
 

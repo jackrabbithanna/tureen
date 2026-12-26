@@ -38,8 +38,10 @@ from src.engine.schema import validate_event
 from src.settings_registry import MAX_OUTPUT
 from src.tools import contain, policy
 from test_agent_cost import CAPABLE, MOST, CostCase, cut
+from test_agent_loop import TARGET
 from test_agent_subagents import SubagentCase, spawn, wait
-from test_chat_run import DECLINED, REPLAYED, answering, bare, call, declined, done, piece
+from test_agent_summary import TOO_LONG
+from test_chat_run import DECLINED, REPLAYED, answering, bare, broken, call, declined, done, piece
 from test_cli_approval import AT_PROMPT, Screen, resumed
 from test_cli_chat import BASES, CHILD, MODEL, VERSION, WAIT, Piped, reply_begun, setUpModule, tearDownModule  # noqa: F401
 from test_cli_run import RUN_ID, Terminal, expanded, merged
@@ -303,21 +305,31 @@ class TurnTests(Case):
                          [[approver.LIMIT_FINISH]])
 
     def test_a_higher_limit_is_bad_arguments_and_nothing_is_sent(self):
-        status, out, err = self.ask(*MODEL, '--max-turns', '13', 'Do it.')
+        status, out, err = self.ask(*MODEL, '--max-turns', '51', 'Do it.')
         self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: --max-turns can only lower the limit of '
-                                                                  'turns, which is 12 for a command.\n'))
+                                                                  'turns, which is 50 for a command.\n'))
         status, _out, err = self.ask(*MODEL, '--max-turns', '0', 'Do it.')
         self.assertEqual((status, err), (statuses.USAGE, 'tureen: --max-turns is a whole number, 1 or more.\n'))
         self.assertEqual((self.tasks(), self.chat.call_count), ([], 0))
         # As high as the limit is the limit: nothing loosened.
         self.replies([piece('Done.'), done()])
-        status, _out, _err = self.ask(*MODEL, '--max-turns', '12', 'Do it.')
+        status, _out, _err = self.ask(*MODEL, '--max-turns', '50', 'Do it.')
         self.assertEqual(status, statuses.OK)
+
+    def test_with_no_limit_of_turns_any_number_of_1_or_more_lowers_it(self):
+        # WP-325: the setting empty for commands, 51 is over the default and is taken; 0 is not.
+        self.db.settings.set('limits.max_turns', None)
+        self.replies([piece('Done.'), done()])
+        status, _out, _err = self.ask(*MODEL, '--max-turns', '51', 'Do it.')
+        self.assertEqual(status, statuses.OK)
+        self.assertEqual(self.request()['settings']['limits.max_turns'], {'value': 51, 'layer': 'request'})
+        status, _out, _err = self.ask(*MODEL, '--max-turns', '0', 'Do it.')
+        self.assertEqual(status, statuses.USAGE)
 
     def test_the_daemon_refuses_a_looser_value_with_2_as_the_command_does(self):
         # The command's check passed over: the request's layer may only tighten, and the run is refused.
         with patch.object(run, 'turns_allowed', lambda _service: None):
-            status, out, err = self.ask(*MODEL, '--max-turns', '13', 'Do it.')
+            status, out, err = self.ask(*MODEL, '--max-turns', '51', 'Do it.')
         self.assertEqual((status, out, err), (statuses.USAGE, '', 'tureen: limits.max_turns can only be made stricter '
                                                                   'here.\n'))
         self.assertEqual(self.task_of()['status']['state'], rec.REJECTED)
@@ -348,7 +360,8 @@ class TurnTests(Case):
         status, out, err = self.ask(*MODEL, '--plan-first', 'Do it.')
         self.assertEqual(self.request()['overrides'], {'approval.plan_first': True})
         self.assertEqual(self.request()['settings']['approval.plan_first'], {'value': True, 'layer': 'request'})
-        self.assertEqual((status, out), (statuses.REFUSED, 'The plan: count.\n'))
+        # The answer was kept as the plan document, and is printed once, as that.
+        self.assertEqual((status, out), (statuses.REFUSED, 'Plan document, version 1\n\nThe plan: count.\n'))
         self.assertIn('tureen: The plan was not approved: nobody could be asked.', err)
         self.assertIn('tureen: ' + approver.plan_needs_words(), err)
         self.assertEqual(self.ours(self.closing(self.task_of()['id']))['planNotApproved'], 'nobody')
@@ -394,6 +407,41 @@ class TurnTests(Case):
         self.assertEqual(err, f'tureen: {closing["note"]}\n')
         self.assertTrue(err.startswith('tureen: The next request was not sent: '), err)
 
+    def test_a_run_ended_as_its_host_refused_a_request_as_too_long_says_the_size_and_the_command(self):
+        # WP-324: a first request has nothing to summarise, so that the refusal ends the run, with 4 as before.
+        lines = ('tureen: Tureen went by a context of 65536 tokens, which the host reports.\n'
+                 'tureen: Set the model’s context size with: tureen settings model --host Local --model small '
+                 '--context-size 4096\n')
+        self.kept(65536)
+        self.script.append(broken(message=TOO_LONG))
+        status, out, err = self.ask(*SMALL, 'Do it.')
+        closing = self.ours(self.closing(self.task_of()['id']))
+        self.assertEqual((status, out), (statuses.LIMIT, ''))
+        self.assertIs(closing[loop.CONTEXT_FULL]['refused'], True)
+        self.assertTrue(err.endswith(f'tureen: {closing["note"]}\n{lines}'), err)
+        self.script.append(broken(message=TOO_LONG))
+        status, out, err = self.ask(*SMALL, '--json', 'Do it.')
+        self.assertEqual(status, statuses.LIMIT)
+        self.assertNotIn('--context-size', out + err)
+        # Refused, summarised for and gone on: the run did not end so, and nothing is said of it.
+        self.db.settings.set(MAX_OUTPUT, OUT)
+        self.script += [*(answering(piece('Reading. ' * 200, calls=[call('kit_read', key=key)]), done())
+                          for key in 'ab'),
+                        broken(message=TOO_LONG), answering(piece('Goal: read.'), done()),
+                        answering(piece('Done.'), done())]
+        status, out, err = self.ask(*SMALL, '--tools', 'kit_read', 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'Done.\n'))
+        self.assertNotIn('--context-size', err)
+        # Refused, and the summary's own request failed twice: the run ends so, its last reply the refused one.
+        self.script += [*(answering(piece('Reading. ' * 200, calls=[call('kit_read', key=key)]), done())
+                          for key in 'ab'),
+                        broken(message=TOO_LONG), broken(message='Down.'), broken(message='Down.')]
+        status, out, err = self.ask(*SMALL, '--tools', 'kit_read', 'Do it.')
+        closing = self.ours(self.closing(self.task_of()['id']))
+        self.assertEqual(status, statuses.LIMIT)
+        self.assertNotIn('refused', closing[loop.CONTEXT_FULL])
+        self.assertTrue(err.endswith(f'tureen: {closing["note"]}\n{lines}'), err)
+
     def test_a_reply_cut_off_as_it_reasoned_is_told_once_and_then_fails_with_1_and_its_words(self):
         # WP-241: the stored run's second turn, replayed twice; the cap that was sent in the words.
         self.db.settings.set(MAX_OUTPUT, OUT)
@@ -419,6 +467,7 @@ class TurnTests(Case):
 
     def test_a_summary_of_earlier_work_is_a_step_said_in_words(self):
         self.db.settings.set(MAX_OUTPUT, OUT)
+        self.db.settings.set('agent.autocompact', False)  # the compact of a request that does not fit
 
         def script():
             return [[piece(f'Reply {number}: ' + 'lorem ipsum ' * 160, calls=[call('kit_read', key=f'k{number}')]),
@@ -437,7 +486,7 @@ class TurnTests(Case):
         self.assertEqual((status, out), (statuses.OK, 'Done.\n'))
         steps = [name for kind, name in self.steps(self.task_of()['id']) if kind == ev.STEP_STARTED]
         self.assertEqual(steps, ['turn 1', 'turn 2', 'turn 3', summaries.STEP, 'turn 4'])
-        self.assertIn('tureen: Turn 3: Look: done\ntureen: Summarising earlier work\ntureen: Turn 4\n', err)
+        self.assertIn('tureen: Turn 3: Look: done\ntureen: Compacting earlier work\ntureen: Turn 4\n', err)
 
 
 class ApprovalTests(Case):
@@ -454,6 +503,32 @@ class ApprovalTests(Case):
         self.assertIn('Answered: yes, once.', screen.text())
         self.assertEqual(len(self.kit['kit_network'].calls), 1)
         self.assertEqual(self.request()['canAnswer'], True)
+
+    def test_a_plan_s_document_is_shown_with_its_version_over_the_steps_and_approved_by_it(self):
+        # WP-331: the question holds none of the document's text; the terminal reads it by its number.
+        # Several screens long: every line is shown.
+        lines = [f'- Item {number} of the work.' for number in range(150)]
+        document = '# Tidy\n\n' + '\n'.join(lines) + '\n\n' + 'One list. ' * 400 + '\nThe end.'
+        write = {'function': {'name': 'write_plan', 'arguments': {'content': document}}}
+        plan = {'function': {'name': 'update_plan', 'arguments': {'plan': [{'step': 'Count', 'status': 'pending'}]}}}
+        self.replies([piece(calls=[write, plan]), done()], [piece('It is ready.'), done()], [piece('Tidied.'), done()])
+        own = patch.dict(presets.PRESETS, {presets.AGENT: replace(presets.PRESETS[presets.AGENT], own=(presets.PLAN,))})
+        own.start()
+        self.addCleanup(own.stop)
+        screen = Screen(self)
+        status, out, err = self.ask(*MODEL, '--plan-first', 'Do it.', screen=screen, steps=(b'y\n',))
+        self.assertEqual(status, statuses.OK, err)
+        self.assertTrue(out.endswith('Tidied.\n'))
+        said = screen.text()
+        self.assertIn('tureen: Approve the plan?\n  The plan, version 1:\n  # Tidy\n', said)
+        self.assertIn(''.join(f'  {line}\n' for line in lines), said)
+        self.assertEqual(' '.join(said.split()).count('One list.'), 400)
+        self.assertIn('  The end.\n  Plan:\n  [ ] Count\n  y = approve the plan\n', said)
+        self.assertNotIn('The answer:', said)
+        task = self.task_of()
+        started = [event for event in self.stored_of(task['id'], ev.RUN_STARTED) if (event.get('input') or {}).get('resume')]
+        self.assertEqual(started[0]['input']['resume'][0]['payload'], {'optionId': 'plan_approve', 'version': 1})
+        self.assertEqual(self.db.runs.get_session(task['contextId'])['plan_approval']['text'], document)
 
     def test_no_on_the_terminal_the_model_reads_the_refusal_and_goes_on(self):
         self.fetch()
@@ -662,7 +737,8 @@ class PlanEndTests(Case):
         self.replies([piece('Planning.', calls=[plan_call(('Count', 'pending'), ('Tell', 'pending'))]), done()],
                      [piece('The plan: count, then tell.'), done()])
         status, out, err = self.ask(*MODEL, '--plan-first', 'Do it.')
-        self.assertEqual((status, out), (statuses.REFUSED, 'The plan: count, then tell.\n'))
+        self.assertEqual((status, out),
+                         (statuses.REFUSED, 'Plan document, version 1\n\nThe plan: count, then tell.\n'))
         lines = err.splitlines()
         self.assertLess(lines.index('tureen: The plan was not approved: nobody could be asked.'),
                         lines.index('tureen: Ended with 0 of 2 steps done.'), err)
@@ -671,6 +747,62 @@ class PlanEndTests(Case):
         self.assertEqual((status, said.splitlines()[-2:]),
                          (statuses.OK, ['  The plan was not approved: nobody could be asked.',
                                         '  Ended with 0 of 2 steps done.']))
+
+    def test_a_plan_not_approved_prints_its_document_and_then_the_answer(self):
+        # WP-335: with nobody to ask, a script has the plan on standard output, as it was written.
+        document = '# Tidy\n\nOne list,  kept.  \n' + 'long ' * 60 + '\n\n- Count\n'
+        write = {'function': {'name': 'write_plan', 'arguments': {'content': document}}}
+        self.replies([piece(calls=[write]), done()], [piece('The plan is ready.'), done()])
+        status, out, err = self.ask(*MODEL, '--plan-first', 'Do it.')
+        self.assertEqual((status, out), (statuses.REFUSED,
+                                         f'Plan document, version 1\n\n{document}\nThe plan is ready.\n'))
+        self.assertIn('tureen: Plan written, version 1: Tidy\n', err)
+        self.assertIn('tureen: The plan was not approved: nobody could be asked.\n', err)
+        # With --json the closing alone gains it, in its result; every other event is the stored one.
+        self.replies([piece(calls=[write]), done()], [piece('The plan is ready.'), done()])
+        status, out, err = self.ask(*MODEL, '--plan-first', '--json', 'Do it.')
+        self.assertEqual(status, statuses.REFUSED)
+        events = [json.loads(line) for line in out.splitlines()]
+        for event in events:
+            validate_event(event)
+        self.assertEqual([event['type'] for event in events].count(ev.RUN_FINISHED), 1)
+        self.assertEqual(events[-1]['type'], ev.RUN_FINISHED)
+        stored = self.closing(self.task_of()['id'])
+        self.assertNotIn('result', stored)
+        self.assertEqual(events[-1], {**stored, 'result': {'planDocument': {'version': 1, 'text': document}}})
+        self.assertNotIn('Plan document', out)
+        # A document that cannot be read is said, and the answer or the closing is printed as it is.
+        for argv in ((), ('--json',)):
+            with self.subTest(argv=argv), patch.object(type(self.command_client), 'session_plan_document',
+                                                       side_effect=OSError('Gone')):
+                self.replies([piece(calls=[write]), done()], [piece('The plan is ready.'), done()])
+                status, out, err = self.ask(*MODEL, '--plan-first', *argv, 'Do it.')
+                self.assertEqual(status, statuses.REFUSED)
+                self.assertIn('tureen: The plan could not be read: Gone\n', err)
+                if argv:
+                    self.assertEqual(json.loads(out.splitlines()[-1]), self.closing(self.task_of()['id']))
+                else:
+                    self.assertEqual(out, 'The plan is ready.\n')
+
+    def test_a_plan_left_unanswered_on_a_terminal_prints_its_document_too_and_one_approved_does_not(self):
+        write = {'function': {'name': 'write_plan', 'arguments': {'content': '# Tidy\n\nCount.'}}}
+        self.replies([piece(calls=[write]), done()], [piece('It is ready.'), done()])
+        status, out, err = self.ask(*MODEL, '--plan-first', 'Do it.', screen=Screen(self), steps=(b'\n',) * 3)
+        self.assertEqual((status, out), (statuses.REFUSED,
+                                         'Plan document, version 1\n\n# Tidy\n\nCount.\n\nIt is ready.\n'), err)
+        self.replies([piece(calls=[write]), done()], [piece('It is ready.'), done()], [piece('Counted.'), done()])
+        status, out, err = self.ask(*MODEL, '--plan-first', 'Do it.', screen=Screen(self), steps=(b'y\n',))
+        self.assertEqual((status, out), (statuses.OK, 'Counted.\n'), err)
+
+    def test_a_document_written_outside_plan_first_is_a_line_in_words_and_nothing_more(self):
+        write = {'function': {'name': 'write_plan', 'arguments': {'content': '# Tidy\n\nCount.'}}}
+        clear = {'function': {'name': 'write_plan', 'arguments': {'content': ''}}}
+        self.replies([piece(calls=[write]), done()], [piece(calls=[clear]), done()], [piece('Done.'), done()])
+        status, out, err = self.ask(*MODEL, 'Do it.')
+        self.assertEqual((status, out), (statuses.OK, 'Done.\n'))
+        self.assertIn('tureen: Plan written, version 1: Tidy\n', err)
+        self.assertIn('tureen: Plan document cleared\n', err)
+        self.assertNotIn('planDocument', err)
 
     def test_history_show_says_why_a_plan_was_not_approved_by_its_closing_s_figure_and_nothing_without_one(self):
         def run_of(**figures):
@@ -693,10 +825,14 @@ class PlanEndTests(Case):
         self.assertFalse([line for line in shown.run(1, {}, run_of()) if 'approved' in line])
 
 
+# When the versions of a plan document are written here, a minute apart.
+AT = 1766300000
+
+
 class HistoryPlanTests(SubagentCase, test_cli_chat.Case):
     """`tureen history plan` (WP-287) on a store the scripted model wrote: the session's plan as `sessions/plan`
-    gives it, its approved text and the newest run's sub-agents' under their names; none said; `--json`; a chat's
-    session and one not found refused in words with 2."""
+    gives it and the newest run's sub-agents' under their names; its plan document, its versions and its approval
+    (WP-335); none said; `--json`; a chat's session and one not found refused in words with 2."""
 
     def test_the_plan_from_an_earlier_run_its_approved_text_and_a_sub_agent_s(self):
         tools = ['kit_read', plans.NAME, *subagents.NAMES]
@@ -724,7 +860,8 @@ class HistoryPlanTests(SubagentCase, test_cli_chat.Case):
         # With --json, the engine's answer.
         status, out, err = self.tureen('history', 'plan', session, '--json')
         self.assertEqual((status, err), (statuses.OK, ''))
-        self.assertEqual(json.loads(out), self.engine.session_plan({'contextId': session}))
+        self.assertEqual(json.loads(out), {**self.engine.session_plan({'contextId': session}), 'document': None,
+                                           'versions': []})
         self.assertEqual(json.loads(out)['approval']['taskId'], first['id'])
         # A third run that writes its own plan: no longer from an earlier run, and no sub-agent of the newest run.
         self.run_agent([piece(calls=[call(plans.NAME, plan=[{'step': 'Check', 'status': 'pending'}])]), done()],
@@ -732,6 +869,136 @@ class HistoryPlanTests(SubagentCase, test_cli_chat.Case):
         self.db.runs.clear_plan_approval(session)
         status, out, err = self.tureen('history', 'plan', session)
         self.assertEqual((status, out, err), (statuses.OK, 'Plan: 0 of 1 done\n  [ ] Check\n', ''))
+
+    def planned(self, *steps):
+        """A session of an agent whose run ended, with `steps` as its plan where there are some: (its id, its run's)."""
+        first = [[piece(calls=[call(plans.NAME, plan=[{'step': step, 'status': 'pending'} for step in steps])]), done()]] \
+            if steps else []
+        task = self.run_agent(*first, [piece('Later.'), done()], tools=['kit_read', plans.NAME, *subagents.NAMES])
+        return task['contextId'], task['id']
+
+    def write(self, session, run_id, *texts):
+        for number, text in enumerate(texts):
+            self.db.runs.write_plan_document(session, run_id, lambda _newest, text=text: text, at=AT + 60 * number)
+
+    def approve(self, session, run_id, version, text, at=AT):
+        self.assertTrue(self.db.runs.approve_plan(session, {'at': at, 'taskId': run_id, 'text': text, 'version': version}))
+
+    def plan(self, session, *argv, **named):
+        return self.tureen('history', 'plan', session, *argv, **named)
+
+    def test_the_document_is_printed_with_its_version_and_approval_and_then_the_steps(self):
+        session, run_id = self.planned('Count')
+        self.write(session, run_id, '# Tidy\n\nCount.', '# Tidy\n\n  Two  lists.\n\nThe end.')
+        text = ['    # Tidy', '', '      Two  lists.', '', '    The end.']
+        steps = ['', 'Plan: 0 of 1 done', '  [ ] Count']
+        date = run_words.when(AT)
+        status, out, err = self.plan(session)
+        self.assertEqual((status, err, out.splitlines()), (statuses.OK, '', ['Plan document, version 2', *text, *steps]))
+        self.approve(session, run_id, 2, 'THE APPROVED')
+        _status, out, _err = self.plan(session)
+        self.assertEqual(out.splitlines(), [f'Plan document, version 2, approved on {date}', *text, *steps])
+        self.approve(session, run_id, 1, 'THE APPROVED')
+        _status, out, _err = self.plan(session)
+        self.assertEqual(out.splitlines(), [f'Plan document, version 2 (version 1 was approved on {date})', *text, *steps])
+        # An older one in its place, and one that is not kept.
+        status, out, err = self.plan(session, '--version', '1')
+        self.assertEqual((status, err, out.splitlines()), (statuses.OK, '', [
+            f'Plan document, version 1, approved on {date}', '    # Tidy', '', '    Count.', *steps]))
+        for number in ('3', '0'):
+            for argv in ((), ('--json',)):
+                with self.subTest(number=number, argv=argv):
+                    self.assertEqual(self.plan(session, '--version', number, *argv), (
+                        statuses.USAGE, '', f'tureen: This session keeps no version {number} of a plan document.\n'))
+        # Cleared: its line alone, and nothing of the text approved.
+        self.write(session, run_id, '')
+        status, out, err = self.plan(session)
+        self.assertEqual((status, err, out.splitlines()), (statuses.OK, '', ['Plan document, version 3, cleared', *steps]))
+        self.assertEqual(self.plan(session, '--version', '3'), (status, out, err))
+
+    def test_a_document_with_no_steps_and_one_cleared_with_none(self):
+        session, run_id = self.planned()
+        self.write(session, run_id, 'Count.')
+        self.assertEqual(self.plan(session), (statuses.OK, 'Plan document, version 1\n    Count.\n', ''))
+        self.write(session, run_id, '')
+        self.assertEqual(self.plan(session), (statuses.OK, 'Plan document, version 2, cleared\n',
+                                              'tureen: This session has no plan.\n'))
+        self.assertEqual(self.plan(session, '--version', '1'), (statuses.OK, 'Plan document, version 1\n    Count.\n', ''))
+
+    def test_the_versions_are_listed_newest_first_with_what_each_is(self):
+        session, run_id = self.planned()
+        self.assertEqual(self.plan(session, '--versions'), (statuses.OK, '', 'tureen: This session has no plan document.\n'))
+        self.write(session, run_id, 'One.', '', 'Three.', 'x' * 2048)
+        self.approve(session, run_id, 1, 'One.')
+        dates = [run_words.when(AT + 60 * number) for number in range(4)]
+        rows = [['4', dates[3], '2.0 KiB', 'newest'], ['3', dates[2], '6 bytes', ''],
+                ['2', dates[1], '0 bytes', 'cleared'], ['1', dates[0], '4 bytes', 'approved']]
+        status, out, err = self.plan(session, '--versions')
+        self.assertEqual((status, err, [line.split('\t') for line in out.splitlines()]), (statuses.OK, '', rows))
+        _status, out, _err = self.plan(session, '--versions', out=Terminal())
+        lines = out.splitlines()
+        self.assertEqual(re.split(r' {2,}', lines[0]), ['Version', 'Written', 'Size', 'What it is'])
+        self.assertTrue(lines[1].startswith('4 ') and lines[1].endswith('newest'), lines[1])
+        # The turn made again: its versions are a replaced turn's, and the session has no document.
+        self.script.append(answering(piece('No plan.'), done()))
+        params = loop.send_params('Again.', TARGET, context_id=session, tools=['kit_read', plans.NAME])
+        params['metadata'][rec.EXT]['supersedes'] = [row['uid'] for row in self.db.runs.context_messages(session)]
+        self.reach(self.sent(params)['id'], *rec.TERMINAL)
+        _status, out, _err = self.plan(session, '--versions')
+        self.assertEqual([line.split('\t')[3] for line in out.splitlines()], [
+            'from a replaced turn', 'from a replaced turn', 'cleared, from a replaced turn',
+            'approved, from a replaced turn'])
+        self.assertEqual(self.plan(session), (statuses.OK, '', 'tureen: This session has no plan.\n'))
+        date = run_words.when(AT)
+        _status, out, _err = self.plan(session, '--version', '3')
+        self.assertEqual(out, f'Plan document, version 3, from a replaced turn (version 1 was approved on {date})\n'
+                              '    Three.\n')
+
+    def test_json_keeps_the_plan_s_members_and_gains_the_document_and_the_versions(self):
+        session, run_id = self.planned('Count')
+        for argv, texts, version, text in (((), (), None, None), ((), ('One.', 'Two.'), 2, 'Two.'),
+                                           (('--version', '1'), (), 1, 'One.'), (('--versions',), (), 2, 'Two.'),
+                                           ((), ('',), None, None), (('--version', '3'), (), 3, '')):
+            with self.subTest(argv=argv, texts=texts):
+                self.write(session, run_id, *texts)
+                status, out, err = self.plan(session, '--json', *argv)
+                self.assertEqual((status, err), (statuses.OK, ''))
+                found = json.loads(out)
+                document, versions = found.pop('document'), found.pop('versions')
+                self.assertEqual(found, self.engine.session_plan({'contextId': session}))
+                read = self.engine.session_plan_document({'contextId': session})
+                self.assertEqual(versions, read['versions'])
+                self.assertEqual((document and document['version'], document and document['text']), (version, text))
+
+    def test_long_lines_are_whole_in_a_pipe_and_broken_never_cut_on_a_terminal(self):
+        session, run_id = self.planned()
+        long = 'word ' * 60 + 'end'
+        self.write(session, run_id, f'# Tidy\n{long}\n    \x1b[2J')
+        _status, out, _err = self.plan(session)
+        self.assertIn(f'\n    {long}\n', out)
+        with patch.dict(os.environ, {'COLUMNS': '40'}):
+            _status, out, _err = self.plan(session, out=Terminal())
+        lines = out.splitlines()
+        self.assertTrue(all(len(line) <= 40 and line.startswith('    ') for line in lines[1:]), lines)
+        self.assertEqual(' '.join(out.split()).count('word'), 60)
+        self.assertNotIn('\x1b', out)
+
+    def test_the_export_holds_the_newest_and_none_after_a_clearing(self):
+        session, run_id = self.planned('Count')
+        self.write(session, run_id, 'One.', '# Tidy\n\nTwo.')
+        status, out, err = self.tureen('history', 'export', session)
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertTrue(out.endswith('## Plan document, version 2\n\n# Tidy\n\nTwo.\n'), out)
+        _status, out, _err = self.tureen('history', 'export', session, '--format', 'json')
+        made = json.loads(out)['conversation']['planDocument']
+        self.assertEqual((made['version'], made['text']), (2, '# Tidy\n\nTwo.'))
+        self.write(session, run_id, '')
+        for form in ('markdown', 'json'):
+            with self.subTest(form=form):
+                status, out, _err = self.tureen('history', 'export', session, '--format', form)
+                self.assertEqual(status, statuses.OK)
+                self.assertNotIn('Plan document', out)
+                self.assertNotIn('planDocument', out)
 
     def test_none_is_said_with_0_and_a_chat_s_session_and_one_not_found_are_refused_with_2(self):
         tools = ['kit_read', plans.NAME, *subagents.NAMES]
@@ -1112,7 +1379,7 @@ class FolderTests(Case):
 class ParserTests(unittest.TestCase):
     def test_the_step_words(self):
         self.assertEqual(runner.step_words('turn 3'), 'Turn 3')
-        self.assertEqual(runner.step_words(summaries.STEP), 'Summarising earlier work')
+        self.assertEqual(runner.step_words(summaries.STEP), 'Compacting earlier work')
         self.assertEqual(runner.step_words('plan\x1b[2J'), 'plan�[2J')
         # The names the agent gives its steps, which the command names without loading the agent.
         self.assertEqual((runner.TURN_STEP, runner.SUMMARY_STEP), (loop.TURN, summaries.STEP))
@@ -1146,6 +1413,17 @@ class ParserTests(unittest.TestCase):
         printer.take(None, {'type': ev.ACTIVITY_SNAPSHOT, 'messageId': 'c-progress', 'activityType': 'progress',
                             'content': {'output': 'one\n'}})
         self.assertEqual(err.getvalue(), '')
+
+    def test_a_model_s_reply_as_a_call_reads_it_is_not_printed_with_trace(self):
+        err = io.StringIO()
+        printer = runner.Printer(Output(io.StringIO(), err), options.Options(trace=True), False)
+        for content in ({'thinking': True, 'seconds': 1}, {'thinking': False, 'output': 'one\ntwo\n'}):
+            printer.take(None, {'type': ev.ACTIVITY_SNAPSHOT, 'messageId': 'c-progress', 'activityType': 'progress',
+                                'content': {'toolCallId': 'c', 'progress': 1, **content}})
+        self.assertEqual(err.getvalue(), '')
+        printer.take(None, {'type': ev.TOOL_CALL_RESULT, 'toolCallId': 'c', 'content': 'done'})
+        self.assertEqual(err.getvalue().count('done'), 1)
+        self.assertNotIn('two', err.getvalue())
 
     def test_the_tools_given(self):
         listed = ['kit_read', 'kit_counted', 'decide']

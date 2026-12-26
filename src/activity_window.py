@@ -9,7 +9,8 @@ session of an outside client whose run waits for an answer in Tureen (`ListTasks
 each by its title, from where (its origin, read from the session), when it was started, how its newest run ended or
 where it stands, and what its runs cost, in the words `tureen history` uses (`run_words`). A command's says what ran
 (its kind, a tool run by its tool's title); an outside client's, titled by the client's name ("MCP: …"), how many
-calls it made and how they ended. A run that waits says so; a run whose client asks its own user (WP-137) says that
+calls it made and how they ended, but for an agent's run the client started (WP-359), which is a session of its own and
+says what a command's agent run does. A run that waits says so; a run whose client asks its own user (WP-137) says that
 it waits for the client's user, and nothing here answers it. The list is read again whenever the engine says a
 session was made, changed or removed, or a run moved (the notices the sidebars follow, `WindowLink`).
 
@@ -31,14 +32,14 @@ from gettext import gettext as _, ngettext
 import logging
 from types import SimpleNamespace
 
-from gi.repository import Adw, GLib, Gtk, Pango
+from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 from .engine import reader as rd
 from .engine import records as rec
 from .engine.reader import SessionReader
 from .history import ACTIVITY, HISTORY, LISTED, display_chat_title
 from . import run_words
-from .run_words import cost_words, read_runs, spending, state_words, when
+from .run_words import cost_words, is_compact, read_runs, spending, state_words, when
 from .settings_registry import KEEP_DAYS
 from .widgets import timeline as tl
 from .widgets.agent_view import AgentRows, AgentsList
@@ -64,6 +65,12 @@ def kind_words(kind, tool_title=None):
         return tool_title or _('Tool Run')
     return {'chat': _('Chat'), 'decision': _('Decision'), 'image': _('Image'), 'agent': _('Agent Run')}.get(
         kind, tl.plain(kind))
+
+
+def counts_calls(session) -> bool:
+    """Whether a session is an outside client's calls, one run for each, said by how many there are and how they ended.
+    An agent's run the client started (`run_agent`, WP-359) is a session of its own, said as any agent's run."""
+    return session.get('origin') == OUTSIDE and session.get('kind') != 'agent'
 
 
 def origin_words(origin):
@@ -128,7 +135,7 @@ def summary(engine, session):
     fields and tool, whether it waits, and what its runs cost."""
     runs = read_runs(engine.read_session, session['contextId'])
     readers = SessionReader.fold(runs)
-    last = readers[-1] if readers else None
+    last = next((reader for reader in reversed(readers) if not is_compact(reader.root.fields)), None)
     known, unknown = None, False
     for reader in readers:
         spent, missing = spending(reader)
@@ -153,7 +160,7 @@ class ActivityRow(Adw.ActionRow):
         self.session_id = session['contextId']
         self.kind = kind_words(session['kind'], tool_title)
         self.set_title(tl.plain(display_chat_title(session.get('title') or '')) or self.kind)
-        ran = ([calls_words(found.calls), found.endings] if session.get('origin') == OUTSIDE else [self.kind])
+        ran = ([calls_words(found.calls), found.endings] if counts_calls(session) else [self.kind])
         self.words = [*ran, origin_words(session.get('origin')), when(session.get('createdAt')),
                       cost_words(found.known, found.unknown)]
         self.set_subtitle(' · '.join(word for word in self.words if word))
@@ -297,7 +304,7 @@ class SessionPage(Adw.NavigationPage):
             unknown = unknown or missing
         request = (reader.root.fields.get('request') or {}) if reader is not None else {}
         tool = self.context.directory.tool(request.get('name')) if isinstance(request.get('name'), str) else None
-        if session.get('origin') == OUTSIDE:
+        if counts_calls(session):
             # An outside client's: how many calls it made and how they ended, oldest first.
             ordered = [found.runs[child.fields.get('taskId')] for child in found.root.children
                        if child.fields.get('taskId') in found.runs] if found is not None else []
@@ -315,6 +322,7 @@ class SessionPage(Adw.NavigationPage):
         if self.closed:
             return
         self.timeline.relabel()
+        self.rows.plan_moved()
         can, left = self.rows.reverting.run_state(newest(self.timeline))
         self.revert_all_button.set_visible(bool(left))
         self.revert_all_button.set_sensitive(can)
@@ -358,12 +366,14 @@ class SessionPage(Adw.NavigationPage):
 
     def rejoin(self):
         if not self.closed:
+            self.rows.plan_rejoined()
             self.timeline.rejoin()
 
     def close(self):
         if self.closed:
             return
         self.closed = True
+        self.rows.close_plan()
         self.timeline.close()
         self.answers.close()
 
@@ -385,6 +395,10 @@ class ActivityWindow(Adw.Window):
         super().__init__(application=main.get_application(), **kwargs)
         self.main, self.context, self.engine = main, main.context, main.context.engine
         self.closed = False
+        # The main window's action a refused request's notice opens the model's setting with (`timeline.RefusedNotice`).
+        actions = Gio.SimpleActionGroup()
+        actions.add_action(main.lookup_action('context_size'))
+        self.insert_action_group('win', actions)
         # The rows shown, in order, and where the next page starts (None: there is none).
         self.shown = []
         self._cursor = None

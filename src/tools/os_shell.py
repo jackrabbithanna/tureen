@@ -382,6 +382,7 @@ class Shell(Tool):
     the working folder's row; `settings` the settings store, for the global `agent.hide_home`; `secrets` gives the
     credential store a folder's secret values are read from; `hosts` names a model's host in a question."""
     name = 'shell'
+    live_output = True
     description = ('Run a command line in the working folder, through sh, with no terminal and no input unless stdin '
                    'keeps it open, and get its exit code and the end of its output (standard output and error '
                    'together, as much of its end as fits); a longer output is kept whole as text#n, and the '
@@ -783,6 +784,7 @@ STOP_SECONDS = 15.0
 class Command(Tool):
     """`command`: works with a command its run keeps running past its `shell` call, by its handle (see the module)."""
     name = 'command'
+    live_output = True
     description = ('Work with a command that was still running when its shell call returned, by its handle: wait for '
                    'it to end (up to "seconds"), read what it has written since you last looked, send text to its '
                    'standard input (if it was started with stdin), or stop it. A command is ended when the run ends, '

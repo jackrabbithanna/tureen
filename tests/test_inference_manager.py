@@ -293,7 +293,9 @@ class HostTests(Local, HostFixture, unittest.TestCase):
     def test_composer_shows_what_the_catalogue_says(self):
         tab = self.make_tab(QWEN)
         self.assertEqual(self.shown(tab.chat_input), (True, True, '', True, [None, False, True]))
-        self.assertEqual(self.shown(self.select(tab, SMOL)), (False, False, '', False, [None]))
+        # A model that reads no images still takes a PDF, sent as its text: the button stays and says so.
+        self.assertEqual(self.shown(self.select(tab, SMOL)), (False, False, '', True, [None]))
+        self.assertEqual(tab.chat_input.attach_button.get_tooltip_text(), 'Attach a PDF')
         model = tab.chat_input.model_dropdown.get_model()
         names = [model.get_string(index) for index in range(model.get_n_items())]
         self.assertEqual(names, [QWEN, SMOL, UNKNOWN])

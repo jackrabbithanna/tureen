@@ -1,10 +1,10 @@
 """What the person, or the Skill Manager, has said of each skill outside a project (step 13, WP-296): the table
-`skills`, which version 41 makes. The folder is the skill; a row is found again by the skill's place (`skills.places`),
+`skills`. The folder is the skill; a row is found again by the skill's place (`skills.places`),
 its name and, for one in a further folder the person named, that folder's path. It keeps whether the skill is on and
 when the person last said so; whether its scripts may run; the hash of its files as they were when the person last said
 yes to them (`skills.files`), which a skill changed since no longer has. Of a skill Tureen installed (WP-307) it keeps
-where it came from, what the check found and the check's version, and, by columns version 44 adds, the hash of its files as
-they were installed and when: `hash` moves on with each yes, and that one stays. And by one version 45 adds (WP-310), what
+where it came from, what the check found and the check's version, and the hash of its files as
+they were installed and when: `hash` moves on with each yes, and that one stays. And (WP-310) what
 the last check for an update found of it, which goes with an install, a replacement or a removal. A skill with no row is on or off by its
 place's rule: a listing writes nothing here.
 
@@ -16,6 +16,8 @@ from typing import Mapping, Optional, Sequence
 
 from .store_common import Repository
 
+# `installed_hash` is what a skill Tureen installed was as it was installed, and `update_state` what the last check for an
+# update of it found, null for never checked.
 TABLE = '''CREATE TABLE skills(
     place TEXT NOT NULL CHECK(place IN ('library', 'agents', 'claude', 'codex', 'system', 'folder', 'builtin')),
     path TEXT NOT NULL DEFAULT '',
@@ -27,27 +29,12 @@ TABLE = '''CREATE TABLE skills(
     source TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(source)),
     findings TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(findings)),
     check_version INTEGER NOT NULL DEFAULT 0 CHECK(check_version >= 0),
+    installed_hash TEXT NOT NULL DEFAULT '' CHECK(length(installed_hash) IN (0, 64)),
+    installed_at REAL,
+    update_state TEXT CHECK(update_state IS NULL OR json_valid(update_state)),
     PRIMARY KEY(place, path, name),
     CHECK((place = 'folder') = (path <> '')),
     CHECK(scripts = 0 OR hash <> ''))'''
-
-
-def migrate_skills(conn, progress=None):
-    """Version 41: the skills' table."""
-    conn.execute(TABLE)
-
-
-def migrate_skills_installed(conn, progress=None):
-    """Version 44: what a skill was as it was installed; nothing for every row kept before."""
-    conn.execute("ALTER TABLE skills ADD COLUMN installed_hash TEXT NOT NULL DEFAULT '' "
-                 "CHECK(length(installed_hash) IN (0, 64))")
-    conn.execute('ALTER TABLE skills ADD COLUMN installed_at REAL')
-
-
-def migrate_skills_updates(conn, progress=None):
-    """Version 45: what the last check for an update of a skill found; nothing, for never checked, for every row kept
-    before."""
-    conn.execute('ALTER TABLE skills ADD COLUMN update_state TEXT CHECK(update_state IS NULL OR json_valid(update_state))')
 
 
 def _row(row) -> dict:

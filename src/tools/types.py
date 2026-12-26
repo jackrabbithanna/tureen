@@ -1,7 +1,7 @@
 """What a tool is, what it is handed and what it returns. Every source of tools builds on these."""
 import json
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional, Union
+from typing import Any, Callable, Mapping, Optional, Union
 
 from .paths import Folders, Where
 
@@ -83,7 +83,16 @@ class Risk:
     `named` is the name a call gave its model where the model it will ask is another, the one near name its host lists
     (`tools.tureen`, WP-276): `model` is the model asked, which the policy, the rules and the question go by. The
     question says the name given, and the result keeps it (`namedModel`); it is in no rule, and it takes no part in
-    comparing two risks."""
+    comparing two risks.
+
+    `reads` is the outside MCP server a call of a tool of Tureen's own asks (`Reads`; `read_resource`, step 17, WP-366), a
+    call of the class `network` alone: the policy goes by that server's trust level as it does for a tool of the
+    server's, and the rules, the answers and the question are for that server.
+
+    `keeps` marks a call that keeps something for later sessions (`Keeps`; `add_to_collection`, step 17, WP-370), a call of
+    the class `write` alone: the policy asks about it whatever `approval.write`, `--yes`, a rule or a typed call would
+    allow, and an answer "for this run" covers the same tool keeping in the same place alone. One marked `always_ask` too is
+    offered once or no."""
     risk_class: str
     always_ask: bool = False
     site: Optional[str] = None
@@ -102,6 +111,8 @@ class Risk:
     named: Optional[str] = field(default=None, compare=False)
     changes: bool = field(default=False, compare=False)
     script: Optional[Script] = field(default=None, compare=False, repr=False)
+    reads: Optional['Reads'] = None
+    keeps: Optional['Keeps'] = None
 
     def __post_init__(self):
         if self.risk_class not in RISKS:
@@ -140,6 +151,36 @@ class Risk:
             raise ValueError('A command is a line of text, run by a call of the class execute')
         if self.script is not None and (self.command is None or not isinstance(self.script, Script)):
             raise ValueError('Only a command names the script of a skill')
+        if self.reads is not None and (self.risk_class != NETWORK or not isinstance(self.reads, Reads)):
+            raise ValueError('Only a call that reaches the network reads from an outside server')
+        if self.keeps is not None and (self.risk_class != WRITE or not isinstance(self.keeps, Keeps)
+                                       or self.where is not None):
+            raise ValueError('Only a write that names no path of its own keeps something for later')
+
+
+@dataclass(frozen=True)
+class Reads:
+    """The outside MCP server a call of `read_resource` asks: its id and its name, its trust level as the call is checked
+    (`policy.TRUST`; None where it could not be read, which asks), and the address to open as a person is shown it, None
+    for a list."""
+    server_id: str
+    server: str
+    trust: Optional[str] = field(default=None, compare=False)
+    address: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class Keeps:
+    """Where a call keeps something that outlives its run: `into`, the key an answer "for this run" covers beside the tool (a
+    collection's id); `name`, what a person calls that place; and `path`, the file it takes in, resolved, or None: a file
+    that is another by the time a question is answered is asked about again."""
+    into: str
+    name: str = field(default='', compare=False)
+    path: Optional[str] = None
+
+    def __post_init__(self):
+        if not isinstance(self.into, str) or not self.into:
+            raise ValueError('What is kept is kept somewhere')
 
 
 def as_risk(value: Union[str, Risk]) -> Risk:
@@ -157,8 +198,43 @@ ARTIFACT_KINDS = ('text', 'decision', 'image', 'passages')
 # a run with no calling model (a `tool` run, an outside client of Tureen's MCP server), some four thousand tokens.
 # model-updates: tool-result-bytes
 RESULT_BYTES = 16 * 1024
+# The same for a read of the library as a resource (WP-363), whose run Tureen's own MCP server marks (its request's
+# `resource`): no model reads its result, and it holds the 100,000 characters of a part whatever they are, with its head.
+RESOURCE_BYTES = 512 * 1024
 # The tool of Tureen's own that reads a stored result by its handle (`tools.tureen.ReadResult`, WP-277).
 READ_RESULT = 'read_result'
+# The one that reads a document of the library (`tools.documents`, WP-362).
+READ_DOCUMENT = 'read_document'
+# The one that lists and opens what an outside MCP server offers to read (`tools.resources`, WP-366); and what the rules
+# of an answer about it name beside the server, a name no tool of a server's is taken by (`executor._facts`).
+READ_RESOURCE = 'read_resource'
+RESOURCE_RULE = 'tureen:read_resource'
+# The two that keep something in the library (`tools.collections`, WP-370).
+CREATE_COLLECTION, ADD_TO_COLLECTION = 'create_collection', 'add_to_collection'
+# Tureen's own tools that no outside MCP client's run has, an agent's that one started among them, whatever its record names.
+NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION)
+# Where each resource `read_resource` stored came from, by its handle, in the result's `facts`: `{handle: {server, address}}`,
+# both as a person is shown them.
+STORED_FROM = 'storedFrom'
+# The mark, False, a result keeps in its `facts` when it stored an image that the model that called cannot see: no request
+# gives the image after that result (`chat_run.context_of`).
+IMAGE_SHOWN = 'shown'
+
+
+def object_schema(properties: dict, optional: tuple = ()) -> dict:
+    """The JSON Schema of an object of these members alone, each required but those `optional` names."""
+    return {'type': 'object', 'properties': properties, 'required': [name for name in properties if name not in optional],
+            'additionalProperties': False}
+
+
+# The member that carries, in the object an outside client is given, what the result's words add to a tool's object
+# (`mcp.server._structured`), and its schema: an output schema with room for it holds it among its `properties`. No
+# tool's own object holds it.
+CARRIED = '_tureen'
+CARRIED_SCHEMA = dict(object_schema({
+    'note': {'type': 'string', 'description': 'The result\'s words beyond this object, the text it gives among them.'},
+    'handle': {'type': 'string', 'description': 'What was stored, for a later call of this session: "text#1".'},
+}, optional=('note', 'handle')), description='Added by Tureen\'s MCP server.')
 
 
 @dataclass
@@ -196,7 +272,15 @@ def only_waited(ours: Any) -> bool:
     return isinstance(facts, dict) and facts.get(WAITING) is True
 
 
-# The mark a result keeps in its `facts` when its call kept the agent's plan (`update_plan`, WP-265, `agent.plan`): not
+# Where the documents of a search's passages came from, by their ids, in the result's `facts` (`search_collection`, WP-369):
+# those an outside MCP server gave or an agent saved. For the person's views: the hits' own object is closed, and no model reads this.
+ORIGINS = 'origins'
+# The most such a record takes, in bytes: well within what a result's facts may hold (`executor.LOG_BYTES`).
+ORIGINS_MOST = 8 * 1024
+
+
+# The mark a result keeps in its `facts` when its call kept the agent's plan (`update_plan`, WP-265, `agent.plan`, or its
+# document, `write_plan`, WP-330): not
 # counted toward Maximum tool calls (`Executor._fold`); for the stuck check a call as any.
 PLAN = 'plan'
 
@@ -321,8 +405,10 @@ class ToolContext:
 
     `progress(params)`, given to `run` alone, tells the run how far the call has come: `progress`, a number, with
     `total` and `message` where they are known (MCP's progress notice, as an outside server sends it), and `output`,
-    the latest of a command's output, which takes the place of the one before (`tools.runner`). It may be called from
-    any thread, and as often as the tool likes: what reaches the run's log is thinned.
+    the latest of a command's output (`tools.runner`) or of a model's reply (`tools.tureen.GenerateText`), which takes the
+    place of the one before and is kept for a tool of `Tool.live_output` alone. With a reply go `thinking`, whether the
+    model has only reasoned so far, and `last` on its end. It may be called from any thread, and as often as the tool
+    likes: what reaches the run's log is thinned.
 
     `folders` are the run's folders (`paths.Folders`): its working folder, the granted folders it may reach with their
     trust levels, and Tureen's own folders; `folders.where(path)` says where a path lies. The executor fills it from
@@ -347,12 +433,13 @@ class ToolContext:
     recipe's check, whose command is ended at its time limit (`tools.os_shell`).
 
     `reads_results` says whether the run has `read_result` (`READ_RESULT`) on, set by the executor for every call: a
-    note that names a stored result says how to read it by what the run has (`how_to_read`).
+    note that names a stored result says how to read it by what the run has (`how_to_read`). `reads_resources` says the
+    same of `read_resource` (`READ_RESOURCE`), for the line about a resource a server's tool linked (`tools.mcp`).
 
     `result_bytes` is the most the calling model reads of one result, in bytes as UTF-8, set by the executor for every
     call of a round from the caller's context and the run's `agent.result_share` and `agent.max_result_tokens`
     (`agent.context.result_tokens`, WP-278); None where the run has no calling model: `RESULT_BYTES` then
-    (`result_bytes`). `context_known` says that the figure was worked out from a context the calling model is known to
+    (`result_bytes`), but for a read of the library as a resource, which has `RESOURCE_BYTES`. `context_known` says that the figure was worked out from a context the calling model is known to
     be loaded with, not the fixed figure for a context not known: the file tools follow the one, and keep their own caps
     for the other (`reading_bytes`, WP-279).
 
@@ -388,6 +475,7 @@ class ToolContext:
     seen: Optional[Callable[[str], Optional[tuple]]] = None  # what this agent last saw of a file, handed to `run`
     commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
     reads_results: bool = False  # the run has `read_result` on
+    reads_resources: bool = False  # the run has `read_resource` on
     result_bytes: Optional[int] = None  # the most the calling model reads of one result, in bytes
     context_known: bool = False  # `result_bytes` follows a context the calling model is known to be loaded with
     planning: bool = False  # the run plans first and its plan is not approved (WP-285): commands hold its folders read-only
@@ -398,6 +486,8 @@ class ToolContext:
     ticked: tuple = ()  # the ids of the boxes ticked with that yes (`Preview.boxes`), handed to `run`
     skill_scripts: Any = None  # what a path is of the run's skills (`agent.skill_scripts`)
     skill_places: Optional[Callable[..., tuple]] = None  # the places skills are kept in besides, real paths
+    # the name of the agent whose call it is: a sub-agent's own, else the saved agent's its session was laid out from
+    agent: Optional[str] = None
 
 
 def result_bytes(ctx: Optional[ToolContext]) -> int:
@@ -406,15 +496,21 @@ def result_bytes(ctx: Optional[ToolContext]) -> int:
     return RESULT_BYTES if ctx is None or ctx.result_bytes is None else ctx.result_bytes
 
 
-def reading_bytes(ctx: Optional[ToolContext], today: int, twice: bool = False) -> int:
+def reading_factor(values: Optional[Mapping[str, Any]]) -> int:
+    """How many times a tool's result a tool whose whole purpose is reading gives, from a run's settings (`values`)."""
+    from ..settings_registry import READING_FACTOR, figure  # asked for here: what checks a skill loads this module alone
+    return figure(values, READING_FACTOR)
+
+
+def reading_bytes(ctx: Optional[ToolContext], today: int, reads: bool = False) -> int:
     """The most bytes a file tool gives of one answer of the call `ctx` (WP-279), its cap of before being `today`: the
-    call's own figure (`result_bytes`), doubled for a tool whose whole purpose is reading (`twice`), where the calling
-    model's context is known (`ToolContext.context_known`); else `today`, or the figure where the person set a ceiling
-    that brings it under the fixed one (`RESULT_BYTES`), whichever is less. A call with no calling model (a `tool` run,
-    an outside client) gives `today`."""
+    call's own figure (`result_bytes`), times the run's `agent.reading_factor` for a tool whose whole purpose is reading
+    (`reads`, `reading_factor`), where the calling model's context is known (`ToolContext.context_known`); else
+    `today`, or the figure where the person set a ceiling that brings it under the fixed one (`RESULT_BYTES`),
+    whichever is less. A call with no calling model (a `tool` run, an outside client) gives `today`."""
     if ctx is None or ctx.result_bytes is None:
         return today
-    figure = ctx.result_bytes * (2 if twice else 1)
+    figure = ctx.result_bytes * (reading_factor(ctx.settings) if reads else 1)
     if ctx.context_known:
         return figure
     return today if ctx.result_bytes >= RESULT_BYTES else min(today, figure)
@@ -456,17 +552,23 @@ class Tool:
     """One tool. A subclass sets the attributes and gives `risk` and `run`.
 
     `title` is translated, for the timeline and the approval card; `description` is for the model and is not.
-    `input_schema` is a JSON Schema of object type; `output_schema`, when set, is one too. `kind` is the kind
+    `input_schema` is a JSON Schema of object type; `output_schema`, when set, is one too, of the object
+    every result without an error gives (`ToolResult.structured`); with room for `CARRIED`, Tureen's MCP server adds its
+    note and handle there, and without, sends the object as it is. Nothing checks a result against it. `kind` is the kind
     of artifact the tool makes (`ARTIFACT_KINDS`), or None. `read_only` says that every call of the tool only looks
     things up, its risk `READ` whatever the arguments: MCP's `readOnlyHint`. A tool whose risk depends on the call
     leaves it false. `server_id` is the outside MCP server a tool is from (`tools.mcp`); None for Tureen's own.
     `by_host` marks a tool a model's host runs as it answers (`tools.host_search`): its definition is never offered as
     a function, and a call of it is never run. `unasked` marks a tool of an agent's loop's own that changes nothing but
-    the run's own record (`update_plan`, WP-265; `ask_user`, WP-290): the policy lets its call run unasked, before the
-    limits (`policy.BY_OWN`), and the executor does not count it toward Maximum tool calls. `as_written` marks a tool
+    the run's own record (`update_plan`, WP-265; `write_plan`, WP-330; `ask_user`, WP-290): the policy lets its call
+    run unasked, before the limits (`policy.BY_OWN`), and the executor does not count it toward Maximum tool calls. `as_written` marks a tool
     whose arguments are its own text (`create_skill`, WP-312): no `{{handle}}` in them is replaced, so that what the log
     has of a call, which a question's card shows, is what the tool gets. `declined`, where given, is what the model reads
-    of a call a person answered no to, in place of the executor's words."""
+    of a call a person answered no to, in place of the executor's words. `withheld` marks a tool that is never offered,
+    though a call of it is known and ends in the tool's own words (a sub-agent's `write_plan`, WP-330). `in_turn` marks a
+    tool whose calls of one reply run one after another, in their order (`write_plan`). `live_output` marks a tool whose
+    `output` a person is shown as it comes (`ToolContext.progress`): a command's, git's, and a model's reply; never an
+    outside server's."""
     name: str = ''
     title: str = ''
     description: str = ''
@@ -479,6 +581,9 @@ class Tool:
     unasked: bool = False
     as_written: bool = False
     declined: Optional[str] = None
+    withheld: bool = False
+    in_turn: bool = False
+    live_output: bool = False
 
     def before_check(self, args: dict, ctx: ToolContext, cancel: Any) -> None:
         """What this call needs from the network before it is checked, made ready: called by the executor for each call

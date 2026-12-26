@@ -1,11 +1,14 @@
 """Vercel AI Gateway: the OpenAI-compatible chat API at one address, with a public list that describes each model."""
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, replace
 from gettext import gettext as _
 
+from ..host_account import AccountFigures, HostAccount, dollars
+from ..records import region_words
 from . import imaging, systemone
-from .base import Capabilities, named
+from .base import Capabilities, named, supports
 from .openai import OpenAICompatibleProvider, effort, find, fingerprint, narrowed, table
-from .openrouter import EFFORTS
+from .openrouter import EFFORTS, FALLBACKS, PAGE_TOKENS, privacy_refused, refused
 from .transport import ProviderError, error_text
 
 URL = 'https://ai-gateway.vercel.sh'
@@ -22,6 +25,20 @@ PRICES = {'input': 'prompt', 'output': 'completion', 'input_cache_read': 'input_
 # the gateway lets a marker pass and caches by itself (measured).
 # model-updates: vercel-cache
 CACHE_MARKED = ('anthropic/',)
+
+# The regions a model may be asked to run in, as `inferenceRegion.geoRegion` names them and a model's `regions` lists them.
+# model-updates: vercel-regions
+REGIONS = ('us', 'eu', 'au', 'jp')
+# The gateway's errors where no provider is left: zero retention's `type`, how the message of no training begins, and the
+# region's `param.name`.
+# model-updates: vercel-privacy
+NO_ZERO_RETENTION = 'no_zdr_providers_available'
+NO_TRAINING = 'No providers that disallow prompt training'
+NO_REGION = 'NoInferenceEndpointProvidersError'
+
+# How the gateway writes an amount of the account's credit.
+# model-updates: vercel-account
+AMOUNT = re.compile(r'-?[0-9]+(\.[0-9]+)?')
 
 # The most images one request to the images API asks for. The gateway takes ten; few models make that many.
 # model-updates: vercel-images
@@ -74,7 +91,8 @@ def describe(model):
     parameters = [name for name in model.get('supported_parameters') or [] if isinstance(name, str)]
     levels = thinking_levels(model)
     tags = model.get('tags')
-    offered = {'tools': 'tools' in parameters, 'thinking': levels is not None}
+    # A chat model reads a PDF where it has this tag. Without tags it is taken as reading none.
+    offered = {'documents': tagged(model, 'file-input'), 'tools': 'tools' in parameters, 'thinking': levels is not None}
     result: dict = {'supported_parameters': parameters}
     if isinstance(tags, list):
         # The list answers for every model with tags, so a capability not listed here is one it lacks.
@@ -88,7 +106,17 @@ def describe(model):
     result.update({key: value for key, value in limits.items() if type(value) is int and value > 0})
     if prices(model):
         result['pricing'] = prices(model)
-    return result
+    # Where it can be asked to run (`REGIONS`); an entry with none is a model with no regional endpoint.
+    regions = model.get('regions')
+    named = [name for name in regions if isinstance(name, str)] if isinstance(regions, list) else []
+    return dict(result, regions=named) if named else result
+
+
+def stated(value):
+    """An amount of the gateway's answer, which it writes as text ("95.50"), as US dollars; None where it is none."""
+    if isinstance(value, str) and AMOUNT.fullmatch(value):
+        value = float(value)
+    return dollars(value)
 
 
 def describe_embedding(model):
@@ -165,7 +193,9 @@ class VercelProvider(OpenAICompatibleProvider):
                                 # Few models answer a box question; the gateway says so for one that does not.
                                 decisions=True, decision_images=True, decision_boxes=True,
                                 decision_image_formats=systemone.ASSET_FORMATS,
-                                image_generation=True, image_references=True)
+                                image_generation=True, image_references=True, privacy_switches=True, regions=REGIONS,
+                                fallback_models=FALLBACKS, account=True,
+                                documents=True, page_tokens=PAGE_TOKENS)
 
     @classmethod
     def check_url(cls, url):
@@ -178,13 +208,45 @@ class VercelProvider(OpenAICompatibleProvider):
         return super()._address(endpoint)
 
     def _explain(self, status, detail):
-        # About credit, a payment method, or the free tier, not the key: the gateway's words say which.
+        said = table(detail)
+        if status == 400:
+            words = said.get('message')
+            if self.keep_nothing and said.get('type') == NO_ZERO_RETENTION or (
+                    self.no_training and isinstance(words, str) and words.startswith(NO_TRAINING)):
+                return privacy_refused(detail)
+            if self.region and table(said.get('param')).get('name') == NO_REGION:
+                return refused(_('No provider of this model runs it in this host’s region, {0}. Choose another model, or '
+                                 'change the region of this host.').format(region_words(self.region)), detail)
+        # About credit, a payment method, or the free tier, not the key: the gateway's words say which. Among them that
+        # zero data retention needs a paid account.
         if status in (402, 403):
             return error_text(detail)
         return super()._explain(status, detail)
 
+    def routing(self, **rules):
+        """`rules`, and what the host's fields say to the gateway of who may have a request and where its model runs. The one
+        place that says where a request may go."""
+        if self.keep_nothing:
+            rules['zeroDataRetention'] = True
+        if self.no_training:
+            rules['disallowPromptTraining'] = True
+        if self.region:
+            rules['inferenceRegion'] = {'scope': 'zone', 'geoRegion': self.region}
+        return rules
+
+    def routed(self, data, **rules):
+        # Not under `provider`, the gateway's shorthand: it did not hold a rule given there (measured on 2026-12-26).
+        rules = self.routing(**rules)
+        return {**data, 'providerOptions': {'gateway': rules}} if rules else data
+
+    def request_body(self, *settings, fallbacks=(), **named):
+        rules = {'models': list(fallbacks)} if fallbacks else {}
+        return self.routed(super().request_body(*settings, **named), **rules)
+
     def model_capabilities(self, details):
-        return narrowed(self.capabilities, details)
+        caps = narrowed(self.capabilities, details)
+        # A model whose details do not say it reads a PDF is taken as reading none.
+        return replace(caps, documents=caps.documents and supports(details, 'documents') is True)
 
     def caches(self, model):
         return isinstance(model, str) and model.startswith(CACHE_MARKED)
@@ -227,7 +289,7 @@ class VercelProvider(OpenAICompatibleProvider):
         def address():
             # Beside the API the other requests use, not under it.
             return self._address('').removesuffix('/v1') + '/typesafe/v1/systemone'
-        return systemone.post(self, address, data, timeout, cancellable, prepare)
+        return systemone.post(self, address, self.routed(data), timeout, cancellable, prepare)
 
     def _imagers(self, timeout, cancellable):
         return [model for model in self._listed(lambda: self._address('/models'), 'data', 'id', timeout, cancellable)
@@ -253,7 +315,7 @@ class VercelProvider(OpenAICompatibleProvider):
             body = {'model': model, 'prompt': prompt, 'response_format': 'b64_json',
                     **imaging.chosen(options, ('n', 'aspect_ratio'))}
             endpoint = '/images/generations'
-        return imaging.post(self, lambda: self._address(endpoint), body, timeout, cancellable)
+        return imaging.post(self, lambda: self._address(endpoint), self.routed(body), timeout, cancellable)
 
     def list_models(self, timeout=10, cancellable=None):
         return [tag(model) for model in self._models(timeout, cancellable)]
@@ -281,6 +343,12 @@ class VercelProvider(OpenAICompatibleProvider):
             if model['id'] == name:
                 return describe_decision(model)
         return describe_image(find(self._imagers(timeout, cancellable), 'id', name))
+
+    def account(self, timeout=10, cancellable=None):
+        """The account's credit: what is left and what was spent. The gateway says nothing of the key alone."""
+        credit = self.transport.request(lambda: self._address('/credits'), None, 'GET', timeout, cancellable,
+                                        **self._hooks())
+        return HostAccount(AccountFigures(spent=stated(credit.get('total_used')), left=stated(credit.get('balance'))))
 
     def probe(self, cancellable=None):
         # The model list is public, so only this shows the key was accepted.

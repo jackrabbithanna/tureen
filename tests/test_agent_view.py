@@ -17,7 +17,6 @@ from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gtk
 
 import store_reads
 import test_ui
-import window_modes
 from src.agent import presets
 from src.agent.request import send_params
 from src.drafts import read_draft
@@ -26,6 +25,7 @@ from src.engine import records as rec
 from src.engine import reader as rd
 from src.rule_words import risk_words
 from src.main import TureenApplication
+from src.model_manager import ModelDetailsView
 from src.providers import OllamaProvider, ProviderError
 from src.runtime import Runtime
 from src import flatpak
@@ -152,7 +152,7 @@ class AgentCase(ToolCase):
 
     def old_conductor(self, window):
         """A Conductor's session from before one kind of agent (WP-268): run once, its settings then naming no
-        tools and Conductor's preset, as the upgrade to version 37 marks one that named neither (WP-270); opened
+        tools and Conductor's preset, as one that named neither is kept (WP-270); opened
         again."""
         tab = self.conductor(window)
         self.begin(tab, 'Look around.', answer('Looked.'))
@@ -260,7 +260,7 @@ class AgentCase(ToolCase):
         for row_id, kind in tab.timeline.rows():
             row = next(each for each in tab.timeline.store if each.id == row_id)
             said = tab.rows.labels(row) or {}
-            said = {key: (value[0] if key == 'open' else value) for key, value in said.items()
+            said = {key: (value[0] if key in ('open', 'undo') and value else value) for key, value in said.items()
                     if key not in ('read', 'submit', 'revert')}
             shown.append((kind, row_id, row.fields.get('text'), row.fields.get('state'), json.dumps(said,
                                                                                                     sort_keys=True)))
@@ -576,8 +576,8 @@ class AgentViewTests(AgentCase):
         pump_until(lambda: self.newest(tab) != first, timeout=WAIT)
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
-        # The plan (WP-265), the loop's own and no switch of the list's, after them.
-        self.assertEqual(self.offered(), [*self.on(tab), presets.PLAN])
+        # The plan (WP-265) and its document's tool (WP-330), the loop's own and no switch of the list's, after them.
+        self.assertEqual(self.offered(), [*self.on(tab), presets.PLAN, presets.WRITE_PLAN])
         self.assertNotIn('kit_read', self.offered())
         session = tab.strategy.chat_id
         # Nothing switched: the session names no tools, its mark kept, and its list is the preset's default.
@@ -605,7 +605,7 @@ class AgentViewTests(AgentCase):
         self.begin(again, 'Read.', answer('Read.'))
         self.reach(again, rec.COMPLETED)
         self.settled(again)
-        self.assertEqual(self.offered(), [*self.on(again), presets.PLAN])
+        self.assertEqual(self.offered(), [*self.on(again), presets.PLAN, presets.WRITE_PLAN])
         self.assertIn('kit_read', self.offered())
 
     def test_a_call_that_asks_is_answered_from_its_row(self):
@@ -767,6 +767,7 @@ class AgentViewTests(AgentCase):
         for name, each in (('folders', tab.folders), ('tools', tab.tools_list), ('agents', tab.agents_list),
                            ('skills', tab.skills_page),
                            ('models', tab.guards.models_page), ('asking', tab.guards.asking_page),
+                           ('limits', tab.guards.limits_page),
                            ('instructions', tab.instructions), ('plan', tab.plan_page)):
             self.assertTrue(each.is_ancestor(tab.page_scrollers[name]))
 
@@ -923,7 +924,7 @@ class AgentViewTests(AgentCase):
     def test_stop_pressed_while_the_run_is_sent_stops_it(self):
         window, _first = self.window()
         tab = self.conductor(window)
-        engine = self.runtime.engine  # the window's calls reach it in process
+        engine = self.runtime.engine
         real, gate, entered, received = engine.send, threading.Event(), threading.Event(), threading.Event()
 
         def held(params):
@@ -1838,6 +1839,40 @@ class GuardTests(AgentCase):
         self.assertNotIn('model', request.get('target') or {})
         self.assertEqual(task['status']['state'], rec.COMPLETED)
 
+    def test_a_refusal_as_too_long_of_the_role_s_model_leads_to_that_model_s_size(self):
+        """WP-324: the run's record names no model, its picker left at the role's; the refused reply's end does."""
+        self.stack.enter_context(provider_patch('list_models', return_value=['test', 'zeta']))
+        self.runtime.engine.set_role({'name': 'orchestrator', 'hostId': self.host['id'], 'model': 'zeta'})
+
+        def refusing(**kwargs):
+            raise ProviderError('maximum context length is 8192 tokens', 400, 'status')
+            yield
+        window, _first = self.window()
+        tab = window.new_agent_tab()
+        self.agents.append(tab)
+        pump_until(lambda: tab.picker.input.get_selected_model() == 'zeta' and tab._role_target is not None
+                   and not tab.picker.input._models_loading and not tab.loading and not tab.tools_unread()
+                   and self.context.services.idle, timeout=WAIT)
+        tab.switches.files_switch.set_active(False)  # no folder needed
+        tab.chat_input.entry.restore_draft('Hello.')
+        tab.draft.changed()
+        self.chat.side_effect = script(refusing)
+        self.click(tab.run_button)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertNotIn('target', self.stored(tab.strategy.chat_id)[-1]['fields']['request'])
+        step = self.widget(tab, self.rows(tab, tl.STEP)[0])
+        pump_until(lambda: step.refused is not None and step.refused.get_visible(), timeout=WAIT)
+        self.click(step.refused.get_first_child().button)
+        pump_until(lambda: isinstance(window.get_visible_dialog(), ModelDetailsView), timeout=WAIT)
+        view = window.get_visible_dialog()
+        manager, = window.model_managers
+        self.assertEqual((manager.get_selected_host()['id'], view.get_title()), (self.host['id'], f"{_('Model Details')}: zeta"))
+        pump_until(lambda: view.context_size.row.get_text() == '8192', timeout=WAIT)
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        view.close()
+        manager.close()
+
     def check(self, button):
         """A check button as the person meets it: on screen and sensitive, then activated. `button` may be a function
         giving it: the guards' rows are drawn again after each read, so the one on screen is looked up as it is met."""
@@ -1979,6 +2014,7 @@ class CostViewTests(AgentCase):
         """WP-107: replies of about 8000 tokens each, and a context of three of them: the fourth request and the
         sixth would not fit, so each is summarised for. The host counts each request as its estimate."""
         self.storage.db.settings.set('agent.max_output_tokens', 100)
+        self.storage.db.settings.set('agent.autocompact', False)  # the compact of a request that does not fit
         size = 8000
         self.sized(3 * size + 100, stored=True)
 
@@ -1999,11 +2035,11 @@ class CostViewTests(AgentCase):
         self.assertIsNone(self.chat.call_args_list[3].kwargs['tools'])
         self.assertIsNone(self.chat.call_args_list[5].kwargs['tools'])
         turn = _('Turn {0}').format
-        summarising = _('Summarising earlier work')
+        summarising = _('Compacting earlier work')
         self.assertEqual(self.headings(tab), [turn(1), turn(2), turn(3), summarising, turn(4), summarising, turn(5)])
         one, two = self.summarised_notes(tab, 2)
-        self.assertEqual(one.title.get_text(), _('Summary of earlier work'))
-        self.assertRegex(one.content.get_text(), r'^Earlier work was summarised to fit the model’s context: about '
+        self.assertEqual(one.title.get_text(), _('Earlier work compacted'))
+        self.assertRegex(one.content.get_text(), r'^Earlier work was compacted to fit the model’s context: about '
                                                  r'\d+ tokens became about \d+\.$')
         self.assertTrue(one.expander.get_visible())
         self.assertFalse(one.expander.get_expanded())
@@ -2050,7 +2086,7 @@ class CostViewTests(AgentCase):
         self.settled(tab)
         self.assertEqual(len(self.chat.call_args_list), 5)
         turn = _('Turn {0}').format
-        self.assertEqual(self.headings(tab), [turn(1), turn(2), turn(3), _('Summarising earlier work'), turn(3)])
+        self.assertEqual(self.headings(tab), [turn(1), turn(2), turn(3), _('Compacting earlier work'), turn(3)])
         steps = [self.widget(tab, row) for row in self.rows(tab, tl.STEP)]
         self.note(steps[2], refusal)
         self.assertFalse(steps[4].note is not None and steps[4].note.get_visible())
@@ -2059,8 +2095,109 @@ class CostViewTests(AgentCase):
         kinds = [kind for _row_id, kind in tab.timeline.rows()]
         self.assertLess(kinds.index(tl.NOTE), len(kinds) - 1 - kinds[::-1].index(tl.ASSISTANT))  # before the answer
 
+    def test_a_refusal_as_too_long_leads_to_the_model_s_size_and_the_next_run_goes_by_it(self):
+        """The done test of WP-324: a server that says nothing of a model's context refuses a request, naming its limit;
+        the notice in the run says so, its button opens the model's own setting with that limit typed in, and once it is
+        applied the session's next run is summarised before anything is refused."""
+        self.storage.db.settings.set('agent.max_output_tokens', 100)
+        self.storage.db.settings.set('agent.autocompact', False)  # the compact of a request that does not fit
+        self.enterContext(patch.object(OllamaProvider, 'capabilities', replace(
+            OllamaProvider.capabilities, context_size=False, running_models=False)))
+        refusal = "This model's maximum context length is 8192 tokens. However, you requested 9000 tokens"
+        host = self.storage.get_all_hosts()[0]
+        engine = self.runtime.engine
+
+        def size():
+            return engine.get_model_settings({'hostId': host['id'], 'model': 'test'})['contextSize']
+
+        def reading(key, times):
+            def chat(**kwargs):
+                yield dict(message={'content': f'Read {key}: ' + 'lorem ipsum ' * times,
+                                    'tool_calls': [made('kit_read', key=key)]}, done=False)
+                yield done(eval_count=2)
+            return chat
+
+        def refusing(**kwargs):
+            raise ProviderError(refusal, 400, 'status')
+            yield
+
+        def ends(run):
+            """Tureen's metadata of the end of each reply of a run, as the store has them."""
+            found = []
+
+            def walk(node):
+                if node['kind'] == rd.MESSAGE and node['fields']['role'] == 'assistant':
+                    found.append((node['fields'].get('metadata') or {}).get(ev.TUREEN) or {})
+                for child in node['children']:
+                    walk(child)
+            walk(run)
+            return found
+
+        def notices(tab):
+            """The notices drawn on the tab's steps, and the lines of each, once there is one."""
+            steps = [self.widget(tab, row) for row in self.rows(tab, tl.STEP)]
+            return [step for step in steps if step.refused is not None and step.refused.get_visible()]
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Read them.', reading('a', 200), reading('b', 200), refusing, answer('Goal: read a and b.'),
+                   answer('Both read.'), tools=('kit_read',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        step, = notices(tab)
+        self.note(step, refusal)  # the host's words, once: the notice under them does not say them again
+        lines = ['The server refused this request as too long for the model’s context.',
+                 'Tureen went by a context of 128000 tokens, which is assumed: the host does not say.']
+        said = [label.get_text() for label in find(step.refused, Gtk.Label)]
+        self.assertEqual(said[:2], lines)
+        self.assertEqual(said[2:], ['Set Context Size…'] if len(said) > 2 else [])
+        self.click(step.refused.get_first_child().button)
+        pump_until(lambda: isinstance(window.get_visible_dialog(), ModelDetailsView), timeout=WAIT)
+        view = window.get_visible_dialog()
+        manager, = window.model_managers
+        self.assertEqual(manager.get_selected_host()['id'], host['id'])
+        pump_until(lambda: view.context_size.row.get_mapped() and view.context_size.row.get_text() == '8192',
+                   timeout=WAIT)
+        pump_until(lambda: window.get_focus() is not None and window.get_focus().is_ancestor(view.context_size.row),
+                   timeout=WAIT)
+        # The row shows its own button to apply what is typed in.
+        self.assertTrue(any(image.get_icon_name() == 'adw-entry-apply-symbolic' and image.get_mapped()
+                            for image in find(view.context_size.row, Gtk.Image) + find(view.context_size.row, Gtk.Button)))
+        self.assertLessEqual(view.measure(Gtk.Orientation.HORIZONTAL, -1).minimum, 360)
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        self.assertIsNone(size())  # typed in, not set
+        view.context_size.row.emit('apply')  # as the row's own button does
+        pump_until(lambda: size() == 8192, timeout=WAIT)
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        view.close()
+        manager.close()
+        pump_until(lambda: window.get_visible_dialog() is None, timeout=WAIT)
+        # The next run of the session: its third request would not fit 8192, and is summarised for before it is sent.
+        self.begin(tab, 'Read more.', reading('c', 900), reading('d', 900), answer('Goal: read c and d.'),
+                   answer('All read.'), tools=('kit_read',))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        first, second = self.stored(tab.strategy.chat_id)
+        self.assertEqual([end.get('tooLong') for end in ends(first)].count(True), 1)
+        self.assertTrue(ends(second))
+        self.assertFalse([end for end in ends(second) if end.get('tooLong')])
+        self.assertEqual({(end['context']['limit'], end['context']['source']) for end in ends(second)
+                          if 'context' in end}, {(8192, 'person')})
+        self.assertEqual(len(self.summarised_notes(tab, 2)), 2)
+        self.assertEqual(self.chat.call_count, 9)
+        # The first run's notice stays as it was, and is drawn the same when the session is opened again.
+        step, = notices(tab)
+        self.assertEqual([label.get_text() for label in find(step.refused, Gtk.Label)][:2], lines)
+        session, live = tab.strategy.chat_id, self.dump(tab)
+        self.close_agent(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        self.assertEqual(self.dump(again), live)
+        step, = notices(again)
+        self.assertEqual([label.get_text() for label in find(step.refused, Gtk.Label)][:2], lines)
+
     def test_a_summary_cut_off_at_its_length_says_so(self):
         self.storage.db.settings.set('agent.max_output_tokens', 100)
+        self.storage.db.settings.set('agent.autocompact', False)  # the compact of a request that does not fit
         size = 8000
         self.sized(3 * size + 100, stored=True)
 
@@ -3115,22 +3252,6 @@ class PutInTests(AgentCase):
         self.written(self.opens(window, tab, 'generate_text', prompt='{{text#2}} {{text#3}} {{text#4}}'),
                      'The child’s. Said. Found it.')
         self.assertEqual(self.said(), [])
-
-
-# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
-# guarded. Those of sessions, drafts, settings and roles; `test_window_modes` holds the tables to the tests.
-NO_DATABASE = {'AgentViewTests': (
-    'test_a_closed_and_reopened_session_draws_the_same_rows',
-    'test_a_tool_switched_off_is_not_offered_and_is_kept_with_the_session',
-    'test_a_call_that_asks_is_answered_from_its_row',
-    'test_the_section_lists_the_session_and_pin_and_delete_work'),
-    'GuardTests': ('test_a_role_chosen_in_the_panel_before_the_session_goes_with_the_first_run_and_is_kept',
-                   'test_for_this_session_writes_the_sessions_role_and_its_panel_shows_it',
-                   'test_asking_set_for_the_session_is_what_its_next_run_asks'),
-    'CostViewTests': ('test_the_thinking_switch_is_shown_for_a_model_that_thinks_sent_and_kept_with_the_session',
-                      'test_the_cost_line_says_what_the_run_spent_against_its_budget')}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

@@ -19,13 +19,20 @@ suite's servers of that form answer any request they do not know with an empty r
 form cannot tell from a server that speaks it. At 2026-07-28 the connection probes with `server/discover`, as
 Tureen's first connection to a server does; every server of the suite's that speaks the second form answers it.
 
-Scenarios of OAuth (`auth/…`) are connected to like `initialize`: Tureen does no sign-in, and the connection fails in
-the words that say so. A scenario this program does not know is refused (exit 2).
+**Signing in** (`auth/…`, WP-357). The connections are the daemon's (`client.Servers`) with its sign-ins (`mcp.sign_in`),
+and this program stands for the person: it lists the server's tools and calls its one, signs in when the server asks for
+that, and again when it asks for more, at most `SIGN_INS_MOST` times. The keyring is one in memory; the browser is a
+request that follows the redirect back to the listener, which is the real one, on one of Tureen's ports. The client id
+and secret a scenario's context gives are the person's for that server. The client document's address is the suite's own
+(`SUITE_CLIENT`), since the suite fetches the one it is sent: Tureen's is never sent here.
+
+A scenario this program does not know is refused (exit 2).
 
 Exit 0 when the scenario's exchange was done; 1 when the client failed (its words on standard error); 2 for a usage
 error; 3 when it ended itself at `--deadline` seconds, whatever was happening. What was done is on standard output,
 and the connection's log on standard error, which the suite keeps in its results. It needs Python 3.11 and the
-requirements (no display, no keyring, no model); it reaches only the address it is given.
+requirements (no display, no keyring, no model); it reaches only the address it is given, and those that one names on
+this computer.
 """
 import argparse
 import json
@@ -35,6 +42,8 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Optional
 
@@ -42,7 +51,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT)]
 
 from src.cli import form  # noqa: E402
-from src.mcp import client, client_http, jsonrpc  # noqa: E402
+from src.mcp import client, client_http, jsonrpc, oauth_http, sign_in  # noqa: E402
 from src.tools import questions  # noqa: E402
 
 # The suite's own default when it is given no revision; the most a start and each request may take, and the whole run,
@@ -51,6 +60,10 @@ DEFAULT_REVISION = '2025-11-25'
 START_SECONDS, CALL_SECONDS, DEADLINE_SECONDS = 15.0, 15.0, 27.0
 SERVER_ID = 'conformance'
 CALL = 'tools/call'
+# The client document's address the suite takes for one, and how often this program signs in for one scenario.
+SUITE_CLIENT = 'https://conformance-test.local/client-metadata.json'
+SIGN_INS_MOST = 3
+PORT_SECONDS = 15.0
 # A placeholder for each kind of a required argument of a tool the scenario does not give arguments for.
 PLACEHOLDERS = {'string': 'x', 'integer': 1, 'number': 1, 'boolean': True, 'array': [], 'object': {}}
 # The tools of the scenarios that name them (each scenario's own server, read from the suite).
@@ -81,7 +94,7 @@ def version() -> str:
 
 def server_row(url: str, revision: str) -> dict:
     """The entry a connection is made from: the address, no headers, and in the first form the revision remembered."""
-    row: dict = {'id': SERVER_ID, 'name': SERVER_ID, 'url': url, 'headers': {}}
+    row: dict = {'id': SERVER_ID, 'name': SERVER_ID, 'transport': 'http', 'url': url, 'headers': {}}
     if revision in jsonrpc.FIRST_FORM:
         row.update(protocol_form=revision, protocol_probed_at=time.time())
     elif revision not in jsonrpc.MODERN:
@@ -157,7 +170,7 @@ class Run:
     # The scenarios.
 
     def connect(self):
-        """`initialize`, `request-metadata`, `json-schema-ref-no-deref`, and OAuth's: connect and list the tools."""
+        """`initialize`, `request-metadata`, `json-schema-ref-no-deref`: connect and list the tools."""
         self.tools()
 
     def tools_call(self):
@@ -197,7 +210,7 @@ class Run:
         self.call(NO_RESULT_TYPE, {})
 
     def every_tool(self):
-        """`http-standard-headers`, `http-invalid-tool-headers`: every tool the client kept, called."""
+        """`http-standard-headers`, `http-invalid-tool-headers`, and those of signing in: every tool the client kept, called."""
         for name, tool in sorted(self.tools().items()):
             self.call(name, placeholders(tool.get('inputSchema')))
 
@@ -231,8 +244,71 @@ def scenario_of(name: str) -> Callable[[Run], None]:
     if name in SCENARIOS:
         return SCENARIOS[name]
     if name.startswith(OAUTH):
-        return Run.connect
+        return Run.every_tool
     raise Usage(f'no such scenario here: {name!r} (known: {", ".join(sorted(SCENARIOS))}, and {OAUTH}…)')
+
+
+class MemoryKeys:
+    """A keyring in memory, as far as the sign-ins ask one."""
+    keyring = 'available'
+
+    def __init__(self):
+        self.kept: dict = {}
+
+    def server_secret(self, server_id: str, part: str, name: str) -> Optional[str]:
+        return self.kept.get((server_id, part, name))
+
+    def save_server_secret(self, server_id: str, part: str, name: str, value: str):
+        self.kept[(server_id, part, name)] = value
+
+    def clear_server_secrets(self, server_id: str, part: str, name: str):
+        self.kept.pop((server_id, part, name), None)
+
+
+def browse(address: str):
+    """The browser, and the person in it: the address opened, and the redirect followed back to the listener."""
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(address, timeout=CALL_SECONDS) as page:
+            page.read(64 * 1024)
+    except urllib.error.HTTPError as error:
+        print(f'the browser was answered {error.code}', flush=True)
+
+
+def begun(sign_ins: sign_in.SignIns, row: dict) -> sign_in.SignIn:
+    """A sign-in begun. The suite runs its scenarios side by side, more of them than there are ports for the way back, so
+    one that finds none free waits for one, `PORT_SECONDS` at most."""
+    until = time.monotonic() + PORT_SECONDS
+    while True:
+        try:
+            return sign_ins.start(row, browse)
+        except oauth_http.SignInFailed as error:
+            if error.code != oauth_http.SignInFailed.PORTS or time.monotonic() > until:
+                raise
+        time.sleep(0.05)
+
+
+def signed_in(row: dict, context: dict, folder: str, scenario: Callable[[Run], None]):
+    """A scenario's exchange with a server that asks to sign in, made again after each sign-in."""
+    keys = MemoryKeys()
+    if isinstance(context.get('client_id'), str):
+        row = dict(row, client_id=context['client_id'])
+        keys.save_server_secret(row['id'], sign_in.PART, sign_in.CLIENT, json.dumps(
+            {'id': context['client_id'], 'secret': context.get('client_secret')}))
+    servers = client.Servers(folder, keys, version(), start_seconds=lambda: START_SECONDS,
+                             sign_in={'client_id': SUITE_CLIENT, 'wait_seconds': CALL_SECONDS})
+    try:
+        for tried in range(SIGN_INS_MOST + 1):
+            try:
+                connection = servers.connection(row)
+                assert isinstance(connection, client_http.HttpConnection)
+                return scenario(Run(connection, context))
+            except (client.SignInNeeded, client.StartFailed, client_http.NotAuthorized) as error:
+                if tried == SIGN_INS_MOST:
+                    raise
+                print(f'signing in: {error}', flush=True)
+                begun(servers.sign_ins, row).wait()
+    finally:
+        servers.end_all()
 
 
 def parse(argv) -> argparse.Namespace:
@@ -249,6 +325,13 @@ def parse(argv) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def show_log(folder: str):
+    log = Path(client.log_path(folder, SERVER_ID))
+    if log.exists():
+        sys.stderr.write(f'--- the connection\'s log\n{log.read_text(encoding="utf-8", errors="replace")}')
+        sys.stderr.flush()
+
+
 def run(options: argparse.Namespace) -> int:
     if not options.scenario:
         raise Usage('no scenario: give --scenario or MCP_CONFORMANCE_SCENARIO')
@@ -262,6 +345,16 @@ def run(options: argparse.Namespace) -> int:
     row = server_row(options.url, options.revision)
     print(f'{options.scenario} at {options.revision}: {client_http.address(options.url)}', flush=True)
     with tempfile.TemporaryDirectory(prefix='tureen-mcp-client-conformance-') as folder:
+        if options.scenario.startswith(OAUTH):
+            try:
+                signed_in(row, context, folder, scenario)
+            except client.ClientError as error:
+                print(f'The client failed: {error}', file=sys.stderr, flush=True)
+                return 1
+            finally:
+                show_log(folder)
+            print('done', flush=True)
+            return 0
         connection = client_http.HttpConnection(row, folder, version=version(), start_seconds=START_SECONDS)
         try:
             connection.start()
@@ -273,10 +366,7 @@ def run(options: argparse.Namespace) -> int:
             return 1
         finally:
             connection.close()
-            log = Path(client.log_path(folder, SERVER_ID))
-            if log.exists():
-                sys.stderr.write(f'--- the connection\'s log\n{log.read_text(encoding="utf-8", errors="replace")}')
-                sys.stderr.flush()
+            show_log(folder)
     print('done', flush=True)
     return 0
 

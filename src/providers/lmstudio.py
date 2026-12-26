@@ -5,7 +5,7 @@ from gettext import gettext as _
 from . import systemone
 from .base import Capabilities
 from .openai import OpenAICompatibleProvider, effort, find, fingerprint, image_url, table
-from .transport import ProviderError, validate_url
+from .transport import TIMEOUT, ProviderError, validate_url
 
 # The thinking settings as `reasoning_effort` takes them; it refuses "on" and "off".
 # model-updates: lmstudio-levels
@@ -55,6 +55,28 @@ def lengths(model):
     return {key: value for key, value in found.items() if type(value) is int and value > 0}
 
 
+# model-updates: lmstudio-loading
+def copy_of(name, instance, config):
+    """A loaded copy of the model `name`, as `running` lists it: its own id and the context of its `config`, if said."""
+    size = table(config).get('context_length')
+    return dict({'name': name, 'instance': instance}, **({'context_length': size} if type(size) is int and size > 0 else {}))
+
+
+def loaded(model):
+    """The loaded copies of a listed model, the one that answers a request by its key first: its name, the copy's own id
+    and the context it is loaded with. None where the server does not say, being too old to load one."""
+    found = model.get('loaded_instances')
+    if not isinstance(found, list):
+        return None
+    return [copy_of(model['key'], each['id'], each.get('config')) for each in found
+            if isinstance(each, dict) and isinstance(each.get('id'), str) and each['id']]
+
+
+def too_old():
+    return ProviderError(_('This LM Studio is too old to say which models are loaded, and to load and unload them. Update '
+                           'LM Studio.'))
+
+
 def limit(model):
     """The tokens one input may hold: a model loads with less than its maximum, and then that limits it."""
     found = lengths(model)
@@ -95,7 +117,8 @@ class LMStudioProvider(OpenAICompatibleProvider):
     capabilities = Capabilities(embeddings=True, thinking_levels=True, structured_output=True, tools=True,
                                 logprobs=True, sampling_extras=True, thinking_text=True,
                                 # Box questions wait for a decision model there that takes images, to test them on.
-                                decisions=True, decision_images=True)
+                                decisions=True, decision_images=True,
+                                running_models=True, loads_models=True)
     # The server refuses the `json_object` type.
     json_mode = {'type': 'json_schema', 'json_schema': {'name': 'response', 'schema': {'type': 'object'}}}
 
@@ -106,6 +129,54 @@ class LMStudioProvider(OpenAICompatibleProvider):
         def address():
             return validate_url(self.url).removesuffix('/v1') + '/api/v1/models'
         return self._listed(address, 'models', 'key', timeout, cancellable)
+
+    def _copies(self, timeout, cancellable):
+        """Every listed model with its loaded copies (`loaded`); refused where the server says of none of them."""
+        found = [(model, loaded(model)) for model in self._every(timeout, cancellable)]
+        if found and all(copies is None for _model, copies in found):
+            raise too_old()
+        return found
+
+    def running(self, timeout=10, cancellable=None):
+        return [copy for _model, copies in self._copies(timeout, cancellable) for copy in copies or ()]
+
+    def load_state(self, model, timeout=10, cancellable=None):
+        for listed, copies in self._copies(timeout, cancellable):
+            if listed['key'] == model:
+                if copies is None:
+                    raise too_old()
+                return lengths(listed).get('max_context_length'), copies
+        return None, []
+
+    def _change(self, action, data, timeout, cancellable):
+        def address():
+            return f'{validate_url(self.url).removesuffix("/v1")}/api/v1/models/{action}'
+
+        def explain(status, detail):
+            # A model it does not have is a 404 too, whose error names its type; the path's own names none.
+            if status in (404, 405) and not table(detail).get('type'):
+                return str(too_old())
+            return self._explain(status, detail)
+        return self.transport.request(address, data, 'POST', timeout, cancellable, prepare=self._prepare,
+                                      explain=explain)
+
+    def load(self, model, context_length=None, timeout=600, cancellable=None):
+        # A load of what is loaded already loads another copy: the caller looks first (`load_state`).
+        data = {'model': model, 'echo_load_config': True}
+        if context_length is not None:
+            data['context_length'] = context_length
+        try:
+            made = self._change('load', data, timeout, cancellable)
+        except ProviderError as exc:
+            if exc.kind != TIMEOUT:
+                raise
+            raise ProviderError(_('The model was not loaded within {0} minutes. The server may still be loading it.').format(
+                round(timeout / 60)), kind=TIMEOUT) from None
+        return copy_of(model, made.get('instance_id') or model, made.get('load_config'))
+
+    def unload(self, instance, timeout=30, cancellable=None):
+        """Unload one copy, by its own id (`running`)."""
+        return self._change('unload', {'instance_id': instance}, timeout, cancellable)
 
     def _models(self, timeout, cancellable):
         # A decision model is another kind of model, which no chat or embedding request can use.

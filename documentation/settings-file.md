@@ -20,17 +20,17 @@ Without `-o` the file is printed on standard output. With `-o`, a file already t
 
 | Member | What |
 | --- | --- |
-| `settings` | Each setting you set, for every profile or for one: `key`, `profile` (empty for every profile, or `tab`, `cli`, `mcp` or `agent`) and `value`. A setting at its default is not written |
+| `settings` | Each setting you set, for every profile or for one: `key`, `profile` (empty for every profile, or `tab`, `cli`, `mcp` or `agent`) and `value`. A limit you left empty has the value `null`: no limit. A setting at its default is not written. Two values hold ids: `mcp_server.agents`, the saved agents outside clients may start, each with its folders and what you allowed it, and `mcp_server.collections`, the collections shared with outside clients |
 | `rules` | The rules kept with **Always Allow** and **Never Allow**, each whole: a tool, an outside server's tool, a command's first words, or a tool's calls to one site |
 | `allowedModels` | The models each profile may use, `tab`, `cli`, `mcp` and `agent`, each list whole |
 | `roles` | Each role and the model bound to it for every session; a built-in role only when a model is bound to it |
-| `hosts` | Each host: its name, short name, type, address, whether it is the default and whether it is paid |
+| `hosts` | Each host: its name, short name, type, address, whether it is the default, whether it is paid, its two switches for an [Anthropic](hosts-and-providers.md#anthropic) host, its two privacy switches and its region for a [gateway](hosts-and-providers.md#which-providers-a-gateway-may-use), and its [price ceiling](hosts-and-providers.md#a-price-ceiling). A model's own settings, its context size and fallback models, are not in the file |
 | `mcpServers` | Each outside MCP server, with every field its settings have: its sandbox, its folders, its **Network** switch and **Tell This Server the Agent’s Folders** among them |
 | `folders` | Each granted folder, by its real path: its trust level, its network switch, its variables, the folders bound back for its tools, and whether commands may read its secret files |
 
 Before the members, `format` is `tureen-settings`, `version` is `1`, `exported` is when it was made, in UTC, and `tureen` is the version of Tureen that made it.
 
-**Nothing of this computer's own.** A host is named by its name and its type, a server by its name and a folder by its path, never by an id of this computer's. Not in the file: a session's own settings, a model's own settings, a server's tool list and the tools you accepted, the switches and trust levels of each of its tools, a folder's repositories, and when anything was added or used. Of [skills](skills.md#what-is-kept-where) it holds the settings `skills.folders` and `skills.list_share` alone: no skill, no switch of one, nothing a folder keeps of them, and no SkillsMP token. A setting, a rule, an allowed model or a role's model that names a host or a server no longer there is left out.
+**Nothing of this computer's own.** A host is named by its name and its type, a server by its name and a folder by its path, never by an id of this computer's, but for the saved agents in `mcp_server.agents` and the collections in `mcp_server.collections`. Not in the file: a session's own settings, a model's own settings, a server's tool list and the tools you accepted, the switches and trust levels of each of its tools, a folder's repositories, and when anything was added or used. Of [skills](skills.md#what-is-kept-where) it holds the settings `skills.folders` and `skills.list_share` alone: no skill, no switch of one, nothing a folder keeps of them, and no SkillsMP token. A setting, a rule, an allowed model or a role's model that names a host or a server no longer there is left out.
 
 **Secrets.** Where a secret would be, the file holds `{"secret": true}`: a host's API key, a server's header or environment value marked **Secret**, and a folder's variable marked **Secret**. An address that held a user and a password is written without them, with `"urlCredentials": {"secret": true}` beside it. No setting is a secret.
 
@@ -66,7 +66,7 @@ A file from a computer with one host on the network, one host with a key, one se
     {"name": "Studio", "shortName": null, "provider": "lmstudio", "url": "http://studio.example.org:1234", "isDefault": false, "paid": false, "apiKey": {"secret": true}}
   ],
   "mcpServers": [
-    {"name": "example-web", "transport": "http", "command": null, "arguments": [], "workingFolder": null, "environment": {}, "url": "https://mcp.example.org/mcp", "headers": {"Authorization": {"secret": true}}, "isEnabled": true, "isRequired": false, "modelAnswers": false, "trust": "ask", "startSeconds": null, "callSeconds": null, "contained": false, "containedFolders": [], "containedNetwork": true, "roots": false}
+    {"name": "example-web", "transport": "http", "command": null, "arguments": [], "workingFolder": null, "environment": {}, "url": "https://mcp.example.org/mcp", "headers": {"Authorization": {"secret": true}}, "isEnabled": true, "isRequired": false, "modelAnswers": false, "trust": "ask", "startSeconds": null, "callSeconds": null, "contained": false, "containedFolders": [], "containedNetwork": true, "roots": false, "resources": false, "clientId": null, "clientSecret": null}
   ],
   "folders": [
     {"path": "/home/you/notes", "trust": "ask", "network": false, "environment": {}, "binds": [], "showSecrets": false}
@@ -94,7 +94,7 @@ The file is checked whole first (see [What is refused](#what-is-refused)). A fil
 
 After an import from the window, **Import Settings** opens at once, under the file's name: **Switch on each change to apply. Dismiss applies none of them.** First **Applied**, the settings already set, then each change that waits, grouped as **Hosts**, **Servers**, **Granted Folders**, **Settings**, **Rules**, **Allowed Models** and **Roles**.
 
-- **Each change is a row:** what it does, such as **Set Maximum turns (limits.max_turns) for commands**, **Add the host Lab Box (ollama)** or **Grant the folder /home/you/notes**, and under it what changes, `label: now → becomes`, or for a setting **8, was 12**. A secret is shown as **(kept secret)**. Notes follow, such as what the file does not hold.
+- **Each change is a row:** what it does, such as **Set Maximum turns (limits.max_turns) for commands**, **Add the host Lab Box (ollama)** or **Grant the folder /home/you/notes**, and under it what changes, `label: now → becomes`, or for a setting **8, was 50**. A secret is shown as **(kept secret)**. Notes follow, such as what the file does not hold.
 - **Each row's switch is off to begin with.** A change that cannot be imported here has no switch, and says why: **Cannot Be Imported:** and the reason.
 - **Apply Selected**, once a switch is on, applies the changes switched on, each through the same checks as when you make it yourself, then says what came of it: **3 changes applied**, then **Not Applied**, each with why, and **Already So Here** for what had become so meanwhile. **Close** ends it.
 - **Dismiss** applies none of them, and the import no longer waits.
@@ -110,10 +110,10 @@ A change that names a host or a server that is not here, such as a rule for a se
 
 **Nothing is removed.** What the file does not name is left as it is, and of what it names, only the fields the file gives are compared.
 
-- **A host** is matched by its name and type. A new one is added; for one here, its address, short name and whether it is paid change, and it can be made the default but never made not the default. A host whose address moves to another server loses its saved key, as in the host manager (see [API keys](hosts-and-providers.md#api-keys)).
+- **A host** is matched by its name and type. A new one is added; for one here, its address, short name, whether it is paid, its switches, its region and its price ceiling change, one the file does not name staying as it is, and it can be made the default but never made not the default. A host whose address moves to another server loses its saved key, as in the host manager (see [API keys](hosts-and-providers.md#api-keys)).
 - **A server** is matched by its name, whatever its case. **A new server arrives switched off, with no tool accepted**: test it and save it in Preferences to accept its tools, as after **Import Servers**. **A change to a server here switches it off** in the same change, and says so: **The import switches this server off; switch it on again in Preferences.** A change that makes it another program says what is removed with it: its approval rules, its tools' settings, and its tools are to be accepted again.
 - **A folder** is matched by its real path. A new one is granted, as a folder chosen in Preferences is; for one here, its trust level, network switch and the switch for secret files change. Where the file's path is a link, a note names it.
-- **A setting** is set to the file's value.
+- **A setting** is set to the file's value. The agents outside clients may start (`mcp_server.agents`) are kept by the ids of this computer's saved agents, which the file does not hold, so on another computer that change is refused: allow the agents there in Preferences. So are the collections shared with outside clients (`mcp_server.collections`), kept by the ids of this computer's collections: share them there in Preferences.
 - **A rule** is added, or a rule here that allows is made one that refuses. A rule here that refuses is never made one that allows.
 - **Allowed models** are added to the list of that profile, never taken from it.
 - **A role** is added, or bound to the file's model. A role the file names with no model changes nothing.
@@ -123,6 +123,7 @@ A change that names a host or a server that is not here, such as a rule for a se
 
 - A host whose type may have a key arrives with none: **Its API key is not in the file: edit the host to enter it.**
 - A server's or a folder's value marked secret is kept where the one here already has a secret of that name; otherwise it is left out, and a note names it, to enter once the import is done.
+- A server's client ID is in the file and its client secret is only marked, as a secret header is: the secret here is kept while the client ID stays the same. That you signed in to a server is never in the file.
 - An address that had a user and a password: **Its address had a user and a password, which the file does not hold: edit the address to enter them.**
 
 ### What cannot be imported
@@ -133,6 +134,7 @@ These are listed with **Cannot Be Imported:** and no switch:
 - A host of a type this Tureen does not have, and a host that two hosts here match by name and type.
 - **A server reached another way** than the one here of that name (stdio for HTTP, or the reverse).
 - **A server that keeps secret values**, whose command, arguments or working folder would change, or whose address would name another server: a file cannot send its secrets to another address or give them to another program. Change it in Preferences.
+- **A host** given a privacy switch, a region or a price ceiling that its type does not have.
 - **A rule that allows** where a rule here refuses: remove that rule in Preferences first.
 - A role of another kind than the one here of that name.
 - **A folder** that is not there or is not a folder, that a grant in Preferences would refuse (the whole file system, or a folder that is, or lies inside, Tureen's own data or settings), or that holds your home folder, which only Preferences grants, after its second question.

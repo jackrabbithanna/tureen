@@ -25,7 +25,7 @@ from src.engine import records as rec
 from src.engine.artifacts import read_whole
 from src.providers import ProviderError, too_long
 from src.providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
-from src.settings_registry import MAX_OUTPUT
+from src.settings_registry import AUTOCOMPACT, MAX_OUTPUT
 from test_agent_cost import CAPABLE, MOST, CostCase
 from test_agent_stuck import gated
 from test_chat_run import answering, broken, call, done, piece, waiting
@@ -65,8 +65,11 @@ def counting(chunks, times=2):
 
 
 class SummaryCase(CostCase):
+    """Runs whose requests come not to fit, with Autocompact off: it would compact before that (`test_autocompact`)."""
+
     def setUp(self):
         super().setUp()
+        self.db.settings.set(AUTOCOMPACT, False)
         self.db.settings.set(MAX_OUTPUT, OUT)
 
     def kept(self, length):
@@ -553,7 +556,7 @@ class FullTests(SummaryCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.calls) - self.first, 4)
         figures = self.ours(self.closing(task['id']))
-        self.assertTrue(figures['note'].startswith('Earlier work was summarised, and the next request still does not '
+        self.assertTrue(figures['note'].startswith('Earlier work was compacted, and the next request still does not '
                                                    'fit.\nThe next request was not sent'))
         self.assertGreater(figures[loop.CONTEXT_FULL]['tokens'], figures[loop.CONTEXT_FULL]['limit'] - OUT)
         self.assertEqual(self.answer_text(task['id']), [rec.text_part(long(3))])
@@ -629,7 +632,7 @@ class FailureTests(SummaryCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.calls) - self.first, 5)
         figures = self.ours(self.closing(task['id']))
-        self.assertEqual(figures['note'], 'Earlier work could not be summarised to fit the model’s context: Still down.')
+        self.assertEqual(figures['note'], 'Earlier work could not be compacted to fit the model’s context: Still down.')
         self.assertIn(loop.CONTEXT_FULL, figures)
         self.assertEqual(self.summaries(task['id']), [])
         self.assertEqual(self.answer_text(task['id']), [rec.text_part(long(3))])
@@ -649,7 +652,7 @@ class FailureTests(SummaryCase):
         task, _fourth = self.filled(summarised=[done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(self.ours(self.closing(task['id']))['note'],
-                         'Earlier work could not be summarised to fit the model’s context: the model gave no summary.')
+                         'Earlier work could not be compacted to fit the model’s context: the model gave no summary.')
         self.assertEqual(self.summaries(task['id']), [])
 
     def test_a_stop_during_the_summary(self):
@@ -705,14 +708,14 @@ class FailureTests(SummaryCase):
         task = self.go(reading(1), reading(2), [reading(3)[0], done(10 * sizes[2], 2)])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.calls) - first, 3)
-        self.assertEqual(self.ours(self.closing(task['id']))['note'], 'Earlier work could not be summarised to fit '
+        self.assertEqual(self.ours(self.closing(task['id']))['note'], 'Earlier work could not be compacted to fit '
                                                                        'the model’s context: even shortened, it is too '
                                                                        'large to send.')
         self.assertEqual(self.summaries(task['id']), [])
 
 
 class RefusedTests(SummaryCase):
-    """A host whose context is not known (Inference Manager, a plain OpenAI-compatible host) refuses a request as too
+    """A host whose context is not known (Ollama before it says what is loaded) refuses a request as too
     long: one summary, and the turn's request tried again once."""
 
     def refused(self, *after):
@@ -729,6 +732,7 @@ class RefusedTests(SummaryCase):
         self.assertEqual(len(made), 5)
         failed = [self.ours(event) for event in self.stored_of(task_id, ev.TEXT_MESSAGE_END)][2]
         self.assertEqual((failed['status'], failed['tooLong'], failed['error']), ('failed', True, TOO_LONG))
+        self.assertEqual(failed['refusedBy'], {'hostId': 'a41d', 'model': 'small'})
         self.assertIsNone(made[3]['tools'])
         value, = self.summaries(task_id)
         self.assertEqual(value['reason'], 'refused')
@@ -746,7 +750,7 @@ class RefusedTests(SummaryCase):
         self.assertEqual(len(made), 5)
         figures = self.ours(self.closing(task['id']))
         self.assertEqual(figures['note'], 'The host refused the request as too long for the model’s context, even '
-                                          f'after earlier work was summarised: {TOO_LONG}')
+                                          f'after earlier work was compacted: {TOO_LONG}')
         self.assertIs(figures[loop.CONTEXT_FULL]['refused'], True)
         self.assertEqual(self.step_names(task['id']), ['turn 1', 'turn 2', 'turn 3', 'summary', 'turn 3'])
         self.assertEqual(self.answer_text(task['id']), [rec.text_part(long(2))])
@@ -757,6 +761,11 @@ class RefusedTests(SummaryCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(made), 6)
         self.assertEqual(self.step_names(task['id']), ['turn 1', 'turn 2', 'turn 3', 'summary', 'turn 3', 'turn 4'])
+        # What was asked is named on a refusal's end alone, not on another failure's.
+        ends = [self.ours(event) for event in self.stored_of(task['id'], ev.TEXT_MESSAGE_END)]
+        self.assertEqual([(end.get('error'), 'refusedBy' in end) for end in ends if end['status'] == 'failed'],
+                         [(TOO_LONG, True), ('Down.', False)])
+        self.assertFalse([end for end in ends if end['status'] != 'failed' and 'refusedBy' in end])
         self.assertEqual(self.answer_text(task['id']), [rec.text_part('Done.')])
         self.assertWellFormed(task['id'])
 
@@ -767,7 +776,7 @@ class RefusedTests(SummaryCase):
         self.assertEqual(len(self.calls), 1)
         figures = self.ours(self.closing(task['id']))
         self.assertEqual(figures['note'], 'The host refused the request as too long for the model’s context, and there '
-                                          f'was no earlier work to summarise: {TOO_LONG}')
+                                          f'was no earlier work to compact: {TOO_LONG}')
         self.assertIs(figures[loop.CONTEXT_FULL]['refused'], True)
 
     def test_a_refusal_with_the_context_known(self):
@@ -945,7 +954,7 @@ class LaterTests(SummaryCase):
         self.assertEqual([message['content'] for message in conversation['messages'][1:7:2]], [long(1), long(2), long(3)])
         made = self.engine.export_session({'contextId': context_id, 'format': 'markdown'})
         text = read_whole(self.engine, made['artifactId'])[0].decode('utf-8')
-        for words in (long(1), long(2), long(3), '## Summary\n\n' + SAID, 'Summarised to fit the model’s context: about',
+        for words in (long(1), long(2), long(3), '## Summary\n\n' + SAID, 'Compacted to fit the model’s context: about',
                       'Done.'):
             self.assertIn(words, text)
         self.assertLess(text.index(long(3)), text.index('## Summary'))

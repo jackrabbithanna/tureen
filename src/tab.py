@@ -1,12 +1,12 @@
 """The editor a chat, a single response and a comparison share: the composer, its connection, the options
-panel, the sources, the context estimate and Discard Draft. It sends nothing and stores nothing: its owner
+panel, the sources, the context estimate, Compact… (a chat's alone, which shows it) and Discard Draft. It sends nothing and stores nothing: its owner
 reads it, keeps its draft (`draft`, a DraftController the owner makes) and sends."""
 from gettext import gettext as _, ngettext
 import copy
 import json
 from typing import Any, Callable, Optional
-from gi.repository import Gtk
-from .context import describe_context
+from gi.repository import Adw, Gtk
+from .context import describe_context, nearly_full, reached_words
 from .records import WireOptions
 from .sending import ComposerInput, ModelLimits, unavailable
 from .widgets.source_views import KnowledgeControl
@@ -26,6 +26,9 @@ class ChatEditor(Gtk.Box):
     options_box: Gtk.Box = Gtk.Template.Child()
     context_expander: Gtk.Expander = Gtk.Template.Child()
     context_label: Gtk.Label = Gtk.Template.Child()
+    count_button: Gtk.Button = Gtk.Template.Child()
+    offer_label: Gtk.Label = Gtk.Template.Child()
+    compact_button: Gtk.Button = Gtk.Template.Child()
     discard_button: Gtk.Button = Gtk.Template.Child()
 
     def __init__(self, context, mode: str, discover_models=True, **kwargs: Any) -> None:
@@ -37,13 +40,18 @@ class ChatEditor(Gtk.Box):
         # The owner's: its draft, and what estimates the context a draft would use (`(prompt, wire)`).
         self.draft: Any = None
         self.estimate: Optional[Callable[[str, WireOptions], None]] = None
+        # Whether the context's lines are what the person asked with Count Exactly: its wait, its answer or its failure.
+        self.asked_count = False
+        self._estimate_words = ''
         # Whether the person chose settings (a draft of only those is kept).
         self._configured = False
         self.chat_input.services = context.services
         self.chat_input.directory = context.directory
         self.chat_input.discovery_enabled = discover_models
-        # A chat's turn takes a PDF, where its model reads one; a single response does not.
+        # A chat's turn takes a PDF, sent as its text to a model that reads none; a single response does not.
         self.chat_input.takes_documents = mode == 'chat'
+        if mode == 'chat':
+            self.chat_input.offer_choices()
 
         self.knowledge_control = KnowledgeControl(context, self._settings_edited)
         self.knowledge_control.set_visible(mode == 'chat')
@@ -77,6 +85,7 @@ class ChatEditor(Gtk.Box):
         self._summarize_options()
         self.options_panel.watch_draft(self._settings_edited)
         self.chat_input.thinking_dropdown.connect('notify::selected', self._settings_edited)
+        self.chat_input.connect('choice-changed', self._settings_edited)
         self.options_panel.host_dropdown.connect('notify::selected', self._settings_edited)
         self.chat_input.model_dropdown.connect('notify::selected', self._model_edited)
         self.context_expander.connect('notify::expanded', lambda *args: self.update_context())
@@ -97,12 +106,15 @@ class ChatEditor(Gtk.Box):
 
     def _summarize_options(self):
         # The composer is shared with other views, which keep thinking beside the model. Here it stands above
-        # the options, in sight without opening them.
+        # the options, in sight without opening them, the speed and Reply Detail at its right for a model that has them.
+        # Below each other in a narrow window.
+        row = Adw.WrapBox(child_spacing=12, line_spacing=6, margin_start=12, margin_end=12, margin_bottom=6)
         thinking = self.chat_input.detach_thinking()
-        thinking.set_margin_start(12)
-        thinking.set_margin_end(12)
-        thinking.set_margin_bottom(6)
-        self.insert_child_after(thinking, self.chat_input)
+        thinking.set_hexpand(True)
+        row.append(thinking)
+        for box in self.chat_input.detach_choices():
+            row.append(box)
+        self.insert_child_after(row, self.chat_input)
         def summary(*args):
             active = []
             # Only what a request is sent with; a held value for an option the model lacks is not active.
@@ -123,8 +135,11 @@ class ChatEditor(Gtk.Box):
 
     def update_context(self):
         """Estimate the context the draft would use, while the estimate is shown."""
-        if not self.context_expander.get_expanded() or self.estimate is None:
-            return
+        if self.context_expander.get_expanded() and self.estimate is not None:
+            self.estimate(self.chat_input.entry.read_draft(), self.draft_wire())
+
+    def draft_wire(self):
+        """What the draft would be sent with, as the estimate measures it (a WireOptions)."""
         panel = self.options_panel
         options = {}
         for name in ('num_ctx', 'num_predict'):
@@ -134,15 +149,42 @@ class ChatEditor(Gtk.Box):
                 pass
         # A draft is measured by the text of its tools and schema, valid or not, and Tureen's tools switched on.
         tureens = panel.tool_definitions()
-        wire = WireOptions(options=options, system=panel.system_prompt_entry.get_text(),
+        return WireOptions(options=options, system=panel.system_prompt_entry.get_text(),
                            tools=panel.tools_text + (json.dumps(tureens, ensure_ascii=False) if tureens else ''),
                            format=panel.schema_text)
-        self.estimate(self.chat_input.entry.read_draft(), wire)
+
+    def show_offer(self, estimate):
+        """A chat's line above Compact…: the next message would nearly fill the context, by `estimate`; None hides it."""
+        self.offer_label.set_text(reached_words(estimate) if estimate is not None else '')
+        self.offer_label.set_visible(estimate is not None)
 
     def show_estimate(self, estimate, expand):
-        self.context_label.set_text(describe_context(estimate))
-        if expand and estimate['warning']:
+        self.asked_count = False
+        self._estimate_words = describe_context(estimate)
+        self.context_label.set_text(self._estimate_words)
+        if expand and nearly_full(estimate):
             self.context_expander.set_expanded(True)
+
+    def show_count(self, estimate=None, error=None):
+        """What Count Exactly came to, in the estimate's place: `estimate` with the host's count; or `error`, why there is
+        none, above the estimate; with neither, that it is asked."""
+        self.asked_count = True
+        said = (describe_context(estimate) if estimate is not None else _('Counting…') if error is None else
+                '\n'.join(filter(None, (_('The request could not be counted: {0}').format(error), self._estimate_words))))
+        self.context_label.set_text(said)
+
+    def drop_count(self):
+        """The draft is no longer what was counted: the estimate again."""
+        if self.asked_count:
+            self.asked_count = False
+            self.context_label.set_text(self._estimate_words)
+            self.update_context()
+
+    def counts(self):
+        """Whether the host chosen counts a request before it is sent, and a model is chosen."""
+        host = self.options_panel.get_selected_host()
+        return bool(self.mode == 'chat' and host and self.chat_input.get_selected_model()
+                    and self.context.directory.capabilities(host).exact_count)
 
     # The draft.
 
@@ -157,6 +199,7 @@ class ChatEditor(Gtk.Box):
                 and not getattr(self.chat_input, '_setting_thinking', False)):
             self._configured = True
             self.draft.changed()
+            self.drop_count()
 
     def read_draft(self):
         host = self.options_panel.get_selected_host()
@@ -164,6 +207,7 @@ class ChatEditor(Gtk.Box):
                     settings=dict(panel=self.options_panel.snapshot_draft(), host_id=host['id'] if host else None,
                                   model=self.chat_input.get_selected_model(),
                                   thinking=self.chat_input.get_thinking_value(),
+                                  **self.chat_input.choices(),
                                   knowledge=copy.deepcopy(self.knowledge_control.options),
                                   query_override=self.knowledge_control.query.get_text(),
                                   _configured=self._configured))
@@ -179,6 +223,7 @@ class ChatEditor(Gtk.Box):
         self.chat_input.pending_model_selection = settings.get('model')
         self.chat_input.load_thinking_val(settings.get('thinking'))
         self.on_host_changed()
+        self.chat_input.load_choices(settings.get('speed'), settings.get('verbosity'))
         self.chat_input.entry.restore_draft(draft.get('text', ''))
         self.chat_input.restore_images(draft.get('images', []), draft.get('pages'))
 
@@ -192,8 +237,8 @@ class ChatEditor(Gtk.Box):
         self._configured = False
 
     def load_settings(self, settings):
-        """Show a request's settings (a RequestSettings): its host and model, options, system prompt, thinking
-        and sources, as a conversation reopened shows its last turn's."""
+        """Show a request's settings (a RequestSettings): its host and model, options, system prompt, thinking,
+        speed, Reply Detail and sources, as a conversation reopened shows its last turn's."""
         self.options_panel.load_options(settings.wire, settings.view)
         self.options_panel.system_prompt_entry.set_text(settings.wire.system or '')
         self.knowledge_control.load(settings.view.knowledge)
@@ -204,6 +249,7 @@ class ChatEditor(Gtk.Box):
             if target.model:
                 self.chat_input.pending_model_selection = target.model
                 self.chat_input.select_model(target.model)
+        self.chat_input.load_choices(settings.wire.speed, settings.wire.verbosity)
 
     def select_host(self, host_id):
         for index, host in enumerate(self.options_panel.host_list):
@@ -220,13 +266,13 @@ class ChatEditor(Gtk.Box):
         return ComposerInput(
             prompt=prompt, images=tuple(self.chat_input.get_images()), host=panel.get_selected_host(),
             model=self.chat_input.get_selected_model(), thinking=self.chat_input.get_thinking_value(),
-            options=options, request=request, system=panel.system_prompt_entry.get_text().strip() or None,
+            speed=self.chat_input.speed, verbosity=self.chat_input.verbosity, options=options, request=request,
+            system=panel.system_prompt_entry.get_text().strip() or None,
             logprobs=panel.logprobs_enabled(), top_logprobs=panel.get_logprobs(),
             show_stats=panel.stats_check.get_active(), knowledge=copy.deepcopy(self.knowledge_control.options),
             query_override=self.knowledge_control.query.get_text().strip(), unsent=panel.get_unsent(),
             image_support=self.chat_input.image_support,
-            capabilities_loading=self.chat_input.capabilities_loading,
-            document_support=self.chat_input.document_support)
+            capabilities_loading=self.chat_input.capabilities_loading)
 
     def local_options(self):
         # With what is held and not sent, or a ticked box the model cannot take would be stored as cleared.
@@ -275,6 +321,7 @@ class ChatEditor(Gtk.Box):
         """Close for good: a dialog that saves as it closes is not listened to."""
         self.knowledge_control.close_dialog(dispose=True)
         self.close_dialogs()
+        self.chat_input.stop_reading()
         if self._tools_heard is not None:
             self._tools_heard()
             self._tools_heard = None

@@ -362,12 +362,13 @@ class ModelTests(Loopback, KeyChecks, unittest.TestCase):
         offered = {name for name, value in vars(caps).items() if value is True}
         # It embeds; its fingerprint is not a digest of the model, so `model_verification` stays off.
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'logprobs',
-                                   'thinking_text', 'sampling_extras', 'decisions', 'decision_images'})
+                                   'thinking_text', 'sampling_extras', 'decisions', 'decision_images', 'running_models',
+                                   'loads_models'})
         # A type that reports its models does not carry the generic type's warning.
         self.assertEqual(caps.options_notice, '')
         self.assertTrue(OpenAICompatibleProvider.capabilities.options_notice)
         self.assertIs(PROVIDERS['lmstudio'], cls)
-        for name in ('generate', 'pull', 'delete', 'running', 'unload'):
+        for name in ('generate', 'pull', 'delete'):
             with self.subTest(operation=name), self.assertRaises(NotImplementedError):
                 getattr(self.provider(), name)('test')
 
@@ -384,9 +385,9 @@ class HostTests(HostFixture, unittest.TestCase):
         tab = self.make_tab(GEMMA)
         self.assertEqual(self.server.received[0][0], '/api/v1/models')
         self.assertEqual(self.shown(tab.chat_input), (True, True, '', True, [None, False, True]))
-        # The summary says what a model lacks, and the disabled button says why.
-        self.assertEqual(self.shown(self.select(tab, K2)), (False, False, '', False, [None, False, True]))
-        self.assertEqual(tab.chat_input.attach_button.get_tooltip_text(), 'This model does not support images.')
+        # The summary says what a model lacks, and the button what it still takes.
+        self.assertEqual(self.shown(self.select(tab, K2)), (False, False, '', True, [None, False, True]))
+        self.assertEqual(tab.chat_input.attach_button.get_tooltip_text(), 'Attach a PDF')
         # Reporting no training for tools is advice: the option stays, with a notice.
         panel = tab.options_panel
         self.assertIs(panel.tool_support, False)
@@ -397,7 +398,7 @@ class HostTests(HostFixture, unittest.TestCase):
         panel.tools_check.set_active(False)
         self.assertFalse(panel.provider_notice.get_visible())
         self.assertEqual(self.shown(self.select(tab, PLAIN)), (None, None, '', True, ALL_LEVELS))
-        self.assertEqual(tab.chat_input.attach_button.get_tooltip_text(), 'Attach Image')
+        self.assertEqual(tab.chat_input.attach_button.get_tooltip_text(), 'Attach an Image or a PDF')
         self.assertIsNone(panel.tool_support)
 
     def test_embedding_models_are_never_in_the_chat_list(self):

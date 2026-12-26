@@ -278,6 +278,11 @@ msgstr "缓存词元数：{0}"
 msgid "Written to cache: {0} tokens"
 msgstr "写入缓存词元数：{0}"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "其中保留一小时：{0} 词元"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -302,6 +307,14 @@ msgstr "词元/秒：{0}"
 #, python-brace-format
 msgid "Finish: {0}"
 msgstr "结束原因：{0}"
+
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr "速度：快速"
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
+msgstr "速度：标准（请求了“快速”，但未提供）"
 
 #: src/bubbles.py:225
 #, python-brace-format
@@ -405,6 +418,63 @@ msgstr "输出预留量：{0}"
 msgid "Explicit context: {0}"
 msgstr "显式上下文：{0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "您为此模型指定的上下文大小：{0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "主机报告的上下文：{0}"
+
+#: src/too_long.py
+msgid "The server refused this request as too long for the model’s context."
+msgstr "服务器以对模型的上下文来说过长为由拒绝了此请求。"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which the host reports."
+msgstr "Tureen 依据的上下文为 {0} 个词元，由主机报告。"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which you gave this model."
+msgstr "Tureen 依据的上下文为 {0} 个词元，由您为此模型指定。"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which this request’s options name."
+msgstr "Tureen 依据的上下文为 {0} 个词元，由此请求的选项指定。"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which is assumed: the host does not say."
+msgstr "Tureen 依据的上下文为 {0} 个词元，这是假定值：主机未说明。"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens."
+msgstr "Tureen 依据的上下文为 {0} 个词元。"
+
+#: src/too_long.py
+msgid "Tureen does not know this model’s context."
+msgstr "Tureen 不知道此模型的上下文。"
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Set the model’s context size with: {0}"
+msgstr "用此命令设置模型的上下文大小：{0}"
+
+#: src/widgets/timeline.py
+msgid "Set Context Size…"
+msgstr "设置上下文大小…"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "假定的上下文：{0}。主机未说明；请在“管理模型”中为此模型指定上下文大小。"
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr "上下文大小使用服务器默认值，可能与模型容量不同。"
@@ -413,10 +483,43 @@ msgstr "上下文大小使用服务器默认值，可能与模型容量不同。
 msgid "Image and chat-template overhead are unknown. This is an advisory estimate."
 msgstr "图片和聊天模板的额外开销未知。此估计仅供参考。"
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "估计输入和输出预留量已达到所配置上下文的 {percent}。"
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "估计输入和输出预留量已达到此上下文的 {percent}。"
+
+#: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "主机计数：{0} 个令牌"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "已计数的输入和输出预留量已达到此上下文的 {percent}。"
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "正在计数…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "无法对请求计数：{0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "精确计数"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "将草稿、其附件和到目前为止的聊天发送给主机计数。不会生成回答，也不产生费用。"
+
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "下一条消息将达到模型上下文的 {0}%。"
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "达到此上下文的 {percent} 时，如果有足够的内容可压缩，将在发送下一条消息之前压缩之前的消息。"
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -633,6 +736,304 @@ msgstr "允许另一个模型回答被拒绝的请求"
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "如果模型有备用模型，它拒绝的请求会转给此主机的另一个模型，回复会注明回答的模型。"
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "将智能体运行的缓存保留一小时"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "此时写入缓存的费用是输入价格的 2 倍，而不是 1.25 倍，因此只有当运行为等待批准、长时间命令或子代理而停留超过五分钟时才划算。聊天不受影响。"
+
+#: src/records.py:29
+msgid "Only Providers That Keep Nothing"
+msgstr "仅限不保留任何内容的提供商"
+
+#: src/records.py:34
+msgid "Only Providers That Do Not Train on Requests"
+msgstr "仅限不使用请求进行训练的提供商"
+
+#: src/records.py:40
+msgid "Any"
+msgstr "任意"
+
+#: src/records.py:41
+msgid "United States"
+msgstr "美国"
+
+#: src/records.py:41
+msgid "European Union"
+msgstr "欧盟"
+
+#: src/records.py:41
+msgid "Australia"
+msgstr "澳大利亚"
+
+#: src/records.py:42
+msgid "Japan"
+msgstr "日本"
+
+#: src/host_manager.py:96 src/import_words.py:173
+msgid "Region"
+msgstr "区域"
+
+#: src/cli/hosts.py src/host_manager.py
+msgid "Account"
+msgstr "账户"
+
+#: src/host_account.py
+msgid "Unknown"
+msgstr "未知"
+
+#: src/host_account.py
+msgid "Every day (UTC)"
+msgstr "每天（UTC）"
+
+#: src/host_account.py
+msgid "Every week (UTC)"
+msgstr "每周（UTC）"
+
+#: src/host_account.py
+msgid "Every month (UTC)"
+msgstr "每月（UTC）"
+
+#: src/host_account.py
+msgid "This key has spent in all"
+msgstr "此密钥总共已花费"
+
+#: src/host_account.py
+msgid "This key has spent today (UTC)"
+msgstr "此密钥今天已花费（UTC）"
+
+#: src/host_account.py
+msgid "This key has spent this week (UTC)"
+msgstr "此密钥本周已花费（UTC）"
+
+#: src/host_account.py
+msgid "This key has spent this month (UTC)"
+msgstr "此密钥本月已花费（UTC）"
+
+#: src/host_account.py src/host_account.py
+msgid "This key’s limit"
+msgstr "此密钥的限额"
+
+#: src/host_account.py
+msgid "No limit"
+msgstr "无限额"
+
+#: src/host_account.py
+msgid "Left of this key’s limit"
+msgstr "此密钥限额的剩余部分"
+
+#: src/host_account.py
+msgid "This key’s limit begins again"
+msgstr "此密钥的限额重新开始"
+
+#: src/host_account.py
+msgid "Account balance"
+msgstr "账户余额"
+
+#: src/host_account.py
+msgid "This key may not read the account’s balance."
+msgstr "此密钥无权读取账户余额。"
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr "已购买的 {1} 中剩余 {0}"
+
+#: src/host_account.py
+msgid "The account has spent"
+msgstr "账户已花费"
+
+#: src/host_manager.py
+msgid "Asking the host…"
+msgstr "正在询问主机…"
+
+#: src/host_manager.py
+#, python-brace-format
+msgid "The account could not be read: {0}"
+msgstr "无法读取账户：{0}"
+
+#: src/model_manager.py:639
+msgid "Regions"
+msgstr "区域"
+
+#: src/providers/base.py:455
+#, python-brace-format
+msgid "A host of the type {type} has no switch “{name}”."
+msgstr "类型为 {type} 的服务器没有“{name}”开关。"
+
+#: src/providers/base.py:458
+#, python-brace-format
+msgid "A host of the type {type} takes no region."
+msgstr "类型为 {type} 的服务器不接受区域。"
+
+#: src/providers/base.py:460
+#, python-brace-format
+msgid "A host of the type {type} has no region “{region}”. It has: {regions}."
+msgstr "类型为 {type} 的服务器没有区域“{region}”。可用区域：{regions}。"
+
+#: src/providers/openrouter.py:133
+msgid "No provider of this model meets this host’s privacy switches. Choose another model, or change the switches of this host."
+msgstr "此模型没有任何提供商符合此服务器的隐私开关。请选择其他模型，或更改此服务器的开关。"
+
+#: src/providers/vercel.py:204
+#, python-brace-format
+msgid "No provider of this model runs it in this host’s region, {0}. Choose another model, or change the region of this host."
+msgstr "此模型没有任何提供商在此服务器的区域（{0}）运行它。请选择其他模型，或更改此服务器的区域。"
+
+#: src/host_manager.py:35
+msgid "Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only."
+msgstr "请求只会发送给零数据保留的提供商。除非您的 OpenRouter 账户本身设置为仅限 ZDR，否则 OpenRouter 仍允许可能仅为防止滥用而保留请求的提供商。"
+
+#: src/host_manager.py:37
+msgid "Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused."
+msgstr "请求只会发送给不收集请求也不用其进行训练的提供商。使用请求进行训练的免费模型会因此被拒绝。"
+
+#: src/host_manager.py:41
+msgid "Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request."
+msgstr "请求只会发送给承诺零数据保留的提供商。这需要付费方案、已购买的额度或 Token Pass：如果没有，Vercel 会拒绝每个请求并说明原因。它不涵盖提供商运行的工具，而提供商的短期提示词缓存不算作保留请求。"
+
+#: src/host_manager.py:44
+msgid "Requests go only to providers that do not train on them."
+msgstr "请求只会发送给不使用请求进行训练的提供商。"
+
+#: src/host_manager.py:45
+msgid "Where a provider runs the model. Vercel itself may still receive and process the request in any of its regions before passing it on. A model with no endpoint there is refused, and picture models have none."
+msgstr "提供商运行模型的位置。Vercel 自身仍可能在其任一区域接收并处理请求，然后再转发。在该区域没有端点的模型会被拒绝，而图像模型没有任何区域端点。"
+
+#: src/model_summary.py:83
+#, python-brace-format
+msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
+msgstr "在服务器的区域（{0}）没有端点：发往它的请求将被拒绝"
+
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "设置同一主机上可由网关代替此模型询问的模型；最多三个，按顺序给出。none 将其移除"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "备用模型"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "类型为 {type} 的服务器不接受备用模型。"
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "一个模型最多可以有 {0} 个备用模型。"
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "{0} 不能作为自己的备用模型。"
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "{0} 在备用模型中出现了两次。"
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "{0} 不是此服务器的聊天模型。"
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "{0} 已不在服务器的列表中：发送请求时不会包含它。"
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "{0} 是付费模型，排在免费模型之后：请求可能因此产生费用。"
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "{0} 比此模型更贵：每百万词元 ${1} / ${2}。"
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "{0} 不支持工具：带有工具的请求（例如智能体的请求）发送时不会包含它。"
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "{0} 的上下文比此模型小：{1} 个词元。"
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "发往聊天模型的请求不会发送给词元单价更高的提供商。上限针对的是单价，而不是一次运行的总费用；免费模型始终在上限之内；图像、嵌入和决策不受其限制。两项都留空表示没有上限。"
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "价格上限的每个数值都是大于 0 的美元金额；留空表示没有上限。"
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "类型为 {type} 的服务器不接受价格上限。"
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "此模型没有任何提供商在主机 {host} 的价格上限之内：{ceiling}。请选择其他模型，或更改上限：打开“管理主机”并编辑 {host}。"
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "{model} 的备用模型 {fallback} 在 OpenRouter 上已不存在，OpenRouter 会拒绝所有提到它的请求。请打开“管理模型”，将它从 {model} 的备用模型中移除。"
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "每百万输入词元最高价（美元）"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "每百万输出词元最高价（美元）"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "每百万词元输入 ${0}"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "每百万词元输出 ${0}"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "每百万词元输入 ${0}、输出 ${1}"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "当此模型无法回答时，网关会依次询问这些模型。回复会说明由哪个模型给出，并按该模型计费。"
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "备用模型 {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "发往此模型的请求限制在 {0} 个词元以内，即它与其备用模型中最小的上下文。"
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "超过服务器的价格上限（{0}）：发往它的请求将被拒绝"
 
 #: src/host_manager.py:24
 msgid "Edit Host"
@@ -1177,6 +1578,102 @@ msgstr "从内存中释放此模型，保留已下载的文件。"
 msgid "Unloading…"
 msgstr "正在卸载…"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size you gave this model, {0}, is more than the {1} it takes."
+msgstr "您为此模型指定的上下文大小 {0} 超过了它可接受的 {1}。"
+
+#: src/chat_run.py
+msgid "Wait for this model to finish loading before sending."
+msgstr "请等待此模型加载完成后再发送。"
+
+#: src/engine/models.py
+msgid "This model is no longer loaded."
+msgstr "此模型已不再处于加载状态。"
+
+#: src/engine/models.py
+#, python-brace-format
+msgid "This model is loaded already, with another context size ({0}). Reload it to load it with yours."
+msgstr "此模型已以另一上下文大小（{0}）加载。请重新加载，以使用您指定的大小。"
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "Copy: {0}"
+msgstr "副本：{0}"
+
+#: src/model_manager.py src/widgets/load_row.py
+#, python-brace-format
+msgid "Context: {0}"
+msgstr "上下文：{0}"
+
+#: src/model_manager.py
+msgid "Load loads the model at this size. A model that the host loads by itself, because a request came with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the host reports."
+msgstr "“加载”会以此大小加载模型。如果请求到来时模型未加载，由主机自行加载的模型会使用主机自己的大小。Tureen 按您指定的大小计算，绝不会超过主机报告的大小。"
+
+#: src/providers/lmstudio.py
+msgid "This LM Studio is too old to say which models are loaded, and to load and unload them. Update LM Studio."
+msgstr "此 LM Studio 版本过旧，无法说明哪些模型已加载，也无法加载和卸载模型。请更新 LM Studio。"
+
+#: src/providers/lmstudio.py
+#, python-brace-format
+msgid "The model was not loaded within {0} minutes. The server may still be loading it."
+msgstr "模型未能在 {0} 分钟内加载完成。服务器可能仍在加载。"
+
+#: src/widgets/load_row.py
+msgid "In Memory"
+msgstr "内存中"
+
+#: src/widgets/load_row.py
+msgid "The load was stopped."
+msgstr "加载已停止。"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Could not load the model: {0}"
+msgstr "无法加载模型：{0}"
+
+#: src/widgets/load_row.py
+msgid "This can take minutes. The load goes on if you close this page."
+msgstr "这可能需要几分钟。关闭此页面后加载仍会继续。"
+
+#: src/widgets/load_row.py
+msgid "Not known"
+msgstr "未知"
+
+#: src/widgets/load_row.py
+msgid "Not loaded"
+msgstr "未加载"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Load uses the context size you gave this model: {0}."
+msgstr "加载时使用您为此模型指定的上下文大小：{0}。"
+
+#: src/widgets/load_row.py
+msgid "Load uses the host’s own context size."
+msgstr "加载时使用主机自己的上下文大小。"
+
+#: src/widgets/load_row.py
+msgid "Load"
+msgstr "加载"
+
+#: src/widgets/load_row.py
+msgid "Loaded with another context size"
+msgstr "已以另一上下文大小加载"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "It is loaded with {0}, and you gave it {1}. Reload unloads it, for whoever else uses it on this server too, and loads it with {1}."
+msgstr "它当前以 {0} 加载，而您指定的是 {1}。重新加载会先将其卸载（对此服务器上其他使用者也是如此），再以 {1} 加载。"
+
+#: src/widgets/load_row.py
+msgid "Reload"
+msgstr "重新加载"
+
+#: src/widgets/load_row.py
+msgid "Loaded"
+msgstr "已加载"
+
 #: src/model_manager.py:209
 msgid "A chat or embedding job is using this model in Tureen."
 msgstr "Tureen 中的聊天或嵌入任务正在使用此模型。"
@@ -1475,6 +1972,11 @@ msgstr "{key} 必须是名称列表，且不能重复。"
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} names, none twice."
+msgstr "{key} 必须是最多 {most} 个名称的列表，且不能重复。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
 msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
 msgstr[0] "{key} 必须是最多 {most} 个从 {minimum} 到 {maximum} 的整数组成的列表，且不能重复。"
@@ -1509,16 +2011,16 @@ msgid "Maximum tool calls"
 msgstr "最大工具调用次数"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks."
-msgstr "一次运行在停下询问之前可调用的工具次数。"
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
+msgstr "一次运行在停下询问之前可调用的工具次数。0 表示不允许任何工具调用。留空表示没有上限。"
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "最大轮次"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks."
-msgstr "编排器在停下询问之前可进行的轮次。"
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
+msgstr "编排器在停下询问之前可进行的轮次。留空表示没有上限。"
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -1557,8 +2059,40 @@ msgid "Rounds of tool calls in a chat"
 msgstr "聊天中的工具调用轮数"
 
 #: src/settings_policy.py
-msgid "How many times a chat’s model may call tools in one turn before the turn ends."
-msgstr "聊天的模型在一个回合内可以调用工具的次数，超过后该回合结束。"
+msgid "How many times a chat’s model may call tools in one turn before the turn ends. Empty means no limit."
+msgstr "聊天的模型在一个回合内可以调用工具的次数，超过后该回合结束。留空表示没有上限。"
+
+#: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "一次请求中主机的网页搜索次数"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "模型的主机为一次请求最多可进行多少次网页搜索，且绝不超过最大工具调用次数。默认为 5；值越大，一次回复可以搜索得越多，费用也越高。"
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "一次运行中保持运行的命令"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "一次运行中有多少条命令可以在超过时间限制后同时继续运行。默认为 4；值较小时，会有更多命令在时间限制处被停止。"
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr "无限制"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price."
+msgstr "没有设置费用预算。此处没有上限时，没有什么会停下外部程序的调用。在不提供价格的服务器上，费用预算不计任何费用。"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, a chat’s turn ends only by its answer, Maximum tool calls or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "没有设置费用预算。此处没有上限时，聊天的回合只会因其回答、“最大工具调用次数”或“停止”而结束。在不提供价格的服务器上，费用预算不计任何费用。"
+
+#: src/settings_policy.py
+msgid "Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "既没有设置费用预算，也没有设置运行时间上限。此处没有上限时，运行只会因其回答、其他上限、针对陷入循环的运行的规则或“停止”而结束。在不提供价格的服务器上，费用预算不计任何费用。"
 
 #: src/settings_policy.py
 msgid "Paid hosts"
@@ -1963,6 +2497,11 @@ msgstr "设置中没有名为 {part} 的部分。"
 #, python-brace-format
 msgid "{key} can only be set in Preferences."
 msgstr "{key} 只能在首选项中设置。"
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "{key} 只能由您自己设置：配方或导入的智能体不得带入。"
 
 #: src/engine/engine.py
 msgid "This model is not allowed."
@@ -2431,6 +2970,41 @@ msgstr[0] "已在 {0} 轮工具调用后停止。"
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "模型只给出了推理过程，再次询问后仍没有回答。"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr "上下文大小必须是 {0} 到 {1} 之间的整数词元数。"
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "上下文大小（词元）"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "留空则以主机给出的为准。"
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "主机报告的大小为 {0}。"
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "模型最多接受 {0}。"
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr "该大小会随每个请求发送给主机，除非聊天自身的选项指定了其他大小。"
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr "它告诉 Tureen 按多大来计算，绝不会超过主机报告的大小，也不会以该大小加载模型。"
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "编辑格式"
@@ -2574,6 +3148,10 @@ msgstr "查看图片"
 #: src/tools/tureen.py
 msgid "Read Stored Result"
 msgstr "读取已保存的结果"
+
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "读取文档"
 
 #: src/tools/tureen.py
 msgid "Generate Text"
@@ -2824,6 +3402,15 @@ msgstr "“{0}”设有密码。请附加一份没有密码的副本。"
 #: src/sent_files.py
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "此 PDF 设有密码。请附加一份没有密码的副本。"
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "此 PDF 没有可读取的文本：可能是扫描件。模型 {0} 只能以文本形式读取 PDF。"
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "以文本形式读取此 PDF 耗时过长。"
 
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
@@ -3206,6 +3793,28 @@ msgid "PDF"
 msgstr "PDF"
 
 #: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "以文本形式发送"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "正在读取…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "没有可发送的文本"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "第 {0} 页没有文本"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "此模型不读取 PDF：只发送文本。表格、分栏和图形可能会丢失，扫描件无法读取。"
+
+#: src/widgets/chat_input.py
 msgid "Remove PDF"
 msgstr "移除 PDF"
 
@@ -3228,6 +3837,42 @@ msgstr "正在检查图像模型…"
 #: src/widgets/chat_input.ui:35
 msgid "Select Model"
 msgstr "选择模型"
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr "“快速”以约两倍的价格更快作答。此服务器不提供价格，因此费用预算在其上不计任何费用。"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr "速度"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr "标准"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr "快速"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
+msgstr "此模型没有“快速”速度。速度已恢复为“标准”。"
+
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr "要求模型给出更短或更完整的回复。“自动”则由模型决定。"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr "回复详细程度"
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr "此模型不支持“回复详细程度”。已恢复为“自动”。"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
+msgstr "此模型没有“快速”速度，也不支持“回复详细程度”。速度已恢复为“标准”，回复详细程度已恢复为“自动”。"
 
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
@@ -4933,9 +5578,29 @@ msgstr "常规"
 msgid "When to Ask"
 msgstr "何时询问"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "限制"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "运行限制"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "回复限制"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "工具结果限制"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "技能和说明限制"
+
+#: src/settings_descriptors.py
+msgid "Compact Limits"
+msgstr "压缩限制"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5108,8 +5773,8 @@ msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is
 msgstr "在 Tureen 使用期间，本计算机上的程序也可以通过 HTTP 访问 Tureen，每个请求都需附带令牌。启动“tureen mcp”的客户端无需进行这些设置。"
 
 #: src/preferences.py
-msgid "How many tools one outside client may call before its calls are refused."
-msgstr "外部客户端的调用被拒绝之前，它可以调用的工具次数。"
+msgid "How many tools one outside client may call before its calls are refused. Empty means no limit."
+msgstr "外部客户端的调用被拒绝之前，它可以调用的工具次数。留空表示没有上限。"
 
 #: src/preferences.py
 msgid "The most one outside client may spend on paid hosts. Empty means no budget."
@@ -5136,6 +5801,11 @@ msgstr "首选项"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "重置为默认"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "默认：{value}。"
 
 #: src/window.ui:82
 msgid "_Preferences"
@@ -5294,6 +5964,14 @@ msgstr "任务"
 #: src/widgets/agent_view.py
 msgid "Agent"
 msgstr "智能体"
+
+#: src/agent/saved.py src/widgets/agent_view.py
+msgid "Small Model"
+msgstr "小模型"
+
+#: src/agent/saved.py
+msgid "For a small model on this computer: five file tools, short instructions, no skills and lower limits."
+msgstr "适用于此计算机上的小模型：五个文件工具、简短的指示、无技能以及较低的限制。"
 
 #: src/widgets/agent_view.py
 msgid "More Actions"
@@ -6547,9 +7225,9 @@ msgstr "正在停止…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "第 {0} 轮 · {1} · 第 {2} 次尝试"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "历史记录正在接近所配置的上下文大小。"
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "历史记录正在接近此估计所依据的上下文大小。"
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -8240,6 +8918,19 @@ msgstr "已应答"
 msgid "What it said"
 msgstr "返回内容"
 
+#: src/cli/hosts.py
+msgid "Show what is left on a host’s account"
+msgstr "显示主机账户的剩余金额"
+
+#: src/cli/hosts.py
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr "询问 OpenRouter 或 Vercel AI Gateway 主机其密钥或账户已花费多少、还剩多少（美元）。密钥的限额不是账户的余额。"
+
+#: src/cli/hosts.py
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr "类型为 {type} 的服务器不提供其账户的剩余金额。"
+
 #: src/cli/model_options.py
 msgid ""
 "The model’s host, by its name or its short name, as tureen hosts list gives "
@@ -8538,8 +9229,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "随提示词一起发送的图像。可多次指定"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "随提示一起发送给读取文档的模型的 PDF。可多次指定"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "随提示一起发送的 PDF；不读取 PDF 的模型会收到其文本。可多次指定"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "正在发送 {0} 的文本：{1} 只能以文本形式读取 PDF。"
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -8708,8 +9404,8 @@ msgid_plural "--max-minutes can only lower the time limit, which is {0} minutes 
 msgstr[0] "--max-minutes 只能降低时间上限，命令的时间上限为 {0} 分钟。"
 
 #: src/cli/run.py
-msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
-msgstr "运行以其设置为起点的已保存智能体：其模型、思考、指示、工具、配方、角色、允许的模型和设置，其他选项叠加在其上"
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them. Small Model, built in, is for a small model on this computer"
+msgstr "运行以其设置为起点的已保存智能体：其模型、思考、指示、工具、配方、角色、允许的模型和设置，其他选项叠加在其上。内置的“小模型”适用于此计算机上的小模型"
 
 #: src/cli/run.py
 #, python-brace-format
@@ -8891,6 +9587,27 @@ msgid "This session has no plan."
 msgstr "此会话没有计划。"
 
 #: src/cli/history.py
+msgid "Show this version of the plan document in place of the newest"
+msgstr "显示计划文档的此版本，而不是最新版本"
+
+#: src/cli/history.py
+msgid "List the versions kept of the plan document, newest first"
+msgstr "列出保留的计划文档版本，最新的在前"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "This session keeps no version {0} of a plan document."
+msgstr "此会话没有保留计划文档的版本 {0}。"
+
+#: src/cli/history.py
+msgid "This session has no plan document."
+msgstr "此会话没有计划文档。"
+
+#: src/cli/history.py
+msgid "Written"
+msgstr "写入时间"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "显示会话：每一轮的提示和回复，以及每次运行所做的事情。"
 
@@ -8901,6 +9618,43 @@ msgstr "会话的 ID，如 tureen history list 所示"
 #: src/cli/history.py
 msgid "Print the session and its runs as JSON"
 msgstr "以 JSON 形式输出会话及其运行"
+
+#: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "压缩聊天或智能体的会话"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "在发送给模型的内容中，用模型撰写的总结替换聊天或智能体会话的较早部分。会话中的任何内容都不会被移除。总结请求按主机的价格发出，不再询问。"
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "总结不能丢失的内容，用您自己的话写"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "根据完整历史撰写总结，而不是根据先前的总结"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "说明下一个请求将包含多少内容，不压缩任何内容"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "撤销最近一次压缩，前提是此后没有发送消息，也没有开始运行"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "以 JSON 打印调用结果，并附上所做压缩的数据"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "--undo 不能与 --keep、--rebuild 或 --dry-run 一起使用。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Tureen 的后台服务尚未应答，但压缩仍可能进行：tureen history show {0} 会显示是否已压缩。"
 
 #: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
@@ -9150,9 +9904,25 @@ msgstr "在会话写出之前已停止。"
 msgid "List, read, export and import the settings"
 msgstr "列出、读取、导出和导入设置"
 
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "Tureen 的设置。设置在 Tureen 的窗口中更改，但模型的上下文大小和备用模型由 tureen settings model 设置。"
+
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "读取模型自身的设置，或设置其上下文大小或备用模型"
+
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "显示模型自身的设置：上下文大小（如果您指定过）、编辑格式和备用模型。不会在主机上查找该模型，主机可能已关闭。"
+
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Tureen 的设置。设置在 Tureen 的窗口中更改。"
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr "先设置模型的上下文大小，以词元为单位；none 将其移除"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "未指定"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"
@@ -9642,6 +10412,10 @@ msgstr "MCP 客户端的工具"
 #: src/widgets/mcp_clients.py
 msgid "Models for MCP clients"
 msgstr "MCP 客户端的模型"
+
+#: src/widgets/mcp_clients.py
+msgid "The library has no collections yet."
+msgstr "知识库中还没有集合。"
 
 #: src/widgets/mcp_clients.py
 msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
@@ -10326,6 +11100,90 @@ msgid "The most tokens of one tool result a model is given, whatever its context
 msgstr "无论模型的上下文多大，一个工具结果中给模型的最多令牌数。留空为自动：32,768。在模型的上下文未知时，结果会截断为 4,096 个令牌，若此值更低则截断为此值。"
 
 #: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "假定的上下文大小（令牌）"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "在主机和您都未说明时，视为模型所具有的上下文。模型在“管理模型”中自己的上下文大小会取代它。"
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "上下文达到此比例即视为快满（%）"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "模型的上下文最多可以填到百分之多少，之后便会进行自动压缩，或由运行或聊天的估算发出警告。默认值为 80；值越小，越早发生。"
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "自动回复占上下文的比例（%）"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "当最大回复长度为自动时，为回复保留模型上下文的多少，以百分比表示。默认为 25；值越大，回复可以越长，留给之前工作的空间越少。"
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "自动回复的上限（令牌）"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "当最大回复长度为自动时，无论模型的上下文多大，一次回复最多可包含的令牌数。默认为 32,768；值越大，上下文大的模型可以给出越长的回复。"
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "智能体运行中的自动压缩"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "在即将几乎填满模型上下文的请求之前，将发送给模型的内容中较早的工作替换为模型撰写的总结。关闭后，仅当请求放不下时，运行才会这样做。"
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "聊天中的自动压缩"
+
+#: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "用于压缩的模型"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "压缩智能体的会话或聊天时撰写总结的模型。对话会不经询问发送到该模型的主机，付费主机也是如此。如果该模型无法撰写，则由会话自己的模型撰写。"
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "会话自己的模型"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "在发送即将几乎填满模型上下文的消息之前，将发送给模型的内容中较早的消息替换为模型撰写的总结。关闭后，聊天会在此时提供压缩。"
+
+#: src/settings_registry.py
+msgid "Recent work kept word for word (%)"
+msgstr "原样保留的近期工作（%）"
+
+#: src/settings_registry.py
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "因请求放不下而压缩之前的工作时，最近的工作可以原样保留上下文空间的多少，以百分比表示。默认为 50；值越大，保留越多，距下次压缩的空间越少。"
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "读取类工具的结果（工具结果的倍数）"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "模型读取文件、网页或技能时，得到的内容是一个工具结果大小的多少倍。默认为 2；值越大，读取长文本所需的调用越少，上下文也填满得越快。"
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "项目说明的上限（KiB）"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "每次请求向智能体提供项目 AGENTS.md 的多少。默认为 32；值越大，提供长文件的内容越多，留给工作的空间越少。"
+
+#: src/settings_registry.py
 msgid "Skill list share of the context (%)"
 msgstr "技能列表占上下文的比例（%）"
 
@@ -10364,57 +11222,92 @@ msgstr "模型推理时回复被截断。已告知模型。"
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "此请求约占模型上下文的 {percent}：{limit} 个令牌中约 {used} 个。"
 
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "按主机计数，此请求占模型上下文的 {percent}：{limit} 个令牌中的 {used} 个。"
+
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "已总结之前的工作，但下一个请求仍然放不下。"
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "已压缩之前的工作，但下一个请求仍然放不下。"
+
+#: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "它没有给出总结。"
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "即使缩短，之前的工作对它的上下文来说仍然太大。"
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "它的上下文未知：请在“管理模型”中为此模型指定上下文大小。"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "即使在总结之前的工作之后，主机仍以对模型的上下文来说过长为由拒绝了请求：{0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "即使在压缩之前的工作之后，主机仍以对模型的上下文来说过长为由拒绝了请求：{0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "主机以对模型的上下文来说过长为由拒绝了请求，且没有可总结的之前的工作：{0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "主机以对模型的上下文来说过长为由拒绝了请求，且没有可压缩的之前的工作：{0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "无法将之前的工作总结到模型的上下文能容纳的大小：模型没有给出总结。"
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "无法将之前的工作压缩到模型的上下文能容纳的大小：模型没有给出总结。"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "无法将之前的工作总结到模型的上下文能容纳的大小：{0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "无法将之前的工作压缩到模型的上下文能容纳的大小：{0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "已总结之前的工作，以便放入模型的上下文。"
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "已压缩之前的工作，以便放入模型的上下文。"
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "已总结之前的工作，以便放入模型的上下文：约 {0} 个令牌变为约 {1} 个。"
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "已压缩之前的工作，以便放入模型的上下文：约 {0} 个令牌变为约 {1} 个。"
 
-#: src/widgets/timeline.py
+#: src/widgets/chat_view.py src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "显示总结"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "之前工作的总结"
-
-#: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "正在总结之前的工作"
-
-#: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "无法将之前的工作总结到模型的上下文能容纳的大小：即使缩短，也太大而无法发送。"
+msgid "Old tool results trimmed"
+msgstr "已精简旧的工具结果"
 
 #: src/widgets/timeline.py
+msgid "Earlier work compacted"
+msgstr "已压缩之前的工作"
+
+#: src/widgets/agent_view.py src/widgets/chat_view.py
+msgid "Compacting earlier work"
+msgstr "正在压缩之前的工作"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "无法将之前的工作压缩到模型的上下文能容纳的大小：即使缩短，也太大而无法发送。"
+
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "总结在长度上限处被截断。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "总结由 {0} 撰写。"
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "较早的部分已缩短，以便放入该模型的上下文。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "{0} 无法撰写总结，因此由会话自己的模型撰写：{1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -10585,6 +11478,11 @@ msgstr "{field}：必须是技能名称：1 到 64 个字母、数字、连字�
 
 #: src/agent/recipe.py
 #, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr "{field}：配方不能请求“快速”，其费用约为两倍。请省略此项：配方以“标准”速度运行。"
+
+#: src/agent/recipe.py
+#, python-brace-format
 msgid "{field}: a recipe has no such field."
 msgstr "{field}：配方没有这样的字段。"
 
@@ -10595,7 +11493,7 @@ msgstr "{field}：智能体没有这样的字段。"
 
 #: src/agent/saved.py
 #, python-brace-format
-msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgid "{field}: {name} is a built-in agent’s name. Choose another."
 msgstr "{field}：{name} 是内置智能体的名称。请换一个名称。"
 
 #: src/agent/recipe.py
@@ -11164,11 +12062,6 @@ msgstr "无法发送标头"
 #, python-brace-format
 msgid "The server {name} did not answer at {address}: {reason}."
 msgstr "服务器 {name} 在 {address} 未应答：{reason}。"
-
-#: src/mcp/client_http.py
-#, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "服务器 {name} 要求登录（OAuth），Tureen 尚不支持。"
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -12276,6 +13169,11 @@ msgstr "输入其名称（不区分大小写）以删除，按 Enter 保留: "
 #: src/cli/agents.py
 msgid "The agent was already gone."
 msgstr "智能体已经不存在。"
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is built in, and cannot be deleted."
+msgstr "{0} 是内置的，无法删除。"
 
 #: src/cli/agents.py
 #, python-brace-format
@@ -14207,10 +15105,6 @@ msgid "This turn has images: select a vision model to run it again."
 msgstr "此回合包含图片：请选择视觉模型以再次运行。"
 
 #: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "此轮包含 PDF：请选择一个读取文档的模型以再次运行。"
-
-#: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "未收到。请再按一次“再次运行”。"
 
@@ -14223,6 +15117,21 @@ msgstr "{field}：这不是 Tureen 的设置文件。"
 #, python-brace-format
 msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
 msgstr "{field}：此文件由更新版本的 Tureen 制作（版本 {version}）。请更新 Tureen 以导入它。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr "{field}：必须是 fast，或省略以使用“标准”。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr "{field}：必须是 low、medium 或 high，或省略以使用“自动”。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr "{field}：导入的代理不能请求“快速”，其费用约为两倍。请省略此项，并在导入后于代理中选择“快速”。"
 
 #: src/settings_file.py
 #, python-brace-format
@@ -14859,6 +15768,48 @@ msgstr "代理可以启动其他代理并给它们分配工作。"
 msgid "Keep a Plan"
 msgstr "维护计划"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "撰写计划"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "已写入计划，版本 {0}：{1}"
+
+#. Translators: a line in an agent's run: the agent cleared the session's plan document.
+#: src/run_words.py
+msgid "Plan document cleared"
+msgstr "已清除计划文档"
+
+#. Translators: over the text of a session's plan document in a terminal; {0} is the version's number. What the version
+#. is follows after a comma, as in "Plan document, version 3, approved on 2026-12-25 10:30".
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan document, version {0}"
+msgstr "计划文档，版本 {0}"
+
+#. Translators: of a version of a plan document; {0} is a date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "approved on {0}"
+msgstr "批准于 {0}"
+
+#. Translators: after "Plan document, version 3": the person approved another version; {0} is its number, {1} a
+#. date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "(version {0} was approved on {1})"
+msgstr "（版本 {0} 批准于 {1}）"
+
+#. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
+#. {1} the document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan kept from the answer, version {0}: {1}"
+msgstr "已将答复保留为计划，版本 {0}：{1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "提问"
@@ -14977,6 +15928,498 @@ msgstr "附言退回"
 msgid "Approve the plan?"
 msgstr "批准该计划？"
 
+#. Translators: the heading of the card that asks for a plan's approval; {n} is the plan document's version.
+#: src/widgets/plan_question.py
+#, python-brace-format
+msgid "Approve the plan, version {n}?"
+msgstr "批准该计划（版本 {n}）？"
+
+#: src/widgets/plan_page.py src/widgets/plan_question.py
+msgid "Open Plan"
+msgstr "打开计划"
+
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "清除计划…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "清除计划？"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "此会话之后的运行将不再获得计划文档。其各个版本会保留，点击时间线中某个版本所在行的“打开”仍可查看。"
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "清除计划"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "此会话有一个运行正在工作或等待回答。请先停止它或作出回答，然后再清除计划。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "计划未清除：{0}"
+
+#: src/tab.ui src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "压缩…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "压缩此会话？"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "{0} 撰写总结：对话会发送到该模型的主机。"
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "压缩"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "在发送给模型的内容中，会话的较早部分会由模型撰写的总结代替。时间线中不会移除任何内容。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "下一个请求将包含约 {0} 个令牌，占模型上下文的 {1}%。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "下一个请求将包含约 {0} 个令牌。"
+
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "没有可重建的先前总结。"
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "此会话的运行正在进行。请等待其完成或将其停止，然后再从完整历史重建。"
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "压缩已花费 ${0}，超过 ${1} 的费用预算，因此已结束。先前的总结继续使用。"
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "从完整历史重建"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "总结根据之前的全部内容撰写，而不是根据它所取代的先前总结。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "这大约需要向模型发送 {0} 个请求。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "它是从完整历史重建的，向模型发送了 {0} 个请求。"
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "要保留的内容（可选）"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "{0} / {1} 个字符"
+
+#: src/run_words.py src/widgets/agent_view.py
+msgid "There is too little earlier work to compact."
+msgstr "之前的工作太少，无需压缩。"
+
+#: src/run_words.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "有运行正在进行：将在其下一个请求之前进行压缩。"
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "压缩正在等待该运行的下一个请求。"
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "压缩正在等待下一个请求…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "正在压缩…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "会话未压缩：{0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "已按您的要求压缩之前的工作：约 {0} 个令牌变为约 {1} 个。下一个请求包含约 {2} 个，之前为 {3} 个。"
+
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "已在模型上下文填满之前压缩之前的工作：约 {0} 个令牌变为约 {1} 个。下一个请求包含约 {2} 个，之前为 {3} 个。"
+
+#: src/run_words.py
+msgid "{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgid_plural "{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgstr[0] "为腾出空间，已精简 {0} 个旧的工具结果：约 {1} 个令牌变为约 {2} 个。下一个请求包含约 {3} 个，之前为 {4} 个。"
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "由自动压缩在模型上下文填满之前生成。"
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "之前的工作太少，未压缩。"
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "运行已在未压缩的情况下继续。"
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "自动压缩在此不起作用：仅系统提示、工具和为回复预留的空间就占用了模型上下文的 {0}%。"
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "未进行压缩：运行正在等待回答。"
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "未进行压缩：运行在其下一个请求之前已停止或结束。"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Chat?"
+msgstr "压缩此聊天？"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
+msgstr "在发送给模型的内容中，聊天的较早部分会由模型撰写的总结代替。聊天中不会移除任何内容。"
+
+#: src/run_words.py
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "较早部分中的图片、PDF 和附加的文本不再发送给模型。"
+
+#: src/run_words.py
+msgid "There is too little in the earlier messages to compact."
+msgstr "之前的消息内容太少，无需压缩。"
+
+#: src/widgets/chat_view.py
+msgid "Earlier messages compacted"
+msgstr "已压缩之前的消息"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The model is sent this summary in place of the messages above: about {0} tokens became about {1}."
+msgstr "发送给模型的是此总结，代替上面的消息：约 {0} 个令牌变为约 {1} 个。"
+
+#: src/widgets/timeline.py
+msgid "Compact and Try Again"
+msgstr "压缩并重试"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "The chat was not compacted: {0}"
+msgstr "聊天未压缩：{0}"
+
+#: src/engine/engine.py
+msgid "A reply is on its way in this chat. Wait for it or stop it, then compact."
+msgstr "此聊天正在回复。请等待回复完成或将其停止，然后再压缩。"
+
+#: src/engine/engine.py
+msgid "This chat waits for an answer. Answer it or stop it first, then compact."
+msgstr "此聊天正在等待回答。请先回答或停止它，然后再压缩。"
+
+#: src/engine/engine.py
+msgid "Only a chat or an agent’s session can be compacted."
+msgstr "只能压缩聊天或代理的会话。"
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "此会话的一个运行正在等待回答。请先回答或停止它，然后再压缩。"
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "此会话已在压缩中。"
+
+#: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "此会话的运行或压缩正在进行。请等待其完成或将其停止，然后再撤销。"
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "没有可撤销的压缩。"
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "压缩之后已发送消息或开始运行，因此无法再撤销。"
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "此压缩已撤销：之前的工作会重新发送给模型。"
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "压缩未撤销：{0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "撤销"
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "运行刚好即将结束。请重试。"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "压缩 {0}"
+
+#: src/widgets/plan_window.py
+msgid "Added"
+msgstr "已添加"
+
+#: src/widgets/plan_window.py
+msgid "Removed"
+msgstr "已删除"
+
+#: src/widgets/plan_window.py
+msgid "Changed"
+msgstr "已更改"
+
+#: src/widgets/plan_window.py
+msgid "No differences"
+msgstr "没有差异"
+
+#. Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with version {n}: {counts}"
+msgstr "与版本 {n} 比较：{counts}"
+
+#. Translators: under a block of a plan document that was changed: opens to the block as it was.
+#: src/widgets/plan_window.py
+msgid "Before"
+msgstr "更改前"
+
+#. Translators: before a drop-down of the versions of a plan document.
+#: src/widgets/plan_window.py
+msgid "Compare with"
+msgstr "比较对象"
+
+#: src/widgets/plan_window.py
+msgid "Copy"
+msgstr "复制"
+
+#: src/widgets/plan_window.py
+msgid "Save as Markdown…"
+msgstr "另存为 Markdown…"
+
+#: src/widgets/plan_window.py
+msgid "Show It"
+msgstr "显示"
+
+#. Translators: over the headings of a plan document.
+#: src/widgets/plan_window.py
+msgid "Contents"
+msgstr "目录"
+
+#: src/widgets/plan_window.py
+msgid "Plan document"
+msgstr "计划文档"
+
+#: src/widgets/plan_window.py
+msgid "Previous Change"
+msgstr "上一处更改"
+
+#: src/widgets/plan_window.py
+msgid "Next Change"
+msgstr "下一处更改"
+
+#: src/widgets/plan_window.py
+msgid "Send Back"
+msgstr "退回"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Words…"
+msgstr "附言退回…"
+
+#. Translators: the title of the window with a session's plan document; {title} is the session's.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan · {title}"
+msgstr "计划 · {title}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be read: {0}"
+msgstr "无法读取计划：{0}"
+
+#. Translators: a version of a plan document with which the agent took the document away.
+#: src/widgets/plan_window.py
+msgid "cleared"
+msgstr "已清除"
+
+#. Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
+#: src/widgets/plan_window.py
+msgid "newest"
+msgstr "最新"
+
+#: src/widgets/plan_window.py
+msgid "approved"
+msgstr "已批准"
+
+#: src/widgets/plan_window.py
+msgid "from the answer"
+msgstr "来自答复"
+
+#: src/widgets/plan_window.py
+msgid "from a replaced turn"
+msgstr "来自已替换的轮次"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n}"
+msgstr "版本 {n}"
+
+#. Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} ({words})"
+msgstr "版本 {n}（{words}）"
+
+#. Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} has been written."
+msgstr "已写入版本 {n}。"
+
+#: src/widgets/plan_window.py
+msgid "This version is no longer kept."
+msgstr "此版本已不再保留。"
+
+#: src/widgets/plan_window.py
+msgid "The plan was cleared here."
+msgstr "计划已在此清除。"
+
+#. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
+#. "Change 2 of 5: Added".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Change {n} of {count}: {mark}"
+msgstr "第 {n} 处更改，共 {count} 处：{mark}"
+
+#. Translators: in the window of a plan document, at another version than the one to approve.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The question is about version {n}."
+msgstr "该问题针对版本 {n}。"
+
+#. Translators: a button that opens a form to comment on the words selected in a plan document.
+#: src/widgets/plan_window.py src/widgets/plan_comment_list.py
+msgid "Comment"
+msgstr "评论"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comments"
+msgstr "评论"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comment on the Whole Plan"
+msgstr "评论整个计划"
+
+#: src/widgets/plan_comment_list.py
+msgid "On the whole plan"
+msgstr "针对整个计划"
+
+#. Translators: beside a comment on a plan document that was written on another version than the one shown.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "on version {n}"
+msgstr "针对版本 {n}"
+
+#. Translators: under a comment whose quoted words the version of the plan document shown does not have.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Not in version {n}."
+msgstr "版本 {n} 中没有。"
+
+#. Translators: over the comments on a plan document; {n} is how many there are.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Comments ({n})"
+msgid_plural "Comments ({n})"
+msgstr[0] "评论（{n}）"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Comments"
+msgstr "附评论退回"
+
+#: src/widgets/plan_window.py
+msgid "Send Comments"
+msgstr "发送评论"
+
+#: src/widgets/plan_window.py
+msgid "Put Comments in the Next Message"
+msgstr "将评论放入下一条消息"
+
+#: src/widgets/plan_window.py
+msgid "They can be sent once the run goes on or has ended."
+msgstr "运行继续或结束后即可发送。"
+
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "The comments could not be sent: {0}"
+msgstr "无法发送评论：{0}"
+
+#: src/widgets/plan_window.py
+msgid "Comment added"
+msgstr "已添加评论"
+
+#: src/widgets/plan_window.py
+msgid "Plan saved"
+msgstr "计划已保存"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be saved: {0}"
+msgstr "无法保存计划：{0}"
+
+#: src/widgets/plan_window.py
+msgid "Save Plan"
+msgstr "保存计划"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} added"
+msgid_plural "{n} added"
+msgstr[0] "添加 {n} 处"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} removed"
+msgid_plural "{n} removed"
+msgstr[0] "删除 {n} 处"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "更改 {n} 处"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "计划未获批准：没有人可以询问。"
@@ -14984,6 +16427,16 @@ msgstr "计划未获批准：没有人可以询问。"
 #: src/agent/plan_first.py
 msgid "The plan was not approved in time."
 msgstr "计划未能及时获批准。"
+
+#: src/agent/plan_first.py
+msgid "Plan first is on and no plan is approved yet: nothing was changed."
+msgstr "“先做计划”已开启，且尚无计划获得批准：未做任何更改。"
+
+#. Translators: an answer to "Approve the plan?" was refused; {0} is the version answered, {1} the newest one.
+#: src/agent/plan_first.py
+#, python-brace-format
+msgid "Your answer was for version {0} of the plan, and version {1} has been written since. Read it and answer again."
+msgstr "您的答复针对的是计划的版本 {0}，此后已写入版本 {1}。请阅读后重新答复。"
 
 #: src/agent/plan_first.py
 msgid "The plan was not answered, so it was not approved."
@@ -15007,6 +16460,27 @@ msgstr "重新计划"
 msgid "Approved on {date}"
 msgstr "批准于 {date}"
 
+#. Translators: over the plan document on the agent tab's Plan page; {n} is the number of its version.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved: version {n}"
+msgstr "已批准：版本 {n}"
+
+#. Translators: over the plan document on the agent tab's Plan page, where the agent changed it after the
+#. person approved it; {n} is the number of the version approved.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Changed since you approved it (version {n} approved)"
+msgstr "在您批准后已更改（已批准版本 {n}）"
+
+#: src/widgets/plan_page.py
+msgid "Show the Approved Version"
+msgstr "显示已批准的版本"
+
+#: src/widgets/plan_page.py
+msgid "Show the Newest Version"
+msgstr "显示最新版本"
+
 #: src/cli/run.py
 msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
 msgstr "在更改任何内容之前先制定计划，并等待计划获批准；在计划已获批准的会话中，重新计划"
@@ -15026,6 +16500,12 @@ msgstr "停止运行"
 #: src/cli/approver.py
 msgid "The answer:"
 msgstr "答复："
+
+#. Translators: over a plan's text in a terminal, before its approval is asked; {0} is its version's number.
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The plan, version {0}:"
+msgstr "计划，版本 {0}："
 
 #: src/cli/approver.py
 #, python-brace-format
@@ -15675,3 +17155,870 @@ msgstr[0] "{0} 个被替换的技能无法移到回收站，已被删除。"
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "已允许脚本"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "第 {0} 至 {1} 页"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "引用："
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "已引用"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "引用的文字在此处截断。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "{site} 拒绝了登录：{error}。"
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "错误"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "服务器 {name} 用不同于自身的地址描述自己，因此没有登录。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "服务器 {name} 没有说明在哪里登录。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "{site} 上没有任何内容说明如何在那里登录。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "{site} 将自己描述为另一个登录服务器，因此没有使用。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "{site} 没有说明它用 PKCE (S256) 保护登录，因此没有使用。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "{site} 给出了 Tureen 不接受的回应。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "{site} 拒绝注册 Tureen：{error}。"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "浏览器中的回应并非来自 {site}，因此登录已终止。"
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "{site} 没有回应：{reason}。"
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "登录已放弃。"
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "登录在 {site} 指定了 Tureen 不使用的地址：每个地址都必须是公共网站的 HTTPS 地址。"
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "找不到其名称"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "其回应过大"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "Tureen 已登录。您可以关闭此标签页。"
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "登录失败，Tureen 会说明原因。您可以关闭此标签页。"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "Tureen 已收到回应，正在完成登录。您可以关闭此标签页。"
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "这不是 Tureen 正在等待的登录的回应。您可以关闭此标签页。"
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "登录的回应会到达本计算机的端口 {ports} 之一，而它们全部被其他程序占用；请关闭其中一个程序后重试。"
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "服务器 {name} 要求您登录。"
+
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "要求您登录"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "正在登录…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "请在浏览器中完成，或放弃。"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "已登录"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "网站：{site}"
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "已退出登录"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "此服务器要求您登录。"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "重新登录"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "此服务器现在通过另一个网站登录。"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "此服务器要求的权限多于您授予的权限。"
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "您的登录已结束。"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "登录"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "此服务器没有要求您登录。"
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "已设置 Authorization 标头的服务器无需登录。"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "登录…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "放弃"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "退出登录"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "登录客户端"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "大多数服务器两者都不需要：Tureen 会自我介绍。仅当服务器的登录网站不接受它不认识的程序时，才填写该网站为 Tureen 给您的 ID。"
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "客户端密钥（已保存在密钥环中）"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "已退出登录。{site} 确认已撤销此次登录。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "已在此处退出登录。{site} 没有确认已撤销此次登录：在它到期之前，在那里可能仍然有效。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "登录 {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "正在查找登录位置…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "Tureen 将在您的浏览器中打开 {site}，以登录 {server}。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "{browser} 为 {site} 处理登录。"
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "打开浏览器"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "复制地址"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "浏览器未打开"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "请在浏览器中打开此地址以继续。它仅供您本人使用。"
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "请在“首选项”的“MCP 服务器”中登录。"
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "只有 Tureen 的后台服务会登录 MCP 服务器。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "服务器 {name} 现在通过另一个网站登录，因此您必须重新登录。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "服务器 {name} 要求的权限多于您登录时授予的权限，因此您必须重新登录。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "您对服务器 {name} 的登录已结束，因此您必须重新登录。"
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "无法连接到任何密钥环，而登录信息不会保存在其他地方，因此您无法登录服务器。"
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "密钥环已锁定，而登录信息不会保存在其他地方：请解锁后重试。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "无法连接到任何密钥环，因此无法读取服务器 {name} 的登录信息。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "密钥环已锁定，因此无法读取服务器 {name} 的登录信息。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "无法续订您对服务器 {name} 的登录：{reason}。"
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "登录服务器给出了 Tureen 不接受的回应"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "另一个登录正在进行：请在浏览器中完成它，或放弃它。"
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "只能登录通过 HTTP 访问的服务器。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "服务器 {name} 已设置 Authorization 标头：请先移除该标头，然后再登录。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "为服务器 {name} 保存的客户端 ID 属于 {site} 以外的另一个登录服务器：请输入 {site} 给您的 ID。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "{site} 不接受它不认识的程序：请为服务器 {name} 输入 {site} 给您的客户端 ID。"
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "没有人在 {minutes} 分钟内完成登录，因此已放弃。"
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "登录因 Tureen 不知道的原因而失败。"
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "客户端 ID 是一行字母、数字和符号，两端没有空格。"
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "客户端密钥须与客户端 ID 一起使用。"
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "没有为此客户端 ID 保存密钥；请输入。"
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "客户端密钥"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "客户端 ID"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a list of at most {most} saved agents, none twice, each with the folders it works in."
+msgstr "{key} 必须是已保存智能体的列表，最多 {most} 个，不得重复，每个都要有其工作的文件夹。"
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no saved agent here has the id {id}."
+msgstr "{key}：这里没有 ID 为 {id} 的已保存智能体。"
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no collection here has the id {id}."
+msgstr "{key}：这里没有 ID 为 {id} 的集合。"
+
+#: src/settings_registry.py
+msgid "Agents MCP clients may start"
+msgstr "MCP 客户端可以启动的智能体"
+
+#: src/settings_registry.py src/widgets/mcp_clients.py
+msgid "Collections shared with MCP clients"
+msgstr "与 MCP 客户端共享的集合"
+
+#: src/settings_registry.py
+msgid "The collections of your library that programs that reach Tureen over MCP may search and read."
+msgstr "通过 MCP 连接 Tureen 的程序可以搜索和阅读的知识库集合。"
+
+#: src/settings_registry.py
+msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
+msgstr "通过 MCP 访问 Tureen 的程序可以启动的已保存智能体，每个都在为其选定的文件夹中工作。"
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "未命名的客户端"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}：{agent} 正在询问"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "MCP 客户端可以用自己的话给出任务，启动您在此处允许的智能体。智能体在您为它选择的文件夹中，用它自己的工具和模型工作，并像为您工作时一样在 Tureen 中询问。最初不允许任何智能体。"
+
+#: src/preferences.py
+msgid "An MCP client can search a collection you share here and read its documents whole. It may send what it reads to the company whose model it uses. None is shared to begin with."
+msgstr "MCP 客户端可以搜索您在此处共享的集合，并完整阅读其中的文档。它可能会把读到的内容发送给它所用模型的公司。最初不共享任何集合。"
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "{client} 启动了 {agent}，它询问："
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first}和{last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "读取文件（{tools}）"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "更改文件（{tools}）"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "运行命令（{tools}）"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "使用 git（{tools}）"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "客户端可以让它用其他工具工作，其中包括外部 MCP 服务器的工具。它没有 Tureen 用于文件或命令的工具。"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "客户端可以让它用其他工具工作。它不访问任何文件，也不运行命令。"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "客户端可以让它在 {folder} 和另外 {count} 个文件夹中{what}。"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "客户端可以让它在 {folder} 中{what}。"
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "在此文件夹中，它更改文件时不会询问您。"
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "对于在隔离环境中且网络关闭时运行的命令，不会询问。"
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "它的模型不在 MCP 客户端可以使用的模型之列，因此它的运行会被拒绝。请在“模型”下添加它，或为该智能体选择其他模型。"
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "所有模型"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "{0} 的所有模型"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{host} 上的 {model}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "子代理"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "工具 {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "模型 {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "在 Tureen 中启用的技能"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "技能 {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "配方 {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "另外 {count} 项"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "自您允许后已更改：它现在还有{what}。在您再次允许之前，客户端无法启动它。"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "{folder} 不再授予智能体。在您重新授予该文件夹或选择其他文件夹之前，客户端无法启动它。"
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "它的工具调用没有上限，因此客户端无法启动它。请先为它或为 MCP 客户端设置上限。"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "允许智能体"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "编辑 {0}"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "允许"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "智能体和工作文件夹"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "客户端的运行始终有工具调用上限，最多工作 {minutes} 分钟，并且每个客户端一次只能有一个。"
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "请先向智能体授予一个文件夹。"
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "您保存的所有智能体都已被允许。"
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "请先在“智能体”标签页中保存一个智能体。"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "允许智能体…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "再次允许"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "编辑…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "移除 {0}"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "资源和提示词"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "允许智能体打开此服务器提供阅读的内容，并在您撰写消息的地方提供它的提示词。资源或提示词所说的内容属于服务器，而不是您。"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "此文本为 {size}，最多可附加 {most}。"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}，来自 {server}，{size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}，来自 {server}"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "此资源没有任何内容。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "此资源是 {type}，无法附加。"
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "未知类型"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "服务器 {name} 已关闭。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "服务器 {name} 不提供 {address}。"
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "从服务器附加"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "来自服务器"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "搜索服务器提供的内容"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "正在等待服务器"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "服务器提供的内容"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "预览"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "附加"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "插入"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "还有更多未读取"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "它提供的内容中没有包含这些词的。"
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "此服务器没有提供可读取的内容。"
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Tureen 无法读取这种形式的地址，因此无法打开。"
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "服务器 {name} 说：{words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "此文本已附加。"
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "移除文本"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "一条消息最多可附带 {0} 个来自服务器的附件。"
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "另有 {n} 个部分未附加"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "服务器 {name} 的“资源和提示词”开关已关闭。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "服务器 {name} 不提供任何资源。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "服务器 {name} 不提供任何提示词。"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "服务器 {name} 不提供提示词 {prompt}。"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "服务器 {name} 的提示词 {prompt} 给出的文本超过 {size} KiB；未予采用。"
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "服务器 {name} 的提示词 {prompt} 包含隐藏字符 U+{code}；未予采用。"
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "助手："
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "一张图像"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "音频"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "Tureen 不读取的某种类型的部分"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "已从提示词中省略：{what}。"
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "提示词"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "技能和提示词"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "建议"
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "读取资源"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "允许 {0} 列出外部服务器 {1} 提供阅读的内容吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "允许 {0} 打开外部服务器 {2} 的 {1} 吗？"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "服务器：{0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "From the MCP server {server}: {address}"
+msgstr "来自 MCP 服务器 {server}：{address}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "Saved: {0}"
+msgstr "保存时间：{0}"
+
+#: src/widgets/server_button.py
+#: src/widgets/chat_input.py
+#: src/widgets/chat_view.py
+msgid "Save to Collection…"
+msgstr "保存到集合…"
+
+#: src/widgets/knowledge_import.py
+msgid "Save to Collection"
+msgstr "保存到集合"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "由智能体撰写"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "本次运行的一个结果"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}，来自 MCP 服务器 {server}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "知识库中的文档“{title}”"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "嵌入模型：{1} 上的 {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "由智能体保存：{source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "由智能体 {agent} 保存：{source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "大小：{0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "来源：{0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "打开会话"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "会话已被删除。"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "添加到其中的文本会发送到 {host}，以便为搜索做准备。"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "允许智能体在您的知识库中创建集合“{name}”吗？"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "允许智能体将“{title}”添加到您知识库的集合“{collection}”中吗？"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "文本会发送到 {host}，以便为搜索做准备。"

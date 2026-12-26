@@ -1,4 +1,4 @@
-"""The settings store: version 18's tables (`approval_rules` as version 20 made it again), the descriptors, the layering
+"""The settings store: its tables, the descriptors, the layering
 rule, and the change notice."""
 import gettext
 import json
@@ -13,20 +13,20 @@ from pathlib import Path
 from unittest.mock import patch
 
 from legacy_schema import database_at, old_host
-from src import database, settings_policy, settings_registry
+from src import settings_policy, settings_registry
 from src.agent import blocks
-from src.database import DatabaseManager, DatabaseUpgradeError
+from src.database import DatabaseManager
 from src.providers.registry import PROVIDERS
 from src.settings_descriptors import (GENERAL, LAYERS, Descriptor, Group, InvalidValue, LooserValue, MalformedSettings, NotOverridable,
                                       NotPerProfile, Registry, SettingRefused, UnknownSetting, validate)
 from src.settings_registry import default_registry
 from src.allowed_entries import merged
-from src.settings_store import SHORT_NAME, Resolved, SettingsChange, SkipRefused, migrate_settings, short_name_for
+from src.settings_store import SHORT_NAME, Resolved, SettingsChange, SkipRefused, short_name_for
+from src.search_reader import SCHEMA_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# The SQL of the storage schema's "Settings" section, as the page writes it, `approval_rules` as of version 20 and
-# `mcp_servers` as of version 23, its two columns where SQLite's ALTER TABLE puts them.
+# The SQL of the storage schema's "Settings" section, as the page writes it.
 PAGE_SQL = '''
 CREATE TABLE settings(
     key TEXT NOT NULL,
@@ -125,6 +125,8 @@ CREATE TABLE mcp_servers(
     updated_at REAL NOT NULL, is_required INTEGER NOT NULL DEFAULT 0, model_answers INTEGER NOT NULL DEFAULT 0,
     contained INTEGER NOT NULL DEFAULT 0, contained_folders TEXT NOT NULL DEFAULT '[]',
     contained_network INTEGER NOT NULL DEFAULT 1, roots INTEGER NOT NULL DEFAULT 0,
+    client_id TEXT, client_secret INTEGER NOT NULL DEFAULT 0, sign_in TEXT,
+    resources INTEGER NOT NULL DEFAULT 0,
     CHECK((transport = 'stdio' AND command IS NOT NULL AND url IS NULL)
        OR (transport = 'http' AND url IS NOT NULL AND command IS NULL)));
 CREATE TABLE mcp_server_tools(
@@ -153,13 +155,15 @@ KEYS = {
     'default_model': (None, {}, False, False),
     'quick_ask.model': (None, {}, False, False),
     'quick_ask.shortcut': (False, {}, False, False),
-    'limits.max_tool_calls': (20, {'mcp': 50}, True, True),
-    'limits.max_turns': (12, {}, True, True),
-    'limits.parallel_tool_calls': (2, {}, True, True),
+    'limits.max_tool_calls': (100, {'mcp': 50}, True, True),
+    'limits.max_turns': (50, {}, True, True),
+    'limits.parallel_tool_calls': (4, {}, True, True),
     'limits.agents_at_once': (3, {}, True, True),
     'limits.cost_budget': (None, {}, True, True),
     'limits.max_minutes': (None, {}, True, True),
-    'limits.chat_tool_rounds': (8, {}, True, True),
+    'limits.chat_tool_rounds': (20, {}, True, True),
+    'limits.host_searches': (5, {}, True, True),
+    'limits.running_commands': (4, {}, True, True),
     'approval.paid': ('always', {}, True, True),
     'approval.read': ('never', {}, True, True),
     'approval.write': ('once_per_run', {}, True, True),
@@ -176,9 +180,21 @@ KEYS = {
     'activity.keep_days': (30, {}, False, False),
     'agent.max_output_tokens': (None, {}, True, True),
     'agent.result_share': (None, {}, True, True),
-    'skills.list_share': (2, {}, True, False),
+    'skills.list_share': (2, {}, True, True),
     'agent.max_result_tokens': (None, {}, True, True),
+    'agent.assumed_context': (128000, {}, True, True),
+    'agent.near_full_share': (80, {}, True, True),
+    'agent.auto_output_share': (25, {}, True, True),
+    'agent.auto_output_most': (32768, {}, True, True),
+    'agent.autocompact': (True, {}, True, True),
+    'chat.autocompact': (False, {}, True, True),
+    'agent.summary_model': (None, {}, True, True),
+    'agent.summary_kept_share': (50, {}, True, True),
+    'agent.reading_factor': (2, {}, True, True),
+    'agent.instructions_kib': (32, {}, True, True),
     'mcp_server.tools': ([], {}, False, False),
+    'mcp_server.agents': ([], {}, False, False),
+    'mcp_server.collections': ([], {}, False, False),
     'mcp_server.http': (False, {}, False, False),
     'mcp_server.http_port': (7750, {}, False, False),
     'mcp_client.start_seconds': (60, {}, False, False),
@@ -200,7 +216,7 @@ IMPORTS = {
     'default_model': 'confirm', 'quick_ask.model': 'confirm', 'quick_ask.shortcut': 'confirm',
     'limits.max_tool_calls': 'confirm', 'limits.max_turns': 'confirm', 'limits.parallel_tool_calls': 'confirm',
     'limits.agents_at_once': 'confirm', 'limits.cost_budget': 'confirm', 'limits.max_minutes': 'confirm',
-    'limits.chat_tool_rounds': 'confirm',
+    'limits.chat_tool_rounds': 'confirm', 'limits.host_searches': 'confirm', 'limits.running_commands': 'confirm',
     'approval.paid': 'confirm', 'approval.read': 'confirm', 'approval.write': 'confirm',
     'approval.execute': 'confirm', 'approval.network': 'confirm', 'approval.wait_seconds': 'confirm',
     'approval.plan_first': 'confirm',
@@ -209,7 +225,12 @@ IMPORTS = {
     'activity.record_commands': 'confirm', 'activity.keep_days': 'confirm',
     'skills.list_share': 'confirm',
     'agent.max_output_tokens': 'confirm', 'agent.result_share': 'confirm', 'agent.max_result_tokens': 'confirm',
-    'mcp_server.tools': 'confirm', 'mcp_server.http': 'confirm', 'mcp_server.http_port': 'confirm',
+    'agent.assumed_context': 'confirm', 'agent.near_full_share': 'confirm', 'agent.auto_output_share': 'confirm',
+    'agent.auto_output_most': 'confirm', 'agent.autocompact': 'confirm', 'chat.autocompact': 'confirm',
+    'agent.summary_model': 'confirm', 'agent.summary_kept_share': 'confirm', 'agent.reading_factor': 'confirm',
+    'agent.instructions_kib': 'confirm',
+    'mcp_server.tools': 'confirm', 'mcp_server.agents': 'confirm', 'mcp_server.collections': 'confirm',
+    'mcp_server.http': 'confirm', 'mcp_server.http_port': 'confirm',
     'mcp_client.start_seconds': 'confirm', 'mcp_client.call_seconds': 'confirm',
     'mcp_client.idle_seconds': 'confirm', 'mcp_client.max_tools': 'confirm',
     'agent.guarded_files': 'confirm', 'agent.command_seconds': 'confirm', 'agent.command_seconds_max': 'confirm',
@@ -264,21 +285,21 @@ class Fixture(unittest.TestCase):
 
 
 class MigrationTests(Fixture):
-    def version_17(self, names):
-        """A database as version 17 stored it, with hosts of these names, in place of the one `setUp` made."""
+    def version_16(self, names):
+        """A database as version 16 stored it, with hosts of these names, in place of the one `setUp` made."""
         self.db.close()
         for path in Path(self.temp.name).glob('tureen.db*'):
             path.unlink()
-        old = database_at(self.path, 17)
+        old = database_at(self.path, 16)
         with old._get_conn() as conn:
             for index, name in enumerate(names):
                 old_host(conn, f'h{index}', name)
             conn.commit()
         old.close()
-        self.assertEqual(self.version(self.path), 17)
+        self.assertEqual(self.version(self.path), 16)
 
     def test_a_new_database_has_the_tables_and_indexes_as_the_page_writes_them(self):
-        self.assertEqual(self.version(self.path), 45)
+        self.assertEqual(self.version(self.path), SCHEMA_VERSION)
         with self.db._get_conn() as conn:
             stored = schema(conn)
             for statement in statements(PAGE_SQL) + statements(ARTIFACT_INDEXES):
@@ -309,12 +330,12 @@ class MigrationTests(Fixture):
         with again._get_conn() as conn:
             self.assertEqual(defaults(conn), made)
 
-    def test_an_upgrade_from_version_17_names_every_host_and_writes_the_defaults(self):
-        self.version_17(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
+    def test_an_upgrade_from_version_16_names_every_host_and_writes_the_defaults(self):
+        self.version_16(['Local Ollama', 'local  ollama', 'LM Studio (10.0.0.136)', '本地', '', 'Local-Ollama'])
         db = self.open()
-        self.assertIn('.pre-v45-', db.backup_path)
-        self.assertEqual(self.version(db.backup_path), 17)
-        self.assertEqual(self.version(self.path), 45)
+        self.assertIn(f'.pre-v{SCHEMA_VERSION}-', db.backup_path)
+        self.assertEqual(self.version(db.backup_path), 16)
+        self.assertEqual(self.version(self.path), SCHEMA_VERSION)
         names = [db.settings.short_name(f'h{index}') for index in range(6)]
         self.assertEqual(names, ['local-ollama', 'local-ollama-2', 'lm-studio-10-0-0-136', 'host', 'host-2', 'local-ollama-3'])
         for name in names:
@@ -326,95 +347,14 @@ class MigrationTests(Fixture):
         self.assertIsNone(again.backup_path)
         self.assertEqual([again.settings.short_name(f'h{index}') for index in range(6)], names)
 
-    def version_20(self, rows=()):
-        """A database as version 20 left it, with `rows` (name, kind, host id, model) among its roles."""
-        self.db.close()
-        for path in Path(self.temp.name).glob('tureen.db*'):
-            path.unlink()
-        old = database_at(self.path, 20)
-        old.hosts.add_host('h', 'Local', 'http://localhost:11434', False, 'ollama')
-        with old._get_conn() as conn:
-            conn.executemany('INSERT INTO roles(name, kind, host_id, model, updated_at) VALUES (?, ?, ?, ?, 1)', rows)
-            conn.commit()
-        old.close()
-        self.assertEqual(self.version(self.path), 20)
-
-    def roles_of(self, db):
-        return [(r['name'], r['kind'], r['host_id'], r['model'], r['is_builtin']) for r in db.settings.roles()]
-
-    def test_version_21_adds_the_orchestrator_once_whatever_path_the_database_took(self):
-        self.version_20()
-        upgraded = self.open()
-        self.assertIn('.pre-v45-', upgraded.backup_path)
-        self.assertEqual(self.version(self.path), 45)
-        roles = self.roles_of(upgraded)
-        self.assertEqual([role for role in roles if role[0] == 'orchestrator'], [('orchestrator', 'chat', None, None, 1)])
-        fresh = DatabaseManager(str(Path(self.temp.name) / 'fresh.db'))
-        self.addCleanup(fresh.close)
-        self.assertEqual(self.roles_of(fresh), roles)
-        upgraded.close()
-        self.assertEqual(self.roles_of(self.open()), roles)  # a second start adds nothing
-
-    def test_a_role_a_person_named_orchestrator_becomes_the_built_in_one(self):
-        for kind, bound in (('chat', ('h', 'm')), ('image', (None, None))):
-            with self.subTest(kind=kind):
-                self.version_20([('orchestrator', kind, 'h', 'm')])
-                db = self.open()
-                self.assertEqual([role for role in self.roles_of(db) if role[0] == 'orchestrator'],
-                                 [('orchestrator', 'chat', *bound, 1)])
-                db.close()
-
-    def test_version_40_adds_the_planner_unbound_and_a_person_s_planner_becomes_it(self):
-        for rows, bound in (((), (None, None)), ((('planner', 'chat', 'h', 'm'),), ('h', 'm')),
-                            ((('planner', 'image', 'h', 'm'),), (None, None))):
-            with self.subTest(rows=rows):
-                self.db.close()
-                for path in Path(self.temp.name).glob('tureen.db*'):
-                    path.unlink()
-                old = database_at(self.path, 39)
-                old.hosts.add_host('h', 'Local', 'http://localhost:11434', False, 'ollama')
-                with old._get_conn() as conn:
-                    conn.executemany('INSERT INTO roles(name, kind, host_id, model, updated_at) VALUES (?, ?, ?, ?, 1)',
-                                     rows)
-                    conn.commit()
-                old.close()
-                self.assertEqual(self.version(self.path), 39)
-                db = self.open()
-                self.assertIn('.pre-v45-', db.backup_path)
-                self.assertEqual(self.version(self.path), 45)
-                self.assertEqual([role for role in self.roles_of(db) if role[0] == 'planner'],
-                                 [('planner', 'chat', *bound, 1)])
-                self.assertEqual(len([role for role in self.roles_of(db) if role[4]]), 6)
-                db.close()
-                again = self.open()
-                self.assertIsNone(again.backup_path)
-                again.close()
-
     def test_a_second_start_changes_nothing(self):
-        self.version_17(['First'])
+        self.version_16(['First'])
         with self.open()._get_conn() as conn:
             before = schema(conn), [tuple(r) for r in conn.execute('SELECT * FROM allowed_models')]
         again = self.open()
         self.assertIsNone(again.backup_path)
         with again._get_conn() as conn:
             self.assertEqual((schema(conn), [tuple(r) for r in conn.execute('SELECT * FROM allowed_models')]), before)
-
-    def test_a_failed_upgrade_leaves_version_17_and_a_backup(self):
-        self.version_17(['Kept'])
-
-        def fail(conn, progress=None):
-            migrate_settings(conn)
-            raise ValueError('injected failure')
-        with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:16] + [fail]):
-            with self.assertRaises(DatabaseUpgradeError) as caught:
-                DatabaseManager(self.path)
-        self.assertTrue(Path(caught.exception.backup_path).exists())
-        self.assertEqual(self.version(self.path), 17)
-        with sqlite3.connect(self.path) as conn:
-            self.assertFalse({row[0] for row in conn.execute('SELECT name FROM sqlite_master')} & {'settings', 'roles', 'hosts_short_name'})
-            self.assertNotIn('short_name', [row[1] for row in conn.execute('PRAGMA table_info(hosts)')])
-        db = self.open()
-        self.assertEqual(db.settings.short_name('h0'), 'kept')
 
 
 class GuaranteeTests(Fixture):
@@ -507,7 +447,8 @@ class DescriptorTests(unittest.TestCase):
         self.assertEqual({d.key: (d.default, dict(d.profile_defaults), d.per_profile, d.session) for d in registry}, KEYS)
         policy = {d.key for d in registry if d.is_policy}
         self.assertEqual(policy, {'limits.max_tool_calls', 'limits.max_turns', 'limits.cost_budget',
-                                  'limits.max_minutes', 'limits.chat_tool_rounds', 'approval.paid',
+                                  'limits.max_minutes', 'limits.chat_tool_rounds', 'limits.host_searches',
+                                  'limits.running_commands', 'approval.paid',
                                   'approval.read', 'approval.write', 'approval.execute', 'approval.network',
                                   'approval.plan_first'})
         self.assertEqual(registry.get('approval.write').choices, ('never', 'once_per_run', 'always'))
@@ -559,11 +500,17 @@ class DescriptorTests(unittest.TestCase):
             Descriptor('a', 'switch', False, imports='ask')
         self.assertEqual(Descriptor('a', 'switch', False, imports='apply').imports, 'apply')
         # A word for an empty value only on a setting that may be empty (WP-240); the reply's length has one, and what a
-        # model reads of a tool's result, its share and its most (WP-278).
+        # model reads of a tool's result, its share and its most (WP-278). The three limits that may be none say
+        # Unlimited (WP-325).
         with self.assertRaisesRegex(ValueError, 'a word for an empty value'):
             Descriptor('a', 'number', 1, empty=lambda: 'Automatic', imports='confirm')
         automatic = ['agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens']
-        self.assertEqual([d.key for d in default_registry() if d.empty is not None], automatic)
+        unlimited = ['limits.max_tool_calls', 'limits.max_turns', 'limits.chat_tool_rounds']
+        self.assertEqual({d.key for d in default_registry() if d.empty is not None}, {*automatic, *unlimited,
+                                                                                          'agent.summary_model'})
+        self.assertEqual(default_registry().get('agent.summary_model').empty(), 'The session’s own')  # WP-340
+        for key in unlimited:
+            self.assertEqual(default_registry().get(key).empty(), 'Unlimited')
         for key in automatic:
             self.assertEqual(default_registry().get(key).empty(), 'Automatic')
 
@@ -581,18 +528,27 @@ class DescriptorTests(unittest.TestCase):
         self.assertEqual([d.key for d in default_registry() if d.shown],
                          ['limits.max_tool_calls', 'limits.max_turns', 'limits.parallel_tool_calls',
                           'limits.agents_at_once', 'limits.cost_budget', 'limits.max_minutes',
-                          'limits.chat_tool_rounds',
+                          'limits.chat_tool_rounds', 'limits.host_searches', 'limits.running_commands',
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
                           'approval.wait_seconds', 'approval.plan_first', 'notify.approval', 'notify.run_finished',
                           'notify.reply_finished', 'search.enabled', 'search.message_text',
                           'activity.record_commands', 'activity.keep_days',
                           'agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens',
-                          'skills.list_share', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
+                          'agent.assumed_context', 'agent.near_full_share', 'agent.auto_output_share',
+                          'agent.auto_output_most', 'agent.autocompact', 'chat.autocompact', 'agent.summary_model',
+                          'agent.summary_kept_share', 'agent.reading_factor',
+                          'agent.instructions_kib', 'skills.list_share', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
                           'agent.guarded_files',
                           'agent.command_seconds', 'agent.command_seconds_max'])
         self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL), imports='confirm').shown)
 
     def test_each_type_is_validated(self):
+        def entry(agent, **fields):
+            return {'agent': agent, 'folder': '/x', 'folders': [], 'allowed': allowed(), **fields}
+
+        def allowed(**fields):
+            return {'tools': ['read', 'write'], 'runs': ['h/m'], 'models': ['*'], 'skills': [], 'recipes': [],
+                    'subagents': False, **fields}
         cases = [
             (Descriptor('switch', 'switch', False, imports='confirm'), ([True, False], [1, 0, 'on', None])),
             (Descriptor('count', 'number', 2, integer=True, minimum=1, maximum=4, imports='confirm'), ([1, 4], [0, 5, 2.5, True, '3', None])),
@@ -603,8 +559,25 @@ class DescriptorTests(unittest.TestCase):
                 [None, {'hostId': 'h', 'model': 'm'}],
                 [{'hostId': 'h'}, {'hostId': 'h', 'model': ''}, {'hostId': 'h', 'model': 'm', 'extra': 1}, 'h/m', {'hostId': 1, 'model': 'm'}])),
             (Descriptor('off', 'names', [], imports='confirm'), ([[], ['a'], ['a', 'b']], [None, 'a', ['a', 'a'], [''], [1], ('a',), {'a': 1}])),
+            (Descriptor('few', 'names', [], most=2, imports='confirm'), ([[], ['a', 'b']], [['a', 'a'], ['a', 'b', 'c']])),
             (Descriptor('ports', 'numbers', [], integer=True, minimum=1, maximum=9, most=2, imports='confirm'),
              ([[], [1], [9, 1]], [None, 1, [0], [10], [1, 1], [1, 2, 3], ['1'], [1.0], [True], (1,)])),
+            (Descriptor('agents', 'agents', [], most=2, imports='confirm'), (
+                [[], [entry('a')], [entry('a'), entry('b', folders=['/x', '/y'])],
+                 [entry('a', allowed=allowed(tools=[f'{number:03}' + 'x' * 197 for number in range(512)]))]],
+                [None, 'a', {}, ['a'], [entry('a'), entry('a')], [entry('a'), entry('b'), entry('c')], [entry('')],
+                 [entry('a', folder='x')], [entry('a', folder='/x\0')], [entry('a', folders='/x')],
+                 [entry('a', folders=['x'])], [entry('a', folders=['/x', '/x'])], [entry('a', allowed=None)],
+                 [{**{key: value for key, value in entry('a').items() if key != 'allowed'}, 'updatedAt': 'x'}],
+                 [entry('a', updatedAt='x')], [entry('a', allowed=allowed(more=[]))], [entry('a', allowed={})],
+                 [entry('a', allowed={key: value for key, value in allowed().items() if key != 'runs'})],
+                 [entry('a', allowed=allowed(runs=['h/n', 'h/m']))],
+                 [entry('a', allowed=allowed(subagents=None))], [entry('a', allowed=allowed(tools='read'))],
+                 [entry('a', allowed=allowed(tools=['write', 'read']))], [entry('a', allowed=allowed(models=['m', 'm']))],
+                 [entry('a', allowed=allowed(skills=['']))], [entry('a', allowed=allowed(recipes=[1]))],
+                 [entry('a', allowed=allowed(tools=['x' * 201]))],
+                 [entry('a', allowed=allowed(tools=[f'{number:03}' for number in range(513)]))],
+                 [entry('a', folders=[f'/{number}' for number in range(17)])], [entry('a', extra=1)]])),
         ]
         for descriptor, (good, bad) in cases:
             for value in good:
@@ -624,6 +597,8 @@ class DescriptorTests(unittest.TestCase):
         self.assertTrue(minutes.looser(None, 5))
         self.assertTrue(minutes.looser(6, 5))
         self.assertFalse(minutes.looser(5, None))
+        self.assertTrue(limit.looser(None, 20))
+        self.assertFalse(limit.looser(0, None))
         self.assertTrue(limit.looser(21, 20))
         self.assertFalse(limit.looser(20, 20))
         self.assertFalse(limit.looser(5, 20))
@@ -712,7 +687,7 @@ class SingleValueTests(Fixture):
 
     def test_each_layer_can_supply_the_value_and_clearing_falls_to_the_one_below(self):
         resolve = self.settings.resolve
-        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(20, 'default'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(100, 'default'))
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(50, 'profile_default'))
         self.settings.set('limits.max_tool_calls', 30)
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(30, 'global'))
@@ -729,15 +704,15 @@ class SingleValueTests(Fixture):
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(30, 'global'))
         self.settings.clear('limits.max_tool_calls')
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(50, 'profile_default'))
-        self.assertEqual(resolve('limits.max_tool_calls', 'cli'), Resolved(20, 'default'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'cli'), Resolved(100, 'default'))
         self.assertEqual(LAYERS, ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request'))
 
     def test_preferences_reads_the_layers_up_to_the_value_for_every_profile(self):
         resolve = self.settings.resolve_global
-        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(20, 'default'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(100, 'default'))
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(50, 'profile_default'))
         self.settings.set('limits.max_tool_calls', 40, profile='tab')
-        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(20, 'default'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(100, 'default'))
         self.settings.set('limits.max_tool_calls', 30)
         self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(30, 'global'))
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(30, 'global'))
@@ -756,7 +731,7 @@ class SingleValueTests(Fixture):
             conn.commit()
         self.assertEqual(self.settings.resolve('approval.wait_seconds', 'mcp'), Resolved(120, 'global'))
         # A stored value its descriptor refuses is passed over.
-        self.assertEqual(self.settings.resolve('limits.max_turns', 'tab'), Resolved(12, 'default'))
+        self.assertEqual(self.settings.resolve('limits.max_turns', 'tab'), Resolved(50, 'default'))
 
     def test_a_setting_that_is_not_policy_is_replaced_by_the_nearest_layer(self):
         self.settings.set('limits.parallel_tool_calls', 1)
@@ -801,7 +776,7 @@ class RuleTests(Fixture):
         self.settings.set('approval.write', 'once_per_run')
         self.settings.set('limits.max_minutes', 30)
         refused = [
-            ('limits.max_tool_calls', 21, None), ('limits.max_turns', 13, None), ('limits.cost_budget', 5.5, None),
+            ('limits.max_tool_calls', 101, None), ('limits.max_turns', 51, None), ('limits.cost_budget', 5.5, None),
             ('limits.cost_budget', None, None), ('approval.write', 'never', None), ('approval.paid', 'once_per_run', None),
             ('limits.max_tool_calls', 15, 10), ('limits.max_minutes', 31, None), ('limits.max_minutes', None, None),
         ]
@@ -817,7 +792,7 @@ class RuleTests(Fixture):
                                 request=given if layer == 'request' else None)
                     self.assertEqual((caught.exception.key, caught.exception.layer), (key, layer))
                     self.assertIn(key, str(caught.exception))
-        accepted = [('limits.max_tool_calls', 20), ('limits.max_tool_calls', 0), ('limits.max_turns', 2),
+        accepted = [('limits.max_tool_calls', 100), ('limits.max_tool_calls', 0), ('limits.max_turns', 2),
                     ('limits.cost_budget', 5.0), ('limits.cost_budget', 0), ('approval.write', 'once_per_run'),
                     ('approval.write', 'always'), ('approval.read', 'once_per_run'), ('limits.max_minutes', 30),
                     ('limits.max_minutes', 1)]
@@ -849,7 +824,7 @@ class RuleTests(Fixture):
         self.assertEqual(self.settings.check_recipe(on, 'agent'), on)
 
     def test_the_session_may_loosen_and_what_is_above_it_is_held_to_the_session(self):
-        session = overrides(limits__max_tool_calls=100, approval__execute='never')
+        session = overrides(limits__max_tool_calls=200, approval__execute='never')
         self.assertEqual(self.settings.resolve('approval.execute', 'tab', session), Resolved('never', 'session'))
         self.assertEqual(self.settings.resolve('limits.max_tool_calls', 'tab', session, overrides(limits__max_tool_calls=50)),
                          Resolved(50, 'recipe'))

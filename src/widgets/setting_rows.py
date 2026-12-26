@@ -1,4 +1,5 @@
-"""Preferences rows built from settings descriptors: one builder for every kind but `model`.
+"""Preferences rows built from settings descriptors: one builder for every kind; a setting that names a model has a
+role's picker (`ModelSettingRow`), which needs the window's `Directory` too.
 
 A row shows what the `tab` profile gets from the global layer (`settings/get`, which its dialog makes for every
 row at once) and has a reset button while that layer holds a value. Given `profile`, it shows and writes that
@@ -15,6 +16,10 @@ number in a spin row once its edit has settled. A value the descriptor or the st
 stored value stays as it was. Until its value has come the row cannot be changed; if it cannot be read, the row
 says so and can be. A value told while a spin row's edit has not settled leaves the edit as it is.
 
+A limit's row (`settings_registry.LIMIT_KEYS`) says the setting's default with its help (`default_words`, step 14,
+WP-328): the default of the profile it is for, or the descriptor's word for an empty one. A recipe's row does not: with
+nothing in it the recipe names no limit.
+
 Given `question`, `question(key, value)` gives (heading, body, answer) for a value to ask about before it is written,
 or None: the row then shows its stored value and cannot be changed until the question, with Cancel its default, is
 answered; the value is written only on that answer (the Folders page turning `agent.contain` or `agent.hide_home` off).
@@ -22,15 +27,29 @@ answered; the value is written only on that answer (the Folders page turning `ag
 A nullable setting whose descriptor names its empty state (`Descriptor.empty`: "Automatic" for the agent's reply
 length) shows that word, dim, at the row's end while the field is empty: emptied and applied, or reset, it is back.
 
+Given `check`, a value is checked by it in place of the descriptor (`settings_descriptors.validate`): it raises
+`SettingRefused` in words of its own (a model's context size, `agent.context.check_size`).
+
+`offer(value)` types a value into a row that is applied, once its own has come, for the person to apply or change; the
+row writes nothing of itself (the context size a host named as it refused a request).
+
 A row may also be made unavailable from outside (`set_available`): it cannot be changed then, and keeps its value
 (Preferences' `FOLLOWS`: `search.message_text` while `search.enabled` is off).
+
+`UnstoppedNotes` are the warnings of one place's rows for the limits that may be unlimited (step 14, WP-325): a row of
+words to put under each, shown while its limit is empty and nothing that would stop what it counts is set there
+(`settings_policy.stops`).
 """
+import re
 from gettext import gettext as _
 
 from gi.repository import Adw, GLib, Gtk
 
 from ..engine.errors import EngineError
 from ..settings_descriptors import SettingRefused, validate
+from ..settings_policy import unstopped, unstopped_words
+from ..settings_registry import LIMIT_KEYS
+from .role_picker import RolePicker
 
 # How long a spin row waits after its last change before it writes.
 SETTLE_MS = 500
@@ -38,21 +57,38 @@ SETTLE_MS = 500
 UNBOUNDED = 10 ** 9
 
 
+def default_words(descriptor, profile=None) -> str:
+    """A limit's default in words, to stand after its help, the number as its row shows it; '' where the help gives the
+    figure itself, in whatever way its language groups digits."""
+    value = descriptor.profile_defaults.get(profile, descriptor.default)
+    if value is None:
+        return _('Default: {value}.').format(value=descriptor.empty() if descriptor.empty else _('None'))
+    if descriptor.kind == 'switch':
+        return _('Default: {value}.').format(value=_('On') if value else _('Off'))
+    figures = re.findall(r'\d+', re.sub(r'(?<=\d)[.,\s](?=\d{3}(?!\d))', '', descriptor.help()))
+    return '' if str(value) in figures else _('Default: {value}.').format(value=value)
+
+
 class SettingRow:
     """One descriptor's row, bound to the engine's settings. `row` is the widget to add to a group; `submit` runs
     a call on a worker."""
 
-    def __init__(self, engine, submit, descriptor, write=None, clear=None, layer=None, profile=None, question=None):
-        if descriptor.kind == 'model':
-            raise ValueError(f'{descriptor.key}: Preferences has no row for a {descriptor.kind} setting yet')
+    def __init__(self, engine, submit, descriptor, write=None, clear=None, layer=None, profile=None, question=None,
+                 check=None):
+        if descriptor.kind == 'model' and not isinstance(self, ModelSettingRow):
+            raise ValueError(f'{descriptor.key}: no row for a {descriptor.kind} setting but ModelSettingRow')
         self.engine, self.submit, self.descriptor, self.profile = engine, submit, descriptor, profile
         self._write_value, self._clear_value = write, clear
         self.layer = layer or ('profile' if profile else 'global')
         self.loaded = False
         self._question = question
+        self._check = check or (lambda value: validate(descriptor, value, self.layer))
         self.question = None  # the question shown now, for tests
         self._stored = None  # the value last told
         self._settle = 0
+        self._offering = False  # to be focused once its value has come, `_offered` typed into it (`offer`)
+        self._offered = None
+        self._mapping = 0  # the handler that waits for the row to be on screen for it
         self._closed = False
         self.available = True  # see `set_available`
         self._ready = False  # whether the row may be changed, as far as its own state goes
@@ -201,7 +237,7 @@ class SettingRow:
 
     def _write(self, value):
         try:
-            validate(self.descriptor, value, self.layer)
+            self._check(value)
         except SettingRefused as exc:
             self._refused(exc)
             return
@@ -258,14 +294,21 @@ class SettingRow:
         if isinstance(self.row, Adw.ActionRow):
             self.row.set_subtitle(str(refusal))
 
+    def help(self):
+        """The descriptor's help, with a limit's default after it (see the module)."""
+        said = self.descriptor.help()
+        if self.key in LIMIT_KEYS and self.layer != 'recipe':
+            said = ' '.join(part for part in (said, default_words(self.descriptor, self.profile)) if part)
+        return said
+
     def _show_help(self):
         self.row.remove_css_class('error')
         self.warning.set_visible(False)
         self._emptied()
         if isinstance(self.row, Adw.ActionRow):
-            self.row.set_subtitle(self.descriptor.help())
+            self.row.set_subtitle(self.help())
         else:
-            self.row.set_tooltip_text(self.descriptor.help() or None)
+            self.row.set_tooltip_text(self.help() or None)
 
     @property
     def error(self):
@@ -286,6 +329,33 @@ class SettingRow:
         self._show_value(value)
         self._show_help()
         self.reset.set_visible(layer == self.layer)
+        if self._offering:
+            self._type_offered()
+
+    def offer(self, value):
+        """Focus the row, with `value` typed into it where one is given: not written until the person applies it."""
+        self._offering, self._offered = True, value
+        if self.loaded:
+            self._type_offered()
+
+    def _type_offered(self, *args):
+        """Focus the row and type what is offered, once the row is on screen: a dialog that is still opening gives the
+        focus to its first row as it is shown. Typed after the focus, as the row then shows its button to apply it."""
+        if self._closed or not self._offering:
+            return False
+        if not self.row.get_mapped():
+            if not self._mapping:
+                self._mapping = self.row.connect('map', lambda *_a: GLib.idle_add(self._type_offered))
+            return False
+        if self._mapping:
+            self.row.disconnect(self._mapping)
+            self._mapping = 0
+        value, self._offering, self._offered = self._offered, False, None
+        self.row.grab_focus()
+        if value is not None:
+            self.row.set_text(str(value))
+            self.row.set_position(-1)
+        return False
 
     def _show_value(self, value):
         row = self.row
@@ -305,3 +375,64 @@ class SettingRow:
                 row.set_text('' if value is None else str(value))
         finally:
             row.handler_unblock(self._handler)
+
+
+class ModelSettingRow(SettingRow):
+    """The row of a setting that names a model (step 15, WP-340): a role's picker (`picker`, `RolePicker`) of the chat
+    models its owner says may be used (`set_allowed`), the descriptor's word for an empty value first. A choice is written
+    at once; the empty one chosen in a session is written there as its own, so that it holds over what lies below it, and
+    elsewhere it takes the value away."""
+
+    def __init__(self, directory, engine, submit, descriptor, **given):
+        self.directory = directory
+        super().__init__(engine, submit, descriptor, **given)
+
+    def _build(self):
+        row = Adw.ActionRow(use_markup=False)
+        label = self.descriptor.label()
+        self.picker = RolePicker(self.directory, 'chat', label, self.descriptor.empty() if self.descriptor.empty else _('None'))
+        # One above the other: side by side, with the word for an empty value, they ask for more than a narrow page has.
+        self.picker.set_orientation(Gtk.Orientation.VERTICAL)
+        self.picker.set_valign(Gtk.Align.CENTER)
+        self.picker.connect('changed', lambda picker: self._picked(picker.selection()))
+        row.add_suffix(self.picker)
+        return row
+
+    def set_allowed(self, entries):
+        """Offer only what `entries` allow (`role_picker.allows`)."""
+        self.picker.set_allowed(entries)
+
+    def _picked(self, chosen):
+        if chosen is None and self.layer != 'session':
+            self._reset()
+        else:
+            self._write({'hostId': chosen[0], 'model': chosen[1]} if chosen is not None else None)
+
+    def _show_value(self, value):
+        self.picker.select((value['hostId'], value['model']) if isinstance(value, dict) else None)
+
+    def close(self):
+        super().close()
+        self.picker.dispose_picker()
+
+
+class UnstoppedNotes:
+    """See the module. `note(key)` makes a limit's warning, for its owner to place under the limit's row; `told(values)`
+    gives the values now stored, by key, whichever were read. `profile` is the place's, where it is one's own."""
+
+    def __init__(self, profile=None):
+        self.profile = profile
+        self.notes: dict = {}  # a limit's key -> its Adw.PreferencesRow
+        self._values: dict = {}
+
+    def note(self, key):
+        words = Gtk.Label(label=unstopped_words(key, self.profile), wrap=True, xalign=0, margin_top=9, margin_bottom=9,
+                          margin_start=12, margin_end=12, css_classes=['caption', 'warning'])
+        self.notes[key] = Adw.PreferencesRow(child=words, visible=False, activatable=False, selectable=False,
+                                             focusable=False)
+        return self.notes[key]
+
+    def told(self, values):
+        self._values.update(values)
+        for key, note in self.notes.items():
+            note.set_visible(unstopped(key, self._values, self.profile))

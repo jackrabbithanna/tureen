@@ -719,16 +719,17 @@ def note_lines(notes: list, width: int = WIDTH) -> list:
 
 
 def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int = 1, width: int = WIDTH,
-                   height: Optional[int] = None, colour: bool = False) -> list:
+                   height: Optional[int] = None, colour: bool = False, documents: Optional[dict] = None) -> list:
     """The lines that put `interrupt` (with `call`, the call it asks about, `{name, arguments}`) to a person, ending
     with the keys offered, fitted to `width` cells (`fitted`); what came from outside cleaned, on one line, and cut.
     An OS tool's question shows its change, its command or its git operation (`os_lines`) and its notes in place of
     the arguments, its long part cut to fit `height` rows with the rest of the question and the prompt (None: the
     engine's bound alone), a diff coloured when `colour`. Any other approval's notes (the name a call gave its model,
-    WP-276) are lines of their own after its facts (`note_lines`)."""
+    WP-276) are lines of their own after its facts (`note_lines`). `documents` are the versions of the plan document
+    read for a plan's question (`runner.Asked.documents`)."""
     facts = _facts(interrupt)
     if isinstance(facts.get(PLAN_KEY), dict):
-        return plan_question_lines(interrupt, number, total, width)
+        return plan_question_lines(interrupt, number, total, width, documents)
     listed = asked_questions(interrupt)
     if listed is not None:
         message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
@@ -751,6 +752,13 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
         if facts.get('serverId'):
             items.append((INDENT, _('From outside Tureen: the server {0}, its tool {1}').format(
                 one_line(facts.get('server') or facts['serverId']), one_line(facts.get('serverTool') or ''))))
+        if isinstance(facts.get('reads'), dict):  # `read_resource`: the server it asks, and the address it opens
+            items.append((INDENT, _('Server: {0}').format(one_line(facts['reads'].get('server') or ''))))
+            if isinstance(facts['reads'].get('address'), str):
+                items.append((INDENT, _('Address: {0}').format(visible_line(facts['reads']['address']))))
+        if isinstance(facts.get('adds'), dict):  # what a call keeps in the library (WP-370)
+            from ..run_words import adding_lines
+            items += [(INDENT, visible_line(line)) for line in adding_lines(facts)]
         if facts.get('site'):
             items.append((INDENT, _('Address: {0}').format(one_line(facts['site']))))
         if facts.get('model'):
@@ -770,11 +778,13 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
     return [line for lead_text, text in items for line in fitted(lead_text, text, width)]
 
 
-def plan_question_lines(interrupt, number: int = 1, total: int = 1, width: int = WIDTH) -> list:
+def plan_question_lines(interrupt, number: int = 1, total: int = 1, width: int = WIDTH,
+                        documents: Optional[dict] = None) -> list:
     """The lines of the plan's question (WP-285): the question, where the model bound to the role planner planned and
-    another does the work both named as the window's card names them (WP-289), the plan as `tureen run` prints one, a
-    line a step, the answer that ended planning under its heading, each of its lines kept and cleaned, then the
-    keys."""
+    another does the work both named as the window's card names them (WP-289), the version of the plan
+    document it asks about under its number (WP-331, its text in `documents`), else the answer that ended planning under
+    its heading, each of its lines kept and cleaned, the checklist where there is one as `tureen run` prints one, a line a
+    step, then the keys."""
     from ..run_words import plan_lines, planned_by_words
     found = _facts(interrupt)[PLAN_KEY]
     message = one_line(interrupt.get('message') or '', MESSAGE_WIDTH)
@@ -783,12 +793,20 @@ def plan_question_lines(interrupt, number: int = 1, total: int = 1, width: int =
     models = planned_by_words(found.get('models'))
     if models:
         items.append((INDENT, visible_line(models)))
-    items.append((INDENT, _('Plan:')))
-    items += [(INDENT, visible_line(line)) for line in plan_lines(found.get('plan'))]
-    answer = found.get('answer') if isinstance(found.get('answer'), str) else ''
-    if answer.strip():
-        items.append((INDENT, _('The answer:')))
-        items += [(INDENT, visible_line(line)) for line in answer.strip().splitlines() if line.strip()]
+    version = found.get('version')
+    text = (documents or {}).get(version)
+    if text is not None:
+        # Translators: over a plan's text in a terminal, before its approval is asked; {0} is its version's number.
+        heading = _('The plan, version {0}:').format(version)
+    else:
+        heading, text = _('The answer:'), found.get('answer') if isinstance(found.get('answer'), str) else ''
+    if text.strip():
+        items.append((INDENT, heading))
+        items += [(INDENT, visible_line(line)) for line in text.strip().splitlines() if line.strip()]
+    steps = plan_lines(found.get('plan'))
+    if steps:
+        items.append((INDENT, _('Plan:')))
+        items += [(INDENT, visible_line(line)) for line in steps]
     for key, _option, words in choices(interrupt):
         items.append((INDENT, f'{key} = {words}'))
     return [line for lead_text, text in items for line in fitted(lead_text, text, width)]
@@ -1111,7 +1129,10 @@ class Terminal:
         say_no = next((option for _key, option, _words in offered if option in SAYS_NO), None)
         # The plan's question (WP-285): Enter alone is asked again and the end of input leaves it unanswered, never
         # Stop nor Approve, so that a stray Enter neither throws the run's work away nor lets it change anything.
-        planned = isinstance(_facts(interrupt).get(PLAN_KEY), dict)
+        plan = _facts(interrupt).get(PLAN_KEY)
+        planned = isinstance(plan, dict)
+        # The version of the plan document the answer is for (WP-331).
+        version = {'version': plan['version']} if isinstance(plan, dict) and type(plan.get('version')) is int else {}
         if planned:
             say_no = None
         if self._in_front(asked) is not FRONT:
@@ -1119,7 +1140,7 @@ class Terminal:
         if written_skill(_facts(interrupt)) is not None:
             return self._ask_skill(asked, interrupt, number, total)
         lines = question_lines(interrupt, asked.calls.get(interrupt.get('toolCallId')), number, total, self.width(),
-                               self.height(), self.colour())
+                               self.height(), self.colour(), asked.documents)
         if not offered:
             self._write('\n'.join(lines) + '\n')
             self._say(_('This question cannot be answered on a terminal, so it is answered no.'))
@@ -1166,7 +1187,10 @@ class Terminal:
             if line is _OVER or line is _GONE:
                 return None
             said = line.strip() if isinstance(line, str) else ''
-            return ev.resume_entry(interrupt['id'], payload={'optionId': chosen, **({'message': said} if said else {})})
+            return ev.resume_entry(interrupt['id'], payload={'optionId': chosen, **version,
+                                                             **({'message': said} if said else {})})
+        if planned:
+            return ev.resume_entry(interrupt['id'], payload={'optionId': chosen, **version})
         return self._ticked(asked, interrupt, chosen)
 
     def _ticked(self, asked, interrupt, chosen: str) -> Optional[dict]:

@@ -20,6 +20,7 @@ from src.host_manager import HostEditDialog, HostManagerDialog
 from src.model_manager import ModelManagerDialog
 from src.widgets.options_panel import OptionsPanel
 from src.widgets.knowledge_common import HostModels
+from src.search_reader import SCHEMA_VERSION
 from test_transport import Server
 from test_ui import pump_until
 from host_kit import host_types, shown, with_engine
@@ -155,9 +156,11 @@ class CloudStorageTests(CloudStorageFixture, unittest.TestCase):
         upgraded = context.storage
         self.assertEqual(upgraded.get_all_hosts(), [dict(id='old-host', name='Desk', hostname='http://localhost:11434',
                                                          provider='ollama', credential_id=None, default=True,
-                                                         refusal_fallback=True)])
+                                                         refusal_fallback=True, cache_hour=False,
+                                                         keep_nothing=False, no_training=False, region=None,
+                                                         max_input_price=None, max_output_price=None)])
         with upgraded.db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 45)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
         self.assertIsNotNone(upgraded.db.backup_path)
 
 
@@ -561,6 +564,7 @@ class CloudUITests(CloudStorageFixture, unittest.TestCase):
     def setUp(self):
         super().setUp()
         with_engine(self.context)
+        window_modes.connect(self)
         self.window = Adw.Window()
         self.window.set_content(Gtk.Box())
         self.window.present()
@@ -660,6 +664,7 @@ class CloudUITests(CloudStorageFixture, unittest.TestCase):
 
     def test_cloud_model_manager_and_embedding_hosts(self):
         cloud = self.cloud(is_default=True)
+        self.context.directory.load()
         with provider_patch('list_models', return_value=[{'name': 'cloud-model', 'details': None}]), \
              provider_patch('show_model', return_value={'capabilities': ['completion']}), \
              provider_patch('running') as running:
@@ -687,6 +692,7 @@ class CloudUITests(CloudStorageFixture, unittest.TestCase):
         first = self.cloud(is_default=True)
         second = self.storage.save_host('Second', CLOUD_URL, provider='ollama_cloud',
                                         api_key='second-secret', session_only=True)
+        self.context.directory.load()
         received = []
         def generate(host, **kwargs):
             received.append((host.host_id, host.credentials.lookup(host.host_id, host.credential_id)))
@@ -723,7 +729,13 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
 
     def setUp(self):
         super().setUp()
+        # The editor of a saved gateway asks it for its account (`test_host_account_view`): none is reached from here.
+        for kind in ('openrouter', 'vercel'):
+            silent = patch.object(PROVIDERS[kind], 'account', side_effect=ProviderError('Not asked in this test.'))
+            silent.start()
+            self.addCleanup(silent.stop)
         with_engine(self.context)
+        window_modes.connect(self)
         self.window = Adw.Window()
         self.window.set_content(Gtk.Box())
         self.window.present()
@@ -1029,6 +1041,158 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         self.assertIs(self.storage.get_host(local['id'])['refusal_fallback'], False)
         manager.force_close()
 
+    def test_the_switch_for_an_hour_s_cache_is_shown_for_a_type_that_can_off_to_begin_with_and_saved(self):
+        # WP-350: as the switch above it, but off for a new host and for a record that says nothing of it.
+        dialog = HostEditDialog(host_types())
+        for kind in PROVIDERS:
+            with self.subTest(kind=kind):
+                self.select(dialog, kind)
+                self.assertIs(dialog.cache_list.get_visible(), kind == 'anthropic')
+        self.select(dialog, 'anthropic')
+        self.assertIs(dialog.fallback_list.get_next_sibling(), dialog.cache_list)
+        self.assertEqual(dialog.cache_row.get_title(), 'Keep an Agent Run’s Cache for an Hour')
+        for words in ('2 times the input’s price and not 1.25', 'more than five minutes', 'Chats are not changed'):
+            self.assertIn(words, dialog.cache_row.get_subtitle())
+        self.assertIs(dialog.cache_hour, False)
+        silent = {key: value for key, value in shown(self.cloud()).items() if key != 'cache_hour'}
+        self.assertIs(HostEditDialog(host_types(), host=silent).cache_hour, False)
+
+        manager = HostManagerDialog(self.context)
+        manager.present(self.window)
+        dialog = self.edit(manager)
+        self.select(dialog, 'anthropic')
+        dialog.name_entry.set_text('Claude')
+        dialog.api_key_entry.set_text('test-secret')
+        dialog.cache_row.set_active(True)
+        dialog.save_button.emit('clicked')
+        pump_until(lambda: any(h['name'] == 'Claude' for h in self.storage.get_all_hosts()) and not dialog.busy)
+        host = next(h for h in self.storage.get_all_hosts() if h['name'] == 'Claude')
+        self.assertEqual((host['cache_hour'], host['refusal_fallback']), (True, True))
+
+        dialog = self.edit(manager, host)
+        pump_until(lambda: dialog.cache_list.get_visible())
+        self.assertIs(dialog.cache_row.get_active(), True)
+        dialog.cache_row.set_active(False)
+        dialog.save_button.emit('clicked')
+        pump_until(lambda: self.storage.get_host(host['id'])['cache_hour'] is False and not dialog.busy)
+
+        # A host of a type that cannot is not sent the switch: its own stays as it was.
+        local = self.storage.get_all_hosts()[0]
+        self.context.storage.db.settings.set_cache_hour(local['id'], True)
+        dialog = self.edit(manager, self.storage.get_host(local['id']))
+        self.assertFalse(dialog.cache_list.get_visible())
+        dialog.name_entry.set_text('Desk')
+        dialog.save_button.emit('clicked')
+        pump_until(lambda: self.storage.get_host(local['id'])['name'] == 'Desk' and not dialog.busy)
+        self.assertIs(self.storage.get_host(local['id'])['cache_hour'], True)
+        manager.force_close()
+
+    def test_a_gateway_s_switches_and_region_are_shown_below_its_key_saved_and_shown_again(self):
+        # WP-352: shown for the types that have them as a host is added and as it is edited; off, and Any, for a new
+        # host and for a record that says nothing of them; each type's own words.
+        dialog = HostEditDialog(host_types())
+        rows = (dialog.keep_nothing_row, dialog.no_training_row, dialog.region_row)
+        self.assertIs(dialog.key_box.get_next_sibling(), dialog.account_box)
+        self.assertIs(dialog.account_box.get_next_sibling(), dialog.routing_list)
+        for kind in PROVIDERS:
+            with self.subTest(kind=kind):
+                self.select(dialog, kind)
+                self.assertIs(dialog.routing_list.get_visible(), kind in ('openrouter', 'vercel'))
+                if dialog.routing_list.get_visible():
+                    self.assertEqual([row.get_visible() for row in rows], [True, True, kind == 'vercel'])
+        self.assertEqual([row.get_title() for row in rows], [
+            'Only Providers That Keep Nothing', 'Only Providers That Do Not Train on Requests', 'Region'])
+        self.select(dialog, 'openrouter')
+        self.assertIn('only to prevent abuse, unless your OpenRouter account', rows[0].get_subtitle())
+        self.assertIn('A free model that trains on requests is then refused', rows[1].get_subtitle())
+        self.assertEqual(dialog.routing, {'keepNothing': False, 'noTraining': False, 'maxInputPrice': None,
+                                          'maxOutputPrice': None})
+        self.select(dialog, 'vercel')
+        self.assertIn('a paid plan, bought credits or a Token Pass', rows[0].get_subtitle())
+        self.assertIn('in any of its regions before passing it on', rows[2].get_subtitle())
+        choices = rows[2].get_model()
+        self.assertEqual([choices.get_string(place) for place in range(choices.get_n_items())],
+                         ['Any', 'United States', 'European Union', 'Australia', 'Japan'])
+        self.assertEqual(dialog.routing, {'keepNothing': False, 'noTraining': False, 'region': None})
+        # What was chosen is kept while another type is looked at.
+        rows[2].set_selected(4)
+        self.select(dialog, 'ollama')
+        self.assertEqual(dialog.routing, {})
+        self.select(dialog, 'vercel')
+        self.assertEqual(dialog.routing['region'], 'jp')
+        silent = {key: value for key, value in shown(self.cloud()).items()
+                  if key not in ('keep_nothing', 'no_training', 'region')}
+        dialog = HostEditDialog(host_types(), host=dict(silent, provider='vercel'))
+        self.assertEqual(dialog.routing, {'keepNothing': False, 'noTraining': False, 'region': None})
+
+        manager = HostManagerDialog(self.context)
+        manager.present(self.window)
+        dialog = self.edit(manager)
+        self.select(dialog, 'vercel')
+        dialog.name_entry.set_text('Gate')
+        dialog.api_key_entry.set_text('test-secret')
+        dialog.keep_nothing_row.set_active(True)
+        dialog.region_row.set_selected(2)
+        dialog.save_button.emit('clicked')
+        pump_until(lambda: any(h['name'] == 'Gate' for h in self.storage.get_all_hosts()) and not dialog.busy)
+        host = next(h for h in self.storage.get_all_hosts() if h['name'] == 'Gate')
+        self.assertEqual((host['keep_nothing'], host['no_training'], host['region']), (True, False, 'eu'))
+
+        dialog = self.edit(manager, host)
+        pump_until(lambda: dialog.routing_list.get_visible())
+        self.assertEqual(dialog.routing, {'keepNothing': True, 'noTraining': False, 'region': 'eu'})
+        dialog.keep_nothing_row.set_active(False)
+        dialog.no_training_row.set_active(True)
+        dialog.region_row.set_selected(0)
+        dialog.save_button.emit('clicked')
+        pump_until(lambda: self.storage.get_host(host['id'])['no_training'] is True and not dialog.busy)
+        host = self.storage.get_host(host['id'])
+        self.assertEqual((host['keep_nothing'], host['region']), (False, None))
+        manager.force_close()
+
+    def test_a_price_ceiling_is_shown_for_openrouter_alone_checked_saved_and_removed(self):
+        # WP-353: below the switches, with what it holds and does not; a figure that is none keeps the host from saving.
+        manager = HostManagerDialog(self.context)
+        manager.present(self.window)
+        self.addCleanup(manager.force_close)
+        dialog = self.edit(manager)
+        rows = (dialog.max_input_row, dialog.max_output_row)
+        for kind in PROVIDERS:
+            with self.subTest(kind=kind):
+                self.select(dialog, kind)
+                self.assertEqual({part.get_visible() for part in (*rows, dialog.ceiling_words)}, {kind == 'openrouter'})
+        self.assertIs(dialog.region_row.get_next_sibling(), rows[0])
+        self.assertIs(dialog.routing_list.get_next_sibling(), dialog.ceiling_words)
+        for words in ('not what a run costs in all', 'a free model is always within it', 'pictures, embeddings and decisions'):
+            self.assertIn(words, dialog.ceiling_words.get_text())
+        self.assertTrue(dialog.ceiling_words.get_wrap())
+        dialog.name_entry.set_text('Router')
+        dialog.api_key_entry.set_text('test-secret')
+        self.select(dialog, 'openrouter')
+        for text in ('0', '-1', 'cheap', '.', '1.2.3', 'nan', '1e3'):
+            with self.subTest(text=text):
+                rows[0].set_text(text)
+                self.assertFalse(dialog.get_response_enabled('save'))
+                self.assertIn('a number of US dollars over 0', dialog.validation_error.get_text())
+        # Another type's save does not go by what stands in a row it does not show, and what was typed is still there.
+        self.select(dialog, 'vercel')
+        self.assertTrue(dialog.get_response_enabled('save'))
+        self.select(dialog, 'openrouter')
+        self.assertEqual((rows[0].get_text(), dialog.get_response_enabled('save')), ('1e3', False))
+        rows[0].set_text(' $0,25 ')
+        self.assertTrue(dialog.get_response_enabled('save'))
+        dialog.save_button.emit('clicked')
+        pump_until(lambda: any(h['name'] == 'Router' for h in self.storage.get_all_hosts()) and not dialog.busy)
+        host = next(h for h in self.storage.get_all_hosts() if h['name'] == 'Router')
+        self.assertEqual((host['max_input_price'], host['max_output_price']), (0.25, None))
+        dialog = self.edit(manager, host)
+        self.assertEqual((dialog.max_input_row.get_text(), dialog.max_output_row.get_text()), ('0.25', ''))
+        dialog.max_input_row.set_text('')
+        dialog.max_output_row.set_text('3')
+        dialog.save_button.emit('clicked')
+        pump_until(lambda: self.storage.get_host(host['id'])['max_output_price'] == 3 and not dialog.busy)
+        self.assertIsNone(self.storage.get_host(host['id'])['max_input_price'])
+
     def test_optional_key_is_saved_kept_and_removed_through_the_editor(self):
         manager = HostManagerDialog(self.context)
         manager.present(self.window)
@@ -1099,10 +1263,3 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
         pump_until(lambda: not self.keys.has_session(host['id']))
         pump_until(lambda: not dialog.busy)
         manager.force_close()
-
-
-# The host manager's tests with no database connection (`window_modes`).
-NO_DATABASE = {'HostEditorTests': window_modes.ALL,
-               'CloudUITests': ('test_editor_preserves_fields_on_keyring_failure_and_session_save',)}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

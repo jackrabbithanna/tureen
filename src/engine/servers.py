@@ -36,6 +36,33 @@ server is told the folders of an agent's run that asks while one of its calls wa
 declares it as a connection opens, so a change of it ends the server's connection as a change of how it runs does,
 and the next call connects with the switch as it then is; its rules and accepted tools stay (`mcp_servers.PROGRAM`).
 
+**Resources and prompts** (step 17, WP-366): `resources`, off to begin with, for a server of either transport, is
+whether what the server offers to read, and its prompts, may be asked for. A change of it ends the connection as one of
+`roots` does, so that nothing read under the switch outlasts it.
+
+**Signing in** (step 16, WP-357) is `mcp.sign_in`'s, by the daemon's holder of connections; here are the client id a
+person gives for a server over HTTP (`clientId`, no secret) and its secret (`clientSecret`, given and shown as a secret
+header's value is, kept in the keyring with the id it is for; another id without its own secret loses it), and what a change
+takes away: another address the sign-in, its tokens with it, and a removal everything the keyring has of the server, whatever
+its row says. A test of a server at its own address is signed in as the server is. **Three calls, the window's alone**
+(WP-358): `servers/signIn` finds where to sign in, on the calling thread, and gives the sign-in server's `site` and the
+address the browser `opens`, which holds the sign-in's `state`: it goes to the window that asked and into no log, notice,
+record or error; `servers/giveUpSignIn` ends the one under way for a server, one still finding included; `servers/signOut`
+forgets it. How a sign-in ends is told as a change of the server: its record's `signIn` (`SignIns.state`).
+
+**What servers offer to read, for a person** (step 17, WP-367), the window's alone, asked at the person's own click: no
+question, whatever the trust level, no run, and nothing written to a session. `servers/resources` gives the servers that can
+be read from, or what one offers, as `tools.resources` shows it to a model; `servers/readResource` reads one by its address
+as shown, which must be one of the server's list or made by a template of it before anything is asked. What can be attached
+to a message is kept as an artifact for whoever asked to read to its end, as an export's text is; the server's own address,
+and a sign-in in it, are in no answer. Either is given up by `collections/cancelSearch`, by its `searchId`, and with its
+connection.
+
+**Their prompts, for a person** (step 17, WP-368), under the same switch and the window's alone too: `servers/prompts` lists
+them, `servers/getPrompt` gives what one puts into a message (`tools.prompts`), and `servers/completePrompt` what the server
+suggests for an argument of one, which is nothing wherever it cannot say. They ask, end and fail as the two above do, and
+write to no session: what is put into a message is the person's own from then on, and nothing notes where it came from.
+
 **In the Flatpak** (CF4, `flatpak.in_flatpak`) no server is started over stdio: a server over stdio is not added
 or changed so as to be on, nor tested, and one that is on all the same is `failed`, saying why.
 
@@ -50,25 +77,31 @@ values, a secret one by its name alone); accepting tools by name accepts them as
 tool's switch as it is; turning a tool on (`servers/setTool`) accepts it. **The log** (`servers/log`, the window's)
 gives the end of a server's standard-error log as text, never its path (no call takes or returns a file path)."""
 import hashlib
+import json
 import logging
 import os
 import threading
 import uuid
 from collections import OrderedDict
 from gettext import gettext as _
-from typing import Any, Callable, Optional
+from typing import Any, Callable, NamedTuple, Optional
 
+from .. import attached_text
 from ..cli.output import clean
-from ..credentials import SERVER_PARTS, CredentialError
+from ..credentials import SERVER_PARTS, SIGN_IN, CredentialError
 from ..mcp import client as mcp_client
+from ..knowledge import image_mime
 from ..flatpak import in_flatpak, stdio_refused
-from ..mcp_servers import (NAME, NAME_LENGTH, PROGRAM, RESERVED, SECRET, ServerNotFound, ServerRefused, check,
-                           secret_names)
+from ..mcp_servers import (CLIENT, NAME, NAME_LENGTH, PROGRAM, RESERVED, SECRET, TOKENS, ServerNotFound, ServerRefused,
+                           check, secret_names)
+from ..mcp import addresses
+from ..sent_files import PDF, is_pdf
 from ..tools import contain
 from ..tools.paths import home_folder, own_folders
 from . import own
 from . import records as rec
-from .errors import CredentialRefusedError, ServerNotFoundError, invalid
+from .errors import (CredentialRefusedError, ServerNotFoundError, ServerReadError, SignInRefusedError,
+                     invalid)
 
 log = logging.getLogger(__name__)
 
@@ -77,12 +110,15 @@ FIELDS = {'name': 'name', 'transport': 'transport', 'command': 'command', 'argum
           'workingFolder': 'working_folder', 'environment': 'environment', 'url': 'url', 'headers': 'headers',
           'isEnabled': 'is_enabled', 'isRequired': 'is_required', 'modelAnswers': 'model_answers', 'trust': 'trust',
           'startSeconds': 'start_seconds', 'callSeconds': 'call_seconds', 'contained': 'contained',
-          'containedFolders': 'contained_folders', 'containedNetwork': 'contained_network', 'roots': 'roots'}
+          'containedFolders': 'contained_folders', 'containedNetwork': 'contained_network', 'roots': 'roots',
+          'resources': 'resources',
+          'clientId': 'client_id', 'clientSecret': 'client_secret'}
 CALLED = {column: name for name, column in FIELDS.items()}
 # What a running connection was made with: a change of any ends it, and the next call starts it as the row then is.
-# `roots` among them: the client declares it as the connection opens (WP-232).
+# `roots` among them: the client declares it as the connection opens (WP-232); and `resources`, which the connection
+# reads the same way (WP-366).
 REACHED = ('transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers', 'contained',
-           'contained_folders', 'contained_network', 'roots')
+           'contained_folders', 'contained_network', 'roots', 'resources')
 # What a test of a saved server that does not give it takes from the server as it is kept.
 SANDBOX = ('contained', 'contained_folders', 'contained_network')
 # What makes a server the program a test tried, with what it is given (`_tried`), and the part of it that a
@@ -98,10 +134,11 @@ UNNAMED = 'server'
 
 
 def server(row: dict, state: tuple = (mcp_client.NOT_STARTED, None), counts: tuple = (0, 0),
-           suggested: Any = ()) -> dict:
+           suggested: Any = (), sign_in: Optional[dict] = None) -> dict:
     """A server's record from its row, how it is (`state`, as `Servers.state` gives it, unless the row is off), how
     many of its tools are accepted and how many new or changed (`counts`, `McpServerDatabase.tool_counts`), and the
-    folders `suggested` for its sandbox: a secret value is only `{"secret": true}`, as the row has it."""
+    folders `suggested` for its sandbox: a secret value is only `{"secret": true}`, as the row has it. `sign_in` is how
+    the sign-in to it is, None for a server that is never signed in to."""
     made = {name: row[column] for name, column in FIELDS.items()}
     made['suggestedFolders'] = list(suggested)
     made['toolCounts'] = {'accepted': counts[0], 'marked': counts[1]}
@@ -112,6 +149,8 @@ def server(row: dict, state: tuple = (mcp_client.NOT_STARTED, None), counts: tup
                  'protocolProbedAt': None if probed is None else rec.timestamp(probed),
                  'addedBy': row['added_by'], 'addedRef': row['added_ref'], 'addedAt': rec.timestamp(row['added_at']),
                  'updatedAt': rec.timestamp(row['updated_at'])})
+    if sign_in is not None:
+        made['signIn'] = sign_in
     return made
 
 
@@ -191,6 +230,32 @@ class _Secrets:
         return self.credentials.server_secret(self.kept_id, part, name)
 
 
+class Attachable(NamedTuple):
+    """A part of a resource that can be attached to a message: its kind, its bytes and their media type."""
+    kind: str
+    data: bytes
+    media: str
+
+
+def _attachable(part: dict) -> Any:
+    """A part of a resource as it can be attached (`Attachable`), or why it cannot, in words."""
+    from ..tools.mcp import _text
+    from ..tools.resources import body_of
+    if isinstance(part.get('text'), str):
+        data = _text(part['text']).encode('utf-8')
+        if len(data) > attached_text.TEXT_MOST:
+            return attached_text.too_large(len(data))
+        return Attachable('text', data, attached_text.MEDIA) if data else _('This resource holds nothing.')
+    body = body_of(part)
+    image = image_mime(body) if body else None
+    if body and image is not None:
+        return Attachable('image', body, image)
+    if body and is_pdf(body):
+        return Attachable('pdf', body, PDF)
+    media = ' '.join(_text(part.get('mimeType')).split())
+    return _('This resource is {type}, which cannot be attached.').format(type=media or _('of an unknown type'))
+
+
 def _refused(exc: ServerRefused):
     return invalid(str(exc), (CALLED.get(exc.field, exc.field),))
 
@@ -199,6 +264,9 @@ class ServerCalls(own.Part):
     """The engine's calls on outside MCP servers (`Engine` is made of this). Its state: the lists the last tests
     found, by job."""
     start_job: Callable[..., str]
+    _begin_search: Callable[..., Any]
+    _end_search: Callable[..., None]
+    _for_a_reader: Callable[..., str]
 
     def _init_servers(self):
         self._tested: OrderedDict = OrderedDict()  # a test's job -> (what it tried, the list it found)
@@ -216,7 +284,9 @@ class ServerCalls(own.Part):
 
     def _record(self, row: dict, counts: Optional[dict] = None) -> dict:
         counts = self.server_store.tool_counts() if counts is None else counts
-        return server(row, self._state(row), counts.get(row['id'], (0, 0)), self._suggested(row))
+        holder = self._holder()
+        return server(row, self._state(row), counts.get(row['id'], (0, 0)), self._suggested(row),
+                      holder.sign_ins.state(row) if holder is not None else None)
 
     def _places(self) -> tuple:
         """(the home folder, Tureen's own folders), as the granted folders' store sees them."""
@@ -320,6 +390,21 @@ class ServerCalls(own.Part):
                 else:
                     values[name] = value
             fields[part] = values
+        secret = fields.get('client_secret')
+        if secret is not None:
+            if secret['secret'] is not True:
+                client_id = fields.get('client_id', old['client_id'] if old is not None else None)
+                given[(SIGN_IN, CLIENT)] = json.dumps({'id': client_id, 'secret': secret['secret']})
+                fields['client_secret'] = SECRET
+            elif old is None or old['client_secret'] is None or \
+                    fields.get('client_id', old['client_id']) != old['client_id']:
+                raise invalid(_('No secret is kept for this client id; enter it.'), ('clientSecret',))
+        elif old is not None and 'client_secret' not in fields and \
+                fields.get('client_id', old['client_id']) != old['client_id']:
+            fields['client_secret'] = None  # it was the other id's
+        if old is not None and fields.get('transport', old['transport']) != 'http':
+            for column in ('client_id', 'client_secret'):
+                fields.setdefault(column, None)
         return fields, given
 
     def _keep_secrets(self, server_id: str, given: dict) -> None:
@@ -425,24 +510,41 @@ class ServerCalls(own.Part):
         except BaseException:
             self._drop_secrets(server_id, new)
             raise
-        self._drop_secrets(server_id, [(part, name) for part in SERVER_PARTS
+        self._drop_secrets(server_id, [(part, name) for part in (*SERVER_PARTS, SIGN_IN)
                                        for name in secret_names(old, part) - secret_names(row, part)])
+        if row['url'] != old['url']:
+            self._forget_sign_in(server_id, old['sign_in'] is not None)
+        if old['client_id'] is not None and row['client_id'] != old['client_id'] and row['client_secret'] is None:
+            self._drop_secrets(server_id, [(SIGN_IN, CLIENT)])  # the sign-in server the other id was used with
         self._server_told(server_id, not row['is_enabled'] or bool(given)
                           or any(row[column] != old[column] for column in REACHED))
         return self._out({'server': self._record(row), 'reset': reset})
 
+    def _forget_sign_in(self, server_id: str, kept: bool) -> None:
+        """The server is at another address, or over stdio: the tokens of its sign-in are used no more, and leave the
+        keyring where any were `kept`. A registration stays, as it is the sign-in server's."""
+        holder = self._holder()
+        if holder is not None:
+            holder.sign_ins.forget(server_id)
+        if kept:
+            self._drop_secrets(server_id, [(SIGN_IN, TOKENS)])
+
     def remove_server(self, params: Any) -> dict:
-        """`servers/remove`: forget a server, with its secret values, its rules and its tools; whether there was one.
-        A secret the keyring will not remove keeps the server."""
+        """`servers/remove`: forget a server, with its secret values, its sign-in, its rules and its tools; whether there
+        was one. A secret the keyring will not remove keeps the server. The keyring is asked whatever the row says; where
+        the row says it has nothing there, a keyring that cannot be asked does not keep the server."""
         params = own.params('servers/remove', self._in(params))
         server_id = params['id']
         row = self.server_store.get(server_id)
         if row is None:
             return self._out({'removed': False})
-        if any(secret_names(row, part) for part in SERVER_PARTS):
-            try:
-                self.storage.credentials.clear_server_secrets(server_id)
-            except CredentialError:
+        holder = self._holder()
+        if holder is not None:
+            holder.sign_ins.forget(server_id)
+        try:
+            self.storage.credentials.clear_server_secrets(server_id)
+        except CredentialError:
+            if row['sign_in'] is not None or any(secret_names(row, part) for part in (*SERVER_PARTS, SIGN_IN)):
                 raise CredentialRefusedError(_('Could not remove the server’s secret values from the keyring. Unlock '
                                                'the keyring and retry.')) from None
         removed = bool(self.write(lambda: self.server_store.remove(server_id)))
@@ -491,7 +593,7 @@ class ServerCalls(own.Part):
         def work(job):
             if holder is None:
                 raise mcp_client.ClientError(_('Only Tureen’s daemon starts MCP servers; this one was not started.'))
-            connection = holder.trial(row, secrets)
+            connection = holder.trial(row, secrets, signs_as=old if same else None)
             stopping = threading.Event()
 
             def stop(*_args):
@@ -609,6 +711,219 @@ class ServerCalls(own.Part):
             except OSError as exc:
                 log.warning('The log of the MCP server %s could not be read: %s', params['id'], exc)
         return self._out({'text': text, 'cut': cut})
+
+    # What servers offer to read, for a person (see the module), off the writer.
+
+    def list_server_resources(self, params: Any = None) -> dict:
+        """`servers/resources`: without `id`, the `servers` that can be read from, by id and name; none of them is asked. With
+        it, what that server offers: its `resources` and after them its templates, those that hold each word of `query`,
+        at most `tools.resources.LISTED_MOST` from `offset`, how many there are (`count`), and whether its list was cut
+        (`cut`). ServerReadError, in words, where it cannot be asked."""
+        return self._list_resources(params, None)
+
+    def _list_resources(self, params: Any, owner) -> dict:
+        from ..tools.resources import LISTED_MOST, entries_of
+        params = own.params('servers/resources', self._in(params or {}))
+        outside = self._needs_context().outside_tools
+        if 'id' not in params:
+            return self._out({'servers': [{'id': row['id'], 'name': row['name']} for row in outside.readable()]})
+        offset = params.get('offset', 0)
+
+        def listed(row, stop):
+            found, templates = outside.resources(row, stop), outside.resource_templates(row, stop)
+            entries = entries_of(found, templates, params.get('query', '').split())
+            return self._out({'resources': [
+                {'name': entry.name, 'address': entry.address, 'isTemplate': entry.template, 'isHidden': entry.hidden,
+                 'mediaType': entry.media, 'description': entry.description, 'blanks': entry.blanks}
+                for entry in entries[offset:offset + LISTED_MOST]],
+                'count': len(entries), 'offset': offset, 'cut': found.cut or templates.cut})
+        return self._asked_server(params, owner, listed)
+
+    def read_server_resource(self, params: Any) -> dict:
+        """`servers/readResource`: one resource of a server by its `address` as shown. Of its parts the first that can be
+        attached to a message, stored as an artifact (`artifactId`) that is let go once it is read to its end
+        (`artifacts/read`), with its `kind` (`text`, `image`, `pdf`), `mediaType` and `size`; or `kind` `none` and `why`.
+        `left`: how many other parts there are. ServerReadError, in words, where it cannot be read."""
+        return self._read_resource(params, None)
+
+    def _read_resource(self, params: Any, owner) -> dict:
+        from ..tools.mcp import _text, scrubbed
+        from ..tools.resources import listed_address
+        params = own.params('servers/readResource', self._in(params))
+        outside, address = self._needs_context().outside_tools, params['address']
+
+        def read(row, stop):
+            whole = listed_address(outside, row, address, stop)
+            if whole is None:
+                raise ServerReadError(_('The server {name} does not offer {address}.').format(
+                    name=row['name'], address=_text(addresses.split(address).shown)), {'id': row['id'], 'code': 'notListed'})
+            try:
+                return scrubbed(outside.read_resource(row, whole, stop))
+            except mcp_client.RemoteError as error:
+                raise self._server_said(row, addresses.split(whole).out_of(str(error))) from None
+        parts = self._asked_server(params, owner, read)
+        looked = [_attachable(part) for part in parts]
+        found = next((each for each in looked if isinstance(each, Attachable)), None)
+        left = max(0, len(parts) - 1)
+        if found is None:
+            return self._out({'kind': 'none', 'why': looked[0] if looked else _('This resource holds nothing.'),
+                              'left': left})
+        return self._out({'kind': found.kind, 'artifactId': self._for_a_reader(found.data, found.media),
+                          'mediaType': found.media, 'size': len(found.data), 'left': left})
+
+    def list_server_prompts(self, params: Any = None) -> dict:
+        """`servers/prompts`: the `prompts` of the server `id`, or without it of every server that can be read from, one after
+        another, one that cannot be asked passed over; and whether a list was cut (`cut`). ServerReadError, in words, where
+        the server named cannot be asked."""
+        return self._list_prompts(params, None)
+
+    def _list_prompts(self, params: Any, owner) -> dict:
+        from ..tools.prompts import offered
+        params = own.params('servers/prompts', self._in(params or {}))
+        outside = self._needs_context().outside_tools
+
+        def listed(row, stop):
+            found = outside.prompts(row, stop)
+            return offered(row, found), found.cut
+        if 'id' in params:
+            lists = [self._asked_server(params, owner, listed)]
+        else:
+            lists = []
+            for row in outside.readable():
+                try:
+                    lists.append(self._asked_server(dict(params, id=row['id']), owner, listed))
+                except ServerNotFoundError:
+                    pass
+                except ServerReadError as error:
+                    if (error.data or {}).get('code') == 'stopped':
+                        raise
+        return self._out({'prompts': [prompt for prompts, _cut in lists for prompt in prompts],
+                          'cut': any(cut for _prompts, cut in lists)})
+
+    def get_server_prompt(self, params: Any) -> dict:
+        """`servers/getPrompt`: what a server's prompt `name`, one of its list, puts into a message with its `arguments`: the
+        `text`; with `attach`, the `attachments` that go beside it, each kept as `servers/readResource` keeps one, at most
+        `attached_text.SERVED_MOST`; and what is `leftOut`, named. ServerReadError, in words, where it cannot be taken."""
+        return self._get_prompt(params, None)
+
+    def _get_prompt(self, params: Any, owner) -> dict:
+        from ..tools.mcp import _text
+        from ..tools.prompts import named, taken
+        params = own.params('servers/getPrompt', self._in(params))
+        outside, name = self._needs_context().outside_tools, params['name']
+
+        def got(row, stop):
+            prompt = named(outside.prompts(row, stop).entries, name)
+            if prompt is None:
+                raise ServerReadError(_('The server {name} offers no prompt {prompt}.').format(
+                    name=row['name'], prompt=_text(name)), {'id': row['id'], 'code': 'notListed'})
+            given = {(named(prompt.get('arguments'), key) or {'name': key})['name']: value
+                     for key, value in params.get('arguments', {}).items()}
+            return taken(outside.get_prompt(row, prompt['name'], given, stop), prompt['name'], row['name'])
+        text, parts, left = self._asked_server(params, owner, got)
+        attached: list = []
+        for part in parts:
+            found = _attachable(part.contents) if params.get('attach') and len(attached) < attached_text.SERVED_MOST else None
+            if isinstance(found, Attachable) and (part.address or found.kind == 'image'):
+                attached.append({'kind': found.kind, 'artifactId': self._for_a_reader(found.data, found.media),
+                                 'mediaType': found.media, 'size': len(found.data), 'name': part.name,
+                                 'address': part.address})
+            else:
+                left.append(part.name)
+        return self._out({'text': text, 'attachments': attached, 'leftOut': list(dict.fromkeys(left))})
+
+    def complete_server_prompt(self, params: Any) -> dict:
+        """`servers/completePrompt`: the `values` a server suggests for the `argument` of its prompt `name`, begun with
+        `value`; none where it cannot be asked, or says nothing in time."""
+        return self._complete_prompt(params, None)
+
+    def _complete_prompt(self, params: Any, owner) -> dict:
+        from ..tools.prompts import named, suggested
+        params = own.params('servers/completePrompt', self._in(params))
+        outside = self._needs_context().outside_tools
+
+        def completed(row, stop):
+            prompt = named(outside.prompts(row, stop).entries, params['name'])
+            argument = named(prompt.get('arguments'), params['argument']) if prompt is not None else None
+            if prompt is None or argument is None:
+                return []
+            return suggested(outside.complete(row, prompt['name'], argument['name'], params['value'], stop))
+        try:
+            values = self._asked_server(params, owner, completed)
+        except (ServerReadError, ServerNotFoundError):
+            values = []
+        return self._out({'values': values})
+
+    def _asked_server(self, params: dict, owner, asked: Callable) -> Any:
+        """`asked(row, stop)` of the server the call names, `stop` set as its `searchId` is cancelled; what fails as an
+        error for a person."""
+        from ..tools.mcp import _linked, _text
+        row = self._server_row(params['id'])
+        for on, said in ((row['is_enabled'], _('The server {name} is switched off.')),
+                         (row['resources'], _('The switch Resources and Prompts of the server {name} is off.'))):
+            if not on:
+                raise ServerReadError(said.format(name=row['name']), {'id': row['id'], 'code': 'off'})
+        cancel, stop = self._begin_search(owner, params.get('searchId')), threading.Event()
+        unhook = _linked(cancel, stop)
+        try:
+            return asked(row, stop)
+        except mcp_client.RemoteError as error:
+            raise self._server_said(row, str(error)) from None
+        except mcp_client.ClientError as error:
+            code = ('stopped' if isinstance(error, mcp_client.RequestCancelled) else
+                    'signIn' if isinstance(error, mcp_client.SignInNeeded) else
+                    'notOffered' if isinstance(error, mcp_client.NotOffered) else 'failed')
+            words = _('Operation stopped') if code == 'stopped' else _text(str(error))
+            raise ServerReadError(words, {'id': row['id'], 'code': code}) from None
+        finally:
+            unhook()
+            self._end_search(owner, params.get('searchId'), cancel)
+
+    @staticmethod
+    def _server_said(row: dict, words: str) -> ServerReadError:
+        from ..tools.mcp import _said, _text
+        return ServerReadError(_said(_text(words)), {'id': row['id'], 'code': 'refused'})
+
+    # Signing in and out (see the module), off the writer.
+
+    def _signing(self, server_id: str) -> tuple:
+        """(the server's row, the daemon's sign-ins)."""
+        row, holder = self._server_row(server_id), self._holder()
+        if holder is None:
+            raise SignInRefusedError(_('Only Tureen’s daemon signs in to MCP servers.'), {'id': server_id})
+        return row, holder.sign_ins
+
+    def sign_in_server(self, params: Any) -> dict:
+        """`servers/signIn`: begin a sign-in to the server, for the person who asked: the sign-in server's `site`, and
+        the address the browser `opens`, for that person's window alone."""
+        from ..mcp.oauth_http import SignInFailed
+        server_id = own.params('servers/signIn', self._in(params))['id']
+        row, sign_ins = self._signing(server_id)
+        try:
+            begun = sign_ins.start(row)
+        except SignInFailed as failed:
+            raise SignInRefusedError(str(failed), {'id': server_id, 'code': failed.code}) from None
+        return self._out({'site': begun.site, 'opens': begun.address})
+
+    def give_up_sign_in(self, params: Any) -> dict:
+        """`servers/giveUpSignIn`: end the sign-in under way for the server; nothing where there is none."""
+        server_id = own.params('servers/giveUpSignIn', self._in(params))['id']
+        holder = self._holder()
+        if holder is not None:
+            holder.sign_ins.give_up(server_id)
+        return self._out({})
+
+    def sign_out_server(self, params: Any) -> dict:
+        """`servers/signOut`: forget the sign-in to the server; `revoked`, whether its sign-in server confirmed that it
+        took the tokens back."""
+        from ..mcp.oauth_http import SignInFailed
+        server_id = own.params('servers/signOut', self._in(params))['id']
+        row, sign_ins = self._signing(server_id)
+        try:
+            revoked = sign_ins.sign_out(row)
+        except SignInFailed as failed:
+            raise SignInRefusedError(str(failed), {'id': server_id, 'code': failed.code}) from None
+        return self._out({'revoked': revoked})
 
 
 def _forget_log(folder: str, server_id: str) -> None:

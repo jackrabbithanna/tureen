@@ -1,15 +1,12 @@
-"""The run store's tables: their schema, the upgrade to version 17, and the guarantees the database keeps."""
+"""The run store's tables: their schema, and the guarantees the database keeps."""
 import re
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
-from legacy_schema import OLD_TABLES, database_at, old_chat, version_0_21_0
-from src import database
-from src.database import DatabaseManager, DatabaseUpgradeError
-from src.run_store import migrate_runs
+from src.database import DatabaseManager
+from src.search_reader import SCHEMA_VERSION
 
 OPEN = 'TASK_STATE_WORKING'
 
@@ -32,7 +29,7 @@ COLUMNS = {
     'artifacts': [('id', 'TEXT', 0, None, 1), ('session_id', 'TEXT', 0, None, 0), ('run_id', 'TEXT', 0, None, 0),
                   ('name', 'TEXT', 0, None, 0), ('media_type', 'TEXT', 1, None, 0), ('size', 'INTEGER', 1, None, 0),
                   ('sha256', 'TEXT', 1, None, 0), ('created_at', 'REAL', 1, None, 0),
-                  ('pages', 'INTEGER', 0, None, 0)],  # version 35 (WP-253): a PDF's pages
+                  ('pages', 'INTEGER', 0, None, 0)],  # a PDF's pages (WP-253)
     'messages': [('uid', 'TEXT', 0, None, 1), ('session_id', 'TEXT', 1, None, 0), ('run_id', 'TEXT', 1, None, 0),
                  ('position', 'INTEGER', 1, None, 0), ('is_current', 'INTEGER', 1, '1', 0), ('role', 'TEXT', 1, None, 0),
                  ('name', 'TEXT', 0, None, 0), ('content', 'TEXT', 1, "''", 0), ('tool_calls', 'TEXT', 0, None, 0),
@@ -44,6 +41,8 @@ COLUMNS = {
                ('revision', 'INTEGER', 1, None, 0), ('updated_at', 'REAL', 1, None, 0)],
     'draft_artifacts': [('draft_id', 'TEXT', 1, None, 1), ('position', 'INTEGER', 1, None, 2),
                         ('artifact_id', 'TEXT', 1, None, 0)],
+    'plan_documents': [('session_id', 'TEXT', 1, None, 1), ('version', 'INTEGER', 1, None, 2), ('run_id', 'TEXT', 1, None, 0),
+                       ('at', 'REAL', 1, None, 0), ('size', 'INTEGER', 1, None, 0), ('text', 'TEXT', 1, None, 0)],
 }
 WITHOUT_ROWID = {'run_events', 'run_changes', 'message_artifacts', 'draft_artifacts'}
 SEARCH = {'title_search': ['session_id', 'title'], 'message_search': ['session_id', 'message_uid', 'content']}
@@ -69,11 +68,8 @@ FOREIGN_KEYS = {
                           (('artifact_id',), 'artifacts', ('id',), 'CASCADE')},
     'drafts': {(('session_id',), 'sessions', ('id',), 'CASCADE')},
     'draft_artifacts': {(('draft_id',), 'drafts', ('id',), 'CASCADE'), (('artifact_id',), 'artifacts', ('id',), 'CASCADE')},
+    'plan_documents': {(('session_id',), 'sessions', ('id',), 'CASCADE'), (('run_id',), 'runs', ('id',), 'CASCADE')},
 }
-# A table name that, in a trigger or a foreign key of the old tables, would mean a new table.
-NEW_NAME = re.compile(r'(?<![\w"])"?(messages|drafts|title_search|message_search)"?(?![\w])')
-
-
 def foreign_keys(conn, table):
     keys: dict = {}
     for row in conn.execute(f'PRAGMA foreign_key_list({table})'):
@@ -111,7 +107,7 @@ class RunSchemaTests(unittest.TestCase):
 
     def test_a_new_database_has_the_schemas_tables_as_written(self):
         db = self.open()
-        self.assertEqual(self.version(self.path), 45)
+        self.assertEqual(self.version(self.path), SCHEMA_VERSION)
         self.assertIsNone(db.backup_path)
         with db._get_conn() as conn:
             for table, columns in COLUMNS.items():
@@ -138,64 +134,6 @@ class RunSchemaTests(unittest.TestCase):
                 'TASK_STATE_SUBMITTED', 'TASK_STATE_WORKING', 'TASK_STATE_INPUT_REQUIRED', 'TASK_STATE_AUTH_REQUIRED'})
             self.assertTrue(conn.execute("SELECT sql FROM sqlite_master WHERE name='messages_current'")
                             .fetchone()[0].endswith('WHERE is_current'))
-            # The old tables, which version 17 renamed, version 19 dropped (test_upgrade).
-            for name in OLD_TABLES:
-                self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (name,)).fetchone())
-            # The settings tables are version 18's, checked in test_settings_store.
-
-    def test_the_old_tables_triggers_and_keys_follow_them_to_their_new_names(self):
-        db = database_at(self.path, 18)
-        self.addCleanup(db.close)
-        with db._get_conn() as conn:
-            triggers = {row['name']: (row['tbl_name'], row['sql']) for row in
-                        conn.execute("SELECT name,tbl_name,sql FROM sqlite_master WHERE type='trigger'")}
-            search = {name: table for name, (table, _) in triggers.items() if '_search_' in name}
-            self.assertEqual(search, {
-                'chat_search_insert': 'chats', 'chat_search_update': 'chats', 'chat_search_delete': 'chats',
-                'message_search_insert': 'legacy_messages', 'message_search_update': 'legacy_messages',
-                'message_search_delete': 'legacy_messages'})
-            for name, (_, sql) in triggers.items():
-                with self.subTest(trigger=name):
-                    body = sql.split(' ', 2)[2].replace(name, '')
-                    self.assertIsNone(NEW_NAME.search(body), sql)
-                    if name in search:
-                        self.assertIn('legacy_title_search' if name.startswith('chat') else 'legacy_message_search', sql)
-            parents = {table: {key[1] for key in foreign_keys(conn, table)} for table in
-                       ('message_images', 'decision_runs', 'image_runs', 'model_conversation_attempts', 'draft_images')}
-            self.assertEqual(parents, {'message_images': {'legacy_messages'}, 'decision_runs': {'legacy_messages', 'chats'},
-                                       'image_runs': {'legacy_messages', 'chats'},
-                                       'model_conversation_attempts': {'legacy_messages', 'model_conversation_runs'},
-                                       'draft_images': {'legacy_drafts'}})
-            self.assertEqual(foreign_keys(conn, 'legacy_drafts'), {(('chat_id',), 'chats', ('id',), 'CASCADE')})
-            indexes = {row['name']: row['tbl_name'] for row in conn.execute("SELECT name,tbl_name FROM sqlite_master WHERE type='index'")}
-            for name in ('messages_uid', 'messages_order', 'idx_messages_chat_id'):
-                self.assertEqual(indexes[name], 'legacy_messages')
-
-    def version_16(self):
-        """A database as 0.21.0 left it, at version 16, with an old chat."""
-        version_0_21_0(self.path)
-        with sqlite3.connect(self.path) as conn:
-            old_chat(conn, 'chat', 'Kept title', [dict(uid='question', role='user', content='kept words')])
-            conn.commit()
-
-    def test_upgrade_from_version_16_renames_the_old_tables_and_makes_the_new_ones_empty(self):
-        self.version_16()
-        db = database_at(self.path, 18)
-        self.addCleanup(db.close)
-        self.assertIn('.pre-v18-', db.backup_path)
-        self.assertEqual(self.version(db.backup_path), 16)
-        with db._get_conn() as conn:
-            self.assertEqual([tuple(row) for row in conn.execute('SELECT chat_id, uid, content FROM legacy_messages')],
-                             [('chat', 'question', 'kept words')])
-            # The triggers survived the rename: the old search tables are still fed.
-            self.assertEqual(conn.execute("SELECT count(*) FROM legacy_message_search WHERE legacy_message_search MATCH 'kept'")
-                             .fetchone()[0], 1)
-            conn.execute("UPDATE chats SET title='Renamed watchtower' WHERE id='chat'")
-            self.assertEqual(conn.execute("SELECT chat_id FROM legacy_title_search WHERE legacy_title_search MATCH 'watchtower'")
-                             .fetchall()[0][0], 'chat')
-            conn.rollback()
-            for table in [*COLUMNS, *SEARCH]:
-                self.assertEqual(conn.execute(f'SELECT count(*) FROM {table}').fetchone()[0], 0, table)
 
     def test_a_fresh_database_starts_again_unchanged(self):
         first = self.open()
@@ -209,25 +147,6 @@ class RunSchemaTests(unittest.TestCase):
         with again._get_conn() as conn:
             self.assertEqual(schema(conn), before)
         self.assertEqual(again.runs.get_session('kept')['title'], 'A title')
-
-    def test_a_failed_upgrade_leaves_version_16_and_a_backup(self):
-        self.version_16()
-
-        def fail(conn, progress=None):
-            migrate_runs(conn)
-            raise ValueError('injected failure')
-        with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:15] + [fail]):
-            with self.assertRaises(DatabaseUpgradeError) as caught:
-                DatabaseManager(self.path)
-        self.assertTrue(Path(caught.exception.backup_path).exists())
-        self.assertEqual(self.version(self.path), 16)
-        with sqlite3.connect(self.path) as conn:
-            names = {row[0] for row in conn.execute('SELECT name FROM sqlite_master')}
-            self.assertFalse(names & {'sessions', 'runs', 'legacy_messages', 'legacy_drafts'})
-            self.assertIn('order_index', [c[1] for c in conn.execute('PRAGMA table_info(messages)')])
-            self.assertEqual(conn.execute('SELECT title FROM chats').fetchall(), [('Kept title',)])
-        self.open()
-        self.assertEqual(self.version(self.path), 45)
 
     def add_session(self, conn, id):
         conn.execute("INSERT INTO sessions(id,kind,title,created_at,updated_at) VALUES (?,'chat','A title',1,1)", (id,))

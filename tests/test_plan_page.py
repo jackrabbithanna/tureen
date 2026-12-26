@@ -6,25 +6,28 @@ orchestrator gives a sub-agent (WP-284), in its group and on the page before the
 ended with its plan's steps left (WP-286), said under the count and under its last reply, or after Stopped. Copy Plan
 (WP-287), which copies what an export writes of the plan, and is not shown with none. The model bound to the role
 planner (WP-289): named on the plan's card beside the run's own, the note where the run's own took over, each reply's
-model, and the role's row on the Models page. A real window over a
+model, and the role's row on the Models page. Clear Plan… (WP-322b), and the page drawn again from the engine's notice. A
+real window over a
 real engine, the host's chat scripted and held turn by turn. Needs a display."""
 from gettext import gettext as _, ngettext
 import threading
 import unittest
+from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gtk
 
 from src.agent import plan as plans
 from src.engine import events as ev
+from src.engine import reader as rd
 from src.engine import records as rec
 from src.engine.artifacts import read_whole
 from src.settings_policy import PLAN_FIRST
 from src.widgets import timeline as tl
-from src.widgets.plan_question import plan_question
+from src.widgets.plan_question import PlanQuestionCard, plan_question
 from provider_fixture import provider_patch
 from test_agent_subagents import spawn, wait
 from test_agent_view import WAIT, AgentCase
-from test_chat_view import answer, calls, silent
+from test_chat_view import answer, calls, find, silent
 from test_ui import pump_until
 
 NONE = 'No plan yet. The agent writes one for work of several steps.'
@@ -47,6 +50,11 @@ def texts(widget):
             child = child.get_next_sibling()
     walk(widget)
     return found
+
+
+def words(widget):
+    """What `texts` finds, as one text: a Markdown drawing may hold several blocks in one label."""
+    return ' '.join(texts(widget))
 
 
 # What the planner's row says under its kind (WP-289).
@@ -403,11 +411,32 @@ class PlanPageTests(AgentCase):
         pump_until(lambda: texts(page.line) == [_(OFF)] and tab._tools is not None, timeout=WAIT)
         self.assertNotIn(plans.NAME, tab.tool_names())
         self.assertEqual(tab.plan_tab.get_title(), _('Plan'))
-        # No plan: no Copy Plan.
-        self.assertFalse(page.copy.is_visible())
+        # No plan: no Copy Plan, and no Open Plan (WP-332).
+        self.assertFalse(page.copy.is_visible() or page.open.is_visible())
         # A draft with no session reads nothing.
         self.assertIsNone(tab._plan_key)
         self.assertEqual(tab._plan_asked, 0)
+
+    def test_a_plan_document_written_is_a_line_of_the_timeline_and_drawn_on_the_page_and_no_tool_of_the_tab_s_lists(self):
+        # WP-330: `write_plan`, on by the plan's switch, which no list of the tab names.
+        window, _first = self.window()
+        tab = self.tab(window)
+        self.assertNotIn('write_plan', tab.tool_names())
+        self.begin(tab, 'Plan it.', calls({'function': {'name': 'write_plan', 'arguments': {
+            'content': '# Tidy the notes\n\nBody.'}}}), answer('Written.'))
+        self.settled(tab)
+        words = _('Plan written, version {0}: {1}').format(1, 'Tidy the notes')
+        pump_until(lambda: words in texts(tab.timeline), timeout=WAIT)
+        self.assertNotIn('Body.', ' '.join(texts(tab.timeline)))
+        # WP-331: the page draws it, with no steps, no approval's line and no line that there is no plan.
+        page = self.page(tab)
+        pump_until(lambda: page.document_text.get_visible() and 'Body.' in ' '.join(texts(page.document_text)),
+                   timeout=WAIT)
+        self.assertFalse(page.line.get_visible() or page.drawing.get_visible() or page.version_line.get_visible()
+                         or page.swap.get_visible() or page.approved_on.get_visible())
+        self.assertEqual(page.markdown(), '# Tidy the notes\n\nBody.')
+        self.show_page(tab, 'plan')
+        self.assertEqual((page.open.get_label(), page.open.is_visible()), (_('Open Plan'), True))
 
     def test_copy_plan_puts_on_the_clipboard_what_an_export_writes_of_the_plan(self):
         # WP-287: the test display's own clipboard, read back through GDK; the export read from the engine.
@@ -462,25 +491,264 @@ class PlanPageTests(AgentCase):
         card = widget.planned
         pump_until(lambda: card is not None and card.get_visible() and all(b.get_sensitive() for b in card.buttons),
                    timeout=WAIT)
-        self.assertEqual(card.heading.get_text(), _('Approve the plan?'))
+        self.assertEqual(card.heading.get_text(), _('Approve the plan, version {n}?').format(n=1))
         self.assertEqual([button.get_label() for button in card.buttons],
                          [_('Approve'), _('Send Back With Words'), _('Stop')])
         self.assertEqual(card.plan.shown(), [('▶', _('In progress'), 'Count'), ('○', _('Pending'), 'Tell')])
         self.assertTrue(card.text.get_visible())
+        self.assertEqual(texts(card.view), [planned])  # the answer, kept as the document (WP-331)
         self.assertFalse(widget.large.get_visible())
         self.click(card.buttons[0])
         self.settled(tab)
         session = tab.strategy.chat_id
-        pump_until(lambda: page.approved_box.get_visible() and page.approved_text.get_visible(), timeout=WAIT)
+        pump_until(lambda: page.approved_box.get_visible() and page.version_line.get_visible()
+                   and page.document_text.get_visible(), timeout=WAIT)
+        self.assertEqual(page.version_line.get_text(), _('Approved: version {n}').format(n=1))
         self.assertEqual(texts(page.approved_box), [_('This session’s plan was approved.'), _('Plan Again')])
         self.assertTrue(page.approved_on.get_text().startswith(_('Approved on {date}').split('{')[0]))
         self.assertEqual(self.runtime.engine.session_plan({'contextId': session})['text'], planned)
         self.assertIn(_('Approve'), card.answered.get_text())
-        # Plan Again: the mark gone, the line with it.
+        # Plan Again: the mark gone, the lines with it; the document stays.
         self.show_page(tab, 'plan')
         self.click(page.again)
-        pump_until(lambda: not page.approved_box.get_visible() and not page.approved_text.get_visible(), timeout=WAIT)
+        pump_until(lambda: not page.approved_box.get_visible() and not page.version_line.get_visible()
+                   and not page.approved_on.get_visible(), timeout=WAIT)
+        self.assertEqual(texts(page.document_text), [planned])
         self.assertIsNone(self.runtime.engine.session_plan({'contextId': session})['approval'])
+
+    def test_the_document_is_approved_on_its_card_and_the_page_says_where_it_changed_since_and_shows_either(self):
+        # WP-331: a document and steps; the card draws the document over the steps with its version; approved, the agent
+        # changes it, with nothing asked.
+        self.storage.db.settings.set(PLAN_FIRST, True)
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+
+        def write(**arguments):
+            return {'function': {'name': 'write_plan', 'arguments': arguments}}
+        script = [calls(write(content='# Tidy\n\nOne list.'), plan_call(('Count', 'pending'))), answer('It is ready.'),
+                  calls(write(old_text='One list.', new_text='Two lists.')), answer('Done.')]
+
+        def chat(**kwargs):
+            turn = sum(1 for message in kwargs.get('messages') or () if message.get('role') == 'assistant')
+            return script[min(turn, len(script) - 1)](**kwargs)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Tidy the notes.')
+        pump_until(lambda: any(plan_question(row.fields) for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if plan_question(row.fields))
+        self.assertNotIn('One list.', str(row.fields))
+        card = self.widget(tab, row).planned
+        pump_until(lambda: card is not None and 'One list.' in words(card) and all(
+            button.get_sensitive() for button in card.buttons), timeout=WAIT)
+        said = words(card)
+        self.assertEqual(texts(card)[0], _('Approve the plan, version {n}?').format(n=1))
+        self.assertLess(said.index('One list.'), said.index('Count'))
+        self.assertNotIn('It is ready.', said)
+        # Not approved yet: the page draws it with no line.
+        pump_until(lambda: 'One list.' in words(page.document_text), timeout=WAIT)
+        self.assertFalse(page.version_line.get_visible() or page.swap.get_visible())
+        self.click(card.buttons[0])
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual([len(self.rows(tab, tl.INTERRUPT)), row.fields['payload']],
+                         [1, {'optionId': 'plan_approve', 'version': 1}])
+        self.show_page(tab, 'plan')
+        changed = _('Changed since you approved it (version {n} approved)').format(n=1)
+        pump_until(lambda: page.version_line.get_text() == changed and page.swap.get_visible()
+                   and 'Two lists.' in words(page.document_text), timeout=WAIT)
+        self.assertEqual(texts(page.swap), [_('Show the Approved Version')])
+        self.assertFalse(page.approved_on.get_visible())
+        steps = '- [ ] Count'
+        self.assertEqual(page.markdown(), f'# Tidy\n\nTwo lists.\n\n{steps}')
+        self.click(page.swap)
+        pump_until(lambda: 'One list.' in words(page.document_text), timeout=WAIT)
+        self.assertNotIn('Two lists.', words(page.document_text))
+        self.assertEqual((texts(page.swap), page.version_line.get_text()), ([_('Show the Newest Version')], changed))
+        self.assertTrue(page.approved_on.get_visible())
+        clipboard, read = page.copy.get_clipboard(), []
+        self.click(page.copy)
+        pump_until(lambda: clipboard.get_content() is not None, timeout=WAIT)
+        clipboard.read_text_async(None, lambda found, result: read.append(found.read_text_finish(result)))
+        pump_until(lambda: bool(read), timeout=WAIT)
+        self.assertEqual(read, [f'# Tidy\n\nOne list.\n\n{steps}'])
+        self.click(page.swap)
+        pump_until(lambda: 'Two lists.' in words(page.document_text), timeout=WAIT)
+        # No wider than the narrowest window leaves it.
+        self.assertLessEqual(tab.page_scrollers['plan'].measure(Gtk.Orientation.HORIZONTAL, -1).minimum, 336)
+
+    def test_a_document_cleared_is_a_line_of_the_timeline_and_leaves_the_page_and_its_approval_s_line_goes(self):
+        # WP-334: approved, then cleared by the agent: neither the text nor the approved one is drawn, and Plan Again goes.
+        self.storage.db.settings.set(PLAN_FIRST, True)
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        go = threading.Event()
+        self.addCleanup(go.set)
+
+        def write(text):
+            return calls({'function': {'name': 'write_plan', 'arguments': {'content': text}}})
+        script = [write('# Tidy\n\nOne list.'), answer('It is ready.'), write(''), answer('Other work.')]
+
+        def chat(**kwargs):
+            turn = sum(1 for message in kwargs.get('messages') or () if message.get('role') == 'assistant')
+            if turn == 2:
+                go.wait(WAIT)
+            return script[min(turn, len(script) - 1)](**kwargs)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Tidy the notes.')
+        pump_until(lambda: any(plan_question(row.fields) for row in self.rows(tab, tl.INTERRUPT)), timeout=WAIT)
+        row = next(row for row in self.rows(tab, tl.INTERRUPT) if plan_question(row.fields))
+        card = self.widget(tab, row).planned
+        pump_until(lambda: card is not None and all(button.get_sensitive() for button in card.buttons), timeout=WAIT)
+        self.click(card.buttons[0])
+        pump_until(lambda: page.version_line.get_visible() and page.approved_box.get_visible()
+                   and 'One list.' in words(page.document_text), timeout=WAIT)
+        go.set()
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        pump_until(lambda: _('Plan document cleared') in texts(tab.timeline), timeout=WAIT)
+        pump_until(lambda: not page.document_text.get_visible() and not page.approved_box.get_visible(), timeout=WAIT)
+        self.assertFalse(page.version_line.get_visible() or page.approved_on.get_visible() or page.swap.get_visible())
+        self.assertEqual((texts(page.line), page.copy.is_visible()), ([_(NONE)], False))
+        # The record keeps the approval.
+        session = {'contextId': tab.strategy.chat_id}
+        self.assertEqual(self.runtime.engine.session_plan(session)['approval']['version'], 1)
+        self.assertIsNone(self.runtime.engine.session_plan_document(session)['document'])
+
+    def documented(self):
+        """A tab whose run wrote a plan document and ended, on its Plan page, Clear Plan offered: (window, tab, page)."""
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        self.assertFalse(page.clear.get_visible())  # no document
+        self.begin(tab, 'Plan it.', calls({'function': {'name': 'write_plan', 'arguments': {
+            'content': '# Tidy\n\nOne list.'}}}), answer('Written.'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.show_page(tab, 'plan')
+        pump_until(lambda: page.clear.get_mapped() and 'One list.' in words(page.document_text), timeout=WAIT)
+        return window, tab, page
+
+    def ask_clear(self, page):
+        """Clear Plan pressed: its question, once it is shown."""
+        self.click(page.clear)
+        pump_until(lambda: page.question is not None and page.question.get_mapped(), timeout=WAIT)
+        return page.question
+
+    def press(self, dialog, label):
+        """A response of a question, pressed as the person does."""
+        pump_until(lambda: any(button.get_label() == label and button.get_mapped() for button in find(dialog, Gtk.Button)),
+                   timeout=WAIT)
+        next(button for button in find(dialog, Gtk.Button) if button.get_label() == label).emit('clicked')
+
+    def test_clear_plan_asks_and_on_yes_the_document_leaves_the_page_by_the_engine_s_notice(self):
+        window, tab, page = self.documented()
+        session = {'contextId': tab.strategy.chat_id}
+        engine = self.runtime.engine
+        self.assertEqual(page.clear.get_label(), _('Clear Plan…'))
+        dialog = self.ask_clear(page)
+        self.assertEqual((dialog.get_heading(), dialog.get_body()), (_('Clear the Plan?'), _(
+            'Later runs of this session are no longer given the plan document. Its versions are kept, and Open on '
+            'a version’s line in the timeline still shows them.')))
+        self.assertEqual((dialog.get_response_label('clear'), dialog.get_response_appearance('clear'),
+                          dialog.get_default_response(), dialog.get_close_response()),
+                         (_('Clear Plan'), Adw.ResponseAppearance.DESTRUCTIVE, 'cancel', 'cancel'))
+        with patch.object(engine, 'clear_plan_document', wraps=engine.clear_plan_document) as asked:
+            self.press(dialog, _('Cancel'))
+            pump_until(lambda: page.question is None, timeout=WAIT)
+            asked.assert_not_called()
+            self.assertIsNotNone(engine.session_plan_document(session)['document'])
+            dialog = self.ask_clear(page)
+            self.press(dialog, _('Clear Plan'))
+            pump_until(lambda: not page.document_text.get_visible() and not page.clear.get_visible()
+                       and not page.open.get_visible() and texts(page.line) == [_(NONE)]
+                       and page.clear.get_sensitive(), timeout=WAIT)
+            asked.assert_called_once_with(session)
+        self.assertEqual([row['size'] for row in engine.session_plan_document(session)['versions']], [0, 17])
+
+    def test_a_document_cleared_elsewhere_leaves_the_page_and_a_notice_costs_one_call(self):
+        window, tab, page = self.documented()
+        session = {'contextId': tab.strategy.chat_id}
+        engine = self.runtime.engine
+        pump_until(lambda: not tab._plan_reading and tab._plan_read[0] == tab._plan_key
+                   and not window.link._reload_source, timeout=WAIT)
+        plans_asked = self.counted(tab)
+        with patch.object(engine, 'session_plan_document', wraps=engine.session_plan_document) as asked:
+            engine.clear_plan_document(session)
+            pump_until(lambda: not page.document_text.get_visible() and not page.clear.get_visible(), timeout=WAIT)
+            asked.assert_called_once_with(session)
+        self.assertEqual(plans_asked, [])
+
+    def test_a_notice_while_the_plan_is_read_is_read_after_it(self):
+        window, tab, page = self.documented()
+        session = {'contextId': tab.strategy.chat_id}
+        engine = self.runtime.engine
+        pump_until(lambda: not tab._plan_reading and not window.link._reload_source, timeout=WAIT)
+        go = threading.Event()
+        self.addCleanup(go.set)
+        real, asked = engine.session_plan_document, []
+
+        def slow(params, *args, **kwargs):
+            asked.append(params)
+            read = real(params, *args, **kwargs)  # as it stood before the clearing
+            if len(asked) == 1:
+                go.wait(WAIT)
+            return read
+        with patch.object(engine, 'session_plan_document', side_effect=slow):
+            tab._read_plan(tab._plan_key)
+            pump_until(lambda: len(asked) == 1, timeout=WAIT)
+            engine.clear_plan_document(session)
+            pump_until(lambda: tab._plan_noticed, timeout=WAIT)
+            go.set()
+            pump_until(lambda: not page.document_text.get_visible() and not tab._plan_reading, timeout=WAIT)
+        self.assertEqual(asked, [session] * 2)
+
+    def test_clear_plan_is_not_offered_while_a_run_works_and_a_refusal_is_said(self):
+        window, tab, page = self.documented()
+        go = threading.Event()
+        self.addCleanup(go.set)
+
+        def chat(**kwargs):
+            go.wait(WAIT)
+            return answer('Fine.')(**kwargs)
+        dialog = self.ask_clear(page)  # open as a run begins
+        self.chat.side_effect = chat
+        self.begin(tab, 'Go on.')
+        pump_until(lambda: tab._plan_key is not None and tab._plan_key[2] and not page.clear.get_visible(), timeout=WAIT)
+        self.assertTrue(page.document_text.get_visible())
+        said: list = []
+        with patch.object(window.toast_overlay, 'add_toast', side_effect=said.append):
+            self.press(dialog, _('Clear Plan'))
+            pump_until(lambda: bool(said), timeout=WAIT)
+        self.assertEqual([toast.get_title() for toast in said], [_('The plan was not cleared: {0}').format(
+            _('A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan.'))])
+        self.assertTrue(page.document_text.get_visible())
+        go.set()
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        pump_until(lambda: page.clear.get_visible() and page.clear.get_sensitive(), timeout=WAIT)
+
+    def test_the_card_waits_for_the_document_and_draws_the_answer_s_beginning_where_it_cannot_be_read(self):
+        # WP-331: the card alone, as its owner tells it of the read.
+        sent: list = []
+        opened: list = []
+        card = PlanQuestionCard(sent.append, opened.append)
+        fields = {'reason': ev.QUESTION, 'state': rd.OPEN, 'metadata': {'planApproval': {
+            'version': 3, 'plan': {'steps': []}, 'answer': 'The beginning…', 'messageId': 'm'}}}
+        card.draw(fields, {'ready': True, 'document': None, 'reading': True})
+        self.assertEqual([button.get_sensitive() for button in card.buttons], [False, True, True])
+        self.assertFalse(card.text.get_visible() or card.plan.get_visible())
+        card.draw(fields, {'ready': True, 'document': 'The whole.', 'reading': False})
+        self.assertEqual((texts(card.view), card.buttons[0].get_sensitive()), (['The whole.'], True))
+        card.draw(fields, {'ready': True, 'document': None, 'reading': False})
+        self.assertEqual((texts(card.view), card.buttons[0].get_sensitive()), (['The beginning…'], True))
+        card.words.set_text(' Shorter. ')
+        card.buttons[1].emit('clicked')
+        self.assertEqual(sent, [{'optionId': 'plan_revise', 'version': 3, 'message': 'Shorter.'}])
+        card.open.emit('clicked')  # the plan's window (WP-332), at the version asked about
+        self.assertEqual((opened, card.open.get_visible()), ([3], True))
+        card.draw({**fields, 'metadata': {'planApproval': {'plan': {'steps': []}, 'answer': 'A.', 'messageId': 'm'}}}, {})
+        self.assertFalse(card.open.get_visible())
 
     def test_planned_by_the_planner_s_model_the_card_names_both_and_the_timeline_says_where_the_run_s_own_took_over(self):
         # WP-289: the role planner bound to another model than the tab's own, one listed after it, which the tab does

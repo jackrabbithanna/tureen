@@ -15,11 +15,14 @@ a host is named by its name and its type (`host_named`), the pair an import matc
 a folder by its real path; a rule is its whole content. Nothing a computer found out for itself: no server's tool
 list, fingerprints or switches kept for its tools; no folder's repositories, remotes or path as seen in the Flatpak;
 no time a thing was added, used or tested; no capability of a host's type. A session's own settings and a model's own
-(`model_settings`, kept by a host's id) are not carried. A setting, a rule, an allowed model or a binding whose host or
-server is no longer there is left out, as it names nothing.
+(`model_settings`, kept by a host's id) are not carried. Two values alone hold ids: `mcp_server.agents` names
+the saved agents outside clients may start by theirs, and `mcp_server.collections` the collections shared with them. The
+file carries no agent and no collection, so each is taken where what it names is and refused in words on another
+computer, or once one is gone (`Engine._set_checked`), whatever else the file changes. A setting, a rule, an allowed model
+or a binding whose host or server is no longer there is left out, as it names nothing.
 
 **A secret is never written.** `SECRET`, `{"secret": true}`, stands in its place, as a server's row holds one: a host's
-key (`apiKey`), a server's secret header or environment value, a folder's secret environment value. An address that
+key (`apiKey`), a server's secret header or environment value or its client secret, a folder's secret environment value. An address that
 holds a user and a password (a host's, a server's over HTTP) is written without them, and `urlCredentials` beside it
 is the marker. No setting is a secret: Tureen's own token for MCP over HTTP is the keyring's, not a setting's.
 
@@ -58,7 +61,8 @@ SERVER_FIELDS = {'name': 'name', 'transport': 'transport', 'command': 'command',
                  'isEnabled': 'is_enabled', 'isRequired': 'is_required', 'modelAnswers': 'model_answers',
                  'trust': 'trust', 'startSeconds': 'start_seconds', 'callSeconds': 'call_seconds',
                  'contained': 'contained', 'containedFolders': 'contained_folders',
-                 'containedNetwork': 'contained_network', 'roots': 'roots'}
+                 'containedNetwork': 'contained_network', 'roots': 'roots', 'resources': 'resources',
+                 'clientId': 'client_id', 'clientSecret': 'client_secret'}
 
 
 class FileRefused(ValueError):
@@ -156,7 +160,10 @@ def host(record: Mapping) -> dict:
     if record['urlHasCredentials']:
         made['urlCredentials'] = dict(SECRET)
     made.update({'isDefault': record['isDefault'], 'paid': record['paid'],
-                 'refusalFallback': record['refusalFallback']})
+                 'refusalFallback': record['refusalFallback'], 'cacheHour': record['cacheHour'],
+                 'keepNothing': record['keepNothing'], 'noTraining': record['noTraining'],
+                 'region': record['region'], 'maxInputPrice': record['maxInputPrice'],
+                 'maxOutputPrice': record['maxOutputPrice']})
     if record['hasKey']:
         made['apiKey'] = dict(SECRET)
     return made

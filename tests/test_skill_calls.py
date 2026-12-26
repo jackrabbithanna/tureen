@@ -84,15 +84,8 @@ class SkillCase(test_engine.EngineCase):
                                           **{key: value for key, value in said.items() if value is not None}})['skill']
 
     def notices(self):
-        """The notices from now on. Over a socket one of a call made before may still be on its way: a notice of the
-        case's own is sent after it and waited for, and what came up to it is let go."""
-        found: list = []
-        self.engine.listen_changes(found.append)
-        self.marks = getattr(self, 'marks', 30) + 1
-        self.db.settings.set('limits.max_turns', self.marks)
-        until(lambda: any(item['method'] == own.SETTINGS_CHANGED for item in found), WAIT)
-        del found[:]
-        return found
+        """The notices from now on, and none of a call made before."""
+        return engine_modes.heard(self.engine, WAIT)
 
 
 class SkillCallTests(SkillCase):

@@ -1,6 +1,6 @@
 """Updates in the Skill Manager (step 13, WP-310): Check for Updates in the header's menu and on a skill's page, its line and its
 cancel, the toast and the marks it ends with; and Update, whose review is an import's with what an update changes first. A real
-window over a real engine, in process and over a socket, against the scripted GitHub of `github_kit`. Needs a display."""
+window over a real engine, against the scripted GitHub of `github_kit`. Needs a display."""
 import os
 import shutil
 import threading
@@ -15,7 +15,7 @@ from src.widgets import skill_import
 from src.widgets.json_view import diff_lines
 from src.widgets.skill_import import OfferPage, ReadingPage, finding_rows, lines_that_differ
 from test_agent_view import WAIT
-from test_skill_import import ImportCase, OverSocket, walk, words_of
+from test_skill_import import ImportCase, walk, words_of
 from test_skill_updates import NEWER, SCRIPT, SUMS, UpdateCase
 from test_ui import pump_until
 
@@ -298,14 +298,6 @@ class PartTests(unittest.TestCase):
         self.assertNotIn(_('New'), finding_rows([finding()])[0].get_subtitle())
         self.assertIn(_('New'), finding_rows([finding()], before=[])[0].get_subtitle())
         self.assertEqual(skill_import.SIGNS, {'added': '+', 'removed': '-', 'same': ' '})
-
-
-class UpdateOverSocketTests(OverSocket, UpdatePageTests):
-    """The same over a socket."""
-
-
-class CheckOverSocketTests(OverSocket, CheckPageTests):
-    """The same over a socket."""
 
 
 del ImportCase, PageCase, UpdateCase

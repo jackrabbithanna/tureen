@@ -8,7 +8,7 @@ said on standard error, and `--json` gives the call's result, its `nextCursor` w
 
 `history show ID` reads the session (`sessions/get`) and its runs (`sessions/read`, a page of `run_words.PAGE` runs
 at a time, from the end) and prints each run as the reader folds its events (`reader.SessionReader.fold`): its prompt and
-reply in full; reasoning, a tool call and its result each summarised on one line (a call's name, how it ended, its
+reply in full, one that cites documents or passages with its `[1]` and what each cites under it; reasoning, a tool call and its result each summarised on one line (a call's name, how it ended, its
 arguments as the terminal's approver cuts them); a file's change (its path and counts), a command (and how it ended) and a git operation each on a line of their own
 (`runner.ran_words`, as a run says them as it goes); the notes a run gives a person (uncommitted changes where it
 started, the other edit format), each a line; a decision's state, its questions and the answers; an image's
@@ -25,11 +25,24 @@ cleaned (`cell_text`), or in a block under it whose every line starts two indent
 make a line look like a heading or a label. The block is cleaned for a terminal and as written in a pipe, as an
 answer is; on a terminal every line is broken to the width, a broken line going on further in.
 
-`history plan ID` (WP-287) reads an agent's session's plan as it stands (`sessions/plan`, one Read call) and prints
-it as the Plan page shows it: how many steps are done, "From an earlier run." where the newest run did not write it,
-its explanation, a line a step with its mark, and an approved plan's text under when it was approved; then each
-sub-agent's of the newest run under its name and state. A session with none says so and ends with 0; a session of
-another kind is bad arguments, as one not found is. With `--json`, the call's result.
+`history plan ID` (WP-287, WP-335) reads an agent's session's plan as it stands (`sessions/plan` and
+`sessions/planDocument`, two Read calls) and prints its plan document under a line with its version and what that is
+(`run_words.plan_version_words`), one the agent cleared as that line alone; then the steps as the Plan page shows them:
+how many are done, "From an earlier run." where the newest run did not write them, their explanation, a line a step with
+its mark; then each sub-agent's of the newest run under its name and state. `--version N` prints that version in the
+document's place, one from a replaced turn too; a number the session does not keep is bad arguments. `--versions` lists
+those kept instead, newest first. A session with neither document nor steps says so and ends with 0; a session of
+another kind is bad arguments, as one not found is. With `--json`, the first call's result with the second's `document`
+and `versions`.
+
+`history compact ID [--keep WORDS] [--rebuild] [--dry-run]` (WP-344) compacts a chat or an agent's session as the window's
+Compact… does (`sessions/compact`, a Write call): what the next request would hold and what else the dialog says first, from
+a look at it (`dryRun`), then the compact followed to its end as any run a command starts is (`runner.Runner.follow`: its
+step on standard error, Ctrl+C stopping it) and what came of it, in the timeline's words. With too little to compact it says so
+and ends with 0, as a session with no plan does; while a run of the session works the compact is left to that run, which is said
+and not waited for. `--undo` undoes the newest compact (`sessions/undoCompact`). A session of another kind is bad arguments, in the
+engine's words. With `--json`, no look is made first, and one JSON object is printed: the call's answer, and with it, once a
+summary was written, its figures as `compact` (`COMPACT_FIGURES` of its record, never its text).
 
 `history export ID [--format markdown|json] [-o FILE]` asks the daemon to write the session out
 (`sessions/export`, a Write call: a command Tureen's agent started is refused it) and reads the text back
@@ -56,6 +69,10 @@ HISTORY, ACTIVITY, OUTSIDE = 'window', 'cli', 'mcp'
 RECIPE = 'recipe'
 # The kind of an agent's session, the one kind that keeps a plan (`plan`).
 AGENT = 'agent'
+# The kinds of session a compact is made in (`engine.COMPACTED`).
+COMPACTED = ('chat', AGENT)
+# What `compact --json` gives of a summary's record (`agent.summary`), where it holds it.
+COMPACT_FIGURES = ('tokens', 'usage', 'cost', 'writer', 'insteadOf', 'fitted', 'rebuilt', 'truncated')
 # How many sessions `list` gives without `--limit`, and the most it may (`own.PAGE_MOST`).
 LIMIT, MOST = 20, 100
 # The most cells a summary takes (reasoning, a call's result, a question).
@@ -93,8 +110,29 @@ def add(commands):
                               description=_('Show the plan of an agent’s session as it stands, and the plan of each '
                                             'sub-agent of its newest run.'))
     plan.add_argument('session', metavar=_('ID'), help=_('The session’s id, as tureen history list gives it'))
+    which = plan.add_mutually_exclusive_group()
+    which.add_argument('--version', type=int, metavar=_('N'),
+                       help=_('Show this version of the plan document in place of the newest'))
+    which.add_argument('--versions', action='store_true',
+                       help=_('List the versions kept of the plan document, newest first'))
     plan.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
     plan.set_defaults(run=show_plan)
+    compact = actions.add_parser('compact', help=_('Compact a chat or an agent’s session'),
+                                 description=_('Replace the older part of a chat or of an agent’s session, in what the '
+                                               'model is sent, by a summary the model writes. Nothing is removed from the '
+                                               'session. The request for the summary is made at the host’s price, without '
+                                               'asking.'))
+    compact.add_argument('session', metavar=_('ID'), help=_('The session’s id, as tureen history list gives it'))
+    compact.add_argument('--keep', metavar=_('WORDS'), help=_('What the summary must not lose, in your words'))
+    compact.add_argument('--rebuild', action='store_true',
+                         help=_('Write the summary from the full history, and not from the earlier summary'))
+    compact.add_argument('--dry-run', dest='dry_run', action='store_true',
+                         help=_('Say what the next request would hold, and compact nothing'))
+    compact.add_argument('--undo', action='store_true',
+                         help=_('Undo the newest compact, while no message was sent and no run began since'))
+    compact.add_argument('--json', action='store_true',
+                         help=_('Print the call’s result as JSON, with the figures of the compact made'))
+    compact.set_defaults(run=compact_session)
     export = actions.add_parser('export', help=_('Write a session out as Markdown or JSON'),
                                 description=_('Write a session of the history out, as the window exports it: to '
                                               'standard output, or to a new file with -o.'))
@@ -256,9 +294,14 @@ class Shown:
                                                                  when(session.get('updatedAt')))]
         if not trees:
             made += ['', _('No run is kept in this session.')]
+        # What undid a compact is no entry of its own: it is said under the compact (WP-342).
+        undone = run_words.undone(tree for _run, tree in trees)
+        trees = [(run, tree) for run, tree in trees if tree['fields'].get('taskId') not in undone.values()]
         for number, (run, tree) in enumerate(trees, 1):
             made.append('')
             made += self.run(number, run, tree)
+            if tree['fields'].get('taskId') in undone:
+                made.append(INDENT + run_words.undone_words())
         return made
 
     # A run.
@@ -267,6 +310,8 @@ class Shown:
         fields = tree['fields']
         self.agents, self.headed = {agent.id: agent for agent in run_words.agents(tree)}, set()
         heading = _('Turn {0}') if self.kind in TURNS else _('Run {0}')
+        if run_words.is_compact(fields):
+            heading = _('Compact {0}')  # between runs, no run of the agent's (WP-337)
         made = [' · '.join([heading.format(number), when(row.get('created_at')), state_words(fields)])]
         error = fields.get('error') or (fields.get('statusMessage') if fields.get('state') == 'rejected' else None)
         record = fields.get('request') or row.get('request') or {}
@@ -343,6 +388,11 @@ class Shown:
                 made += self.items(item['children'], record, lead + INDENT)
                 if fields.get('error'):
                     made.append(lead + INDENT + _('Why: {0}').format(summary(fields['error'])))
+            elif kind == 'custom' and run_words.asked_for(fields):
+                # A compact the person asked for: its figures, never the summary's text.
+                made += [lead + line for line in run_words.summary_words(fields['value']).splitlines()]
+            elif kind == 'custom' and (trimmed := run_words.trimmed_words(fields)) is not None:
+                made.append(lead + trimmed)
             elif kind == 'custom':
                 from .runner import note_text
                 said = note_text({'type': 'CUSTOM', 'name': fields.get('name'), 'value': fields.get('value')})
@@ -393,9 +443,22 @@ class Shown:
             label = _('Reply from {0}:').format(summary(fields['name']))
         else:
             label = _('Reply:')
-        text = block(str(fields.get('text') or ''), lead + INDENT)
+        said, found = str(fields.get('text') or ''), []
+        ours = (fields.get('metadata') or {}).get('tureen')
+        if fields.get('role') != 'user' and isinstance(ours, dict) and ours.get('citations'):
+            from .. import citations
+            found = citations.marks(said, ours['citations'])
+            said = citations.numbered(said, found)
+        text = block(said, lead + INDENT)
         if text:
             made += [lead + label, *text]
+        if found:
+            # What its `[1]` cite, a line each, and the words quoted.
+            made.append(lead + _('Cited:'))
+            for number, heading, url, quotes in citations.listed(found):
+                made.append(lead + INDENT + cell_text(' · '.join(filter(None, (f'[{number}] {heading}', url)))))
+                for words, cut_off in quotes:
+                    made += block(words.strip() + (' […]' if cut_off else ''), lead + INDENT * 2)
         made += [lead + _('Attached: {0}').format(self.artifact(artifact)) for artifact in fields.get('artifacts') or []]
         return made
 
@@ -582,31 +645,73 @@ def show_plan(arguments, service) -> int:
         output.say(_('A session of the kind {0} has no plan: only an agent’s session keeps one.').format(
             cell_text(session.get('kind'))))
         return statuses.USAGE
-    found = service.call(lambda engine: engine.session_plan({'contextId': arguments.session}))
+    asked = {'contextId': arguments.session}
+    found = service.call(lambda engine: engine.session_plan(asked))
+    read = service.call(lambda engine: engine.session_plan_document(asked))
+    document, versions = read['document'], read['versions']
+    if arguments.version is not None:
+        document = None
+        if any(row['version'] == arguments.version for row in versions):
+            document = service.call(lambda engine: engine.session_plan_document(
+                {**asked, 'version': arguments.version}))['document']
+        if document is None:
+            output.say(_('This session keeps no version {0} of a plan document.').format(arguments.version))
+            return statuses.USAGE
     if arguments.json:
-        output.json(found)
+        output.json({**found, 'document': document, 'versions': versions})
         return statuses.OK
-    if not run_words.plan_steps(found.get('plan')):
+    if arguments.versions:
+        if versions:
+            output.table([_('Version'), _('Written'), _('Size'), _('What it is')],
+                         version_rows(versions, found.get('approval')))
+        else:
+            output.say(_('This session has no plan document.'))
+        return statuses.OK
+    if document is None:
+        # The newest that stands, where the agent cleared the document with it: its line alone.
+        document = next((row for row in versions if not row['superseded']), None)
+    if arguments.version is None and not (document or {}).get('text') \
+            and not run_words.plan_steps(found.get('plan')):
         output.say(_('This session has no plan.'))
     width = output.width() if output.terminal else None
-    for line in plan_shown(found):
+    for line in plan_shown(found, document):
         for fitted in fit(line, width):
             output.answer(fitted)
     return statuses.OK
 
 
-def plan_shown(found: dict) -> list:
-    """The lines `plan` prints of `sessions/plan`'s answer (`found`): the session's plan (`plan_block`), said to be
-    from an earlier run where the newest did not write it, and where it was approved (WP-285), its text after the
-    steps under when; then each sub-agent's of the newest run under its name and state, as `show` heads one."""
+def version_rows(versions: list, approval: Optional[dict]) -> list:
+    """A row a version of the plan document kept (`sessions/planDocument`'s `versions`): its number, when it was written,
+    its size and what it is, in the words of the window's list of them."""
+    newest = next((row['version'] for row in versions if not row['superseded']), None)
+    approved = (approval or {}).get('version')
+    return [[row['version'], when(row['at']), size_text(row['size']), ', '.join(words for words, said in (
+        (_('cleared'), not row['size']), (_('newest'), row['size'] and row['version'] == newest),
+        (_('approved'), row['size'] and row['version'] == approved), (_('from a replaced turn'), row['superseded']))
+        if said)] for row in versions]
+
+
+def plan_shown(found: dict, document: Optional[dict] = None) -> list:
+    """The lines `plan` prints: the plan document's version `document` (as `sessions/planDocument` gives one, None for
+    none) under its line, its text in a block two indents in, each line as written; then of `sessions/plan`'s answer
+    (`found`) the session's steps (`plan_block`), said to be from an earlier run where the newest did not write them,
+    and, where they were approved with no version of a document to name (WP-285), when, over the text approved; then each
+    sub-agent's of the newest run under its name and state, as `show` heads one."""
     made: list = []
+    approval = found.get('approval')
+    if document is not None:
+        made.append(run_words.plan_version_words(document, approval))
+        made += [CONTENT + line if line else '' for line in str(document.get('text') or '').splitlines()]
     plan = found.get('plan')
     if isinstance(plan, dict) and run_words.plan_steps(plan):
-        made += plan_block(plan, '')
+        if made:
+            made.append('')
+        steps = plan_block(plan, '')
         if not found.get('current'):
-            made.insert(1, INDENT + _('From an earlier run.'))
-        approval, text = found.get('approval'), found.get('text')
-        if isinstance(approval, dict) and isinstance(text, str) and text.strip():
+            steps.insert(1, INDENT + _('From an earlier run.'))
+        made += steps
+        text = found.get('text')
+        if isinstance(approval, dict) and approval.get('version') is None and isinstance(text, str) and text.strip():
             date = when(approval.get('at'))
             made.append(INDENT + (_('Approved on {date}').format(date=date) if date else
                                   _('This session’s plan was approved.')))
@@ -630,6 +735,97 @@ def plan_block(content: dict, lead: str) -> list:
     if isinstance(explanation, str):
         made += block(explanation, lead + CONTENT)
     return made + [lead + INDENT + cell_text(line) for line in run_words.plan_lines(content)]
+
+
+# compact
+
+def compact_session(arguments, service) -> int:
+    output = service.output
+    if arguments.undo and (arguments.keep is not None or arguments.rebuild or arguments.dry_run):
+        output.say(_('--undo takes none of --keep, --rebuild and --dry-run.'))
+        return statuses.USAGE
+    session = _session(service, arguments.session)
+    if session is None:
+        return statuses.USAGE
+    from .service import Failed
+    try:
+        return (_undo_compact if arguments.undo else _compact)(arguments, service, session)
+    except Failed as failed:
+        if session.get('kind') not in COMPACTED and failed.status == statuses.FAILED:
+            return statuses.USAGE  # refused, in the engine's words, for its kind
+        raise
+
+
+def _said(output, words: list):
+    """Lines of the answer, broken to a terminal's width, there before what follows is said on standard error."""
+    width = output.width() if output.terminal else None
+    for line in words:
+        for fitted in fit(line, width):
+            output.answer(fitted)
+    output.flush()
+
+
+def _undo_compact(arguments, service, _session_record: dict) -> int:
+    undone = service.call(lambda engine: engine.undo_compact({'contextId': arguments.session}))
+    if arguments.json:
+        service.output.json(undone)
+    else:
+        _said(service.output, [run_words.undone_words(), run_words.compact_size_words(undone.get('figures') or {})])
+    return statuses.OK
+
+
+def _compact(arguments, service, session: dict) -> int:
+    output = service.output
+    params: dict = {'contextId': arguments.session, **({'keepWords': arguments.keep} if arguments.keep is not None else {}),
+                    **({'rebuild': True} if arguments.rebuild else {})}
+    if arguments.dry_run or not arguments.json:
+        look = service.call(lambda engine: engine.compact_session({**params, 'dryRun': True}))
+        if arguments.json:
+            output.json(look)
+            return statuses.OK
+        nothing = look['state'] == 'nothing'
+        _said(output, [run_words.compact_size_words(look.get('figures') or {}), *([] if nothing else look_lines(look))])
+        if nothing or arguments.dry_run:
+            _not_made(output, look['state'], session)
+            return statuses.OK
+    from .options import Options
+    from .runner import Runner
+    answered: dict = {}
+
+    def start(engine) -> Optional[str]:
+        answered.update(engine.compact_session(params))
+        return answered.get('taskId')
+    unanswered = _('Tureen’s background service had not answered, and the compact may be made all the same: tureen history '
+                   'show {0} says whether it was.').format(cell_text(arguments.session))
+    runner = Runner(service, Options(), titles=None if arguments.json else {})
+    status = runner.follow(start, unanswered, unanswered)
+    made = runner.summary if status == statuses.OK else None
+    if arguments.json:
+        if answered:
+            output.json({**answered, **({'compact': {key: made[key] for key in COMPACT_FIGURES if key in made}}
+                                        if made else {})})
+    elif made:
+        _said(output, run_words.summary_words(made).splitlines())
+    elif status == statuses.OK:
+        _not_made(output, str(answered.get('state')), session)
+    return status
+
+
+def look_lines(look: dict) -> list:
+    """What `sessions/compact`'s look says besides the next request's size, as the window's dialog does: that pictures,
+    PDFs and attached texts are no longer sent, which other model writes, and about how many requests a rebuild takes."""
+    return [*([run_words.compact_files_words()] if look.get('attached') is True else []),
+            *([run_words.compact_writer_words(look['writer'])] if look.get('writer') else []),
+            *([run_words.compact_requests_words(look['requests'])] if look.get('requests') else [])]
+
+
+def _not_made(output, state: str, session: dict):
+    """Why no compact was made here, by the state `sessions/compact` answered: too little to win, or a run under way that is to
+    make it."""
+    if state == 'nothing':
+        output.say(run_words.compact_nothing_words(session.get('kind') != AGENT))
+    elif state == 'waits':
+        output.say(run_words.compact_waits_words())
 
 
 # export

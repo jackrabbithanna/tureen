@@ -79,6 +79,10 @@
 .timeline-chip { padding: 2px 8px; border-radius: 9999px; background-color: alpha(var(--window-fg-color), 0.08); }
 .timeline-chosen { outline: 2px solid var(--accent-color); outline-offset: 1px; }
 .timeline-nested { border-left: 2px solid alpha(var(--window-fg-color), 0.15); padding-left: 10px; }
+/* A block of a plan document that is not as it was (the plan's window): its mark in words, and the bar at its side. */
+.plan-change { border-left: 4px solid var(--accent-color); padding: 2px 10px; }
+.plan-added { border-left-color: var(--success-color); }
+.plan-removed { border-left-color: var(--error-color); border-left-style: dashed; }
 .diff-view { padding: 4px 8px; }
 .diff-added { color: var(--success-color); background-color: alpha(var(--success-bg-color), 0.12); }
 .diff-removed { color: var(--error-color); background-color: alpha(var(--error-bg-color), 0.12); }

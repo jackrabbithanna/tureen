@@ -32,7 +32,7 @@ Connect to any mix of local and cloud hosts, and pick a different one in every t
 - [What Anthropic and Google say they keep](documentation/hosts-and-providers.md#what-each-company-keeps-and-sees) of what you send, from their own pages
 - API keys kept in the desktop keyring, never in the database or exports
 - Each model's capabilities (vision, tools, thinking) checked before sending
-- Pull, inspect, unload, and delete models on Ollama servers
+- Pull, inspect, unload, and delete models on Ollama servers; load and unload them on LM Studio
 
 [Read more →](documentation/hosts-and-providers.md)
 
@@ -40,8 +40,8 @@ Connect to any mix of local and cloud hosts, and pick a different one in every t
 
 - Multi-turn chats, and single responses for prompt testing
 - Image attachments for vision models, including pasting from the clipboard
-- PDF attachments for Anthropic and Google Gemini models that read documents
-- Web search by the host on Anthropic and Google Gemini, with the sources as links
+- PDF attachments for any chat model: as the file to one that reads PDFs, on OpenAI, Anthropic, Google Gemini, OpenRouter and the Vercel AI Gateway, and as its text to any other
+- Web search by the host on OpenAI, Anthropic and Google Gemini, with the sources as links
 - Markdown, syntax-highlighted code, and typeset TeX math
 - Separate thinking display, generation statistics, and logprobs
 - Stop any response and keep the partial answer
@@ -148,12 +148,13 @@ Add other MCP servers, over stdio or HTTP, and their tools are offered to Tureen
 
 ### Tureen as an MCP server
 
-Editors, coding assistants, and other agents can use Tureen's tools over the Model Context Protocol: list your models, ask one for text, a decision, or an image, search a collection, view an image, or fetch a web page. They use your hosts and keys, under rules you set for outside clients alone.
+Editors, coding assistants, and other agents can use Tureen's tools over the Model Context Protocol: list your models, ask one for text, a decision, or an image, search a collection you share, view an image, or fetch a web page. They use your hosts and keys, under rules you set for outside clients alone.
 
 - `tureen mcp` over standard input and output, or HTTP on `127.0.0.1` with a token, which is off until you switch it on
-- Choose which tools and which models outside clients may use
+- Choose which tools, which models and which collections outside clients may use
 - Calls to paid hosts and to web pages are asked about in Tureen's window
-- No tool offered to outside clients changes your files or runs a command
+- Let a client start a saved agent of yours, in folders you choose; none can until you allow it
+- Nothing a client does changes your files or runs a command unless you allow an agent that can
 
 [Read more →](documentation/mcp-server.md)
 

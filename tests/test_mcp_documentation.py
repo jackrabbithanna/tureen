@@ -7,8 +7,8 @@ The client's lines of the page's example exchange are sent to it, and Tureen's a
 page shows: every member the page shows is there with the same value (the protocol's revision, the server's name,
 the tools' names and titles in their order, the call's result), the server's version excepted, which is the
 launcher's; each answer is also checked against the specification's schema (`mcp_schema`). The Flatpak's and HTTP's
-configurations are held to the manifest and to the listener's address, and the page's table of tools to the tools
-listed. The daemon ends by itself once the bridge has gone; `test_cli`'s folders end anything left by its own
+configurations are held to the manifest and to the listener's address, and the page's tables of tools to the tools
+listed, with no agent allowed and with one; the exchange that starts an agent is run in process (`AgentPageTests`). The daemon ends by itself once the bridge has gone; `test_cli`'s folders end anything left by its own
 process id."""
 import json
 import os
@@ -20,13 +20,19 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import mcp_schema
 import test_cli
+from src.artifact_ids import COLLECTION, DOCUMENT, library_url
 from src.cli import statuses
-from src.mcp import http
+from src.mcp import agent_runs, http, jsonrpc, resources
 from src.settings_registry import DEFAULT_HTTP_PORT
+from src.tools.types import READ_DOCUMENT
+from engine_kind import until
+from test_chat_run import answering, call, done, piece
 from test_cli import CHILD, ROOT, VERSION, WAIT, Launcher
+from test_mcp_agent_runs import Case
 
 PAGE = ROOT / 'documentation' / 'mcp-server.md'
 MANIFEST = ROOT / 'io.github.jackrabbithanna.Tureen.json'
@@ -56,6 +62,36 @@ def blocks(language: str, role=None) -> list:
 
 def json_lines(text: str) -> list:
     return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+
+def section(heading: str) -> str:
+    """The page from `heading` to the next heading of any level."""
+    return re.split(r'^#+ .*$', PAGE.read_text(encoding='utf-8').split(f'\n{heading}\n', 1)[1], maxsplit=1, flags=re.M)[0]
+
+
+def tabled(heading: str) -> list:
+    """The tools the table under `heading` names, in its order."""
+    return re.findall(r'^\| `([a-z_]+)` \|', section(heading), re.M)
+
+
+def shown_in(case, shown, real, where=(), own=()):
+    """Everything the page shows of an answer is in Tureen's, with the same value, but what is at `own`, a member that is
+    the reader's own."""
+    if where in own:
+        case.assertIsInstance(shown, str)
+        case.assertIsInstance(real, str)
+    elif isinstance(shown, dict):
+        case.assertIsInstance(real, dict, where)
+        for key, value in shown.items():
+            case.assertIn(key, real, where)
+            shown_in(case, value, real[key], where + (key,), own)
+    elif isinstance(shown, list):
+        case.assertIsInstance(real, list, where)
+        case.assertEqual(len(shown), len(real), where)
+        for number, (value, held) in enumerate(zip(shown, real)):
+            shown_in(case, value, held, where + (number,), own)
+    else:
+        case.assertEqual(shown, real, where)
 
 
 def configurations() -> list:
@@ -133,24 +169,6 @@ class PageTests(Launcher):
         self.env['PATH'] = self.path + os.pathsep + self.env.get('PATH', os.defpath)
         self.env.pop('LANGUAGE', None)  # the tools' titles in English, as the page shows them
 
-    def assert_shows(self, shown, real, where=()):
-        """Everything the page shows of an answer is in Tureen's, with the same value, but the server's version."""
-        if where == OWN_VERSION:
-            self.assertIsInstance(shown, str)
-            self.assertEqual(real, VERSION)
-        elif isinstance(shown, dict):
-            self.assertIsInstance(real, dict, where)
-            for key, value in shown.items():
-                self.assertIn(key, real, where)
-                self.assert_shows(value, real[key], where + (key,))
-        elif isinstance(shown, list):
-            self.assertIsInstance(real, list, where)
-            self.assertEqual(len(shown), len(real), where)
-            for number, (value, held) in enumerate(zip(shown, real)):
-                self.assert_shows(value, held, where + (number,))
-        else:
-            self.assertEqual(shown, real, where)
-
     def test_the_stdio_configuration_runs_and_answers_as_the_page_shows(self):
         native = [each for each in configurations() if each.get('command') == 'tureen']
         self.assertEqual(native, [{'command': 'tureen', 'args': ['mcp']}])
@@ -173,14 +191,15 @@ class PageTests(Launcher):
             mcp_schema.check_answer(answer, methods[answer['id']])
         for answer in shown:
             with self.subTest(method=methods[answer['id']]):
-                self.assert_shows(answer, real[answer['id']])
+                shown_in(self, answer, real[answer['id']], own=(OWN_VERSION,))
+        opened = next(answer for answer in real.values() if methods[answer['id']] == 'initialize')
+        self.assertEqual(opened['result']['serverInfo']['version'], VERSION)
         self.assertEqual(client.ended(), (statuses.OK, b''))
 
         listed = next(answer for answer in real.values() if methods[answer['id']] == 'tools/list')
         names = [tool['name'] for tool in listed['result']['tools']]
-        self.assertEqual(len(names), 8)
-        table = re.findall(r'^\| `([a-z_]+)` \|', PAGE.read_text(encoding='utf-8'), re.M)
-        self.assertEqual(sorted(table), sorted(names))
+        self.assertEqual(len(names), 9)
+        self.assertEqual(sorted(tabled('### The tools')), sorted(names))
 
     def test_the_lines_to_try_by_hand_are_the_protocol_s(self):
         trying = [text for text in blocks('sh') if '| tureen mcp' in text]  # piped into it, not added to a client
@@ -188,6 +207,84 @@ class PageTests(Launcher):
         lines = [json.loads(each) for each in re.findall(r"'(\{.*?\})'", trying[0])]
         self.assertEqual([line['method'] for line in lines], ['initialize', 'notifications/initialized', 'tools/list'])
         self.assertIn('sleep', trying[0])  # the input kept open until the answers have come
+
+
+class AgentPageTests(Case):
+    """What the page says of starting an agent (WP-360): its table held to the tools' definitions, its figures to the
+    module's, and its exchange run with an agent allowed, over the bridge's socket and a scripted model."""
+
+    def test_the_three_tools_are_those_offered_once_an_agent_is_allowed(self):
+        client = self.client()
+        before = self.names(client)
+        self.allow(self.agent())
+        self.assertEqual(self.names(client)[len(before):], tabled('### The three tools'))
+        rows = [[cell.strip() for cell in line.split('|')[1:-1]] for line in section('### The three tools').splitlines()
+                if line.startswith('| `')]
+        for made, (name, takes, _gives) in zip(agent_runs.definitions([]), rows):
+            with self.subTest(tool=made['name']):
+                self.assertEqual(name, f"`{made['name']}`")
+                self.assertEqual(re.findall('`([a-z]+)`', takes, re.I), list(made['inputSchema']['properties']))
+
+    def test_the_figures_are_the_module_s(self):
+        page = PAGE.read_text(encoding='utf-8')
+        for words in (f'up to {agent_runs.MOST_TASK:,} characters',
+                      f'the answer if the run ends within {agent_runs.WAIT_SECONDS} seconds',
+                      f'`seconds` to wait, {agent_runs.WAIT_SECONDS} unless given and {agent_runs.MOST_WAIT_SECONDS} at most',
+                      f'An answer longer than {agent_runs.SHOWN:,} characters',
+                      f'have a run work past {agent_runs.MOST_MINUTES} minutes',
+                      f'**{agent_runs.MOST_MINUTES} minutes of work at most,**',
+                      f"an agent's run works for {agent_runs.MOST_MINUTES} minutes at most",
+                      f'a run is stopped once {agent_runs.LEASE_SECONDS} seconds pass with no call waiting for it',
+                      f'once the {agent_runs.LEASE_SECONDS} seconds have passed',
+                      f'`{jsonrpc.TASKS}`'):
+            with self.subTest(words=words):
+                self.assertIn(words, page)
+        self.assertEqual((agent_runs.MOST_RUNS, agent_runs.REMEMBERED_SECONDS), (2, 3600))  # "two at most", "an hour"
+        self.assertLess(agent_runs.WITHDRAWN_SECONDS, 60)  # "tried again within a minute"
+
+    def test_the_exchange_that_starts_an_agent_and_waits_is_answered_as_the_page_shows(self):
+        (sent,), (shown,) = ([json_lines(text) for text in blocks('json', role)]
+                             for role in ('agent_client', 'agent_server'))
+        self.db.folders.update(self.granted['id'], {'trust': 'trusted'})
+        self.allow(self.agent())
+        entered, go_on = threading.Event(), threading.Event()
+
+        def working(kwargs):
+            entered.set()
+            until(go_on.is_set)
+            yield piece('Written.', calls=[call('write', path='REVIEW.md', content='One finding.')])
+            yield done(5000, 400)
+        self.script += [working, answering(piece(shown[1]['result']['structuredContent']['answer']), done(6250, 240))]
+        client = self.client()
+        with patch.object(agent_runs, 'WAIT_SECONDS', 0.05):
+            client.request(sent[0]['method'], sent[0]['params'], request_id=sent[0]['id'])
+            started = client.answer(sent[0]['id'])
+        self.assertTrue(entered.wait(WAIT))
+        found, example = started['result']['structuredContent'], shown[0]['result']['structuredContent']
+        self.assertEqual(sent[1]['params']['arguments']['runId'], example['runId'])
+
+        def as_shown(answer: dict) -> dict:
+            """An answer with the page's run id, and the page's word for what the agent is doing, in place of its own."""
+            text = json.dumps(answer).replace(found['runId'], example['runId'])
+            return json.loads(text.replace(f"working, {found['doing']}", f"working, {example['doing']}")
+                              .replace(f'"doing": "{found["doing"]}"', f'"doing": "{example["doing"]}"'))
+        shown_in(self, shown[0], as_shown(started))
+        params = {**sent[1]['params'], 'arguments': {**sent[1]['params']['arguments'], 'runId': found['runId']}}
+        client.request(sent[1]['method'], params, request_id=sent[1]['id'])
+        go_on.set()
+        shown_in(self, shown[1], as_shown(client.answer(sent[1]['id'])))
+
+
+class ResourcePageTests(unittest.TestCase):
+    def test_the_addresses_and_the_figures_of_a_part_are_the_module_s(self):
+        said = section('### Collections and documents as resources')
+        for words in (f'documents\' titles and addresses, {resources.LISTED_MOST} at most',
+                      f'parts of up to {resources.DOCUMENT_MOST:,} characters',
+                      f"`{library_url(COLLECTION, '<id>')}`", f"`{library_url(DOCUMENT, '<id>')}`",
+                      f'`{library_url(DOCUMENT, "x", 1).removeprefix(library_url(DOCUMENT, "x")).rstrip("1")}`',
+                      f'`{READ_DOCUMENT}`'):
+            with self.subTest(words=words):
+                self.assertIn(words, said)
 
 
 class ConfigurationTests(unittest.TestCase):

@@ -66,6 +66,19 @@ when it is no longer fresh: in the second form once the time-to-live its pages g
 server/utilities/caching: a hint, checked when the list is needed, not a timer), in either once the server says its
 list changed (`notifications/tools/list_changed`), which reads it again at once.
 
+**What a server offers to read** (step 17, WP-366), asked for only where the server's row has `resources` on
+(`reads_resources`) and its handshake declared `resources` (`capabilities`; a second-form connection opened by a
+remembered form has had no handshake, and asks `server/discover` once first): the lists `resources` and
+`resource_templates`, each kept as `Listed` and read again as the tools' list is, `notifications/resources/list_changed`
+standing for both; and `read_resource`, one `resources/read`. A list past a most (`PAGES_MOST` pages, `RESOURCES_MOST` or
+`TEMPLATES_MOST` entries, `OFFERED_BYTES`) is cut there, which `Listed.cut` says, and an entry Tureen cannot read is left
+out and noted. Nothing is subscribed to, and nothing of this is declared: no capability of a client's covers it.
+
+**Its prompts** (step 17, WP-368) follow its resources through all of this, under the same switch and the capability
+`prompts`: the list `prompts` (`PROMPTS_MOST`), read again on `notifications/prompts/list_changed`, and `get_prompt`, one
+`prompts/get`, whose messages hold at most `PROMPT_BYTES` of text. `complete` asks what an argument's value may be, only of
+a server that declared `completions`.
+
 A connection ends in one way (`close`, or the server going): every request still waiting fails with one error that
 says why, and the process is ended by `reaper.end` (decision 4): its input closed, then SIGTERM, then SIGKILL, to its
 one PID. A child of the server's own is never signalled; one left running is noted in the log, and the daemon, which
@@ -83,7 +96,7 @@ import select
 import threading
 import time
 from gettext import gettext as _
-from typing import Any, Callable, Optional
+from typing import Any, Callable, NamedTuple, Optional
 
 from .. import flatpak
 from ..engine import reaper, wire
@@ -143,6 +156,21 @@ FORM_SECONDS = 30 * 24 * 3600.0
 LIST_SECONDS = 60.0
 PAGES_MOST = 100
 LIST_BYTES = 4 * 1024 * 1024
+# What a server offers to read (WP-366): its methods, the most of each list, the longest address, and the notice.
+RESOURCES, TEMPLATES, READ = 'resources/list', 'resources/templates/list', 'resources/read'
+RESOURCES_CHANGED = 'notifications/resources/list_changed'
+RESOURCES_MOST, TEMPLATES_MOST = 2000, 200
+OFFERED_BYTES = 1024 * 1024
+ADDRESS_MOST = 2048
+# Its prompts (WP-368): the most of their list, the longest name, and the most text one gives; and how long what an
+# argument may be is waited for, and how many of its values are taken.
+PROMPTS, GET_PROMPT, COMPLETION = 'prompts/list', 'prompts/get', 'completion/complete'
+PROMPTS_CHANGED = 'notifications/prompts/list_changed'
+PROMPTS_MOST, PROMPT_NAME_MOST = 500, 200
+PROMPT_BYTES = 256 * 1024
+ROLES = ('user', 'assistant')
+COMPLETE_SECONDS = 5.0
+VALUES_MOST = 20
 # What a tool's fingerprint covers (decision 3): its name, its description, its input schema and its hints.
 FINGERPRINTED = ('name', 'description', 'inputSchema', 'annotations')
 # How a server is (`Servers.state`), besides off, which is its row's to say.
@@ -162,6 +190,24 @@ class StartFailed(ClientError):
 
 class StartTimedOut(StartFailed):
     """The server did not finish starting within its time: what a run offers to try again with longer."""
+
+
+class SignInNeeded(StartFailed):
+    """The server is not used until a person signs in to it, for the first time or again: a start's failure or, once
+    connected, a request's (`sign_in`, WP-357)."""
+
+
+def asks_you(name: str) -> str:
+    """What a server that asks for a sign-in fails with, and where it is made: only a person at the window makes one."""
+    return _('The server {name} asks you to sign in.').format(name=name) + ' ' + where_to_sign_in()
+
+
+def where_to_sign_in() -> str:
+    return _('Sign in to it in Preferences, under MCP Servers.')
+
+
+class NotOffered(ClientError):
+    """The server is not asked for its resources or its prompts: its switch is off, or it declared none (WP-366)."""
 
 
 class ConnectionLost(ClientError):
@@ -218,6 +264,45 @@ def environment(server: dict, secrets, environ) -> dict:
                                     'was not started.').format(value=name, name=server['name']))
         made[name] = value
     return made
+
+
+def _unreadable(entry: Any, address: str, seen: set) -> Optional[str]:
+    """Why an entry of what a server offers is not taken; None to take it. The words name no address, which may hold a
+    sign-in."""
+    if not isinstance(entry, dict):
+        return 'it is no object'
+    given = entry.get(address)
+    if not isinstance(given, str) or not given:
+        return f'it has no {address}'
+    if len(given) > ADDRESS_MOST:
+        return f'its {address} is longer than {ADDRESS_MOST} characters'
+    if not isinstance(entry.get('name'), str):
+        return 'it has no name'
+    return f'its {address} was given before' if given in seen else None
+
+
+def _unreadable_prompt(entry: Any, address: str, seen: set) -> Optional[str]:
+    """`_unreadable`, for a prompt, which is named by its `name` and has a list of arguments, each with a name of its own."""
+    if not isinstance(entry, dict):
+        return 'it is no object'
+    given, arguments = entry.get(address), entry.get('arguments')
+    if not isinstance(given, str) or not given:
+        return f'it has no {address}'
+    if len(given) > PROMPT_NAME_MOST:
+        return f'its {address} is longer than {PROMPT_NAME_MOST} characters'
+    if arguments is not None and not isinstance(arguments, list):
+        return 'its arguments are no list'
+    if not all(isinstance(each, dict) and isinstance(each.get('name'), str) and each['name'] for each in arguments or ()):
+        return 'an argument of it has no name'
+    return f'its {address} was given before' if given in seen else None
+
+
+def _text_bytes(message: dict) -> int:
+    """How much text a message of a prompt gives, a resource's in it and what names one included, as UTF-8."""
+    content = message['content']
+    given = [content.get(key) for key in ('text', 'uri', 'name', 'title')]
+    given += [_object(content.get('resource')).get(key) for key in ('text', 'uri')]
+    return sum(len(text.encode('utf-8', 'surrogatepass')) for text in given if isinstance(text, str))
 
 
 class ServerLog:
@@ -389,6 +474,30 @@ def _alive(pid: int) -> bool:
         return False
 
 
+class Listed(NamedTuple):
+    """One list of what a server offers, as last read: its entries as the server gave them, and whether it was cut at a
+    most, more of it having been there."""
+    entries: tuple
+    cut: bool
+
+
+class _Offered:
+    """One list of what a server offers beside its tools, as a connection keeps it: `member` of the results of `method`,
+    each entry named by its `address`, at most `most` of them, asked for where the server declared `capability`;
+    `unreadable` says why an entry is not taken."""
+
+    def __init__(self, method: str, member: str, address: str, most: int, capability: str = 'resources',
+                 unreadable: Callable[[Any, str, set], Optional[str]] = _unreadable):
+        self.method, self.member, self.address, self.most = method, member, address, most
+        self.capability, self.unreadable = capability, unreadable
+        self.lock = threading.Lock()
+        self.rereads = threading.Semaphore(2)  # as the tools': one under way, and one waiting behind it
+        self.found: Optional[Listed] = None
+        self.fresh_until = 0.0
+        self.changes = 0
+        self.asked = False  # whether it has been asked for
+
+
 class BaseConnection:
     """One outside MCP server, whatever carries its messages: the protocol (the handshake in either form, requests in
     the connection's form, the tool list, the server's own requests and notices) over a transport its subclass gives,
@@ -418,7 +527,7 @@ class BaseConnection:
         self.good_lines = 0
         self.result: Optional[dict] = None  # the handshake's: `initialize`'s or `server/discover`'s
         self.revision: Optional[str] = None  # the one agreed, of either form
-        self.capabilities: dict = {}  # the server's, as its handshake gave them: read, not yet used
+        self.capabilities: dict = {}  # the server's, as its handshake gave them (`_declares`)
         self.probed = False  # whether this connection probed the server's form
         self._proven = False  # whether the form has been answered in on this connection
         self._form_lock = threading.Lock()
@@ -428,6 +537,10 @@ class BaseConnection:
         self._rereads = threading.Semaphore(2)  # a read again under way, and one waiting behind it
         self._changes = 0  # the server's notices that its list changed
         self._listed = False  # whether its list has been asked for
+        self._resources = _Offered(RESOURCES, 'resources', 'uri', RESOURCES_MOST)
+        self._templates = _Offered(TEMPLATES, 'resourceTemplates', 'uriTemplate', TEMPLATES_MOST)
+        self._prompts = _Offered(PROMPTS, 'prompts', 'name', PROMPTS_MOST, 'prompts', _unreadable_prompt)
+        self._declared_lock = threading.Lock()
         self.error: Optional[ClientError] = None
         self._noted = 0
         self._starting = False
@@ -765,6 +878,164 @@ class BaseConnection:
         finally:
             self._rereads.release()
 
+    # What it offers to read.
+
+    @property
+    def reads_resources(self) -> bool:
+        """Whether this server may be asked for its resources and prompts (WP-366): its row's switch, as the connection
+        was made."""
+        return self.server.get('resources') is True
+
+    def _declares(self, capability: str, seconds: float, stop: Optional[threading.Event] = None) -> bool:
+        """Whether the server's handshake declared `capability`. A connection opened in the second form as remembered had
+        none: `server/discover` is asked once, and its answer kept as the probe's is."""
+        with self._declared_lock:
+            if self.modern and self.result is None:
+                try:
+                    result = self.call(DISCOVER, None, seconds, stop=stop)
+                except (RemoteError, RequestTimedOut):
+                    if self.result is None:  # not found meanwhile by a new probe either (`_probe_again`)
+                        raise
+                else:
+                    self.result, self.capabilities = result, _object(result.get('capabilities'))
+            return isinstance(self.capabilities.get(capability), dict)
+
+    def _asks(self, capability: str, seconds: float, stop: Optional[threading.Event] = None) -> None:
+        """NotOffered, in words, unless the server may be asked for its `resources` or `prompts` and declared that it has
+        them: before each request of one, so that none is sent to any other."""
+        if not self.reads_resources:
+            raise NotOffered(_('The switch Resources and Prompts of the server {name} is off.').format(name=self.name))
+        if not self._declares(capability, seconds, stop):
+            words = _('The server {name} offers no prompts.') if capability == 'prompts' else \
+                _('The server {name} offers no resources.')
+            raise NotOffered(words.format(name=self.name))
+
+    def resources(self, seconds: float = LIST_SECONDS, stop: Optional[threading.Event] = None) -> Listed:
+        """The server's resources, each entry as it gave it: as last read while that is fresh, else read again.
+        NotOffered where it may not be asked or has none; ClientError, in words, for a list that cannot be read."""
+        return self._offers(self._resources, seconds, stop)
+
+    def resource_templates(self, seconds: float = LIST_SECONDS, stop: Optional[threading.Event] = None) -> Listed:
+        """The server's templates of resources, as `resources`; none for a server that has no such list."""
+        return self._offers(self._templates, seconds, stop)
+
+    def read_resource(self, uri: str, seconds: float = CALL_SECONDS, stop: Optional[threading.Event] = None) -> list:
+        """One `resources/read` of `uri`: its `contents`, each an object as the server gave it. `stop` lets it go as a
+        call's does. Its answer is held to what one message may be (`line_limit`), as a tool's result is. Whether the
+        server gave `uri` is the caller's to have checked."""
+        deadline = time.monotonic() + seconds
+        self._asks('resources', seconds, stop)
+        found = self.call(READ, {'uri': uri}, max(0.0, deadline - time.monotonic()), stop=stop).get('contents')
+        if not isinstance(found, list) or not all(isinstance(part, dict) for part in found):
+            raise ClientError(self._not_taken(READ))
+        return found
+
+    def prompts(self, seconds: float = LIST_SECONDS, stop: Optional[threading.Event] = None) -> Listed:
+        """The server's prompts, as `resources`."""
+        return self._offers(self._prompts, seconds, stop)
+
+    def get_prompt(self, name: str, arguments: dict, seconds: float = CALL_SECONDS,
+                   stop: Optional[threading.Event] = None) -> list:
+        """One `prompts/get` with `arguments`, each a text: its `messages`, each with its `role` and its `content` as the
+        server gave it. ClientError, in words, for one that gives more than `PROMPT_BYTES` of text."""
+        deadline = time.monotonic() + seconds
+        self._asks('prompts', seconds, stop)
+        found = self.call(GET_PROMPT, {'name': name, **({'arguments': arguments} if arguments else {})},
+                          max(0.0, deadline - time.monotonic()), stop=stop).get('messages')
+        if not isinstance(found, list) or not all(
+                isinstance(each, dict) and each.get('role') in ROLES and isinstance(each.get('content'), dict)
+                for each in found):
+            raise ClientError(self._not_taken(GET_PROMPT))
+        if sum(map(_text_bytes, found)) > PROMPT_BYTES:
+            raise ClientError(_('The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not '
+                                'taken.').format(prompt=name, name=self.name, size=PROMPT_BYTES // 1024))
+        return found
+
+    def complete(self, prompt: str, argument: str, value: str, seconds: float = COMPLETE_SECONDS,
+                 stop: Optional[threading.Event] = None) -> list:
+        """What the server suggests for an argument of a prompt whose value so far is `value`, `VALUES_MOST` at most; none
+        of a server that did not declare `completions`, which is not asked."""
+        deadline = time.monotonic() + seconds
+        if not self.reads_resources or not self._declares('completions', seconds, stop):
+            return []
+        found = _object(self.call(COMPLETION, {'ref': {'type': 'ref/prompt', 'name': prompt},
+                                               'argument': {'name': argument, 'value': value}},
+                                  max(0.0, deadline - time.monotonic()), stop=stop).get('completion')).get('values')
+        return [each for each in found if isinstance(each, str)][:VALUES_MOST] if isinstance(found, list) else []
+
+    def _offers(self, kept: _Offered, seconds: float, stop: Optional[threading.Event] = None) -> Listed:
+        deadline = time.monotonic() + seconds
+        self._asks(kept.capability, seconds, stop)
+        kept.asked = True
+        with kept.lock:
+            if kept.found is None or time.monotonic() >= kept.fresh_until:
+                changes = kept.changes
+                kept.found, kept.fresh_until = self._read_offered(kept, deadline, stop)
+                if kept.changes != changes:
+                    kept.fresh_until = 0.0  # it changed while it was read: read again when next needed
+            return kept.found
+
+    def _read_offered(self, kept: _Offered, deadline: float, stop: Optional[threading.Event]) -> tuple:
+        """(The list read page by page and cut at its mosts, until when it is fresh), as `_read_tools`."""
+        entries: list = []
+        seen: set = set()
+        size = 0
+        fresh = math.inf
+        cursor: Optional[str] = None
+        for _page in range(PAGES_MOST):
+            try:
+                result = self.call(kept.method, {} if cursor is None else {'cursor': cursor},
+                                   max(0.0, deadline - time.monotonic()), stop=stop)
+            except RemoteError as error:
+                if kept is self._templates and error.code == MethodNotFoundError.code:
+                    return Listed((), False), math.inf  # a server of resources that has no templates
+                raise
+            listed, cursor = result.get(kept.member), result.get('nextCursor')
+            if not isinstance(listed, list) or cursor is not None and not isinstance(cursor, str):
+                raise ClientError(self._not_taken(kept.method))
+            if self.modern:
+                ttl = result.get('ttlMs')
+                ttl = ttl if isinstance(ttl, (int, float)) and not isinstance(ttl, bool) and ttl > 0 else 0
+                fresh = min(fresh, time.monotonic() + ttl / 1000)
+            for entry in listed:
+                size += len(json.dumps(entry, separators=(',', ':'), ensure_ascii=False).encode('utf-8',
+                                                                                              'surrogatepass'))
+                if size > OFFERED_BYTES or len(entries) >= kept.most:
+                    return self._cut(kept, entries), fresh
+                why = kept.unreadable(entry, kept.address, seen)
+                if why is not None:
+                    self._note(f'an entry of {kept.method} was left out: {why}')
+                    continue
+                seen.add(entry[kept.address])
+                entries.append(entry)
+            if cursor is None:
+                return Listed(tuple(entries), False), fresh
+        return self._cut(kept, entries), fresh
+
+    def _cut(self, kept: _Offered, entries: list) -> Listed:
+        self._note(f'the answer to {kept.method} was cut at {len(entries)} entries')
+        return Listed(tuple(entries), True)
+
+    def _offers_changed(self, *lists: _Offered):
+        """The server's resources (the notice speaks of both lists) or its prompts changed: as `_list_changed`."""
+        for kept in lists:
+            kept.changes += 1
+            kept.fresh_until = 0.0
+            if kept.asked and self.reads_resources and kept.rereads.acquire(blocking=False):
+                threading.Thread(target=self._offers_again, args=(kept,), name=f'TureenMcp-{self.name}-offers',
+                                 daemon=True).start()
+
+    def _offers_again(self, kept: _Offered):
+        try:
+            if self.alive:
+                self._offers(kept, LIST_SECONDS)
+        except ClientError as error:
+            log.warning('The answer to %s of the server %s could not be read again: %s', kept.method, self.name, error)
+        except Exception:
+            log.exception('The answer to %s of the server %s could not be read again', kept.method, self.name)
+        finally:
+            kept.rereads.release()
+
     # Writing.
 
     def request(self, method: str, params: Any = None, seconds: float = CALL_SECONDS,
@@ -861,6 +1132,10 @@ class BaseConnection:
         else:
             if message.method == LIST_CHANGED:
                 self._list_changed()
+            elif message.method == RESOURCES_CHANGED:
+                self._offers_changed(self._resources, self._templates)
+            elif message.method == PROMPTS_CHANGED:
+                self._offers_changed(self._prompts)
             self._noticed(message)
 
     def _noticed(self, message: wire.Message):
@@ -1273,6 +1548,16 @@ class Connection(BaseConnection):
         return self.ended
 
 
+class _SecretsOf:
+    """A kept server's secrets, for a trial of it under another id."""
+
+    def __init__(self, secrets, server_id: str):
+        self.secrets, self.server_id = secrets, server_id
+
+    def server_secret(self, _trial_id: str, part: str, name: str) -> Optional[str]:
+        return self.secrets.server_secret(self.server_id, part, name)
+
+
 class Servers:
     """The daemon's live connections, one for each server by its id, over the transport its row names (stdio,
     `Connection`; HTTP, `client_http.HttpConnection`). `connection(row)` gives the server's
@@ -1289,13 +1574,19 @@ class Servers:
     that is not held, for a test of a server not yet kept as it is (the window's Test): it keeps no list and
     remembers no form, and `end_all` ends it as it ends the rest.
 
+    `sign_ins` is the sign-ins to servers over HTTP (`sign_in.SignIns`, WP-357), made when first needed: the row's part of
+    one is kept through `signed`, and `sign_in` gives it other options than its own (a test's, the conformance
+    program's).
+
     In the Flatpak (CF4) no server is started over stdio, by any of these: `stdio` False refuses one in words, True
     allows one, and None, the default, asks `flatpak.in_flatpak` at each start."""
 
     def __init__(self, folder: str, secrets=None, version: str = '',
                  start_seconds: Callable[[], float] = lambda: START_SECONDS,
-                 moved: Optional[Callable[[str], None]] = None, stdio: Optional[bool] = None, **options):
+                 moved: Optional[Callable[[str], None]] = None, stdio: Optional[bool] = None,
+                 signed: Optional[Callable[[str, str, dict], None]] = None, sign_in: Optional[dict] = None, **options):
         self.folder, self.secrets, self.version = folder, secrets, version
+        self._signed, self._sign_in_options, self._sign_ins = signed, sign_in or {}, None
         self.stdio = stdio
         self.start_seconds = start_seconds
         self.moved = moved
@@ -1307,6 +1598,36 @@ class Servers:
         self._failed: dict = {}  # id -> the words of its last start's failure, until it starts or is ended
         self._trials: set = set()  # the connections `trial` made, not yet ended
         self._ended = False
+
+    @property
+    def sign_ins(self):
+        from .sign_in import SignIns  # it builds on this module
+        with self._lock:
+            if self._sign_ins is None:
+                self._sign_ins = SignIns(self.secrets, keep=self._signed, moved=self._told,
+                                         end=lambda server_id: self.end(server_id, wait=False, tell=False),
+                                         asks=self._ask, **self._sign_in_options)
+            return self._sign_ins
+
+    def _ask(self, server: dict, seconds: float, stop):
+        """Connect to a server nobody signed in to and read its tools, so that its refusal says how to sign in to it.
+        The trial has an id of its own, so that its log is not the server's; the row's secrets are read by the row's."""
+        made = self.trial(dict(server, id=f'{server["id"]}.ask', start_seconds=seconds),
+                          _SecretsOf(self.secrets, server['id']) if self.secrets is not None else None, signs_as=server)
+        try:
+            with stop.ending(made.close):
+                made.start()
+                made.tools(seconds)
+        except ClientError:
+            pass  # what it asks for is kept by its signer
+        finally:
+            made.close()
+            self.let_go(made)
+            for path in (log_path(self.folder, made.id), log_path(self.folder, made.id) + '.1'):
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
 
     def _told(self, server_id: str):
         if self.moved is not None:
@@ -1401,12 +1722,14 @@ class Servers:
         if server.get('transport') == 'http':
             from .client_http import HttpConnection  # it builds on this module
             options = {key: value for key, value in self.options.items() if key not in STDIO_OPTIONS}
-            return HttpConnection(server, self.folder, self.secrets, self.version, start_seconds=seconds, **options)
+            return HttpConnection(server, self.folder, self.secrets, self.version, start_seconds=seconds,
+                                  signer=self.sign_ins.signer(server), **options)
         return Connection(server, self.folder, self.secrets, self.version, start_seconds=seconds, **self.options)
 
-    def trial(self, server: dict, secrets=None) -> BaseConnection:
+    def trial(self, server: dict, secrets=None, signs_as: Optional[dict] = None) -> BaseConnection:
         """A connection to `server` that is not held, not yet started: it keeps no list and remembers no form, and
-        reads a secret from `secrets` (the holder's when None). `let_go` once it is closed. StartFailed for one over
+        reads a secret from `secrets` (the holder's when None). `signs_as` is the row of the kept server it is a trial
+        of, at that server's own address: its sign-in is then used. `let_go` once it is closed. StartFailed for one over
         stdio where none is started."""
         self._refuse_stdio(server)
         options = {key: value for key, value in self.options.items() if key not in ('keep', 'remember')}
@@ -1415,8 +1738,10 @@ class Servers:
         if server.get('transport') == 'http':
             from .client_http import HttpConnection
             options = {key: value for key, value in options.items() if key not in STDIO_OPTIONS}
+            signs = signs_as is not None and self.sign_ins.signer(dict(server, id=signs_as['id'], name=signs_as['name'],
+                                                                       sign_in=signs_as.get('sign_in')))
             made: BaseConnection = HttpConnection(server, self.folder, secrets, self.version, start_seconds=seconds,
-                                                  **options)
+                                                  signer=signs or None, **options)
         else:
             made = Connection(server, self.folder, secrets, self.version, start_seconds=seconds, **options)
         with self._lock:
@@ -1458,6 +1783,9 @@ class Servers:
             live, self._live = self._live, {}
             trials, self._trials = self._trials, set()
             self._ready.clear()
+            signing = self._sign_ins
+        if signing is not None:
+            signing.close()
         endings: dict = {}
 
         def ending(server_id, connection):

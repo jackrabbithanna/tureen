@@ -15,6 +15,7 @@ when it runs, with the agent's file and command tools) with Import to store it. 
 JSON, too large) is refused in words by its reader. Everything from the file is plain text, cleaned
 (`timeline.plain`)."""
 import json
+from dataclasses import replace
 from gettext import gettext as _
 from typing import Callable, Optional
 
@@ -233,7 +234,8 @@ class SaveDialog(RecipeDialog):
         group = Listed(_('Asking and limits'))
         made = []
         for key in (*LIMITS, *ASKING):
-            row = SettingRow(self.engine, lambda work: None, registry.get(key),
+            # An empty field names none here, so it has no word of its own (Unlimited).
+            row = SettingRow(self.engine, lambda work: None, replace(registry.get(key), empty=None),
                              write=lambda value, key=key: self._set(key, value),
                              clear=lambda key=key: self._set(key, None), layer='recipe')
             self.setting_rows[key] = row

@@ -5,9 +5,9 @@
 offered here (`Commands.keep`, from `runner.handed`) and kept under a handle of the run's own, `c1`, `c2`, … in the
 order kept: the next number is read from the run's log the first time this daemon keeps one for the run (`last`, the
 highest the log's results name), so that a new daemon over the same store never gives one twice in a run. At most
-`MOST_RUNNING` of a run run at once: a further one is refused (`runner.Unkept`, naming those that run) and ended at its
-limit as today. A command kept belongs to the agent that started it (`Kept.owner`, the call's, None for the run's
-first agent): another agent of the run that names it is refused in words (`OTHERS`).
+the run's `limits.running_commands` (`most_running`) run at once: a further one is refused (`runner.Unkept`, naming
+those that run) and ended at its limit as today. A command kept belongs to the agent that started it (`Kept.owner`, the
+call's, None for the run's first agent): another agent of the run that names it is refused in words (`OTHERS`).
 
 **Ended unasked**, each by its own watching thread (`runner._Keeping.ask_stop`), never here: when its agent ends
 (`end_agent`: a sub-agent that ended, failed, was stopped or closed; one that rests waiting for an answer, or goes on
@@ -17,10 +17,10 @@ must not block: it only asks, and no command is kept for a run once it has ended
 run's or its agent's end is no longer held by its handle but is held apart (`Holder.ending`) until it has ended, so
 that the daemon's close waits for it too; once the close has begun nothing more is kept (`CLOSING`). Each such ending
 writes a line in the daemon's log (the runner's). A command whose ending was reported (`Commands.forget`) is gone, and
-a run's are gone at its end; of those that ended with nobody asking, a run holds the endings of `MOST_ENDED`, the
-oldest forgotten for a further one (a line in the log), so that a run that never waits does not grow: a handle no
-longer held is said in words (`GONE`) that fit all three, and a restart of the daemon. The runs released are
-remembered, the last `MOST_RELEASED`. Nothing is kept of an ending nobody asked about.
+a run's are gone at its end; of those that ended with nobody asking, a run holds the endings of as many as may
+run at once, `LEAST_ENDED` at least (`_Run.endings`), the oldest forgotten for a further one (a line in the log), so
+that a run that never waits does not grow: a handle no longer held is said in words (`GONE`) that fit all three, and a
+restart of the daemon. The runs released are remembered, the last `MOST_RELEASED`. Nothing is kept of an ending nobody asked about.
 
 What the model reads is English and not translated.
 """
@@ -31,6 +31,9 @@ import time
 from collections import OrderedDict
 from typing import Any, Callable, Optional
 
+from ..settings_policy import DEFAULT_RUNNING_COMMANDS, RUNNING_COMMANDS
+from ..settings_registry import figure
+
 log = logging.getLogger(__name__)
 
 
@@ -40,10 +43,9 @@ class Unkept(Exception):
     module imports nothing of the runner, because the executor and the sub-agents' hub import this module and the
     window's process loads them: the runner, with the reaper it starts commands through, is the daemon's alone."""
 
-# The most commands of one run kept running at once; the most of a run's that ended unasked whose endings are held
-# for a later call (the oldest forgotten for a further one); the most runs remembered as released.
-MOST_RUNNING = 4
-MOST_ENDED = 4
+# How many of a run's that ended unasked have their endings held for a later call (the oldest forgotten for a further
+# one), at least: as many as the run may keep running where that is more; the most runs remembered as released.
+LEAST_ENDED = 4
 MOST_RELEASED = 4096
 # How long the daemon's close waits for the kept commands to end, all together; how long a report of an ending waits
 # for the look at the repositories after it (`Kept.checked`).
@@ -91,6 +93,7 @@ class _Run:
     def __init__(self):
         self.next: Optional[int] = None
         self.kept: dict = {}  # handle -> Kept
+        self.endings = LEAST_ENDED  # how many endings nobody asked for are held: as many as may run at once, or more
 
 
 class Holder:
@@ -103,13 +106,14 @@ class Holder:
         self.ending: list = []  # those asked to end and no longer held by handle, until each has ended (`end_all`)
         self.closing = False  # `end_all` has begun: nothing more is kept
 
-    def commands(self, run_id: str, owner: Optional[str], last: Callable[[], int]) -> 'Commands':
-        return Commands(self, run_id, owner, last)
+    def commands(self, run_id: str, owner: Optional[str], last: Callable[[], int],
+                 most: int = DEFAULT_RUNNING_COMMANDS) -> 'Commands':
+        return Commands(self, run_id, owner, last, most)
 
     def keep(self, run_id: str, owner: Optional[str], last: Callable[[], int], running: Any,
-             made: Callable[[str], Kept]) -> str:
+             made: Callable[[str], Kept], most: int = DEFAULT_RUNNING_COMMANDS) -> str:
         """Keep `running` for the run and agent under the run's next handle, `made(handle)` its entry; `runner.Unkept`
-        where the run has ended or keeps `MOST_RUNNING` running."""
+        where the run has ended or keeps `most` running."""
         with self.lock:
             unnumbered = run_id not in self.runs or self.runs[run_id].next is None
         start = None
@@ -125,15 +129,17 @@ class Holder:
             if run_id in self.ended:
                 raise Unkept('It was not kept running: its run has ended.')
             held = self.runs.setdefault(run_id, _Run())
+            held.endings = max(held.endings, most)
             if held.next is None:
                 if start is None:
                     raise Unkept('It was not kept running: Tureen could not read which handles this run '
                                         'gave before.')
                 held.next = start
             running_now = [kept.handle for kept in held.kept.values() if not kept.ended]
-            if len(running_now) >= MOST_RUNNING:
-                raise Unkept(f'It was not kept running: this run already keeps {MOST_RUNNING} commands running '
-                                    f'({", ".join(running_now)}), the most at once.')
+            if len(running_now) >= most:
+                raise Unkept(f'It was not kept running: this run already keeps {len(running_now)} '
+                             f'{"command" if len(running_now) == 1 else "commands"} running '
+                             f'({", ".join(running_now)}), the most at once.')
             handle = f'c{held.next}'
             held.next += 1
             kept = made(handle)
@@ -153,8 +159,8 @@ class Holder:
         return kept
 
     def finished(self, run_id: str, kept: Kept):
-        """`kept` has ended (on its own thread): where more than `MOST_ENDED` of the run's have ended unreported, the
-        oldest ended is forgotten, with a line in the log."""
+        """`kept` has ended (on its own thread): where more than the run holds (`_Run.endings`) have ended unreported,
+        the oldest ended is forgotten, with a line in the log."""
         with self.lock:
             kept.ended_at = time.monotonic()
             held = self.runs.get(run_id)
@@ -162,12 +168,12 @@ class Holder:
                 return
             over = sorted((one for one in held.kept.values() if one.ended_at is not None and not one.reported),
                           key=lambda one: one.ended_at)
-            dropped = over[:max(0, len(over) - MOST_ENDED)]
+            dropped = over[:max(0, len(over) - held.endings)]
             for one in dropped:
                 held.kept.pop(one.handle, None)
         for one in dropped:
             log.info('The ending of kept command %s of run %s was forgotten, unreported: more than %d ended unasked',
-                     one.handle, run_id, MOST_ENDED)
+                     one.handle, run_id, held.endings)
 
     def _asked(self, found: list) -> None:
         """Hold `found`, asked to end and no longer held by handle, until each has ended (under the lock)."""
@@ -233,10 +239,12 @@ class Holder:
 
 class Commands:
     """The kept commands of one run as one of its agents reaches them (`ToolContext.commands`): `last()` gives the
-    highest handle's number the run's log names, read once a daemon first keeps one for the run."""
+    highest handle's number the run's log names, read once a daemon first keeps one for the run; `most` is how many of
+    the run's may run at once (`most_running`)."""
 
-    def __init__(self, holder: Holder, run_id: str, owner: Optional[str], last: Callable[[], int]):
-        self.holder, self.run_id, self.owner, self.last = holder, run_id, owner, last
+    def __init__(self, holder: Holder, run_id: str, owner: Optional[str], last: Callable[[], int],
+                 most: int = DEFAULT_RUNNING_COMMANDS):
+        self.holder, self.run_id, self.owner, self.last, self.most = holder, run_id, owner, last, most
 
     def keep(self, running: Any, *, command: str, folder: str, where: str, risk: Any,
              report: Callable[[Any], Any], after: Optional[Callable[[], None]] = None) -> str:
@@ -247,7 +255,7 @@ class Commands:
         def entry(handle: str) -> Kept:
             made['kept'] = Kept(handle, self.owner, running, command, folder, where, risk, report)
             return made['kept']
-        handle = self.holder.keep(self.run_id, self.owner, self.last, running, entry)
+        handle = self.holder.keep(self.run_id, self.owner, self.last, running, entry, self.most)
         kept = made['kept']
 
         def finished():
@@ -270,9 +278,15 @@ class Commands:
 _holder = Holder()
 
 
-def commands(run_id: str, owner: Optional[str], last: Callable[[], int]) -> Commands:
+def most_running(values: Any) -> int:
+    """The most commands of one run kept running at once, from its settings (`values`): `limits.running_commands`."""
+    return figure(values, RUNNING_COMMANDS)
+
+
+def commands(run_id: str, owner: Optional[str], last: Callable[[], int],
+             most: int = DEFAULT_RUNNING_COMMANDS) -> Commands:
     """The run's kept commands as the agent `owner` reaches them (see `Commands`)."""
-    return _holder.commands(run_id, owner, last)
+    return _holder.commands(run_id, owner, last, most)
 
 
 def release(run_id: str) -> int:
@@ -296,5 +310,5 @@ def end_all(seconds: float = END_SECONDS) -> int:
 
 
 __all__ = ['CHECK_SECONDS', 'CLOSING', 'Commands', 'END_SECONDS', 'FACT', 'GONE', 'HANDLE', 'Holder', 'Kept',
-           'MOST_ENDED', 'MOST_RELEASED', 'MOST_RUNNING', 'OTHERS', 'Unkept', 'commands', 'end_agent', 'end_all',
-           'number', 'opened', 'release']
+           'LEAST_ENDED', 'MOST_RELEASED', 'OTHERS', 'Unkept', 'commands', 'end_agent', 'end_all',
+           'most_running', 'number', 'opened', 'release']

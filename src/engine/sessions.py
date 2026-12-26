@@ -17,8 +17,8 @@ from ..export import export_json, export_markdown, session_snapshot
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
 from ..settings_registry import KEEP_DAYS, MOST_DAYS
 from . import own
-from .errors import ClientNotPermittedError, SessionNotFoundError, invalid
-from .names import NOT_COMMANDS, WINDOW
+from .errors import ClientNotPermittedError, SessionNotFoundError, UnsupportedOperationError, invalid
+from .names import NOT_COMMANDS, SESSION_BUSY, WINDOW
 from .feed import STOPPED, UNSUBSCRIBED, Outbox
 
 log = logging.getLogger(__name__)
@@ -131,11 +131,13 @@ class SessionCalls(own.Part):
                               **({'nextCursor': following} if following else {})))
 
     def session_context(self, params: Any) -> dict:
-        """`sessions/context`: the messages a chat's next turn is sent after, as its run reads them, for an
-        estimate of the context it uses; images by artifact id."""
-        from ..chat_run import context_of
+        """`sessions/context`: the messages a chat's next turn is sent after, as its run reads them (a compacted chat's, from
+        its summary on), for an estimate of the context it uses; images by artifact id."""
+        from ..chat_run import context_of, sent_messages
         params = own.params('sessions/context', self._in(params))
-        messages, _found = context_of(self.run_store.context_details(params['contextId']))
+        session = self.run_store.get_session(params['contextId'])
+        read = sent_messages if session is not None and session['kind'] == 'chat' else context_of
+        messages, _found = read(self.run_store.context_details(params['contextId']))
         return self._out({'messages': [own.context_message(message) for message in messages]})
 
     def session_plan(self, params: Any) -> dict:
@@ -160,6 +162,17 @@ class SessionCalls(own.Part):
                         for agent in agents(reader.root)]
         return self._out(dict(plans.answer(plans.session_plan(found, approval), children),
                               approval=own.plan_approval(approval)))
+
+    def session_plan_document(self, params: Any) -> dict:
+        """`sessions/planDocument`: the session's plan document (`agent.plan_document`, WP-330), its newest version that is
+        not superseded, or the one numbered `version`, with its text (`document`; null for none, or where it was
+        cleared), and every version kept without its text (`versions`), newest first, one that cleared it with the size 0. Read-only,
+        as `sessions/plan` is."""
+        params = own.params('sessions/planDocument', self._in(params))
+        runs, context_id = self.run_store, params['contextId']
+        found = runs.plan_document(context_id, params.get('version'))
+        return self._out({'document': own.plan_version(found) if found is not None else None,
+                          'versions': [own.plan_version(row) for row in runs.plan_document_versions(context_id)]})
 
     def export_session(self, params: Any) -> dict:
         """`sessions/export`: a listed session written out as a file is, in Markdown or JSON, stored as an artifact
@@ -191,10 +204,25 @@ class SessionCalls(own.Part):
         if row is None:
             self.artifact_store.remove_files([file.id])
             raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
-        with self._lock:
-            self._exports.add(row['id'])
-        self.later(EXPORT_SECONDS, lambda: self._drop_export(row['id']))
+        self._let_go_once_read(row['id'])
         return self._out({'artifactId': row['id'], 'mediaType': media_type, 'size': row['size']})
+
+    def _let_go_once_read(self, artifact_id):
+        with self._lock:
+            self._exports.add(artifact_id)
+        self.later(EXPORT_SECONDS, lambda: self._drop_export(artifact_id))
+
+    def _for_a_reader(self, data, media_type):
+        """Bytes stored as an artifact no session and no run takes, for the client that asked to read (`artifacts/read`),
+        let go as an export's text is; its id."""
+        file = self.artifact_store.write(data, media_type)
+        try:
+            row = self.write(lambda: self.artifact_store.add(file))
+        except BaseException:
+            self.artifact_store.remove_files([file.id])
+            raise
+        self._let_go_once_read(row['id'])
+        return row['id']
 
     def _drop_export(self, artifact_id):
         """Remove an export's text, unless it is gone already."""
@@ -289,6 +317,39 @@ class SessionCalls(own.Part):
             self.kept(context_id)  # moved to the history: a session not kept is kept from now on
         self._sessions_changed([context_id])
         return self._out(own.session(found))
+
+    def clear_plan_document(self, params: Any) -> dict:
+        """`sessions/clearPlanDocument` (WP-322b): the person's own clearing of the session's plan document: a version of
+        no bytes, as the agent's clearing writes one (`agent.plan_document`, WP-334), by the run that wrote the newest
+        version, so that it is superseded with the same turn. Its versions, its approval's mark and its checklist stay.
+        Refused, in words, while a run of the session is not finished. Returns whether it was `cleared` now: false, with
+        nothing written, where there is no document or it is cleared already. The run has ended and its log takes no
+        event, so what tells of it is the session's change."""
+        context_id = own.params('sessions/clearPlanDocument', self._in(params))['contextId']
+        runs = self.run_store
+
+        def job():
+            session = runs.get_session(context_id)
+            if session is None:
+                return None
+            if runs.has_open_run(context_id):
+                return 'busy'
+            newest = runs.plan_document(context_id)
+            if newest is None:
+                return False
+            approved = (session.get('plan_approval') or {}).get('version')
+            runs.write_plan_document(context_id, newest['run_id'], lambda _newest: '',
+                                     () if approved is None else (approved,))
+            return True
+        found = self.write(job)
+        if found is None:
+            raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
+        if found == 'busy':
+            raise UnsupportedOperationError(_('A run of this session is at work or waits for an answer. Stop it or answer '
+                                              'it first, then clear the plan.'), {'reason': SESSION_BUSY})
+        if found:
+            self._sessions_changed([context_id])
+        return self._out({'cleared': found})
 
     def delete_all_sessions(self, params: Any = None) -> dict:
         """`sessions/deleteAll`: delete every listed session of the history's (origin `window`, what the window shows)

@@ -1,12 +1,13 @@
 """The remembered answers to approvals (`approval_rules`): adding one, finding those that match a call, listing,
 removing and marking one used.
 
-Version 20 rebuilds the table that version 18 made, since SQLite cannot change a CHECK: a fourth kind, `site`, for
-a tool's calls to one host name, and a `tool` rule that names no host and no model, for a tool that uses none.
+Four kinds: `tool`, which names a host and a model, or neither for a tool that uses none; `mcp_tool`, an outside
+server's tool; `command`, by its first words; and `site`, a tool's calls to one host name.
 
 A rule with the profile '' covers the user's own work (tabs, commands, agent runs), and never an outside MCP
-client; one with `mcp` covers only those (S19). A `deny` wins over an `allow`. Rules are read live: nothing here is
-cached. A change is told to the settings store's subscribers as `SettingsChange('approval_rules', row=id)`.
+client's own call; one with `mcp` covers only those clients (S19). Of an agent's run such
+a client started (WP-359) the deny rules of both hold, and the allow rules of `mcp` alone (`matching`'s `own_denies`).
+A `deny` wins over an `allow`. Rules are read live: nothing here is cached. A change is told to the settings store's subscribers as `SettingsChange('approval_rules', row=id)`.
 """
 import json
 import logging
@@ -53,19 +54,6 @@ TABLE = '''CREATE TABLE approval_rules(
 INDEX = '''CREATE UNIQUE INDEX approval_rules_key ON approval_rules(
     profile, kind, ifnull(tool, ''), ifnull(host_id, ''), ifnull(model, ''), ifnull(server_id, ''), ifnull(prefix, ''),
     ifnull(site, ''))'''
-# The columns version 18 made, copied whole into version 20's table.
-KEPT = ', '.join(name for name in COLUMNS if name != 'site')
-
-
-def migrate_rules(conn, progress=None):
-    """Version 20: `approval_rules` made again with the `site` kind and a tool rule with no model, every row kept
-    with its id. The old table is renamed first, so the new one's SQL is written as `TABLE` is."""
-    conn.execute('DROP INDEX approval_rules_key')
-    conn.execute('ALTER TABLE approval_rules RENAME TO approval_rules_v18')
-    conn.execute(TABLE)
-    conn.execute(f'INSERT INTO approval_rules({KEPT}) SELECT {KEPT} FROM approval_rules_v18')
-    conn.execute('DROP TABLE approval_rules_v18')
-    conn.execute(INDEX)
 
 
 def verdict(rules: Iterable[dict]) -> Optional[str]:
@@ -189,7 +177,7 @@ class RuleDatabase(Repository):
         return rule_id, changed
 
     def matching(self, profile, tool=None, host_id=None, model=None, server_id=None, command=None,
-                 site=None) -> list:
+                 site=None, own_denies=False) -> list:
         """The rules that match a call, oldest first; `verdict` reads them together.
 
         The facts of the call: its `profile` (`tab`, `cli`, `mcp` or `agent`); the tool's name; the host and model it
@@ -197,6 +185,9 @@ class RuleDatabase(Repository):
         reaches. A `tool` rule matches the same tool of Tureen's with the same host and model (a rule naming neither
         matches only a call that uses none); `mcp_tool`, the same server and tool; `command`, a command whose first
         words are the rule's, word by word; `site`, the same tool of Tureen's and the same host name, whole.
+
+        `own_denies`, for a call of profile `mcp`: the deny rules of the user's own work match too, and never its allow
+        rules. What the user refused their agent holds when an outside client starts it; what they allowed it does not.
         """
         if profile not in PROFILES:
             raise ValueError(f'Unknown profile {profile!r}')
@@ -204,13 +195,13 @@ class RuleDatabase(Repository):
         words = list(command) if command is not None else None
         with self._get_conn() as conn:
             rows = conn.execute(
-                '''SELECT * FROM approval_rules WHERE profile=? AND (
+                '''SELECT * FROM approval_rules WHERE (profile=? OR (? AND profile='' AND effect='deny')) AND (
                        (kind='tool' AND ? IS NULL AND tool=? AND host_id IS ? AND model IS ?)
                     OR (kind='mcp_tool' AND server_id=? AND tool=?)
                     OR (kind='site' AND ? IS NULL AND tool=? AND site=?)
                     OR (kind='command' AND ?)) ORDER BY id''',
-                ('mcp' if profile == 'mcp' else '', server_id, tool, host_id, model, server_id, tool, server_id, tool,
-                 site, words is not None)).fetchall()
+                ('mcp' if profile == 'mcp' else '', bool(own_denies), server_id, tool, host_id, model, server_id,
+                 tool, server_id, tool, site, words is not None)).fetchall()
         found = [_row(row) for row in rows]
         return [rule for rule in found
                 if rule['kind'] != 'command' or words is not None and words[:len(rule['prefix'])] == rule['prefix']]

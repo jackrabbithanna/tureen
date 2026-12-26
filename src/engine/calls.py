@@ -160,13 +160,19 @@ OWN_ACCESS = {
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
     # A session's own settings are a window's to change for any session, a command's for a command's session alone
     # (`sessions.settings_refusal`): the call is told who asks, as the session's role and allowed-model calls are.
-    'sessions/context': READ, 'sessions/plan': READ, 'sessions/export': WRITE, 'sessions/update': WRITE, 'sessions/deleteAll': WINDOW,
+    'sessions/context': READ, 'sessions/plan': READ, 'sessions/planDocument': READ,
+    'sessions/clearPlanDocument': WRITE, 'sessions/compact': WRITE, 'sessions/undoCompact': WRITE,
+    # It writes nothing, but sends a chat and a draft to a host at a person's word: the window's, whose button it is.
+    'sessions/countTokens': WINDOW,
+    'sessions/export': WRITE, 'sessions/update': WRITE, 'sessions/deleteAll': WINDOW,
     'drafts/list': READ, 'drafts/get': READ, 'drafts/save': WRITE, 'drafts/delete': WRITE,
     'artifacts/read': READ, 'artifacts/write': WRITE,
     'hosts/list': READ, 'hosts/get': READ, 'hosts/address': WINDOW, 'hosts/test': READ, 'hosts/add': WINDOW,
     'hosts/update': WINDOW, 'hosts/delete': WINDOW,
+    # As `hosts/test`: it writes nothing and keeps nothing, and a person asks for it by a command too.
+    'hosts/account': READ,
     'models/list': READ, 'models/get': READ, 'models/resolve': READ, 'models/running': READ, 'models/unload': WRITE,
-    'models/pull': WRITE, 'models/delete': WINDOW,
+    'models/load': WRITE, 'models/pull': WRITE, 'models/delete': WINDOW,
     'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
     'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW, 'rules/list': READ, 'rules/delete': WINDOW,
     # The settings file: Read, so that a command the agent started may make it (step 9, WP-227). It stores the file as
@@ -175,8 +181,9 @@ OWN_ACCESS = {
     # Importing it (WP-228): a command may, a marked one not; what is not harmless only waits, and is the window's to
     # confirm, as it is the window's to set; and to list, as an import's changes name the hosts and servers it adds.
     'settings/import': WRITE, 'settings/imports': WINDOW, 'settings/confirmImport': WINDOW,
-    # A model's own settings: anyone may read them; only the window may change them, as it does settings.
-    'modelSettings/get': READ, 'modelSettings/set': WINDOW,
+    # A model's own settings: anyone may read them; a command may change them (`tureen settings model`), and a marked one
+    # not: a context size is the person's, never written by a run.
+    'modelSettings/get': READ, 'modelSettings/set': WRITE,
     'tools/list': READ,
     # A value for every session is the window's alone; a session's own is any writer's (`engine.roles`).
     'roles/list': READ, 'roles/set': WRITE, 'roles/clear': WRITE, 'allowedModels/list': READ,
@@ -187,6 +194,8 @@ OWN_ACCESS = {
     # Saved agents (step 11) as recipes, but that only the window stores one as the person set it, not narrowed: an
     # import, which only narrows and tightens, is any writer's.
     'agents/list': READ, 'agents/get': READ, 'agents/put': WINDOW, 'agents/delete': WRITE, 'agents/import': WRITE,
+    # What outside clients may start, as the window that sets it shows it (WP-360).
+    'agents/forClients': WINDOW,
     # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so
     # that no agent's own command switches a skill on, lets its scripts run, removes one or brings one in.
     'skills/list': READ, 'skills/get': READ, 'skills/update': WRITE, 'skills/remove': WRITE,
@@ -197,7 +206,10 @@ OWN_ACCESS = {
     'servers/list': READ, 'servers/get': READ, 'servers/add': WINDOW, 'servers/update': WINDOW,
     'servers/remove': WINDOW, 'servers/accept': WINDOW, 'servers/setTool': WINDOW,
     # A test starts the program it is given; a server's log may hold what it was given: the window's alone too.
-    'servers/test': WINDOW, 'servers/log': WINDOW,
+    'servers/test': WINDOW, 'servers/log': WINDOW, 'servers/resources': WINDOW, 'servers/readResource': WINDOW,
+    'servers/prompts': WINDOW, 'servers/getPrompt': WINDOW, 'servers/completePrompt': WINDOW,
+    # Only a person at the window signs in to a server, and out of it (WP-358).
+    'servers/signIn': WINDOW, 'servers/giveUpSignIn': WINDOW, 'servers/signOut': WINDOW,
     # The folders granted to the agent: anyone may read the list; only the window may change it.
     'folders/list': READ, 'folders/add': WINDOW, 'folders/update': WINDOW, 'folders/remove': WINDOW,
     'workspace/files': WINDOW, 'workspace/export': WINDOW,
@@ -226,6 +238,9 @@ def own_methods(engine) -> list:
              'documents/media': engine._document_media, 'documents/discard': engine._discard_preview,
              'documents/import': engine._import, 'documents/saveWeb': engine._save_web,
              'collections/search': engine._search, 'indexes/check': engine._check,
+             'servers/resources': engine._list_resources, 'servers/readResource': engine._read_resource,
+             'servers/prompts': engine._list_prompts, 'servers/getPrompt': engine._get_prompt,
+             'servers/completePrompt': engine._complete_prompt,
              'collections/cancelSearch': engine._cancel_search, 'sessions/update': engine.update_session,
              'roles/set': engine.set_role,
              'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,
@@ -235,8 +250,8 @@ def own_methods(engine) -> list:
              'skills/discard': engine._discard_skills}
     made = [Method(method, OWN_ACCESS[method], _own(engine, name)) for method, name in own.CALLS.items()
             if method not in owned]
-    # An upload, a preview and a named search are their connection's: only it may use them, and they are dropped
-    # when it closes (`EngineService.attached`). A role's binding and the allowed models for every session are the
+    # An upload, a preview, a named search and a named read of a server are their connection's: only it may use them,
+    # and they are dropped when it closes (`EngineService.attached`). A role's binding and the allowed models for every session are the
     # window's to set, a session's own (and its settings) a window's or, for a command's session, a command's: the
     # call is told who asks. A recipe is checked for the profile
     # its run would have from the caller.
@@ -296,7 +311,9 @@ class EngineService(Service):
         self._holders: dict = {}  # id(caller) -> (caller, Holder), while the command's connection is open
         self._holders_lock = threading.Lock()
         self.methods = Methods(engine_methods(engine, self._holder_of) + own_methods(engine))
-        self.card = agent_card([name for name in rec.KINDS if engine.kind(name) is not None], address, version)
+        # The card offers the kinds a client's message may name: a compact is the engine's to start (`records.COMPACT`).
+        self.card = agent_card([name for name in rec.KINDS if name != rec.COMPACT and engine.kind(name) is not None],
+                               address, version)
         self.version = version
         # The MCP server's second-form sessions, one for each client name, shared by every bridged connection.
         self.mcp_sessions = mcp_server.Sessions()

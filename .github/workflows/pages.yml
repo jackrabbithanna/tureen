@@ -1,0 +1,30 @@
+name: Pages
+# Publishes the folder pages/ on GitHub Pages: oauth/client.json, the document by which a sign-in server knows Tureen
+# (src/mcp/oauth.py, CLIENT_ID). It needs the repository's Pages source set to GitHub Actions.
+on:
+  push:
+    branches: [main]
+    paths: ['pages/**']
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: pages
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'  # one started by hand may be of any branch
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -17,16 +17,19 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from pdf_kit import pdf
 from provider_fixture import provider_patch
 from skill_kit import rows_of, write_skill
 from src.agent import ask_user as asks
 from src.agent import context as contexts
 from src.agent import plan as plans
+from src.agent import plan_document as documents
 from src.agent import create_skill, presets, skill_list, skill_tools
 from src.agent import recipe as recipes
 from src.agent import subagents
 from src.engine import events as ev
 from src.engine import records as rec
+from src.mcp.client import Listed
 from src.tools import Caller, ToolContext, ToolRegistry, ToolResult
 from src.tools import executor as executor_module
 from src.tools import finding
@@ -511,6 +514,10 @@ TABLE = {
     'list_models': ('ProductRows', 'a catalogue of 5,000 chat models over eight hosts (WP-275 fits it)'),
     'view_image': ('ProductRows', 'an image of the session'),
     'read_result': ('ProductRows', 'a stored text of 1 MB, its first page'),
+    'read_document': ('ProductRows', 'a document of 1 MB, its first page'),
+    'create_collection': ('ProductRows', 'a collection of the longest name; and, refused, the models of 5,000 on a host'),
+    'add_to_collection': ('ProductRows', 'a stored text of 1 MB, the longest title, its embeddings scripted'),
+    'read_resource': ('ProductRows', 'a resource of 1 MB of an outside server, scripted; and a list of 2,000'),
     'fetch_url': ('ProductRows', 'a page of 1 MB of text, its fetch and resolving scripted'),
     'generate_text': ('ModelRows', 'a reply of 1 MB from a scripted host'),
     'decide': ('ModelRows', 'a decision of every question of the fixture, stored as decision#n'),
@@ -527,6 +534,7 @@ TABLE = {
     'command': ('FileRows', 'a kept command\'s report of an output of 1 MB, scripted: the same result as `shell`\'s'),
     'git': ('FileRows', 'an output of 1 MB, git scripted: the runner\'s words as the git tool gives them'),
     'update_plan': ('AgentRows', 'its one sentence (`plan.UPDATED`): a plan is not given back'),
+    'write_plan': ('AgentRows', 'its one sentence (`plan_document.KEPT`): the document is not given back'),
     'ask_user': ('AgentRows', 'four questions at their longest, each answered in words at their longest (WP-290)'),
     'create_skill': ('AgentRows', 'what the check noted of a skill, 50 findings at their longest (WP-312)'),
     'spawn_agent': ('AgentRows', 'its id and name, and the note on a recipe\'s skills, the most it gives'),
@@ -584,6 +592,16 @@ class Rows(FitsCase):
         return made
 
 
+def allowed():
+    """What asks is let run: a row is about what a call gives, and these are asked about each time."""
+    check = executor_module.policy.check
+
+    def without(facts):
+        verdict = check(facts)
+        return executor_module.policy.Allow('typed') if isinstance(verdict, executor_module.policy.Ask) else verdict
+    return patch.object(executor_module.policy, 'check', without)
+
+
 class ProductRows(Rows):
     def test_search_collection(self):
         hits = [{'title': f'Doc {number}', 'text': f'Passage {number}. ' + 'words ' * 700, 'score': 0.9,
@@ -625,6 +643,53 @@ class ProductRows(Rows):
         first = settled[-1][0]
         self.assert_fits(first.content, every, 'line 0 ')
         self.assertIn('[More follows: read_result again with offset ', first.content)
+
+    def test_read_document(self):
+        text = lines(MEGABYTE)
+        self.db.knowledge.import_collection_document(
+            {'id': 'long', 'title': 'Long', 'filename': 'long.txt', 'text': text, 'pages': [], 'content_hash': 'long',
+             'file_hash': None, 'created_at': 2.0}, self.db.knowledge.knowledge_collections()[0]['id'])
+        given, _without = self.both('read_document', [], [call('read_document', {'document': 'long'})], text[:100],
+                                    reader=False)
+        self.assertLessEqual(len(given.content.encode('utf-8')), result_bytes(None))
+
+    def test_create_collection(self):
+        name = 'é' * 200
+        with allowed():
+            last = self.replies(self.tools(['create_collection']), [call('create_collection', {'name': name})])[-1][-1]
+            self.assertEqual(last.ending, 'ok', last.content[:500])
+            self.assert_fits(last.content, ['create_collection'], name)
+            with patch.object(self.runtime.context.engine, 'list_models', return_value={'models': [
+                    {'name': f'embed-{number:05}', 'digest': 'd'} for number in range(5000)]}):
+                every = ['create_collection']
+                last = self.replies(self.tools(every), [call('create_collection', {'name': 'x', 'embedding_model': 'no'})])[-1][-1]
+        self.assertIn('embed-00000, embed-00001', last.content)
+        self.assertRegex(last.content, r'; and \d+ more\.$')
+        self.assertLessEqual(len(last.content.encode('utf-8')), result_bytes(None))
+
+    def test_add_to_collection(self):
+        title = 'é' * 300
+        with allowed(), provider_patch('list_models', return_value=[{'name': 'embed:latest', 'digest': 'digest-one'}]), \
+                provider_patch('embed', side_effect=lambda host, model, inputs, **kwargs: {
+                    'embeddings': [[1.0, 0.0] for _ in inputs]}):
+            given, _without = self.both('add_to_collection', [call('kit_make', {'what': 'lines'})], [call(
+                'add_to_collection', {'collection': 'Notes', 'title': title, 'result': {'ref': 'text#1'}})], title,
+                reader=False)
+        self.assertLessEqual(len(given.content.encode('utf-8')), result_bytes(None))
+
+    def test_read_resource(self):
+        text = lines(MEGABYTE)
+        entries = tuple({'uri': f'doc://{number}', 'name': f'Page {number}', 'description': 'Words. ' * 40}
+                        for number in range(2000))
+        row = {'id': 'docs', 'name': 'docs', 'trust': 'never_ask', 'is_enabled': True, 'resources': True}
+        with patch.multiple(self.runtime.context.outside_tools, readable=lambda: [row],
+                            resources=lambda row, stop=None: Listed(entries, True),
+                            resource_templates=lambda row, stop=None: Listed((), False),
+                            read_resource=lambda row, uri, stop=None: [{'uri': uri, 'text': text}]):
+            self.both('read_resource', [], [call('read_resource', {'server': 'docs', 'uri': 'doc://7'})], text[:100])
+            given, _without = self.both('read_resource', [], [call('read_resource', {'server': 'docs'})], 'Page 0',
+                                        reader=False)
+        self.assertIn('lists 2000 resources and more, which were not read: ', given.content)
 
     def test_fetch_url(self):
         text = lines(MEGABYTE)
@@ -762,6 +827,26 @@ class FileRows(Rows):
                               f'{count} lines or {size}.]', given.content)
                 contents[context] = given.content
         self.assertEqual(contents[32768], contents[None])
+
+    def test_read_of_a_pdf(self):
+        """Whole pages within the same figure, and the pages to go on with (WP-321)."""
+        words = [f'Page {number:03d}. ' + 'heron ' * 330 for number in range(1, 101)]
+        Path(self.work, 'long.pdf').write_bytes(pdf(*words))
+        given_pages = {}
+        for context in CONTEXTS:
+            with self.subTest(context=context):
+                most = figure(context, os_tools.READ_BYTES, twice=True)
+                given, without = self.both('read', [], [call('read', {'path': 'long.pdf'})], 'Page 001. heron', folder=True,
+                                           reader=False, by=caller(context), most=most)
+                self.assertEqual(given.content, without.content)
+                shown = len(re.findall(r'^\[Page [0-9]+\]$', given.content, re.M))
+                self.assertIn(f'[More follows: read again with pages "{shown + 1}-100" to go on. A call gives at most 100 '
+                              f'pages or {most // 1024} KiB.]', given.content)
+                body = given.content.split('\n\n', 1)[1].rsplit('\n\n[More follows', 1)[0]
+                self.assertLessEqual(len(body.encode('utf-8')), most)
+                self.assertGreater(len(body.encode('utf-8')) + 2100, most)
+                given_pages[context] = shown
+        self.assertEqual(given_pages[32768], given_pages[None])
 
     def test_write(self):
         text = lines(300_000, 50)
@@ -978,6 +1063,11 @@ def planned_log(held):
 
 
 class AgentRows(Rows):
+    def test_write_plan(self):
+        said = documents.KEPT.format(10 ** 6)
+        stand = Stand('write_plan', lambda args, ctx: ToolResult(summary=said))
+        self.both('write_plan', [], [call('write_plan')], said, stands=[stand], reader=False)
+
     def test_update_plan(self):
         stand = Stand('update_plan', lambda args, ctx: ToolResult(summary=plans.UPDATED))
         self.both('update_plan', [], [call('update_plan')], plans.UPDATED, stands=[stand], reader=False)

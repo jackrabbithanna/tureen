@@ -443,6 +443,13 @@ class SettingsTests(HistoryCase):
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertEqual(json.loads(out), {'values': {'limits.max_tool_calls': {'value': 50,
                                                                                'layer': 'profile_default'}}})
+        # WP-325: no limit is said in the setting's word, and is null in JSON.
+        self.client().set_setting({'key': 'limits.max_turns', 'value': None})
+        status, out, err = self.tureen('settings', 'get', 'limits.max_turns')
+        self.assertEqual((status, out, err),
+                         (statuses.OK, 'limits.max_turns\tUnlimited\tSet for every profile\tMaximum turns\n', ''))
+        status, out, _err = self.tureen('settings', 'get', 'limits.max_turns', '--json')
+        self.assertEqual(json.loads(out), {'values': {'limits.max_turns': {'value': None, 'layer': 'global'}}})
         status, out, _err = self.tureen('settings', 'list', '--json')
         self.assertEqual(json.loads(out), self.client().get_settings({'profile': 'cli'}))
 
@@ -616,6 +623,7 @@ class MarkedTests(HistoryCase):
                   ('chat', '--host', 'Local', '--model', 'test', 'Hello'),
                   ('chat', '--continue', session, 'Again'),
                   ('history', 'export', session), ('history', 'export', session, '-o', self.folder),
+                  ('history', 'compact', session), ('history', 'compact', session, '--undo'),
                   ('collections', 'create', 'New', '--host', 'Embedding host', '--model', 'embed:latest'),
                   ('collections', 'add', 'Notes', added), ('collections', 'build', 'Notes'),
                   ('collections', 'delete', 'Notes', '--yes-delete'),

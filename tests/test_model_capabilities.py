@@ -25,7 +25,7 @@ EVERYTHING = ['include_reasoning', 'logprobs', 'max_tokens', 'min_p', 'reasoning
 FLAGS = [f.name for f in fields(Capabilities) if f.type is bool]
 # Offered by the host type whatever the model, so narrowing leaves it alone.
 HOST = {'embeddings', 'decisions', 'decision_images', 'decision_boxes', 'image_generation', 'image_references',
-        'image_embeddings'}
+        'image_embeddings', 'privacy_switches', 'price_ceiling', 'account'}
 
 
 def catalog(name):
@@ -37,13 +37,18 @@ def record(parameters, cls=OpenRouterProvider):
     return cls(cls.fixed_url).model_capabilities({'supported_parameters': parameters})
 
 
+def silent(cls):
+    """A gateway type's record for a model whose details do not say it reads a PDF."""
+    return replace(cls.capabilities, documents=False)
+
+
 def offered(capabilities):
     return {name for name in FLAGS if getattr(capabilities, name)}
 
 
 class NarrowingTests(unittest.TestCase):
     def test_a_model_keeps_what_its_parameters_list(self):
-        own = offered(OpenRouterProvider.capabilities)
+        own = offered(silent(OpenRouterProvider))
         cases = {
             TEXT: ({'sampling_extras', 'structured_output'}, ()),
             # Top K without Min P is not both, and the model takes no seed.
@@ -75,11 +80,11 @@ class NarrowingTests(unittest.TestCase):
 
     def test_the_providers_record_stands_where_a_model_says_nothing(self):
         provider = OpenRouterProvider(OpenRouterProvider.fixed_url)
-        # Loading or unreadable details, and a catalog entry without the list.
+        # Loading or unreadable details, and a catalog entry without the list. A PDF alone is not sent on silence.
         for details in (None, {}, {'capabilities': ['completion']}, {'supported_parameters': None},
                         {'supported_parameters': []}, 'text'):
             with self.subTest(details=details):
-                self.assertIs(provider.model_capabilities(details), OpenRouterProvider.capabilities)
+                self.assertEqual(provider.model_capabilities(details), silent(OpenRouterProvider))
 
     def test_only_hosted_catalogs_narrow_and_other_types_give_every_model_the_providers_record(self):
         # An OpenAI-compatible service at a fixed address lists each model's parameters; no other type's list does.

@@ -24,15 +24,15 @@ it, and a call of its own fetches it, checked and asked about as any.
 The page's text is extracted as the library's web import extracts it (`web_import.extract_bytes`): HTML, PDF or UTF-8
 text, within this tool's own bounds (`MAX_HTML`, `MAX_ELEMENTS`, `MAX_PAGES`, `EXTRACT_SECONDS`), which the import
 does not have. The whole text is stored as `text#n`, and the model reads it cut in the result's summary (`_bounds`,
-WP-279): where its context is known, at twice the call's figure (`ToolContext.result_bytes`) in bytes as UTF-8, whole
-characters, and no more than `MOST_CHARS` characters; where a call gives `max_chars`, at that many characters and no
-more than four times the figure in bytes, the note saying so where the bytes cut it first. Where the context is not
-known, and for a call with no calling model, at `max_chars` characters, `DEFAULT_CHARS` unless given, as before; or
-within the bytes as above where the person set a ceiling that brings the figure under the fixed one
-(`types.reading_bytes`). `content` holds the same cut text for a client that reads content, which the executor does
-not log twice.
-What the model reads is English. Whatever a server chose (the type, the title, a redirect's address, a reason phrase)
-is bounded and kept to one line; no address a name resolved to is ever written in words a model reads.
+WP-279): where its context is known, at the call's figure (`ToolContext.result_bytes`) times the run's
+`agent.reading_factor` in bytes as UTF-8, whole characters, and no more than `MOST_CHARS` characters; where a call
+gives `max_chars`, at that many characters and no more than twice those bytes, the note saying so where the bytes cut
+it first. Where the context is not known, and for a call with no calling model, at `max_chars` characters,
+`DEFAULT_CHARS` unless given, as before; or within the bytes as above where the person set a ceiling that brings the
+figure under the fixed one (`types.reading_bytes`). `content` holds the same cut text for a client that reads content,
+which the executor does not log twice. What the model reads is English. Whatever a server chose (the type, the title, a
+redirect's address, a reason phrase) is bounded and kept to one line; no address a name resolved to is ever written in
+words a model reads.
 """
 import ipaddress
 import logging
@@ -46,7 +46,7 @@ from gettext import gettext as _
 from typing import Optional
 from urllib.parse import urljoin, urlsplit
 
-from ..knowledge import Bounded, image_mime
+from ..knowledge import Bounded, TookTooLong, given_up_after, image_mime
 from ..providers import RequestCancelled
 from ..web_import import MAX_REDIRECTS, REDIRECTS, REQUEST_TIMEOUT, extract_bytes, is_html, normalize_url
 from .tureen import SAID, scrubbed
@@ -471,38 +471,25 @@ def extract(page: _Page, cancel) -> tuple:
     what = _what(raw, kind)
     if what == 'HTML page' and len(raw) > MAX_HTML:
         raise _Failed(_too_large(page.url, MAX_HTML, 'HTML page'))
-    done = threading.Event()
-    outcome: list = []
-
-    def work():
-        try:
-            outcome.append(extract_bytes(raw, kind, page.charset, page.url, cancel=cancel,
-                                         max_elements=MAX_ELEMENTS, max_pages=MAX_PAGES))
-        except BaseException as exc:
-            outcome.append(exc)
-        finally:
-            done.set()
-    threading.Thread(target=work, name='TureenExtract', daemon=True).start()
-    deadline = time.monotonic() + EXTRACT_SECONDS
-    while not done.wait(0.1):
-        if cancel is not None and cancel.is_cancelled():
-            raise _Stopped()
-        if time.monotonic() > deadline:
-            log.warning('fetch_url: the extraction of %s was given up after %s seconds', page.url, EXTRACT_SECONDS)
-            raise _Failed(f'The {what} at {page.url} took longer than {EXTRACT_SECONDS:g} seconds to read, so it '
-                          'was given up.')
-    found = outcome[0]
-    if isinstance(found, RequestCancelled):
-        raise _Stopped()
-    if isinstance(found, Bounded):
-        if found.what == 'pages':
-            raise _Failed(f'The PDF at {page.url} has more than {MAX_PAGES} pages, which fetch_url does not read.')
+    try:
+        document, _warnings, _extractor, kind = given_up_after(
+            EXTRACT_SECONDS, lambda given: extract_bytes(raw, kind, page.charset, page.url, cancel=given,
+                                                         max_elements=MAX_ELEMENTS, max_pages=MAX_PAGES), cancel)
+    except RequestCancelled:
+        raise _Stopped() from None
+    except TookTooLong:
+        log.warning('fetch_url: the extraction of %s was given up after %s seconds', page.url, EXTRACT_SECONDS)
+        raise _Failed(f'The {what} at {page.url} took longer than {EXTRACT_SECONDS:g} seconds to read, so it '
+                      'was given up.') from None
+    except Bounded as exc:
+        if exc.what == 'pages':
+            raise _Failed(f'The PDF at {page.url} has more than {MAX_PAGES} pages, which fetch_url does not '
+                          'read.') from None
         raise _Failed(f'The HTML page at {page.url} has more than {MAX_ELEMENTS} elements, which fetch_url does not '
-                      'read.')
-    if isinstance(found, BaseException):
-        log.warning('fetch_url: the %s at %s could not be read', what, page.url, exc_info=found)
-        raise _Failed(f'The {what} at {page.url} could not be read as text.')
-    document, _warnings, _extractor, kind = found
+                      'read.') from None
+    except Exception as exc:
+        log.warning('fetch_url: the %s at %s could not be read', what, page.url, exc_info=exc)
+        raise _Failed(f'The {what} at {page.url} could not be read as text.') from None
     return document, kind
 
 
@@ -590,7 +577,7 @@ class FetchUrl(Tool):
 def _bounds(asked: Optional[int], ctx: Optional[ToolContext]) -> tuple:
     """(The most characters, the most bytes as UTF-8) of a page's text the model of the call `ctx` reads, `asked` being
     the call's `max_chars` (see the module)."""
-    given = reading_bytes(ctx, UNBOUND, twice=True)
+    given = reading_bytes(ctx, UNBOUND, reads=True)
     if asked is not None:
         return asked, 2 * given
     known = ctx is not None and ctx.context_known and ctx.result_bytes is not None

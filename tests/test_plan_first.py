@@ -18,6 +18,7 @@ import test_engine
 from src.agent import loop, plan_first, presets
 from src.agent.loop import HELD
 from src.agent import plan as plans
+from src.agent import plan_document as documents
 from src.agent import summary as summaries
 from src.cli import history
 from src.engine import events as ev
@@ -26,7 +27,7 @@ from src.engine import records as rec
 from src.settings_policy import PLAN_FIRST
 from src.settings_registry import MAX_RESULT
 from src.tools.types import READ_RESULT
-from src.tools.policy import PLANNING, PLANNING_WORDS
+from src.tools.policy import PLANNING, PLANNING_DOCUMENT_WORDS, PLANNING_WORDS
 from test_agent_plan import FIRST, SECOND, THIRD, SessionCase, given_of, planning, times
 from test_agent_subagents import ON, SubagentCase, spawn, wait
 from test_agent_summary import OUT, TOOLS, SummaryCase, long, reading, summary
@@ -104,12 +105,28 @@ class PlanningTests(PlanFirstCase):
             with self.subTest(name=name):
                 result = results[starts[name]]
                 self.assertEqual(result['metadata'][ev.TUREEN]['code'], PLANNING)
-                self.assertIn(PLANNING_WORDS, result['content'])
+                self.assertIn(PLANNING_DOCUMENT_WORDS, result['content'])
+                self.assertNotIn(PLANNING_WORDS, result['content'])
         # The instructions are in the system prompt of every request while it plans.
         for request in self.calls:
-            self.assertIn(plan_first.INSTRUCTIONS, self.system(request))
+            self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
         self.assertIsNone(self.db.runs.get_session(task['contextId'])['plan_approval'])
         self.assertWellFormed(task_id)
+
+    def test_with_write_plan_refused_by_a_rule_a_refused_call_reads_the_words_without_it(self):
+        self.db.rules.add('tool', 'deny', tool=documents.NAME)
+        task = self.run_agent([piece(calls=[planning(*FIRST), call('kit_write', key='k', lines=['x']),
+                                            call('kit_paid', prompt='p')]), done()], [piece(ANSWER), done()])
+        self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
+        self.assertEqual((self.kit['kit_write'].calls, self.kit['kit_paid'].calls), ([], []))
+        refused = [event['content'] for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)
+                   if event['metadata'][ev.TUREEN].get('code') == PLANNING]
+        self.assertEqual(len(refused), 2)
+        for content in refused:
+            self.assertIn(PLANNING_WORDS, content)
+            self.assertNotIn(PLANNING_DOCUMENT_WORDS, content)
+        for request in self.calls:  # the same fact as its instructions
+            self.assertIn(plan_first.INSTRUCTIONS, self.system(request))
 
     def test_approved_the_session_is_marked_the_model_told_and_the_rest_as_before(self):
         task = self.planned()
@@ -129,7 +146,7 @@ class PlanningTests(PlanFirstCase):
         # The instructions are gone: the one change of the system prompt; the note follows the answer, the same
         # bytes in each later request.
         for request in after:
-            self.assertNotIn(plan_first.INSTRUCTIONS, self.system(request))
+            self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
             self.assertEqual(times(request['messages'], plan_first.APPROVED_NOTE), 1)
         said = [message['content'] for message in after[0]['messages']]
         self.assertEqual(said[said.index(ANSWER) + 1], plan_first.APPROVED_NOTE)
@@ -153,16 +170,18 @@ class PlanningTests(PlanFirstCase):
         self.assertEqual(second['status']['state'], rec.COMPLETED)
         self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['y']}])
         given, = given_of(self, second['id'])
-        self.assertEqual(given['content'], plans.note_words(given['plan'], ANSWER))
-        self.assertIn('\n\n' + plans.APPROVED + '\n' + ANSWER, given['content'])
+        self.assertEqual(given['content'], '\n\n'.join((
+            plans.note_words(given['plan']),
+            f'The session\'s plan document, version 1, written in an earlier run, approved by the person:\n{ANSWER}',
+            documents.NOT_THIS)))
         for request in sent:
-            self.assertNotIn(plan_first.INSTRUCTIONS, self.system(request))
+            self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
         # Plan Again: the mark is gone, and the next run plans first.
         self.engine.update_session({'contextId': context_id, 'planAgain': True})
         self.assertIsNone(self.db.runs.get_session(context_id)['plan_approval'])
         third, sent = self.later(context_id, [piece(calls=[call('kit_write', key='k', lines=['z'])]), done()],
                                  [piece('Planned.'), done()])
-        self.assertIn(plan_first.INSTRUCTIONS, self.system(sent[0]))
+        self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(sent[0]))
         self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['y']}])
         # Given SECOND, still with a step not completed, as the plan as it stands: its answer asks again.
         self.assertEqual(third['status']['state'], rec.INPUT_REQUIRED)
@@ -207,7 +226,7 @@ class PlanningTests(PlanFirstCase):
         again = self.respond(task['id'], (plan_first.REVISE, '  Use the other notes.  '))
         self.assertEqual(again['status']['state'], rec.INPUT_REQUIRED)  # the plan written again asks again
         request = self.calls[before]
-        self.assertIn(plan_first.INSTRUCTIONS, self.system(request))
+        self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
         said = [message['content'] for message in request['messages']]
         self.assertEqual(said[said.index(ANSWER) + 1], 'Use the other notes.')
         value, = answered_of(self, task['id'])
@@ -268,7 +287,7 @@ class PlanningTests(PlanFirstCase):
         self.assertEqual((ours.get('note'), ours.get(plan_first.NOT_APPROVED)),
                          ('The plan was not approved: nobody could be asked.', plan_first.NOBODY))
         self.assertEqual(self.answer_text(task['id']), [rec.text_part(ANSWER)])
-        self.assertIn(plan_first.INSTRUCTIONS, self.system(self.calls[0]))
+        self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(self.calls[0]))
         self.assertIsNone(self.db.runs.get_session(task['contextId'])['plan_approval'])
         self.assertEqual(plan_first.unapproved_words(plan_first.NOBODY), ours['note'])
 
@@ -285,7 +304,7 @@ class PlanningTests(PlanFirstCase):
                               [piece(ANSWER), done()])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['x']}])
-        self.assertNotIn(plan_first.INSTRUCTIONS, self.system(self.calls[0]))
+        self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(self.calls[0]))
 
 
 class SameInEveryStretchTests(PlanFirstCase):
@@ -308,11 +327,11 @@ class SameInEveryStretchTests(PlanFirstCase):
         self.assertEqual(ended['status']['state'], rec.COMPLETED)
         self.assertEqual(self.kit['kit_write'].calls, [{'key': 'k', 'lines': ['y']}])
         for request in self.calls[before:]:
-            self.assertNotIn(plan_first.INSTRUCTIONS, self.system(request))
+            self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
         self.assertEqual(begun_of(self, second['id']), [])
         # The next run plans.
         third, sent = self.later(context_id, [piece('Planned.'), done()])
-        self.assertIn(plan_first.INSTRUCTIONS, self.system(sent[0]))
+        self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(sent[0]))
         self.assertEqual(len(begun_of(self, third['id'])), 1)
 
     def test_a_mark_another_run_wrote_does_not_end_this_run_s_planning(self):
@@ -326,7 +345,7 @@ class SameInEveryStretchTests(PlanFirstCase):
         self.assertEqual(again['status']['state'], rec.INPUT_REQUIRED)  # asked again: it still plans
         self.assertEqual(self.kit['kit_write'].calls, [])
         for request in self.calls[before:]:
-            self.assertIn(plan_first.INSTRUCTIONS, self.system(request))
+            self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
 
     def test_an_engine_started_again_mid_planning_still_plans(self):
         task = self.planned()
@@ -341,7 +360,7 @@ class SameInEveryStretchTests(PlanFirstCase):
                    if (event.get('metadata') or {}).get(ev.TUREEN, {}).get('code') == PLANNING]
         self.assertEqual(len(refused), 1)
         for request in self.calls[before:]:
-            self.assertIn(plan_first.INSTRUCTIONS, self.system(request))
+            self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
         self.assertEqual(len(begun_of(self, task['id'])), 1)
 
 
@@ -364,7 +383,8 @@ class LongTextTests(PlanFirstCase):
         holder = {}
 
         def reading(_kwargs):
-            note = next(message['content'] for message in _kwargs['messages'] if plans.APPROVED in message['content'])
+            head = documents.GIVEN.format(1, documents.APPROVED)
+            note = next(message['content'] for message in _kwargs['messages'] if head in message['content'])
             self.assertIn('It is too long to give here, and is kept as text#', note)
             self.assertNotIn(LONG, note)
             handle = re.search(r'kept as (text#\d+)\.', note).group(1)
@@ -376,7 +396,7 @@ class LongTextTests(PlanFirstCase):
         task = self.run_agent(prompt='Again.', tools=tools, context_id=context_id)
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         given, = given_of(self, task['id'])
-        self.assertEqual(given[HELD]['words'], given['content'].split(plans.APPROVED + '\n', 1)[1])
+        self.assertTrue(given['content'].endswith(f'{documents.APPROVED}:\n{given[HELD]["words"]}\n\n{documents.NOT_THIS}'))
         starts = {event['toolCallId']: event['toolCallName'] for event in self.stored_of(task['id'],
                                                                                          ev.TOOL_CALL_START)}
         read, = [event['content'] for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)
@@ -409,12 +429,14 @@ class SubagentTests(SubagentCase):
         self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
         child = self.asked['Task A.']
         self.assertIn(plan_first.CHILD, child[0]['messages'][0]['content'])
-        self.assertNotIn(plan_first.INSTRUCTIONS, child[0]['messages'][0]['content'])
+        self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, child[0]['messages'][0]['content'])
         self.assertEqual(self.kit['kit_write'].calls, [])
         child_id = self.child_id(task['id'], 'a')
         refused = [event for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)
                    if event.get('subagentRunId') == child_id]
         self.assertEqual(refused[0]['metadata'][ev.TUREEN]['code'], PLANNING)
+        self.assertIn(PLANNING_WORDS, refused[0]['content'])  # it may not write the document
+        self.assertNotIn(PLANNING_DOCUMENT_WORDS, refused[0]['content'])
         # Approved: the next child is not told so, and its write runs.
         self.script += [answering(piece(calls=[spawn('Task B.', name='b')]), done()),
                         answering(piece(calls=[wait('b', seconds=30)]), done()), answering(piece('Done.'), done())]
@@ -733,7 +755,8 @@ class HeldTextTests(unittest.TestCase):
         self.assertEqual(loop.AgentKind._held_text(context, stretch, long), (words, held))
         self.assertEqual(len(stored), 1)
         # The summary's note keeps those words, never the text.
-        note = summaries.note('Earlier.', plan={'plan': [{'step': 'a', 'status': 'pending'}]}, plan_text=words)
+        kept = documents.kept({'version': 1, 'text': long}, words, None)
+        note = summaries.note('Earlier.', document=kept)
         self.assertLess(len(note['content']), 1_000)
 
 
@@ -743,7 +766,7 @@ class NotesTests(unittest.TestCase):
                          ['plan_approve', 'plan_revise', 'plan_stop'])
         self.assertEqual(loop.system_prompt('', [], [], planning='P').split('\n')[-1], 'P')
 
-    def test_a_summary_keeps_the_approved_text_after_its_plan_and_none_without_a_plan(self):
+    def test_a_summary_of_before_is_sent_with_the_approved_text_it_kept_after_its_plan(self):
         plan = {'plan': [{'step': 'Count', 'status': 'pending'}]}
         said = summaries.note('Earlier.', plan=plan, plan_text=ANSWER)['content']
         self.assertTrue(said.endswith('\n\n' + plans.APPROVED + '\n' + ANSWER))

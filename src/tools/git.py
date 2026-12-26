@@ -1149,6 +1149,7 @@ class Git(Tool):
     folders (`agent_folders`), for the folder's record and the folders a git may not come from; `submit(job)` runs
     one of its writes on the storage writer, guarded (as `os_write`'s); `hosts` names a model's host in a question."""
     name = 'git'
+    live_output = True
     description = (
         'Work with the git repository at the top of the working folder, outside the sandbox. operation is one of: '
         'status; diff {paths, staged: the staged changes}; log {count: 1 to 200, default 20; ref; paths}; show {ref, '

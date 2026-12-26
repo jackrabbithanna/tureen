@@ -323,6 +323,11 @@ msgstr "Tokeni zilizo kwenye akiba: {0}"
 msgid "Written to cache: {0} tokens"
 msgstr "Tokeni zilizoandikwa kwenye akiba: {0}"
 
+#: src/bubbles.py:217
+#, python-brace-format
+msgid "Of it for an hour: {0} tokens"
+msgstr "Kati ya hizo kwa saa moja: tokeni {0}"
+
 #: src/bubbles.py:220
 #, python-brace-format
 msgid "Prompt evaluation: {0}"
@@ -347,6 +352,14 @@ msgstr "Tokeni/s: {0}"
 #, python-brace-format
 msgid "Finish: {0}"
 msgstr "Mwisho: {0}"
+
+#: src/bubbles.py
+msgid "Speed: Fast"
+msgstr "Kasi: Haraka"
+
+#: src/bubbles.py
+msgid "Speed: Standard (Fast was asked for and not given)"
+msgstr "Kasi: Kawaida (Haraka iliombwa na haikutolewa)"
 
 #: src/bubbles.py:225
 #, python-brace-format
@@ -454,6 +467,63 @@ msgstr "Nafasi ya matokeo: {0}"
 msgid "Explicit context: {0}"
 msgstr "Muktadha uliowekwa wazi: {0}"
 
+#: src/context.py
+#, python-brace-format
+msgid "Context size you gave this model: {0}"
+msgstr "Ukubwa wa muktadha uliouipa modeli hii: {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Context the host reports: {0}"
+msgstr "Muktadha ambao seva mwenyeji inaripoti: {0}"
+
+#: src/too_long.py
+msgid "The server refused this request as too long for the model’s context."
+msgstr "Seva ilikataa ombi hili kwa kuwa ni refu mno kwa muktadha wa modeli."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which the host reports."
+msgstr "Tureen ilitumia muktadha wa tokeni {0}, ambao seva mwenyeji inaripoti."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which you gave this model."
+msgstr "Tureen ilitumia muktadha wa tokeni {0}, ambao uliipa modeli hii."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which this request’s options name."
+msgstr "Tureen ilitumia muktadha wa tokeni {0}, ambao chaguo za ombi hili zinataja."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens, which is assumed: the host does not say."
+msgstr "Tureen ilitumia muktadha wa tokeni {0}, ambao unadhaniwa: seva mwenyeji haisemi."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Tureen went by a context of {0} tokens."
+msgstr "Tureen ilitumia muktadha wa tokeni {0}."
+
+#: src/too_long.py
+msgid "Tureen does not know this model’s context."
+msgstr "Tureen haijui muktadha wa modeli hii."
+
+#: src/too_long.py
+#, python-brace-format
+msgid "Set the model’s context size with: {0}"
+msgstr "Weka ukubwa wa muktadha wa modeli kwa: {0}"
+
+#: src/widgets/timeline.py
+msgid "Set Context Size…"
+msgstr "Weka ukubwa wa muktadha…"
+
+#: src/context.py
+#, python-brace-format
+msgid "Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models."
+msgstr "Muktadha unaodhaniwa: {0}. Seva mwenyeji haisemi; ipe modeli hii ukubwa wake wa muktadha katika Dhibiti modeli."
+
 #: src/context.py:33
 msgid "Context size uses the server default; model capacity may differ."
 msgstr ""
@@ -466,10 +536,43 @@ msgstr ""
 "Gharama ya ziada ya picha na kiolezo cha mazungumzo haijulikani. Haya ni makadirio ya"
 " ushauri."
 
-#: src/context.py:36
+#: src/context.py
 #, python-brace-format
-msgid "Estimated input and output allowance reach {percent} of the configured context."
-msgstr "Ingizo lililokadiriwa na nafasi ya matokeo vinafikia {percent} ya muktadha uliowekwa."
+msgid "Estimated input and output allowance reach {percent} of this context."
+msgstr "Ingizo lililokadiriwa na nafasi ya matokeo vinafikia {percent} ya muktadha huu."
+
+#: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "Zilizohesabiwa na seva mwenyeji: tokeni {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "Ingizo lililohesabiwa na nafasi ya matokeo vinafikia {percent} ya muktadha huu."
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "Inahesabu…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "Ombi halikuweza kuhesabiwa: {0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "Hesabu Kamili"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "Hutuma rasimu, viambatisho vyake na gumzo hadi sasa kwa seva mwenyeji ili vihesabiwe. Hakuna kinachojibiwa, na haigharimu chochote."
+
+#: src/context.py
+msgid "The next message would reach {0}% of the model’s context."
+msgstr "Ujumbe unaofuata ungefikia {0}% ya muktadha wa modeli."
+
+#: src/context.py
+msgid "At {percent} of this context the earlier messages are compacted before the next message is sent, where there is enough to compact."
+msgstr "Katika {percent} ya muktadha huu, ujumbe wa awali hubanwa kabla ya ujumbe unaofuata kutumwa, pale ambapo kuna cha kutosha kubanwa."
 
 #: src/credentials.py:27
 msgid "Enter a valid API key."
@@ -695,6 +798,304 @@ msgstr "Ruhusu modeli nyingine ijibu ombi lililokataliwa"
 #: src/host_manager.py:17
 msgid "Where the model has one, a request it declines is passed to another model of this host, and the reply names the model that answered."
 msgstr "Pale modeli inapokuwa na mbadala, ombi inalokataa hupelekwa kwa modeli nyingine ya seva hii, na jibu hutaja modeli iliyojibu."
+
+#: src/host_manager.py:21 src/import_words.py:165
+msgid "Keep an Agent Run’s Cache for an Hour"
+msgstr "Hifadhi akiba ya uendeshaji wa wakala kwa saa moja"
+
+#: src/host_manager.py:25
+msgid "Writing to the cache then costs 2 times the input’s price and not 1.25, so it pays only where a run waits more than five minutes, for an approval, a long command or a sub-agent. Chats are not changed by it."
+msgstr "Kuandika kwenye akiba basi hugharimu mara 2 ya bei ya ingizo na si 1.25, kwa hiyo hufaa tu pale uendeshaji unaposubiri zaidi ya dakika tano, kwa idhini, amri ndefu au wakala msaidizi. Mazungumzo hayabadiliki."
+
+#: src/records.py:29
+msgid "Only Providers That Keep Nothing"
+msgstr "Watoa huduma wasiohifadhi chochote pekee"
+
+#: src/records.py:34
+msgid "Only Providers That Do Not Train on Requests"
+msgstr "Watoa huduma wasiofunza kwa maombi pekee"
+
+#: src/records.py:40
+msgid "Any"
+msgstr "Yoyote"
+
+#: src/records.py:41
+msgid "United States"
+msgstr "Marekani"
+
+#: src/records.py:41
+msgid "European Union"
+msgstr "Umoja wa Ulaya"
+
+#: src/records.py:41
+msgid "Australia"
+msgstr "Australia"
+
+#: src/records.py:42
+msgid "Japan"
+msgstr "Japani"
+
+#: src/host_manager.py:96 src/import_words.py:173
+msgid "Region"
+msgstr "Eneo"
+
+#: src/cli/hosts.py src/host_manager.py
+msgid "Account"
+msgstr "Akaunti"
+
+#: src/host_account.py
+msgid "Unknown"
+msgstr "Haijulikani"
+
+#: src/host_account.py
+msgid "Every day (UTC)"
+msgstr "Kila siku (UTC)"
+
+#: src/host_account.py
+msgid "Every week (UTC)"
+msgstr "Kila wiki (UTC)"
+
+#: src/host_account.py
+msgid "Every month (UTC)"
+msgstr "Kila mwezi (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent in all"
+msgstr "Ufunguo huu umetumia kwa jumla"
+
+#: src/host_account.py
+msgid "This key has spent today (UTC)"
+msgstr "Ufunguo huu umetumia leo (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this week (UTC)"
+msgstr "Ufunguo huu umetumia wiki hii (UTC)"
+
+#: src/host_account.py
+msgid "This key has spent this month (UTC)"
+msgstr "Ufunguo huu umetumia mwezi huu (UTC)"
+
+#: src/host_account.py src/host_account.py
+msgid "This key’s limit"
+msgstr "Kikomo cha ufunguo huu"
+
+#: src/host_account.py
+msgid "No limit"
+msgstr "Hakuna kikomo"
+
+#: src/host_account.py
+msgid "Left of this key’s limit"
+msgstr "Kilichobaki cha kikomo cha ufunguo huu"
+
+#: src/host_account.py
+msgid "This key’s limit begins again"
+msgstr "Kikomo cha ufunguo huu huanza upya"
+
+#: src/host_account.py
+msgid "Account balance"
+msgstr "Salio la akaunti"
+
+#: src/host_account.py
+msgid "This key may not read the account’s balance."
+msgstr "Ufunguo huu hauruhusiwi kusoma salio la akaunti."
+
+#. Translators: what is left on an account, and what was bought: "$24.60 of $25 bought".
+#: src/host_account.py
+#, python-brace-format
+msgid "{0} of {1} bought"
+msgstr "{0} kati ya {1} zilizonunuliwa"
+
+#: src/host_account.py
+msgid "The account has spent"
+msgstr "Akaunti imetumia"
+
+#: src/host_manager.py
+msgid "Asking the host…"
+msgstr "Inauliza seva…"
+
+#: src/host_manager.py
+#, python-brace-format
+msgid "The account could not be read: {0}"
+msgstr "Akaunti haikuweza kusomwa: {0}"
+
+#: src/model_manager.py:639
+msgid "Regions"
+msgstr "Maeneo"
+
+#: src/providers/base.py:455
+#, python-brace-format
+msgid "A host of the type {type} has no switch “{name}”."
+msgstr "Seva ya aina ya {type} haina swichi “{name}”."
+
+#: src/providers/base.py:458
+#, python-brace-format
+msgid "A host of the type {type} takes no region."
+msgstr "Seva ya aina ya {type} haikubali eneo."
+
+#: src/providers/base.py:460
+#, python-brace-format
+msgid "A host of the type {type} has no region “{region}”. It has: {regions}."
+msgstr "Seva ya aina ya {type} haina eneo “{region}”. Ina: {regions}."
+
+#: src/providers/openrouter.py:133
+msgid "No provider of this model meets this host’s privacy switches. Choose another model, or change the switches of this host."
+msgstr "Hakuna mtoa huduma wa modeli hii anayetimiza swichi za faragha za seva hii. Chagua modeli nyingine, au badilisha swichi za seva hii."
+
+#: src/providers/vercel.py:204
+#, python-brace-format
+msgid "No provider of this model runs it in this host’s region, {0}. Choose another model, or change the region of this host."
+msgstr "Hakuna mtoa huduma wa modeli hii anayeiendesha katika eneo la seva hii, {0}. Chagua modeli nyingine, au badilisha eneo la seva hii."
+
+#: src/host_manager.py:35
+msgid "Requests go only to providers with zero data retention. OpenRouter still allows providers that may keep a request only to prevent abuse, unless your OpenRouter account itself is set to ZDR only."
+msgstr "Maombi huenda tu kwa watoa huduma wasiohifadhi data yoyote. OpenRouter bado huruhusu watoa huduma wanaoweza kuhifadhi ombi kwa ajili ya kuzuia matumizi mabaya tu, isipokuwa akaunti yako yenyewe ya OpenRouter imewekwa kuwa ZDR pekee."
+
+#: src/host_manager.py:37
+msgid "Requests go only to providers that do not collect them or train on them. A free model that trains on requests is then refused."
+msgstr "Maombi huenda tu kwa watoa huduma wasioyakusanya wala kufunza kwayo. Modeli ya bure inayofunzwa kwa maombi basi hukataliwa."
+
+#: src/host_manager.py:41
+msgid "Requests go only to providers that commit to zero data retention. This needs a paid plan, bought credits or a Token Pass: without them Vercel refuses each request and says so. It does not cover tools that a provider runs, and a provider’s short-lived prompt cache is not counted as keeping a request."
+msgstr "Maombi huenda tu kwa watoa huduma wanaoahidi kutohifadhi data yoyote. Hii inahitaji mpango wa kulipia, salio lililonunuliwa au Token Pass: bila hivyo Vercel hukataa kila ombi na kusema hivyo. Haihusu zana zinazoendeshwa na mtoa huduma, na akiba ya maelekezo ya muda mfupi ya mtoa huduma haihesabiwi kuwa kuhifadhi ombi."
+
+#: src/host_manager.py:44
+msgid "Requests go only to providers that do not train on them."
+msgstr "Maombi huenda tu kwa watoa huduma wasiofunza kwayo."
+
+#: src/host_manager.py:45
+msgid "Where a provider runs the model. Vercel itself may still receive and process the request in any of its regions before passing it on. A model with no endpoint there is refused, and picture models have none."
+msgstr "Mahali mtoa huduma anapoendesha modeli. Vercel yenyewe bado inaweza kupokea na kuchakata ombi katika eneo lake lolote kabla ya kulipitisha. Modeli isiyo na kituo cha mwisho huko hukataliwa, na modeli za picha hazina chochote."
+
+#: src/model_summary.py:83
+#, python-brace-format
+msgid "No endpoint in the host’s region ({0}): requests to it will be refused"
+msgstr "Hakuna kituo cha mwisho katika eneo la seva ({0}): maombi yatakataliwa"
+
+#: src/cli/settings.py:78
+msgid "Set a model of the same host that a gateway may ask in this one’s place; up to three, given in order. none removes them"
+msgstr "Weka modeli ya seva hiyo hiyo ambayo lango linaweza kuiuliza badala ya hii; hadi tatu, kwa mpangilio. none huziondoa"
+
+#: src/cli/settings.py:189 src/widgets/fallback_rows.py:32
+msgid "Fallback Models"
+msgstr "Modeli mbadala"
+
+#: src/fallbacks.py:55
+#, python-brace-format
+msgid "A host of the type {type} takes no fallback models."
+msgstr "Seva ya aina ya {type} haikubali modeli mbadala."
+
+#: src/fallbacks.py:57
+#, python-brace-format
+msgid "A model may have at most {0} fallback models."
+msgstr "Modeli inaweza kuwa na modeli mbadala zisizozidi {0}."
+
+#: src/fallbacks.py:59
+#, python-brace-format
+msgid "{0} cannot be its own fallback."
+msgstr "{0} haiwezi kuwa mbadala wake yenyewe."
+
+#: src/fallbacks.py:62
+#, python-brace-format
+msgid "{0} is among the fallback models twice."
+msgstr "{0} imo mara mbili kati ya modeli mbadala."
+
+#: src/fallbacks.py:70
+#, python-brace-format
+msgid "{0} is not a chat model of this host."
+msgstr "{0} si modeli ya gumzo ya seva hii."
+
+#: src/fallbacks.py:86
+#, python-brace-format
+msgid "{0} is no longer listed by the host: requests are sent without it."
+msgstr "{0} haimo tena kwenye orodha ya seva: maombi hutumwa bila hiyo."
+
+#: src/fallbacks.py:91
+#, python-brace-format
+msgid "{0} is paid, and comes after a free model: a request may then cost."
+msgstr "{0} ni ya kulipia, na inafuata modeli ya bure: ombi linaweza kugharimu basi."
+
+#: src/fallbacks.py:94
+#, python-brace-format
+msgid "{0} costs more than this model: ${1} / ${2} per 1M tokens."
+msgstr "{0} inagharimu zaidi ya modeli hii: ${1} / ${2} kwa tokeni milioni 1."
+
+#: src/fallbacks.py:97
+#, python-brace-format
+msgid "{0} takes no tools: a request with tools, as an agent’s are, is sent without it."
+msgstr "{0} haikubali zana: ombi lenye zana, kama ya wakala, hutumwa bila hiyo."
+
+#: src/fallbacks.py:100
+#, python-brace-format
+msgid "{0} has a smaller context than this model: {1} tokens."
+msgstr "{0} ina muktadha mdogo kuliko modeli hii: tokeni {1}."
+
+#: src/host_manager.py:34
+msgid "No request to a chat model is sent to a provider that lists a higher rate for a token. It holds the rate, not what a run costs in all; a free model is always within it; and pictures, embeddings and decisions are not held to it. Leave both empty for no ceiling."
+msgstr "Hakuna ombi kwa modeli ya gumzo linalotumwa kwa mtoa huduma mwenye bei ya juu zaidi kwa tokeni. Kikomo hiki ni cha bei hiyo, si cha gharama yote ya uendeshaji; modeli ya bure huwa ndani yake daima; na picha, upachikaji na maamuzi hayafungwi nacho. Acha zote mbili tupu ili kusiwe na kikomo."
+
+#: src/records.py:47
+msgid "Each figure of the price ceiling is a number of US dollars over 0; leave it empty for no ceiling."
+msgstr "Kila tarakimu ya kikomo cha bei ni kiasi cha dola za Marekani zaidi ya 0; iache tupu ili kusiwe na kikomo."
+
+#: src/providers/base.py:481
+#, python-brace-format
+msgid "A host of the type {type} takes no price ceiling."
+msgstr "Seva ya aina ya {type} haikubali kikomo cha bei."
+
+#: src/providers/openrouter.py:190
+#, python-brace-format
+msgid "No provider of this model is within the price ceiling of the host {host}: {ceiling}. Choose another model, or change the ceiling: open Manage hosts and edit {host}."
+msgstr "Hakuna mtoa huduma wa modeli hii aliye ndani ya kikomo cha bei cha seva {host}: {ceiling}. Chagua modeli nyingine, au badilisha kikomo: fungua “Dhibiti seva” na uhariri {host}."
+
+#: src/providers/openrouter.py:200
+#, python-brace-format
+msgid "{fallback}, a fallback of {model}, is not a model OpenRouter has any more, and it refuses every request that names it. Open Manage models and take it out of the Fallback Models of {model}."
+msgstr "{fallback}, modeli mbadala ya {model}, haipo tena kwenye OpenRouter, nayo hukataa kila ombi linaloitaja. Fungua “Dhibiti modeli” na uiondoe kwenye modeli mbadala za {model}."
+
+#: src/records.py:41
+msgid "Most per 1M Input Tokens (US dollars)"
+msgstr "Bei ya juu kwa tokeni milioni 1 za ingizo (dola za Marekani)"
+
+#: src/records.py:46
+msgid "Most per 1M Output Tokens (US dollars)"
+msgstr "Bei ya juu kwa tokeni milioni 1 za tokeo (dola za Marekani)"
+
+#. Translators: the most a million input tokens may cost, in US dollars.
+#: src/records.py:68
+#, python-brace-format
+msgid "${0} input per 1M tokens"
+msgstr "Ingizo ${0} kwa tokeni milioni 1"
+
+#. Translators: the most a million output tokens may cost, in US dollars.
+#: src/records.py:71
+#, python-brace-format
+msgid "${0} output per 1M tokens"
+msgstr "Tokeo ${0} kwa tokeni milioni 1"
+
+#: src/records.py:72
+#, python-brace-format
+msgid "${0} input and ${1} output per 1M tokens"
+msgstr "Ingizo ${0} na tokeo ${1} kwa tokeni milioni 1"
+
+#: src/widgets/fallback_rows.py:33
+msgid "Where this model cannot answer, the gateway asks these in order. The reply says which model gave it, and costs what that one costs."
+msgstr "Pale modeli hii isipoweza kujibu, lango huziuliza hizi kwa mpangilio. Jibu husema ni modeli ipi iliyolitoa, na hugharimu kiasi cha modeli hiyo."
+
+#. Translators: {0} is the place of a fallback model in the order they are asked: 1, 2 or 3.
+#: src/widgets/fallback_rows.py:43
+#, python-brace-format
+msgid "Fallback {0}"
+msgstr "Mbadala {0}"
+
+#: src/widgets/fallback_rows.py:96
+#, python-brace-format
+msgid "A request to this model is held to {0} tokens, the smallest context among it and its fallbacks."
+msgstr "Ombi kwa modeli hii huwekewa kikomo cha tokeni {0}, muktadha mdogo zaidi kati yake na modeli zake mbadala."
+
+#: src/model_summary.py:100
+#, python-brace-format
+msgid "Over the host’s price ceiling ({0}): requests to it will be refused"
+msgstr "Juu ya kikomo cha bei cha seva ({0}): maombi yatakataliwa"
 
 #: src/host_manager.py:24
 msgid "Edit Host"
@@ -1259,6 +1660,102 @@ msgstr "Ondoa modeli hii kwenye kumbukumbu; hifadhi faili zake zilizopakuliwa."
 msgid "Unloading…"
 msgstr "Inaondoa kwenye kumbukumbu…"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size you gave this model, {0}, is more than the {1} it takes."
+msgstr "Ukubwa wa muktadha ulioipa modeli hii, {0}, ni zaidi ya {1} inayokubali."
+
+#: src/chat_run.py
+msgid "Wait for this model to finish loading before sending."
+msgstr "Subiri modeli hii imalize kupakiwa kabla ya kutuma."
+
+#: src/engine/models.py
+msgid "This model is no longer loaded."
+msgstr "Modeli hii haijapakiwa tena."
+
+#: src/engine/models.py
+#, python-brace-format
+msgid "This model is loaded already, with another context size ({0}). Reload it to load it with yours."
+msgstr "Modeli hii tayari imepakiwa kwa ukubwa mwingine wa muktadha ({0}). Ipakie upya ili ipakiwe kwa ukubwa wako."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "Copy: {0}"
+msgstr "Nakala: {0}"
+
+#: src/model_manager.py src/widgets/load_row.py
+#, python-brace-format
+msgid "Context: {0}"
+msgstr "Muktadha: {0}"
+
+#: src/model_manager.py
+msgid "Load loads the model at this size. A model that the host loads by itself, because a request came with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the host reports."
+msgstr "“Pakia kwenye kumbukumbu” hupakia modeli kwa ukubwa huu. Modeli ambayo seva mwenyeji inaipakia yenyewe, kwa sababu ombi lilifika ikiwa haijapakiwa, hupata ukubwa wa seva mwenyeji. Tureen huhesabu kwa ukubwa wako, kamwe si zaidi ya ule seva mwenyeji inaoripoti."
+
+#: src/providers/lmstudio.py
+msgid "This LM Studio is too old to say which models are loaded, and to load and unload them. Update LM Studio."
+msgstr "LM Studio hii ni ya zamani mno kusema ni modeli zipi zimepakiwa, na kuzipakia au kuziondoa kwenye kumbukumbu. Sasisha LM Studio."
+
+#: src/providers/lmstudio.py
+#, python-brace-format
+msgid "The model was not loaded within {0} minutes. The server may still be loading it."
+msgstr "Modeli haikupakiwa ndani ya dakika {0}. Huenda seva bado inaipakia."
+
+#: src/widgets/load_row.py
+msgid "In Memory"
+msgstr "Kwenye Kumbukumbu"
+
+#: src/widgets/load_row.py
+msgid "The load was stopped."
+msgstr "Upakiaji ulisimamishwa."
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Could not load the model: {0}"
+msgstr "Imeshindwa kupakia modeli: {0}"
+
+#: src/widgets/load_row.py
+msgid "This can take minutes. The load goes on if you close this page."
+msgstr "Hii inaweza kuchukua dakika kadhaa. Upakiaji unaendelea ukifunga ukurasa huu."
+
+#: src/widgets/load_row.py
+msgid "Not known"
+msgstr "Haijulikani"
+
+#: src/widgets/load_row.py
+msgid "Not loaded"
+msgstr "Haijapakiwa"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Load uses the context size you gave this model: {0}."
+msgstr "Upakiaji hutumia ukubwa wa muktadha ulioipa modeli hii: {0}."
+
+#: src/widgets/load_row.py
+msgid "Load uses the host’s own context size."
+msgstr "Upakiaji hutumia ukubwa wa muktadha wa seva mwenyeji yenyewe."
+
+#: src/widgets/load_row.py
+msgid "Load"
+msgstr "Pakia kwenye kumbukumbu"
+
+#: src/widgets/load_row.py
+msgid "Loaded with another context size"
+msgstr "Imepakiwa kwa ukubwa mwingine wa muktadha"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "It is loaded with {0}, and you gave it {1}. Reload unloads it, for whoever else uses it on this server too, and loads it with {1}."
+msgstr "Imepakiwa kwa {0}, nawe umeipa {1}. Kupakia upya huiondoa kwenye kumbukumbu, hata kwa mwingine yeyote anayeitumia kwenye seva hii, kisha huipakia kwa {1}."
+
+#: src/widgets/load_row.py
+msgid "Reload"
+msgstr "Pakia upya"
+
+#: src/widgets/load_row.py
+msgid "Loaded"
+msgstr "Imepakiwa"
+
 #: src/model_manager.py:209
 msgid "A chat or embedding job is using this model in Tureen."
 msgstr "Mazungumzo au kazi ya kuunda vekta inatumia modeli hii katika Tureen."
@@ -1568,6 +2065,11 @@ msgstr "{key} lazima iwe orodha ya majina, bila jina kurudiwa."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be a list of at most {most} names, none twice."
+msgstr "{key} lazima iwe orodha ya majina yasiyozidi {most}, bila jina kurudiwa."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be a list of at most {most} whole number from {minimum} to {maximum}, none twice."
 msgid_plural "{key} must be a list of at most {most} whole numbers from {minimum} to {maximum}, none twice."
 msgstr[0] "{key} lazima iwe orodha ya nambari kamili isiyozidi {most} kati ya {minimum} na {maximum}, bila kurudiwa."
@@ -1603,16 +2105,16 @@ msgid "Maximum tool calls"
 msgstr "Idadi ya juu ya miito ya zana"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks."
-msgstr "Idadi ya zana ambazo uendeshaji unaweza kuita kabla ya kusimama na kuuliza."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
+msgstr "Idadi ya zana ambazo uendeshaji unaweza kuita kabla ya kusimama na kuuliza. 0 hairuhusu mwito wowote wa zana. Tupu inamaanisha hakuna kikomo."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Idadi ya juu ya zamu"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks."
-msgstr "Idadi ya zamu ambazo mratibu anaweza kuchukua kabla ya kusimama na kuuliza."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
+msgstr "Idadi ya zamu ambazo mratibu anaweza kuchukua kabla ya kusimama na kuuliza. Tupu inamaanisha hakuna kikomo."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -1651,8 +2153,40 @@ msgid "Rounds of tool calls in a chat"
 msgstr "Mizunguko ya miito ya zana katika gumzo"
 
 #: src/settings_policy.py
-msgid "How many times a chat’s model may call tools in one turn before the turn ends."
-msgstr "Ni mara ngapi modeli ya gumzo inaweza kuita zana katika zamu moja kabla zamu haijaisha."
+msgid "How many times a chat’s model may call tools in one turn before the turn ends. Empty means no limit."
+msgstr "Ni mara ngapi modeli ya gumzo inaweza kuita zana katika zamu moja kabla zamu haijaisha. Tupu inamaanisha hakuna kikomo."
+
+#: src/settings_policy.py
+msgid "Host web searches in one request"
+msgstr "Utafutaji wa wavuti wa seva kwa ombi moja"
+
+#: src/settings_policy.py
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgstr "Ni utafutaji mara ngapi wa wavuti ambao seva ya modeli inaweza kufanya kwa ombi moja, na kamwe si zaidi ya idadi ya juu ya miito ya zana. Chaguo-msingi ni 5; thamani kubwa huruhusu jibu moja kutafuta zaidi, na kugharimu zaidi."
+
+#: src/settings_policy.py
+msgid "Commands left running in a run"
+msgstr "Amri zinazoachwa ziendelee katika uendeshaji"
+
+#: src/settings_policy.py
+msgid "How many commands of one run may go on at once past their time limit. The default is 4; with a smaller value, more commands are stopped at their time limit."
+msgstr "Ni amri ngapi za uendeshaji mmoja zinazoweza kuendelea kwa pamoja baada ya kikomo chao cha muda. Chaguo-msingi ni 4; kwa thamani ndogo, amri zaidi husimamishwa kwenye kikomo chao cha muda."
+
+#: src/settings_policy.py
+msgid "Unlimited"
+msgstr "Bila kikomo"
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price."
+msgstr "Hakuna bajeti ya gharama iliyowekwa. Bila kikomo hapa, hakuna kinachosimamisha miito ya programu ya nje. Bajeti ya gharama haihesabu chochote kwenye seva isiyotoa bei."
+
+#: src/settings_policy.py
+msgid "No cost budget is set. With no limit here, a chat’s turn ends only by its answer, Maximum tool calls or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Hakuna bajeti ya gharama iliyowekwa. Bila kikomo hapa, zamu ya gumzo huisha tu kwa jibu lake, “Idadi ya juu ya miito ya zana” au Simamisha. Bajeti ya gharama haihesabu chochote kwenye seva isiyotoa bei."
+
+#: src/settings_policy.py
+msgid "Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price."
+msgstr "Hakuna bajeti ya gharama wala kikomo cha muda cha uendeshaji kilichowekwa. Bila kikomo hapa, uendeshaji huisha tu kwa jibu lake, kikomo kingine, kanuni za uendeshaji uliokwama au Simamisha. Bajeti ya gharama haihesabu chochote kwenye seva isiyotoa bei."
 
 #: src/settings_policy.py
 msgid "Paid hosts"
@@ -2057,6 +2591,11 @@ msgstr "Mipangilio haina sehemu inayoitwa {part}."
 #, python-brace-format
 msgid "{key} can only be set in Preferences."
 msgstr "{key} inaweza kuwekwa tu katika Mapendeleo."
+
+#: src/settings_store.py
+#, python-brace-format
+msgid "{key} is yours alone to set: a recipe or an imported agent may not bring it."
+msgstr "Ni wewe tu unayeweza kuweka {key}: mapishi au wakala aliyeletwa hawezi kuileta."
 
 #: src/engine/engine.py
 msgid "This model is not allowed."
@@ -2533,6 +3072,46 @@ msgstr[1] "Imesimamishwa baada ya mizunguko {0} ya miito ya zana."
 msgid "The model gave only its reasoning, and no answer when asked again."
 msgstr "Modeli ilitoa hoja zake tu, na haikutoa jibu ilipoulizwa tena."
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size must be a whole number of tokens from {0} to {1}."
+msgstr ""
+"Ukubwa wa muktadha lazima uwe nambari kamili ya tokeni kutoka {0} hadi {1}."
+
+#: src/agent/context.py src/cli/settings.py
+msgid "Context Size (tokens)"
+msgstr "Ukubwa wa muktadha (tokeni)"
+
+#: src/agent/context.py
+msgid "Leave it empty to go by what the host says."
+msgstr "Acha tupu ili kufuata kile seva mwenyeji inachosema."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The host reports {0}."
+msgstr "Seva mwenyeji inaripoti {0}."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "The model takes at most {0}."
+msgstr "Modeli inachukua {0} kwa upeo."
+
+#: src/model_manager.py
+msgid ""
+"The size is sent to the host with each request, unless a chat’s own options "
+"name another."
+msgstr ""
+"Ukubwa hutumwa kwa seva mwenyeji pamoja na kila ombi, isipokuwa chaguo za "
+"gumzo lenyewe zitaje mwingine."
+
+#: src/model_manager.py
+msgid ""
+"It tells Tureen what to reckon with, never more than the host reports, and "
+"does not load the model at that size."
+msgstr ""
+"Huiambia Tureen ihesabu kwa ukubwa gani, kamwe si zaidi ya ule seva "
+"mwenyeji inaoripoti, na haipakii modeli kwa ukubwa huo."
+
 #: src/agent/blocks.py src/widgets/timeline.py
 msgid "Edit Format"
 msgstr "Muundo wa uhariri"
@@ -2676,6 +3255,10 @@ msgstr "Tazama picha"
 #: src/tools/tureen.py
 msgid "Read Stored Result"
 msgstr "Soma matokeo yaliyohifadhiwa"
+
+#: src/tools/documents.py
+msgid "Read Document"
+msgstr "Soma hati"
 
 #: src/tools/tureen.py
 msgid "Generate Text"
@@ -2926,6 +3509,15 @@ msgstr "“{0}” ina nenosiri. Ambatisha nakala isiyo na nenosiri."
 #: src/sent_files.py
 msgid "This PDF has a password. Attach a copy without one."
 msgstr "PDF hii ina nenosiri. Ambatisha nakala isiyo na nenosiri."
+
+#: src/sent_files.py
+#, python-brace-format
+msgid "This PDF has no text that can be read: it may be a scan. The model {0} reads PDFs as text only."
+msgstr "PDF hii haina maandishi yanayoweza kusomwa: huenda ni skani. Modeli {0} husoma PDF kama maandishi tu."
+
+#: src/pdf_text.py
+msgid "This PDF took too long to read as text."
+msgstr "Kusoma PDF hii kama maandishi kulichukua muda mrefu mno."
 
 #: src/sent_files.py src/widgets/chat_input.py
 msgid "This model does not read documents."
@@ -3331,6 +3923,29 @@ msgid "PDF"
 msgstr "PDF"
 
 #: src/widgets/chat_input.py
+msgid "Sent as text"
+msgstr "Hutumwa kama maandishi"
+
+#: src/widgets/chat_input.py
+msgid "Reading…"
+msgstr "Inasoma…"
+
+#: src/widgets/chat_input.py
+msgid "No text to send"
+msgstr "Hakuna maandishi ya kutuma"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "Page {0} has no text"
+msgid_plural "Pages {0} have no text"
+msgstr[0] "Ukurasa {0} hauna maandishi"
+msgstr[1] "Kurasa {0} hazina maandishi"
+
+#: src/widgets/chat_input.py
+msgid "This model does not read PDFs: the text alone is sent. Tables, columns and figures may be lost, and a scan cannot be read."
+msgstr "Modeli hii haisomi PDF: maandishi pekee hutumwa. Majedwali, safu wima na michoro inaweza kupotea, na skani haiwezi kusomwa."
+
+#: src/widgets/chat_input.py
 msgid "Remove PDF"
 msgstr "Ondoa PDF"
 
@@ -3353,6 +3968,42 @@ msgstr "Inakagua modeli za picha…"
 #: src/widgets/chat_input.ui:35
 msgid "Select Model"
 msgstr "Chagua modeli"
+
+#: src/widgets/chat_input.ui
+msgid "Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it."
+msgstr "Haraka hujibu mapema zaidi, kwa takriban mara mbili ya bei. Seva hii haitoi bei, kwa hiyo bajeti ya gharama haihesabu chochote juu yake."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Speed"
+msgstr "Kasi"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Standard"
+msgstr "Kawaida"
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.py
+msgid "Fast"
+msgstr "Haraka"
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed. Speed is Standard again."
+msgstr "Modeli hii haina kasi ya Haraka. Kasi ni Kawaida tena."
+
+#: src/widgets/chat_input.ui
+msgid "Asks the model for shorter or fuller replies. Automatic leaves it to the model."
+msgstr "Huiomba modeli majibu mafupi zaidi au kamili zaidi. Kiotomatiki huiachia modeli iamue."
+
+#: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
+msgid "Reply Detail"
+msgstr "Undani wa Majibu"
+
+#: src/widgets/chat_input.py
+msgid "This model takes no Reply Detail. It is Automatic again."
+msgstr "Modeli hii haikubali Undani wa Majibu. Ni Kiotomatiki tena."
+
+#: src/widgets/chat_input.py
+msgid "This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is Automatic again."
+msgstr "Modeli hii haina kasi ya Haraka na haikubali Undani wa Majibu. Kasi ni Kawaida tena na Undani wa Majibu ni Kiotomatiki tena."
 
 #: src/widgets/chat_input.ui:54
 msgid "Thinking Level"
@@ -5118,9 +5769,29 @@ msgstr "Jumla"
 msgid "When to Ask"
 msgstr "Wakati wa kuuliza"
 
-#: src/settings_descriptors.py
+#: src/widgets/agent_view.py
 msgid "Limits"
 msgstr "Mipaka"
+
+#: src/settings_descriptors.py
+msgid "Run Limits"
+msgstr "Mipaka ya uendeshaji"
+
+#: src/settings_descriptors.py
+msgid "Reply Limits"
+msgstr "Mipaka ya jibu"
+
+#: src/settings_descriptors.py
+msgid "Tool Result Limits"
+msgstr "Mipaka ya matokeo ya zana"
+
+#: src/settings_descriptors.py
+msgid "Skill and Instruction Limits"
+msgstr "Mipaka ya ujuzi na maelekezo"
+
+#: src/settings_descriptors.py
+msgid "Compact Limits"
+msgstr "Mipaka ya ubanaji"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -5293,8 +5964,8 @@ msgid "Programs on this computer may also reach Tureen over HTTP while Tureen is
 msgstr "Programu kwenye kompyuta hii zinaweza pia kufikia Tureen kupitia HTTP wakati Tureen inatumika, kila ombi likiwa na tokeni. Mteja anayeanzisha “tureen mcp” hahitaji chochote kati ya haya."
 
 #: src/preferences.py
-msgid "How many tools one outside client may call before its calls are refused."
-msgstr "Idadi ya zana ambazo mteja wa nje anaweza kuita kabla miito yake haijakataliwa."
+msgid "How many tools one outside client may call before its calls are refused. Empty means no limit."
+msgstr "Idadi ya zana ambazo mteja wa nje anaweza kuita kabla miito yake haijakataliwa. Tupu inamaanisha hakuna kikomo."
 
 #: src/preferences.py
 msgid "The most one outside client may spend on paid hosts. Empty means no budget."
@@ -5321,6 +5992,11 @@ msgstr "Mapendeleo"
 #: src/widgets/setting_rows.py:33
 msgid "Reset to Default"
 msgstr "Rudisha chaguomsingi"
+
+#: src/widgets/setting_rows.py
+#, python-brace-format
+msgid "Default: {value}."
+msgstr "Chaguo-msingi: {value}."
 
 #: src/window.ui:82
 msgid "_Preferences"
@@ -5479,6 +6155,14 @@ msgstr "Kazi"
 #: src/widgets/agent_view.py
 msgid "Agent"
 msgstr "Wakala"
+
+#: src/agent/saved.py src/widgets/agent_view.py
+msgid "Small Model"
+msgstr "Muundo mdogo"
+
+#: src/agent/saved.py
+msgid "For a small model on this computer: five file tools, short instructions, no skills and lower limits."
+msgstr "Kwa muundo mdogo kwenye kompyuta hii: zana tano za faili, maelekezo mafupi, bila ujuzi na mipaka ya chini."
 
 #: src/widgets/agent_view.py
 msgid "More Actions"
@@ -6748,9 +7432,9 @@ msgstr "Inasimamisha…"
 msgid "Round {0} · {1} · Attempt {2}"
 msgstr "Raundi {0} · {1} · Jaribio {2}"
 
-#: src/widgets/model_conversation_view.py:271
-msgid "History is approaching the configured context size."
-msgstr "Historia inakaribia ukubwa wa muktadha uliowekwa."
+#: src/widgets/model_conversation_view.py
+msgid "History is approaching the context size this estimate goes by."
+msgstr "Historia inakaribia ukubwa wa muktadha ambao makadirio haya yanautumia."
 
 #: src/widgets/history_sidebar.py:58 src/widgets/history_sidebar.py:100
 msgid "Show more"
@@ -8456,6 +9140,19 @@ msgstr "Imejibu"
 msgid "What it said"
 msgstr "Ilichosema"
 
+#: src/cli/hosts.py
+msgid "Show what is left on a host’s account"
+msgstr "Onyesha kilichobaki kwenye akaunti ya seva mwenyeji"
+
+#: src/cli/hosts.py
+msgid "Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars. A key’s limit is not the account’s balance."
+msgstr "Uliza seva mwenyeji ya OpenRouter au Vercel AI Gateway ufunguo wake au akaunti yake imetumia kiasi gani na kiasi gani kimebaki, kwa dola za Marekani. Kikomo cha ufunguo si salio la akaunti."
+
+#: src/cli/hosts.py
+#, python-brace-format
+msgid "A host of the type {type} does not say what is left on its account."
+msgstr "Seva ya aina ya {type} haisemi kilichobaki kwenye akaunti yake."
+
 #: src/cli/model_options.py
 msgid ""
 "The model’s host, by its name or its short name, as tureen hosts list gives "
@@ -8771,8 +9468,13 @@ msgid "An image to send with the prompt. May be given more than once"
 msgstr "Picha ya kutuma pamoja na ingizo. Inaweza kutolewa zaidi ya mara moja"
 
 #: src/cli/chat.py
-msgid "A PDF to send with the prompt, to a model that reads documents. May be given more than once"
-msgstr "PDF ya kutuma pamoja na kidokezo, kwa modeli inayosoma hati. Inaweza kutolewa zaidi ya mara moja"
+msgid "A PDF to send with the prompt; a model that does not read PDFs is sent its text. May be given more than once"
+msgstr "PDF ya kutuma pamoja na kidokezo; modeli isiyosoma PDF hutumiwa maandishi yake. Inaweza kutolewa zaidi ya mara moja"
+
+#: src/cli/chat.py
+#, python-brace-format
+msgid "Sending the text of {0}: {1} reads PDFs as text only."
+msgstr "Inatuma maandishi ya {0}: {1} husoma PDF kama maandishi tu."
 
 #: src/cli/chat.py
 msgid "A text file to send after the prompt. May be given more than once"
@@ -8942,8 +9644,8 @@ msgstr[0] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika 
 msgstr[1] "--max-minutes inaweza tu kushusha kikomo cha muda, ambacho ni dakika {0} kwa amri."
 
 #: src/cli/run.py
-msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them"
-msgstr "Wakala aliyehifadhiwa ambaye mipangilio yake ndiyo uendeshaji huanzia: muundo wake, ufikiri, maelekezo, zana, mapishi, majukumu, miundo inayoruhusiwa na mipangilio, chaguo zingine zikiwekwa juu yake"
+msgid "A saved agent whose settings the run starts from: its model, Thinking, instructions, tools, recipes, roles, allowed models and settings, the other options laid over them. Small Model, built in, is for a small model on this computer"
+msgstr "Wakala aliyehifadhiwa ambaye mipangilio yake ndiyo uendeshaji huanzia: muundo wake, ufikiri, maelekezo, zana, mapishi, majukumu, miundo inayoruhusiwa na mipangilio, chaguo zingine zikiwekwa juu yake. \"Muundo mdogo\", aliyejengwa ndani, ni kwa muundo mdogo kwenye kompyuta hii"
 
 #: src/cli/run.py
 #, python-brace-format
@@ -9126,6 +9828,27 @@ msgid "This session has no plan."
 msgstr "Kipindi hiki hakina mpango."
 
 #: src/cli/history.py
+msgid "Show this version of the plan document in place of the newest"
+msgstr "Onyesha toleo hili la hati ya mpango badala ya lililo jipya zaidi"
+
+#: src/cli/history.py
+msgid "List the versions kept of the plan document, newest first"
+msgstr "Orodhesha matoleo ya hati ya mpango yaliyohifadhiwa, mapya zaidi kwanza"
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "This session keeps no version {0} of a plan document."
+msgstr "Kipindi hiki hakihifadhi toleo la {0} la hati ya mpango."
+
+#: src/cli/history.py
+msgid "This session has no plan document."
+msgstr "Kipindi hiki hakina hati ya mpango."
+
+#: src/cli/history.py
+msgid "Written"
+msgstr "Liliandikwa"
+
+#: src/cli/history.py
 msgid "Show a session: each turn’s prompt and reply, and what each run did."
 msgstr "Onyesha kipindi: maelekezo na jibu la kila zamu, na kile ambacho kila uendeshaji ulifanya."
 
@@ -9136,6 +9859,43 @@ msgstr "Kitambulisho cha kipindi, kama tureen history list kinavyokitoa"
 #: src/cli/history.py
 msgid "Print the session and its runs as JSON"
 msgstr "Chapisha kipindi na uendeshaji wake kama JSON"
+
+#: src/cli/history.py
+msgid "Compact a chat or an agent’s session"
+msgstr "Bana gumzo au kipindi cha wakala"
+
+#: src/cli/history.py
+msgid "Replace the older part of a chat or of an agent’s session, in what the model is sent, by a summary the model writes. Nothing is removed from the session. The request for the summary is made at the host’s price, without asking."
+msgstr "Badilisha sehemu ya zamani ya gumzo au ya kipindi cha wakala, katika kinachotumwa kwa modeli, kwa muhtasari unaoandikwa na modeli. Hakuna kinachoondolewa kwenye kipindi. Ombi la muhtasari hufanywa kwa bei ya seva mwenyeji, bila kuuliza."
+
+#: src/cli/history.py
+msgid "What the summary must not lose, in your words"
+msgstr "Kile ambacho muhtasari haupaswi kupoteza, kwa maneno yako"
+
+#: src/cli/history.py
+msgid "Write the summary from the full history, and not from the earlier summary"
+msgstr "Andika muhtasari kutoka historia kamili, si kutoka muhtasari wa awali"
+
+#: src/cli/history.py
+msgid "Say what the next request would hold, and compact nothing"
+msgstr "Sema ombi lijalo lingebeba nini, bila kubana chochote"
+
+#: src/cli/history.py
+msgid "Undo the newest compact, while no message was sent and no run began since"
+msgstr "Tendua ubanaji wa karibuni zaidi, maadamu hakuna ujumbe uliotumwa wala uendeshaji ulioanza tangu hapo"
+
+#: src/cli/history.py
+msgid "Print the call’s result as JSON, with the figures of the compact made"
+msgstr "Chapisha matokeo ya mwito kama JSON, pamoja na takwimu za ubanaji uliofanywa"
+
+#: src/cli/history.py
+msgid "--undo takes none of --keep, --rebuild and --dry-run."
+msgstr "--undo haiwezi kutumiwa pamoja na --keep, --rebuild au --dry-run."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Tureen’s background service had not answered, and the compact may be made all the same: tureen history show {0} says whether it was."
+msgstr "Huduma ya usuli ya Tureen haikuwa imejibu, na ubanaji unaweza kufanywa hata hivyo: tureen history show {0} huonyesha kama ulifanywa."
 
 #: src/cli/history.py
 msgid "Write a session out as Markdown or JSON"
@@ -9385,9 +10145,25 @@ msgstr "Ilisimamishwa kabla kipindi hakijaandikwa."
 msgid "List, read, export and import the settings"
 msgstr "Orodhesha, soma, hamisha na leta mipangilio"
 
+#: src/cli/settings.py:51
+msgid "Tureen’s settings. They are changed in Tureen’s window, but for a model’s context size and its fallback models, which tureen settings model sets."
+msgstr "Mipangilio ya Tureen. Hubadilishwa katika dirisha la Tureen, isipokuwa ukubwa wa muktadha wa modeli na modeli zake mbadala, ambavyo huwekwa na tureen settings model."
+
+#: src/cli/settings.py:67
+msgid "Read a model’s own settings, or set its context size or fallbacks"
+msgstr "Soma mipangilio ya modeli yenyewe, au weka ukubwa wa muktadha wake au modeli zake mbadala"
+
+#: src/cli/settings.py:68
+msgid "Print a model’s own settings: its context size, where you gave it one, its edit format, and its fallback models. The model is not looked for on its host, which may be off."
+msgstr "Onyesha mipangilio ya modeli yenyewe: ukubwa wa muktadha wake, ikiwa uliupa, muundo wake wa uhariri, na modeli zake mbadala. Modeli haitafutwi kwenye seva mwenyeji yake, ambayo huenda imezimwa."
+
 #: src/cli/settings.py
-msgid "Tureen’s settings. They are changed in Tureen’s window."
-msgstr "Mipangilio ya Tureen. Hubadilishwa katika dirisha la Tureen."
+msgid "Set the model’s context size first, in tokens; none removes it"
+msgstr "Weka kwanza ukubwa wa muktadha wa modeli, kwa tokeni; none huuondoa"
+
+#: src/cli/settings.py
+msgid "None given"
+msgstr "Haujatolewa"
 
 #: src/cli/settings.py
 msgid "List the settings with their values"
@@ -9878,6 +10654,10 @@ msgstr "Zana za wateja wa MCP"
 #: src/widgets/mcp_clients.py
 msgid "Models for MCP clients"
 msgstr "Modeli za wateja wa MCP"
+
+#: src/widgets/mcp_clients.py
+msgid "The library has no collections yet."
+msgstr "Maktaba bado haina mikusanyiko."
 
 #: src/widgets/mcp_clients.py
 msgid "Nothing is allowed yet: an outside client may use no model until one is added here."
@@ -10564,6 +11344,90 @@ msgid "The most tokens of one tool result a model is given, whatever its context
 msgstr "Idadi ya juu ya tokeni za tokeo moja la zana ambazo modeli hupewa, bila kujali muktadha wake. Tupu ni kiotomatiki: 32,768. Pale ambapo muktadha wa modeli haujulikani, tokeo hukatwa kwenye tokeni 4,096, au kwenye thamani hii pale ilipo chini."
 
 #: src/settings_registry.py
+msgid "Assumed Context Size (tokens)"
+msgstr "Ukubwa wa muktadha unaodhaniwa (tokeni)"
+
+#: src/settings_registry.py
+msgid "The context a model is taken to have where neither its host nor you say. A model’s own Context Size in Manage Models takes its place."
+msgstr "Muktadha ambao modeli hudhaniwa kuwa nao pale ambapo seva mwenyeji wala wewe hamsemi. Ukubwa wa muktadha wa modeli yenyewe katika Dhibiti modeli huchukua nafasi yake."
+
+#: src/settings_registry.py
+msgid "Nearly full at this share of the context (%)"
+msgstr "Karibu kujaa kwenye sehemu hii ya muktadha (%)"
+
+#: src/settings_registry.py
+msgid "How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or a chat’s estimate warns of it. The default is 80; a smaller value does so sooner."
+msgstr "Kiasi ambacho muktadha wa modeli unaweza kujaa, kwa asilimia, kabla ya ubanaji wa kiotomatiki kufanyika au kabla ya uendeshaji au makadirio ya gumzo kuonya kuhusu hilo. Chaguo-msingi ni 80; thamani ndogo hufanya hivyo mapema."
+
+#: src/settings_registry.py
+msgid "Automatic reply share of the context (%)"
+msgstr "Sehemu ya muktadha kwa jibu la kiotomatiki (%)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, how much of a model’s context is kept for a reply, as a percent. The default is 25; a larger value allows longer replies and leaves less room for the work before them."
+msgstr "Pale urefu wa juu wa jibu ni wa kiotomatiki, kiasi cha muktadha wa modeli kinachowekwa kwa ajili ya jibu, kwa asilimia. Chaguo-msingi ni 25; thamani kubwa huruhusu majibu marefu zaidi na huacha nafasi ndogo kwa kazi iliyotangulia."
+
+#: src/settings_registry.py
+msgid "Automatic reply at most (tokens)"
+msgstr "Jibu la kiotomatiki kwa wingi (tokeni)"
+
+#: src/settings_registry.py
+msgid "Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the model’s context. The default is 32,768; a larger value allows longer replies from a model with a large context."
+msgstr "Pale urefu wa juu wa jibu ni wa kiotomatiki, tokeni nyingi zaidi ambazo jibu linaweza kuwa nazo, bila kujali muktadha wa modeli. Chaguo-msingi ni 32,768; thamani kubwa huruhusu majibu marefu zaidi kutoka kwa modeli yenye muktadha mkubwa."
+
+#: src/settings_registry.py
+msgid "Autocompact in agents’ runs"
+msgstr "Ubanaji wa kiotomatiki katika uendeshaji wa mawakala"
+
+#: src/settings_registry.py
+msgid "Before a request that would nearly fill the model’s context, replace the older part of the work, in what the model is sent, by a summary the model writes. Switched off, a run does so only when a request does not fit."
+msgstr "Kabla ya ombi ambalo lingekaribia kujaza muktadha wa modeli, sehemu ya zamani ya kazi, katika kinachotumwa kwa modeli, hubadilishwa na muhtasari ambao modeli huandika. Ukizimwa, uendeshaji hufanya hivyo tu wakati ombi halitoshei."
+
+#: src/settings_registry.py
+msgid "Autocompact in chats"
+msgstr "Ubanaji wa kiotomatiki katika magumzo"
+
+#: src/settings_registry.py
+msgid "Model for Compact"
+msgstr "Modeli ya ubanaji"
+
+#: src/settings_registry.py
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
+msgstr "Modeli inayoandika muhtasari kipindi cha wakala au gumzo linapobanwa. Mazungumzo hutumwa kwa seva mwenyeji ya modeli hiyo bila kuuliza, hata kama seva mwenyeji ni ya kulipia. Modeli hiyo isipoweza kuuandika, modeli ya kipindi chenyewe huuandika."
+
+#: src/settings_registry.py
+msgid "The session’s own"
+msgstr "Ya kipindi chenyewe"
+
+#: src/settings_registry.py
+msgid "Before a message that would nearly fill the model’s context is sent, replace the older messages, in what the model is sent, by a summary the model writes. Switched off, a chat offers Compact there."
+msgstr "Kabla ya kutuma ujumbe ambao ungekaribia kujaza muktadha wa modeli, ujumbe wa zamani, katika kinachotumwa kwa modeli, hubadilishwa na muhtasari ambao modeli huandika. Ukizimwa, gumzo hupendekeza kubana hapo."
+
+#: src/settings_registry.py
+msgid "Recent work kept word for word (%)"
+msgstr "Kazi ya karibuni inayobaki neno kwa neno (%)"
+
+#: src/settings_registry.py
+msgid "When earlier work is compacted because a request does not fit, how much of the room in the context the most recent work may keep word for word, as a percent. The default is 50; a larger value keeps more of it and leaves less room before the next compact."
+msgstr "Kazi ya awali inapobanwa kwa sababu ombi halitoshi, kiasi cha nafasi ya muktadha ambacho kazi ya karibuni zaidi inaweza kubaki nacho neno kwa neno, kwa asilimia. Chaguo-msingi ni 50; thamani kubwa hubakiza zaidi na huacha nafasi ndogo kabla ya ubanaji unaofuata."
+
+#: src/settings_registry.py
+msgid "Reading tools’ result (times a tool result)"
+msgstr "Tokeo la zana za kusoma (mara ya tokeo la zana)"
+
+#: src/settings_registry.py
+msgid "How many times the size of one tool result a model is given when it reads a file, a web page or a skill. The default is 2; a larger value reads a long text in fewer calls and fills the context sooner."
+msgstr "Ni mara ngapi ya ukubwa wa tokeo moja la zana modeli hupewa inaposoma faili, ukurasa wa wavuti au ujuzi. Chaguo-msingi ni 2; thamani kubwa husoma maandishi marefu kwa miito michache na hujaza muktadha mapema."
+
+#: src/settings_registry.py
+msgid "Project instructions at most (KiB)"
+msgstr "Maagizo ya mradi kwa wingi (KiB)"
+
+#: src/settings_registry.py
+msgid "How much of a project’s AGENTS.md an agent is given with every request. The default is 32; a larger value gives more of a long file and leaves less room for the work."
+msgstr "Kiasi cha AGENTS.md ya mradi ambacho wakala hupewa kwa kila ombi. Chaguo-msingi ni 32; thamani kubwa hutoa zaidi ya faili ndefu na huacha nafasi ndogo kwa kazi."
+
+#: src/settings_registry.py
 msgid "Skill list share of the context (%)"
 msgstr "Sehemu ya muktadha kwa orodha ya ujuzi (%)"
 
@@ -10602,57 +11466,92 @@ msgstr "Jibu lilikatika modeli ilipokuwa ikifikiri. Modeli iliambiwa."
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "Ombi hili linajaza takriban {percent} ya muktadha wa modeli: takriban {used} kati ya tokeni zake {limit}."
 
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "Ombi hili linajaza {percent} ya muktadha wa modeli, kama seva mwenyeji ilivyohesabu: {used} kati ya tokeni zake {limit}."
+
 #: src/agent/summary.py
-msgid "Earlier work was summarised, and the next request still does not fit."
-msgstr "Kazi ya awali ilifupishwa, na ombi linalofuata bado halitoshi."
+msgid "Earlier work was compacted, and the next request still does not fit."
+msgstr "Kazi ya awali ilibanwa, na ombi linalofuata bado halitoshi."
+
+#: src/agent/summary.py
+msgid "It gave no summary."
+msgstr "Haikutoa muhtasari."
+
+#: src/agent/summary.py
+msgid "Even shortened, the earlier work is too large for its context."
+msgstr "Hata ikifupishwa, kazi ya awali ni kubwa mno kwa muktadha wake."
+
+#: src/agent/loop.py
+msgid "Its context is not known: give the model its Context Size in Manage Models."
+msgstr "Muktadha wake haujulikani: ipe modeli ukubwa wake wa muktadha katika Dhibiti modeli."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, even after earlier work was summarised: {0}"
-msgstr "Mwenyeji alikataa ombi kwa kuwa ni refu mno kwa muktadha wa modeli, hata baada ya kazi ya awali kufupishwa: {0}"
+msgid "The host refused the request as too long for the model’s context, even after earlier work was compacted: {0}"
+msgstr "Mwenyeji alikataa ombi kwa kuwa ni refu mno kwa muktadha wa modeli, hata baada ya kazi ya awali kubanwa: {0}"
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "The host refused the request as too long for the model’s context, and there was no earlier work to summarise: {0}"
-msgstr "Mwenyeji alikataa ombi kwa kuwa ni refu mno kwa muktadha wa modeli, na hakukuwa na kazi ya awali ya kufupisha: {0}"
+msgid "The host refused the request as too long for the model’s context, and there was no earlier work to compact: {0}"
+msgstr "Mwenyeji alikataa ombi kwa kuwa ni refu mno kwa muktadha wa modeli, na hakukuwa na kazi ya awali ya kubana: {0}"
 
 #: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: the model gave no summary."
-msgstr "Kazi ya awali haikuweza kufupishwa ili itoshee muktadha wa modeli: modeli haikutoa muhtasari."
+msgid "Earlier work could not be compacted to fit the model’s context: the model gave no summary."
+msgstr "Kazi ya awali haikuweza kubanwa ili itoshee muktadha wa modeli: modeli haikutoa muhtasari."
 
 #: src/agent/summary.py
 #, python-brace-format
-msgid "Earlier work could not be summarised to fit the model’s context: {0}"
-msgstr "Kazi ya awali haikuweza kufupishwa ili itoshee muktadha wa modeli: {0}"
+msgid "Earlier work could not be compacted to fit the model’s context: {0}"
+msgstr "Kazi ya awali haikuweza kubanwa ili itoshee muktadha wa modeli: {0}"
 
-#: src/widgets/timeline.py
-msgid "Earlier work was summarised to fit the model’s context."
-msgstr "Kazi ya awali ilifupishwa ili itoshee muktadha wa modeli."
+#: src/run_words.py
+msgid "Earlier work was compacted to fit the model’s context."
+msgstr "Kazi ya awali ilibanwa ili itoshee muktadha wa modeli."
 
-#: src/widgets/timeline.py
+#: src/run_words.py
 #, python-brace-format
-msgid "Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}."
-msgstr "Kazi ya awali ilifupishwa ili itoshee muktadha wa modeli: takriban tokeni {0} zilikuwa takriban {1}."
+msgid "Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}."
+msgstr "Kazi ya awali ilibanwa ili itoshee muktadha wa modeli: takriban tokeni {0} zilikuwa takriban {1}."
 
-#: src/widgets/timeline.py
+#: src/widgets/chat_view.py src/widgets/timeline.py
 msgid "Show the summary"
 msgstr "Onyesha muhtasari"
 
 #: src/widgets/timeline.py
-msgid "Summary of earlier work"
-msgstr "Muhtasari wa kazi ya awali"
-
-#: src/widgets/agent_view.py
-msgid "Summarising earlier work"
-msgstr "Inafupisha kazi ya awali"
-
-#: src/agent/summary.py
-msgid "Earlier work could not be summarised to fit the model’s context: even shortened, it is too large to send."
-msgstr "Kazi ya awali haikuweza kufupishwa ili itoshee muktadha wa modeli: hata ikifupishwa, ni kubwa mno kutumwa."
+msgid "Old tool results trimmed"
+msgstr "Matokeo ya zamani ya zana yamepunguzwa"
 
 #: src/widgets/timeline.py
+msgid "Earlier work compacted"
+msgstr "Kazi ya awali imebanwa"
+
+#: src/widgets/agent_view.py src/widgets/chat_view.py
+msgid "Compacting earlier work"
+msgstr "Inabana kazi ya awali"
+
+#: src/agent/summary.py
+msgid "Earlier work could not be compacted to fit the model’s context: even shortened, it is too large to send."
+msgstr "Kazi ya awali haikuweza kubanwa ili itoshee muktadha wa modeli: hata ikifupishwa, ni kubwa mno kutumwa."
+
+#: src/run_words.py
 msgid "The summary was cut off at its length limit."
 msgstr "Muhtasari ulikatika kwenye kikomo chake cha urefu."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The summary was written by {0}."
+msgstr "Muhtasari uliandikwa na {0}."
+
+#: src/run_words.py
+msgid "The older part was shortened to fit that model’s context."
+msgstr "Sehemu ya zamani ilifupishwa ili itoshee muktadha wa modeli hiyo."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} could not write the summary, so the session’s own model wrote it: {1}"
+msgstr "{0} haikuweza kuandika muhtasari, kwa hiyo modeli ya kipindi chenyewe iliuandika: {1}"
 
 #: src/activity_window.py
 #: src/activity_window.ui
@@ -10825,6 +11724,11 @@ msgstr "{field}: lazima liwe jina la ujuzi: herufi, tarakimu, vistari, mistari y
 
 #: src/agent/recipe.py
 #, python-brace-format
+msgid "{field}: a recipe may not ask for Fast, which costs about twice as much. Leave it out: a recipe runs at Standard speed."
+msgstr "{field}: mapishi hayawezi kuomba Haraka, ambayo hugharimu takriban mara mbili. Iache: mapishi huendeshwa kwa kasi ya Kawaida."
+
+#: src/agent/recipe.py
+#, python-brace-format
 msgid "{field}: a recipe has no such field."
 msgstr "{field}: mapishi hayana sehemu kama hiyo."
 
@@ -10835,7 +11739,7 @@ msgstr "{field}: wakala hana sehemu kama hiyo."
 
 #: src/agent/saved.py
 #, python-brace-format
-msgid "{field}: {name} is the built-in agent’s name. Choose another."
+msgid "{field}: {name} is a built-in agent’s name. Choose another."
 msgstr "{field}: {name} ni jina la wakala aliyejengwa ndani. Chagua jingine."
 
 #: src/agent/recipe.py
@@ -11404,11 +12308,6 @@ msgstr "kichwa hakikuweza kutumwa"
 #, python-brace-format
 msgid "The server {name} did not answer at {address}: {reason}."
 msgstr "Seva {name} haikujibu kwenye {address}: {reason}."
-
-#: src/mcp/client_http.py
-#, python-brace-format
-msgid "The server {name} asks to sign in (OAuth), which Tureen does not do yet."
-msgstr "Seva {name} inaomba kuingia (OAuth), jambo ambalo Tureen bado haifanyi."
 
 #: src/mcp/client_http.py
 #, python-brace-format
@@ -12518,6 +13417,11 @@ msgstr "Andika jina lake, kwa herufi kubwa au la, ili kumfuta, Enter ili kumbaki
 #: src/cli/agents.py
 msgid "The agent was already gone."
 msgstr "Wakala alikuwa ameshaondoka."
+
+#: src/cli/agents.py
+#, python-brace-format
+msgid "{0} is built in, and cannot be deleted."
+msgstr "{0} amejengwa ndani, na hawezi kufutwa."
 
 #: src/cli/agents.py
 #, python-brace-format
@@ -14477,10 +15381,6 @@ msgid "This turn has images: select a vision model to run it again."
 msgstr "Zamu hii ina picha: chagua modeli inayochakata picha ili kuiendesha tena."
 
 #: src/widgets/chat_view.py
-msgid "This turn has PDFs: select a model that reads documents to run it again."
-msgstr "Zamu hii ina PDF: chagua modeli inayosoma hati ili kuiendesha tena."
-
-#: src/widgets/chat_view.py
 msgid "It was not received. Press Run Again once more."
 msgstr "Hakikupokelewa. Bonyeza Endesha Tena mara moja zaidi."
 
@@ -14493,6 +15393,21 @@ msgstr "{field}: hili si faili la mipangilio la Tureen."
 #, python-brace-format
 msgid "{field}: this file was made by a newer version of Tureen (version {version}). Update Tureen to import it."
 msgstr "{field}: faili hili lilitengenezwa na toleo jipya zaidi la Tureen (toleo {version}). Sasisha Tureen ili kuliingiza."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be fast, or left out for Standard."
+msgstr "{field}: lazima iwe fast, au iachwe kwa Kawaida."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be low, medium or high, or left out for Automatic."
+msgstr "{field}: lazima iwe low, medium au high, au iachwe kwa Kiotomatiki."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave it out, and choose Fast in the agent after importing it."
+msgstr "{field}: wakala aliyeingizwa hawezi kuomba Haraka, ambayo hugharimu takriban mara mbili. Iache, na uchague Haraka katika wakala baada ya kumwingiza."
 
 #: src/settings_file.py
 #, python-brace-format
@@ -15138,6 +16053,48 @@ msgstr "Wakala anaweza kuanzisha mawakala wengine na kuwapa kazi."
 msgid "Keep a Plan"
 msgstr "Weka mpango"
 
+#: src/run_words.py
+msgid "Write a Plan"
+msgstr "Andika mpango"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the plan document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan written, version {0}: {1}"
+msgstr "Mpango umeandikwa, toleo la {0}: {1}"
+
+#. Translators: a line in an agent's run: the agent cleared the session's plan document.
+#: src/run_words.py
+msgid "Plan document cleared"
+msgstr "Hati ya mpango imefutwa"
+
+#. Translators: over the text of a session's plan document in a terminal; {0} is the version's number. What the version
+#. is follows after a comma, as in "Plan document, version 3, approved on 2026-12-25 10:30".
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan document, version {0}"
+msgstr "Hati ya mpango, toleo la {0}"
+
+#. Translators: of a version of a plan document; {0} is a date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "approved on {0}"
+msgstr "liliidhinishwa {0}"
+
+#. Translators: after "Plan document, version 3": the person approved another version; {0} is its number, {1} a
+#. date and time.
+#: src/run_words.py
+#, python-brace-format
+msgid "(version {0} was approved on {1})"
+msgstr "(toleo la {0} liliidhinishwa {1})"
+
+#. Translators: a line in an agent's run whose answer was kept as the plan document; {0} is the version's number,
+#. {1} the document's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Plan kept from the answer, version {0}: {1}"
+msgstr "Mpango umehifadhiwa kutoka kwa jibu, toleo la {0}: {1}"
+
 #: src/agent/ask_user.py
 msgid "Ask a Question"
 msgstr "Uliza swali"
@@ -15257,6 +16214,505 @@ msgstr "Rudisha kwa maneno"
 msgid "Approve the plan?"
 msgstr "Uidhinishe mpango?"
 
+#. Translators: the heading of the card that asks for a plan's approval; {n} is the plan document's version.
+#: src/widgets/plan_question.py
+#, python-brace-format
+msgid "Approve the plan, version {n}?"
+msgstr "Uidhinishe mpango, toleo la {n}?"
+
+#: src/widgets/plan_page.py src/widgets/plan_question.py
+msgid "Open Plan"
+msgstr "Fungua Mpango"
+
+#. Translators: a button that asks, and then takes a session's plan document away from its later runs.
+#: src/widgets/plan_page.py
+msgid "Clear Plan…"
+msgstr "Futa Mpango…"
+
+#: src/widgets/plan_page.py
+msgid "Clear the Plan?"
+msgstr "Ufute mpango?"
+
+#: src/widgets/plan_page.py
+msgid "Later runs of this session are no longer given the plan document. Its versions are kept, and Open on a version’s line in the timeline still shows them."
+msgstr "Uendeshaji wa baadaye wa kipindi hiki haupewi tena hati ya mpango. Matoleo yake yanahifadhiwa, na “Fungua” kwenye mstari wa toleo katika rekodi ya matukio bado huyaonyesha."
+
+#: src/widgets/plan_page.py
+msgid "Clear Plan"
+msgstr "Futa Mpango"
+
+#: src/engine/sessions.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan."
+msgstr "Uendeshaji wa kipindi hiki unafanya kazi au unasubiri jibu. Usimamishe au ujibu kwanza, kisha ufute mpango."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The plan was not cleared: {0}"
+msgstr "Mpango haukufutwa: {0}"
+
+#: src/tab.ui src/widgets/agent_view.py
+msgid "Compact…"
+msgstr "Bana…"
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Session?"
+msgstr "Ungependa kubana kipindi hiki?"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{0} writes the summary: the conversation is sent to that model’s host."
+msgstr "{0} huandika muhtasari: mazungumzo hutumwa kwa seva mwenyeji ya modeli hiyo."
+
+#: src/widgets/compact_dialog.py src/widgets/timeline.py
+msgid "Compact"
+msgstr "Bana"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the session is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the timeline."
+msgstr "Katika kinachotumwa kwa modeli, sehemu ya zamani ya kipindi hubadilishwa na muhtasari ambao modeli huandika. Hakuna kinachoondolewa kwenye rekodi ya matukio."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens, {1}% of the model’s context."
+msgstr "Ombi linalofuata lingekuwa na takriban tokeni {0}, {1}% ya muktadha wa modeli."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The next request would hold about {0} tokens."
+msgstr "Ombi linalofuata lingekuwa na takriban tokeni {0}."
+
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "Hakuna muhtasari wa awali wa kuunda upya."
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "Uendeshaji wa kipindi hiki unaendelea. Usubiri au uusimamishe, kisha uunde upya kutoka historia kamili."
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "Ubanaji umetumia ${0}, zaidi ya bajeti ya gharama ya ${1}, kwa hivyo ulikatishwa. Muhtasari wa awali unaendelea kutumika."
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "Unda upya kutoka historia kamili"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "Muhtasari huandikwa kutoka yote yaliyosemwa awali, na si kutoka muhtasari wa awali, ambao unauchukulia nafasi."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "Hii huhitaji takriban ombi {0} kwa modeli."
+msgstr[1] "Hii huhitaji takriban maombi {0} kwa modeli."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "Uliundwa upya kutoka historia kamili, kwa ombi {0} kwa modeli."
+msgstr[1] "Uliundwa upya kutoka historia kamili, kwa maombi {0} kwa modeli."
+
+#: src/widgets/compact_dialog.py
+msgid "What to keep (optional)"
+msgstr "Cha kubakiza (hiari)"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "{0} of {1} characters"
+msgstr "Herufi {0} kati ya {1}"
+
+#: src/run_words.py src/widgets/agent_view.py
+msgid "There is too little earlier work to compact."
+msgstr "Kazi ya awali ni ndogo mno kubanwa."
+
+#: src/run_words.py
+msgid "A run is under way: the compact is made before its next request."
+msgstr "Uendeshaji unaendelea: ubanaji hufanywa kabla ya ombi lake linalofuata."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the run’s next request."
+msgstr "Ubanaji unasubiri ombi linalofuata la uendeshaji."
+
+#: src/widgets/agent_view.py
+msgid "Compact waits for the next request…"
+msgstr "Ubanaji unasubiri ombi linalofuata…"
+
+#: src/widgets/agent_view.py
+msgid "Compacting…"
+msgstr "Inabana…"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The session was not compacted: {0}"
+msgstr "Kipindi hakikubanwa: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Earlier work was compacted, as you asked: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Kazi ya awali ilibanwa, kama ulivyoomba: takriban tokeni {0} zilikuwa takriban {1}. Ombi linalofuata lina takriban {2}, ambapo lilikuwa na {3}."
+
+#: src/run_words.py
+msgid "Earlier work was compacted before the model’s context was full: about {0} tokens became about {1}. The next request holds about {2}, where it held {3}."
+msgstr "Kazi ya awali ilibanwa kabla ya muktadha wa modeli kujaa: takriban tokeni {0} zilikuwa takriban {1}. Ombi linalofuata lina takriban {2}, ambapo lilikuwa na {3}."
+
+#: src/run_words.py
+msgid "{0} old tool result was trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgid_plural "{0} old tool results were trimmed to make room: about {1} tokens became about {2}. The next request holds about {3}, where it held {4}."
+msgstr[0] "Tokeo {0} la zamani la zana lilipunguzwa ili kupata nafasi: takriban tokeni {1} zilikuwa takriban {2}. Ombi linalofuata lina takriban {3}, ambapo lilikuwa na {4}."
+msgstr[1] "Matokeo {0} ya zamani ya zana yalipunguzwa ili kupata nafasi: takriban tokeni {1} zilikuwa takriban {2}. Ombi linalofuata lina takriban {3}, ambapo lilikuwa na {4}."
+
+#: src/run_words.py
+msgid "It was made by Autocompact, before the model’s context was full."
+msgstr "Ulifanywa na ubanaji wa kiotomatiki, kabla ya muktadha wa modeli kujaa."
+
+#: src/agent/summary.py
+msgid "There was too little earlier work to compact."
+msgstr "Kazi ya awali ilikuwa ndogo mno kubanwa."
+
+#: src/agent/summary.py
+msgid "The run went on without the compact."
+msgstr "Uendeshaji uliendelea bila ubanaji."
+
+#: src/agent/summary.py
+msgid "Autocompact does nothing here: the system prompt, the tools and the room kept for a reply alone take {0}% of the model’s context."
+msgstr "Ubanaji wa kiotomatiki haufanyi chochote hapa: maagizo ya mfumo, zana na nafasi iliyotengwa kwa jibu pekee huchukua {0}% ya muktadha wa modeli."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run waits for an answer."
+msgstr "Ubanaji haukufanywa: uendeshaji unasubiri jibu."
+
+#: src/engine/engine.py
+msgid "Compact was not made: the run stopped or ended before its next request."
+msgstr "Ubanaji haukufanywa: uendeshaji ulisimamishwa au uliisha kabla ya ombi lake linalofuata."
+
+#: src/widgets/compact_dialog.py
+msgid "Compact This Chat?"
+msgstr "Ungependa kubana gumzo hili?"
+
+#: src/widgets/compact_dialog.py
+msgid "The older part of the chat is replaced, in what the model is sent, by a summary the model writes. Nothing is removed from the chat."
+msgstr "Katika kinachotumwa kwa modeli, sehemu ya zamani ya gumzo hubadilishwa na muhtasari ambao modeli huandika. Hakuna kinachoondolewa kwenye gumzo."
+
+#: src/run_words.py
+msgid "Pictures, PDFs and attached texts in the older part are no longer sent to the model."
+msgstr "Picha, PDF na maandishi yaliyoambatishwa katika sehemu ya zamani hayatumwi tena kwa modeli."
+
+#: src/run_words.py
+msgid "There is too little in the earlier messages to compact."
+msgstr "Yaliyomo kwenye ujumbe wa awali ni machache mno kubanwa."
+
+#: src/widgets/chat_view.py
+msgid "Earlier messages compacted"
+msgstr "Ujumbe wa awali umebanwa"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "The model is sent this summary in place of the messages above: about {0} tokens became about {1}."
+msgstr "Modeli hutumiwa muhtasari huu badala ya ujumbe ulio hapo juu: takriban tokeni {0} zilikuwa takriban {1}."
+
+#: src/widgets/timeline.py
+msgid "Compact and Try Again"
+msgstr "Bana na ujaribu tena"
+
+#: src/widgets/chat_view.py
+#, python-brace-format
+msgid "The chat was not compacted: {0}"
+msgstr "Gumzo halikubanwa: {0}"
+
+#: src/engine/engine.py
+msgid "A reply is on its way in this chat. Wait for it or stop it, then compact."
+msgstr "Jibu linakuja katika gumzo hili. Lisubiri au ulisimamishe, kisha ubane."
+
+#: src/engine/engine.py
+msgid "This chat waits for an answer. Answer it or stop it first, then compact."
+msgstr "Gumzo hili linasubiri jibu. Lijibu au ulisimamishe kwanza, kisha ubane."
+
+#: src/engine/engine.py
+msgid "Only a chat or an agent’s session can be compacted."
+msgstr "Gumzo au kipindi cha wakala pekee ndicho kinachoweza kubanwa."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "A run of this session waits for an answer. Answer it or stop it first, then compact."
+msgstr "Uendeshaji wa kipindi hiki unasubiri jibu. Ujibu au uusimamishe kwanza, kisha ubane."
+
+#: src/engine/engine.py src/widgets/agent_view.py
+msgid "This session is being compacted already."
+msgstr "Kipindi hiki tayari kinabanwa."
+
+#: src/engine/engine.py
+msgid "A run or a compact of this session is under way. Wait for it or stop it, then undo."
+msgstr "Uendeshaji au ubanaji wa kipindi hiki unaendelea. Usubiri au uusimamishe, kisha utendue."
+
+#: src/engine/engine.py
+msgid "There is no compact to undo."
+msgstr "Hakuna ubanaji wa kutendua."
+
+#: src/engine/engine.py
+msgid "A message was sent or a run began since the compact, so it can no longer be undone."
+msgstr "Ujumbe ulitumwa au uendeshaji ulianza tangu ubanaji, kwa hivyo hauwezi tena kutenduliwa."
+
+#: src/run_words.py
+msgid "This compact was undone: the model is sent the earlier work again."
+msgstr "Ubanaji huu ulitenduliwa: modeli inatumiwa tena kazi ya awali."
+
+#: src/widgets/compact_undo.py
+#, python-brace-format
+msgid "The compact was not undone: {0}"
+msgstr "Ubanaji haukutenduliwa: {0}"
+
+#: src/widgets/compact_undo.py
+msgid "Undo"
+msgstr "Tendua"
+
+#: src/engine/engine.py
+msgid "The run was just ending. Try again."
+msgstr "Uendeshaji ulikuwa unaisha tu. Jaribu tena."
+
+#: src/cli/history.py
+#, python-brace-format
+msgid "Compact {0}"
+msgstr "Ubanaji {0}"
+
+#: src/widgets/plan_window.py
+msgid "Added"
+msgstr "Imeongezwa"
+
+#: src/widgets/plan_window.py
+msgid "Removed"
+msgstr "Imeondolewa"
+
+#: src/widgets/plan_window.py
+msgid "Changed"
+msgstr "Imebadilishwa"
+
+#: src/widgets/plan_window.py
+msgid "No differences"
+msgstr "Hakuna tofauti"
+
+#. Translators: over a plan document compared with another version of it; {counts} is like "3 added, 1 removed".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Compared with version {n}: {counts}"
+msgstr "Ikilinganishwa na toleo la {n}: {counts}"
+
+#. Translators: under a block of a plan document that was changed: opens to the block as it was.
+#: src/widgets/plan_window.py
+msgid "Before"
+msgstr "Kabla"
+
+#. Translators: before a drop-down of the versions of a plan document.
+#: src/widgets/plan_window.py
+msgid "Compare with"
+msgstr "Linganisha na"
+
+#: src/widgets/plan_window.py
+msgid "Copy"
+msgstr "Nakili"
+
+#: src/widgets/plan_window.py
+msgid "Save as Markdown…"
+msgstr "Hifadhi kama Markdown…"
+
+#: src/widgets/plan_window.py
+msgid "Show It"
+msgstr "Lionyeshe"
+
+#. Translators: over the headings of a plan document.
+#: src/widgets/plan_window.py
+msgid "Contents"
+msgstr "Yaliyomo"
+
+#: src/widgets/plan_window.py
+msgid "Plan document"
+msgstr "Hati ya mpango"
+
+#: src/widgets/plan_window.py
+msgid "Previous Change"
+msgstr "Badiliko Lililotangulia"
+
+#: src/widgets/plan_window.py
+msgid "Next Change"
+msgstr "Badiliko Linalofuata"
+
+#: src/widgets/plan_window.py
+msgid "Send Back"
+msgstr "Rudisha"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Words…"
+msgstr "Rudisha kwa maneno…"
+
+#. Translators: the title of the window with a session's plan document; {title} is the session's.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan · {title}"
+msgstr "Mpango · {title}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be read: {0}"
+msgstr "Mpango haukuweza kusomwa: {0}"
+
+#. Translators: a version of a plan document with which the agent took the document away.
+#: src/widgets/plan_window.py
+msgid "cleared"
+msgstr "limefutwa"
+
+#. Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
+#: src/widgets/plan_window.py
+msgid "newest"
+msgstr "jipya zaidi"
+
+#: src/widgets/plan_window.py
+msgid "approved"
+msgstr "limeidhinishwa"
+
+#: src/widgets/plan_window.py
+msgid "from the answer"
+msgstr "kutoka kwa jibu"
+
+#: src/widgets/plan_window.py
+msgid "from a replaced turn"
+msgstr "kutoka kwa zamu iliyobadilishwa"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n}"
+msgstr "Toleo la {n}"
+
+#. Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} ({words})"
+msgstr "Toleo la {n} ({words})"
+
+#. Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Version {n} has been written."
+msgstr "Toleo la {n} limeandikwa."
+
+#: src/widgets/plan_window.py
+msgid "This version is no longer kept."
+msgstr "Toleo hili halihifadhiwi tena."
+
+#: src/widgets/plan_window.py
+msgid "The plan was cleared here."
+msgstr "Mpango ulifutwa hapa."
+
+#. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
+#. "Change 2 of 5: Added".
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Change {n} of {count}: {mark}"
+msgstr "Badiliko la {n} kati ya {count}: {mark}"
+
+#. Translators: in the window of a plan document, at another version than the one to approve.
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The question is about version {n}."
+msgstr "Swali linahusu toleo la {n}."
+
+#. Translators: a button that opens a form to comment on the words selected in a plan document.
+#: src/widgets/plan_window.py src/widgets/plan_comment_list.py
+msgid "Comment"
+msgstr "Toa maoni"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comments"
+msgstr "Maoni"
+
+#: src/widgets/plan_comment_list.py
+msgid "Comment on the Whole Plan"
+msgstr "Toa maoni kuhusu mpango wote"
+
+#: src/widgets/plan_comment_list.py
+msgid "On the whole plan"
+msgstr "Kuhusu mpango wote"
+
+#. Translators: beside a comment on a plan document that was written on another version than the one shown.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "on version {n}"
+msgstr "kuhusu toleo la {n}"
+
+#. Translators: under a comment whose quoted words the version of the plan document shown does not have.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Not in version {n}."
+msgstr "Hayamo katika toleo la {n}."
+
+#. Translators: over the comments on a plan document; {n} is how many there are.
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "Comments ({n})"
+msgid_plural "Comments ({n})"
+msgstr[0] "Maoni ({n})"
+msgstr[1] "Maoni ({n})"
+
+#: src/widgets/plan_window.py
+msgid "Send Back With Comments"
+msgstr "Rudisha kwa maoni"
+
+#: src/widgets/plan_window.py
+msgid "Send Comments"
+msgstr "Tuma maoni"
+
+#: src/widgets/plan_window.py
+msgid "Put Comments in the Next Message"
+msgstr "Weka maoni katika ujumbe unaofuata"
+
+#: src/widgets/plan_window.py
+msgid "They can be sent once the run goes on or has ended."
+msgstr "Yanaweza kutumwa mara uendeshaji utakapoendelea au kumalizika."
+
+#: src/widgets/plan_comment_list.py
+#, python-brace-format
+msgid "The comments could not be sent: {0}"
+msgstr "Maoni hayakuweza kutumwa: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Comment added"
+msgstr "Maoni yameongezwa"
+
+#: src/widgets/plan_window.py
+msgid "Plan saved"
+msgstr "Mpango umehifadhiwa"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The plan could not be saved: {0}"
+msgstr "Mpango haukuweza kuhifadhiwa: {0}"
+
+#: src/widgets/plan_window.py
+msgid "Save Plan"
+msgstr "Hifadhi Mpango"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} added"
+msgid_plural "{n} added"
+msgstr[0] "{n} imeongezwa"
+msgstr[1] "{n} zimeongezwa"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} removed"
+msgid_plural "{n} removed"
+msgstr[0] "{n} imeondolewa"
+msgstr[1] "{n} zimeondolewa"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "{n} imebadilishwa"
+msgstr[1] "{n} zimebadilishwa"
+
 #: src/agent/plan_first.py
 msgid "The plan was not approved: nobody could be asked."
 msgstr "Mpango haukuidhinishwa: hakuna aliyeweza kuulizwa."
@@ -15264,6 +16720,16 @@ msgstr "Mpango haukuidhinishwa: hakuna aliyeweza kuulizwa."
 #: src/agent/plan_first.py
 msgid "The plan was not approved in time."
 msgstr "Mpango haukuidhinishwa kwa wakati."
+
+#: src/agent/plan_first.py
+msgid "Plan first is on and no plan is approved yet: nothing was changed."
+msgstr "Panga kwanza imewashwa na hakuna mpango ulioidhinishwa bado: hakuna kilichobadilishwa."
+
+#. Translators: an answer to "Approve the plan?" was refused; {0} is the version answered, {1} the newest one.
+#: src/agent/plan_first.py
+#, python-brace-format
+msgid "Your answer was for version {0} of the plan, and version {1} has been written since. Read it and answer again."
+msgstr "Jibu lako lilikuwa la toleo la {0} la mpango, na toleo la {1} limeandikwa tangu wakati huo. Lisome na ujibu tena."
 
 #: src/agent/plan_first.py
 msgid "The plan was not answered, so it was not approved."
@@ -15287,6 +16753,27 @@ msgstr "Panga upya"
 msgid "Approved on {date}"
 msgstr "Uliidhinishwa {date}"
 
+#. Translators: over the plan document on the agent tab's Plan page; {n} is the number of its version.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Approved: version {n}"
+msgstr "Uliidhinishwa: toleo la {n}"
+
+#. Translators: over the plan document on the agent tab's Plan page, where the agent changed it after the
+#. person approved it; {n} is the number of the version approved.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "Changed since you approved it (version {n} approved)"
+msgstr "Umebadilishwa tangu ulipouidhinisha (toleo la {n} liliidhinishwa)"
+
+#: src/widgets/plan_page.py
+msgid "Show the Approved Version"
+msgstr "Onyesha toleo lililoidhinishwa"
+
+#: src/widgets/plan_page.py
+msgid "Show the Newest Version"
+msgstr "Onyesha toleo jipya zaidi"
+
 #: src/cli/run.py
 msgid "Plan before changing anything, and wait for the plan to be approved; in a session whose plan was approved, plan again"
 msgstr "Panga kabla ya kubadilisha chochote, na usubiri mpango uidhinishwe; katika kipindi ambacho mpango wake uliidhinishwa, panga upya"
@@ -15306,6 +16793,12 @@ msgstr "simamisha uendeshaji"
 #: src/cli/approver.py
 msgid "The answer:"
 msgstr "Jibu:"
+
+#. Translators: over a plan's text in a terminal, before its approval is asked; {0} is its version's number.
+#: src/cli/approver.py
+#, python-brace-format
+msgid "The plan, version {0}:"
+msgstr "Mpango, toleo la {0}:"
 
 #: src/cli/approver.py
 #, python-brace-format
@@ -15963,3 +17456,877 @@ msgstr[1] "Ujuzi {0} uliobadilishwa haukuweza kuhamishiwa kwenye taka na umefutw
 #: src/skills/words.py
 msgid "scripts allowed"
 msgstr "hati zinaruhusiwa"
+
+#: src/citations.py
+#, python-brace-format
+msgid "Pages {0} to {1}"
+msgstr "Kurasa za {0} hadi {1}"
+
+#: src/cli/history.py
+msgid "Cited:"
+msgstr "Yaliyonukuliwa:"
+
+#: src/widgets/source_views.py
+msgid "Cited"
+msgstr "Imenukuliwa"
+
+#: src/widgets/citation_popover.py
+msgid "The quoted words are cut here."
+msgstr "Maneno yaliyonukuliwa yamekatwa hapa."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused the sign-in: {error}."
+msgstr "{site} imekataa kuingia: {error}."
+
+#: src/mcp/oauth.py
+#: src/mcp/sign_in.py
+msgid "an error"
+msgstr "hitilafu"
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} describes itself under another address than its own, so it was not signed in to."
+msgstr "Seva {name} inajieleza kwa anwani nyingine isiyo yake, kwa hivyo haikuingiwa."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The server {name} does not say where to sign in to it."
+msgstr "Seva {name} haisemi mahali pa kuingia."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "Nothing at {site} says how to sign in there."
+msgstr "Hakuna kitu katika {site} kinachosema jinsi ya kuingia huko."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} describes itself as another sign-in server, so it was not used."
+msgstr "{site} inajieleza kuwa seva nyingine ya kuingia, kwa hivyo haikutumika."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} does not say that it protects a sign-in with PKCE (S256), so it was not used."
+msgstr "{site} haisemi kwamba inalinda kuingia kwa PKCE (S256), kwa hivyo haikutumika."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} gave an answer Tureen does not take."
+msgstr "{site} imetoa jibu ambalo Tureen haikubali."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "{site} refused to register Tureen: {error}."
+msgstr "{site} imekataa kusajili Tureen: {error}."
+
+#: src/mcp/oauth.py
+#, python-brace-format
+msgid "The answer in the browser did not come from {site}, so the sign-in was ended."
+msgstr "Jibu katika kivinjari halikutoka {site}, kwa hivyo kuingia kumekomeshwa."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "{site} did not answer: {reason}."
+msgstr "{site} haikujibu: {reason}."
+
+#: src/mcp/oauth_http.py
+msgid "The sign-in was given up."
+msgstr "Kuingia kumeachwa."
+
+#: src/mcp/oauth_http.py
+#, python-brace-format
+msgid "The sign-in names an address Tureen does not use, at {site}: every one must be an HTTPS address of a public site."
+msgstr "Kuingia kunataja anwani ambayo Tureen haitumii, katika {site}: kila moja lazima iwe anwani ya HTTPS ya tovuti ya umma."
+
+#: src/mcp/oauth_http.py
+msgid "its name was not found"
+msgstr "jina lake halikupatikana"
+
+#: src/mcp/oauth_http.py
+msgid "its answer was too large"
+msgstr "jibu lake lilikuwa kubwa mno"
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen is signed in. You can close this tab."
+msgstr "Tureen imeingia. Unaweza kufunga kichupo hiki."
+
+#: src/mcp/oauth_listener.py
+msgid "The sign-in failed, and Tureen says why. You can close this tab."
+msgstr "Kuingia kumeshindikana, na Tureen inasema kwa nini. Unaweza kufunga kichupo hiki."
+
+#: src/mcp/oauth_listener.py
+msgid "Tureen has the answer and is finishing the sign-in. You can close this tab."
+msgstr "Tureen ina jibu na inakamilisha kuingia. Unaweza kufunga kichupo hiki."
+
+#: src/mcp/oauth_listener.py
+msgid "This is not the answer of a sign-in Tureen is waiting for. You can close this tab."
+msgstr "Hili si jibu la kuingia ambako Tureen inasubiri. Unaweza kufunga kichupo hiki."
+
+#: src/mcp/oauth_listener.py
+#, python-brace-format
+msgid "The answer of a sign-in comes to one of the ports {ports} of this computer, and other programs hold them all; close one of them and try again."
+msgstr "Jibu la kuingia huja kwenye mojawapo ya milango {ports} ya kompyuta hii, na programu nyingine zinaishikilia yote; funga mojawapo na ujaribu tena."
+
+#: src/mcp/sign_in.py
+#: src/mcp/client_http.py
+#, python-brace-format
+msgid "The server {name} asks you to sign in."
+msgstr "Seva {name} inakuomba uingie."
+
+#: src/widgets/mcp_servers.py
+msgid "Asks you to sign in"
+msgstr "Inakuomba uingie"
+
+#: src/widgets/mcp_servers.py
+msgid "Signing in…"
+msgstr "Inaingia…"
+
+#: src/widgets/mcp_servers.py
+msgid "Finish in your browser, or give it up."
+msgstr "Kamilisha katika kivinjari chako, au ukuache."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed in"
+msgstr "Umeingia"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "At {site}."
+msgstr "Kwenye {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Signed out"
+msgstr "Umetoka"
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks you to sign in."
+msgstr "Seva hii inakuomba uingie."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign in again"
+msgstr "Ingia tena"
+
+#: src/widgets/mcp_servers.py
+msgid "This server now signs in at another site."
+msgstr "Kuingia kwenye seva hii sasa hufanyika kwenye tovuti nyingine."
+
+#: src/widgets/mcp_servers.py
+msgid "This server asks for more rights than you gave."
+msgstr "Seva hii inaomba haki zaidi ya zile ulizotoa."
+
+#: src/widgets/mcp_servers.py
+msgid "Your sign-in has ended."
+msgstr "Kuingia kwako kumekwisha."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in"
+msgstr "Kuingia"
+
+#: src/widgets/mcp_servers.py
+msgid "This server has not asked you to sign in."
+msgstr "Seva hii haijakuomba uingie."
+
+#: src/widgets/mcp_servers.py
+msgid "A server given an Authorization header is not signed in to."
+msgstr "Seva iliyopewa kichwa cha Authorization haiingiwi."
+
+#: src/widgets/mcp_servers.py
+msgid "Sign In…"
+msgstr "Ingia…"
+
+#: src/widgets/mcp_servers.py
+msgid "Give Up"
+msgstr "Acha"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign Out"
+msgstr "Toka"
+
+#: src/widgets/mcp_servers.py
+msgid "Sign-in client"
+msgstr "Mteja wa kuingia"
+
+#: src/widgets/mcp_servers.py
+msgid "Most servers need neither: Tureen introduces itself. Enter them only for a server whose sign-in site takes no program it does not know, with the id that site gave you for Tureen."
+msgstr "Seva nyingi hazihitaji chochote kati ya hivi: Tureen hujitambulisha yenyewe. Viweke tu kwa seva ambayo tovuti yake ya kuingia haikubali programu isiyoijua, ukitumia kitambulisho ambacho tovuti hiyo ilikupa kwa ajili ya Tureen."
+
+#: src/widgets/mcp_servers.py
+msgid "Client Secret (kept in the keyring)"
+msgstr "Siri ya Mteja (imehifadhiwa kwenye keyring)"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out. {site} confirmed that it took the sign-in back."
+msgstr "Umetoka. {site} imethibitisha kwamba imebatilisha kuingia huko."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Signed out here. {site} did not confirm that it took the sign-in back: it may still count there until it ends."
+msgstr "Umetoka hapa. {site} haikuthibitisha kwamba imebatilisha kuingia huko: huenda bado kunatumika huko hadi kutakapokwisha."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Sign In to {0}"
+msgstr "Ingia kwenye {0}"
+
+#: src/widgets/mcp_servers.py
+msgid "Finding where to sign in…"
+msgstr "Inatafuta mahali pa kuingia…"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Tureen will open {site} in your browser to sign in to {server}."
+msgstr "Tureen itafungua {site} katika kivinjari chako ili kuingia kwenye {server}."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "{browser} signs in for {site}."
+msgstr "{browser} hushughulikia kuingia kwa niaba ya {site}."
+
+#: src/widgets/mcp_servers.py
+msgid "Open Browser"
+msgstr "Fungua Kivinjari"
+
+#: src/widgets/mcp_servers.py
+msgid "Copy Address"
+msgstr "Nakili Anwani"
+
+#: src/widgets/mcp_servers.py
+msgid "The Browser Did Not Open"
+msgstr "Kivinjari Hakikufunguka"
+
+#: src/widgets/mcp_servers.py
+msgid "Open this address in your browser to go on. It is for you alone."
+msgstr "Fungua anwani hii katika kivinjari chako ili kuendelea. Ni yako peke yako."
+
+#: src/mcp/client.py
+msgid "Sign in to it in Preferences, under MCP Servers."
+msgstr "Ingia kwenye seva hiyo katika Mapendeleo, chini ya Seva za MCP."
+
+#: src/engine/servers.py
+msgid "Only Tureen’s daemon signs in to MCP servers."
+msgstr "Huduma ya chinichini ya Tureen pekee ndiyo huingia kwenye seva za MCP."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} now signs in at another site, so you must sign in to it again."
+msgstr "Kuingia kwenye seva {name} sasa hufanyika kwenye tovuti nyingine, kwa hivyo lazima uingie tena."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} asks for more rights than you gave when you signed in, so you must sign in to it again."
+msgstr "Seva {name} inaomba haki zaidi ya zile ulizotoa ulipoingia, kwa hivyo lazima uingie tena."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} has ended, so you must sign in to it again."
+msgstr "Kuingia kwako kwenye seva {name} kumekwisha, kwa hivyo lazima uingie tena."
+
+#: src/mcp/sign_in.py
+msgid "No keyring could be reached, and a sign-in is kept nowhere else, so you cannot sign in to a server."
+msgstr "Hakuna hifadhi ya funguo iliyofikiwa, na kuingia hakuwekwi mahali pengine popote, kwa hivyo huwezi kuingia kwenye seva."
+
+#: src/mcp/sign_in.py
+msgid "The keyring is locked, and a sign-in is kept nowhere else: unlock it and try again."
+msgstr "Hifadhi ya funguo imefungwa, na kuingia hakuwekwi mahali pengine popote: ifungue na ujaribu tena."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "No keyring could be reached, so the sign-in to the server {name} could not be read."
+msgstr "Hakuna hifadhi ya funguo iliyofikiwa, kwa hivyo kuingia kwenye seva {name} hakukuweza kusomwa."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The keyring is locked, so the sign-in to the server {name} could not be read."
+msgstr "Hifadhi ya funguo imefungwa, kwa hivyo kuingia kwenye seva {name} hakukuweza kusomwa."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Your sign-in to the server {name} could not be renewed: {reason}."
+msgstr "Kuingia kwako kwenye seva {name} hakukuweza kufanywa upya: {reason}."
+
+#: src/mcp/sign_in.py
+msgid "the sign-in server gave an answer Tureen does not take"
+msgstr "seva ya kuingia imetoa jibu ambalo Tureen haikubali"
+
+#: src/mcp/sign_in.py
+msgid "Another sign-in is under way: finish it in the browser, or give it up."
+msgstr "Kuingia kwingine kunaendelea: kukamilishe katika kivinjari, au ukuache."
+
+#: src/mcp/sign_in.py
+msgid "Only a server reached over HTTP can be signed in to."
+msgstr "Ni seva inayofikiwa kupitia HTTP pekee inayoweza kuingiwa."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The server {name} is given an Authorization header: remove that header first, then sign in."
+msgstr "Seva {name} inapewa kichwa cha Authorization: ondoa kichwa hicho kwanza, kisha uingie."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "The client id kept for the server {name} is for another sign-in server than {site}: enter the one {site} gave you."
+msgstr "Kitambulisho cha mteja kilichowekwa kwa seva {name} ni cha seva nyingine ya kuingia, si {site}: weka kile ulichopewa na {site}."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "{site} takes no program it does not know: enter a client id for the server {name}, which {site} gives you."
+msgstr "{site} haikubali programu isiyoijua: weka kitambulisho cha mteja cha seva {name}, ambacho {site} inakupa."
+
+#: src/mcp/sign_in.py
+#, python-brace-format
+msgid "Nobody finished the sign-in within {minutes} minutes, so it was given up."
+msgstr "Hakuna aliyekamilisha kuingia ndani ya dakika {minutes}, kwa hivyo kumeachwa."
+
+#: src/mcp/sign_in.py
+msgid "The sign-in failed for a reason Tureen does not know."
+msgstr "Kuingia kumeshindikana kwa sababu ambayo Tureen haijui."
+
+#: src/mcp_servers.py
+msgid "A client id is letters, digits and signs on one line, with no space at either end."
+msgstr "Kitambulisho cha mteja ni herufi, tarakimu na alama kwenye mstari mmoja, bila nafasi mwanzoni wala mwishoni."
+
+#: src/mcp_servers.py
+msgid "A client secret goes with a client id."
+msgstr "Siri ya mteja huenda na kitambulisho cha mteja."
+
+#: src/engine/servers.py
+msgid "No secret is kept for this client id; enter it."
+msgstr "Hakuna siri iliyowekwa kwa kitambulisho hiki cha mteja; iweke."
+
+#: src/settings_changes.py
+#: src/import_words.py
+msgid "Client Secret"
+msgstr "Siri ya Mteja"
+
+#: src/import_words.py
+msgid "Client ID"
+msgstr "Kitambulisho cha Mteja"
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be a list of at most {most} saved agents, none twice, each with the folders it works in."
+msgstr "{key} lazima iwe orodha ya mawakala waliohifadhiwa wasiozidi {most}, hakuna anayerudiwa, kila mmoja na folda anazofanyia kazi."
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no saved agent here has the id {id}."
+msgstr "{key}: hakuna wakala aliyehifadhiwa hapa mwenye kitambulisho {id}."
+
+#: src/engine/settings.py
+#, python-brace-format
+msgid "{key}: no collection here has the id {id}."
+msgstr "{key}: hakuna mkusanyiko hapa wenye kitambulisho {id}."
+
+#: src/settings_registry.py
+msgid "Agents MCP clients may start"
+msgstr "Mawakala ambao wateja wa MCP wanaweza kuanzisha"
+
+#: src/settings_registry.py src/widgets/mcp_clients.py
+msgid "Collections shared with MCP clients"
+msgstr "Mikusanyiko iliyoshirikiwa na wateja wa MCP"
+
+#: src/settings_registry.py
+msgid "The collections of your library that programs that reach Tureen over MCP may search and read."
+msgstr "Mikusanyiko ya maktaba yako ambayo programu zinazofikia Tureen kupitia MCP zinaweza kutafuta ndani yake na kuisoma."
+
+#: src/settings_registry.py
+msgid "The saved agents programs that reach Tureen over MCP may start, each in the folders chosen for it."
+msgstr "Mawakala waliohifadhiwa ambao programu zinazofikia Tureen kupitia MCP zinaweza kuanzisha, kila mmoja katika folda alizochaguliwa."
+
+#: src/mcp/server.py
+msgid "An unnamed client"
+msgstr "Mteja asiye na jina"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{client}: {agent} asks"
+msgstr "{client}: {agent} anauliza"
+
+#: src/preferences.py
+msgid "An MCP client can start an agent you allow here, with a task in its own words. The agent works in the folders you choose for it, with its own tools and models, and asks in Tureen as it does for you. None is allowed to begin with."
+msgstr "Mteja wa MCP anaweza kuanzisha wakala unayemruhusu hapa, kwa kazi kwa maneno yake mwenyewe. Wakala hufanya kazi katika folda unazomchagulia, kwa zana na modeli zake mwenyewe, na huuliza katika Tureen kama anavyofanya kwako. Mwanzoni hakuna anayeruhusiwa."
+
+#: src/preferences.py
+msgid "An MCP client can search a collection you share here and read its documents whole. It may send what it reads to the company whose model it uses. None is shared to begin with."
+msgstr "Mteja wa MCP anaweza kutafuta katika mkusanyiko unaoushiriki hapa na kusoma hati zake zote kikamilifu. Anaweza kutuma anachosoma kwa kampuni ambayo modeli yake anaitumia. Mwanzoni hakuna unaoshirikiwa."
+
+#: src/widgets/answering.py
+#, python-brace-format
+msgid "{client} started {agent}, which asks:"
+msgstr "{client} ameanzisha {agent}, anayeuliza:"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{first} and {last}"
+msgstr "{first} na {last}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "read files ({tools})"
+msgstr "kusoma faili ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "change files ({tools})"
+msgstr "kubadilisha faili ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "run commands ({tools})"
+msgstr "kuendesha amri ({tools})"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "use git ({tools})"
+msgstr "kutumia git ({tools})"
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools, those of outside MCP servers among them. It has no tool of Tureen’s for files or commands."
+msgstr "Mteja anaweza kumfanyisha kazi kwa zana zake nyingine, zikiwemo za seva za nje za MCP. Hana zana ya Tureen ya faili au amri."
+
+#: src/widgets/mcp_agents.py
+msgid "A client can have it work with its other tools. It reaches no files and runs no commands."
+msgstr "Mteja anaweza kumfanyisha kazi kwa zana zake nyingine. Hafikii faili zozote wala haendeshi amri."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}, and in {count} more folder."
+msgid_plural "A client can have it {what} in {folder}, and in {count} more folders."
+msgstr[0] "Mteja anaweza kumfanya aweze {what} katika {folder}, na katika folda {count} zaidi."
+msgstr[1] "Mteja anaweza kumfanya aweze {what} katika {folder}, na katika folda {count} zaidi."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client can have it {what} in {folder}."
+msgstr "Mteja anaweza kumfanya aweze {what} katika {folder}."
+
+#: src/widgets/mcp_agents.py
+msgid "In this folder it changes files without asking you."
+msgstr "Katika folda hii hubadilisha faili bila kukuuliza."
+
+#: src/widgets/mcp_agents.py
+msgid "A command that runs contained with the network off is not asked about."
+msgstr "Amri inayoendeshwa ikiwa imetengwa na mtandao umezimwa haiulizwi."
+
+#: src/widgets/mcp_agents.py
+msgid "Its model is not among the models MCP clients may use, so its runs are refused. Add it under Models, or choose another for the agent."
+msgstr "Modeli yake haimo kati ya modeli ambazo wateja wa MCP wanaweza kutumia, kwa hivyo uendeshaji wake hukataliwa. Iongeze chini ya Modeli, au mchagulie wakala nyingine."
+
+#: src/widgets/mcp_agents.py
+msgid "every model"
+msgstr "kila modeli"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "every model of {0}"
+msgstr "kila modeli ya {0}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{model} on {host}"
+msgstr "{model} kwenye {host}"
+
+#: src/widgets/mcp_agents.py
+msgid "sub-agents"
+msgstr "mawakala wasaidizi"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the tool {names}"
+msgid_plural "the tools {names}"
+msgstr[0] "zana {names}"
+msgstr[1] "zana {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the model {names}"
+msgid_plural "the models {names}"
+msgstr[0] "modeli {names}"
+msgstr[1] "modeli {names}"
+
+#: src/widgets/mcp_agents.py
+msgid "the skills switched on in Tureen"
+msgstr "ujuzi uliowashwa katika Tureen"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the skill {names}"
+msgid_plural "the skills {names}"
+msgstr[0] "ujuzi {names}"
+msgstr[1] "ujuzi {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "the recipe {names}"
+msgid_plural "the recipes {names}"
+msgstr[0] "pishi {names}"
+msgstr[1] "mapishi {names}"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{count} more"
+msgid_plural "{count} more"
+msgstr[0] "{count} zaidi"
+msgstr[1] "{count} zaidi"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Changed since you allowed it: it now also has {what}. Clients cannot start it until you allow it again."
+msgstr "Amebadilika tangu ulipomruhusu: sasa pia ana {what}. Wateja hawawezi kumwanzisha hadi umruhusu tena."
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "{folder} is no longer granted to agents. Clients cannot start it until you grant the folder again or choose another."
+msgstr "{folder} hairuhusiwi tena kwa mawakala. Wateja hawawezi kumwanzisha hadi uruhusu folda tena au uchague nyingine."
+
+#: src/widgets/mcp_agents.py
+msgid "Its tool calls have no limit, so clients cannot start it. Set a limit for it, or for MCP clients, first."
+msgstr "Miito yake ya zana haina kikomo, kwa hivyo wateja hawawezi kumwanzisha. Kwanza weka kikomo kwake, au kwa wateja wa MCP."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent"
+msgstr "Ruhusu Wakala"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Edit {0}"
+msgstr "Hariri {0}"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow"
+msgstr "Ruhusu"
+
+#: src/widgets/mcp_agents.py
+msgid "Agent and working folder"
+msgstr "Wakala na folda ya kazi"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "A client’s run is never without a limit of tool calls, works for {minutes} minutes at most, and each client has one at a time."
+msgstr "Uendeshaji wa mteja kamwe hauko bila kikomo cha miito ya zana, hufanya kazi kwa dakika {minutes} zaidi, na kila mteja ana mmoja kwa wakati mmoja."
+
+#: src/widgets/mcp_agents.py
+msgid "Grant a folder to agents first."
+msgstr "Kwanza ruhusu folda kwa mawakala."
+
+#: src/widgets/mcp_agents.py
+msgid "Every agent you saved is allowed already."
+msgstr "Kila wakala uliyemhifadhi tayari ameruhusiwa."
+
+#: src/widgets/mcp_agents.py
+msgid "Save an agent in the Agents tab first."
+msgstr "Kwanza hifadhi wakala katika kichupo cha Mawakala."
+
+#: src/widgets/mcp_agents.py
+msgid "Allow an Agent…"
+msgstr "Ruhusu Wakala…"
+
+#: src/widgets/mcp_agents.py
+msgid "Allow Again"
+msgstr "Ruhusu Tena"
+
+#: src/widgets/mcp_agents.py
+msgid "Edit…"
+msgstr "Hariri…"
+
+#: src/widgets/mcp_agents.py
+#, python-brace-format
+msgid "Remove {0}"
+msgstr "Ondoa {0}"
+
+#: src/widgets/mcp_servers.py
+#: src/import_words.py
+msgid "Resources and Prompts"
+msgstr "Rasilimali na maingizo"
+
+#: src/widgets/mcp_servers.py
+msgid "Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours."
+msgstr "Ruhusu mawakala wafungue kile ambacho seva hii inatoa kusomwa, na utoe maingizo yake pale unapoandika ujumbe. Kile ambacho rasilimali au ingizo inasema ni cha seva, si chako."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "This text is {size}, and at most {most} can be attached."
+msgstr "Maandishi haya ni {size}, na yanayoweza kuambatishwa ni {most} zaidi."
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}, {size}"
+msgstr "{name}, kutoka {server}, {size}"
+
+#: src/attached_text.py
+#, python-brace-format
+msgid "{name}, from {server}"
+msgstr "{name}, kutoka {server}"
+
+#: src/engine/servers.py
+msgid "This resource holds nothing."
+msgstr "Rasilimali hii haina kitu."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "This resource is {type}, which cannot be attached."
+msgstr "Rasilimali hii ni {type}, ambayo haiwezi kuambatishwa."
+
+#: src/engine/servers.py
+msgid "of an unknown type"
+msgstr "ya aina isiyojulikana"
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} is switched off."
+msgstr "Seva {name} imezimwa."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} does not offer {address}."
+msgstr "Seva {name} haitoi {address}."
+
+#: src/widgets/chat_input.ui
+msgid "Attach from a Server"
+msgstr "Ambatisha kutoka Seva"
+
+#: src/widgets/server_resources.py
+msgid "From a Server"
+msgstr "Kutoka kwa Seva"
+
+#: src/widgets/server_resources.py
+msgid "Search what the server offers"
+msgstr "Tafuta katika vile seva inavyotoa"
+
+#: src/widgets/server_resources.py
+msgid "Waiting for the server"
+msgstr "Inasubiri seva"
+
+#: src/widgets/server_resources.py
+msgid "What the server offers"
+msgstr "Vile seva inavyotoa"
+
+#: src/widgets/server_resources.py
+msgid "Preview"
+msgstr "Onyesho la awali"
+
+#: src/widgets/server_resources.py
+msgid "Attach"
+msgstr "Ambatisha"
+
+#: src/widgets/server_resources.py
+msgid "Insert"
+msgstr "Ingiza"
+
+#: src/widgets/server_resources.py
+msgid "and more, which were not read"
+msgstr "na zaidi, ambazo hazikusomwa"
+
+#: src/widgets/server_resources.py
+msgid "Nothing it offers holds these words."
+msgstr "Hakuna inachotoa chenye maneno haya."
+
+#: src/widgets/server_resources.py
+msgid "This server offers nothing to read."
+msgstr "Seva hii haitoi chochote cha kusoma."
+
+#: src/widgets/server_resources.py
+msgid "Tureen does not read this form of address, so it cannot be opened."
+msgstr "Tureen haisomi muundo huu wa anwani, kwa hivyo haiwezi kufunguliwa."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "The server {name} said: {words}"
+msgstr "Seva {name} ilisema: {words}"
+
+#: src/widgets/chat_input.py
+msgid "This text is attached already."
+msgstr "Maandishi haya tayari yameambatishwa."
+
+#: src/widgets/chat_input.py
+msgid "Remove Text"
+msgstr "Ondoa Maandishi"
+
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "At most {0} attachments from servers go with one message."
+msgstr "Ujumbe mmoja unaweza kuwa na viambatisho {0} zaidi kutoka kwa seva."
+
+#: src/widgets/server_resources.py
+#, python-brace-format
+msgid "{n} more part is not attached"
+msgid_plural "{n} more parts are not attached"
+msgstr[0] "Sehemu {n} nyingine haijaambatishwa"
+msgstr[1] "Sehemu {n} nyingine hazijaambatishwa"
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The switch Resources and Prompts of the server {name} is off."
+msgstr "Swichi ya “Rasilimali na maingizo” ya seva {name} imezimwa."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no resources."
+msgstr "Seva {name} haitoi rasilimali zozote."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The server {name} offers no prompts."
+msgstr "Seva {name} haitoi maingizo yoyote."
+
+#: src/engine/servers.py
+#, python-brace-format
+msgid "The server {name} offers no prompt {prompt}."
+msgstr "Seva {name} haitoi ingizo {prompt}."
+
+#: src/mcp/client.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} gives more than {size} KiB of text; it was not taken."
+msgstr "Ingizo {prompt} la seva {name} linatoa maandishi zaidi ya KiB {size}; halikuchukuliwa."
+
+#: src/tools/prompts.py
+#, python-brace-format
+msgid "The prompt {prompt} of the server {name} holds a hidden character, U+{code}; it was not taken."
+msgstr "Ingizo {prompt} la seva {name} lina herufi iliyofichwa, U+{code}; halikuchukuliwa."
+
+#: src/tools/prompts.py
+msgid "Assistant:"
+msgstr "Msaidizi:"
+
+#: src/tools/prompts.py
+msgid "an image"
+msgstr "picha"
+
+#: src/tools/prompts.py
+msgid "audio"
+msgstr "sauti"
+
+#: src/tools/prompts.py
+msgid "a part of a kind Tureen does not read"
+msgstr "sehemu ya aina ambayo Tureen haisomi"
+
+#: src/widgets/server_prompts.py
+#, python-brace-format
+msgid "Left out of the prompt: {what}."
+msgstr "Yaliyoachwa nje ya ingizo: {what}."
+
+#: src/widgets/skill_completion.py
+msgid "Prompts"
+msgstr "Maingizo"
+
+#: src/widgets/skill_completion.py
+msgid "Skills and Prompts"
+msgstr "Ujuzi na maingizo"
+
+#: src/widgets/prompt_dialog.py
+msgid "Suggestions"
+msgstr "Mapendekezo"
+
+#: src/tools/resources.py
+#: src/rule_words.py
+msgid "Read Resource"
+msgstr "Soma rasilimali"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to list what the outside server {1} offers to read?"
+msgstr "Ruhusu {0} iorodheshe kile ambacho seva ya nje {1} inatoa kusomwa?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to open {1} from the outside server {2}?"
+msgstr "Ruhusu {0} ifungue {1} kutoka seva ya nje {2}?"
+
+#: src/widgets/approval_card.py
+#: src/cli/approver.py
+#, python-brace-format
+msgid "Server: {0}"
+msgstr "Seva: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "From the MCP server {server}: {address}"
+msgstr "Kutoka seva ya MCP {server}: {address}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "Saved: {0}"
+msgstr "Imehifadhiwa: {0}"
+
+#: src/widgets/server_button.py
+#: src/widgets/chat_input.py
+#: src/widgets/chat_view.py
+msgid "Save to Collection…"
+msgstr "Hifadhi kwenye mkusanyiko…"
+
+#: src/widgets/knowledge_import.py
+msgid "Save to Collection"
+msgstr "Hifadhi kwenye mkusanyiko"
+
+#: src/run_words.py
+msgid "written by the agent"
+msgstr "imeandikwa na wakala"
+
+#: src/run_words.py
+msgid "a result of this run"
+msgstr "tokeo la uendeshaji huu"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{address}, from the MCP server {server}"
+msgstr "{address}, kutoka seva ya MCP {server}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "the document “{title}” of the library"
+msgstr "hati “{title}” ya maktaba"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Embedding model: {0} on {1}"
+msgstr "Modeli ya kuunda vekta: {0} kwenye {1}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by an agent: {source}"
+msgstr "Imehifadhiwa na wakala: {source}"
+
+#. Translators: where a document of the library came from; {agent} is an agent's name, {source} a web address, a
+#. file, or words such as "written by the agent".
+#: src/run_words.py
+#, python-brace-format
+msgid "Saved by the agent {agent}: {source}"
+msgstr "Imehifadhiwa na wakala {agent}: {source}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Size: {0}"
+msgstr "Ukubwa: {0}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Source: {0}"
+msgstr "Chanzo: {0}"
+
+#: src/widgets/knowledge_view.py
+msgid "Open Session"
+msgstr "Fungua Kipindi"
+
+#: src/widgets/knowledge_view.py
+msgid "The session was deleted."
+msgstr "Kipindi kilifutwa."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Texts added to it are sent to {host} to be prepared for searching."
+msgstr "Matini yanayoongezwa humo hutumwa kwa {host} ili yaandaliwe kwa utafutaji."
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to create the collection “{name}” in your library?"
+msgstr "Ruhusu wakala aunde mkusanyiko “{name}” katika maktaba yako?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "Allow the agent to add “{title}” to the collection “{collection}” in your library?"
+msgstr "Ruhusu wakala aongeze “{title}” kwenye mkusanyiko “{collection}” wa maktaba yako?"
+
+#: src/tools/collections.py
+#, python-brace-format
+msgid "The text is sent to {host} to be prepared for searching."
+msgstr "Matini hutumwa kwa {host} ili yaandaliwe kwa utafutaji."

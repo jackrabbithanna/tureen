@@ -4,13 +4,18 @@ the request a tab or a call fills in, the context a turn is sent with, and the k
 A turn's context is built as the chat before the engine built it (`session.api_messages`, `ChatStrategy.begin`):
 the session's current messages in their order, the system prompt first, a reply with nothing said and no calls
 left out, thinking sent back, a host's calls as the log keeps them followed by their results (`context_of`), the
-images of every turn unless the model is known not to see them, its PDFs (`documents`) only where the model reads
-them, and the passages found for this turn added to its
+images of every turn unless the model is known not to see them, its PDFs (`documents`) where the model reads them and
+their text in their place where it does not (`pdf_text`), the texts attached to each, from the copies kept with it
+(`attached_text`), before its words, and the passages found for this turn added to its
 message alone. What a reply carried for its provider goes back with it (`carried`), to the host, type and model that
 made it alone (`providers.carried_for`).
 The messages are the run store's derived rows; what the rows leave out (thinking, a call as the host made it,
 which results a stop wrote, which runs never reached their host) comes from one bounded read of the logs
 (`RunStore.context_details`), never from folding them.
+
+A chat that was compacted (step 15, WP-338, `agent.compact_run`) is sent the summary in place of the turns it stands for,
+then the turns after them as they are (`sent_messages`); one that never was, what it always was. A turn the summary tells of
+that is made again or edited takes the summary with it (`summary_holds`).
 
 A run that ends before its host is asked (a check fails, its search is given up, it is stopped meanwhile) says
 so on the event that closes it (`asked: false` under Tureen's key), and its messages are never sent again: as
@@ -31,6 +36,7 @@ import dataclasses
 import json
 import logging
 import math
+import threading
 import time
 import uuid
 from typing import Optional
@@ -38,6 +44,7 @@ from typing import Optional
 import jsonschema
 from gi.repository import Gio
 
+from . import attached_text, citations, fallbacks, pdf_text
 from .artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from .context import estimate_context
 from .engine import events as ev
@@ -45,9 +52,9 @@ from .engine import reader as rd
 from .engine import records as rec
 from .engine.run import RunKind
 from .knowledge import augmented_messages, validate_rag
-from .providers.base import THOUGHT_BY
-from .providers import (ProviderError, RequestCancelled, carried_for, failure_code, supports, too_long,
-                        validate_url)
+from .providers.base import THOUGHT_BY, documents_of
+from .providers import (ProviderError, RequestCancelled, carried_for, failure_code, sent_speed, sent_verbosity,
+                        supports, too_long, validate_url)
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .run_derived import call_uid
 from .sent_files import is_pdf_type, pdf_pages, remove_documents
@@ -64,7 +71,7 @@ from .tools import host_search
 from .tools.executor import released
 from .tools.registry import HOST
 from .tools.tureen import GENERATE_TEXT, search
-from .tools.types import Caller
+from .tools.types import IMAGE_SHOWN, READ_DOCUMENT, READ_RESOURCE, Caller
 
 log = logging.getLogger(__name__)
 
@@ -78,6 +85,10 @@ COMPLETE, STOPPED, FAILED = 'complete', 'stopped', 'failed'
 RETRY, WITHOUT, KEEP = 'retry', 'without_knowledge', 'keep_draft'
 # A tool message given with this `error` cancels the call it answers: a round answered in part and cancelled.
 CANCELLED_RESULT = 'cancelled'
+# How long a count of a request may take in all, where the engine asks for one before it sends the request (`counted`).
+COUNT_SECONDS = 3.0
+# And where a person asked for it (`Engine.count_tokens`).
+ASKED_COUNT_SECONDS = 10
 # Pieces of a reply are sent at most this often, as the window drew them.
 BATCH_SECONDS = 0.05
 # The panel's state a record keeps in `editor`, by the names `ViewState` has.
@@ -113,6 +124,9 @@ NO_RESULT = 'This call has no result.'
 CHECK_RAN = 'exit'
 # The mark on a failed reply's end whose host refused the request as too long for the model's context (`ask_model`).
 TOO_LONG = 'tooLong'
+# Beside it, the host and the model that were asked (`{hostId, model}`): a run whose model came from a role has them
+# nowhere else (`too_long.refusal`, WP-324).
+REFUSED_BY = 'refusedBy'
 # The mark on the end of a sub-agent's reply that an interrupt cut (`send_input`, `agent.subagents`, WP-258): kept in
 # the log, stopped, never sent back to the model (`context_of`), and no failed request (`agent.loop.state`).
 INTERRUPTED = 'interrupted'
@@ -217,7 +231,7 @@ def request_record(settings, supersedes=None, tool_names=None):
         thinking=wire.thinking, options=copy.deepcopy(wire.options) or None, format=copy.deepcopy(wire.format),
         tools=agui_tools(wire.tools) or None, knowledge=knowledge, keep_alive=wire.keep_alive,
         logprobs=True if wire.logprobs else None, top_logprobs=wire.top_logprobs if wire.logprobs else None,
-        editor=_editor_of(view, wire), supersedes=list(supersedes) if supersedes else None,
+        speed=wire.speed, verbosity=wire.verbosity, editor=_editor_of(view, wire), supersedes=list(supersedes) if supersedes else None,
         tool_names=list(tool_names) if tool_names else None)
 
 
@@ -249,7 +263,8 @@ def settings_from_record(record):
     wire = WireOptions(options=copy.deepcopy(record.get('options') or {}), system=record.get('system'),
                        thinking=record.get('thinking'), format=copy.deepcopy(record.get('format')),
                        keep_alive=record.get('keepAlive'), tools=tools, logprobs=bool(record.get('logprobs')),
-                       top_logprobs=record.get('topLogprobs'))
+                       top_logprobs=record.get('topLogprobs'), speed=record.get('speed'),
+                       verbosity=record.get('verbosity'))
     kept = {name: copy.deepcopy(editor[key]) for key, name in EDITOR.items() if key in editor}
     kept.setdefault('tools_enabled', bool(tools))
     # Texts left out because they were what is sent, written again from it: their own spacing is not kept.
@@ -261,24 +276,33 @@ def settings_from_record(record):
     return RequestSettings(target=target_of(record), wire=wire, view=view)
 
 
-def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None):
+def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None, names=None):
     """The message of a turn: its prompt as text, then each attachment, an artifact's (id, media type), by its
-    URL. `draft` is the (id, revision) of the draft it was written in."""
+    URL, with its file's name where `names` has one by its id: kept here, and sent to no model's host. A text's is where it
+    came from (`attached_text.Served`), which is sent with it, but for its address. `draft` is the
+    (id, revision) of the draft it was written in."""
+    def named(artifact_id, media_type):
+        name = (names or {}).get(artifact_id)
+        if isinstance(name, attached_text.Served):
+            return rec.url_part(artifact_url(artifact_id), media_type, name.name or None,
+                                {key: value for key, value in (('server', name.server), ('address', name.address),
+                                                               ('size', name.size)) if value})
+        return rec.url_part(artifact_url(artifact_id), media_type, name)
     parts = [rec.text_part(prompt)] if prompt else []
-    parts += [rec.url_part(artifact_url(artifact_id), media_type) for artifact_id, media_type in attachments]
+    parts += [named(artifact_id, media_type) for artifact_id, media_type in attachments]
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, parts, context_id=context_id,
                        metadata=rec.draft_metadata(*draft) if draft else None)
 
 
 def send_params(settings, prompt, attachments=(), context_id=None, draft=None, supersedes=None, tool_names=None,
-                quick=False):
+                quick=False, names=None):
     """`SendMessage` params that start a turn in the session `context_id`, or in a new one; `tool_names` are the
-    tools of Tureen's the turn's model may call. With `quick`, the new session is a quick ask's (`quick`), which no
+    tools of Tureen's the turn's model may call, `names` the attachments' files' (`request_message`). With `quick`, the new session is a quick ask's (`quick`), which no
     list shows; a later turn in it needs no mark."""
     record = request_record(settings, supersedes, tool_names)
     if quick:
         record['quick'] = True
-    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft), record)
+    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft, names=names), record)
 
 
 def _asker(item: dict):
@@ -335,21 +359,28 @@ def turn_of(tree):
     return asked.get('text', ''), attachments, uids
 
 
+def names_of(tree):
+    """The names of the files one run's message attached, by their artifacts' ids, of those it names; a text's is where
+    it came from (`attached_text.Served`)."""
+    asked = (rd.find(tree, rd.MESSAGE, role='user') or {}).get('fields', {})
+    return {**citations.file_names(asked.get('parts')), **attached_text.served_of(asked.get('parts'), ev.TUREEN)}
+
+
 def regenerate_params(settings, turns, context_id, tool_names=None):
     """A new run asking the first of `turns` (the trees of the current runs from that one on, every one of
     them) again: it repeats the prompt and its attachments and replaces their messages (a chat's Run Again).
     Tureen's tools are those `tool_names` names, else the first turn's."""
     prompt, attachments, _uids = turn_of(turns[0])
-    return edit_params(settings, turns, prompt, attachments, context_id, tool_names)
+    return edit_params(settings, turns, prompt, attachments, context_id, tool_names, names_of(turns[0]))
 
 
-def edit_params(settings, turns, prompt, attachments, context_id, tool_names=None):
-    """A new run asking `prompt` with `attachments` in place of the first of `turns` and all after it (a chat's
+def edit_params(settings, turns, prompt, attachments, context_id, tool_names=None, names=None):
+    """A new run asking `prompt` with `attachments` (`names`, their files') in place of the first of `turns` and all after it (a chat's
     Edit). Tureen's tools switched on are those `tool_names` names, else those the first of `turns` had."""
     supersedes = [uid for tree in turns for uid in turn_of(tree)[2]]
     if tool_names is None:
         tool_names = tool_names_of(turns[0]['fields'].get('request') or {})
-    return send_params(settings, prompt, attachments, context_id, supersedes=supersedes, tool_names=tool_names)
+    return send_params(settings, prompt, attachments, context_id, supersedes=supersedes, tool_names=tool_names, names=names)
 
 
 def whole_tail(named, turns):
@@ -422,13 +453,13 @@ def request_from_arguments(arguments, target=None, resolve=None, context_id=None
 # The checks.
 
 # Why a request cannot be sent as it stands (`CannotSend.reason`).
-NO_HOST, NO_MODEL, UNLOADING, GONE, NO_VISION, NO_DOCUMENTS = (
-    'no_host', 'no_model', 'unloading', 'gone', 'no_vision', 'no_documents')
+NO_HOST, NO_MODEL, UNLOADING, LOADING, GONE, NO_VISION, NO_DOCUMENTS = (
+    'no_host', 'no_model', 'unloading', 'loading', 'gone', 'no_vision', 'no_documents')
 
 
 class CannotSend(ValueError):
-    """A request that cannot be sent as it stands, for `reason` (`NO_HOST`, `NO_MODEL`, `UNLOADING`, `GONE`,
-    `NO_VISION`, `NO_DOCUMENTS`): its words are a tab's, translated, for a person; a tool that asks a model says the
+    """A request that cannot be sent as it stands, for `reason` (`NO_HOST`, `NO_MODEL`, `UNLOADING`, `LOADING`,
+    `GONE`, `NO_VISION`, `NO_DOCUMENTS`): its words are a tab's, translated, for a person; a tool that asks a model says the
     reason in its own English (`tools.tureen.cannot_send`)."""
 
     def __init__(self, reason: str, words: str):
@@ -441,7 +472,7 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
     (`CannotSend` for what has to change first, as the tab says it; ProviderError for an address that is not one, or
     a host that cannot say). `images` says whether this turn attaches any, `documents` whether it attaches a PDF.
     Asks the host for its models, and for the model's details when the catalog holds none, so it is called off the
-    main loop."""
+    main loop. A chat says no `documents`: a model that reads no PDF is sent its text (`prepare`)."""
     cancellable = cancellable or Gio.Cancellable()
     host = app.storage.get_host(target['hostId']) if target.get('hostId') else None
     if not host:
@@ -450,6 +481,8 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
     model = target.get('model')
     if not model:
         raise CannotSend(NO_MODEL, _('Select an available model before sending.'))
+    if model_key(host, model) in app.services.models.loading:
+        raise CannotSend(LOADING, _('Wait for this model to finish loading before sending.'))
     if model_key(host, model) in app.services.models.reserved:
         raise CannotSend(UNLOADING, _('Wait for this model to finish unloading before sending.'))
     connection = app.connection(host)
@@ -473,11 +506,59 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
     return host, connection, sees, details
 
 
-def loaded_context(connection, details, options) -> Optional[int]:
-    """The context, in tokens, the model of `details` is loaded with on `connection`'s host for a request sent
-    `options` (`agent.context.window`'s `limit`); None where not known: what its calls' results are measured by
-    (`types.Caller.context`, WP-278)."""
-    return contexts.window(details, options, bool(connection.model_capabilities(details).context_size)).limit
+def with_sizes(app, connection, model, details, wire, values=None, cancel=None):
+    """(`wire` as it is sent to `model`, the sizes of context the settings hold for it, `agent.context.Sizes`): the one
+    place a request to a chat model takes them from the settings, the one a person gave the model there
+    (`given_context`, sent with it by `with_context`) and the one assumed where nobody says (`assumed_context`), which
+    is never sent. `values` are the run's settings by key (`RunContext.settings`), needed where the sizes are measured
+    by (`window_of`). The model's fallbacks are put into the wire here too (`_fallbacks`), in place of any it held, which
+    were another request's; the details of one the catalog does not hold are asked of the host, until `cancel` is set."""
+    stores = app.storage.db
+    sizes = contexts.Sizes(contexts.given_context(stores.settings, connection.host_id, model),
+                           contexts.assumed_context(values))
+    wire = contexts.with_context(wire, details, _per_request(connection, details), sizes.given)
+    others = _fallbacks(app, connection, model, details, cancel)
+    return wire if wire.fallbacks == others else dataclasses.replace(wire, fallbacks=others), sizes
+
+
+def _fallbacks(app, connection, model, details, cancel) -> tuple:
+    """The fallbacks of `model` on `connection`'s host (`fallbacks.Fallback`), in order; none on a type that takes none.
+    One the host's list no longer names is left out where the list is known: OpenRouter refuses the whole request for a
+    name it does not know."""
+    most = connection.model_capabilities(details).fallback_models
+    stores = app.storage.db
+    settings = stores.settings
+    names = fallbacks.kept(settings, connection.host_id, model)[:most] if most else []
+    if not names:
+        return ()
+    catalog = app.services.catalog
+    listed = catalog.cached_list(connection, 'models')
+    made = []
+    for name in names:
+        if listed is not None and name not in listed:
+            continue
+        found = catalog.cached_details(connection, name)
+        if found is None:
+            try:
+                found = catalog.details(connection, name, cancel)
+            except (ProviderError, RequestCancelled, ValueError):
+                found = None  # not known: sent, and nothing is measured or priced by it
+        made.append(fallbacks.of(name, found, connection.model_capabilities(found),
+                                 contexts.given_context(settings, connection.host_id, name)))
+    return tuple(made)
+
+
+def _per_request(connection, details) -> bool:
+    return bool(connection.model_capabilities(details).context_size)
+
+
+def window_of(connection, details, wire, sizes, loaded=None) -> contexts.Window:
+    """The context the model of `details` has on `connection`'s host for a request sent as `wire`, with the settings'
+    `sizes` (`with_sizes`) and what the host says is `loaded` (`agent.context.window`): what the request's estimate
+    warns against, and what its calls' results are measured by (`types.Caller.context`, WP-278). It is the smallest of
+    the model's and of the fallbacks' the wire is sent with, any of which may answer."""
+    return contexts.window(details, wire.options, _per_request(connection, details), loaded, sizes.given, sizes.assumed,
+                           wire.sent_fallbacks())
 
 
 def reads_documents(connection, details):
@@ -485,14 +566,76 @@ def reads_documents(connection, details):
     return bool(connection.model_capabilities(details).documents)
 
 
+def cites(connection, details) -> bool:
+    """Whether the host of `connection` says what a reply of the model of `details` cites: its type and its details say
+    so; not of one nothing is known of."""
+    return bool(connection.model_capabilities(details).citations) and supports(details, 'citations') is True
+
+
+def page_figure(connection, details) -> int:
+    """What a PDF's page is counted as in a request to the model of `details` on `connection`'s host: its type's figure,
+    or 0 for a model that reads none, which is sent none."""
+    return connection.capabilities.page_tokens if reads_documents(connection, details) else 0
+
+
+def holds_files(messages) -> bool:
+    """Whether a request of `messages`, as a host is sent them, holds a picture or a PDF."""
+    return any(message.get(key) for message in messages for key in ('images', 'documents'))
+
+
+def counted(connection, model, messages, wire, cancel, seconds=COUNT_SECONDS) -> Optional[int]:
+    """The input tokens the host counts in the request `ask_model` would send it with the same arguments; None where its
+    type counts none (`Capabilities.exact_count`), and where none came within `seconds` in all, however it failed or if
+    `cancel` was cancelled: nobody asked for it, so nothing is said of it, and the estimate stands."""
+    if not connection.capabilities.exact_count:
+        return None
+    # The transport's time is of each wait alone: a large PDF sent slowly would pass it. One cancellable of its own ends
+    # the whole at its time, or with the run's.
+    own = Gio.Cancellable()
+    handler = cancel.connect(lambda *_args: own.cancel())
+    clock = threading.Timer(seconds, own.cancel)
+    clock.daemon = True
+    clock.start()
+    try:
+        tokens = connection.count(model=model, messages=messages, timeout=math.ceil(seconds), cancellable=own,
+                                  tools=wire.tools, **wire.provider_args())
+        return None if own.is_cancelled() else tokens
+    except Exception as exc:
+        log.debug('A request could not be counted: %s', type(exc).__name__)
+        return None
+    finally:
+        clock.cancel()
+        if handler:
+            cancel.disconnect(handler)
+
+
 def attached_kinds(message):
-    """(whether a turn's message attaches images, whether it attaches a PDF), from its parts' media types."""
-    urls = [part for part in (message or {}).get('parts', []) if 'url' in part]
+    """(whether a turn's message attaches images, whether it attaches a PDF), from its parts' media types; a text is
+    neither."""
+    urls = [part for part in (message or {}).get('parts', [])
+            if 'url' in part and not attached_text.is_text_type(part.get('mediaType'))]
     return (any(not is_pdf_type(part.get('mediaType')) for part in urls),
             any(is_pdf_type(part.get('mediaType')) for part in urls))
 
 
 # The context of a turn.
+
+def _attachments(artifacts, served=None) -> dict:
+    """What a user's message holds beside its words, from the rows of its `artifacts`: the `images`, the PDFs
+    (`documents`, each its id and pages) and the `texts` (each its id, the `tokens` it is estimated at and its `served`,
+    where it came from: the row's own, or that of `served`, by its id), those there are."""
+    images, documents, texts = [], [], []
+    for row in artifacts:
+        if attached_text.is_text_type(row.get('media_type')):
+            told = (row.get('served') or (served or {}).get(row['id']) or attached_text.Served())._replace(
+                size=row.get('size') or 0)
+            texts.append({'id': row['id'], 'tokens': attached_text.tokens(told), 'served': told})
+        elif is_pdf_type(row.get('media_type')):
+            documents.append({'id': row['id'], 'pages': row.get('pages')})
+        else:
+            images.append(row['id'])
+    return {key: found for key, found in (('images', images), ('documents', documents), ('texts', texts)) if found}
+
 
 def not_asked_runs(details):
     """The runs that ended before their host was asked. Each closing event with Tureen's metadata says whether
@@ -526,6 +669,39 @@ def message_order(details):
     for row in details['messages']:
         first[row['run_id']] = min(first.get(row['run_id'], row['position']), row['position'])
     return sorted(details['messages'], key=lambda row: (first[row['run_id']], row['position']))
+
+
+def summary_holds(value, runs) -> bool:
+    """Whether a summary's record `value` (`agent.summary`) still stands for what the session holds: every run whose
+    messages it stands for (its `runs`, and `taskId`, the run its range is of) is among `runs`, those that hold a current
+    message (`RunStore.context_details`' `runs`). A turn made again or edited holds none any more, and a summary that
+    tells of it is not used. The run that wrote the record is not asked about: a compact made between runs holds no
+    message ever."""
+    named = [*(value.get('runs') or ()), *([value['taskId']] if value.get('taskId') else ())]
+    return all(run_id in runs for run_id in named)
+
+
+def trimmed_results(value) -> list:
+    """(the call's id, the words sent in place of its result) of each result a record of trimming names
+    (`agent.trimming`), from its `value`."""
+    results = value.get('results') if isinstance(value, dict) else None
+    return [(each['callId'], each['content']) for each in results if isinstance(each, dict)
+            and isinstance(each.get('callId'), str) and isinstance(each.get('content'), str)] \
+        if isinstance(results, list) else []
+
+
+def sent_messages(details, run_id=None, joined=False):
+    """(the messages a turn is sent after what its session holds, as `context_of` gives them, what the search of the run
+    `run_id` found): from the latest summary that still holds (`agent.summary.latest`) onward, that summary first, else all of
+    them. `joined` marks the summary to be joined to the user's message after it, for a host whose templates may refuse
+    two in a row (`agent.summary.JOINED`); `cleared` says whether the session's plan document stands cleared
+    (`agent.summary.standing`)."""
+    from .agent import summary as summaries  # the engine's side alone, and it reads this module
+    found = summaries.latest(details)
+    messages, retrieval = context_of(summaries.without(details, found), run_id)
+    if found is not None:
+        messages.insert(0, summaries.note(found.text, found.truncated, joined, prefix=summaries.CHAT_PREFIX))
+    return messages, retrieval
 
 
 def _makers(details):
@@ -570,8 +746,8 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     model sent it: a call the executor settled as no call at all (`invalid`, code `malformed`) is not sent, and the
     model reads why, in fixed words naming the call (`_malformed_note`), after the results of its reply. A call
     with no result, which no run leaves now but an older log may, is answered with fixed words (`NO_RESULT`), so
-    that what a host is sent is always a call and its result. The image `view_image` gave a model follows the
-    results of its reply as a user's message with that image (a host takes no image in a tool's result), read
+    that what a host is sent is always a call and its result. The image `view_image`,
+    `read_document` or `read_resource` gave a model follows the results of its reply as a user's message with that image (a host takes no image in a tool's result), read
     again from its artifact. Such added messages carry `NOTE` (`_sendable` joins them to a user message beside
     them). A call Tureen made for a search/replace block of a reply's text (marked `block`, WP-181) is not sent as a
     call: the reply is its text, and each block's result follows its results as the user's words
@@ -611,6 +787,9 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     that ended planning, as what the model was told after it (`notes`) is, after any such words: approved, or sent
     back without words. Sent back with words, those are the person's message, and no note is written.
 
+    An old tool result a run trimmed to make room (`events.TRIMMED`, `agent.trimming`, WP-341) is sent as the words that
+    event keeps, in every later request, whichever run of the session makes it: the first event that names a call holds.
+
     The context is one agent's (`agent.owner`): `owner`'s, None for the run's first. Only its events are read, and
     only its message rows are sent, each row's owner that of the event that made it (`_makers`): a sub-agent's
     context is its own messages, calls and results alone. Before WP-256 the events of any owner but None were passed
@@ -619,6 +798,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
     comparison's columns do, in sessions of their own that no request reads this way)."""
     calls, results, thinking, unspoken, last, moved = {}, {}, {}, {}, {}, set()
     parts, ends, summary, planned, approvals = {}, {}, None, {}, {}
+    trimmed: dict = {}  # each call whose result is sent in short: the words
     skilled = []  # the notes of skills Tureen loaded: (the run's id, the event's sequence, the words)
     asked, thought = {}, {}  # each run's model as its log last said it (WP-289), and each reply's where it said one
     for index, event in enumerate(details['events']):
@@ -646,9 +826,13 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
             ours = event.get('ours') if isinstance(event.get('ours'), dict) else {}
             if isinstance(ours.get('messageId'), str) and isinstance(ours.get('content'), str) and ours['content']:
                 approvals.setdefault(ours['messageId'], []).append(ours['content'])
+        elif kind == ev.CUSTOM and event.get('name') == ev.TRIMMED:
+            for call_id, words in trimmed_results(event.get('ours')):
+                trimmed.setdefault(call_id, words)
         elif kind == ev.CUSTOM:
-            if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('text'), str):
-                summary = index  # the latest summary of an agent's earlier work (`agent.summary.latest`)
+            if isinstance(event.get('ours'), dict) and isinstance(event['ours'].get('text'), str) \
+                    and summary_holds(event['ours'], details['runs']):
+                summary = index  # the latest summary that still holds (`agent.summary.latest`)
         elif kind == ev.TOOL_CALL_START:
             calls[event['call_id']] = event
             moved.add(stretch)
@@ -696,13 +880,7 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
         added = []
         if role == 'user':
             message = {'role': 'user', 'content': row['content']}
-            images = [artifact['id'] for artifact in row['artifacts'] if not is_pdf_type(artifact.get('media_type'))]
-            documents = [{'id': artifact['id'], 'pages': artifact.get('pages')} for artifact in row['artifacts']
-                         if is_pdf_type(artifact.get('media_type'))]
-            if images:
-                message['images'] = images
-            if documents:
-                message['documents'] = documents
+            message.update(_attachments(row['artifacts']))
         elif role == 'assistant':
             if (ends.get(uid) or {}).get(INTERRUPTED):
                 continue  # cut by an interrupt: kept, never sent, and its calls' results with it
@@ -776,10 +954,10 @@ def context_of(details, run_id=None, origins=None, notes=None, owner=None):
                 message = {'role': 'user', NOTE: True, 'content': fix_note(checked[call_id], content)}
             elif call_id in sent_ids:
                 answered.add(call_id)
-                message = _tool_message(content, started['name'], sent_ids[call_id])
+                message = _tool_message(trimmed.get(call_id, content), started['name'], sent_ids[call_id])
                 image = _viewed(started, result)
                 if image is not None:
-                    added.append({'role': 'user', 'content': f'The image {result.get("artifact")}, from {VIEW_IMAGE}.',
+                    added.append({'role': 'user', 'content': f'The image {result.get("artifact")}, from {started["name"]}.',
                                   'images': [image], NOTE: VIEW_IMAGE})
             else:
                 continue  # its reply is not sent: neither is its result
@@ -938,9 +1116,12 @@ def _tool_message(content, name, model_id):
 
 
 def _viewed(started, result):
-    """The artifact id of the image `view_image` gave a model, from its call's start and its result's metadata;
-    None for any other call, or one that did not end `ok`."""
-    if started['name'] != VIEW_IMAGE or result.get('ending') != ev.ENDED_OK:
+    """The artifact id of the image `view_image`, `read_document` of an image document or `read_resource` of an image, gave a model, from its call's
+    start and its result's metadata; None for any other call, one that did not end `ok`, or one whose result says the image
+    was not shown (`IMAGE_SHOWN`)."""
+    if result.get('ending') != ev.ENDED_OK or started['name'] != VIEW_IMAGE and not (
+            started['name'] in (READ_DOCUMENT, READ_RESOURCE) and str(result.get('artifact')).startswith('image#')
+            and (result.get('facts') or {}).get(IMAGE_SHOWN) is not False):
         return None
     try:
         return parse_artifact_url(result.get('artifactUrl'))
@@ -959,8 +1140,8 @@ def _sendable(messages):
 def _joined(messages):
     """`messages` with each note joined to a user message beside it, so that a host is never sent two user messages
     in a row because of one (chat templates that insist on turns taking their place): its text after the one before
-    it, or before the one after it, with a blank line between, and its images after theirs. The marks are taken
-    off."""
+    it, or before the one after it, with a blank line between, and its images, its PDFs and the passages it holds apart
+    after theirs. The marks are taken off."""
     joined = []
     for message in messages:
         before = joined[-1] if joined else None
@@ -970,9 +1151,10 @@ def _joined(messages):
             images = [*(before.get('images') or []), *(message.get('images') or [])]
             if images:
                 before['images'] = images
-            documents = [*(before.get('documents') or []), *(message.get('documents') or [])]
-            if documents:
-                before['documents'] = documents
+            for key in ('documents', 'passages'):
+                held = [*(before.get(key) or []), *(message.get(key) or [])]
+                if held:
+                    before[key] = held
             if not message.get(NOTE):
                 before.pop(NOTE, None)
             continue
@@ -1017,7 +1199,8 @@ _LEGACY = {'status': 'status', 'error': 'error', 'metrics': 'metrics', 'elapsedS
            'firstTokenSeconds': 'first_token_seconds', 'validation': 'validation', 'toolRound': 'tool_round',
            'historyImagesOmitted': 'history_images_omitted',
            'historyDocumentsOmitted': 'history_documents_omitted', 'contextEstimate': 'context_estimate',
-           'logprobs': 'logprobs', 'doneReason': 'done_reason'}
+           'logprobs': 'logprobs', 'doneReason': 'done_reason', citations.CITATIONS: 'citations',
+           citations.DROPPED: 'citations_dropped'}
 
 
 def exported_runs(runs):
@@ -1056,7 +1239,8 @@ def _unstepped(items):
 
 def transcript(tree, encoded, reply, custom=lambda fields: None) -> list:
     """A run's messages as export writes them: the user's, with their images and apart from them their PDFs
-    (`documents`), each base64 (`encoded`); each reply, made by
+    (`documents`), each base64 (`encoded`), and the texts attached to it (`texts`: each its name, its server, its address
+    as shown and its text); each reply, made by
     `reply(text, thinking, metadata)`, with the model's calls of Tureen's tools and of the playground's; and each
     call's result, a step's (an agent's turn's) in their place. What the engine's own search found is the next reply's
     `retrieval`. A custom event is the message `custom(fields)` makes of it, in its place, or none.
@@ -1111,12 +1295,17 @@ def _transcribed(tree, items, encoded, reply, custom, messages, names, agent) ->
                     fields.get('parts') or () if isinstance(part, dict))
                     if isinstance(source, dict) and is_pdf_type(source.get('mimeType'))
                     and str(source.get('value')).startswith(URL_PREFIX)}
-            given = fields.get('artifacts') or []
+            served = attached_text.served_of(fields.get('parts'), ev.TUREEN)
+            given = [one for one in fields.get('artifacts') or [] if one not in served]
+            texts = [dict(served[one].said, text=attached_text.as_text(base64.b64decode(data)))
+                     for one, data in ((one, encoded(one)) for one in fields.get('artifacts') or [] if one in served)
+                     if data is not None]
             images = [data for data in map(encoded, [one for one in given if one not in pdfs]) if data is not None]
             documents = [data for data in map(encoded, [one for one in given if one in pdfs]) if data is not None]
             messages.append(marked(dict(role='user', content=fields.get('text') or '',
                                         **({'images': images} if images else {}),
-                                        **({'documents': documents} if documents else {}))))
+                                        **({'documents': documents} if documents else {}),
+                                        **({'texts': texts} if texts else {}))))
         elif item['kind'] == rd.MESSAGE:
             ours = (fields.get('metadata') or {}).get(ev.TUREEN) or {}
             metadata = {_LEGACY[key]: copy.deepcopy(value) for key, value in ours.items()
@@ -1143,19 +1332,39 @@ def _transcribed(tree, items, encoded, reply, custom, messages, names, agent) ->
                         _transcribed(tree, child['children'], encoded, reply, custom, messages, names, child)
 
 
+def summary_message(fields):
+    """A summary of earlier work, or of earlier turns, as export writes it, in its place: its text, and the rest of its
+    record (`agent.summary`); the old tool results a run trimmed (`agent.trimming`, role `trimmed`), whose content stays
+    where each was; None for any other custom event."""
+    value = fields.get('value')
+    if fields.get('name') == ev.TRIMMED and isinstance(value, dict):
+        return dict(role='trimmed', content='', trimmed=value)
+    if fields.get('name') != ev.SUMMARY or not isinstance(value, dict):
+        return None
+    return dict(role='summary', content=value.get('text') if isinstance(value.get('text'), str) else '',
+                summary={key: item for key, item in value.items() if key != 'text'})
+
+
 def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
     """What export writes of a chat session: its title, its system prompt and options as its last turn sent
-    them, and each turn whose host was asked as the messages the chat kept, its images as base64. `runs` are
+    them, and each turn whose host was asked as the messages the chat kept, its images as base64, and each summary of a
+    compact where it was made (role `summary`), the messages it stands for still there. `runs` are
     the session's runs as `read_session` gives them. A turn another took the place of (`reader.replaced_runs`) is
-    written too, each of its messages marked `replacedBy` with the id of the run that replaced it; the Markdown file
-    leaves such messages out (`export.export_markdown`)."""
+    written too, each of its messages marked `replacedBy` with the id of the run that replaced it, and so is a summary
+    that tells of such a turn, which no request is sent any more (`summary_holds`); the Markdown file leaves such
+    messages out (`export.export_markdown`). The summary of a compact that was undone (WP-342) is marked `undoneBy` with the
+    id of the run that undid it, and the Markdown file says so under it."""
+    from .run_words import undone as undone_among
     encoded = encoder(read_artifact)
     messages, record = [], {}
     readers = rd.SessionReader.fold(runs)
     replaced = rd.replaced_runs(readers)
+    undone = undone_among(reader.root for reader in readers)
     for tree in _asked_trees(readers):
-        record = tree['fields'].get('request') or {}
-        settings = settings_from_record(record)
+        own = tree['fields'].get('request') or {}
+        if own.get('kind') != rec.COMPACT:  # which has no system prompt and no options of the chat's
+            record = own
+        settings = settings_from_record(own)
         target = settings.target or ModelTarget()
         # The name the host had when the turn was sent, or, for a turn that did not keep it, its name now.
         details = RequestSettings(ModelTarget(target.host_id, target.url, target.model,
@@ -1163,11 +1372,20 @@ def snapshot(session, runs, read_artifact, host_name=lambda host_id: None):
                                               else host_name(target.host_id)), settings.wire).api_details()
         made = transcript(tree, encoded, lambda text, thinking, metadata, model=target.model, details=details: dict(
             role='assistant', model=model, content=text, thinking_content=thinking, api_details=details,
-            response_metadata=metadata))
+            response_metadata=metadata), summary_message)
         by = replaced.get(tree['fields'].get('taskId'))
         if by is not None:
             for message in made:
                 message['replacedBy'] = by
+        for message in made:
+            if message['role'] == 'summary':
+                told = message['summary']
+                gone = next((replaced[each] for each in (*(told.get('runs') or ()), told.get('taskId')) if each in replaced),
+                            None)
+                if gone is not None:
+                    message['replacedBy'] = gone
+                if tree['fields'].get('taskId') in undone:
+                    message['undoneBy'] = undone[tree['fields']['taskId']]
         messages += made
     settings = settings_from_record(record)
     return dict(id=session['id'], title=session['title'], kind='chat', created_at=session['created_at'],
@@ -1399,13 +1617,21 @@ def _name_of(call):
 # Asking a model, shared by every kind that asks a chat model with the session's context: the chat's turn and the
 # agent's loop (`agent.loop`).
 
-def prepare(app, context, said, wire, retrieval, sees, asking, connection, model, reads=False):
+def prepare(app, context, said, wire, retrieval, sees, asking, connection, model, reads=False,
+            window=contexts.Window(None), texts=None, cancel=None, citable=None, apart=False):
     """(messages, base): what the host is sent, the system prompt first and the passages on the turn's own
     message, and what its reply's end says however it ends; or the failure of the run. `said` is the context
     (`context_of`), `asking` whether the host has not been asked in this run yet; what the replies carried goes only
     to the host `connection`, its type and `model`, where they made it (`providers.carried_for`). A model that does
-    not read PDFs (`reads` false, as for every type whose capabilities do not say `documents`) is sent none: the
-    history's are left out and the reply's end says so. Each PDF sent is its base64 and its pages."""
+    not read PDFs (`reads` false, as for every type whose capabilities do not say `documents`) is sent none. With
+    `texts` (`pdf_text.Held`, a chat's) it is sent the text of each in its place, before the words of the message that
+    holds it (`_with_texts`), taken out until `cancel` is set, and the reply's end says so only where one could not be;
+    without it (an agent's run) the history's are left out and the reply's end says so. Each PDF sent is its base64 and
+    its pages. `window` is the model's context, which the estimate warns against (`window_of`).
+
+    `citable` (`citations.Citable`), where given, is told what the request holds that its reply may cite, in the order
+    its host counts them. The passages go into the message's text or, where `apart`, beside it (`passages`), which only a
+    type that says what a reply cites is sent (`cites`): a message has that key by this alone."""
     kept = said
     # A model known not to see images is sent none of the history's (it was refused one of its own).
     omitted = sees is False and any('images' in message for message in said)
@@ -1415,10 +1641,14 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
     if omitted:
         for message in said:
             message.pop('images', None)
-    if left_out:
-        for message in said:
-            message.pop('documents', None)
     try:
+        for message in said:
+            if 'texts' in message:
+                message['content'] = attached_text.sent(
+                    [(words, text['served']) for text in message.pop('texts')
+                     for words in [_attached_text(context, text['id'])] if words is not None], message.get('content') or '')
+        if left_out:
+            left_out = _with_texts(context, said, texts, model, cancel)
         for message in said:
             if 'images' in message:
                 message['images'] = [_image(context, artifact_id) for artifact_id in message['images']]
@@ -1426,34 +1656,96 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
                 if not message['images']:
                     del message['images']
             if 'documents' in message:
-                found = [_document(context, document) for document in message['documents']]
-                message['documents'] = [document for document in found if document is not None]
+                found = [(document['id'], _document(context, document)) for document in message['documents']]
+                message['documents'] = [dict(document, id=artifact_id) for artifact_id, document in found
+                                        if document is not None]
                 if not message['documents']:
                     del message['documents']
     except KeyError:
         return context.fail(_('Error occurred.'), 'artifact', metadata=_not_asked() if asking else None)
     except Unreadable as exc:
         return context.fail(str(exc), 'artifact', metadata=_not_asked() if asking else None)
-    # As the window estimated it: over the history it kept, its images among it; its PDFs as they go, none where the
-    # model reads none, each counted by its pages.
-    estimate = estimate_context([dict({key: value for key, value in before.items() if key != 'documents'},
-                                      **({'documents': after['documents']} if after.get('documents') else {}))
+    except RequestCancelled:
+        context.check()
+        return context.fail(_('Stopped'), 'cancelled', metadata=_not_asked() if asking else None)
+    # As the window estimated it: over the history it kept, its images among it; its PDFs as they go, each counted by
+    # its pages, or by its text where that is what is sent.
+    estimate = estimate_context([dict({key: value for key, value in before.items() if key not in ('documents', 'texts')},
+                                      **{key: after[key] for key in ('content', 'documents') if after.get(key)})
                                  for before, after in zip(kept, said)], wire, retrieval,
-                                connection.capabilities.page_tokens)
+                                connection.capabilities.page_tokens, window.limit, window.source,
+                                contexts.near_share(context.settings))
     # An image `view_image` showed that is not sent (gone, or the model does not see): nor are the words about it.
     messages = [message for message in said if not (message.get(NOTE) == VIEW_IMAGE and not message.get('images'))]
     if wire.system:
         messages.insert(0, {'role': 'system', 'content': wire.system})
     pictures = app.knowledge.hit_images(retrieval) if retrieval and sees is True else None
     head, tail = _sendable(messages)
-    messages = _joined(augmented_messages(head, retrieval, pictures or None) + tail)
+    messages = _joined(augmented_messages(head, retrieval, pictures or None, apart) + tail)
+    # Which attachment each PDF is, in the order the host counts them: known here alone, and sent to none.
+    held = [document.pop('id') for document in documents_of(messages)]
+    if citable is not None:
+        citable.documents = held
+        citable.passages = [citations.passage(number, hit) for number, hit in enumerate(retrieval['hits'], 1)] \
+            if apart and retrieval else []
     messages = carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model)
     return messages, {'contextEstimate': estimate, 'historyImagesOmitted': True if omitted else None,
                       'historyDocumentsOmitted': True if left_out else None}
 
 
 class Unreadable(ValueError):
-    """A PDF of this turn that cannot be read as one, in words (`sent_files.pdf_pages`)."""
+    """A PDF of this turn that cannot be read as one, or as text, in words (`sent_files.pdf_pages`, `pdf_text`)."""
+
+
+def _attached_text(context, artifact_id):
+    """A text attached to a message of the context, from the copy kept with it; one of this turn's that is gone fails the
+    run (KeyError), an earlier turn's is None and is left out."""
+    try:
+        return attached_text.as_text(context.read_artifact(artifact_id)[0])
+    except KeyError:
+        if _this_turns(context, artifact_id):
+            raise
+        log.warning('Chat %s: an earlier turn\'s text %s is gone; it is not sent', context.task_id, artifact_id)
+        return None
+
+
+def _with_texts(context, said, texts, model, cancel):
+    """Take the PDFs out of the messages `said` for a model that reads none and, with `texts`, put the text of each
+    before its message's words (`pdf_text.block`): whether any was left out."""
+    left_out = False
+    for message in said:
+        documents = message.pop('documents', None) or []
+        found = [None if texts is None else _text_of(context, document['id'], texts, model, cancel)
+                 for document in documents]
+        blocks = [pdf_text.block(text, place, len(documents)) for place, text in enumerate(found, 1)
+                  if text is not None]
+        if blocks:
+            message['content'] = '\n\n'.join([*blocks, *([message['content']] if message.get('content') else [])])
+        left_out = left_out or len(blocks) < len(documents)
+    return left_out
+
+
+def _text_of(context, artifact_id, texts, model, cancel):
+    """The text of a PDF of the context (`pdf_text.PdfText`), held in `texts` once it is taken out. One of this
+    turn's that has none that can be sent fails the run in words (`Unreadable`), one of this turn's that is gone too
+    (KeyError); an earlier turn's is None, and is not tried again while the engine runs."""
+    ours = _this_turns(context, artifact_id)
+    found = texts.get(artifact_id)
+    if found is not None or (artifact_id in texts and not ours):
+        return found
+    try:
+        found = pdf_text.take_out(context.read_artifact(artifact_id)[0], model, cancel)
+    except KeyError:
+        if ours:
+            raise
+        log.warning('Chat %s: an earlier turn\'s PDF %s is gone; it is not sent', context.task_id, artifact_id)
+        return None
+    except pdf_text.Unsendable as exc:
+        if ours:
+            raise Unreadable(str(exc)) from None
+        log.warning('Chat %s: an earlier turn\'s PDF %s cannot be sent as text', context.task_id, artifact_id)
+    texts.keep(artifact_id, found)
+    return found
 
 
 def _this_turns(context, artifact_id):
@@ -1464,7 +1756,7 @@ def _this_turns(context, artifact_id):
 
 def _document(context, document):
     """A PDF of the context as it is sent, `{data, pages}`; None for an earlier turn's that is gone or cannot be read.
-    One stored with no pages (kept before version 35, or one the daemon could not read as it was stored) is counted
+    One stored with no pages (one the daemon could not read as it was stored) is counted
     here, where its bytes are read anyway, and the count kept on its row, so it is counted once; one of this turn's
     that cannot be read fails the run in words (`Unreadable`), one of this turn's that is gone too (KeyError)."""
     try:
@@ -1513,13 +1805,13 @@ def asking(context, spent, asked_at, base):
         historyDocumentsOmitted=base.get('historyDocumentsOmitted'), **carried))
 
 
-def ask_model(app, context, connection, model, messages, sending, cancel, base):
+def ask_model(app, context, connection, model, messages, sending, cancel, base, agent_turn=False):
     """(the reply, its last piece, the host's last chunk), the reply written all but its end; or the run's
     end when the host failed (`Fail`) or was stopped. `sending` is the wire with every tool offered: a stopped
-    reply's calls are checked against all of them."""
+    reply's calls are checked against all of them. `agent_turn` is `stream_model`'s."""
     reply = _Reply(context, sending, base, (connection.host_id, connection.kind, model))
     try:
-        piece, done = stream_model(app, connection, model, messages, sending, cancel, reply.write)
+        piece, done = stream_model(app, connection, model, messages, sending, cancel, reply.write, agent_turn)
     except RequestCancelled:
         context.check()  # the run is stopped: the engine closes what is open with the reply's figures
         reply.end(STOPPED)  # the host gave up by itself: a stopped reply, as before
@@ -1527,24 +1819,29 @@ def ask_model(app, context, connection, model, messages, sending, cancel, base):
     except Exception as exc:
         context.check()
         error = str(exc) or _('Error occurred.')
-        # A host that refused the request as too long for the model's context says so on the reply's end
+        # A host that refused the request as too long for the model's context says so on the reply's end, with what was asked
         # (`providers.too_long`), for the agent's loop to summarise and try again (`agent.summary`). What had come
         # stays as it was written; a request the model declined fails with its code (`providers.failure_code`).
-        reply.end(FAILED, error=error, **{TOO_LONG: True if too_long(exc, connection.kind) else None})
+        refused = {TOO_LONG: True, REFUSED_BY: {'hostId': connection.host_id, 'model': model}} \
+            if too_long(exc, connection.kind) else {}
+        reply.end(FAILED, error=error, **refused)
         return context.fail(error, failure_code(exc))
     reply.whole = True
     return reply, piece, done
 
 
-def stream_model(app, connection, model, messages, sending, cancel, write):
+def stream_model(app, connection, model, messages, sending, cancel, write, agent_turn=False):
     """Ask `model` on `connection` with `messages` and the wire `sending`, each chunk's piece (`_piece`: content,
     thinking, logprobs, calls, what it carried for its provider) given to `write` as it comes: (the last piece, the host's last chunk). Raises
-    `RequestCancelled` on a stop, and what the host raised; a stream that ends before its last chunk is an error."""
+    `RequestCancelled` on a stop, and what the host raised; a stream that ends before its last chunk is an error.
+    `agent_turn` says that the request is a turn of an agent's run, which may wait long before its next one; it is handed
+    only to a type that may keep its cache an hour for one (`Capabilities.cache_hour`)."""
+    named = {'agent_turn': True} if agent_turn and connection.capabilities.cache_hour else {}
     if cancel.is_cancelled():
         raise RequestCancelled()
     with app.services.models.using(connection, model):
         for chunk in connection.chat(model=model, messages=messages, cancellable=cancel, tools=sending.tools,
-                                     **sending.provider_args()):
+                                     **sending.provider_args(), **named):
             # A chunk is taken before a stop is looked at: a stop that comes with the last one does not lose the
             # answer it ends.
             piece = _piece(chunk)
@@ -1587,6 +1884,14 @@ def found_on_end(done):
     return {'webSources': sources or None, 'searchSuggestions': suggestions or None}
 
 
+def cited_on_end(context, reply, done, citable):
+    """The figures a reply's end keeps of what its text cites of the PDFs and passages its request held (`citable`), as its
+    host says on its last chunk `done` (`citations.record`); none where it cites none."""
+    message = done.get('message') if isinstance(done.get('message'), dict) else {}
+    given = message.get('citations')
+    return citations.record(given, citable, context.attachment_names, reply.text) if given else {}
+
+
 def write_searches(app, context, reply, done):
     """Write each search the host made for the reply as a call with its result, after its end, under it
     (`Executor.host_calls`): counted toward `limits.max_tool_calls`."""
@@ -1612,18 +1917,21 @@ def search_offered(app, context, connection, details, tools, caller):
         if made.ask is not None:
             return None, made.ask
         allowed = app.executor.permitted(context, host_search.NAME)
-    return (host_search.entry(app.executor.call_limit(context), left), None) if allowed else (None, None)
+    return (host_search.entry(app.executor.call_limit(context), left,
+                              host_search.most_searches(context.settings)), None) if allowed else (None, None)
 
 
-def reply_cost(details, usage, done):
+def reply_cost(details, usage, done, others=()):
     """What a reply cost in US dollars: what its host said on its last chunk `done` (`cost`), else its token `usage`
     at the prices its model's `details` list per token (`prompt`, `completion`, and `input_cache_read` for the input
     read from a cache and `input_cache_write` for the input written to one, where listed); None where neither says,
-    which is a cost not known, never a free one."""
+    which is a cost not known, never a free one. A reply that one of `others` gave (`WireOptions.fallbacks`, by the last
+    chunk's `answered_by`) is priced by that model's own details."""
     said = done.get('cost') if isinstance(done, dict) else None
     if type(said) in (int, float) and math.isfinite(said) and said >= 0:
         return float(said)
-    costs = prices(details)
+    answered = done.get('answered_by') if isinstance(done, dict) else None
+    costs = prices(next((each.details for each in others if each.model == answered), details))
     entry = usage[0] if isinstance(usage, list) and len(usage) == 1 else usage
     if not isinstance(entry, dict) or 'prompt' not in costs or 'completion' not in costs:
         return None
@@ -1735,9 +2043,9 @@ class ChatKind(RunKind):
     Two kinds of tool. Calls to the playground's (the record's `tools`) are left to the user to answer by hand
     (`Pending`); with the answers the next stretch sends the reply and the results, and the model goes on. Calls
     to Tureen's tools switched on (`toolNames`) go to the executor, one `run_calls` for a reply's calls, and the
-    model is asked again with the results, for at most `limits.chat_tool_rounds` rounds in the turn: a round is a
-    reply that called one of Tureen's tools, counted from the log as the executor's round marks of the run, so the
-    count holds across stretches and a restart. A reply over the limit stands: each of its calls is written with a
+    model is asked again with the results, for at most `limits.chat_tool_rounds` rounds in the turn (any number where
+    it is empty): a round is a reply that called one of Tureen's tools, counted from the log as the executor's round
+    marks of the run, so the count holds across stretches and a restart. A reply over the limit stands: each of its calls is written with a
     refusal saying so (`ROUNDS_CODE`) and the turn ends, its closing naming the limit and a note for a person.
     Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`,
     which finds among those their server marks read-only; each found is offered from the next request of the turn on
@@ -1765,6 +2073,8 @@ class ChatKind(RunKind):
 
     def __init__(self, context):
         self.app = context
+        # The text of the PDFs sent to models that read none, held while the engine runs.
+        self.texts = pdf_text.Held()
 
     @staticmethod
     def check_record(record):
@@ -1853,6 +2163,7 @@ class ChatKind(RunKind):
                 claim.release()
 
     def _run(self, context):
+        from .agent import summary as summaries  # the engine's side alone, as are these
         from .tools import finding, starting  # the engine's side alone: the window's process never loads them
         from .tools.executor import spent_by
         app, record = self.app, context.request
@@ -1900,9 +2211,9 @@ class ChatKind(RunKind):
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
         parts = (context.message or {}).get('parts', [])
-        images, documents = attached_kinds(context.message) if first_ask else (False, False)
+        images = attached_kinds(context.message)[0] if first_ask else False
         try:
-            host, connection, sees, details = check_target(app, record['target'], sending, images, cancel, documents)
+            host, connection, sees, details = check_target(app, record['target'], sending, images, cancel)
             if first_ask and knowledge.get('enabled') and choice != WITHOUT:
                 validate_rag(knowledge)
         except RequestCancelled:
@@ -1918,8 +2229,17 @@ class ChatKind(RunKind):
                 return started
             tools = finding.offering(finding.searching(plain, search, chat=True), context.history())
             sending = dataclasses.replace(wire, tools=[*(wire.tools or []), *tools.wire_tools()] or None)
-        caller = Caller(record['target']['hostId'], model, sees, loaded_context(connection, details, wire.options))
-        said, retrieval = context_of(context.context_details(), context.task_id)
+        # The model's context, its sizes of the settings read once for the stretch: every request of it is sent with
+        # the one a person gave where the host takes it, and measured by the same.
+        wire, sizes = with_sizes(app, connection, model, details, wire, context.settings, cancel)
+        # Fast and Reply Detail only for a model that has them.
+        sending = dataclasses.replace(sending, options=wire.options, speed=sent_speed(wire.speed, details),
+                                      verbosity=sent_verbosity(wire.verbosity, details), fallbacks=wire.fallbacks)
+        window = window_of(connection, details, sending, sizes)
+        caller = Caller(record['target']['hostId'], model, sees, window.limit)
+        # Of a chat that was compacted, from its summary on.
+        joined = connection.kind in summaries.JOINED
+        said, retrieval = sent_messages(context.context_details(), context.task_id, joined)
         if first_ask and knowledge.get('enabled') and choice != WITHOUT:
             retrieval = self._search(context, knowledge, settings.view.query_override, parts, cancel)
             if isinstance(retrieval, str):
@@ -1927,6 +2247,9 @@ class ChatKind(RunKind):
         elif first_ask:
             retrieval = None
         name = host.get('name') or record['target']['hostId']
+        # A model whose host says what it cites is sent the passages apart from the message's text; not beside an output
+        # format, with which it cites nothing.
+        citable, apart = citations.Citable(), wire.format is None and cites(connection, details)
         asked_at, retried = None, False
         while True:
             if search:
@@ -1939,22 +2262,30 @@ class ChatKind(RunKind):
             sending = dataclasses.replace(sending, tools=[*([entry] if entry else []), *(wire.tools or []),
                                                           *tools.wire_tools()] or None)
             prepared = prepare(app, context, said, sending, retrieval, sees, first_ask, connection, model,
-                               reads_documents(connection, details))
+                               reads_documents(connection, details), window, self.texts, cancel, citable, apart)
             if not isinstance(prepared, tuple):
                 return prepared
             messages, base = prepared
+            estimate = base['contextEstimate']
+            if (first_ask and len(said) == 1 and holds_files(messages)) or (window.limit and estimate['warning']):
+                # The chat's first request, with a picture or a PDF, or one that nearly fills the context by the estimate:
+                # counted by a host that does. The estimate is kept as it is, the count beside it.
+                tokens = counted(connection, model, messages, sending, cancel)
+                context.check()  # stopped as it was counted: the host was not asked
+                if tokens is not None:
+                    base = dict(base, contextEstimate=dict(estimate, counted=tokens))
             # The host is asked from here: a stop before it says anything closes the run with how long it was
             # asked, and what the stretch had used by then.
             asked_at = asked_at or time.monotonic()
             asking(context, spent, asked_at, base)
             first_ask = False
-            given = ask_model(app, context, connection, model, messages, sending, cancel, base)
-            if not isinstance(given, tuple):
-                return given
-            reply, piece, done = given
+            replied = ask_model(app, context, connection, model, messages, sending, cancel, base)
+            if not isinstance(replied, tuple):
+                return replied
+            reply, piece, done = replied
             try:
                 step, value = self._answered(context, connection, model, reply, piece, done, wire, tools, spent,
-                                             name, retried)
+                                             name, retried, citable)
                 if step == 'done':
                     return value
                 retried = step == 'retry'
@@ -1966,7 +2297,36 @@ class ChatKind(RunKind):
                 context.check()
                 log.exception('Chat %s: the answer could not be written', context.task_id)
                 return context.fail(str(exc) or _('Error occurred.'))
-            said = context_of(context.context_details(), context.task_id)[0]
+            said = sent_messages(context.context_details(), context.task_id, joined)[0]
+
+    def count_request(self, record, prompt, files, details, values, reading, cancel):
+        """(the connection, a function that has the request counted, given a cancellable) of the request a turn of `record`
+        would send first (`Engine.count_tokens`): the session's messages (`details`, `RunStore.context_details`), then the
+        message of `prompt` and its `files` (the rows of its artifacts), with the tools a turn is offered as it starts.
+        `values` are the settings by key, `reading` what the run's context is to `prepare`. Nothing is written, no
+        outside server is started and no source searched. Raises, in words, what the turn would be refused for."""
+        from .agent import summary as summaries  # the engine's side alone, as is this
+        from .tools import finding
+        app, wire, target = self.app, settings_from_record(record).wire, record['target']
+        tools = self._tool_set(record)
+        tools = finding.searching(tools, finding.over(tools, values), chat=True)
+        offered = [*(wire.tools or []), *tools.wire_tools()] or None
+        attached = _attachments(files, attached_text.served_of((reading.message or {}).get('parts'), rec.EXT))
+        _host, connection, sees, found = check_target(app, target, dataclasses.replace(wire, tools=offered),
+                                                      attached.get('images', []), cancel)
+        wire, sizes = with_sizes(app, connection, target['model'], found, wire, values, cancel)
+        if host_search.NAME in tools.hosted() and connection.model_capabilities(found).web_search:
+            offered = [host_search.entry(None, None, host_search.most_searches(values)), *(offered or [])]
+        sending = dataclasses.replace(wire, tools=offered, speed=sent_speed(wire.speed, found),
+                                      verbosity=sent_verbosity(wire.verbosity, found))
+        said = sent_messages(details, None, connection.kind in summaries.JOINED)[0]
+        said.append({'role': 'user', 'content': prompt, **attached})
+        messages = prepare(app, reading, said, sending, None, sees, False, connection, target['model'],
+                           reads_documents(connection, found), window_of(connection, found, sending, sizes),
+                           self.texts, cancel)[0]
+        return connection, lambda cancel: connection.count(
+            model=target['model'], messages=messages, cancellable=cancel, tools=sending.tools,
+            timeout=ASKED_COUNT_SECONDS, **sending.provider_args())
 
     def _search(self, context, knowledge, override, parts, cancel):
         """Search the sources: the call is written before it is made, its result or its error after. Returns
@@ -2012,7 +2372,7 @@ class ChatKind(RunKind):
             (ours if name in tools or not wire.tools or not valid_call(call) else manual).append(call)
         return ours, manual
 
-    def _answered(self, context, connection, model, reply, piece, done, wire, tools, spent, host_name, retried):
+    def _answered(self, context, connection, model, reply, piece, done, wire, tools, spent, host_name, retried, citable):
         """End the reply and say what comes of it: ('done', the run's outcome), ('retry', None) for a reply with
         reasoning alone asked once, or ('calls', (Tureen's calls, the playground's as (call, check))) for a round."""
         metrics, usage, figures = reply_figures(connection.kind, model, reply, done)
@@ -2045,7 +2405,7 @@ class ChatKind(RunKind):
                       toolRound={'state': round_['state'], 'calls': calls, 'validation': round_['validation']}
                       if invalid else None,
                       manualCalls=[{'call': call, 'check': check} for call, check in kept] or None,
-                      **found_on_end(done))
+                      **found_on_end(done), **cited_on_end(context, reply, done, citable))
             write_searches(self.app, context, reply, done)
             pending = []
             if not ours and round_ is not None and not invalid:
@@ -2067,7 +2427,7 @@ class ChatKind(RunKind):
         ours, manual = value
         parent = reply.message.id
         limit = _round_limit(context)
-        if _rounds(context) >= limit:
+        if limit is not None and _rounds(context) >= limit:
             said = 'The turn has reached its limit of {0} rounds of tool calls, so {1} was not run.'
             kept = {id(call): check for call, check in manual}
             with context.keeping():
@@ -2136,10 +2496,12 @@ def _ours_of(event):
 
 
 def _round_limit(context):
-    """The run's `limits.chat_tool_rounds`; the built-in default for its profile where it carries none."""
-    value = context.settings.get(CHAT_TOOL_ROUNDS)
-    if type(value) is int and value >= 1:
-        return value
+    """The run's `limits.chat_tool_rounds`, None set as no limit; the built-in default for its profile where it
+    carries none."""
+    if CHAT_TOOL_ROUNDS in context.settings:
+        value = context.settings[CHAT_TOOL_ROUNDS]
+        if value is None or type(value) is int and value >= 1:
+            return value
     descriptor = next(item for item in DESCRIPTORS if item.key == CHAT_TOOL_ROUNDS)
     return descriptor.profile_defaults.get(context.profile, descriptor.default)
 

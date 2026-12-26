@@ -11,7 +11,8 @@ own (a `tool` run's result's `text`); without it, the answer is the agent's mess
 given the run's result when it completed, with `--json` too, before the answer is printed (the files a command
 writes from it, `cli.files`). A caller that wants more than the status makes a `Runner` and reads it after `run`:
 `refusal`, the last call the run refused; `validation`, the last reply's check against the schema it was asked to fit
-(`approver.run`'s `after` is given the runner).
+(`approver.run`'s `after` is given the runner). A run another call than `SendMessage` starts is followed the same by
+`Runner.follow`: `tureen history compact`'s, whose summary's record is `summary`.
 
 **Following.** The run is followed from its first event with `reader.Follower`: the stored log, then the subscription
 after its last number, joining again by number when the subscription is dropped (`slow`, a gap). The reader hands over
@@ -25,7 +26,10 @@ signal module's wake-up descriptor), by the run ending and by a question; every 
 `--no-stream` it prints nothing. With `--json`, the run's events instead, one JSON object a line (`output.json_line`):
 bare, the AG-UI event alone with no envelope and no `sequence`, in the stored order, the passing pieces among them;
 they end with the last stretch's `RUN_FINISHED` or `RUN_ERROR` (a run refused before it started has none). Every line
-is written whole, in one write, and flushed. On standard error, after the program's name: with `--json` or `--trace`,
+is written whole, in one write, and flushed. **A run that ended with its plan not approved** (WP-335) has its plan
+document before the answer, under the line `tureen history plan` prints over it (`Printer.plan_document`); an answer
+that was kept as the document is not printed twice. With `--json` its last `RUN_FINISHED`, held back until the document
+is read (`Printer.release`), has it as its `result`'s `planDocument`, `{version, text}`. On standard error, after the program's name: with `--json` or `--trace`,
 the run's id first (`tureen: run ID`, never translated); with `--trace`, the reasoning as it arrives, each line
 indented, and each tool call and its result; then why the run did not complete, the run's notes, the words of a
 run that ended with its plan's steps left (`run_words.plan_ended_words`, WP-286; not with `--json`), and, when standard
@@ -142,6 +146,8 @@ _REFUSALS = frozenset({names.REFUSED, names.NOBODY, names.REJECTED, names.UNANSW
 PROGRESS = 'progress'
 # An agent's plan, an activity's type (`agent.plan.TYPE`, `run_words.PLAN`, WP-265).
 PLAN = 'plan'
+# The same of a written version of the session's plan document (`run_words.PLAN_DOCUMENT`, WP-330).
+PLAN_DOCUMENT = 'planDocument'
 # Each piece's type, and the field that names what it belongs to.
 _PIECES = {piece: key for piece, key in ev.CONTENT.values()}
 # What each end closes: its pieces' type.
@@ -249,7 +255,8 @@ class Asked(NamedTuple):
     answered, the question expired, it ended), a signal asked the command to stop, or standard output closed.
     `wake`: a file descriptor that is readable when something happened that the runner must look at, for an
     approver's `select` beside the terminal's. `poll(seconds)`: one turn of the runner's loop (see `Approver`); True
-    once `over` is set. `why()`: once `over` is set, why (`OVER_*`); None when it is not known."""
+    once `over` is set. `why()`: once `over` is set, why (`OVER_*`); None when it is not known. `documents`: the text of
+    each version of the session's plan document a plan's question names, by its number (WP-331)."""
     task_id: str
     interrupts: list
     generation: int
@@ -258,6 +265,7 @@ class Asked(NamedTuple):
     wake: int
     poll: Callable[[float], bool]
     why: Callable[[], Optional[str]] = lambda: None
+    documents: dict = {}
 
 
 class Approver(Protocol):
@@ -323,7 +331,7 @@ def step_words(name) -> str:
     if head == RECIPE_STEP and count.isdigit() and title:
         return _('Step {0}: {1}').format(int(count), cut(cell_text(title), TITLE_CELLS))
     if text == SUMMARY_STEP:
-        return _('Summarising earlier work')
+        return _('Compacting earlier work')
     return cut(cell_text(text), TITLE_CELLS)
 
 
@@ -352,7 +360,7 @@ COMMAND_CHARS = 200
 # that it read its project's instructions file (`events.INSTRUCTIONS`, WP-264) and how many skills it was offered
 # (`events.SKILLS`, WP-298) and which Tureen loaded for it (`events.SKILLS_GIVEN`, WP-300), their words alone, never the
 # text the model is given.
-NOTES = (ev.UNCOMMITTED, ev.EDIT_FORMAT, ev.INSTRUCTIONS, ev.SKILLS, ev.SKILLS_GIVEN)
+NOTES = (ev.UNCOMMITTED, ev.EDIT_FORMAT, ev.INSTRUCTIONS, ev.SKILLS, ev.SKILLS_GIVEN, ev.COMPACT)
 
 
 def _arguments(text) -> dict:
@@ -421,11 +429,16 @@ def ran_words(name, arguments, facts) -> Optional[str]:
 
 def note_text(event: dict) -> Optional[str]:
     """The words of a note a run gives a person (`NOTES`: uncommitted changes where it started, the other edit
-    format, the project's instructions file read, the skills offered and those Tureen loaded; and where the
-    orchestrator's model takes over at a plan's approval, `run_words.took_over_words`, WP-289), or None for any other event."""
+    format, the project's instructions file read, the skills offered and those Tureen loaded, what came of a compact
+    asked for that wrote no summary, the old tool results trimmed (WP-341); and where the
+    orchestrator's model takes over at a plan's approval, `run_words.took_over_words`, WP-289), or None for any other
+    event."""
     if event.get('type') == ev.CUSTOM and event.get('name') == ev.STRETCH_MODEL:
         from ..run_words import took_over_words
         return took_over_words(event)
+    if event.get('type') == ev.CUSTOM and event.get('name') == ev.TRIMMED:
+        from ..run_words import trimmed_words
+        return trimmed_words(event)
     if event.get('type') != ev.CUSTOM or event.get('name') not in NOTES:
         return None
     value = event.get('value')
@@ -442,6 +455,11 @@ def new_output(before: str, after: str) -> str:
     return after
 
 
+def unapproved(event: Optional[dict]) -> bool:
+    """Whether a closing says its run ended with its plan not approved (`agent.plan_first.NOT_APPROVED`)."""
+    return bool((((event or {}).get('metadata') or {}).get(ev.TUREEN) or {}).get('planNotApproved'))
+
+
 class Steps:
     """An agent's steps and tool calls, on standard error as they come (`Printer` with `titles`): each step as it
     starts (`step_words`), and each tool call by its title (`titles`, by the tool's name; the name for a tool not
@@ -455,7 +473,8 @@ the step under way, and the call under way in
     has its steps, its calls and its end each a line of its own, never in place, marked with its name (`_agent`); an
     outside server's subagent's are not shown. An agent's plan (WP-265) is said as it changes (`_plan`): the whole, a
     line a step under `Plan:`, the first time or where its steps' texts changed, else the steps whose status changed;
-    a sub-agent's marked with its name."""
+    a sub-agent's marked with its name. A version written of the session's plan document is a line, in the timeline's
+    words (`run_words.plan_written_words`)."""
 
     def __init__(self, output: Output, titles: dict, in_place: bool):
         self.output, self.titles, self.in_place = output, titles, in_place
@@ -494,6 +513,11 @@ the step under way, and the call under way in
         elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN:
             for line in self._plan(None, event.get('content')):
                 self._say(line)
+            if self.in_place and self.step is not None:
+                self._place(self.step)
+        elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN_DOCUMENT:
+            from ..run_words import plan_written_words
+            self._say(cell_text(plan_written_words(event) or ''))
             if self.in_place and self.step is not None:
                 self._place(self.step)
         elif note_text(event) is not None:
@@ -623,6 +647,7 @@ class Printer:
         self.terminal = output.terminal  # standard output is a terminal: the answer is cleaned
         self.text: list = []          # the answer's text: the agent's messages
         self.closing: Optional[dict] = None  # the last RUN_FINISHED or RUN_ERROR
+        self.held: Optional[dict] = None     # with --json, a closing not written yet (`_take`, `release`)
         self.usage: list = []
         self.costs: list = []
         self.notes: list = []
@@ -635,6 +660,7 @@ class Printer:
         self.refusal: Optional[Refusal] = None
         self.validation: Optional[dict] = None  # the agent's last reply's check against the schema it was to fit
         self.documents_left_out = False  # whether a reply's end said the history's PDFs were left out (WP-253)
+        self.summary: Optional[dict] = None  # the run's last summary of earlier work, its record (WP-344)
         self._replies: set = set()    # the ids of the agent's messages, in every mode (`_track`)
         self._open: dict = {}         # (piece type, id) -> the text given since its start
         self._replaying: set = set()  # open ones whose next piece is their whole text so far
@@ -690,7 +716,9 @@ class Printer:
             self._closed(kind, event, sequence)  # known before it is written, which may fail
         if _unattended(event):
             self.say(unattended_words())
-        if self.options.json:
+        if self.options.json and unapproved(event):
+            self.held = event  # written at the run's end, with the plan document (`release`)
+        elif self.options.json:
             self._write(json_line(event), terminal=False)
         else:
             self._show(kind, event)
@@ -738,6 +766,8 @@ class Printer:
             self.calls[event['toolCallId']] = [event.get('toolCallName', ''), '']
         elif kind == ev.TOOL_CALL_ARGS and event.get('toolCallId') in self.calls:
             self.calls[event['toolCallId']][1] += event['delta']
+        elif kind == ev.CUSTOM and event.get('name') == ev.SUMMARY and 'subagentRunId' not in event:
+            self.summary = event.get('value')
         elif kind == ev.SUBAGENT_STARTED:
             from ..run_words import AGENT_KEY, ours as tureen_of
             record = tureen_of(event).get(AGENT_KEY)
@@ -778,7 +808,7 @@ class Printer:
         elif kind == ev.ACTIVITY_SNAPSHOT and trace and event.get('activityType') == PROGRESS:
             content = event.get('content') or {}
             given = content.get('output')
-            if isinstance(given, str):
+            if isinstance(given, str) and 'thinking' not in content:  # a command's, never a model's reply (WP-371)
                 if isinstance(content.get('toolCallId'), str):
                     self._progress[content['toolCallId']] = str(event.get('messageId'))
                 self._command_output(str(event.get('messageId')), given)
@@ -888,6 +918,24 @@ class Printer:
             self.broken = True
         if self.broken:
             self.wake()
+
+    def release(self, document: Optional[dict] = None):
+        """With `--json`, write the closing held back (`held`), if there is one, its `result` with `document` as
+        `planDocument` where that is given: the plan document of a run whose plan was not approved."""
+        event, self.held = self.held, None
+        if event is None:
+            return
+        if document is not None:
+            result = event.get('result')
+            event = {**event, 'result': {**(result if isinstance(result, dict) else {}), 'planDocument': document}}
+        self._write(json_line(event), terminal=False)
+
+    def plan_document(self, document: dict):
+        """The plan document of a run whose plan was not approved, on standard output before the answer: the line
+        `tureen history plan` prints over it, an empty line, and its text as it was written."""
+        from ..run_words import plan_version_words
+        self._write(plan_version_words(document) + '\n\n' + document['text'])
+        self.end_line()
 
     def finish_answer(self, text: Optional[str]):
         """End the answer: `text` (the result's) when given, or the agent's messages when they were not streamed;
@@ -1005,6 +1053,12 @@ class Runner:
     def documents_left_out(self) -> bool:
         """Whether a reply's end said the history's PDFs were left out, the model reading none."""
         return self.printer.documents_left_out
+
+    @property
+    def summary(self) -> Optional[dict]:
+        """The record of the last summary of earlier work the run made (`events.SUMMARY`), a sub-agent's not counted; None
+        where it made none."""
+        return self.printer.summary
 
     @property
     def validation(self) -> Optional[dict]:
@@ -1173,17 +1227,35 @@ class Runner:
         """Send the run and follow it; the exit status. `session_settings`, the settings the message gives the new
         session it makes (`records.start_metadata`)."""
         if self._used:
+            raise RuntimeError('A Runner runs one run')  # said before the message is made, which a second has none of
+        message_id = str(uuid.uuid4())  # known before it is sent: the words of a send given up name it
+        message = rec.message(message_id, rec.ROLE_USER, parts, context_id=context_id,
+                              metadata=rec.start_metadata(session_settings=session_settings))
+        params = rec.send_params(message, record)
+        return self.follow(lambda engine: engine.send(params)['id'],
+                           _('Stopped before Tureen’s background service answered: the run may have '
+                             'started all the same, from the message {0}.').format(message_id),
+                           _('Tureen’s background service did not answer in time, and the run may have '
+                             'started all the same, from the message {0}.').format(message_id), context_id)
+
+    def follow(self, start: Callable[[Any], Optional[str]], given_up: str, unanswered: str,
+               context_id: Optional[str] = None) -> int:
+        """Follow the run that `start(engine)` starts, whose id it gives, to its end; the exit status. None from it is no
+        run started, and 0: what its call answered instead is the caller's to say. `given_up` is what is said when a signal
+        came and the call had not answered, `unanswered` when it did not in its time; `context_id`, the session a turn was sent
+        in, whose refusal is said as a command's check before sending does (`session_refused`)."""
+        if self._used:
             raise RuntimeError('A Runner runs one run')
         self._used = True
-        status = self._run(record, parts, context_id, session_settings)
+        status = self._run(start, given_up, unanswered, context_id)
         if self._stuck:
             # The follower's thread is stuck writing to an output nobody reads, holding what the interpreter's own
             # end would wait for: the process ends here, with the status.
             self._end_process(status)
         return status
 
-    def _run(self, record: dict, parts: list, context_id: Optional[str],
-             session_settings: Optional[dict] = None) -> int:
+    def _run(self, start: Callable[[Any], Optional[str]], given_up: str, unanswered: str,
+             context_id: Optional[str]) -> int:
         follower = None
         try:
             self._install()
@@ -1193,28 +1265,24 @@ class Runner:
             self.engine = self._io(self.service.engine)
             if self._stopping is not None:
                 return self._interrupted()
-            message_id = str(uuid.uuid4())  # known before it is sent: the words of a send given up name it
-            message = rec.message(message_id, rec.ROLE_USER, parts, context_id=context_id,
-                                  metadata=rec.start_metadata(session_settings=session_settings))
-            params = rec.send_params(message, record)
             self._sending = True
             try:
-                self._io(functools.partial(self._send, params), patience=SEND_SECONDS)
+                self._io(functools.partial(self._send, start), patience=SEND_SECONDS)
             except _Abandoned:
                 if self.task_id is None:
-                    self.printer.say(_('Stopped before Tureen’s background service answered: the run may have '
-                                       'started all the same, from the message {0}.').format(message_id))
+                    self.printer.say(given_up)
                     return self._interrupted()
                 # Its answer came as it was given up: the run is known, and is stopped below.
             except CallTimedOut:
-                self.printer.say(_('Tureen’s background service did not answer in time, and the run may have '
-                                   'started all the same, from the message {0}.').format(message_id))
+                self.printer.say(unanswered)
                 return self._interrupted() if self._stopping is not None else statuses.FAILED
             except (EngineError, ValueError) as error:
                 if context_id is not None:
                     session_refused(self.printer.say, error, context_id)
                 raise self.service.failure(error) from error
             self._react()  # a signal that came while the request was on its way stops the run now
+            if self.task_id is None:
+                return self._interrupted() if self._stopping is not None else statuses.OK
             if self.options.json or self.options.trace:
                 self.printer.say(f'run {self.task_id}')
             task_id = self.task_id or ''
@@ -1243,6 +1311,7 @@ class Runner:
                 self._finishing()
                 if follower is not None:
                     self._stuck = not self._close(follower) or self._stuck
+                self.printer.release()  # one still held back, where the end was not come to
             finally:
                 self._restore()
 
@@ -1261,11 +1330,9 @@ class Runner:
         closing.join(CLOSE_SECONDS)
         return not closing.is_alive()
 
-    def _send(self, params: dict) -> dict:
+    def _send(self, start: Callable[[Any], Optional[str]]):
         try:
-            task = self.engine.send(params)
-            self.task_id = task['id']
-            return task
+            self.task_id = start(self.engine)
         finally:
             self._sending = False
 
@@ -1432,7 +1499,7 @@ class Runner:
                     calls[interrupt['toolCallId']] = {'name': call[0], 'arguments': call[1]}
             asked = Asked(self.task_id or '', list(question.interrupts), generation, question.over, calls,
                           self._wake[0] if self._wake else -1, functools.partial(self._poll, question.over),
-                          functools.partial(self._why, question))
+                          functools.partial(self._why, question), self._documents(question))
             if self.output.terminal:
                 self.printer.end_line()  # a line of the answer cut by the question is ended: it starts its own
             if self.printer._reasoning not in ('', '\n'):
@@ -1469,6 +1536,24 @@ class Runner:
             ANSWERS))
         self.failed = True
         self._cancel()
+
+    def _documents(self, question: Question) -> dict:
+        """The text of each version of the plan document the interrupts of `question` ask about, by its number, which the
+        question does not carry (WP-331); none for one that could not be read: the question then shows what it carries."""
+        found: dict = {}
+        for interrupt in question.interrupts:
+            facts = ((interrupt.get('metadata') or {}).get(ev.TUREEN) or {}).get('planApproval')
+            version = facts.get('version') if isinstance(facts, dict) else None
+            if type(version) is not int:
+                continue
+            try:
+                session = self._io(lambda: self.engine.get_task({'id': self.task_id}))['contextId']
+                read = self._io(lambda: self.engine.session_plan_document({'contextId': session, 'version': version}))
+            except (EngineError, ValueError):
+                continue
+            if read['document'] is not None:
+                found[version] = read['document']['text']
+        return found
 
     def _why(self, question: Question) -> Optional[str]:
         """Why the answer to `question` is no longer wanted (`Asked.why`)."""
@@ -1554,9 +1639,19 @@ class Runner:
         if task_state == rec.COMPLETED:
             if self.result is not None:
                 self.result(closing.get('result'))
-            if not self.options.json:
-                printer.finish_answer(self.answer(closing.get('result')) if self.answer is not None else
-                                      self._named_answer() if self.named is not None else None)
+            document = self._plan_document() if unapproved(closing) else None
+            if self.options.json:
+                printer.release({'version': document['version'], 'text': document['text']} if document else None)
+            else:
+                answer = self.answer(closing.get('result')) if self.answer is not None else \
+                    self._named_answer() if self.named is not None else None
+                if document is not None:
+                    printer.plan_document(document)
+                    if answer and answer.strip() == document['text'].strip():
+                        answer = ''  # kept as the document, and printed as it
+                    elif answer:
+                        printer._write('\n')  # an empty line between the two
+                printer.finish_answer(answer)
         elif not self.options.json:
             printer.end_line()  # what had streamed; with --no-stream, nothing
         # Stopped here for a reason said already: "Stopped" would say it again.
@@ -1569,6 +1664,9 @@ class Runner:
         planned = self._plan_words(follower) if not self.options.json else ''
         if planned:
             printer.say(planned)  # the run's plan with steps left at its end (WP-286), after how it ended
+        if not self.options.json and self._ended_too_long(task_state, closing):
+            for line in self._too_long_words(follower):
+                printer.say(line)
         if self.output.person or self.options.trace:
             self._figures()
         if printer.broken:
@@ -1599,6 +1697,18 @@ class Runner:
                 return _text_of(artifact.get('parts'))
         return ''
 
+    def _plan_document(self) -> Optional[dict]:
+        """The plan document of a run whose plan was not approved: the session's newest version, which its question asked
+        about, or would have (`agent.loop.AgentKind._plan_version`); None for none, and for one that could not be read,
+        which is said."""
+        try:
+            session = self._io(lambda: self.engine.get_task({'id': self.task_id}, timeout=READ_SECONDS))['contextId']
+            return self._io(lambda: self.engine.session_plan_document({'contextId': session},
+                                                                      timeout=READ_SECONDS))['document']
+        except Exception as error:
+            self.printer.say(_('The plan could not be read: {0}').format(error))
+            return None
+
     @staticmethod
     def _fields(follower) -> dict:
         """What the reader knows of the task, copied under the follower's lock (which a follower still feeding
@@ -1626,6 +1736,45 @@ class Runner:
         finally:
             if lock is not None:
                 lock.release()
+
+    def _ended_too_long(self, task_state, closing) -> bool:
+        """Whether the run may have ended because its host refused a request as too long (WP-324): it failed (a chat's
+        turn, where its last reply's end says so, `_too_long_words`), or completed on a context that was full (an
+        agent's, `agent.loop.CONTEXT_FULL`: refused again or with nothing to summarise, or the summary failed). A request
+        Tureen kept back itself has no refused reply at its end, and nothing is said of it."""
+        ours = (closing.get('metadata') or {}).get(ev.TUREEN) or {}
+        return task_state == rec.FAILED or (task_state == rec.COMPLETED and isinstance(ours.get('contextFull'), dict))
+
+    def _too_long_words(self, follower) -> list:
+        """The lines said of the run's last request, refused as too long (`too_long`): the size of context Tureen went
+        by, and the command that gives the model its size; none where the first agent's last reply did not end so. Read
+        from what the reader folded under the follower's lock, waited for `LOCK_SECONDS` at most."""
+        from .. import too_long
+        from ..run_words import last_refusal
+        lock = getattr(follower, '_lock', None)
+        if lock is not None and not lock.acquire(timeout=LOCK_SECONDS):
+            return []
+        try:
+            refused = last_refusal(follower.reader.root)
+        finally:
+            if lock is not None:
+                lock.release()
+        if refused is None:
+            return []
+        lines = [too_long.size_words(refused)]
+        if refused.host_id is not None and refused.model is not None:
+            lines.append(visible_line(too_long.command_words(refused, self._host_name(refused.host_id))))
+        return lines
+
+    def _host_name(self, host_id: str) -> str:
+        """The name a command finds the host by; its id where two hosts have the name, or the hosts cannot be read."""
+        try:
+            hosts = self._io(lambda: self.engine.list_hosts(timeout=READ_SECONDS)).get('hosts') or []
+        except Exception:
+            return host_id
+        names = [str(host.get('name') or '') for host in hosts]
+        name = next((str(host.get('name') or '') for host in hosts if host.get('id') == host_id), '')
+        return name if name and [each.casefold() for each in names].count(name.casefold()) == 1 else host_id
 
     @staticmethod
     def _state_of(closing: Optional[dict]) -> Optional[str]:

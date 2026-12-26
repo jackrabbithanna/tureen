@@ -29,19 +29,22 @@ import uuid
 from contextlib import contextmanager, nullcontext
 from datetime import datetime
 from gettext import gettext as _
-from typing import Any, Callable, NamedTuple, Optional
+from typing import Any, Callable, NamedTuple, Optional, cast
 
 import jsonschema
+from gi.repository import Gio
 
 from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
 from ..history import QUICK
-from ..run_store import RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration
+from ..providers import ProviderError, provider_class
+from ..run_store import KeptDetails, RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration
 from ..settings_registry import RECORD_COMMANDS
 from ..settings_descriptors import MalformedSettings, SettingRefused
 from . import events as ev
-from . import names
+from . import names, own
 from . import records as rec
-from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, EngineError, TaskGenerationMismatchError,
+from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, EngineError, SessionNotFoundError,
+                     TaskGenerationMismatchError,
                      TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, invalid)
 from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
 from .agents import AgentCalls
@@ -113,6 +116,8 @@ CLIENT = 'client'
 # The kinds that run as an agent (`names.run_profile`).
 AGENT_KINDS = names.AGENT_KINDS
 TITLE_LENGTH = 80
+# The kinds of session a compact is made in (`Engine.compact`).
+COMPACTED = ('agent', 'chat')
 # What a quick ask's session holds is a plain chat: a request naming any of these, with a value, is refused.
 NOT_QUICK = ('preset', 'recipeId', 'recipeName', 'document', 'tools', 'toolNames', 'knowledge')
 
@@ -190,6 +195,39 @@ def _settings_for_new(context_id: str) -> Exception:
     return invalid(f'sessionSettings: the session {context_id} is there already; only a request that makes its session '
                    'gives it settings, and a session\'s settings are changed with sessions/update',
                    ('message', 'metadata', rec.EXT, 'sessionSettings'))
+
+
+class _Reading:
+    """What `chat_run.prepare` reads of a run's context, for a request no run is made of (`Engine.count_tokens`): it
+    writes nothing, and what would fail the run is raised in its words."""
+    task_id = None
+
+    def __init__(self, engine, message: dict, context_id: Optional[str], values: dict):
+        self._engine, self.message, self.context_id, self.settings = engine, message, context_id, values
+
+    def read_artifact(self, artifact_id: str) -> tuple:
+        """(bytes, media type) of an artifact the message or a run of its session holds, the message's checked before."""
+        store = self._engine.artifact_store
+        row = store.get(artifact_id)
+        if row is None:
+            raise KeyError(artifact_id)
+        try:
+            return store.read(artifact_id), row['media_type']
+        except ArtifactError as exc:
+            raise KeyError(artifact_id) from exc
+
+    def keep_pages(self, _artifact_id: str, _pages: int) -> None:
+        """Kept as the message is sent, not now."""
+
+    def check(self) -> None:
+        """Nothing stops it but its time."""
+
+    def fail(self, words: str, *_args: Any, **_more: Any) -> None:
+        raise ValueError(words)
+
+
+def _no_summary() -> Exception:
+    return UnsupportedOperationError(_('There is no earlier summary to rebuild from.'))
 
 
 def _title(message: dict) -> str:
@@ -283,6 +321,8 @@ class _Run:
         self._subagent_hooks: dict = {}
         self._stopped_subagents: set = set()
         self._steering: list = []
+        # A compact the person asked for that the kind has not taken yet: `{'words': what to keep, or None}`.
+        self._compact: Optional[dict] = None
         self._hooks_lock = threading.Lock()
         # What the kind said the stretch has used so far (`RunContext.spent`): (usage, metadata), written on the
         # event that closes it when the kind's own outcome says nothing, a stop's and a failure's included.
@@ -348,8 +388,8 @@ class _Run:
         except Exception:
             log.exception('The order of run %s could not be read back from the log', self.task_id)
 
-    def read_events(self):
-        return self.run_store.read_events(self.task_id)
+    def read_events(self, after=0):
+        return self.run_store.read_events(self.task_id, after)
 
     def read_other(self, task_id):
         """Another run of this run's session: (its row, its stored events, the message that started it). Any
@@ -386,8 +426,11 @@ class _Run:
     def context_messages(self):
         return self.run_store.context_messages(self.context_id)
 
-    def context_details(self):
-        return self.run_store.context_details(self.context_id)
+    def kept_details(self):
+        return KeptDetails()
+
+    def context_details(self, kept=None):
+        return self.run_store.context_details(self.context_id, kept)
 
     def newest_activity(self, activity_type, runs=None):
         return self.run_store.newest_activity(self.context_id, activity_type, runs)
@@ -538,6 +581,26 @@ class _Run:
             self.emit(ev.text_message_end(message['messageId']))
         return taken
 
+    def ask_compact(self, words: Optional[str]):
+        """Keep a compact asked for until the kind takes it (`take_compact`); one that waits already has its words
+        replaced."""
+        with self._hooks_lock:
+            self._compact = {'words': words}
+
+    def take_compact(self) -> Optional[dict]:
+        with self._hooks_lock:
+            taken, self._compact = self._compact, None
+        return taken
+
+    def _leave_compact(self, waits: bool):
+        """As the stretch closes: say in the log that a compact asked for and not taken is not made. Nothing is written
+        where none waits, nor of a run stopped before it began. Called with `lock` held."""
+        if self.take_compact() is None or not self.stretch_open:
+            return
+        words = (_('Compact was not made: the run waits for an answer.') if waits else
+                 _('Compact was not made: the run stopped or ended before its next request.'))
+        self._write(ev.custom(ev.COMPACT, {'state': ev.COMPACT_LEFT, 'text': words}))
+
     # Writing: one path for every event.
 
     def emit(self, event: dict, artifacts=()):
@@ -673,8 +736,10 @@ class _Run:
             log.exception('A tool result could not be restated')
             self.fault = self.fault or EngineFault('A tool result could not be restated')
 
-    def _close_open(self, mode: str, message: str = ''):
-        """End what the stretch left open: for a cancel, a pause or an ending kind; for an error only the calls."""
+    def _close_open(self, mode: str, message: str = '', waits: bool = False):
+        """End what the stretch left open: for a cancel, a pause or an ending kind; for an error only the calls. A
+        compact asked for that the kind never took is said to be left; `waits`, that the run is to wait."""
+        self._leave_compact(waits)
         order = self.order
         for call, owner in list(order.open['call'].items()):
             self._write(ev.tool_call_end(call, owner))
@@ -821,6 +886,7 @@ class _Run:
                 self._pause.clear()
                 with self._hooks_lock:
                     self._steering, self._hooks, self._subagent_hooks = [], [], {}
+                    self._compact = None
 
     def _end(self, outcome):
         if self.fault is not None:
@@ -828,11 +894,11 @@ class _Run:
         elif isinstance(outcome, Fail):
             self._fail(outcome)
         elif isinstance(outcome, Paused):
-            self._close_open('pause')
+            self._close_open('pause', waits=True)
             asked = [ev.interrupt(str(uuid.uuid4()), ev.PAUSED)]
             self._wait(asked, rec.INPUT_REQUIRED, _said(_('Paused')))
         elif isinstance(outcome, Ask):
-            self._close_open('pause')
+            self._close_open('pause', waits=True)
             approval = any(item['reason'] == ev.APPROVAL for item in outcome.interrupts)
             message = next((item['message'] for item in outcome.interrupts if item.get('message')), None)
             self._wait(outcome.interrupts, rec.AUTH_REQUIRED if approval else rec.INPUT_REQUIRED,
@@ -840,7 +906,7 @@ class _Run:
         elif isinstance(outcome, Cancel):
             self._close_cancelled(*self._figures(outcome.usage, outcome.metadata))
         elif isinstance(outcome, Pending):
-            self._close_open('pause')
+            self._close_open('pause', waits=True)
             usage, metadata = self._figures()
             self._finished(ev.success(outcome.tool_call_ids),
                            self._spending(_status(self.task_id, self.context_id, rec.INPUT_REQUIRED), usage),
@@ -892,7 +958,9 @@ class _Run:
         self._write(event, *changes, then=self.feed.finish)
         self.terminal, self.stretch_open = True, False
         self.engine.ended(self)
-        if rec.keep_of(self.request) == rec.NOT_KEPT:
+        if rec.keep_of(self.request) == rec.NOT_KEPT or (
+                # A compact's record says nothing of keeping, and its session's command may have gone while it worked.
+                self.kind_name == rec.COMPACT and self.engine.run_store.unkept_sessions(session_id=self.context_id)):
             self.engine.unkept_ended(self.context_id)
 
     def _fail(self, failure: Fail, detail: Optional[str] = None):
@@ -1980,6 +2048,354 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 self.unkept_ended(context_id)  # rejected: the run has ended
         return task
 
+    def compact_session(self, params: Any) -> dict:
+        """`sessions/compact` (step 15, WP-337): the person's Compact of an agent's session or of a chat (WP-338), with their
+        words on what to keep (`keepWords`). With no run of the session under way a run of the kind `compact` is `started` (`compact`),
+        written by `target` or, without one, the model the settings name or the session's own
+        (`agent.compact_run.CompactKind.writer`). While an agent's run works it `waits`: that run makes it before its next
+        request, by the same rule with its own settings, or says in its log that it was not made; one that waits
+        already has its words replaced. `nothing` where there is too little to win: no run is started and no model asked.
+        `figures` are what the session's next request is reckoned to hold (`tokens`), its older part (`older`), the least
+        that is worth it (`least`), and the model's context where known (`limit`).
+
+        `dryRun` writes nothing, starts nothing, hands a run nothing and asks no model: it answers what the call would,
+        `ready` in place of `started`, with the figures always, also while a run is under way (`waits`: reckoned from the
+        run's last measured request and what its log holds since); and `attached` where the part to be summarised holds
+        pictures, PDFs or attached texts, which are no longer sent once it is; and `writer`, the model that is to write the summary, where that
+        is one the settings name and not the session's own; and `earlier` where a summary is in force that the session can be
+        rebuilt without.
+
+        `rebuild` summarises the session's full history again, with no earlier summary in its place (WP-343,
+        `agent.summary.Rebuild`): between runs only. With `dryRun` it answers what that would do, and about how many
+        `requests` to the model it takes; `tokens` is still what the next request holds now. Refused, in words, where no
+        summary is in force and while a run works, and beside `turn`.
+
+        `turn` is a chat's Autocompact (WP-339): the new message a client is about to send, of which the engine cannot
+        know, by its model (the session's own, for this), its context and its tokens. It is `started` only where the chat's setting is on
+        and the message would nearly fill that context (`agent.compact_run.CompactKind._due`), else `nothing`; with
+        `dryRun`, `ready` in its place. Refused for an agent's session, whose run does it itself, and beside `keepWords` or
+        `target`.
+
+        Refused, in words: a session that is neither, a quick ask's, a run that waits for an answer or asks no model of its
+        own, any run of a chat (its turns are compacted between them only), and a compact under way."""
+        given = own.params('sessions/compact', self._in(params))
+        self._check_open()
+        context_id, dry = given['contextId'], given.get('dryRun') is True
+        words = given.get('keepWords', '').strip() or None
+        session = self.run_store.get_session(context_id)
+        if session is None:
+            raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
+        if session['kind'] not in COMPACTED:
+            raise UnsupportedOperationError(_('Only a chat or an agent’s session can be compacted.'))
+        if session['origin'] == QUICK:
+            raise UnsupportedOperationError("A quick ask's session is not compacted")
+        turn = given.get('turn')
+        if turn is not None:
+            if session['kind'] != 'chat':
+                raise invalid("turn: an agent's run compacts by itself", ('turn',))
+            for key in ('keepWords', 'target', 'rebuild'):
+                if key in given:
+                    raise invalid(f'{key}: not given with a turn', (key,))
+        kind: Any = self.kind(rec.COMPACT)
+        if kind is None:
+            raise UnsupportedOperationError('No run of kind compact can be started here')
+        waits, rebuild = self.run_store.has_open_run(context_id), given.get('rebuild') is True
+        if waits:
+            self._ask_compact(context_id, words, 'target' in given, dry or rebuild, session['kind'] == 'chat')
+            if rebuild:
+                raise UnsupportedOperationError(
+                    _('A run of this session is under way. Wait for it or stop it, then rebuild from the full history.'),
+                    {'reason': names.SESSION_BUSY})
+        if dry:
+            asked = {'reason': kind.automatic, 'turn': turn} if turn is not None else {'rebuild': True} if rebuild else {}
+            look = kind.look(asked, self.run_store.context_details(context_id), self.run_store)
+            if rebuild and look.found is None:
+                raise _no_summary()
+            writer, named = self._compact_writer(kind, asked, look, session, waits)
+            return self._out({'state': 'waits' if waits else 'ready' if look.worth else 'nothing',
+                              'figures': look.figures(), **({'attached': True} if look.attached else {}),
+                              **({'writer': writer} if named and 'target' not in given else {}),
+                              **({'earlier': True} if look.found is not None and not waits else {}),
+                              **({'requests': self._compact_requests(kind, asked, look, session, given.get('target') or writer)}
+                                 if rebuild else {})})
+        if waits:
+            return self._out({'state': 'waits'})
+        made = self.compact(context_id, given.get('target'), keep_words=words, rebuild=rebuild) if turn is None else \
+            self.compact(context_id, reason=kind.automatic, turn=turn)
+        if made['task'] is None:
+            return self._out({'state': 'nothing', 'figures': made['nothing']})
+        return self._out({'state': 'started', 'taskId': made['task']['id']})
+
+    def count_tokens(self, params: Any) -> dict:
+        """`sessions/countTokens` (WP-349): the tokens (`tokens`) the host of a chat's next request counts in it before it is
+        sent, at a person's word (Count Exactly). The params are what `SendMessage` would send it with: the draft as its
+        message, in the session it names or in none yet, and the request's record, `supersedes` among it, checked as that
+        call checks them. The host is asked within `chat_run.ASKED_COUNT_SECONDS`, and answers nothing else.
+
+        Nothing is stored, no run is made, no source searched and no outside server started: what those would add is not
+        counted. Refused, in words: a kind other than a chat's, a host whose type counts nothing, and whatever the turn would
+        be refused for before its host is asked. What the host says against it is its `HostError`."""
+        from ..chat_run import ASKED_COUNT_SECONDS
+        given = own.params('sessions/countTokens', self._in(params))
+        self._check_open()
+        try:
+            sent = rec.read_send(given)
+        except rec.InvalidRecord as exc:
+            raise invalid(str(exc), exc.path) from None
+        record: Any = sent.request
+        message, kind = sent.message, cast(Any, self.kind('chat'))
+        if sent.use != 'start' or record['kind'] != 'chat' or kind is None:
+            raise UnsupportedOperationError("Only a chat's next request can be counted")
+        context_id = message.get('contextId')
+        session = self.run_store.get_session(context_id) if context_id else None
+        if context_id and session is None:
+            raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
+        if session is not None and session['kind'] != 'chat':
+            raise UnsupportedOperationError("Only a chat's next request can be counted")
+        parts, target = message['parts'], record['target']
+        if any('text' not in part and not str(part.get('url')).startswith(URL_PREFIX) for part in parts):
+            raise invalid('message/parts: text, or an artifact by its URL', ('message', 'parts'))
+        self._named_artifacts(parts, context_id, sent.draft)
+        files = [self.artifact_store.get(parse_artifact_url(part['url'])) for part in parts if 'url' in part]
+        details = self.run_store.context_details(context_id) if context_id else {'messages': [], 'runs': {}, 'events': []}
+        replaced = set(rec.supersedes(record))
+        if replaced:
+            kept = [row for row in details['messages'] if row['uid'] not in replaced]
+            details = dict(details, messages=kept,
+                           runs={run_id: details['runs'][run_id] for run_id in {row['run_id'] for row in kept}})
+        settings, layer = session['settings'] if session is not None else None, _request_layer(record)
+        try:
+            kind.check(record)
+            resolved = self.settings_store.resolve_all('tab', session=settings, request=layer)
+        except rec.InvalidRecord as exc:
+            raise invalid(str(exc), exc.path) from None
+        except (MalformedSettings, SettingRefused) as exc:
+            raise UnsupportedOperationError(str(exc)) from None
+        host = self._host_row(target['hostId'])
+        if not provider_class(host['provider']).capabilities.exact_count:
+            raise UnsupportedOperationError(_('This server does not offer this operation.'))
+        refusal = (kind.refuse(record, resolved) if self.settings_store.is_allowed(
+            'tab', target['hostId'], target['model'], session=settings, request=layer) else _('This model is not allowed.'))
+        if refusal is not None:
+            raise UnsupportedOperationError(refusal)
+        values = {key: item['value'] for key, item in resolved.items()}
+        try:
+            connection, count = kind.count_request(record, ''.join(part.get('text', '') for part in parts), files, details,
+                                                   values, _Reading(self, message, context_id, values), Gio.Cancellable())
+        except (ValueError, ProviderError) as exc:
+            raise UnsupportedOperationError(str(exc) or _('Error occurred.')) from None
+        return self._out({'tokens': self.on_host(connection, count, ASKED_COUNT_SECONDS)})
+
+    def undo_compact(self, params: Any) -> dict:
+        """`sessions/undoCompact` (step 15, WP-342): the session's latest compact between runs is undone, so that every later
+        request is built as if it had never been made (`agent.compact_run.CompactKind.undoable`). Nothing is removed: a run of the kind
+        `compact` of its own (`taskId`), written completed in one transaction, names it, and no model is asked. What the
+        compact cost stays spent, and the old tool results it trimmed first stay trimmed (`agent.trimming`). `figures` are
+        what the next request is reckoned to hold now, as `sessions/compact` says them.
+
+        `taskId`, given, is the compact's own run, for a client that shows one to undo no other. Refused, in words: a session
+        that is neither a chat's nor an agent's, a quick ask's, one with a run or a compact under way, one with no compact
+        between runs in force, and one where a message was sent or a run began since."""
+        given = own.params('sessions/undoCompact', self._in(params))
+        self._check_open()
+        context_id = given['contextId']
+        session = self.run_store.get_session(context_id)
+        if session is None:
+            raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
+        if session['kind'] not in COMPACTED:
+            raise UnsupportedOperationError(_('Only a chat or an agent’s session can be compacted.'))
+        if session['origin'] == QUICK:
+            raise UnsupportedOperationError("A quick ask's session is not compacted")
+        kind: Any = self.kind(rec.COMPACT)
+        if kind is None:
+            raise UnsupportedOperationError('No run of kind compact can be started here')
+        busy = UnsupportedOperationError(
+            _('A run or a compact of this session is under way. Wait for it or stop it, then undo.'),
+            {'reason': names.SESSION_BUSY})
+        task_id, stretch = str(uuid.uuid4()), str(uuid.uuid4())
+
+        def job():
+            # On the writer thread, which writes every run's start: what is checked still stands as it is written.
+            if self.deleted(context_id):
+                raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
+            if self.run_store.has_open_run(context_id):
+                raise busy
+            found, still = kind.undoable(self.run_store.context_details(context_id), self.run_store)
+            if found is None or given.get('taskId', found.task_id) != found.task_id:
+                raise UnsupportedOperationError(_('There is no compact to undo.'))
+            if not still:
+                raise UnsupportedOperationError(
+                    _('A message was sent or a run began since the compact, so it can no longer be undone.'))
+            made = self.run_store.get_run(found.task_id)['request']
+            record = dict(rec.request_record(rec.COMPACT, target=made['target']),
+                          **{key: made[key] for key in ('profile',) if key in made})
+            self.run_store.start_run(
+                context_id, task_id, rec.COMPACT, record,
+                rec.task_item(rec.task(task_id, context_id, rec.status(rec.SUBMITTED), 1)),
+                changes=[_status(task_id, context_id, rec.COMPLETED)], events=[(stretch, event) for event in (
+                    ev.run_started(context_id, stretch, ev.run_input(context_id, stretch, task_id, record)),
+                    ev.custom(ev.COMPACT_UNDONE, {'taskId': found.task_id, 'sequence': found.sequence}),
+                    ev.run_finished(context_id, stretch, ev.success()))])
+        try:
+            self.write(job)
+        except SessionBusy:
+            raise busy from None
+        self._notice(context_id, task_id)
+        look = kind.look({}, self.run_store.context_details(context_id), self.run_store)
+        return self._out({'taskId': task_id, 'figures': look.figures()})
+
+    def _compact_writer(self, kind: Any, record: dict, look: Any, session: dict, waits: bool = False) -> tuple:
+        """`CompactKind.writer` for the compact of `record` in `session`, by the settings it is made with: the session's as
+        they are now, or, where a run under way makes it (`waits`), that run's."""
+        if look.last is None:
+            return look.target, False
+        request, settings = look.last['request'], session['settings']
+        profile, recipe = rec.profile_of(request), request.get('recipeLayer')
+        if waits:
+            values = {key: item['value'] for key, item in (request.get('settings') or {}).items()}
+        else:
+            values = {key: item['value'] for key, item in self._compact_settings(profile, settings).items()}
+        return kind.writer(record, look, values, lambda host_id, model: self.settings_store.is_allowed(
+            profile, host_id, model, session=settings, recipe=recipe if waits else None))
+
+    def _compact_requests(self, kind: Any, record: dict, look: Any, session: dict, target: Optional[dict]) -> int:
+        """`CompactKind.requests` for the compact of `record` in `session`, by the settings it is made with now."""
+        if look.last is None:
+            return 0
+        settings = self._compact_settings(rec.profile_of(look.last['request']), session['settings'])
+        return kind.requests(record, look, target, {key: item['value'] for key, item in settings.items()})
+
+    def _compact_settings(self, profile: str, settings: dict) -> dict:
+        try:
+            return self.settings_store.resolve_all(profile, session=settings)
+        except (MalformedSettings, SettingRefused) as exc:
+            raise UnsupportedOperationError(str(exc)) from None
+
+    def _ask_compact(self, context_id: str, words: Optional[str], targeted: bool, dry: bool, chat: bool):
+        """Hand a compact asked for to the session's run under way; with `dry`, only refuse as that would. A `chat`'s run is
+        handed none."""
+        busy = {'reason': names.SESSION_BUSY}
+        waiting = UnsupportedOperationError(
+            _('This chat waits for an answer. Answer it or stop it first, then compact.') if chat else
+            _('A run of this session waits for an answer. Answer it or stop it first, then compact.'), busy)
+        with self._lock:
+            run = next((run for run in self._runs.values() if run.context_id == context_id and not run.terminal), None)
+        row = self.run_store.get_run(run.task_id) if run is not None else None
+        if run is None and not self.run_store.has_open_run(context_id):
+            raise UnsupportedOperationError(_('The run was just ending. Try again.'), busy)
+        if run is None or row is None or row['state'] in rec.WAITING:
+            raise waiting  # one no worker has is one that waits, since before a restart too
+        if row['kind'] == rec.COMPACT:
+            raise UnsupportedOperationError(_('This session is being compacted already.'), busy)
+        if chat:
+            raise UnsupportedOperationError(_('A reply is on its way in this chat. Wait for it or stop it, then compact.'),
+                                            busy)
+        if run.kind is None or not run.kind.compacts(row['request']):
+            raise UnsupportedOperationError('This run asks no model of its own, and takes no compact', busy)
+        if targeted:
+            raise invalid("target: a compact during a run is written by the run's own model", ('target',))
+        if dry:
+            return
+        with run.lock:
+            state = (self.run_store.get_run(run.task_id) or row)['state']
+            if state in rec.WAITING:
+                raise waiting
+            if run.terminal or run.stop.is_set() or state not in (rec.SUBMITTED, rec.WORKING):
+                raise UnsupportedOperationError(_('The run was just ending. Try again.'), busy)
+            run.ask_compact(words)
+
+    def compact(self, context_id: str, target: Optional[dict] = None, outline: Optional[str] = None, share: Optional[int] = None,
+                reason: Optional[str] = None, keep_words: Optional[str] = None, turn: Optional[dict] = None,
+                rebuild: bool = False) -> dict:
+        """Compact the agent's session or chat `context_id` with no run of it under way (step 15, WP-336): a run of the kind
+        `compact` (`agent.compact_run`) is started, given no message, in which the model `target` (`records.target`; None,
+        the one `CompactKind.writer` chooses) summarises the session's earlier work for every later request. In process
+        only: a client's call is `compact_session`.
+
+        `outline` is what the model is told to write, `share` the percent of the room kept word for word, `reason` what
+        the summary's record says of why; each left out is an agent's run's own or a chat's, the reason that it was asked for.
+        `keep_words` are the person's on what to keep, at most `records.KEEP_WORDS` characters, added to the outline.
+        `turn` is the message a chat's Autocompact is made for, and `rebuild` that it reads the full history
+        (`compact_session`).
+
+        Returns `{'task': the task}`, or, where there is too little to win, `{'task': None, 'nothing': figures}` with no
+        run started and no model asked (`agent.compact_run.Look.figures`). Refused: a session there is none of, one that
+        is neither, a quick ask's, one with a run that is not finished, a model the session may not use, and a rebuild
+        where no summary is in force.
+
+        The run's policy profile is that of the session's last agent's run or turn, and its settings are the session's by that
+        profile as they are now. The cost budget among them is checked before each request of a rebuild but
+        the first, and not before the one request of any other. The models it may use are the
+        profile's and the session's: what the last run's own request narrowed further is not carried over."""
+        self._check_open()
+        session = self.run_store.get_session(context_id)
+        if session is None:
+            raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
+        if session['kind'] not in COMPACTED or session['origin'] == QUICK:
+            raise UnsupportedOperationError("contextId: only a chat or an agent's session is compacted, and no quick ask's")
+        kind: Any = self.kind(rec.COMPACT)
+        if kind is None:
+            raise UnsupportedOperationError('No run of kind compact can be started here')
+        busy = UnsupportedOperationError('contextId: the session has a run that is not finished',
+                                         {'reason': names.SESSION_BUSY})
+        if self.run_store.has_open_run(context_id):
+            raise busy
+        given = {key: value for key, value in (('share', share), ('reason', reason), ('turn', turn),
+                                                   ('rebuild', rebuild or None)) if value is not None}
+        look = kind.look(given, self.run_store.context_details(context_id), self.run_store)
+        if rebuild and look.found is None:
+            raise _no_summary()
+        target = target or self._compact_writer(kind, given, look, session)[0]
+        if look.last is None or target is None:
+            return {'task': None, 'nothing': look.figures()}
+        try:
+            record = rec.request_record(rec.COMPACT, target=target, outline=outline, share=share, reason=reason,
+                                        keep_words=keep_words, turn=turn, rebuild=rebuild or None)
+        except rec.InvalidRecord as exc:
+            raise invalid(str(exc), exc.path) from None
+        profile, settings = rec.profile_of(look.last['request']), session['settings']
+        resolved = self._compact_settings(profile, settings)
+        if not self.settings_store.is_allowed(profile, target['hostId'], target['model'], session=settings):
+            raise UnsupportedOperationError(_('This model is not allowed.'), {'reason': names.REFUSED})
+        if not look.worth:
+            return {'task': None, 'nothing': look.figures()}
+        record = rec.with_settings(record, resolved, profile)
+        task_id = str(uuid.uuid4())
+        feed = Feed(task_id, context_id, 0, 0, False)
+        run = _Run(self, {'id': task_id, 'session_id': context_id, 'kind': rec.COMPACT, 'request': record,
+                          'state': rec.SUBMITTED}, kind, feed)
+        run.pending_input = ([], None)
+        with self._lock:
+            if self._stopped or context_id in self._deleted:
+                raise UnsupportedOperationError('The engine is not running, or the session was deleted')
+            self._feeds[task_id] = feed
+            self._runs[task_id] = run
+        at = time.time()
+
+        def job():
+            first = rec.task_item(rec.task(task_id, context_id, rec.status(rec.SUBMITTED), 1))
+            self.run_store.start_run(context_id, task_id, rec.COMPACT, record, first, at)
+            feed.change(1, rec.stamp(first, 1, at))
+            self._notice(context_id, task_id)
+        try:
+            with run.lock:  # a stop that finds the run waits until its row is stored
+                try:
+                    self.write(job)
+                except BaseException:
+                    run.terminal = True
+                    raise
+        except SessionBusy:
+            self._forget(task_id, run, [])
+            raise busy from None
+        except Exception as exc:
+            self._forget(task_id, run, [])
+            if isinstance(exc, EngineError):
+                raise
+            raise EngineFault(f'The request could not be stored: {exc}') from exc
+        task = self._task(task_id)
+        self._enqueue(run)
+        return {'task': self._out(task)}
+
     @staticmethod
     def _check_quick(record: dict, message: dict, session: Optional[dict], caller: Holder):
         """Refuse a run of a quick ask's session that is not one: from anyone but a window, `quick` on a session there
@@ -2319,6 +2735,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         tools, error = run.tools_or_error()
         with run.lock:
             current = self._row(row['id'])
+            if current['state'] in rec.WAITING:
+                self._check_plan_version(run, entries)  # first: its words say more than that the run moved on
             if sent.if_generation_match is not None and current['generation'] != sent.if_generation_match:
                 raise TaskGenerationMismatchError('The task has moved on since the generation given')
             if current['state'] not in rec.WAITING or run.stretch_open or run.terminal:
@@ -2347,6 +2765,15 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._enqueue(run)
         self._settled(row['id'], closing)  # once the run counts as busy, as at an expiry
         return self._task(row['id'])
+
+    @staticmethod
+    def _check_plan_version(run, entries):
+        """An answer to a plan's question that names another version of the plan document than the run now asks about, from
+        a window or a terminal still showing an older question (WP-331), is refused in words, and the question stands."""
+        from ..agent import plan_first
+        found = plan_first.outdated(entries, run.last_asked or ())
+        if found is not None:
+            raise TaskGenerationMismatchError(plan_first.outdated_words(*found), {'reason': names.PLAN_VERSION})
 
     def _check_answers(self, run, entries, results):
         if run.last_asked:

@@ -1,6 +1,6 @@
 """A saved agent's document, format 1 (step 11, WP-271, `agent.saved`): each check it passes when it is put or imported,
 each refusal naming its field; and the store (`agent_store`): put, read, renamed, listed and deleted, a name one
-whatever its case. The engine's calls on it are `test_agent_calls`'s; the upgrade to version 38, `test_upgrade`'s."""
+whatever its case. The engine's calls on it are `test_agent_calls`'s."""
 import copy
 import sqlite3
 import tempfile
@@ -11,6 +11,7 @@ from unittest.mock import patch
 from src.agent import presets, recipe, saved
 from src.agent_store import NameTaken
 from src.database import DatabaseManager
+from src.search_reader import SCHEMA_VERSION
 from tool_kit import KitTool, Look, Take, _object, kit_registry
 
 
@@ -144,10 +145,10 @@ class CheckTests(Fixture):
                 self.assertEqual(found[0]['message'], f'{field}: must be text.')
 
     def test_the_built_in_agent_s_name_is_reserved_in_english_and_in_the_running_language(self):
-        for name in ('Agent', 'agent', 'AGENT'):
+        for name in ('Agent', 'agent', 'AGENT', 'Small Model', 'small model'):
             with self.subTest(name=name):
                 found = self.refused(changed(AGENT, name=name), 'name', 'built-in')
-                self.assertEqual(found[0]['message'], f'name: {name} is the built-in agent’s name. Choose another.')
+                self.assertEqual(found[0]['message'], f'name: {name} is a built-in agent’s name. Choose another.')
                 self.refused(changed(AGENT, name=name), 'name', 'built-in', imported=True)
         self.assertEqual(self.found(changed(AGENT, name='Agents')), [])
         with patch.object(saved, '_', lambda text: {'Agent': 'Agente'}.get(text, text)):
@@ -184,7 +185,7 @@ class CheckTests(Fixture):
 
     def test_roles_and_allowed_models_are_formed_as_a_session_s(self):
         self.refused(changed(AGENT, roles={'poet': None}), 'roles.poet', 'no role named poet')
-        # The planner is a built-in role from version 40 (WP-289): an agent may bind it.
+        # The planner is a built-in role (WP-289): an agent may bind it.
         self.assertEqual(self.found(changed(AGENT, roles={'planner': {'hostId': 'a41d', 'model': 'one'}})), [])
         self.refused(changed(AGENT, roles={'writer': {'hostId': 'a41d'}}), 'roles.writer', 'hostId and model')
         self.refused(changed(AGENT, roles={'writer': {'hostId': 'gone', 'model': 'one'}}), 'roles.writer',
@@ -195,6 +196,19 @@ class CheckTests(Fixture):
                      'model on no host')
         self.refused(changed(AGENT, allowedModels=[{'hostId': 'gone', 'model': None}]), 'allowedModels[1]',
                      'names a host that does not exist')
+
+    def test_autocompact_is_carried_for_a_run_s_agents_and_for_chats(self):
+        for key in ('agent.autocompact', 'chat.autocompact'):
+            for value in (True, False):
+                with self.subTest(key=key, value=value):
+                    self.assertFalse(self.found(changed(AGENT, settings={key: value})))
+            self.refused(changed(AGENT, settings={key: 'on'}), f'settings.{key}', '')
+
+    def test_the_model_that_writes_summaries_is_the_person_s_own_agent_s_and_not_an_imported_one_s(self):
+        for value in ({'hostId': 'a41d', 'model': 'one'}, None):
+            document = changed(AGENT, settings={'agent.summary_model': value})
+            self.assertEqual(self.found(document), [])
+            self.refused(document, 'settings.agent.summary_model', 'yours alone to set', imported=True)
 
     def test_a_setting_is_one_a_session_may_hold(self):
         self.refused(changed(AGENT, settings={'approval.wait_seconds': 10}), 'settings.approval.wait_seconds',
@@ -303,7 +317,7 @@ class StoreTests(Fixture):
 
     def test_a_new_database_has_the_table_as_written(self):
         with sqlite3.connect(self.path) as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 45)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='agents'").fetchone()[0]
         self.assertIn('name TEXT NOT NULL UNIQUE', sql)
         self.assertEqual(recipe.MOST_ITEMS, 100)

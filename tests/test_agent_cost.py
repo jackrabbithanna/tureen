@@ -16,7 +16,7 @@ from src.chat_run import reply_cost, usage_of
 from src.engine import events as ev
 from src.engine import records as rec
 from src.providers import LOCAL_SERVER, OllamaProvider, thinking_values
-from src.settings_registry import MAX_OUTPUT
+from src.settings_registry import DEFAULT_AUTO_OUTPUT_MOST, MAX_OUTPUT
 from test_agent_loop import AgentCase
 from test_chat_run import REPLAYED, answering, bare, broken, call, done, piece
 
@@ -150,9 +150,9 @@ class PureTests(unittest.TestCase):
 
     def test_the_output_cap_is_worked_out_for_each_model(self):
         # WP-240: empty (None) is automatic, the least of the model's own most, a quarter of its context and
-        # `AUTO_MOST`, `FLAT_OUTPUT` where neither of the first two is known; 0 sends none; a number is fixed, brought
-        # down to the model's own most alone; a host or model that takes no cap is sent none.
-        self.assertEqual((contexts.FLAT_OUTPUT, contexts.AUTO_MOST), (8192, 32768))
+        # `DEFAULT_AUTO_OUTPUT_MOST`, `FLAT_OUTPUT` where neither of the first two is known; 0 sends none; a number is
+        # fixed, brought down to the model's own most alone; a host or model that takes no cap is sent none.
+        self.assertEqual((contexts.FLAT_OUTPUT, DEFAULT_AUTO_OUTPUT_MOST), (8192, 32768))
 
         def given(most=None, length=None):
             details = {'max_completion_tokens': most} if most else {}
@@ -163,12 +163,12 @@ class PureTests(unittest.TestCase):
             ('a local model at a 4096 context, no most', None, given(None, 4096), True, 1024),
             ('nothing known', None, given(), True, contexts.FLAT_OUTPUT),
             ('nothing known, no details at all', None, (None, contexts.Window(None)), True, contexts.FLAT_OUTPUT),
-            ('its own most alone, above the ceiling', None, given(100000), True, contexts.AUTO_MOST),
+            ('its own most alone, above the ceiling', None, given(100000), True, DEFAULT_AUTO_OUTPUT_MOST),
             ('its own most alone', None, given(2048), True, 2048),
             ('a quarter of a large context, above the ceiling', None, given(None, 10 ** 6), True,
-             contexts.AUTO_MOST),
+             DEFAULT_AUTO_OUTPUT_MOST),
             ('its own most and its context, above the ceiling', None, given(100000, 10 ** 6), True,
-             contexts.AUTO_MOST),
+             DEFAULT_AUTO_OUTPUT_MOST),
             ('a number below its own most', 2000, given(4096, 131072), True, 2000),
             ('a number above its own most', 10000, given(4096, 131072), True, 4096),
             ('a number above the ceiling and the quarter, kept', 50000, given(100000, 131072), True, 50000),

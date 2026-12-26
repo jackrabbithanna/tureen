@@ -261,9 +261,11 @@ def raw_part(data: bytes, media_type: Optional[str] = None, filename=None) -> di
                                  'filename': filename}))
 
 
-def url_part(url: str, media_type=None, filename=None) -> dict:
-    """A part by URL; stored bytes are `tureen:artifact/<id>`."""
-    return check('Part', _clean({'url': url, 'mediaType': media_type, 'filename': filename}))
+def url_part(url: str, media_type=None, filename=None, served: Optional[dict] = None) -> dict:
+    """A part by URL; stored bytes are `tureen:artifact/<id>`. `served`, of a text an outside MCP server gave
+    (`attached_text`): its `server`, its `address` and its `size`, under `EXT`."""
+    return check('Part', _clean({'url': url, 'mediaType': media_type, 'filename': filename,
+                                 'metadata': {EXT: served} if served else None}))
 
 
 def data_part(data: Any, media_type=None) -> dict:
@@ -485,8 +487,20 @@ def media_kind(media_type: Optional[str]) -> str:
     return major if major in ('image', 'audio', 'video') else 'document'
 
 
+SERVED = {'server': str, 'address': str, 'size': int}
+
+
+def _served(told: Any) -> dict:
+    """Where a text part came from, of the metadata `told` under Tureen's key: `SERVED`'s, each of its type."""
+    return {key: told[key] for key, kind in SERVED.items() if type(told.get(key)) is kind} if isinstance(told, dict) else {}
+
+
 def _part_metadata(part):
-    return {'filename': part['filename']} if 'filename' in part else None
+    made: dict = {'filename': part['filename']} if 'filename' in part else {}
+    served = _served((part.get('metadata') or {}).get(EXT))
+    if served:
+        made[ev.TUREEN] = served
+    return made or None
 
 
 def agui_part(part: dict, store: Optional[Callable[[dict], str]] = None) -> Optional[dict]:
@@ -522,7 +536,8 @@ def a2a_part(content: dict) -> dict:
     source, metadata = content['source'], content.get('metadata')
     filename = metadata.get('filename') if isinstance(metadata, dict) else None
     if source['type'] == 'url':
-        return url_part(source['value'], source.get('mimeType'), filename)
+        return url_part(source['value'], source.get('mimeType'), filename,
+                        _served(metadata.get(ev.TUREEN)) if isinstance(metadata, dict) else None)
     if source['type'] == 'data':
         return check('Part', _clean({'raw': source['value'], 'mediaType': source['mimeType'], 'filename': filename}))
     raise InvalidRecord("A provider's file handle has no A2A part")
@@ -605,6 +620,11 @@ def _is_run_grants(value) -> bool:
         and isinstance(item.get('homeConfirmed', False), bool) for item in value)
 
 
+def _is_started_for(value) -> bool:
+    """`startedFor`: `{client, agent}`, each text."""
+    return isinstance(value, dict) and set(value) == {'client', 'agent'} and all(map(_is_text, value.values()))
+
+
 _object = SCALARS['object']
 # The most a chat's, a comparison's or a conversation's `editor` takes, as UTF-8 JSON.
 EDITOR_BYTES = 64 * 1024
@@ -615,7 +635,7 @@ EDITOR_BYTES = 64 * 1024
 # risk classes `--yes` stops the asking for (`SKIPPABLE`), and `keep`, where the session is kept (`KEEPS`). And
 # `typed`, written by the daemon: the run's one call is the one the user typed (`with_settings`). And `askClient`, that
 # the outside client which started the run asks its own user the run's approvals (WP-137), which only the daemon's
-# own MCP server sends (`MCP_FIELDS`). And `quick`, that the run is a quick ask's: sent by a window on the chat that
+# own MCP server sends (`MCP_FIELDS`), as it does an agent's `startedFor` and a tool run's `resource`. And `quick`, that the run is a quick ask's: sent by a window on the chat that
 # makes the session, and written by the daemon into every later run of that session (`engine`, `is_quick`).
 COMMON: dict = {
     'kind': _is_text, 'supersedes': _strings,
@@ -623,16 +643,19 @@ COMMON: dict = {
     'roles': _object, 'settings': _is_resolved, 'profile': lambda v: v in PROFILES,
     'canAnswer': lambda v: isinstance(v, bool), 'askWindow': lambda v: isinstance(v, bool), 'yes': _is_yes,
     'typed': lambda v: v is True,
+    # The hosts whose switch for a cache kept an hour (`hosts.cache_hour`) was on as an agent's or a recipe's run began,
+    # by id; left out where none was. A later stretch and a restart go by it, whatever the switch says by then.
+    'cacheHourHosts': _strings,
     'keep': lambda v: v in KEEPS, 'askClient': lambda v: v is True, 'quick': lambda v: v is True,
 }
 # What the daemon writes into a request record, and a client may not send.
-DAEMON_FIELDS = ('settings', 'profile', 'typed')
+DAEMON_FIELDS = ('settings', 'profile', 'typed', 'cacheHourHosts')
 # What only a client of kind `command` may send (the `cli` profile, `names.CLIENT_KINDS`); from any other the
 # request is refused (`engine`). `runGrants` among them (WP-184): an agent's run's, and that of a recipe that works in
 # a folder (WP-230).
 COMMAND_FIELDS = ('canAnswer', 'askWindow', 'yes', 'keep', 'runGrants')
 # What only a run of the `mcp` profile may carry: the daemon's own MCP server, in process, alone starts one (`engine`).
-MCP_FIELDS = ('askClient',)
+MCP_FIELDS = ('askClient', 'startedFor', 'resource')
 # A model's reply as a chat asks for it. `keepAlive` is how long the host keeps the model loaded after (seconds,
 # or the host's own form such as "5m"); `logprobs` asks for each token's log probability, and `topLogprobs` for
 # that many alternatives to each.
@@ -644,11 +667,22 @@ CHAT: dict = {
     'logprobs': lambda v: isinstance(v, bool), 'topLogprobs': _between(0, 20),
 }
 PARTICIPANT = {**CHAT, 'name': _is_text}
+# The speed a chat's or an agent's request asks for: Fast (`records.FAST`), Standard being the field left out. No other
+# kind has it: every other request is at Standard.
+SPEED: dict = {'speed': lambda v: v == 'fast'}
+# How full its replies are to be, Reply Detail (`records.VERBOSITIES`), Automatic being the field left out; no other kind
+# has it either.
+VERBOSITY: dict = {'verbosity': lambda v: v in ('low', 'medium', 'high')}
+# The most tokens a size a client gives of a turn it is to send may be.
+TOKENS_MOST = 1_000_000_000
+# The kind of a compact made between runs, and the most characters its words on what to keep hold.
+COMPACT = 'compact'
+KEEP_WORDS = 2000
 # Each kind's own fields, and those it requires.
 KINDS: dict = {
     # `toolNames`: the registered tools (Tureen's own, `tools.tureen`) switched on for the turn, by name; `tools`
     # stays the playground's, the definitions whose calls the user answers by hand.
-    'chat': ({**CHAT, 'editor': _object, 'toolNames': _strings}, ('target',)),
+    'chat': ({**CHAT, **SPEED, **VERBOSITY, 'editor': _object, 'toolNames': _strings}, ('target',)),
     # `editor` (a chat's, a comparison's, a conversation's) is client state: what the tab's editor held that is not sent (its panel as a draft keeps it, and
     # what the panel holds for options a target lacks), for Run Again. Nothing is sent from it and a reader
     # other than the client ignores it. At most `EDITOR_BYTES` as JSON.
@@ -684,10 +718,12 @@ KINDS: dict = {
     # are, each checked as the run starts (`agent.loop.AgentKind.refuse`). `skills` (WP-303): whether the run has skills
     # and what is chosen for each by name (`skill_choice`), filled from the session too. `loadSkills` (WP-304): the
     # skills loaded for this run alone, by name, the one `/name` at the message's head names among them, which the engine
-    # adds; no session keeps it and none fills it, and no sub-agent's record has it.
-    'agent': ({'target': _is_target, 'system': CHAT['system'], 'thinking': CHAT['thinking'], 'tools': _strings,
-               'preset': _is_text, 'folder': _is_text, 'allowedFolders': _strings, 'runGrants': _is_run_grants,
-               'agentRecipes': _strings, 'skills': reads_skills, 'loadSkills': reads_loads,
+    # adds; no session keeps it and none fills it, and no sub-agent's record has it. `startedFor` (WP-360): of a run an
+    # outside MCP client started, that client's name and the agent's, each on one line, which the daemon's MCP server
+    # writes from the connection and the person's setting, and never from what the client asks (`started_for`).
+    'agent': ({'target': _is_target, 'system': CHAT['system'], 'thinking': CHAT['thinking'], **SPEED, **VERBOSITY,
+               'tools': _strings, 'preset': _is_text, 'folder': _is_text, 'allowedFolders': _strings, 'runGrants': _is_run_grants,
+               'agentRecipes': _strings, 'skills': reads_skills, 'loadSkills': reads_loads, 'startedFor': _is_started_for,
                'environment': lambda v: isinstance(v, dict) and all(isinstance(i, str) for i in v.values())}, ()),
     # A recipe's run (`agent.player`): a stored recipe by its `recipeId` or its `recipeName`, or a `document` carried
     # whole, exactly one of the three, and its variables' `values` (a file variable's, `attachment#k`: the k-th file
@@ -705,9 +741,21 @@ KINDS: dict = {
                 'tools': _strings, 'thinking': CHAT['thinking'], 'system': CHAT['system'], 'recipeLayer': _object,
                 'namesAttachments': lambda v: v is True, 'preset': _is_text, 'folder': _is_text,
                 'allowedFolders': _strings, 'runGrants': _is_run_grants}, ()),
+    # A compact made between an agent's session's runs (`agent.compact_run`, WP-336), which the engine alone starts
+    # (`Engine.compact`; refused from a client): `target`, the model that writes the summary; `outline`, what it is told
+    # to write, `share`, the percent of the room kept word for word, each the kind's own where left out; `reason`, as the
+    # summary's record says why; `keep_words` (`keepWords`), the person's words on what to keep, added to the outline;
+    # `turn`, of a chat's Autocompact (WP-339), the message it is made for, as `sessions/compact` was told of it;
+    # `rebuild`, that it reads the full history and no earlier summary (WP-343).
+    'compact': ({'target': _is_target, 'outline': _is_text, 'share': _between(0, 100), 'reason': _is_text,
+                 'keepWords': lambda v: _is_text(v) and len(v) <= KEEP_WORDS, 'turn': _object,
+                 'rebuild': lambda v: v is True}, ('target',)),
     # A tool run: one call of the tool `name` with its `arguments`; `folder` and `allowedFolders` as an agent's, the
-    # folders an OS tool's typed call works in (a typed `shell` runs in `folder`, step 7, decision 7).
-    'tool': ({'name': _is_text, 'arguments': _object, 'folder': _is_text, 'allowedFolders': _strings}, ('name',)),
+    # folders an OS tool's typed call works in (a typed `shell` runs in `folder`, step 7, decision 7). `resource`
+    # (WP-363): that the call is an outside client's read of a resource, which the daemon's MCP server alone writes, and
+    # no argument of a client's call sets: its result is measured as a resource's part (`tools.types.RESOURCE_BYTES`).
+    'tool': ({'name': _is_text, 'arguments': _object, 'folder': _is_text, 'allowedFolders': _strings,
+              'resource': lambda v: v is True}, ('name',)),
 }
 
 
@@ -725,8 +773,8 @@ def request_record(kind: str, **fields) -> dict:
 def check_request(record: Any, from_client: bool = True) -> dict:
     """Refuse a request record that is unknown or malformed; return it if not.
 
-    From a client it may not carry `settings`, `profile` or `typed`: the daemon writes what the run started with. Whether
-    the client may send `canAnswer`, `askWindow`, `yes` and `keep` depends on its kind, which only the engine knows. A chat's, a comparison's or a
+    From a client it may not carry `settings`, `profile`, `typed` or `cacheHourHosts`: the daemon writes what
+    the run started with. Whether the client may send `canAnswer`, `askWindow`, `yes` and `keep` depends on its kind, which only the engine knows. A chat's, a comparison's or a
     conversation's `editor` is client state, kept and echoed, which no reader but its client reads; it may hold no more than
     `EDITOR_BYTES`.
     """
@@ -735,6 +783,8 @@ def check_request(record: Any, from_client: bool = True) -> dict:
     kind = record.get('kind')
     if kind not in KINDS:
         raise InvalidRequest(f'kind: {kind!r} is not a kind of run', ('kind',))
+    if from_client and kind == COMPACT:
+        raise InvalidRequest('kind: a compact is started by the engine, not by a message', ('kind',))
     own, required = KINDS[kind]
     for key, value in record.items():
         accepts = own.get(key) or COMMON.get(key)
@@ -783,6 +833,15 @@ def asks_client(record: Any) -> bool:
     """Whether a run's kept record says its outside client asks its own user the run's approvals (`askClient`, on a
     run of the `mcp` profile): no window or notification is asked, and only that client answers."""
     return isinstance(record, dict) and profile_of(record) == 'mcp' and record.get('askClient') is True
+
+
+def started_for(record: Any) -> Optional[tuple]:
+    """(the outside client's name, the agent's) of a run's kept record, for an agent's run a client started
+    (`startedFor`, on a run of kind `agent` and the `mcp` profile); None for any other."""
+    if not isinstance(record, dict) or record.get('kind') != 'agent' or profile_of(record) != 'mcp':
+        return None
+    found = record.get('startedFor')
+    return (found['client'], found['agent']) if isinstance(found, dict) and _is_started_for(found) else None
 
 
 def is_quick(record: Any) -> bool:

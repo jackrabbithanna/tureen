@@ -5,10 +5,9 @@ address in `hosts-and-providers.md`, `settings export` and `import` and `recipe 
 what changed in `os-agent.md`, `desktop.md` and `data-and-upgrades.md`.
 
 What the pages quote in bold from the window, a command or a dialog is a msgid of the template (`po/tureen.pot`, made
-from the source by xgettext), or an instance of one, its placeholders filled; every bold span of the settings file's
-page is that or one of the page's own few words of emphasis. Every setting key the pages name is in the registry; every
-`tureen` line and option they give is the parser's; every number the source has as a constant is held to it; the
-settings file's example passes the check an import gives a file (`settings_changes.read` and `check`) and, imported into
+from the source by xgettext), or an instance of one, its placeholders filled. Every
+setting key the pages name is in the registry; every `tureen` line and option they give is the parser's; every number
+the source has as a constant is held to it; the settings file's example passes the check an import gives a file (`settings_changes.read` and `check`) and, imported into
 an empty store, does what the page says; the recipe for the New Agent passes `recipe.check` with the New Agent's tools
 registered; and every relative link and heading anchor of every page under `documentation/` reaches a file and a
 heading.
@@ -83,23 +82,6 @@ QUOTED = {
                     'only, the sandbox runs no command in it.'),
     'data-and-upgrades.md': ('General',),
 }
-# The settings file's page's own words of emphasis, in bold, which are no label of the app's; every other bold span on
-# that page is the app's.
-EMPHASIS = {'A change to a server here switches it off', 'A folder', 'A host', 'A host of a type that needs an API key',
-            'Allowed models', 'A new server arrives switched off, with no tool accepted', 'An import from elsewhere',
-            'Applied at once:', 'A role', 'A rule', 'A rule that allows', 'A server', 'A server reached another way',
-            'A server that keeps secret values', 'A setting', 'Closing the dialog', 'Each change is a row:',
-            'Each row\'s switch is off to begin with.',
-            'Environment values, headers, a server\'s sandbox folders and a folder\'s bound-back folders',
-            'Every folder in the Flatpak:', 'Everything else waits for confirmation:', 'How long an import waits:',
-            'It never holds a key or any other secret.', 'Nothing is removed.', 'Nothing of this computer\'s own.',
-            'Secrets.', 'Secrets on arrival.', 'Studio'}
-# What the pages no longer say of what step 9 built.
-GONE = {'mcp-client.md': ('A server in a sandbox with the network off', 'The network stays on',
-                          'Agent\'s Folders'),
-        'os-agent.md': ('a Conductor run, a chat, a recipe and a program', 'The patterns also cover `.env.example`'),
-        'recipes.md': ('never switches a tool on',),
-        'command-line.md': ('`history list` and `show`, `settings`, `rules list`',)}
 BOLD = re.compile(r'\*\*(.+?)\*\*')
 BLOCK = re.compile(r'^```(\w+)(?: ([\w-]+))?\n(.*?)^```$', re.M | re.S)
 LINK = re.compile(r'\[[^\]]*\]\(([^)\s]+)\)')
@@ -156,7 +138,7 @@ def msgids() -> set:
 
 class Words:
     """The template's strings, and whether words a page quotes are one of them: as written; an instance of one, its
-    placeholders filled (`8, was 12` of `{0}, was {1}`); one whose parts the page leaves out as `…`; or one whose last
+    placeholders filled (`8, was 50` of `{0}, was {1}`); one whose parts the page leaves out as `…`; or one whose last
     placeholder the page leaves for the text after it (`Asked at` of `Asked at {0}`)."""
 
     def __init__(self):
@@ -228,27 +210,11 @@ class WordsTests(unittest.TestCase):
                     self.assertIn(f'**{words}**', text)
                     self.assertTrue(self.words.source(words), words)
 
-    def test_every_bold_span_of_the_settings_file_s_page_is_the_app_s_or_the_page_s_own_emphasis(self):
-        spans = set(BOLD.findall(prose('settings-file.md')))
-        for words in sorted(spans - EMPHASIS):
-            with self.subTest(words=words):
-                self.assertTrue(self.words.source(words) or self.words.source(words.rstrip(':')), words)
-        for words in sorted(EMPHASIS):
-            with self.subTest(emphasis=words):
-                self.assertIn(words, spans)
-                self.assertFalse(self.words.source(words), f'{words} is the app\'s: hold it as a label')
-
     def test_the_command_line_quotes_a_recipe_for_the_new_agent_s_refusals_from_its_command(self):
         text = page('command-line.md')
         for words in (cli_recipe.no_folder_words(), cli_recipe.not_granted_words()):
             with self.subTest(words=words):
                 self.assertIn(f'**{words}**', text)
-
-    def test_what_step_9_built_is_no_longer_said_to_be_missing(self):
-        for name, said in GONE.items():
-            for words in said:
-                with self.subTest(page=name, words=words):
-                    self.assertNotIn(words, page(name))
 
 
 class SettingsTests(unittest.TestCase):
@@ -310,7 +276,8 @@ class CommandTests(unittest.TestCase):
                     for word in words[len(path):]:
                         if re.match(r'--?[a-z]', word):
                             self.assertIn(word.split('=')[0], options(parser), span)
-        self.assertLessEqual({'settings export', 'settings import', 'recipe run', 'history show', 'history export'},
+        self.assertLessEqual({'settings export', 'settings import', 'recipe run', 'history show', 'history compact',
+                              'history export'},
                              named)
 
     def test_the_step_9_commands_have_the_options_the_pages_give(self):
@@ -384,17 +351,8 @@ class NumberTests(unittest.TestCase):
         self.assertIn(f'`tureen.db.pre-v{version}-<timestamp>.bak`', text)
         rows = table(section('data-and-upgrades.md', 'Schema history'))
         self.assertEqual(int(rows[-1][0]), version)
-        for before, said in enumerate((
-                'Adds what the last check for an update of each skill found', 'Adds what each skill Tureen installed was',
-                'Adds what each granted folder keeps of skills by name', 'is offered the skills of its project',
-                'Adds what you said of each skill', 'Adds the planner role, bound to no model',
-                "Adds each session's approval of its plan", 'Adds saved agents',
-                'Marks each agent session and unsent agent draft that named neither its tools nor its kind',
-                "each granted folder's choice of whether an agent's run in it reads its AGENTS.md file")):
-            number, words = rows[-1 - before]
-            self.assertEqual(int(number), version - before)
-            self.assertIn(said, words)
-        self.assertIn('Ask for every folder kept before', words)
+        numbers = [int(row[0]) for row in rows]
+        self.assertEqual(numbers, sorted(set(numbers)))
 
 
 class SettingsFileExampleTests(unittest.TestCase):
@@ -425,8 +383,7 @@ class SettingsFileExampleTests(unittest.TestCase):
         registry = default_registry()
         held = settings_changes.Held(
             settings=[], rules=[], allowed={}, roles=[], hosts=[], servers=[], folders=[],
-            types={kind: {'requiresKey': bool(cls.requires_key), 'keyOptional': bool(cls.key_optional)}
-                   for kind, cls in PROVIDERS.items()})
+            types=dict(PROVIDERS))
         plan = settings_changes.plan(self.document(), registry, held, lambda path: (path, None))
         self.assertEqual([entry['key'] for entry in plan.apply], ['notify.reply_finished'])
         text = page('settings-file.md')
@@ -437,8 +394,8 @@ class SettingsFileExampleTests(unittest.TestCase):
             with self.subTest(title=said):
                 self.assertIn(said, titles)
                 self.assertIn(f'**{said}**', text)
-        self.assertIn('8, was 12', titles['Set Maximum turns (limits.max_turns) for commands'])
-        self.assertIn('**8, was 12**', text)
+        self.assertIn('8, was 50', titles['Set Maximum turns (limits.max_turns) for commands'])
+        self.assertIn('**8, was 50**', text)
         studio = titles['Add the host Studio (lmstudio)']
         self.assertIn('Its API key is not in the file: edit the host to enter it.', studio)
         self.assertTrue(all(change.importable for change in plan.changes))

@@ -4,10 +4,12 @@ checks are a recipe's (`agent.recipe`), with an agent's fields.
 
 A document is a JSON object; each field may be left out but `format` and `name`:
 
-- `format` (1), `name` and `description`, as a recipe's, but that the name is not the built-in agent's (`BUILT_IN`,
+- `format` (1), `name` and `description`, as a recipe's, but that the name is not a built-in agent's (`BUILT_INS`,
   case set aside, in English or the running language), which the tab offers first, and the description is not null;
 - `target`, `{hostId, model}`, the orchestrator's model; absent, the role orchestrator's, as a run that names none;
 - `thinking`, true or false;
+- `speed`, `fast`; absent, Standard. One from elsewhere may not ask for it;
+- `verbosity`, how full its replies are to be, `low`, `medium` or `high`; absent, Automatic;
 - `system`, the agent's instructions, the editable part of the system prompt (a request's `system`, text, never null);
   absent, the setting's (`agent.system_prompt`);
 - `tools`, the names switched on, the plan and the tools of sub-agents among them, as a session's request names them;
@@ -31,23 +33,74 @@ recipe's may, for every profile a run of it may have (`RUN_PROFILES`), whoever i
 a session's, which no lower layer bounds, so what tightens one profile and loosens another is refused. Each setting
 only tightens what each of them gives, its allowed models only narrow each one's, and its target and each role's
 binding is a model each allows, its own allowed models narrowing it."""
+import copy
 import json
 from gettext import gettext as _
 from typing import Any, Optional
 
 from .. import skill_choice
+from ..settings_policy import MAX_TOOL_CALLS, MAX_TURNS, PARALLEL_CALLS, PLAN_FIRST
+from ..settings_registry import ASSUMED_CONTEXT, INSTRUCTIONS_KIB
 from . import presets
 from .recipe import MOST_BYTES, MOST_DEPTH, MOST_ITEMS, PROMPT, _Check, _child, _fault, form, shown
 
+FAST = presets.FAST
 FORMAT = 1
-FIELDS = ('format', 'name', 'description', 'target', 'thinking', 'system', 'tools', 'agentRecipes', 'skills', 'roles',
-          'allowedModels', 'settings')
+FIELDS = ('format', 'name', 'description', 'target', 'thinking', 'speed', 'verbosity', 'system', 'tools',
+          'agentRecipes', 'skills', 'roles', 'allowedModels', 'settings')
 # The field a finding of the whole document names.
 AGENT = 'agent'
 # The profiles a run of a saved agent may have: the window's tab's, whose agents' runs are an agent's, and a command's.
 RUN_PROFILES = ('agent', 'cli')
-# The built-in agent's name, which the tab offers before the saved ones and none of them may have.
-BUILT_IN = 'Agent'
+# The built-in agents' names, which the tab offers before the saved ones and no new one may have: the default's, which
+# holds nothing, and the one for a small model's (`small_model`).
+BUILT_IN, SMALL_MODEL = 'Agent', 'Small Model'
+BUILT_INS = (BUILT_IN, SMALL_MODEL)
+# Small Model's id where a session or a draft keeps which agent it took its settings from (their part `agent`). No
+# stored agent has it: the store makes each one's id itself, a UUID, and takes none from outside.
+SMALL_ID = 'builtin:small-model'
+# When its document last changed, as an agent's row says it. Change it with `SMALL`.
+SMALL_AT = '2026-12-25T00:00:00.000Z'
+# What Small Model holds (step 14, WP-329), as measured on a model of 4.6 billion parameters: few tools, short
+# instructions, no skills, thinking where the model has it, Standard speed, and limits for a context of 8,192 tokens.
+# The instructions are a model's to read: English. `documentation/small-models.md` says why each.
+SMALL = {
+    'thinking': True,
+    'system': '\n'.join((
+        'You help the user with a task in their folder, one step at a time: call a tool, read its result, then decide '
+        'the next step.',
+        '- Never guess what a file holds, and never answer "likely" or "probably": read the file first.',
+        '- Read a file whole: give read only its path.',
+        '- To find where a word or a function is, call grep with the word and no path.',
+        '- A folder\'s files are inside it: call ls on the folder, then read the files you need.',
+        '- Do not stop while a part of the question is unanswered. When you have read the answer to every part, answer '
+        'the user in plain text.')),
+    'tools': ['ls', 'read', 'grep', 'edit', 'write'],
+    'skills': {'on': False},
+    'settings': {MAX_TURNS: 20, MAX_TOOL_CALLS: 40, PARALLEL_CALLS: 1, PLAN_FIRST: False, INSTRUCTIONS_KIB: 4,
+                 ASSUMED_CONTEXT: 8192},
+}
+
+
+def _names(name: str) -> set:
+    """A built-in agent's name in English and in the running language, case set aside."""
+    return {name.casefold(), (_('Agent') if name == BUILT_IN else _('Small Model')).casefold()}
+
+
+def small_model() -> dict:
+    """The built-in Small Model as `agents/get` gives an agent: in no store, its name and description in the running
+    language."""
+    name = _('Small Model')
+    return {'id': SMALL_ID, 'name': name, 'format': FORMAT, 'createdAt': SMALL_AT, 'updatedAt': SMALL_AT,
+            'document': {'format': FORMAT, 'name': name,
+                         'description': _('For a small model on this computer: five file tools, short instructions, no '
+                                          'skills and lower limits.'), **copy.deepcopy(SMALL)}}
+
+
+def built_in(name: str) -> Optional[dict]:
+    """The built-in agent `name` finds where no saved agent has it (`tureen run --agent`): Small Model, by its name in
+    English or in the running language, case set aside. Agent is a run's default, which nothing names."""
+    return small_model() if name.casefold() in _names(SMALL_MODEL) else None
 
 
 class _AgentCheck(_Check):
@@ -56,9 +109,9 @@ class _AgentCheck(_Check):
     WHOLE = AGENT
     newest = FORMAT
 
-    def __init__(self, document: Any, tools, settings, recipes, imported: bool):
+    def __init__(self, document: Any, tools, settings, recipes, imported: bool, held: Optional[str] = None):
         super().__init__(document, tools, settings, RUN_PROFILES)
-        self.recipes = recipes
+        self.recipes, self.held = recipes, held
         self.narrows = imported
 
     def _run(self) -> None:
@@ -87,6 +140,9 @@ class _AgentCheck(_Check):
         self._target(entries)
         if 'thinking' in document and not isinstance(document['thinking'], bool):
             self.add('thinking', _('{field}: must be true or false.'))
+        self._speed()
+        if 'verbosity' in document and document['verbosity'] not in presets.VERBOSITIES:
+            self.add('verbosity', _('{field}: must be low, medium or high, or left out for Automatic.'))
         self._words('system')
         self._tools()
         self._recipes()
@@ -96,12 +152,14 @@ class _AgentCheck(_Check):
         self._hidden(document, '')
 
     def _built_in(self) -> None:
-        """The name is not the built-in agent's, case set aside, in English or in the running language."""
+        """The name is not a built-in agent's, case set aside, in English or in the running language; but the one
+        the agent put has already (`held`: saved before the built-in was there) it may keep."""
         name = self.document.get('name')
         if not isinstance(name, str):
             return
-        if name.strip().casefold() in {BUILT_IN.casefold(), _('Agent').casefold()}:
-            self.add('name', _('{field}: {name} is the built-in agent’s name. Choose another.'), name=shown(name))
+        folded = name.strip().casefold()
+        if (self.held is None or folded != self.held.casefold()) and any(folded in _names(each) for each in BUILT_INS):
+            self.add('name', _('{field}: {name} is a built-in agent’s name. Choose another.'), name=shown(name))
 
     def _words(self, field: str) -> None:
         """Text of several lines, where it is given: null is not text."""
@@ -109,6 +167,16 @@ class _AgentCheck(_Check):
             self.add(field, _('{field}: must be text.'))
         else:
             self._text(field, self.document.get(field), lines=True, needed=False)
+
+    def _speed(self) -> None:
+        """Fast or, left out, Standard; an agent from elsewhere may not bring Fast, which costs more."""
+        if 'speed' not in self.document:
+            return
+        if self.document['speed'] != FAST:
+            self.add('speed', _('{field}: must be fast, or left out for Standard.'))
+        elif self.narrows:
+            self.add('speed', _('{field}: an imported agent may not ask for Fast, which costs about twice as much. Leave '
+                                'it out, and choose Fast in the agent after importing it.'))
 
     def _newer_words(self) -> str:
         return _('{field}: this agent was made by a newer version of Tureen (format {format}). Update Tureen to use '
@@ -196,12 +264,13 @@ def _prompt(found: Optional[dict]) -> bool:
     return found is not None and isinstance(found.get('document'), dict) and form(found['document']) == PROMPT
 
 
-def check(document: Any, tools=None, settings=None, recipes=None, imported: bool = False) -> list:
+def check(document: Any, tools=None, settings=None, recipes=None, imported: bool = False,
+          held: Optional[str] = None) -> list:
     """What is wrong with an agent's document, as findings `{field, message}` as a recipe's are (`recipe.check`), in
     the order the fields are checked, at most `recipe.MOST_FINDINGS` and one more that says there are more; none when
     it may be stored. `tools` is the tool registry, of whose tools it may name those an agent's run may; `settings` the
     settings store, without which no setting, role, host or model is checked against what is stored; `recipes` the
     recipe store, without which the recipes its sub-agents may run are not looked for. `imported`: a document from
     elsewhere, which may only narrow and tighten what each of `RUN_PROFILES` allows, a finding given once whichever
-    refuses it."""
-    return _AgentCheck(document, tools, settings, recipes, imported).run()
+    refuses it. `held`: the name the stored agent this one is put in place of has, which it may keep."""
+    return _AgentCheck(document, tools, settings, recipes, imported, held).run()

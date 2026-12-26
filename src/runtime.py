@@ -18,9 +18,11 @@ from .image_run import ImageKind
 from .tool_run import ToolKind
 from .agent.loop import AgentKind
 from .agent.player import RecipeKind
+from .agent.compact_run import CompactKind
 from .agent.ask_user import ask_tools
 from .agent.create_skill import create_tools
 from .agent.plan import plan_tools
+from .agent.plan_document import document_tools
 from .agent.subagents import agent_tools
 from .tools import git as git_tools
 from .tools import host_search
@@ -29,8 +31,11 @@ from .tools import os_shell
 from .tools import os_write
 from .tools import running
 from .tools import tureen as tureen_tools
+from .tools import documents as library_tools
 from .tools import web as web_tools
-from .tools.registry import AGENTS
+from .tools.registry import AGENTS, COLLECTIONS, SERVERS
+from .tools.collections import collection_tools
+from .tools.resources import resource_tools
 from .engine import records as rec
 from .engine.engine import Engine
 from .engine.lock import FolderInUse, data_lock
@@ -41,7 +46,7 @@ log = logging.getLogger(__name__)
 
 # The kinds of run the application starts, each made from its context: the window's, the tests', the daemon's.
 APP_KINDS = (DecisionKind, ImageKind, ComparisonKind, ConversationKind, ChatKind, GenerateKind, ToolKind, AgentKind,
-             RecipeKind)
+             RecipeKind, CompactKind)
 
 
 class Runtime:
@@ -108,11 +113,12 @@ class Runtime:
         self._open_stores(self._context)
         # Tureen's own tools, before the engine re-arms the runs that wait: such a run must find its tool.
         self._context.tools.register(tureen_tools.SOURCE,
-                                     [*tureen_tools.tureen_tools(self._context), *web_tools.web_tools()])
+                                     [*tureen_tools.tureen_tools(self._context),
+                                      *library_tools.document_tools(self._context), *web_tools.web_tools()])
         # The search a model's host runs (WP-254): listed for an agent's run alone, never offered as a function.
         self._context.tools.register(host_search.SOURCE, host_search.host_tools())
         # The placeholders of an agent's loop's own tools (WP-257, WP-265, WP-290, WP-312): the loop puts its own in their place.
-        self._context.tools.register(AGENTS, [*plan_tools(), *ask_tools(), *create_tools(), *agent_tools()])
+        self._context.tools.register(AGENTS, [*plan_tools(), *document_tools(), *ask_tools(), *create_tools(), *agent_tools()])
         # The OS tools (step 7), listed only for a run with a working folder and offered to no MCP client: a typed
         # call reaches them (`ToolRegistry.listed`).
         storage = self._context.storage
@@ -128,6 +134,10 @@ class Runtime:
                                   db.folders, db.settings, lambda: storage.credentials, db.hosts, submit),
             *git_tools.git_tools(db.folders, submit, db.hosts,
                                  lambda: context.engine.containment if context.engine is not None else None)])
+        # The tool that reads what outside MCP servers offer (WP-366), listed for an agent's run alone.
+        self._context.tools.register(SERVERS, resource_tools(context.outside_tools, db.runs))
+        # The tools that keep something in the library (WP-370), listed for an agent's run and a recipe's.
+        self._context.tools.register(COLLECTIONS, collection_tools(context))
         # And the outside MCP servers' tools the user accepted, from the lists kept: no server is started.
         self._context.outside_tools.register_all()
         kinds = [kind if isinstance(kind, RunKind) else kind(self._context) for kind in self.kinds]

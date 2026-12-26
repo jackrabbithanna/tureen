@@ -669,12 +669,35 @@ class RunQuestionTests(RunsCase):
         self.assertEqual(self.reach(made['id'], *rec.TERMINAL)['status']['state'], rec.FAILED)
         self.assertEqual([line for line in lines_of(self.recorded_at) if line.get('method') == 'tools/call'], [])
         records: list = []
-        context = SimpleNamespace(profile='mcp', subagent=lambda name, **fields: Recorded(records, name, fields))
+        context = SimpleNamespace(profile='mcp', request={'kind': 'tool'}, subagent=lambda name, **fields: Recorded(records, name, fields))
         question = questions.Question('s1', self.name, 'echo', ASK)
         done_call = SimpleNamespace(written=SimpleNamespace(call_id='c1'))
         self.assertTrue(executor.Executor.__new__(executor.Executor)._asked(context, done_call, question, None))
         self.assertEqual(question.wait(0), {'action': 'decline'})
         self.assertEqual(records, [(self.name, 'fail', executor.NOBODY)])
+
+    def test_an_agent_s_run_an_outside_client_started_reaches_the_server_and_the_window_answers_it(self):
+        # `run_agent` (WP-359): the agent's own outside tools are its to call, and what they ask is Tureen's window's to
+        # answer, or with none there declined at once.
+        from src.agent.loop import send_params
+        self.db.settings.add_allowed_model('mcp', self.target()['hostId'], self.target()['model'])
+        self.db.settings.set('approval.network', 'never', 'mcp')
+        self.db.settings.set('approval.execute', 'never', 'mcp')
+        for window in (False, True):
+            with self.subTest(window=window):
+                if window:
+                    self.attach_window()
+                self.asking_server(ASK)
+                self.script += [answering(piece(calls=[self.echo]), done()), answering(piece('Done.'), done())]
+                task = in_process(self.engine).send(send_params('Do it.', self.target(), tools=[self.tool]), 'mcp')
+                task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+                if window:
+                    self.assertEqual(self.interrupt(task['id'])['reason'], ev.ELICITATION)
+                    task = self.reply_to(task['id'], ACCEPTED_ANSWER)
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                self.assertEqual(self.got(), [ACCEPTED_ANSWER if window else {'action': 'decline'}])
+                self.assertEqual([record[1] for record in self.records_of(task['id'])],
+                                 [] if window else [executor.NOBODY])
 
     def test_an_agent_run_alone_has_its_model_answer_when_the_switch_is_on_in_both_forms(self):
         for form in ('first', 'second'):

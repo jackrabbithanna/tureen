@@ -3,12 +3,14 @@ import base64
 import copy
 import hashlib
 import json
+import re
 from dataclasses import dataclass, replace
 from gettext import gettext as _
 
 from gi.repository import Soup
 
 from ..keys import CredentialError
+from ..sent_files import FILE_NAME, PDF
 from .base import Capabilities, Provider, check_vectors, embedding_inputs, embedding_texts
 from .transport import ANSWER, ProviderError, RequestCancelled, error_code, error_text, validate_url
 
@@ -72,8 +74,14 @@ def embedding_input(item):
     return item
 
 
-def wire_messages(messages, images=None):
-    """Translate history in Ollama's shape; `images` go on a final user message."""
+def file_part(document):
+    """A PDF of a message (`documents`: its base64 and its pages) as a part of the message's content."""
+    return {'type': 'file', 'file': {'filename': FILE_NAME, 'file_data': f'data:{PDF};base64,{document["data"]}'}}
+
+
+def wire_messages(messages, images=None, documents=False):
+    """Translate history in Ollama's shape; `images` go on a final user message. Only where `documents`, a user's PDFs
+    are `file` parts before the message's text and its images; every other caller makes its own part of one, or none."""
     made = 0
 
     def new_id():
@@ -92,10 +100,11 @@ def wire_messages(messages, images=None):
         if images and role == 'user' and index == len(messages) - 1:
             pictures = images
         item = {'role': role, 'content': content}
-        if pictures:
-            parts: list = [{'type': 'text', 'text': content}] if content else []
+        files = [file_part(each) for each in message.get('documents') or ()] if documents and role == 'user' else []
+        if files or pictures:
+            parts: list = files + ([{'type': 'text', 'text': content}] if content else [])
             item['content'] = parts + [{'type': 'image_url', 'image_url': {'url': image_url(picture)}}
-                                       for picture in pictures]
+                                       for picture in pictures or ()]
         if role == 'assistant':
             pending = []
             calls = []
@@ -169,9 +178,9 @@ def narrowed(capabilities, details):
 
 def chat_body(model, messages, options=None, thinking=None, logprobs=False, top_logprobs=None,
               images=None, format=None, keep_alive=None, tools=None, *, names=OPTION_NAMES,
-              thinking_fields=level_fields, json_mode=JSON_OBJECT):
+              thinking_fields=level_fields, json_mode=JSON_OBJECT, documents=False):
     """The request for the plain API; the keyword-only arguments are what a server type changes."""
-    data = {'model': model, 'messages': wire_messages(messages, images), 'stream': True,
+    data = {'model': model, 'messages': wire_messages(messages, images, documents), 'stream': True,
             'stream_options': {'include_usage': True}}
     # Capability checks stop these earlier; nothing is ever dropped without saying so.
     refused = sorted(set(options or {}) - set(names)) + (['keep_alive'] if keep_alive is not None else [])
@@ -271,6 +280,25 @@ def table(value) -> dict:
     return value if isinstance(value, dict) else {}
 
 
+# What a service may put after a model's name to say which build of it answered, before a variant's (`:free`):
+# `gateway-fallbacks` of the pages on model updates.
+BUILD_DATE = r'-(?:\d{8}|\d{4}-\d{2}-\d{2})'
+
+
+def named_as(said, model):
+    """Whether the name a reply gives (`said`) is of `model`: its name, or that name with a date after it."""
+    plain, variant, kind = model.partition(':')
+    return said == model or re.fullmatch(re.escape(plain) + BUILD_DATE + re.escape(variant + kind), said) is not None
+
+
+def answered_by(said, model, fallbacks):
+    """The one of `fallbacks` that answered a request to `model`, by the name its reply gives, `said`; None where that is the
+    model's own (`named_as`), or nobody's asked: a service may name a model otherwise than it was asked."""
+    if not isinstance(said, str) or named_as(said, model):
+        return None
+    return said if said in fallbacks else next((each for each in fallbacks if named_as(said, each)), None)
+
+
 @dataclass(frozen=True)
 class OpenAICompatibleProvider(Provider):
     """Chat, embeddings, and model listing under /v1, with an optional bearer key."""
@@ -295,10 +323,17 @@ class OpenAICompatibleProvider(Provider):
         """Whether a request to `model` is sent a prompt cache's markers (`cache_marked`): never on this type."""
         return False
 
+    def routed(self, data, **rules):
+        """A request's body with what the host's fields say of where a gateway may send it on to, and the `rules` of this
+        request alone; as it is on a type that is no gateway. Every request that holds anything of the person's goes
+        through it."""
+        return data
+
     def request_body(self, model, messages, *settings, **named):
         names = OPTION_NAMES | (EXTRA_NAMES if self.capabilities.sampling_extras else {})
         data = chat_body(model, messages, *settings, **named, names=names,
-                         thinking_fields=self.thinking_fields, json_mode=self.json_mode)
+                         thinking_fields=self.thinking_fields, json_mode=self.json_mode,
+                         documents=self.capabilities.documents)
         return cache_marked(data) if self.caches(model) else data
 
     def _address(self, endpoint):
@@ -327,6 +362,10 @@ class OpenAICompatibleProvider(Provider):
 
     def _hooks(self):
         return dict(prepare=self._prepare, explain=self._explain)
+
+    def _explain_fallback(self, status, detail, model, fallbacks):
+        """Why a request to `model` that named `fallbacks` was refused, where it is one of them; else None."""
+        return None
 
     def _listed(self, address, field, name, timeout, cancellable):
         """The model objects under `field` of the list at `address()` that have a name under `name`."""
@@ -365,6 +404,7 @@ class OpenAICompatibleProvider(Provider):
         data = {'model': model, 'input': [embedding_input(text) for text in texts]}
         if dimensions is not None:
             data['dimensions'] = dimensions
+        data = self.routed(data)
         result = self.transport.request(lambda: self._address('/embeddings'), lambda: data, 'POST',
                                         timeout, cancellable, **self._hooks())
         rows = result.get('data')
@@ -382,20 +422,26 @@ class OpenAICompatibleProvider(Provider):
 
     def chat(self, model, messages, options=None, thinking=None, logprobs=False,
              top_logprobs=None, images=None, timeout=300, cancellable=None, format=None,
-             keep_alive=None, tools=None):
+             keep_alive=None, tools=None, fallbacks=()):
+        # `fallbacks`: the names of the models to be asked in this one's place, in order, only of a type that takes any.
         data = self.request_body(model, messages, options, thinking, logprobs, top_logprobs, images,
-                                 format, keep_alive, tools)
+                                 format, keep_alive, tools, **({'fallbacks': fallbacks} if fallbacks else {}))
+        hooks, said = self._hooks(), None
+        if fallbacks:
+            hooks['explain'] = lambda status, detail: (self._explain_fallback(status, detail, model, fallbacks)
+                                                       or self._explain(status, detail))
         parts: dict = {}
         finish = None
         usage: dict = {}
         lines = self.transport.stream_lines(lambda: self._address('/chat/completions'), lambda: data,
-                                            timeout, cancellable, decode=decode_event, **self._hooks())
+                                            timeout, cancellable, decode=decode_event, **hooks)
         try:
             for event in lines:
                 if event is DONE:
                     break
                 if event is None:
                     continue
+                said = event.get('model') or said
                 usage = table(event.get('usage')) or usage
                 choices = event.get('choices')
                 choice = table(choices[0] if isinstance(choices, list) and choices else None)
@@ -444,4 +490,8 @@ class OpenAICompatibleProvider(Provider):
         cost = usage.get('cost')
         if isinstance(cost, (int, float)) and not isinstance(cost, bool) and cost >= 0:
             last['cost'] = cost
+        # Who answered, only where another might have: a name that comes back otherwise than asked is no other model.
+        other = answered_by(said, model, fallbacks) if fallbacks else None
+        if other is not None:
+            last['answered_by'] = other
         yield last

@@ -1,10 +1,12 @@
 """Every setting Tureen declares, as one registry: the shared policy's (`settings_policy`) and the application's own.
 Read by the store, which checks each value against it, and by Preferences, which shows it."""
 from gettext import gettext as _
+from typing import Any, Mapping, Optional
 
 from . import search_reader, settings_policy
-from .settings_descriptors import (ACTIVITY, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, LIMITS, NOTIFICATIONS,
-                                   Descriptor, Registry)
+from .settings_descriptors import (ACTIVITY, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, NOTIFICATIONS,
+                                   REPLY_LIMITS, RESULT_LIMITS, RUN_LIMITS, SKILL_LIMITS, SUMMARY_LIMITS, Descriptor,
+                                   Registry)
 
 DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
                            label=lambda: _('Default model'),
@@ -45,6 +47,43 @@ MAX_OUTPUT = 'agent.max_output_tokens'
 # agent's and a chat's, from the caller's context (`agent.context.result_tokens`); a run with none reads neither.
 RESULT_SHARE = 'agent.result_share'
 MAX_RESULT = 'agent.max_result_tokens'
+# The context a model is taken to have, in tokens, where neither its host nor the person says (step 14, WP-324), and the
+# bounds of a size of context, this one and the one a person gives a model alike. Read from a run's settings as each
+# stretch checks its model (`agent.context.assumed_context`), and by a chat tab for its draft's estimate.
+ASSUMED_CONTEXT = 'agent.assumed_context'
+DEFAULT_ASSUMED_CONTEXT = 128_000
+CONTEXT_LEAST = 1024
+CONTEXT_MOST = 100_000_000
+# The figures that shape what a model is sent (step 14, WP-326), each a whole number, with the one place that holds its
+# default; read from a run's settings by one function each, through `figure`:
+# - the share of the context, a percent, from which a request is warned of (`agent.context.near_share`; a chat's estimate
+#   too, `context.estimate_context`);
+NEAR_FULL = 'agent.near_full_share'
+DEFAULT_NEAR_FULL = 80
+# - the automatic output cap (`MAX_OUTPUT` empty): its share of the context, a percent, and the most tokens it is
+#   (`agent.context.auto_output`);
+AUTO_OUTPUT_SHARE = 'agent.auto_output_share'
+DEFAULT_AUTO_OUTPUT_SHARE = 25
+AUTO_OUTPUT_MOST = 'agent.auto_output_most'
+DEFAULT_AUTO_OUTPUT_MOST = 32768
+# - the share, a percent, of what a request may hold that a summary keeps word for word (`agent.summary.kept_share`);
+SUMMARY_KEPT = 'agent.summary_kept_share'
+DEFAULT_SUMMARY_KEPT = 50
+# Autocompact (step 15, WP-339): whether earlier work is compacted before a request that reaches `NEAR_FULL` of the
+# context is sent, in an agent's run (`agent.loop`, read from the run's settings) and in a chat, before a new message is
+# (`widgets.chat_view`, and `Engine.compact_session` by the session's settings). Each read through `switched`.
+AUTOCOMPACT = 'agent.autocompact'
+CHAT_AUTOCOMPACT = 'chat.autocompact'
+# The model that writes a summary (step 15, WP-340), `{hostId, model}`, of an agent's session and of a chat; empty, the
+# session's own. Read through `agent.summary.chosen` alone. It sends the conversation to its host, so only the person sets
+# it (`Descriptor.brought`).
+SUMMARY_MODEL = 'agent.summary_model'
+# - how many times a tool's result the tools whose whole purpose is reading give (`tools.types.reading_factor`);
+READING_FACTOR = 'agent.reading_factor'
+DEFAULT_READING_FACTOR = 2
+# - the most of a project's `AGENTS.md` that is read, in KiB (`agent.instructions.most_bytes`).
+INSTRUCTIONS_KIB = 'agent.instructions_kib'
+DEFAULT_INSTRUCTIONS_KIB = 32
 # The desktop's notifications (step 4, WP-109), read by the window and by the daemon (`notifications`): a run that
 # waits for an answer nobody sees; an agent's run that finished, or any run that finished with no window; a chat,
 # decision or image reply that finished.
@@ -60,6 +99,16 @@ SEARCH_MESSAGE_TEXT = search_reader.MESSAGE_TEXT
 # offered. Read at each request by the MCP server (`mcp.server`), and by the executor for a run of the `mcp` profile.
 # One list for every client and every profile's own work is untouched: Preferences' MCP clients page edits it.
 MCP_TOOLS = 'mcp_server.tools'
+# The saved agents outside MCP clients may start (step 16, WP-359), each with the folders its runs work in and what
+# it had as the person allowed it: an entry whose agent is gone, or has more since, is not offered (`agent.allowance`).
+# Preferences' MCP clients page sets it.
+MCP_AGENTS = 'mcp_server.agents'
+MOST_MCP_AGENTS = 32
+# The collections of the library outside MCP clients may search and read (step 17, WP-361), by their ids; none to start
+# with. Read at each call by the one place that says which collections a run may see (`tools.shared`), never from the
+# settings a run started with. Preferences' MCP clients page sets it.
+MCP_COLLECTIONS = 'mcp_server.collections'
+MOST_MCP_COLLECTIONS = 256
 # MCP over HTTP (step 5, WP-139): whether the daemon listens on 127.0.0.1 while Tureen is in use, and on which port;
 # read by the daemon (`mcp.http.Door`) as a client attaches or leaves and as either changes. Off to start with, and for
 # every profile alike. WP-140 shows them on Preferences' MCP clients page.
@@ -182,31 +231,100 @@ DESCRIPTORS = (
                               'automatic, worked out for each model from its context and the most it writes. 0 '
                               'leaves it to the host. A number above the model’s own most is brought down to it.'),
                empty=lambda: _('Automatic'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
     Descriptor(RESULT_SHARE, 'number', None, minimum=1, maximum=100, nullable=True,
                label=lambda: _('Tool result share of the context (%)'),
                help=lambda: _('How much of a model’s context one tool result may fill, as a percent. Empty is '
                               'automatic: 12.5, an eighth. A result that is larger is stored, and the model is given '
                               'what fits and how to read the rest.'),
                empty=lambda: _('Automatic'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=RESULT_LIMITS, shown=True, imports='confirm'),
     Descriptor(MAX_RESULT, 'number', None, integer=True, minimum=256, nullable=True,
                label=lambda: _('Maximum tool result (tokens)'),
                help=lambda: _('The most tokens of one tool result a model is given, whatever its context. Empty is '
                               'automatic: 32,768. Where a model’s context is not known, a result is cut to 4,096 '
                               'tokens, or to this where it is lower.'),
                empty=lambda: _('Automatic'),
-               per_profile=True, session=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=RESULT_LIMITS, shown=True, imports='confirm'),
+    Descriptor(ASSUMED_CONTEXT, 'number', DEFAULT_ASSUMED_CONTEXT, integer=True, minimum=CONTEXT_LEAST,
+               maximum=CONTEXT_MOST,
+               label=lambda: _('Assumed Context Size (tokens)'),
+               help=lambda: _('The context a model is taken to have where neither its host nor you say. A model’s own '
+                              'Context Size in Manage Models takes its place.'),
+               per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
+    Descriptor(NEAR_FULL, 'number', DEFAULT_NEAR_FULL, integer=True, minimum=50, maximum=95,
+               label=lambda: _('Nearly full at this share of the context (%)'),
+               help=lambda: _('How full a model’s context may get, as a percent, before Autocompact makes a compact, or a run or '
+                              'a chat’s estimate warns of it. The default is 80; a smaller value does so sooner.'),
+               per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
+    Descriptor(AUTO_OUTPUT_SHARE, 'number', DEFAULT_AUTO_OUTPUT_SHARE, integer=True, minimum=5, maximum=50,
+               label=lambda: _('Automatic reply share of the context (%)'),
+               help=lambda: _('Where Maximum reply length is automatic, how much of a model’s context is kept for a '
+                              'reply, as a percent. The default is 25; a larger value allows longer replies and leaves '
+                              'less room for the work before them.'),
+               per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
+    Descriptor(AUTO_OUTPUT_MOST, 'number', DEFAULT_AUTO_OUTPUT_MOST, integer=True, minimum=1024, maximum=1_000_000,
+               label=lambda: _('Automatic reply at most (tokens)'),
+               help=lambda: _('Where Maximum reply length is automatic, the most tokens a reply may hold, whatever the '
+                              'model’s context. The default is 32,768; a larger value allows longer replies from a '
+                              'model with a large context.'),
+               per_profile=True, session=True, group=REPLY_LIMITS, shown=True, imports='confirm'),
+    Descriptor(AUTOCOMPACT, 'switch', True,
+               label=lambda: _('Autocompact in agents’ runs'),
+               help=lambda: _('Before a request that would nearly fill the model’s context, replace the older part of the '
+                              'work, in what the model is sent, by a summary the model writes. Switched off, a run does '
+                              'so only when a request does not fit.'),
+               per_profile=True, session=True, group=SUMMARY_LIMITS, shown=True, imports='confirm'),
+    Descriptor(CHAT_AUTOCOMPACT, 'switch', False,
+               label=lambda: _('Autocompact in chats'),
+               help=lambda: _('Before a message that would nearly fill the model’s context is sent, replace the older '
+                              'messages, in what the model is sent, by a summary the model writes. Switched off, a '
+                              'chat offers Compact there.'),
+               per_profile=True, session=True, group=SUMMARY_LIMITS, shown=True, imports='confirm'),
+    Descriptor(SUMMARY_MODEL, 'model', None, nullable=True,
+               label=lambda: _('Model for Compact'),
+               help=lambda: _('The model that writes the summary when an agent’s session or a chat is compacted. The '
+                              'conversation is sent to that model’s host, without asking, also where the host is paid. '
+                              'Where the model cannot write it, the session’s own does.'),
+               empty=lambda: _('The session’s own'), brought=False,
+               per_profile=True, session=True, group=SUMMARY_LIMITS, shown=True, imports='confirm'),
+    Descriptor(SUMMARY_KEPT, 'number', DEFAULT_SUMMARY_KEPT, integer=True, minimum=10, maximum=80,
+               label=lambda: _('Recent work kept word for word (%)'),
+               help=lambda: _('When earlier work is compacted because a request does not fit, how much of the room in the '
+                              'context the most recent work may keep word for word, as a percent. The default is 50; a '
+                              'larger value keeps more of it and leaves less room before the next compact.'),
+               per_profile=True, session=True, group=SUMMARY_LIMITS, shown=True, imports='confirm'),
+    Descriptor(READING_FACTOR, 'number', DEFAULT_READING_FACTOR, integer=True, minimum=1, maximum=4,
+               label=lambda: _('Reading tools’ result (times a tool result)'),
+               help=lambda: _('How many times the size of one tool result a model is given when it reads a file, a web '
+                              'page or a skill. The default is 2; a larger value reads a long text in fewer calls and '
+                              'fills the context sooner.'),
+               per_profile=True, session=True, group=RESULT_LIMITS, shown=True, imports='confirm'),
+    Descriptor(INSTRUCTIONS_KIB, 'number', DEFAULT_INSTRUCTIONS_KIB, integer=True, minimum=4, maximum=256,
+               label=lambda: _('Project instructions at most (KiB)'),
+               help=lambda: _('How much of a project’s AGENTS.md an agent is given with every request. The default is 32; '
+                              'a larger value gives more of a long file and leaves less room for the work.'),
+               per_profile=True, session=True, group=SKILL_LIMITS, shown=True, imports='confirm'),
     Descriptor(LIST_SHARE, 'number', DEFAULT_LIST_SHARE, minimum=1, maximum=10,
                label=lambda: _('Skill list share of the context (%)'),
                help=lambda: _('How much of a model’s context the list of skills may fill as an agent’s run begins, as a '
                               'percent. A longer list has its descriptions cut, then names alone, then only how many '
                               'skills there are. Where a model’s context is not known, the list may take 16,000 '
                               'characters.'),
-               per_profile=True, group=LIMITS, shown=True, imports='confirm'),
+               per_profile=True, session=True, group=SKILL_LIMITS, shown=True, imports='confirm'),
     Descriptor(MCP_TOOLS, 'names', [],
                label=lambda: _('Tools switched off for MCP clients'),
                help=lambda: _('The tools programs that reach Tureen over MCP may neither list nor call.'),
+               imports='confirm'),
+    Descriptor(MCP_AGENTS, 'agents', [], most=MOST_MCP_AGENTS,
+               label=lambda: _('Agents MCP clients may start'),
+               help=lambda: _('The saved agents programs that reach Tureen over MCP may start, each in the folders '
+                              'chosen for it.'),
+               imports='confirm'),
+    Descriptor(MCP_COLLECTIONS, 'names', [], most=MOST_MCP_COLLECTIONS,
+               label=lambda: _('Collections shared with MCP clients'),
+               help=lambda: _('The collections of your library that programs that reach Tureen over MCP may search and '
+                              'read.'),
                imports='confirm'),
     Descriptor(MCP_HTTP, 'switch', False,
                label=lambda: _('MCP over HTTP'),
@@ -279,6 +397,43 @@ DESCRIPTORS = (
                help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.'),
                imports='confirm'),
 )
+
+
+# The limits' groups (step 14, WP-328), in the order they stand on Preferences' Tools page and on the agent tab's Limits
+# page (which leaves out a chat's own, `widgets.session_guards`), and each one's rows in theirs.
+LIMIT_ROWS = (
+    (RUN_LIMITS, (settings_policy.MAX_TURNS, settings_policy.MAX_TOOL_CALLS, settings_policy.PARALLEL_CALLS,
+                  settings_policy.AGENTS_AT_ONCE, settings_policy.CHAT_TOOL_ROUNDS, settings_policy.COST_BUDGET,
+                  settings_policy.MAX_MINUTES, settings_policy.HOST_SEARCHES, settings_policy.RUNNING_COMMANDS)),
+    (REPLY_LIMITS, (MAX_OUTPUT, AUTO_OUTPUT_SHARE, AUTO_OUTPUT_MOST, ASSUMED_CONTEXT, NEAR_FULL)),
+    (RESULT_LIMITS, (RESULT_SHARE, MAX_RESULT, READING_FACTOR)),
+    (SKILL_LIMITS, (LIST_SHARE, INSTRUCTIONS_KIB)),
+    (SUMMARY_LIMITS, (AUTOCOMPACT, CHAT_AUTOCOMPACT, SUMMARY_MODEL, SUMMARY_KEPT)),
+)
+LIMIT_KEYS = tuple(key for _group, keys in LIMIT_ROWS for key in keys)
+
+_WHOLE = {descriptor.key: descriptor for descriptor in (*settings_policy.DESCRIPTORS, *DESCRIPTORS)
+          if descriptor.integer and not descriptor.nullable}
+
+
+def figure(values: Optional[Mapping[str, Any]], key: str) -> int:
+    """The whole number a run's settings (`values`, by key) hold for the setting `key`, one that is never empty; its
+    default where they hold none, as those of a run begun before there was one, or something it does not take."""
+    descriptor = _WHOLE[key]
+    value = (values or {}).get(key)
+    if type(value) is int and (descriptor.minimum is None or value >= descriptor.minimum) \
+            and (descriptor.maximum is None or value <= descriptor.maximum):
+        return value
+    return descriptor.default
+
+
+_SWITCHES = {descriptor.key: descriptor for descriptor in DESCRIPTORS if descriptor.kind == 'switch'}
+
+
+def switched(values: Optional[Mapping[str, Any]], key: str) -> bool:
+    """Whether a run's settings (`values`, by key) have the switch `key` on; its default where they hold none."""
+    value = (values or {}).get(key)
+    return value if isinstance(value, bool) else _SWITCHES[key].default
 
 
 def default_registry():

@@ -10,7 +10,10 @@ from ..agent.presets import SKILL_TOOLS
 from ..artifact_ids import parse_artifact_url
 from ..engine import events as ev
 from ..model_summary import amount
+from ..notifications import plain
 from ..rule_words import skill_file_words
+from ..run_words import origin_words
+from ..tools.types import ORIGINS
 from . import timeline as tl
 from .decision_images import Bounded, load
 from .json_view import TextEditor, code_view, diff_view
@@ -219,7 +222,7 @@ def image_result(fields, read, submit, host_name=lambda host_id: None):
 
 
 def passages_result(fields, host_name=lambda host_id: None):
-    """Passages a search found, as a list: each its title, score and pages, an address it came from as text, and
+    """Passages a search found, as a list: each its title, score and pages, where it came from as text, and
     its text. A result too large to keep its passages in the log shows its words."""
     structured = _ours(fields).get('structured')
     hits = structured.get('hits') if isinstance(structured, dict) else None
@@ -227,6 +230,7 @@ def passages_result(fields, host_name=lambda host_id: None):
         return text_result(fields, host_name)
     if not hits:
         return text_result(fields, host_name)
+    origins = (_ours(fields).get('facts') or {}).get(ORIGINS) or {}
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
     for number, hit in enumerate(hits, 1):
         if not isinstance(hit, dict):
@@ -241,6 +245,9 @@ def passages_result(fields, host_name=lambda host_id: None):
         source = hit.get('web_source')
         if isinstance(source, dict) and isinstance(source.get('final_url'), str):
             item.append(tl._label(label=source['final_url'], css_classes=['dim-label', 'caption']))
+        origin = origin_words(origins.get(hit.get('document_id')))
+        if origin:
+            item.append(tl._label(label=plain(origin), css_classes=['dim-label', 'caption']))
         text = hit.get('text') if isinstance(hit.get('text'), str) else ''
         if text:
             item.append(tl._text(text))
@@ -271,6 +278,48 @@ def page_result(fields, host_name=lambda host_id: None):
                 tl._text(text) if text else None,
                 tl._label(label=_('The whole text is {0}.').format(handle), css_classes=['dim-label', 'caption'])
                 if handle else None)
+
+
+def document_result(fields, read, submit, host_name=lambda host_id: None):
+    """What `read_document` gave (`tools.documents`): a document's title, the pages it covers, its web address as text,
+    and the text alone, without the words around it a model reads; an image document's title, image and caption; or a
+    collection's name and its documents' titles. The handle that holds what was given is named."""
+    ours = _ours(fields)
+    structured = ours.get('structured')
+    if not isinstance(structured, dict) or fields.get('ending') not in (None, ev.ENDED_OK):
+        return text_result(fields, host_name)
+    document, kind = structured.get('document'), structured.get('kind')
+    if kind == 'documents':
+        collection = structured.get('collection')
+        name = collection.get('name') if isinstance(collection, dict) else None
+        titles = [each['title'] for each in structured.get('documents') or () if isinstance(each, dict)
+                  and isinstance(each.get('title'), str)]
+        if not isinstance(name, str) or not titles:
+            return text_result(fields, host_name)
+        return _box(tl._label(label=name, css_classes=['heading']), tl._text('\n'.join(titles)))
+    if not isinstance(document, dict) or not isinstance(document.get('title'), str) or kind not in ('text', 'image'):
+        return text_result(fields, host_name)
+    handle = ours.get('artifact') if isinstance(ours.get('artifact'), str) else None
+    title = tl._label(label=document['title'], css_classes=['heading'])
+    named = tl._label(label=handle, css_classes=['dim-label', 'caption']) if handle else None
+    if kind == 'image':
+        artifact_id = _kept(fields)
+        caption = structured.get('caption') if isinstance(structured.get('caption'), str) else ''
+        return _box(title, _image(artifact_id, read, submit) if artifact_id else None,
+                    tl._text(caption) if caption else None, named)
+    start, end = structured.get('offset'), structured.get('end')
+    url = structured.get('url') if isinstance(structured.get('url'), str) else ''
+    # The words a model read are a line that says where the page stands, a blank line, the document's title as a passage
+    # has it, its address, the text, a note, then the structured value.
+    text = _result_text(fields).partition('\n\n')[2].partition('\n')[2]
+    if url:
+        text = text.partition('\n')[2]
+    text = text[:end - start] if isinstance(start, int) and isinstance(end, int) and end > start else ''
+    if not text.strip():
+        return text_result(fields, host_name)
+    pages = ', '.join(str(page) for page in structured.get('pages') or () if isinstance(page, int))
+    return _box(title, tl._label(label=_('Pages: {0}').format(pages), css_classes=['dim-label']) if pages else None,
+                tl._label(label=url, css_classes=['dim-label', 'caption']) if url else None, tl._text(text), named)
 
 
 def search_result(fields, host_name=lambda host_id: None):
@@ -513,12 +562,20 @@ def tool_renderers(read, submit, host_name=lambda host_id: None):
         return image_result(fields, read, submit, host_name)
     def text(fields):
         return text_result(fields, host_name)
+    def document(fields):
+        return document_result(fields, read, submit, host_name)
+    def resource(fields):  # an image as one, and any other as the words the model read
+        seen = str(_ours(fields).get('artifact')).startswith('image#')
+        return images(fields) if seen else text(fields)
+
     def changed(fields):
         return file_result(fields, read, submit, host_name)
 
     def ran(fields):
         return ran_result(fields, read, submit, host_name)
     return {'view_image': images, 'generate_image': images, 'search_collection': passages_result,
+            'read_document': document, 'read_resource': resource,
+            'create_collection': text, 'add_to_collection': text,
             'fetch_url': page_result, 'web_search': search_result, 'generate_text': text, 'decide': text, 'list_models': text,
             'write': changed, 'edit': changed, 'shell': ran, 'git': ran, 'command': command_result,
             **dict.fromkeys(SKILL_TOOLS, skill_result)}

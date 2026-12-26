@@ -840,7 +840,7 @@ class ServerTests(RealCase):
     def test_its_network_switch_off_refuses_a_loopback_listener_and_on_reaches_it(self):
         """WP-224's done-when: the server, started contained through the client, tries a listener the test opened on
         127.0.0.1; with the row's `contained_network` off it is refused and the listener accepts nothing, with it on
-        (as a row before version 32 has it) it connects."""
+        (as a new row has it) it connects."""
         listener = Listener()
         self.addCleanup(listener.close)
         script = {'tries': {'connect': [listener.port]}}

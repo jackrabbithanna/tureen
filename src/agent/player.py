@@ -323,7 +323,7 @@ class _PromptLoop(AgentKind):
             return ending
         if fail:
             name = found[0].name
-            tool = self.tool_set(context.request).get(name)
+            tool = self.tool_set(context.request, context.profile).get(name)
             return context.fail(_('A call to {0} needed an answer and nobody could give one, and the recipe says to '
                                   'fail then.').format((tool.title if tool is not None else '') or name),
                                 names.NOBODY, usage=spent.usage(), metadata=spent.metadata())
@@ -378,7 +378,7 @@ class _PromptLoop(AgentKind):
         call of it would be: the same policy, rules, containment, question, log and limits, and the model that made
         the answer as its caller. `closing`: the ending the run would have completed with (`_completing`), kept on
         the call. Then `_checked`."""
-        tools = self.tool_set(context.request)
+        tools = self.tool_set(context.request, context.profile)
         executor = self.app.executor
         with context.step(f'{CHECK_STEP} {len(_check_calls(context)) + 1}'):
             written = executor.write_calls(context, [{'function': {'name': recipes.SHELL,
@@ -395,7 +395,7 @@ class _PromptLoop(AgentKind):
             return super()._waiting(context, tools, target, spent, wire, turn)
         owner = owners.of(context)
         with context.step(f'{CHECK_STEP} {len(_check_calls(context))}'):
-            made = self.app.executor.resume(context, self.tool_set(context.request),
+            made = self.app.executor.resume(context, self.tool_set(context.request, context.profile),
                                             caller=Caller(target['hostId'], target['model'], None), owner=owner)
         if made is None:
             return None
@@ -511,6 +511,7 @@ class RecipeKind(RunKind):
         tools = [name for name in given['tools'] if name not in presets.LOOP_TOOLS] if 'tools' in given else \
             presets.default_tools(presets.PRESETS[presets.AGENT], self.app.tools, containment=self.loop._mode())
         filled['tools'] = presets.file_tools_left_out(tools, self.app.tools, presets.works_in_folders(filled))
+        filled.update(self.loop.hour_hosts())
         return filled
 
     def begin(self, record, message, profile):
@@ -577,6 +578,9 @@ class RecipeKind(RunKind):
         document = record.get('document')
         return isinstance(document, dict) and recipes.form(document) == recipes.PROMPT
 
+    def compacts(self, record):
+        return self.steers(record)  # fixed steps make no request of a run's own
+
     def tools(self, record):
         document = record.get('document')
         if isinstance(document, dict) and recipes.form(document) == recipes.PROMPT:
@@ -599,7 +603,7 @@ class RecipeKind(RunKind):
         if abandoned(context):
             return context.cancelled()
         # The run's set as the loop has it: the tools its record switches on, every other one switched off.
-        return unchecked(document, _Steps(self.app, context, self.loop.tool_set(context.request)).run())
+        return unchecked(document, _Steps(self.app, context, self.loop.tool_set(context.request, context.profile)).run())
 
 
 class _Steps:

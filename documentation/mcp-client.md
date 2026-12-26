@@ -5,7 +5,7 @@ Tureen can use the tools of MCP servers that other people wrote: a server that s
 A server is reached in one of two ways:
 
 - **A program on this computer (stdio):** Tureen starts the program and talks to it over its standard input and output, in a sandbox if you choose (see [In a sandbox](#in-a-sandbox)). Not in the Flatpak (see [In the Flatpak](#in-the-flatpak)).
-- **An address (HTTP):** Tureen sends requests to the server's address, over Streamable HTTP, with the headers you give it, such as a token.
+- **An address (HTTP):** Tureen sends requests to the server's address, over Streamable HTTP, with the headers you give it, such as a token, or signed in to as you (see [Signing in to a server](#signing-in-to-a-server)).
 
 Each tool of a server is named `server__tool`: the server's name, two underscores, then the tool's own name. A tool `search` of a server named `web` is `web__search`.
 
@@ -25,6 +25,7 @@ On the **MCP Servers** page, **Add Server** opens a form:
 | **Environment** | Values given to the program (**Add Environment Value**) |
 | **Address** | An `http://` or `https://` address. An address on this computer or your local network is allowed |
 | **Headers** | Headers sent with every request (**Add Header**), such as `Authorization` |
+| **Sign-in client** | For a server over HTTP: a **Client ID** and a **Client Secret**, which most servers do not need (see [An id of your own](#an-id-of-your-own)) |
 | **When to Ask** | The server's trust level: see [When Tureen asks](#when-tureen-asks) |
 | **Required** | A run that uses this server fails when it does not start (see [Starting a server for a run](#starting-a-server-for-a-run)) |
 | **Let an Agent's Model Answer Its Questions** | Off unless you switch it on: see [A server's questions](#a-servers-questions) |
@@ -36,7 +37,7 @@ An environment value or a header can be marked **Secret**: see [Secrets](#secret
 
 **Save** keeps the server. **Saving after a test accepts the tools the test found** (see [New and changed tools](#new-and-changed-tools)). A server saved without a test has no tool accepted yet, and its row says so: **No tool is accepted yet: test the server, then save it, to accept its tools.** Test it and save it again to accept them.
 
-Each server's row on the page says how it is: **Off**, **Not started**, **Starting…**, **Connected** or **Failed:** with why; and **Tools to look at:** with a count when some wait for you. Its switch turns the server off or on; its log button shows its log (see [The log](#the-log)). The row opens the server's settings, with its tools listed below them, and **Remove Server**, which removes its rules, its tools and its secret values with it.
+Each server's row on the page says how it is: **Off**, **Not started**, **Starting…**, **Connected**, **Asks you to sign in** or **Failed:** with why; and **Tools to look at:** with a count when some wait for you. Its switch turns the server off or on; its log button shows its log (see [The log](#the-log)). The row opens the server's settings, with its tools listed below them, and **Remove Server**, which removes its rules, its tools and its secret values with it.
 
 ### Changing a server
 
@@ -101,6 +102,63 @@ arrives off, its `Authorization` header offered as secret. Kept as secret, it is
   }
 }
 ```
+
+## Signing in to a server
+
+Some servers over HTTP, many hosted ones among them, ask you to sign in, in your browser, instead of taking a token in a header (MCP's authorization, which is OAuth). Tureen learns that a server does when it first connects to it: the server's row on the **MCP Servers** page then says **Asks you to sign in**.
+
+**Save the server first, then open it from the list.** Below its headers, a row says how your sign-in is:
+
+| The row says | What it means | Its button |
+| --- | --- | --- |
+| **Sign-in** | The server has not asked you to sign in. You may sign in all the same | **Sign In…** |
+| **Signed out** | The server asks you to sign in | **Sign In…** |
+| **Signing in…** | A sign-in is under way in your browser | **Give Up** |
+| **Signed in** | You are signed in, at the site named | **Sign Out** |
+| **Sign in again** | Your sign-in has ended, the server now signs in at another site, or it asks for more rights than you gave | **Sign In…** |
+
+**Only you start a sign-in,** with that button. No run, command, test of a server or opening of the page starts one, and no command signs in or out.
+
+### What Sign In… does
+
+1. **Tureen finds where to sign in,** by asking the server and the sign-in site it names. This takes up to 30 seconds, and **Cancel** ends it. Nothing in what is sent names you.
+2. **It says which site your browser will open,** and, where that site signs in for another, which one. **Cancel** gives the sign-in up.
+3. **Open Browser** opens it, and you sign in there as that site asks. Tureen sees nothing of what you type. Where the browser cannot be opened, Tureen shows the address with **Copy Address**, to open yourself. It is for you alone.
+4. **Your browser comes back to Tureen,** at an address on this computer, with a page that says whether it worked. The server is then signed in to, and its next call uses it.
+
+One sign-in is made at a time. It waits 10 minutes for you to finish in the browser, whether or not Tureen's window stays open, and is then given up. Where one fails, the row says why.
+
+**The way back is one of three ports of this computer:** 21837, 21838 or 21839, the first that is free, on `127.0.0.1`, open only while a sign-in waits. When other programs hold all three, no sign-in can begin, and Tureen says so: close one of those programs and try again.
+
+### What is sent, and what is kept
+
+- **The sign-in site** learns that Tureen asks, by the address of Tureen's public description of itself, by registering Tureen there, or by the id you gave; which server the sign-in is for; and what you tell the site yourself.
+- **The server** is sent a token the site made for it. The token goes to that server's address and to no other; another address for the server ends the sign-in.
+- **The tokens are kept in your desktop keyring and nowhere else.** With no keyring, or with it locked, there is no sign-in, and Tureen says so before your browser opens. They are in no log, exported file or answer to a command, and no model reads them.
+- **A token that ends is renewed** without asking you, where the site allows it. Where it does not, the row says **Sign in again**.
+
+### Signing out
+
+**Sign Out** forgets the tokens on this computer and asks the sign-in site to take them back. The row then says which happened:
+
+- **Signed out. … confirmed that it took the sign-in back.** Nothing of the sign-in counts any more.
+- **Signed out here. … did not confirm that it took the sign-in back: it may still count there until it ends.** The site has no way to take a sign-in back, or did not answer. This computer has forgotten it all the same. To end it at once, look in your account at that site for the programs you allowed.
+
+### An id of your own
+
+A few sign-in sites take only programs they know, and a sign-in to such a server fails, saying to enter a client id. To give it one:
+
+1. Register a program at that site, in its settings for developers, under any name. Give it these three addresses to come back to: `http://127.0.0.1:21837/callback`, `http://127.0.0.1:21838/callback` and `http://127.0.0.1:21839/callback`.
+2. Under the server's **Sign-in client**, enter the **Client ID** the site gave you, and the **Client Secret** if it gave one, and save. The secret is kept in the keyring and never shown again. Left empty, the one kept stays, unless the id is changed.
+3. **Sign In…** again.
+
+### A server signed out, in a run
+
+A run that chose the tools of a server you are not signed in to meets it as a server that did not start (see [Starting a server for a run](#starting-a-server-for-a-run)): the run goes on without its tools, or fails where the server is **Required**. A server that Tureen already knows to speak MCP's newer form is asked nothing as it starts: there, the run's first call of its tool fails instead, and the run goes on. Either way the words say what to do: **The server example asks you to sign in. Sign in to it in Preferences, under MCP Servers.** The run's model may read them too, and can tell you; it cannot sign in.
+
+### A server with a token of its own
+
+A server that you give an `Authorization` header is never signed in to: that header is sent as it is, and the page says **A server given an Authorization header is not signed in to.** To sign in instead, remove the header and save.
 
 ## New and changed tools
 
@@ -200,6 +258,10 @@ A question whose form Tureen cannot show (a field that is not text, a number, ye
 
 A request to list folders (roots) is refused too, unless the server's switch **Tell This Server the Agent’s Folders** is on. It is off to begin with, for every server, of either kind, and says: **While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected.** With it on, a server that asks while one of its calls waits is told the folders of that call's run, when the run, an agent's or a recipe's, has a working folder: the working folder first, then the run's other folders, a folder granted for that run alone among them, each by its real path and named by its last part; a folder inside one already told is left out. A call from a chat, from a run with no working folder, or typed by hand is told no folder, and so is a request that belongs to no call, or that comes while several of the server's calls wait with nothing saying whose it is. The server's log says how many folders it was told, never which. Changing the switch ends the server's open connection, so the next call connects as the switch then says. Tureen never tells a server that the folders changed.
 
+A server may also offer things to read, its resources: files, records, pages. They are asked for only where the server's switch **Resources and Prompts** is on; it is off to begin with, for every server, of either kind, and says: **Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours.** With it on for a server, an agent has one more tool, **Read Resource** (`read_resource`), which lists what such a server offers and opens an address the server itself gave, whether or not the agent has any of the server's tools; it asks you as a read-only tool of that server would, by the server's trust level.
+
+With the switch on, the server's prompts, texts it made to be chosen, are offered as well where you write a message: begin one with `/`, in a chat or in an agent's tab, and choose one of those named `server:prompt`. One with blanks opens a small form for them. Its text is then put in the message for you to read and change, and nothing is sent until you send it.
+
 ## The log
 
 What a stdio server writes on its standard error goes to a log of its own, with Tureen's notes on its starts and endings and on lines that were not the protocol's. A server over HTTP has one too, with Tureen's notes. Tureen never acts on what is in it, and never shows it to a model.
@@ -247,6 +309,8 @@ Servers run in their sandbox wherever it can start, whatever **Contain commands*
 - A stdio server that arrives by import is kept, off: **Off: the Flatpak does not start servers over stdio.** Its switch cannot be turned on.
 - A call of such a server's tool fails with the same words.
 
+**Servers over HTTP work as in a native install,** hosted ones you [sign in to](#signing-in-to-a-server) among them: your browser is opened through the desktop's portal.
+
 Most stdio servers are started with `npx`, `uvx` or `docker`, which the sandbox does not have in any case. A native install has both kinds.
 
 ## Time limits
@@ -262,14 +326,13 @@ On the **MCP Servers** page, under **Time Limits**, for every server that has no
 ## How Tureen speaks to servers
 
 - **Both forms of the protocol:** the one of revision 2026-07-28, tried first, and the older one that opens with `initialize` (revisions 2024-11-05 to 2025-11-25). The form a server answered is remembered for 30 days, so it is not tried again at each start, and forgotten when its command, arguments or address change.
-- **Over HTTP:** no proxy is used, and a redirect is not followed. A server that answers 401 or 403 is said to have refused its token; one that asks to sign in with OAuth is said to need what Tureen does not do yet.
+- **Over HTTP:** no proxy is used, and a redirect is not followed. A server that answers 401 or 403 is said to have refused its token; one that asks to sign in is [signed in to](#signing-in-to-a-server) by you.
 - **Tureen's own MCP server does not pass these tools on:** a program that uses Tureen's tools over MCP never sees an outside server's tools.
 
 ## Not built yet
 
-- Signing in to a server with OAuth: a server reached over HTTP must take a token in a header.
 - Servers over stdio in the Flatpak.
-- A server's resources and prompts, and its requests to run a model (sampling) or to open a web address. Tureen never tells a server that its list of folders (roots) has changed, and a server in a sandbox is told the run's folders as any server is, though its sandbox may not show them to it.
+- A server's requests to run a model (sampling) or to open a web address. Tureen never tells a server that its list of folders (roots) has changed, and a server in a sandbox is told the run's folders as any server is, though its sandbox may not show them to it.
 - A way to tell that a server's tools cost money: no outside call counts as a paid one.
 - Changing `mcp_client.max_tools` in Preferences.
 - A proxy for servers over HTTP.

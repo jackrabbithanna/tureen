@@ -57,7 +57,7 @@ SHARED = frozenset({
     'SUBAGENT_STARTED', 'SUBAGENT_FINISHED', 'SUBAGENT_ERROR', 'ACTIVITY_SNAPSHOT', 'ACTIVITY_DELTA', 'CUSTOM'})
 
 # The tables of the database as built (storage-schema.md): the run store's, which hold a run and its steps...
-RUN_STORE = frozenset({'sessions', 'runs', 'run_events', 'run_changes', 'artifacts', 'messages', 'message_artifacts',
+RUN_STORE = frozenset({'plan_documents', 'sessions', 'runs', 'run_events', 'run_changes', 'artifacts', 'messages', 'message_artifacts',
                        'title_search', 'message_search', 'drafts', 'draft_artifacts',
                        'file_changes'})  # what a run's `write` and `edit` changed, with its run (step 7)
 # ...the settings tables, the tables outside the design (hosts, knowledge and collections; a vector table is made
@@ -66,22 +66,11 @@ OTHER_TABLES = frozenset({
     'settings', 'allowed_models', 'roles', 'approval_rules', 'agent_folders', 'agent_folder_binds', 'mcp_servers',
     'mcp_server_tools', 'model_settings', 'recipes', 'agents', 'skills', 'mcp_server_tool_list',
     'hosts', 'knowledge_documents', 'embedding_configs', 'knowledge_indexes', 'knowledge_chunks', 'knowledge_media',
-    'knowledge_collections', 'knowledge_collection_documents', 'knowledge_web_sources',
+    'knowledge_collections', 'knowledge_collection_documents', 'knowledge_web_sources', 'knowledge_origins',
     'removed_sessions_notice'})
 # What SQLite makes for itself and for the full-text tables.
 INTERNAL = re.compile(r'^(sqlite_.*|(title_search|message_search)_(data|idx|content|docsize|config))$')
 
-# The path before the engine (0.21.0), from git: the controllers and what they ran on...
-OLD_CLASSES = ('DecisionController', 'ImageController', 'ComparisonController', 'ModelConversationController',
-               'ChatController', 'RequestRunner', 'StreamDelivery', 'ChatStrategy', 'GenerationStrategy',
-               'RequestState', 'DecisionRequest', 'ImageRequest')
-OLD_MODULES = ('chat_controller', 'request_runner', 'session')
-# ...and what a view defined for its controller to call: the chat controller's calls on its view, and the
-# `started`, `chunk` and `finished` the decision, image and conversation views handed theirs.
-OLD_CALLBACKS = ('generation_started', 'generation_prepared', 'request_finished', 'request_changed',
-                 'retrieval_started', 'retrieval_ended', 'retrieval_failed', 'history_loading', 'older_loaded',
-                 'message_saved', 'title_changed', 'tools_changed', 'options_saved', 'context_estimated',
-                 'attachments_pending', '_started', '_chunk', '_finished')
 # The modules of each kind's tab.
 VIEWS = {
     'decision': ('widgets/decision_view.py', 'widgets/decision_form.py', 'widgets/decision_answers.py',
@@ -95,6 +84,8 @@ VIEWS = {
     'agent': ('widgets/agent_view.py', 'widgets/timeline.py', 'widgets/approval_card.py'),
     # A recipe's run is a run of an agent's session, drawn by the agent's views.
     'recipe': ('widgets/agent_view.py', 'widgets/timeline.py', 'widgets/approval_card.py'),
+    # A compact between an agent's session's runs is a run of that session, drawn by the agent's views.
+    'compact': ('widgets/agent_view.py', 'widgets/timeline.py'),
 }
 # What the run store reads of a run: its row, its log and the rows derived from it.
 RUN_READS = frozenset({'get_run', 'read_events', 'read_session', 'read_changes', 'context_details', 'context_messages',
@@ -316,7 +307,9 @@ class KindsTests(unittest.TestCase):
 
     def test_every_registered_kind_is_walked_and_every_exception_is_a_kind_s(self):
         names = {kind.name for kind in APP_KINDS}
-        self.assertEqual({walk.kind for walk in WALKS}, names)
+        # A compact (WP-336) is walked by no record: the engine alone starts one (`Engine.compact`), in a session with
+        # runs, and refuses one that is sent. `test_compact_run` holds what it stores.
+        self.assertEqual({walk.kind for walk in WALKS}, names - {rec.COMPACT})
         self.assertEqual(set(VIEWS), names)
         self.assertLessEqual({kind for kind, _point in EXCEPTIONS}, names)
         self.assertLessEqual({point for _kind, point in EXCEPTIONS}, set(range(1, 9)))
@@ -337,27 +330,7 @@ class KindsTests(unittest.TestCase):
             with self.subTest(kind=kind):
                 excepted(self, kind, 3, found)
 
-    def test_point_5_no_old_controller_and_no_callback_into_a_view(self):
-        for path in architecture.SOURCES:
-            tree = ast.parse(path.read_text())
-            named = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
-            named |= {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)}
-            named |= {node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef)}
-            imported = {(node.module or '').rpartition('.')[2] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
-            imported |= {alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) for alias in node.names}
-            imported |= {alias.name.rpartition('.')[2] for node in ast.walk(tree) if isinstance(node, ast.Import)
-                         for alias in node.names}
-            with self.subTest(module=str(path.relative_to(ROOT))):
-                self.assertEqual(sorted(named & set(OLD_CLASSES)), [])
-                self.assertEqual(sorted(imported & set(OLD_MODULES)), [])
-        for name in OLD_MODULES:
-            self.assertIsNone(_file([name]), name)
-        views = sorted({*(SRC / 'widgets').glob('*.py'), SRC / 'tab.py', SRC / 'bubbles.py', SRC / 'window.py'})
-        for path in views:
-            methods = [item.name for node in ast.walk(ast.parse(path.read_text())) if isinstance(node, ast.ClassDef)
-                       for item in node.body if isinstance(item, ast.FunctionDef)]
-            with self.subTest(view=str(path.relative_to(ROOT))):
-                self.assertEqual(sorted(set(methods) & set(OLD_CALLBACKS)), [])
+    def test_point_5_a_kind_is_made_from_the_context_alone_and_calls_into_no_view(self):
         for kind in APP_KINDS:
             with self.subTest(kind=kind.name):
                 # Made from the application's context alone, so nothing of a view can be handed to it.

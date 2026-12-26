@@ -1,26 +1,19 @@
 """The rule store (`approval_rules`): each kind added, matched and not matched, a `deny` over an `allow`, S19 both
 ways, what the table refuses, a rule given twice, listing, removing, marking used, a host's rules removed with it,
-and the change notice; and version 20, which made the table again, from a database at version 19 with rows."""
-import contextlib
+and the change notice."""
 import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
-from legacy_schema import database_at
-from src import database, rule_store
-from src.database import DatabaseManager, DatabaseUpgradeError
+from src import rule_store
+from src.database import DatabaseManager
 from src.engine import own
-from src.rule_store import COLUMNS, KEPT, migrate_rules, verdict
+from src.rule_store import COLUMNS, verdict
 from src.settings_store import SET_BY, SettingsChange
 
 KIND_ROWS = ("INSERT INTO approval_rules(kind, effect, profile, tool, host_id, model, server_id, prefix, site, added_by, "
              "added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approval', 1)")
-
-
-def master(conn):
-    return sorted(tuple(row) for row in conn.execute('SELECT type, name, tbl_name, sql FROM sqlite_master'))
 
 
 def ids(rules):
@@ -193,6 +186,17 @@ class GuaranteeTests(Fixture):
 
 
 class StoreTests(Fixture):
+    def test_the_user_s_own_denies_match_for_an_agent_a_client_started_and_their_allows_do_not(self):
+        deny = self.rules.add('tool', effect='deny', tool='write')
+        self.rules.add('tool', tool='fetch_url')
+        command = self.rules.add('command', effect='deny', prefix=['npm', 'publish'])
+        own = self.rules.add('tool', profile='mcp', tool='fetch_url')
+        for facts, found in ((dict(tool='write'), [deny]), (dict(tool='fetch_url'), [own]),
+                             (dict(command=['npm', 'publish', '.']), [command]), (dict(command=['npm', 'ci']), [])):
+            with self.subTest(facts=facts):
+                self.assertEqual(ids(self.rules.matching('mcp', own_denies=True, **facts)), found)
+                self.assertEqual(ids(self.rules.matching('mcp', **facts)), [own] if found == [own] else [])
+
     def test_a_rule_given_again_stays_one_row_and_a_new_effect_replaces_the_old(self):
         first = self.rules.add('tool', tool='fetch_url', added_by='approval', added_ref='run-1', added_profile='tab',
                                at=10.0)
@@ -274,116 +278,6 @@ class StoreTests(Fixture):
             self.rules.add('site', tool='fetch_url', site='')
         self.assertEqual(self.changes, [SettingsChange('approval_rules', row=tool), SettingsChange('approval_rules', row=tool),
                                         SettingsChange('approval_rules', row=site), SettingsChange('approval_rules', row=site)])
-
-
-class RuleUpgradeTests(unittest.TestCase):
-    """Version 20 from a database at version 19 holding a rule of each kind it had."""
-
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.folder = Path(self.temp.name)
-        self.path = self.folder / 'tureen.db'
-
-    def version(self, path):
-        with contextlib.closing(sqlite3.connect(path)) as conn:
-            return conn.execute('PRAGMA user_version').fetchone()[0]
-
-    def open(self, path=None):
-        db = DatabaseManager(str(path or self.path))
-        self.addCleanup(db.close)
-        return db
-
-    def version_19(self):
-        """A database at version 19 with two hosts, a server and a rule of each old kind, ids with gaps; the rows."""
-        old = database_at(self.path, 19)
-        with old._get_conn() as conn:
-            conn.execute("INSERT INTO hosts(id, name, hostname, is_default) VALUES ('h1', 'One', 'http://a', 1), "
-                         "('h2', 'Two', 'http://b', 0)")
-            conn.execute("INSERT INTO mcp_servers(id, name, transport, url, added_by, added_at, updated_at) "
-                         "VALUES ('s1', 'web', 'http', 'http://x', 'import', 1, 1)")
-            conn.executemany(f'INSERT INTO approval_rules({KEPT}) VALUES ({", ".join("?" * 14)})', [
-                (3, 'tool', 'allow', '', 'generate_text', 'h1', 'qwen3', None, None, 'approval', 'run-a', 'tab', 100.5,
-                 200.25),
-                (4, 'tool', 'deny', 'mcp', 'generate_image', 'h2', 'flux', None, None, 'preferences', None, None, 101.0,
-                 None),
-                (7, 'mcp_tool', 'deny', 'mcp', 'fetch', None, None, 's1', None, 'import', 'rules.json', None, 102.0,
-                 None),
-                (12, 'command', 'allow', '', None, None, None, None, '["meson", "test"]', 'command', 'run-b', 'cli',
-                 103.0, 300.0)])
-            conn.commit()
-            rows = [tuple(row) for row in conn.execute(f'SELECT {KEPT} FROM approval_rules ORDER BY id')]
-        old.close()
-        self.assertEqual(self.version(self.path), 19)
-        return rows
-
-    def test_every_rule_is_kept_with_its_id_and_the_new_kinds_are_taken(self):
-        rows = self.version_19()
-        db = self.open()
-        self.assertEqual(self.version(self.path), 45)
-        self.assertIn('.pre-v45-', db.backup_path)
-        self.assertEqual((db.upgraded_from, db.removed_old_sessions), (19, False))
-        self.assertEqual(self.version(db.backup_path), 19)
-        with db._get_conn() as conn:
-            self.assertEqual([tuple(row) for row in conn.execute(f'SELECT {KEPT} FROM approval_rules ORDER BY id')], rows)
-            self.assertEqual(conn.execute('SELECT count(*) FROM approval_rules WHERE site IS NOT NULL').fetchone()[0], 0)
-            self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name LIKE 'approval_rules_v%'").fetchone())
-            self.assertEqual(conn.execute('PRAGMA foreign_key_check').fetchall(), [])
-            self.assertEqual(conn.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
-            # What version 19 refused, it still refuses; what it could not hold, it now takes.
-            with self.assertRaises(sqlite3.IntegrityError):
-                conn.execute(KIND_ROWS, ('tool', 'allow', '', 't', 'h1', None, None, None, None))
-            with self.assertRaises(sqlite3.IntegrityError):
-                conn.execute(KIND_ROWS, ('tool', 'allow', '', 'generate_text', 'h1', 'qwen3', None, None, None))
-            with self.assertRaises(sqlite3.IntegrityError):
-                conn.execute(KIND_ROWS, ('mcp_tool', 'allow', '', 't', 'h1', None, 's1', None, None))
-            conn.rollback()
-        rules = db.rules
-        self.assertEqual(ids(rules.matching('tab', tool='generate_text', host_id='h1', model='qwen3')), [3])
-        self.assertEqual(ids(rules.matching('mcp', tool='fetch', server_id='s1')), [7])
-        self.assertEqual(ids(rules.matching('agent', tool='run', command=['meson', 'test', '-v'])), [12])
-        site = rules.add('site', tool='fetch_url', site='example.org')
-        free = rules.add('tool', tool='search_collection')
-        self.assertGreater(min(site, free), 12)
-        self.assertEqual(ids(rules.matching('tab', tool='fetch_url', site='example.org')), [site])
-        self.assertEqual(ids(rules.matching('tab', tool='search_collection')), [free])
-        # The cascades hold on the table made again.
-        db.hosts.delete_host('h1')
-        self.assertEqual(ids(rules.rules(kind='tool')), [4, free])
-        with db._get_conn() as conn:
-            conn.execute("DELETE FROM mcp_servers WHERE id='s1'")
-            conn.commit()
-        self.assertEqual(ids(rules.rules()), [4, 12, site, free])
-
-    def test_the_upgraded_schema_is_a_new_database_s(self):
-        self.version_19()
-        upgraded = self.open()
-        fresh = self.open(self.folder / 'fresh.db')
-        with upgraded._get_conn() as conn, fresh._get_conn() as new:
-            self.assertEqual(master(conn), master(new))
-            table, = conn.execute("SELECT sql FROM sqlite_master WHERE name='approval_rules'").fetchone()
-        self.assertEqual(table, rule_store.TABLE)
-        self.assertEqual(self.version(self.folder / 'fresh.db'), 45)
-
-    def test_a_failed_upgrade_leaves_version_19_and_its_rules(self):
-        rows = self.version_19()
-        with contextlib.closing(sqlite3.connect(self.path)) as conn:
-            shape = master(conn)
-
-        def fail(conn, progress=None):
-            migrate_rules(conn)
-            raise ValueError('injected failure')
-        with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:18] + [fail]):
-            with self.assertRaises(DatabaseUpgradeError) as caught:
-                DatabaseManager(str(self.path))
-        self.assertTrue(Path(caught.exception.backup_path).exists())
-        self.assertEqual(self.version(self.path), 19)
-        with contextlib.closing(sqlite3.connect(self.path)) as conn:
-            self.assertEqual(master(conn), shape)
-            self.assertEqual([tuple(row) for row in conn.execute(f'SELECT {KEPT} FROM approval_rules ORDER BY id')], rows)
-        db = self.open()
-        self.assertEqual(self.version(self.path), 45)
-        self.assertEqual([rule['id'] for rule in db.rules.rules()], [3, 4, 7, 12])
 
 
 if __name__ == '__main__':

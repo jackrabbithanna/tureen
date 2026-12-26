@@ -37,9 +37,11 @@ from src.engine.client import EngineClient
 from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidParamsError, SessionNotFoundError,
                                UnsupportedOperationError)
 from src.engine.server import Caller, Server
-from src.mcp import jsonrpc, server as mcp_server
+from src.mcp import jsonrpc, resources, server as mcp_server
 from src.settings_registry import MCP_TOOLS
-from src.tools import ToolResult
+from src.tools import ToolResult, executor
+from src.tools.types import CARRIED, CARRIED_SCHEMA
+from provider_fixture import provider_patch
 from test_tool_run import NETWORK_CALL, PRIVATE_CALL, PRODUCT, ToolCase
 from tool_kit import KitTool, handle_tools
 
@@ -47,7 +49,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PNG = base64.b64decode(json.loads((ROOT / 'tests' / 'fixtures' / 'images_openrouter.json').read_text())
                        ['answer']['data'][0]['b64_json'])
 # The product's tools whose risk is `read` for every call, and so marked read-only for a client.
-READ_ONLY = ['search_collection', 'list_models', 'view_image', 'read_result']
+READ_ONLY = ['search_collection', 'list_models', 'view_image', 'read_result', 'read_document']
 # A call of each of the kit's tools under the `mcp` profile, and whether it is answered as a failure: the classes
 # that would ask are refused, there being nobody to ask.
 KIT_CALLS = {
@@ -73,6 +75,17 @@ class Bare(KitTool):
     def run(self, args, ctx, cancel):
         self.calls.append(args)
         return ToolResult(structured={'tool': self.name, 'arguments': args})
+
+
+class Shaped(KitTool):
+    """Says more than its object, which its output schema holds to `a`, a number; what it answers is the call's."""
+    name, title = 'kit_shaped', 'Shaped'
+    description = 'Answer with the object given.'
+    input_schema = {'type': 'object', 'properties': {'made': {'type': 'object'}}}
+    output_schema = {'type': 'object', 'properties': {'a': {'type': 'integer'}}, 'additionalProperties': False}
+
+    def run(self, args, ctx, cancel):
+        return ToolResult(structured=args['made'], summary='Made.')
 
 
 class Outside(KitTool):
@@ -257,11 +270,11 @@ class ListTests(McpCase):
 
     def test_an_agent_loop_s_own_tools_are_never_listed_nor_called(self):
         # `spawn_agent`, `wait_agent` (WP-257), `send_input`, `close_agent`, `list_agents` (WP-258), `update_plan`
-        # (WP-265), `ask_user` (WP-290) and `create_skill` (WP-312) are registered as placeholders, under a source of their own.
+        # (WP-265), `write_plan` (WP-330), `ask_user` (WP-290) and `create_skill` (WP-312) are registered as placeholders, under a source of their own.
         client = self.client()
         listed = [tool['name'] for tool in client.result('tools/list')['tools']]
         for name in ('spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_agents', 'update_plan',
-                     'ask_user', 'create_skill'):
+                     'write_plan', 'ask_user', 'create_skill'):
             with self.subTest(tool=name):
                 self.assertIsNotNone(self.runtime.context.tools.get(name))
                 self.assertNotIn(name, listed)
@@ -328,8 +341,21 @@ class CallTests(McpCase):
         result = self.client().tool('kit_paid', {'prompt': 'Hi'})['result']
         self.assertFalse(result['isError'])
         jsonschema.validate(result['structuredContent'], self.kit['kit_paid'].output_schema)
-        # Its text says more than the JSON, but a declared schema is fitted as it is: nothing is carried.
+        # Its text says more than the JSON, but a schema with no room for `_tureen` is fitted as it is.
         self.assertNotIn('_tureen', result['structuredContent'])
+
+    def test_what_the_text_adds_is_carried_where_the_output_schema_has_room_for_it(self):
+        shaped = Shaped()
+        self.runtime.context.tools.register('shaped', [shaped])
+        client, note = self.client(), {'_tureen': {'note': 'Made.'}}
+        roomy = {**Shaped.output_schema, 'properties': {**Shaped.output_schema['properties'], CARRIED: CARRIED_SCHEMA}}
+        for schema, carried in ((Shaped.output_schema, {}), (roomy, note), ({'type': 'object'}, {}), (None, note)):
+            shaped.output_schema = schema
+            # The second does not fit the schema: nothing checks what a tool gives, and it is sent as it is.
+            for made in ({'a': 1}, {'a': 'one'}):
+                with self.subTest(schema=schema, made=made):
+                    result = client.tool('kit_shaped', {'made': made})['result']
+                    self.assertEqual((result['structuredContent'], result['isError']), ({**made, **carried}, False))
 
     def test_an_image_the_tool_stored_comes_inline(self):
         data = base64.b64encode(PNG).decode('ascii')
@@ -1099,6 +1125,33 @@ class ProgressTests(McpCase):
         self.assertFalse(client.answer(asked)['result']['isError'])
         self.assertEqual([notice['params']['progress'] for notice in client.notices], [3])
 
+    def test_a_model_s_reply_as_a_call_reads_it_is_told_to_no_client(self):
+        self.db.settings.add_allowed_model('mcp', 'a41d', 'one')
+
+        def chat(**kwargs):
+            for content, thinking in (('', 'ponderosa'), ('sequoia ', ''), ('sequoia larch', '')):
+                yield {'message': {'content': content, 'thinking': thinking}, 'done': False}
+            yield {'message': {'content': ''}, 'done': True, 'done_reason': 'stop'}
+        client = self.client()
+        with provider_patch('chat', side_effect=chat), patch.object(executor, 'OUTPUT_SECONDS', 0.0), \
+                patch.object(executor, 'PROGRESS_SECONDS', 0.0), \
+                patch.object(self.runtime.context.services.catalog, 'models',
+                             return_value=[('one', {'capabilities': ['completion']})]):
+            asked = client.request('tools/call', {'name': 'generate_text', '_meta': {'progressToken': 'p1'},
+                                                  'arguments': {'prompt': 'Hi', 'model': {'host': 'a41d', 'name': 'one'}}})
+            result = client.answer(asked)['result']
+        self.assertFalse(result['isError'], result)
+        self.assertIn('sequoia larch', words({'result': result}))
+        # The run's log has the reply as it came, and the client a count and the run's steps alone.
+        outputs = [event['content'].get('output') for _s, event in self.stored(self.newest()['id'])
+                   if event['type'] == ev.ACTIVITY_SNAPSHOT]
+        self.assertEqual(outputs, [None, 'sequoia ', 'sequoia sequoia larch'])
+        self.assertEqual(client.progress('p1'), [
+            {'progressToken': 'p1', 'progress': count, 'message': said}
+            for count, said in enumerate(('Started', 'Calling generate_text', 'generate_text answered'), 1)])
+        for word in ('sequoia', 'larch', 'ponderosa'):
+            self.assertNotIn(word, json.dumps(client.notices))
+
 
 class TogetherTests(McpCase):
     def test_calls_made_together_run_one_after_another_in_order_each_answered_as_it_ends(self):
@@ -1385,10 +1438,11 @@ class ResourceTests(McpCase):
         client.tool('kit_store', {'kind': 'text', 'text': 'kept'})
         return artifact_url(self.db.artifacts.find(self.newest()['session_id'], 'text#1')['id'])
 
-    def test_the_lists_are_empty_and_a_text_artifact_reads_back_as_text(self):
+    def test_with_nothing_shared_the_list_is_empty_and_a_text_artifact_reads_back_as_text(self):
         client = self.client()
         self.assertEqual(client.result('resources/list'), {'resources': []})
-        self.assertEqual(client.result('resources/templates/list', {'cursor': 'x'}), {'resourceTemplates': []})
+        self.assertEqual(client.result('resources/templates/list', {'cursor': 'x'}),
+                         {'resourceTemplates': resources.TEMPLATES})
         uri = self.stored(client)
         self.assertEqual(client.result('resources/read', {'uri': uri}),
                          {'contents': [{'uri': uri, 'mimeType': 'text/plain', 'text': 'kept'}]})
@@ -1589,8 +1643,9 @@ class ModernTests(SecondForm, McpCase):
         client = self.client()
         asked = client.request('server/discover')
         self.assertEqual(client.answer(asked)['result'], {'supportedVersions': EVERY_REVISION,
-                                                          'capabilities': {'tools': {'listChanged': False},
-                                                                           'resources': {}}})
+                                                          'capabilities': {
+                                                              'tools': {'listChanged': False}, 'resources': {},
+                                                              'extensions': {jsonrpc.TASKS: {}}}})
         self.assertEqual(client.envelopes[asked], self.envelope(3_600_000, 'public'))
         # The engine is not asked anything: a server with an engine that answers nothing answers it the same.
         engine, sent = Mock(), []
@@ -1605,7 +1660,7 @@ class ModernTests(SecondForm, McpCase):
     def test_each_result_carries_the_fields_this_form_requires(self):
         client = self.client()
         for method, params, ttl, scope in (('tools/list', None, 60_000, 'public'),
-                                           ('resources/list', None, 3_600_000, 'public'),
+                                           ('resources/list', None, 60_000, 'private'),
                                            ('resources/templates/list', None, 3_600_000, 'public'),
                                            ('tools/call', {'name': 'kit_read', 'arguments': {'key': 'a'}}, None, None),
                                            ('tools/call', {'name': 'kit_read', 'arguments': {}}, None, None)):

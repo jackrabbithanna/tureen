@@ -36,7 +36,7 @@ from gi.repository import GLib, Gtk, Pango
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
-from ..run_words import boxes_of
+from ..run_words import adding_lines, boxes_of
 from . import timeline as tl
 from .json_view import diff_view, lines_view
 from .ask_question import AskQuestionCard, ask_question
@@ -168,6 +168,11 @@ def fact_lines(fields: dict, host: Optional[str] = None) -> List[str]:
     if ours.get('serverId'):
         lines.append(_('From outside Tureen: the server {0}, its tool {1}').format(
             plain(ours.get('server') or ours['serverId']), plain(ours.get('serverTool') or '')))
+    if isinstance(ours.get('reads'), dict):  # `read_resource`: the server it asks, and the address it opens
+        lines.append(_('Server: {0}').format(plain(ours['reads'].get('server') or '')))
+        if isinstance(ours['reads'].get('address'), str):
+            lines.append(_('Address: {0}').format(tl.visible_line(ours['reads']['address'])))
+    lines += [tl.visible_line(line) for line in adding_lines(ours)]  # what a call keeps in the library (WP-370)
     if ours.get('site'):
         lines.append(_('Address: {0}').format(plain(ours['site'])))
     if ours.get('model'):
@@ -717,10 +722,13 @@ class ApprovalRow(tl.InterruptRow):
     """A question in a timeline whose owner answers it (`answer` and `stop`): the executor's (`executors`) as the
     large card, any other (a pause) as the timeline's own row asks it, its answers pressable once the owner says it
     is `ready`, a choice marked. The owner's `labels` give `ready`, `choice`, `chosen`, `note` (a line under the
-    row), and for an approval `title`, `host` and `call` (`{name, arguments}`)."""
+    row), `started` (one above it: whose run asks, WP-360), and for an approval `title`, `host` and `call` (`{name, arguments}`)."""
 
     def __init__(self, timeline: tl.Timeline) -> None:
         super().__init__(timeline)
+        self.started = tl._label(css_classes=['heading'])
+        self.started.set_visible(False)
+        self.prepend(self.started)
         self.large = ApprovalCard(lambda option_id: self._send(self.large.payload(option_id)), self._stop, self._send,
                                   self._picker)
         self.append(self.large)
@@ -729,6 +737,11 @@ class ApprovalRow(tl.InterruptRow):
         self.agent: Optional[AskQuestionCard] = None  # made for the agent's questions (WP-290)
         self.skill: Optional[CreateSkillCard] = None  # made for a skill the agent wrote (WP-312)
 
+    def _open_plan(self, version: int) -> None:
+        timeline = self.timeline
+        if timeline is not None:
+            timeline.emit('open-plan', version)
+
     def _picker(self, kind: str, role: str, interrupt_id: str):
         """The owner's picker for a role's question (`timeline.pickers`, a callable of the kind, the role and the
         question's interrupt id)."""
@@ -736,9 +749,11 @@ class ApprovalRow(tl.InterruptRow):
 
     def draw(self, fields):
         said = self.said()
+        self.started.set_text(said.get('started') or '')
+        self.started.set_visible(bool(said.get('started')))
         plan = plan_question(fields)
         if plan and self.planned is None:
-            self.planned = PlanQuestionCard(self._send)
+            self.planned = PlanQuestionCard(self._send, self._open_plan)
             self.append(self.planned)
         if self.planned is not None:
             self.planned.set_visible(plan)
@@ -827,9 +842,10 @@ def tool_state(fields: dict, working: bool = False) -> str:
     return _('Running') if working else _('Waiting')
 
 
-class CompactToolRow(tl.RowWidget):
+class CompactToolRow(tl.OutputRow):
     """A tool call in its small form, the small one of the approval card (`ApprovalCard`): one line with the tool's
-    title, a spinner while it runs and the word for how it stands (`tool_state`); behind the line, opened as the
+    title, a spinner while it runs and the word for how it stands (`tool_state`), and under it, while a call reads a
+    model's reply, the reply so far (`show_reply`); behind the line, opened as the
     person chooses and made only then, its arguments and its result. While it waits for approval: the question, the
     arguments in view (`arguments_text`: each value cut, the whole behind an arrow), and a button for each option
     offered (`options_of`, `option_button`), which answer through the timeline's `answer` signal and are all made
@@ -938,6 +954,7 @@ class CompactToolRow(tl.RowWidget):
         self._place(answered)
         self.expander.set_expanded(answered and bool(self.row.ui.get('expanded')))
         self._show_result(fields)
+        self.show_reply(fields, self.card, self.expander)
         waiting = fields.get('state') == rd.CALL_APPROVAL and not fields.get('ended')
         question = plain(said.get('question')) if waiting else ''
         self.question.set_text(question)

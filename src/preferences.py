@@ -6,11 +6,12 @@ apply-at-once behaviour, as the remembered answers to approvals have (`RulesList
 model (`ModelRow`: the default model and quick ask's, on the General page, then how to bind a key to quick ask,
 `QuickAskKeyRow`, and the key the desktop's portal binds, `QuickAskShortcutRow`). Groups stand in the order of `ORDER`; the built-in roles' models are a list of pickers
 (`RolesList`). Every row writes the value for every profile, but on the MCP clients page, whose rows are the `mcp` profile's own (`MCP_ROWS`, with the tools offered to
-outside clients, the models they may use and the rules made for them), except HTTP's, which are global (`HTTP_KEYS`),
+outside clients, the models they may use, the collections shared with them, the agents they may start (`McpAgents`) and the rules made for them), except HTTP's, which are global (`HTTP_KEYS`),
 with how the listener is and its token (`McpHttp`). The MCP servers page lists the outside servers Tureen may use
 (`McpServers`, step 6) and the time limits for every server (`SERVER_KEYS`). The Folders page (step 7) says where the
 agent's commands run and why (`FolderMode`), with the settings of commands; lists the granted folders (`AgentFolders`),
-the command prefixes allowed (`CommandRulesList`) and the files that hold secrets. The General page ends with the
+the command prefixes allowed (`CommandRulesList`) and the files that hold secrets. A limit that names a model is a descriptor's row
+(`ModelSettingRow`), told the models a tab may use (`_load_allowed`). The General page ends with the
 settings file (`SettingsFileRows`, step 9): its export, its import and the imports that wait. A switch's row that
 follows another (`FOLLOWS`: the desktop search's message text) cannot be changed while that one is off. Everything is read and
 written through the engine's calls (`settings/...`, `hosts/update`, `rules/...`) on a worker, and a change made
@@ -32,17 +33,19 @@ from .engine import own
 from .engine.errors import EngineError
 from .rule_words import rule_words
 from .settings_descriptors import (ACTIVITY, APPROVALS, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, FOLDER_LIST,
-                                   FOLDER_RULES, GENERAL, LIMITS, NOTIFICATIONS, RULES, TOOLS, Group, Page)
+                                   FOLDER_RULES, GENERAL, NOTIFICATIONS, RULES, TOOLS, Group, Page)
 from .allowed_entries import merged
-from .settings_registry import (DEFAULT_MODEL, MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT, MCP_IDLE_SECONDS,
-                                MCP_START_SECONDS, QUICK_ASK_MODEL, QUICK_ASK_SHORTCUT, SEARCH_ENABLED,
+from .settings_policy import UNLIMITED
+from .settings_registry import (DEFAULT_MODEL, LIMIT_KEYS, LIMIT_ROWS, MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT,
+                                MCP_IDLE_SECONDS, MCP_START_SECONDS, QUICK_ASK_MODEL, QUICK_ASK_SHORTCUT, SEARCH_ENABLED,
                                 SEARCH_MESSAGE_TEXT, default_registry)
 from .widgets.agent_folders import AgentFolders, FolderMode, setting_question
-from .widgets.mcp_clients import McpHttp, McpModels, McpTools
+from .widgets.mcp_agents import McpAgents
+from .widgets.mcp_clients import McpCollections, McpHttp, McpModels, McpTools
 from .widgets.mcp_servers import McpServers
 from .widgets.role_picker import RolePicker, entries_of
 from .widgets.session_guards import ASKING, role_words
-from .widgets.setting_rows import SettingRow
+from .widgets.setting_rows import ModelSettingRow, SettingRow, UnstoppedNotes
 from .widgets.timeline import plain, visible_line
 
 log = logging.getLogger(__name__)
@@ -808,6 +811,14 @@ MCP_TOOLS = Group('mcp_tools', MCP, lambda: _('Tools'),
                             'list it was given for up to a minute.'))
 MCP_MODELS = Group('mcp_models', MCP, lambda: _('Models'),
                    lambda: _('The models an outside client’s calls may use, whatever the client asks for.'))
+MCP_COLLECTIONS = Group('mcp_collections', MCP, lambda: _('Collections'),
+                        lambda: _('An MCP client can search a collection you share here and read its documents whole. It '
+                                  'may send what it reads to the company whose model it uses. None is shared to begin '
+                                  'with.'))
+MCP_AGENTS = Group('mcp_agents', MCP, lambda: _('Agents'),
+                   lambda: _('An MCP client can start an agent you allow here, with a task in its own words. The agent '
+                             'works in the folders you choose for it, with its own tools and models, and asks in Tureen '
+                             'as it does for you. None is allowed to begin with.'))
 MCP_APPROVALS = Group('mcp_approvals', MCP, lambda: _('When to Ask'),
                       lambda: _('For the calls of outside clients alone.'))
 MCP_LIMITS = Group('mcp_limits', MCP, lambda: _('Limits'),
@@ -823,7 +834,8 @@ HTTP_KEYS = (HTTP_ON, MCP_HTTP_PORT)
 MCP_PROFILE = 'mcp'
 MCP_ROWS = (*((key, MCP_APPROVALS, None) for key in ASKING),
             ('limits.max_tool_calls', MCP_LIMITS,
-             lambda: _('How many tools one outside client may call before its calls are refused.')),
+             lambda: _('How many tools one outside client may call before its calls are refused. Empty means no '
+                       'limit.')),
             ('limits.cost_budget', MCP_LIMITS,
              lambda: _('The most one outside client may spend on paid hosts. Empty means no budget.')))
 
@@ -841,12 +853,13 @@ SERVER_KEYS = (MCP_START_SECONDS, MCP_CALL_SECONDS, MCP_IDLE_SECONDS)
 # (`setting`) is placed only where the registry declares it.
 COLUMN_ROWS = ((HOSTS, DefaultHostRow), (MODELS, DefaultModelRow), (MODELS, QuickAskModelRow), (MODELS, QuickAskKeyRow),
                (MODELS, QuickAskShortcutRow),
-               (ROLES, RolesList), (RULES, RulesList), (MCP_TOOLS, McpTools), (MCP_MODELS, McpModels), (MCP_RULES, McpRulesList),
+               (ROLES, RolesList), (RULES, RulesList), (MCP_TOOLS, McpTools), (MCP_MODELS, McpModels),
+               (MCP_COLLECTIONS, McpCollections), (MCP_AGENTS, McpAgents), (MCP_RULES, McpRulesList),
                (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers), (FOLDER_COMMANDS, FolderMode), (FOLDER_LIST, AgentFolders), (FOLDER_RULES, CommandRulesList),
                (SETTINGS_FILE, SettingsFileRows))
 # The groups in the order they stand; any other after them, in the order met.
 ORDER = (HOSTS.id, MODELS.id, NOTIFICATIONS.id, DESKTOP_SEARCH.id, ACTIVITY.id, SETTINGS_FILE.id, ROLES.id,
-         APPROVALS.id, LIMITS.id, RULES.id, MCP_TOOLS.id, MCP_MODELS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id,
+         APPROVALS.id, *(group.id for group, _keys in LIMIT_ROWS), RULES.id, MCP_TOOLS.id, MCP_MODELS.id, MCP_COLLECTIONS.id, MCP_AGENTS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id,
          SERVERS_LIST.id, SERVERS_LIMITS.id, FOLDER_COMMANDS.id, FOLDER_LIST.id, FOLDER_RULES.id, FOLDER_FILES.id)
 # A switch's row that cannot be changed while another's switch is off, by key: the key it follows. Its value is kept.
 FOLLOWS = {SEARCH_MESSAGE_TEXT: SEARCH_ENABLED}
@@ -875,6 +888,9 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self.column_rows = []
         self.setting_rows = {}
         self.profile_rows = {}  # the `mcp` profile's own values, by key
+        # The warnings under the limits that may be unlimited, for every profile's rows and for the `mcp` profile's.
+        self.unstopped = UnstoppedNotes()
+        self.profile_unstopped = UnstoppedNotes(MCP_PROFILE)
         registry = registry or default_registry()
         # HTTP's settings first: the group's other rows follow them.
         placed = [(MCP_HTTP, registry.get(key)) for key in HTTP_KEYS if key in registry]
@@ -883,7 +899,10 @@ class PreferencesDialog(Adw.PreferencesDialog):
                    if getattr(kind, 'setting', None) is None or kind.setting in registry]
         placed += [(descriptor.group, descriptor) for descriptor in registry if descriptor.shown]
         placed += [(group, (registry.get(key), words)) for key, group, words in MCP_ROWS if key in registry]
-        placed.sort(key=lambda item: ORDER.index(item[0].id) if item[0].id in ORDER else len(ORDER))
+        placed.sort(key=lambda item: (ORDER.index(item[0].id) if item[0].id in ORDER else len(ORDER),
+                                      # The limits in their own order; any other rows in the order declared.
+                                      LIMIT_KEYS.index(item[1].key) if getattr(item[1], 'key', None) in LIMIT_KEYS
+                                      else 0))
         for group, what in placed:
             if isinstance(what, type):
                 row = (what(context, shortcut) if getattr(what, 'portal', False)
@@ -899,17 +918,23 @@ class PreferencesDialog(Adw.PreferencesDialog):
                                  profile=MCP_PROFILE)
                 self.profile_rows[descriptor.key] = row
             else:
-                row = SettingRow(self.engine, self.lane.submit, what, question=setting_question)
+                row = (ModelSettingRow(context.directory, self.engine, self.lane.submit, what) if what.kind == 'model' else
+                       SettingRow(self.engine, self.lane.submit, what, question=setting_question))
                 self.setting_rows[what.key] = row
             self._group(group).add(row.row)
+            if isinstance(row, SettingRow) and row.key in UNLIMITED:
+                notes = self.profile_unstopped if row.profile else self.unstopped
+                self._group(group).add(notes.note(row.key))
         for key, leader in FOLLOWS.items():
             if key in self.setting_rows and leader in self.setting_rows:
                 self._follow(self.setting_rows[key], self.setting_rows[leader].row)
         self.closed = False
         self._unsubscribe = context.directory.connect('settings', self._changed)
+        self._unfollow = context.directory.connect('roles', lambda *args: self._load_allowed())
         self.connect('closed', self._closed)
         self._load(list(self.setting_rows))
         self._load(list(self.profile_rows), MCP_PROFILE)
+        self._load_allowed()
 
     @staticmethod
     def _follow(row, switch):
@@ -959,6 +984,26 @@ class PreferencesDialog(Adw.PreferencesDialog):
             GLib.idle_add(self._refresh, values, profile)
         self.lane.submit(work)  # after the writes asked before it, so it never shows an older value
 
+    def _load_allowed(self):
+        """The models a tab may use, read for the rows that name one: they offer no other. Not had, they offer every one."""
+        rows = [row for row in self.setting_rows.values() if isinstance(row, ModelSettingRow)]
+
+        def work():
+            try:
+                allowed = entries_of(self.engine.list_allowed_models({'profile': 'tab'})['applies'])
+            except Exception:
+                log.exception('The allowed models could not be read')
+                return
+            GLib.idle_add(show, allowed)
+
+        def show(allowed):
+            if not self.closed:
+                for row in rows:
+                    row.set_allowed(allowed)
+            return False
+        if rows and not self.closed:
+            self.lane.submit(work)
+
     def _failed(self, keys, message, profile=None):
         if not self.closed:
             for key in keys:
@@ -969,6 +1014,8 @@ class PreferencesDialog(Adw.PreferencesDialog):
         if not self.closed:
             for key, found in values.items():
                 self._rows(profile)[key].refresh(found['value'], found['layer'])
+            notes = self.profile_unstopped if profile else self.unstopped
+            notes.told({key: found['value'] for key, found in values.items()})
         return False
 
     def hosts_changed(self):
@@ -982,6 +1029,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
             return
         self.closed = True
         self._unsubscribe()
+        self._unfollow()
         for row in [*self.setting_rows.values(), *self.profile_rows.values(), *self.column_rows]:
             row.close()
         if self._own_imports:

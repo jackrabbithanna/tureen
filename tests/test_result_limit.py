@@ -132,7 +132,7 @@ class FileFiguresTests(unittest.TestCase):
         fetch_url's characters and bytes by default) for a call whose round has the context `window`."""
         figure = contexts.RESULT_BYTES_PER_TOKEN * contexts.result_tokens(share, ceiling, window)
         ctx = ToolContext(result_bytes=figure, context_known=window is not None)
-        read = reading_bytes(ctx, os_tools.READ_BYTES, twice=True)
+        read = reading_bytes(ctx, os_tools.READ_BYTES, reads=True)
         listed = reading_bytes(ctx, os_tools.SHOWN_BYTES)
         lines, tail = runner.tail_bounds(ctx)
         return ((read, scaled(os_tools.READ_LINES, read, os_tools.READ_BYTES)),
@@ -173,7 +173,7 @@ class FileFiguresTests(unittest.TestCase):
     def test_a_call_with_no_calling_model_has_today_s_caps(self):
         for ctx in (None, ToolContext(), ToolContext(context_known=True)):
             with self.subTest(ctx=ctx):
-                self.assertEqual(reading_bytes(ctx, os_tools.READ_BYTES, twice=True), os_tools.READ_BYTES)
+                self.assertEqual(reading_bytes(ctx, os_tools.READ_BYTES, reads=True), os_tools.READ_BYTES)
                 self.assertEqual(runner.tail_bounds(ctx), (runner.TAIL_LINES, runner.TAIL_BYTES))
                 self.assertEqual(web._bounds(None, ctx), (web.DEFAULT_CHARS, web.UNBOUND))
                 self.assertEqual(web._bounds(5000, ctx), (5000, 2 * web.UNBOUND))
@@ -513,6 +513,11 @@ class ToolReadTests(test_tool_run.ToolCase):
                                 result['content'][-200:])
 
 
+# Tureen's own tools, as a run with no folder has them by default.
+OWN = ('decide', 'fetch_url', 'generate_image', 'generate_text', 'list_models', 'read_document', 'read_result',
+       'search_collection', 'view_image')
+
+
 class AgentTests(test_agent_cost.CostCase):
     """An agent's run on scripted models whose context is known: the round's figure is its model's."""
 
@@ -570,14 +575,18 @@ class AgentTests(test_agent_cost.CostCase):
         cap, would pass the context). Measured when written: on 32,768 tokens the two results were reckoned at 8,238
         tokens and the request at 12,065 with 8,192 kept for the reply, 62% of the context; on 8,192, 2,094 and 5,921
         with 2,048 kept, 97%: the system prompt and the tools' definitions (3,774 tokens alone) leave a small model
-        little room, and one more result would have it summarise."""
+        little room, and one more result would have it summarise. Since step 17 (WP-362, `read_document`, some 320
+        tokens more) every tool's definition and two results no longer fit in 8,192 tokens: the small model is
+        measured with the tools named: Tureen's own (`OWN`) and the one it calls here, without the test kit's thirteen
+        others, whose definitions no person's run sends."""
         def run(args, ctx, cancel):
             return ToolResult(summary='', structured=filled(result_bytes(ctx)))
         measured = {}
         for model, length in (('roomy', 32768), ('tight', 8192)):
             with self.subTest(model=model), patch.object(self.kit['kit_read'], 'run', side_effect=run):
+                named = {} if model == 'roomy' else {'tools': [*OWN, 'kit_read']}
                 task = self.agent(model, [piece(calls=[call('kit_read', key='a'), call('kit_read', key='b')]),
-                                          done()], [piece('Done.'), done()])
+                                          done()], [piece('Done.'), done()], **named)
                 self.assertEqual(task['status']['state'], rec.COMPLETED)
                 figure = 4 * contexts.result_tokens(None, None, length)
                 given = self.contents(task['id'])

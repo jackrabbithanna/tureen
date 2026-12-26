@@ -74,6 +74,9 @@ sub-agents may run, its roles, allowed models and settings, and its instructions
 A name is the same whatever its case.
 .B \-\-json
 prints the agent as it is kept, its document whole.
+The built-in agent
+.BR "Small Model" ,
+which is not listed, is shown and exported by its name too, and cannot be deleted.
 .SS "tureen agents import FILE"
 Check a saved agent's JSON file and keep it as a new agent.
 An agent from a file may only narrow and tighten what a run may do, for a command's run and for the window's: a
@@ -118,7 +121,9 @@ An image to send with the prompt: PNG, JPEG, GIF or WebP, told by its bytes.
 May be given more than once.
 .TP
 .BI \-\-document " FILE"
-A PDF to send with the prompt, to a model that reads documents, told by its bytes.
+A PDF to send with the prompt, told by its bytes.
+A model that does not read PDFs is sent its text, which standard error says; a PDF with no text, such as a scan, is
+then refused.
 May be given more than once.
 .TP
 .BI \-\-file " FILE"
@@ -141,6 +146,7 @@ May be given more than once.
 .BI \-\-continue " ID"
 A new turn in this chat session, a command's or the window's.
 Its last turn's model and system prompt are used unless given; nothing else of it is.
+A chat compacted in the window goes on from its summary.
 .PP
 It also takes the model options and the run options below.
 With no model option, the model is the setting
@@ -247,17 +253,55 @@ Show a session turn by turn: the prompt, the reasoning, each tool call and how i
 .B \-\-json
 prints the session and its runs.
 .SS "tureen history plan ID"
-Print an agent's session's plan as it stands: how many steps are done, its explanation and a line a step,
+Print an agent's session's plan as it stands: the plan document as it was written, under a line with its version and
+when it was approved, or which other version was; then how many steps are done, their explanation and a line a step,
 .B [x]
 done,
 .B [>]
 in progress and
 .B "[ ]"
-pending; an approved plan's text after the steps; then the plan of each sub-agent of the session's newest run,
-under its name and state.
+pending; then the plan of each sub-agent of the session's newest run, under its name and state.
+A document the agent cleared is that line alone.
 A session with no plan says so, with status 0; a session that is no agent's is bad arguments.
+.TP
+.BI \-\-version " N"
+Print this version of the document in place of the newest, one from a turn replaced since too.
+A version the session does not keep is bad arguments.
+.TP
+.B \-\-versions
+List the versions kept instead, newest first: the number, when it was written, its size, and whether it is the newest,
+the one approved, from a replaced turn, or one that cleared the document.
+.TP
 .B \-\-json
-prints the plan as the daemon gives it.
+Print the plan as the daemon gives it, with the document (that of
+.B \-\-version
+where one is given) and the versions kept.
+.SS "tureen history compact ID"
+Compact a chat or an agent's session: replace its older part, in what the model is sent, by a summary the model writes.
+Nothing is removed from the session.
+What the next request would hold is printed first, then what the compact came to.
+The request for the summary is made at the host's price, without asking.
+With too little to compact it says so, with status 0.
+While a run of an agent's session works, that run makes the compact before its next request, and the command does not
+wait for it.
+A session of another kind is bad arguments.
+.TP
+.BI \-\-keep " WORDS"
+What the summary must not lose, in at most 2,000 characters.
+.TP
+.B \-\-rebuild
+Write the summary from the full history, and not from the earlier summary, saying first about how many requests that takes.
+.TP
+.B \-\-dry\-run
+Print what the next request would hold, and compact nothing.
+.TP
+.B \-\-undo
+Undo the newest compact, while no message was sent and no run began since.
+It is given without the three options above.
+.TP
+.B \-\-json
+Print the daemon's answer and, once a summary was written, its figures as
+.IR compact .
 .SS "tureen history export ID"
 Write a session of the history out, as the window exports it, to standard output.
 A tool run's session cannot be exported.
@@ -278,6 +322,15 @@ Hosts are added and changed in Tureen's window.
 .SS "tureen hosts test [NAME]"
 Ask a host, or each host when none is named, whether it answers.
 The status is 0 when every host tested answered, 1 when one did not, and 2 for a name that is no host's.
+.BR \-\-json .
+.SS "tureen hosts account NAME"
+Ask an OpenRouter or a Vercel AI Gateway host what its key or its account has spent and what is left, in US dollars.
+On OpenRouter: what the key has spent in all and in this UTC day, week and month, the key's own limit and what is left
+of it, and the account's balance, where the key may read it.
+On the Vercel AI Gateway: the account's balance and what it has spent.
+A key's limit is not the account's balance.
+A figure the host did not give is said to be unknown.
+The status is 1 when the host did not answer, and 2 for a name that is no host's or a host of another type.
 .BR \-\-json .
 .SS "tureen image PROMPT"
 Ask an image model for images from a prompt, write each to a file and print its path.
@@ -528,7 +581,11 @@ Its roles, allowed models and settings are the new session's own;
 and
 .B \-\-max\-minutes
 may only lower a limit it sets.
-A name no saved agent has, whatever its case, is bad arguments.
+The built-in agent
+.B "Small Model"
+is for a small model on this computer: five tools for files, short instructions, no skills and lower limits; a saved
+agent of that name is found first.
+A name no agent has, whatever its case, is bad arguments.
 .TP
 .BI \-\-tools " NAMES"
 The tools the model may call, their names parted by commas, as
@@ -553,6 +610,7 @@ The most turns the model may take before it is asked whether to go on.
 It may only lower the setting
 .B limits.max_turns
 (12 unless changed); a higher value is bad arguments.
+Where that setting is empty, no limit, any N of 1 or more is taken.
 .TP
 .BI \-\-max\-minutes " N"
 Stop the run after N minutes of work, the time spent waiting for an answer not counted.
@@ -570,7 +628,13 @@ the role
 where one is bound; from the approval on, the run's own model goes on.
 Its plan is approved, sent back with words or the run stopped on the terminal, or in Tureen's window with
 .BR \-\-ask\-window ;
-with no one to ask, the run ends with the plan as its answer, and the status is 3.
+with no one to ask, the run ends with its plan not approved, and the status is 3.
+A run that ends so prints its plan document on standard output, under a line with its version, before its answer; with
+.B \-\-json
+its last event has it as
+.BR planDocument ,
+in the event's
+.BR result .
 .TP
 .B \-\-no\-skills
 Give the run no skills, whatever is switched on, and whatever the agent of
@@ -629,8 +693,8 @@ Each turn
 .RI ( "Turn 1" ),
 each call that ended
 .RI ( "Turn 1: Look: done" )
-and a summary of earlier work
-.RI ( "Summarising earlier work" )
+and a compact of earlier work
+.RI ( "Compacting earlier work" )
 are said on standard error as they come: on a terminal in one line rewritten in place, else a line each.
 In a run with a working folder, a file's change is said with its path and its counts, a command with its exit code,
 and a git operation by its name, on the call's line; with
@@ -661,7 +725,7 @@ It also takes the run options.
 .SS "tureen settings list"
 .SS "tureen settings get KEY"
 List the settings, or read one: each one's key, its value, where the value comes from, and what it is.
-Settings are changed in Tureen's window.
+Settings are changed in Tureen's window, but for a model's context size and its fallback models.
 .TP
 .BI \-\-profile " PROFILE"
 The values a profile gets:
@@ -671,6 +735,32 @@ The values a profile gets:
 .B mcp
 or
 .BR agent .
+.PP
+.BR \-\-json .
+.SS "tureen settings model \-\-model NAME"
+Print a model's own settings: its context size, where you gave it one, its edit format, and its fallback models.
+The model is not looked for on its host, which may be off.
+A command Tureen's agent started may read them and set none.
+.TP
+.BI \-\-host " NAME"
+The model's host, by its name or its short name; the default host without it.
+.TP
+.BI \-\-model " NAME"
+The model.
+.TP
+.BI \-\-context\-size " N"
+Set its context size first, a whole number of tokens from 1024 to 100000000;
+.B none
+removes it.
+On Ollama the size is sent with each request; on any other host it tells Tureen what to reckon with, never more than
+the host reports.
+.TP
+.BI \-\-fallback " NAME"
+Set a chat model of the same host that a gateway (OpenRouter, the Vercel AI Gateway) may ask in this one's place.
+Give it once for each, up to three, in the order they are asked;
+.B none
+removes them.
+The host's list is read for a name not kept already.
 .PP
 .BR \-\-json .
 .SS "tureen settings export"
@@ -1089,7 +1179,7 @@ Done.
 .B 1
 The request failed: the host, the model, or a tool failed; a reply did not fit its schema; a recipe's step failed,
 or its answer did not fit its result; a host did not answer
-.RB ( "hosts test" );
+.RB ( "hosts test" ", " "hosts account" );
 a file was not added, or a document is not ready
 .RB ( collections );
 or the answer to

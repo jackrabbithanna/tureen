@@ -1,5 +1,6 @@
-"""Two rows of Preferences' MCP clients page that are not a descriptor's: which of Tureen's tools outside clients are
-offered, and which models they may use. Each reads and writes through the engine's calls on a lane of its own, one
+"""The rows of Preferences' MCP clients page that are not a descriptor's (its agents have a module of their own,
+`mcp_agents`): which of Tureen's tools outside clients are offered, which models they may use, which collections they may
+search and read, and MCP over HTTP. Each reads and writes through the engine's calls on a lane of its own, one
 call after another in the order made, and reads again on the notice of a change made anywhere.
 
 - **Tools** (`McpTools`): a switch for each tool `tools/list` gives (`Directory.tools`), on unless the setting
@@ -10,6 +11,10 @@ call after another in the order made, and reads again on the notice of a change 
   a row for each model added with a button that removes it, and a picker to add one. Nothing is allowed until one is
   added, which the row says; where an entry allowed is on a paid host, a line says that an outside client's own user
   may approve its use.
+- **Collections** (`McpCollections`, step 17's WP-361): a switch for each collection of the library
+  (`Directory.collections`, in its order), on where the setting `mcp_server.collections` holds its id. Switching one writes
+  the whole list, from the setting and the library as they are read just before: the ids of the collections that exist
+  and are on, so that one deleted since goes from it.
 - **HTTP** (`McpHttp`, step 5's WP-140), past the rows of its switch and port: how the daemon's listener is
   (`daemon/http`, read as the page opens and as either setting changes, and told by the daemon as it changes), the
   token (hidden until shown, read from the daemon only when shown or copied, made anew after a question), and the
@@ -21,7 +26,7 @@ from typing import Optional
 from gi.repository import Adw, GLib, Gtk
 
 from ..drafts import Lane
-from ..settings_registry import DEFAULT_HTTP_PORT, MCP_HTTP, MCP_HTTP_PORT, MCP_TOOLS
+from ..settings_registry import DEFAULT_HTTP_PORT, MCP_COLLECTIONS, MCP_HTTP, MCP_HTTP_PORT, MCP_TOOLS
 from .role_picker import RolePicker, entries_of
 from .timeline import plain
 from .tool_switches import ToolSwitches
@@ -39,8 +44,8 @@ def _label(*classes: str) -> Gtk.Label:
     return Gtk.Label(wrap=True, xalign=0, visible=False, css_classes=list(classes))
 
 
-class _Read:
-    """What both rows share: the engine, the window's directory, a lane for their calls, a notice for a refusal, and
+class PageRead:
+    """What the rows share: the engine, the window's directory, a lane for their calls, a notice for a refusal, and
     one read at a time (another following when one is asked during it). A read asked before a write that was asked
     since is not shown: it may be older than what the row shows, and the read after the write follows."""
     setting: Optional[str] = None  # the setting the row reads, when it reads one
@@ -121,7 +126,7 @@ class _Read:
             disconnect()
 
 
-class McpTools(_Read):
+class McpTools(PageRead):
     """See the module."""
     setting = MCP_TOOLS
 
@@ -182,7 +187,7 @@ class McpTools(_Read):
         self._write(lambda: engine.set_setting({'key': MCP_TOOLS, 'value': off}))
 
 
-class McpModels(_Read):
+class McpModels(PageRead):
     """See the module."""
 
     def __init__(self, context) -> None:
@@ -320,6 +325,82 @@ class McpModels(_Read):
         self.adding.dispose_picker()
 
 
+class McpCollections(PageRead):
+    """See the module."""
+    setting = MCP_COLLECTIONS
+
+    def __init__(self, context) -> None:
+        super().__init__(context)
+        self.shared: Optional[list] = None  # the ids shared, as stored; None until read
+        self.rows: dict = {}  # a collection's id -> its switch, in the library's order
+        self._drawing = False
+        self.list = _boxed(_('Collections shared with MCP clients'))
+        self.empty = _label('dim-label')
+        self.empty.set_text(_('The library has no collections yet.'))
+        self.row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        for widget in (self.empty, self.list, self.notice):
+            self.row.append(widget)
+        self._disconnect = [self.directory.connect('knowledge', self._draw),
+                            self.directory.connect('settings', self._settings)]
+        self._draw()
+        self.refresh()
+
+    @property
+    def loaded(self) -> bool:
+        return self.shared is not None
+
+    def _read(self):
+        return self.engine.get_settings({'keys': [MCP_COLLECTIONS]})['values'][MCP_COLLECTIONS]['value'] or []
+
+    def _settings(self, keys) -> None:
+        if MCP_COLLECTIONS in (keys or ()):
+            self.refresh()
+
+    def _show(self, shared) -> None:
+        self.shared = list(shared)
+        self._draw()
+
+    def _draw(self) -> None:
+        """A row for each collection, made anew only where one came or went: a build tells of the library often, and a
+        switch keeps the keyboard meanwhile."""
+        if self.closed:
+            return
+        found = self.directory.collections
+        self._drawing = True
+        try:
+            if list(self.rows) != [collection['id'] for collection in found]:
+                self.list.remove_all()
+                self.rows = {collection['id']: self._made(collection['id']) for collection in found}
+            for collection in found:
+                row = self.rows[collection['id']]
+                row.set_title(plain(collection['name']))
+                row.set_subtitle(_('{0}/{1} documents ready').format(collection['ready'], collection['documents']))
+                row.set_active(collection['id'] in (self.shared or ()))
+        finally:
+            self._drawing = False
+        self.list.set_sensitive(self.shared is not None)
+        self.list.set_visible(bool(found))
+        self.empty.set_visible(not found)
+
+    def _made(self, collection_id: str) -> Adw.SwitchRow:
+        row = Adw.SwitchRow(use_markup=False)
+        row.connect('notify::active', lambda *_args: self._switched(collection_id, row.get_active()))
+        self.list.append(row)
+        return row
+
+    def _switched(self, collection_id: str, on: bool) -> None:
+        if self._drawing or self.shared is None:
+            return
+        self.shared = [each for each in self.shared if each != collection_id] + ([collection_id] if on else [])
+        engine, read = self.engine, self._read
+
+        def write():
+            there = {collection['id'] for collection in engine.list_collections()['collections']}
+            held = [each for each in read() if each in there and each != collection_id]
+            engine.set_setting({'key': MCP_COLLECTIONS, 'value': [*held, collection_id] if on else held})
+        self._write(write)
+
+
 # How the token is shown while hidden.
 HIDDEN = '•' * 16
 
@@ -363,7 +444,7 @@ def state_words(state: dict) -> str:
     return _('Off')
 
 
-class McpHttp(_Read):
+class McpHttp(PageRead):
     """See the module. Its rows go in the group after the switch's and the port's (`group_rows`)."""
     setting = MCP_HTTP
 

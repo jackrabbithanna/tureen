@@ -53,6 +53,12 @@ def folder_trust_titles() -> list:
     return [_('Read Only'), _('Ask Before Writing'), _('Write Without Asking')]
 
 
+def verbosity_words(value: Any) -> str:
+    """A saved agent's Reply Detail (`verbosity`) in words; Automatic where it names none."""
+    return {'low': _('Low'), 'medium': _('Medium'), 'high': _('High')}.get(value if isinstance(value, str) else '',
+                                                                           _('Automatic'))
+
+
 def kind_title(kind: str) -> str:
     """A kind of change, as the confirmation's group of them is titled."""
     return {'host': lambda: _('Hosts'), 'server': lambda: _('Servers'), 'folder': lambda: _('Granted Folders'),
@@ -152,10 +158,24 @@ def _contained(folders) -> str:
 
 # Each kind's fields: (its label, how its value is said), in the order they are shown.
 
+def _region(value: Any) -> str:
+    from .records import region_words
+    return region_words(value)
+
+
+def _dollars(value: Any) -> str:
+    return _('None') if value is None else f'${value:g}'
+
+
 def _host_fields() -> dict:
+    from .records import keep_nothing_title, max_input_title, max_output_title, no_training_title
     return {'shortName': (_('Short name'), _plain), 'url': (_('Server address'), _plain),
             'isDefault': (_('Default Host'), _plain), 'paid': (_('Paid'), _plain),
-            'refusalFallback': (_('Let another model answer a declined request'), _plain)}
+            'refusalFallback': (_('Let another model answer a declined request'), _plain),
+            'cacheHour': (_('Keep an Agent Run’s Cache for an Hour'), _plain),
+            'keepNothing': (keep_nothing_title(), _plain), 'noTraining': (no_training_title(), _plain),
+            'region': (_('Region'), _region), 'maxInputPrice': (max_input_title(), _dollars),
+            'maxOutputPrice': (max_output_title(), _dollars)}
 
 
 def _server_fields() -> dict:
@@ -172,7 +192,9 @@ def _server_fields() -> dict:
             'callSeconds': (_('Time for a Call (seconds; empty for the default)'), _plain),
             'contained': (_('Run in a Sandbox'), _plain), 'containedFolders': (_('Folders'), _contained),
             'containedNetwork': (_('Network'), _plain),
-            'roots': (_('Tell This Server the Agent’s Folders'), _plain)}
+            'roots': (_('Tell This Server the Agent’s Folders'), _plain),
+            'resources': (_('Resources and Prompts'), _plain),
+            'clientId': (_('Client ID'), _plain), 'clientSecret': (_('Client Secret'), _plain)}
 
 
 def _folder_fields() -> dict:
