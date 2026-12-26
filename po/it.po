@@ -15751,6 +15751,41 @@ msgstr "La prossima richiesta conterrebbe circa {0} token, il {1}% del contesto 
 msgid "The next request would hold about {0} tokens."
 msgstr "La prossima richiesta conterrebbe circa {0} token."
 
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "Non c’è alcun riassunto precedente da rifare."
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "È in corso un’esecuzione di questa sessione. Attenda che termini o la interrompa, poi rifaccia il riassunto dalla cronologia completa."
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "La compattazione ha speso ${0}, più del budget di spesa di ${1}, quindi è stata terminata. Il riassunto precedente resta in uso."
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "Rifai dalla cronologia completa"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "Il riassunto viene scritto da tutto ciò che è stato detto prima, e non dal riassunto precedente, che sostituisce."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "Richiede circa {0} richiesta al modello."
+msgstr[1] "Richiede circa {0} richieste al modello."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "È stato rifatto dalla cronologia completa, con {0} richiesta al modello."
+msgstr[1] "È stato rifatto dalla cronologia completa, con {0} richieste al modello."
+
 #: src/widgets/compact_dialog.py
 msgid "What to keep (optional)"
 msgstr "Che cosa conservare (facoltativo)"

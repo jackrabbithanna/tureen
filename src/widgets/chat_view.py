@@ -71,7 +71,7 @@ from . import feedback
 from . import timeline as tl
 from .answering import Answering, compacting, newest
 from .approval_card import ApprovalCard, CompactToolRow, chosen, executors, owners_picker, role_chosen, role_question
-from .compact_dialog import CompactDialog, nothing_words
+from .compact_dialog import CompactDialog, looked as compact_looked, nothing_words
 from .compact_undo import CompactUndo, UndoButton
 from .decision_images import load
 from .earlier_versions import EarlierVersions, line_words
@@ -1312,14 +1312,14 @@ class ChatTab(Gtk.Box):
         def looked(result):
             dialog = self.compact_dialog = CompactDialog(result['state'], result.get('figures') or {}, self._compact_with,
                                                          chat=True, attached=result.get('attached') is True,
-                                                         writer=result.get('writer'))
+                                                         writer=result.get('writer'), rebuild=result.get('rebuild'))
 
             def closed(*_args):
                 if self.compact_dialog is dialog:
                     self.compact_dialog = None
             dialog.connect('closed', closed)
             dialog.present(self)
-        self._ask_compact(lambda: engine.compact_session({'contextId': session, 'dryRun': True}), looked)
+        self._ask_compact(lambda: compact_looked(engine, session), looked)
 
     def _ask_compact(self, call, then):
         """A compact call of the engine's, one at a time: `then` with its answer, or why not, said."""
@@ -1340,11 +1340,12 @@ class ChatTab(Gtk.Box):
             self._changed()
         self._call(call, answered)
 
-    def _compact_with(self, words, again=None):
-        """The chat compacted with the person's `words`, its run followed; `again`, the turn asked again once the summary
-        is written."""
+    def _compact_with(self, words, rebuild=False, again=None):
+        """The chat compacted with the person's `words`, or with `rebuild` from its full history, its run followed; `again`,
+        the turn asked again once the summary is written."""
         engine = self.engine
-        params = {'contextId': self.session_id, **({'keepWords': words} if words else {})}
+        params = {'contextId': self.session_id, **({'keepWords': words} if words else {}),
+                  **({'rebuild': True} if rebuild else {})}
 
         def done(result):
             if result['state'] != 'started':
@@ -1358,7 +1359,7 @@ class ChatTab(Gtk.Box):
         asked again as Run Again asks it. Too little to win is said, and neither that nor a compact stopped or failed
         sends anything; refused again, the turn has its notice again."""
         if self._may_replace() and task_id == self._turn:
-            self._compact_with('', task_id)
+            self._compact_with('', again=task_id)
 
     def _compact_first(self, prompt, settings, images):
         """Autocompact, on Send of a new message: whether the engine is asked first if the chat is to be compacted for it

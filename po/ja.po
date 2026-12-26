@@ -15465,6 +15465,39 @@ msgstr "次のリクエストは約 {0} トークンで、モデルのコンテ�
 msgid "The next request would hold about {0} tokens."
 msgstr "次のリクエストは約 {0} トークンです。"
 
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "作り直せる以前の要約はありません。"
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "このセッションの実行が進行中です。完了を待つか停止してから、全履歴から作り直してください。"
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "圧縮の費用が ${0} となり、費用の予算 ${1} を超えたため、終了しました。以前の要約が引き続き使われます。"
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "全履歴から作り直す"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "要約は、以前の要約からではなく、それまでのすべてのやり取りから書かれ、以前の要約を置き換えます。"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "モデルへのリクエストが約 {0} 回必要です。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "モデルへの {0} 回のリクエストで、全履歴から作り直されました。"
+
 #: src/widgets/compact_dialog.py
 msgid "What to keep (optional)"
 msgstr "残す内容 (任意)"

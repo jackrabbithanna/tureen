@@ -15786,6 +15786,41 @@ msgstr "Die nächste Anfrage enthielte etwa {0} Tokens, {1} % des Kontexts des M
 msgid "The next request would hold about {0} tokens."
 msgstr "Die nächste Anfrage enthielte etwa {0} Tokens."
 
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "Es gibt keine frühere Zusammenfassung, die neu erstellt werden kann."
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "In dieser Sitzung ist ein Lauf im Gange. Warten Sie, bis er beendet ist, oder stoppen Sie ihn, und erstellen Sie die Zusammenfassung dann aus dem gesamten Verlauf neu."
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "Die Komprimierung hat ${0} gekostet, mehr als das Kostenbudget von ${1}, und wurde deshalb beendet. Die frühere Zusammenfassung bleibt in Gebrauch."
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "Aus dem gesamten Verlauf neu erstellen"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "Die Zusammenfassung wird aus allem zuvor Gesagten geschrieben und nicht aus der früheren Zusammenfassung, die sie ersetzt."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "Dafür ist etwa {0} Anfrage an das Modell nötig."
+msgstr[1] "Dafür sind etwa {0} Anfragen an das Modell nötig."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "Sie wurde aus dem gesamten Verlauf neu erstellt, mit {0} Anfrage an das Modell."
+msgstr[1] "Sie wurde aus dem gesamten Verlauf neu erstellt, mit {0} Anfragen an das Modell."
+
 #: src/widgets/compact_dialog.py
 msgid "What to keep (optional)"
 msgstr "Was erhalten bleiben soll (optional)"

@@ -15787,6 +15787,41 @@ msgstr "La prochaine requête contiendrait environ {0} jetons, soit {1} % du con
 msgid "The next request would hold about {0} tokens."
 msgstr "La prochaine requête contiendrait environ {0} jetons."
 
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "Il n’y a aucun résumé précédent à refaire."
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "Une exécution de cette session est en cours. Attendez la fin ou arrêtez-la, puis refaites le résumé à partir de l’historique complet."
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "Le compactage a dépensé ${0}, plus que le budget de coût de ${1} ; il a donc été interrompu. Le résumé précédent reste utilisé."
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "Refaire à partir de l’historique complet"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "Le résumé est écrit à partir de tout ce qui a été dit auparavant, et non du résumé précédent, qu’il remplace."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "Cela demande environ {0} requête au modèle."
+msgstr[1] "Cela demande environ {0} requêtes au modèle."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "Il a été refait à partir de l’historique complet, en {0} requête au modèle."
+msgstr[1] "Il a été refait à partir de l’historique complet, en {0} requêtes au modèle."
+
 #: src/widgets/compact_dialog.py
 msgid "What to keep (optional)"
 msgstr "Ce qu’il faut garder (facultatif)"

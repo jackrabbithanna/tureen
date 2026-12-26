@@ -5,6 +5,7 @@ src/activity_window.py
 src/activity_window.ui
 src/agent/ask_user.py
 src/agent/blocks.py
+src/agent/compact_run.py
 src/agent/context.py
 src/agent/create_skill.py
 src/agent/instructions.py

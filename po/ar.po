@@ -15945,6 +15945,49 @@ msgstr "سيحتوي الطلب التالي على نحو {0} رمزًا، أي
 msgid "The next request would hold about {0} tokens."
 msgstr "سيحتوي الطلب التالي على نحو {0} رمزًا."
 
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "لا يوجد ملخص سابق لإعادة البناء بدلًا منه."
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "توجد عملية تشغيل جارية في هذه الجلسة. انتظرها أو أوقفها، ثم أعد البناء من السجل الكامل."
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "أنفق الضغط ${0}، أي أكثر من ميزانية التكلفة البالغة ${1}، فأُنهي. يبقى الملخص السابق مستخدمًا."
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "إعادة البناء من السجل الكامل"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "يُكتب الملخص من كل ما قيل من قبل، لا من الملخص السابق الذي يحل محله."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "يحتاج هذا إلى نحو {0} طلب إلى النموذج."
+msgstr[1] "يحتاج هذا إلى نحو طلب واحد ({0}) إلى النموذج."
+msgstr[2] "يحتاج هذا إلى نحو طلبين ({0}) إلى النموذج."
+msgstr[3] "يحتاج هذا إلى نحو {0} طلبات إلى النموذج."
+msgstr[4] "يحتاج هذا إلى نحو {0} طلبًا إلى النموذج."
+msgstr[5] "يحتاج هذا إلى نحو {0} طلب إلى النموذج."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "أُعيد بناؤه من السجل الكامل، في {0} طلب إلى النموذج."
+msgstr[1] "أُعيد بناؤه من السجل الكامل، في طلب واحد ({0}) إلى النموذج."
+msgstr[2] "أُعيد بناؤه من السجل الكامل، في طلبين ({0}) إلى النموذج."
+msgstr[3] "أُعيد بناؤه من السجل الكامل، في {0} طلبات إلى النموذج."
+msgstr[4] "أُعيد بناؤه من السجل الكامل، في {0} طلبًا إلى النموذج."
+msgstr[5] "أُعيد بناؤه من السجل الكامل، في {0} طلب إلى النموذج."
+
 #: src/widgets/compact_dialog.py
 msgid "What to keep (optional)"
 msgstr "ما يجب الاحتفاظ به (اختياري)"

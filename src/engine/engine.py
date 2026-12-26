@@ -195,6 +195,10 @@ def _settings_for_new(context_id: str) -> Exception:
                    ('message', 'metadata', rec.EXT, 'sessionSettings'))
 
 
+def _no_summary() -> Exception:
+    return UnsupportedOperationError(_('There is no earlier summary to rebuild from.'))
+
+
 def _title(message: dict) -> str:
     text = next((part['text'] for part in message['parts'] if 'text' in part), '')
     line = text.strip().splitlines()[0] if text.strip() else ''
@@ -2027,7 +2031,13 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         `ready` in place of `started`, with the figures always, also while a run is under way (`waits`: reckoned from the
         run's last measured request and what its log holds since); and `attached` where the part to be summarised holds
         pictures or PDFs, which are no longer sent once it is; and `writer`, the model that is to write the summary, where that
-        is one the settings name and not the session's own.
+        is one the settings name and not the session's own; and `earlier` where a summary is in force that the session can be
+        rebuilt without.
+
+        `rebuild` summarises the session's full history again, with no earlier summary in its place (WP-343,
+        `agent.summary.Rebuild`): between runs only. With `dryRun` it answers what that would do, and about how many
+        `requests` to the model it takes; `tokens` is still what the next request holds now. Refused, in words, where no
+        summary is in force and while a run works, and beside `turn`.
 
         `turn` is a chat's Autocompact (WP-339): the new message a client is about to send, of which the engine cannot
         know, by its model (the session's own, for this), its context and its tokens. It is `started` only where the chat's setting is on
@@ -2052,25 +2062,34 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         if turn is not None:
             if session['kind'] != 'chat':
                 raise invalid("turn: an agent's run compacts by itself", ('turn',))
-            for key in ('keepWords', 'target'):
+            for key in ('keepWords', 'target', 'rebuild'):
                 if key in given:
                     raise invalid(f'{key}: not given with a turn', (key,))
         kind: Any = self.kind(rec.COMPACT)
         if kind is None:
             raise UnsupportedOperationError('No run of kind compact can be started here')
-        waits = self.run_store.has_open_run(context_id)
+        waits, rebuild = self.run_store.has_open_run(context_id), given.get('rebuild') is True
         if waits:
-            self._ask_compact(context_id, words, 'target' in given, dry, session['kind'] == 'chat')
+            self._ask_compact(context_id, words, 'target' in given, dry or rebuild, session['kind'] == 'chat')
+            if rebuild:
+                raise UnsupportedOperationError(
+                    _('A run of this session is under way. Wait for it or stop it, then rebuild from the full history.'),
+                    {'reason': names.SESSION_BUSY})
         if dry:
-            asked = {'reason': kind.automatic, 'turn': turn} if turn is not None else {}
+            asked = {'reason': kind.automatic, 'turn': turn} if turn is not None else {'rebuild': True} if rebuild else {}
             look = kind.look(asked, self.run_store.context_details(context_id), self.run_store)
+            if rebuild and look.found is None:
+                raise _no_summary()
             writer, named = self._compact_writer(kind, asked, look, session, waits)
             return self._out({'state': 'waits' if waits else 'ready' if look.worth else 'nothing',
                               'figures': look.figures(), **({'attached': True} if look.attached else {}),
-                              **({'writer': writer} if named and 'target' not in given else {})})
+                              **({'writer': writer} if named and 'target' not in given else {}),
+                              **({'earlier': True} if look.found is not None and not waits else {}),
+                              **({'requests': self._compact_requests(kind, asked, look, session, given.get('target') or writer)}
+                                 if rebuild else {})})
         if waits:
             return self._out({'state': 'waits'})
-        made = self.compact(context_id, given.get('target'), keep_words=words) if turn is None else \
+        made = self.compact(context_id, given.get('target'), keep_words=words, rebuild=rebuild) if turn is None else \
             self.compact(context_id, reason=kind.automatic, turn=turn)
         if made['task'] is None:
             return self._out({'state': 'nothing', 'figures': made['nothing']})
@@ -2148,6 +2167,13 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         return kind.writer(record, look, values, lambda host_id, model: self.settings_store.is_allowed(
             profile, host_id, model, session=settings, recipe=recipe if waits else None))
 
+    def _compact_requests(self, kind: Any, record: dict, look: Any, session: dict, target: Optional[dict]) -> int:
+        """`CompactKind.requests` for the compact of `record` in `session`, by the settings it is made with now."""
+        if look.last is None:
+            return 0
+        settings = self._compact_settings(rec.profile_of(look.last['request']), session['settings'])
+        return kind.requests(record, look, target, {key: item['value'] for key, item in settings.items()})
+
     def _compact_settings(self, profile: str, settings: dict) -> dict:
         try:
             return self.settings_store.resolve_all(profile, session=settings)
@@ -2188,7 +2214,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             run.ask_compact(words)
 
     def compact(self, context_id: str, target: Optional[dict] = None, outline: Optional[str] = None, share: Optional[int] = None,
-                reason: Optional[str] = None, keep_words: Optional[str] = None, turn: Optional[dict] = None) -> dict:
+                reason: Optional[str] = None, keep_words: Optional[str] = None, turn: Optional[dict] = None,
+                rebuild: bool = False) -> dict:
         """Compact the agent's session or chat `context_id` with no run of it under way (step 15, WP-336): a run of the kind
         `compact` (`agent.compact_run`) is started, given no message, in which the model `target` (`records.target`; None,
         the one `CompactKind.writer` chooses) summarises the session's earlier work for every later request. In process
@@ -2197,14 +2224,17 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         `outline` is what the model is told to write, `share` the percent of the room kept word for word, `reason` what
         the summary's record says of why; each left out is an agent's run's own or a chat's, the reason that it was asked for.
         `keep_words` are the person's on what to keep, at most `records.KEEP_WORDS` characters, added to the outline.
-        `turn` is the message a chat's Autocompact is made for (`compact_session`).
+        `turn` is the message a chat's Autocompact is made for, and `rebuild` that it reads the full history
+        (`compact_session`).
 
         Returns `{'task': the task}`, or, where there is too little to win, `{'task': None, 'nothing': figures}` with no
         run started and no model asked (`agent.compact_run.Look.figures`). Refused: a session there is none of, one that
-        is neither, a quick ask's, one with a run that is not finished, a model the session may not use.
+        is neither, a quick ask's, one with a run that is not finished, a model the session may not use, and a rebuild
+        where no summary is in force.
 
         The run's policy profile is that of the session's last agent's run or turn, and its settings are the session's by that
-        profile as they are now. No cost limit is checked before its one request. The models it may use are the
+        profile as they are now. The cost budget among them is checked before each request of a rebuild but
+        the first, and not before the one request of any other. The models it may use are the
         profile's and the session's: what the last run's own request narrowed further is not carried over."""
         self._check_open()
         session = self.run_store.get_session(context_id)
@@ -2219,14 +2249,17 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                                          {'reason': names.SESSION_BUSY})
         if self.run_store.has_open_run(context_id):
             raise busy
-        given = {key: value for key, value in (('share', share), ('reason', reason), ('turn', turn)) if value is not None}
+        given = {key: value for key, value in (('share', share), ('reason', reason), ('turn', turn),
+                                                   ('rebuild', rebuild or None)) if value is not None}
         look = kind.look(given, self.run_store.context_details(context_id), self.run_store)
+        if rebuild and look.found is None:
+            raise _no_summary()
         target = target or self._compact_writer(kind, given, look, session)[0]
         if look.last is None or target is None:
             return {'task': None, 'nothing': look.figures()}
         try:
             record = rec.request_record(rec.COMPACT, target=target, outline=outline, share=share, reason=reason,
-                                        keep_words=keep_words, turn=turn)
+                                        keep_words=keep_words, turn=turn, rebuild=rebuild or None)
         except rec.InvalidRecord as exc:
             raise invalid(str(exc), exc.path) from None
         profile, settings = rec.profile_of(look.last['request']), session['settings']

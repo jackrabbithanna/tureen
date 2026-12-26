@@ -204,6 +204,10 @@ def export_markdown(snapshot):
             parts += [('Compacted: about {} tokens became about {}.' if early else
                        'Compacted to fit the model’s context: about {} tokens became about {}.').format(
                 tokens.get('summarised'), tokens.get('summary')), '']
+        rebuilt = (message.get('summary') or {}).get('rebuilt') if message['role'] == 'summary' else None
+        if type(rebuilt) is int:  # from the full history, and not from an earlier summary (WP-343)
+            parts += ['Rebuilt from the full history, in {} request{} to the model.'.format(
+                rebuilt, '' if rebuilt == 1 else 's'), '']
         if 'undoneBy' in message:  # made between runs, and undone before the next message (WP-342)
             parts += ['This compact was undone: the model is sent the earlier work again.', '']
         for index, encoded in enumerate(message.get('images', [])):

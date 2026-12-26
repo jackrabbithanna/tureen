@@ -36,6 +36,14 @@ the tokens of the message and of what goes with every request. Whether it is due
 (`CompactKind._due`): one switched off, a message below the share, one too little after the last, or too soon after one that
 failed or was stopped, has nothing to win.
 
+**Rebuilt from the full history** (WP-343), where the record's `rebuild` says so: with no summary in the place of what the session
+holds, not the one in force nor any before it (`agent.summary.Rebuild`). What is kept word for word is worked out for that
+whole history, within the context the next request has; the most the session's requests held, now or as a compact of it was made,
+stands for one not known. Where the
+older part is longer than the context of the model that writes, it is put to it in several requests, about as many as
+`CompactKind.requests` says before; before each but the first, what they have cost is held against the session's cost
+budget. One stopped, failed or over it writes nothing, and the earlier summary stays in use.
+
 **Undone** (WP-342), by `Engine.undo_compact`, while it is the session's latest summary and no message was sent and no run
 began since (`CompactKind.undoable`). A run that is over takes no event more, so what undoes it is a run of this kind of its own,
 written whole and completed at once, whose log names the compact (`events.COMPACT_UNDONE`); no model is asked by it.
@@ -46,6 +54,9 @@ summary, where there is one, is the latest again, and may be undone by the same 
 A recipe's run is an agent's (`names.AGENT_KINDS`): its record names its tools, its settings and its profile as an
 agent's does, and its model by its recipe's roles (`recipeLayer`); its messages and its check's are the session's."""
 from dataclasses import dataclass, replace
+from decimal import Decimal
+from gettext import gettext as _
+import threading
 from types import SimpleNamespace
 from typing import Any, Optional
 
@@ -56,6 +67,7 @@ from ..engine import events as ev
 from ..engine import records as rec
 from ..engine.names import AGENT_KINDS
 from ..engine.run import RunKind
+from ..model_summary import amount
 from ..providers import RequestCancelled, carried_for
 from ..providers.base import Capabilities
 from ..records import WireOptions
@@ -63,15 +75,18 @@ from ..settings_registry import CHAT_AUTOCOMPACT, switched
 from ..settings_store import ORCHESTRATOR
 from ..pdf_text import PAGE_TOKENS
 from ..too_long import named_limit
+from ..tools import policy
 from ..tools.types import Caller
 from . import context as contexts
 from . import owner as owners
 from . import summary as summaries
 from .summary import KEEP
-from .loop import CONTEXT, HELD, KIND, AgentKind, kept_caller, ready_writer, told
+from .loop import CONTEXT, HELD, KIND, AgentKind, kept_caller, other_writer, ready_writer, told
 
 # The kind of a chat's turns, and how many of its newest runs are read for a compact that failed.
 CHAT, LOOKED = 'chat', 50
+# How long a look waits for the host of the model that is to write, for its context.
+HOST_SECONDS = 5.0
 
 
 class _Earlier:
@@ -108,7 +123,9 @@ class Look:
     session's last agent's run or a chat's last turn (`last`, its row; None for none that holds a message); its next request
     (`whole`); the context its model is known to have (`limit`), and the model (`target`); the older part's tokens
     (`older`) and those it must have (`least`); whether pictures or PDFs are in it (`attached`), which are not sent once
-    it is summarised; and whether the last turn of a chat was `refused` as too long."""
+    it is summarised; and whether the last turn of a chat was `refused` as too long. Of one rebuilt from the full history,
+    `whole` is the next request as it would be with no summary, and `now` the tokens it holds with the one in force; `cut`
+    is where the older part ends."""
     details: dict
     found: Optional[summaries.Summary]
     last: Optional[dict]
@@ -119,6 +136,8 @@ class Look:
     least: int = 0
     attached: bool = False
     refused: bool = False
+    now: Optional[int] = None
+    cut: Optional[summaries.Cut] = None
 
     @property
     def chat(self) -> bool:
@@ -131,7 +150,8 @@ class Look:
     def figures(self) -> dict:
         """What a compact with nothing to win answers: the tokens of the next request and of its older part, those the
         older part must have, and the context, where known."""
-        made = {'tokens': self.whole.size.used if self.whole is not None else 0, 'older': self.older, 'least': self.least}
+        now = self.now if self.now is not None else self.whole.size.used if self.whole is not None else 0
+        made = {'tokens': now, 'older': self.older, 'least': self.least}
         return made if self.limit is None else dict(made, limit=self.limit)
 
 
@@ -197,10 +217,12 @@ class CompactKind(RunKind):
                 return context.cancelled(None, not_asked)
             if isinstance(by, summaries.Unmade):
                 return context.fail(by.words, metadata=not_asked)
-        made = summaries.make(self.app, context, look.details, look.found, None, _early(look.whole),
+        rebuild = summaries.Rebuild(look.now, lambda: _over_budget(context, spent)) if look.now is not None else None
+        made = summaries.make(self.app, context, look.details, look.found if rebuild is None else None, None,
+                              _early(look.whole),
                               self.way(context.request, look),
                               by, cancel, lambda cut, fits: self._beside(context, look, last, cut, fits), hold=context.keeping,
-                              named=named)
+                              named=named, rebuild=rebuild)
         if made is None or made is summaries.NOTHING:
             return context.finish(usage=spent.usage(), metadata=spent.metadata())
         if isinstance(made, summaries.Unmade):
@@ -220,7 +242,8 @@ class CompactKind(RunKind):
             if look.refused:
                 by.limit = look.whole.limit if by.limit is None else min(by.limit, look.whole.limit)
             elif by.limit is None:
-                by.limit = look.limit
+                # Of a rebuild, more than the session holds now was perhaps never sent.
+                by.limit = look.limit if look.now is None else look.whole.limit
         return by
 
     @staticmethod
@@ -248,6 +271,28 @@ class CompactKind(RunKind):
         host = self.app.storage.get_host(choice.target['hostId']) or {}
         return rec.target(choice.target['hostId'], choice.target['model'], host.get('name')), True
 
+    def requests(self, record: dict, look: Look, target: Optional[dict], values: dict) -> int:
+        """About how many requests a rebuild takes, as `look` found it, written by the model `target` with the settings
+        `values`: worked out as they are made (`agent.summary.Passes`). The context of the session's own model is the log's;
+        another's host is asked, for `HOST_SECONDS` at most, and where it cannot say, the session's own is to write."""
+        if look.cut is None or look.whole is None:
+            return 0
+        whole, limit, most = _early(look.whole), look.whole.limit, None
+        if target is not None and not summaries.same_model(look.target, target):
+            cancel = Gio.Cancellable()
+            timer = threading.Timer(HOST_SECONDS, cancel.cancel)
+            timer.daemon = True
+            timer.start()
+            try:
+                by = other_writer(self.app, SimpleNamespace(settings=values), target, None, cancel)
+            except RequestCancelled:
+                by = None
+            finally:
+                timer.cancel()
+            if isinstance(by, summaries.Writer) and by.limit is not None:
+                limit, most = by.limit, by.most
+        return summaries.Passes(look.cut.older, whole, self.way(record, look)).count(limit, most)
+
     @staticmethod
     def undoable(details: dict, runs: Any) -> tuple:
         """(The latest summary of the session's `details` (`agent.summary.latest`) where a compact between runs made it, else
@@ -273,23 +318,33 @@ class CompactKind(RunKind):
             return self._look_chat(record, details, found, rows, runs) if rows else Look(details, found, None)
         found = summaries.standing(found, lambda: runs.plan_document_cleared(last['session_id']))
         whole, limit, target = self._whole(details, found, rows, runs)
-        made = Look(details, found, last, whole, limit, target)
-        cut, older, least = summaries.older_part(details, found, None, _early(whole), self.way(record, made).share)
-        return replace(made, older=older, least=least, attached=_attached(cut))
+        now = None
+        if record.get('rebuild'):
+            now, whole = whole.size.used, _full(
+                whole, self._whole(details, None, rows, runs)[0], details if limit is None else None)
+        made = Look(details, found, last, whole, limit, target, now=now)
+        cut, older, least = summaries.older_part(details, found if now is None else None, None, _early(whole),
+                                                 self.way(record, made).share)
+        return replace(made, older=older, least=least, attached=_attached(cut), cut=cut)
 
     def _look_chat(self, record: dict, details: dict, found, rows: list, runs: Any) -> Look:
         """`look` of a chat, whose turns that asked their host are `rows`."""
         turn = record.get('turn')
         whole, limit, target, refused = self._chat_whole(details, found, rows, runs, turn)
-        made = Look(details, found, rows[-1], whole, limit, target, refused=refused)
+        now = None
+        if record.get('rebuild'):
+            now, whole = whole.size.used, _full(
+                whole, self._chat_whole(details, None, rows, runs)[0], details if limit is None and not refused else None)
+        made = Look(details, found, rows[-1], whole, limit, target, refused=refused, now=now)
         if turn is not None and not self._due(turn, whole, found, rows[-1], runs):
             return replace(made, least=summaries.least_worth(whole.output, whole.limit))
-        cut, older, least = summaries.older_part(details, found, None, _early(whole), self.way(record, made).share)
+        cut, older, least = summaries.older_part(details, found if now is None else None, None, _early(whole),
+                                                 self.way(record, made).share)
         if refused and cut is not None:
             messages = [item.message for item in cut.kept if item.run_id == rows[-1]['id']]
             if whole.fixed + contexts.estimate(messages, page_tokens=whole.pages) * whole.scale > whole.limit:
                 older = 0  # the refused turn alone is too large
-        return replace(made, older=older, least=least, attached=_attached(cut))
+        return replace(made, older=older, least=least, attached=_attached(cut), cut=cut)
 
     def _due(self, turn: dict, whole: summaries.Whole, found, last: dict, runs: Any) -> bool:
         """Whether a chat's Autocompact is to be made for the new message `turn`, with which its next request is `whole`: the
@@ -546,6 +601,27 @@ def _early(whole: summaries.Whole) -> summaries.Whole:
     """`whole` as a compact is worked out for it: no request here fails to fit, so for no more than the session holds
     (`agent.summary.early_limit`)."""
     return replace(whole, limit=summaries.early_limit(whole.size))
+
+
+def _full(now: summaries.Whole, whole: summaries.Whole, details: Optional[dict]) -> summaries.Whole:
+    """`whole`, the session's next request as it would be with no summary, within the context of the one it has `now`; with
+    `details`, the session's, where that context is not known: then the most its requests held stands for it, now or before
+    one of its summaries was made, as their records say."""
+    before = [event['ours'].get('tokens') for event in details['events'] if event.get('name') == ev.SUMMARY
+              and owners.mine(event) and isinstance(event.get('ours'), dict)] if details is not None else []
+    limit = max(now.limit, *(tokens['before'] + now.output for tokens in before
+                             if isinstance(tokens, dict) and type(tokens.get('before')) is int), 0)
+    return replace(whole, limit=limit, size=replace(whole.size, limit=limit))
+
+
+def _over_budget(context: Any, spent: Spent) -> Optional[str]:
+    """Why a rebuild goes no further, where what its requests cost has passed the session's cost budget; None for no
+    budget, for less, and where no host said what they cost."""
+    over = policy.budget_limit(context.settings, context.profile, spent.cost, 0)
+    if over is None or spent.cost is None:
+        return None
+    return _('The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in '
+             'use.').format(amount(Decimal(str(spent.cost))), amount(Decimal(str(over.value))))
 
 
 def _cleared_by(versions: list, at: float) -> bool:

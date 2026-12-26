@@ -15681,6 +15681,41 @@ msgstr "अगले अनुरोध में लगभग {0} टोकन 
 msgid "The next request would hold about {0} tokens."
 msgstr "अगले अनुरोध में लगभग {0} टोकन होंगे।"
 
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "फिर से बनाने के लिए कोई पिछला सारांश नहीं है।"
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "इस सत्र का कोई रन चल रहा है। उसकी प्रतीक्षा करें या उसे रोकें, फिर पूरे इतिहास से दोबारा बनाएँ।"
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "कॉम्पैक्ट ने ${0} खर्च किए, जो ${1} के लागत बजट से अधिक है, इसलिए उसे समाप्त कर दिया गया। पिछला सारांश उपयोग में बना रहता है।"
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "पूरे इतिहास से दोबारा बनाएँ"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "सारांश पहले कही गई सभी बातों से लिखा जाता है, न कि पिछले सारांश से, जिसकी यह जगह लेता है।"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "इसमें मॉडल को लगभग {0} अनुरोध लगता है।"
+msgstr[1] "इसमें मॉडल को लगभग {0} अनुरोध लगते हैं।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "इसे पूरे इतिहास से दोबारा बनाया गया, मॉडल को {0} अनुरोध में।"
+msgstr[1] "इसे पूरे इतिहास से दोबारा बनाया गया, मॉडल को {0} अनुरोधों में।"
+
 #: src/widgets/compact_dialog.py
 msgid "What to keep (optional)"
 msgstr "क्या रखना है (वैकल्पिक)"

@@ -205,10 +205,19 @@ def asked_for(fields: dict) -> bool:
     return fields.get('name') == ev.SUMMARY and isinstance(value, dict) and value.get('reason') == ASKED
 
 
+def rebuilt_words(value: dict) -> list:
+    """That a summary (its record `value`) was rebuilt from the full history (WP-343), and in how many requests, a line; nothing
+    for any other."""
+    count = value.get('rebuilt')
+    return [ngettext('It was rebuilt from the full history, in {0} request to the model.',
+                     'It was rebuilt from the full history, in {0} requests to the model.', count).format(count)] \
+        if type(count) is int else []
+
+
 def summary_words(value: Any) -> str:
     """What a summary of an agent's earlier work (a custom event named `events.SUMMARY`) says of itself: how much was
     compacted, by estimate, with the next request's size before and after for one the person asked for or Autocompact
-    made, who wrote it (`writer_words`), and whether the summary was cut off at its length."""
+    made, whether it was rebuilt (`rebuilt_words`), who wrote it (`writer_words`), and whether the summary was cut off at its length."""
     tokens = value.get('tokens') if isinstance(value, dict) else None
     tokens = tokens if isinstance(tokens, dict) else {}
     taken, made, before, after = (found if type(found) is int else None for found in (
@@ -225,7 +234,7 @@ def summary_words(value: Any) -> str:
         said = _('Earlier work was compacted to fit the model’s context: about {0} tokens became about {1}.').format(
             taken, made)
     if isinstance(value, dict):
-        said += ''.join('\n' + line for line in writer_words(value))
+        said += ''.join('\n' + line for line in (*rebuilt_words(value), *writer_words(value)))
     if isinstance(value, dict) and value.get('truncated') is True:
         said += '\n' + _('The summary was cut off at its length limit.')
     return said
@@ -331,7 +340,7 @@ def marker_words(value: dict) -> str:
         f"{tokens.get('summarised') or 0:,}", f"{tokens.get('summary') or 0:,}")
     if value.get('reason') == AUTO:
         said += '\n' + _('It was made by Autocompact, before the model’s context was full.')
-    said += ''.join('\n' + line for line in writer_words(value))
+    said += ''.join('\n' + line for line in (*rebuilt_words(value), *writer_words(value)))
     return said + '\n' + _('The summary was cut off at its length limit.') if value.get('truncated') is True else said
 
 

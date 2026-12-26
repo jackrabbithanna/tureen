@@ -15752,6 +15752,41 @@ msgstr "La siguiente solicitud tendría unos {0} tokens, el {1} % del contexto d
 msgid "The next request would hold about {0} tokens."
 msgstr "La siguiente solicitud tendría unos {0} tokens."
 
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "No hay ningún resumen anterior que rehacer."
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "Hay una ejecución de esta sesión en curso. Espere a que termine o deténgala y después rehaga el resumen desde el historial completo."
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "La compactación ha gastado ${0}, más que el presupuesto de coste de ${1}, así que se ha terminado. El resumen anterior sigue en uso."
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "Rehacer desde el historial completo"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "El resumen se escribe a partir de todo lo dicho antes, y no del resumen anterior, al que sustituye."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "Esto requiere aproximadamente {0} solicitud al modelo."
+msgstr[1] "Esto requiere aproximadamente {0} solicitudes al modelo."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "Se rehízo desde el historial completo, en {0} solicitud al modelo."
+msgstr[1] "Se rehízo desde el historial completo, en {0} solicitudes al modelo."
+
 #: src/widgets/compact_dialog.py
 msgid "What to keep (optional)"
 msgstr "Qué conservar (opcional)"

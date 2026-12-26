@@ -714,9 +714,11 @@ KINDS: dict = {
     # (`Engine.compact`; refused from a client): `target`, the model that writes the summary; `outline`, what it is told
     # to write, `share`, the percent of the room kept word for word, each the kind's own where left out; `reason`, as the
     # summary's record says why; `keep_words` (`keepWords`), the person's words on what to keep, added to the outline;
-    # `turn`, of a chat's Autocompact (WP-339), the message it is made for, as `sessions/compact` was told of it.
+    # `turn`, of a chat's Autocompact (WP-339), the message it is made for, as `sessions/compact` was told of it;
+    # `rebuild`, that it reads the full history and no earlier summary (WP-343).
     'compact': ({'target': _is_target, 'outline': _is_text, 'share': _between(0, 100), 'reason': _is_text,
-                 'keepWords': lambda v: _is_text(v) and len(v) <= KEEP_WORDS, 'turn': _object}, ('target',)),
+                 'keepWords': lambda v: _is_text(v) and len(v) <= KEEP_WORDS, 'turn': _object,
+                 'rebuild': lambda v: v is True}, ('target',)),
     # A tool run: one call of the tool `name` with its `arguments`; `folder` and `allowedFolders` as an agent's, the
     # folders an OS tool's typed call works in (a typed `shell` runs in `folder`, step 7, decision 7).
     'tool': ({'name': _is_text, 'arguments': _object, 'folder': _is_text, 'allowedFolders': _strings}, ('name',)),

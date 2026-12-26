@@ -109,7 +109,7 @@ from . import timeline as tl
 from .answering import Answering, compacting, newest, paused
 from .agent_folders import FolderPicker, failed_words
 from .agent_list import SaveAgentDialog, refused_words
-from .compact_dialog import CompactDialog
+from .compact_dialog import CompactDialog, looked as compact_looked
 from .compact_undo import CompactUndo
 from .plan_comment_list import HELD, NEXT, RUN, PlanComments
 from .plan_page import PlanPage
@@ -3155,12 +3155,13 @@ class AgentTab(Gtk.Box):
                 self._not_compacted(error)
             else:
                 self._present(CompactDialog(result['state'], result.get('figures') or {}, self._compact_with,
-                                            writer=result.get('writer')))
+                                            writer=result.get('writer'), rebuild=result.get('rebuild')))
             self._changed()
-        self._call(lambda: engine.compact_session({'contextId': session, 'dryRun': True}), looked)
+        self._call(lambda: compact_looked(engine, session), looked)
 
-    def _compact_with(self, words):
-        """The session compacted with the person's `words`: a run of its own followed, or the run at work asked."""
+    def _compact_with(self, words, rebuild=False):
+        """The session compacted with the person's `words`, or with `rebuild` from its full history: a run of its
+        own followed, or the run at work asked."""
         session, engine, reader = self.strategy.chat_id, self.engine, self._newest()
         told = (reader.task_id, self._compacts_told(reader)) if reader is not None else None
         self._compact_asking = True
@@ -3182,7 +3183,8 @@ class AgentTab(Gtk.Box):
             else:
                 feedback.toast(self, _('There is too little earlier work to compact.'))
             self._changed()
-        params = {'contextId': session, **({'keepWords': words} if words else {})}
+        params = {'contextId': session, **({'keepWords': words} if words else {}),
+                  **({'rebuild': True} if rebuild else {})}
         self._call(lambda: engine.compact_session(params), done)
 
     def _may_undo(self):

@@ -179,7 +179,7 @@ DEFS: dict = {
     'sessions/clearPlanDocument#params': _object({'contextId': ID}),
     'sessions/clearPlanDocument#result': _object({'cleared': FLAG}),
     'sessions/compact#params': _object({'contextId': ID}, {
-        'keepWords': {'type': 'string', 'maxLength': rec.KEEP_WORDS}, 'dryRun': FLAG,
+        'keepWords': {'type': 'string', 'maxLength': rec.KEEP_WORDS}, 'dryRun': FLAG, 'rebuild': FLAG,
         'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT}),
         # The message a chat is to be sent after its Autocompact (WP-339): the model it is for and how that is loaded, the
         # context it has, and the tokens of the message, of what goes with every request and of the reply's room.
@@ -189,7 +189,7 @@ DEFS: dict = {
                             {'type': 'string', 'minLength': 1, 'maxLength': 40},
                             {'type': 'integer', 'minimum': -1, 'maximum': 10 ** 9}]}})}),
     'sessions/compact#result': _object({'state': {'enum': ['ready', 'started', 'waits', 'nothing']}}, {
-        'taskId': ID, 'attached': FLAG, 'figures': _object({'tokens': COUNT, 'older': COUNT, 'least': COUNT}, {'limit': COUNT}),
+        'taskId': ID, 'attached': FLAG, 'earlier': FLAG, 'requests': COUNT, 'figures': _object({'tokens': COUNT, 'older': COUNT, 'least': COUNT}, {'limit': COUNT}),
         'writer': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT})}),
     'sessions/undoCompact#params': _object({'contextId': ID}, {'taskId': ID}),
     'sessions/undoCompact#result': _object({'taskId': ID, 'figures': _object(

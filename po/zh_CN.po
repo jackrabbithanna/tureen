@@ -15448,6 +15448,39 @@ msgstr "下一个请求将包含约 {0} 个令牌，占模型上下文的 {1}%�
 msgid "The next request would hold about {0} tokens."
 msgstr "下一个请求将包含约 {0} 个令牌。"
 
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "没有可重建的先前总结。"
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "此会话的运行正在进行。请等待其完成或将其停止，然后再从完整历史重建。"
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "压缩已花费 ${0}，超过 ${1} 的费用预算，因此已结束。先前的总结继续使用。"
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "从完整历史重建"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "总结根据之前的全部内容撰写，而不是根据它所取代的先前总结。"
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "这大约需要向模型发送 {0} 个请求。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "它是从完整历史重建的，向模型发送了 {0} 个请求。"
+
 #: src/widgets/compact_dialog.py
 msgid "What to keep (optional)"
 msgstr "要保留的内容（可选）"

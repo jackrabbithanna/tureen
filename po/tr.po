@@ -15699,6 +15699,41 @@ msgstr "Sonraki istek yaklaşık {0} belirteç içerir; bu, modelin bağlamını
 msgid "The next request would hold about {0} tokens."
 msgstr "Sonraki istek yaklaşık {0} belirteç içerir."
 
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "Yeniden oluşturulacak daha önceki bir özet yok."
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "Bu oturumun bir çalıştırması sürüyor. Bitmesini bekleyin veya durdurun, sonra tüm geçmişten yeniden oluşturun."
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "Sıkıştırma ${0} harcadı; bu, ${1} tutarındaki maliyet bütçesinden fazla olduğu için sonlandırıldı. Önceki özet kullanılmaya devam ediyor."
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "Tüm geçmişten yeniden oluştur"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "Özet, yerini aldığı önceki özetten değil, daha önce söylenen her şeyden yazılır."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "Bunun için modele yaklaşık {0} istek gerekir."
+msgstr[1] "Bunun için modele yaklaşık {0} istek gerekir."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "Modele {0} istekle tüm geçmişten yeniden oluşturuldu."
+msgstr[1] "Modele {0} istekle tüm geçmişten yeniden oluşturuldu."
+
 #: src/widgets/compact_dialog.py
 msgid "What to keep (optional)"
 msgstr "Korunacaklar (isteğe bağlı)"

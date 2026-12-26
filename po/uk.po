@@ -15805,6 +15805,43 @@ msgstr "Наступний запит містив би близько {0} то�
 msgid "The next request would hold about {0} tokens."
 msgstr "Наступний запит містив би близько {0} токенів."
 
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "Немає попереднього підсумку, який можна створити заново."
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "Триває запуск цього сеансу. Зачекайте на завершення або зупиніть його, а потім створіть підсумок заново з повної історії."
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "Стискання витратило ${0}, більше за бюджет витрат у ${1}, тому його завершено. Попередній підсумок залишається в ужитку."
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "Створити заново з повної історії"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "Підсумок пишеться з усього сказаного раніше, а не з попереднього підсумку, який він замінює."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "Для цього потрібен приблизно {0} запит до моделі."
+msgstr[1] "Для цього потрібно приблизно {0} запити до моделі."
+msgstr[2] "Для цього потрібно приблизно {0} запитів до моделі."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "Його створено заново з повної історії за {0} запит до моделі."
+msgstr[1] "Його створено заново з повної історії за {0} запити до моделі."
+msgstr[2] "Його створено заново з повної історії за {0} запитів до моделі."
+
 #: src/widgets/compact_dialog.py
 msgid "What to keep (optional)"
 msgstr "Що зберегти (необов’язково)"

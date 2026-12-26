@@ -589,11 +589,12 @@ class RecordTests(unittest.TestCase):
         # A compact is the engine's to start: a client's record of one is refused, whatever it holds.
         self.assertEqual(set(made), set(rec.KINDS) - {rec.COMPACT})
         compact = rec.request_record('compact', target=target, outline='Short.', share=25, reason='asked',
-                                     keep_words='x' * rec.KEEP_WORDS)
+                                     keep_words='x' * rec.KEEP_WORDS, rebuild=True)
         self.assertEqual(rec.check_request(json.loads(json.dumps(compact)), from_client=False), compact)
         with self.assertRaisesRegex(rec.InvalidRequest, 'kind: a compact is started by the engine'):
             rec.check_request(compact)
-        for wrong in ({'keep_words': 'x' * (rec.KEEP_WORDS + 1)}, {'keep_words': ''}, {'share': 101}, {'share': True}):
+        for wrong in ({'keep_words': 'x' * (rec.KEEP_WORDS + 1)}, {'keep_words': ''}, {'share': 101}, {'share': True},
+                      {'rebuild': False}):
             with self.assertRaises(rec.InvalidRequest):
                 rec.request_record('compact', target=target, **wrong)
         self.assertEqual(made['decision']['stateMode'], 'json')

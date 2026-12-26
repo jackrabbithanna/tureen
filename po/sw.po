@@ -15739,6 +15739,41 @@ msgstr "Ombi linalofuata lingekuwa na takriban tokeni {0}, {1}% ya muktadha wa m
 msgid "The next request would hold about {0} tokens."
 msgstr "Ombi linalofuata lingekuwa na takriban tokeni {0}."
 
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "Hakuna muhtasari wa awali wa kuunda upya."
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "Uendeshaji wa kipindi hiki unaendelea. Usubiri au uusimamishe, kisha uunde upya kutoka historia kamili."
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "Ubanaji umetumia ${0}, zaidi ya bajeti ya gharama ya ${1}, kwa hivyo ulikatishwa. Muhtasari wa awali unaendelea kutumika."
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "Unda upya kutoka historia kamili"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "Muhtasari huandikwa kutoka yote yaliyosemwa awali, na si kutoka muhtasari wa awali, ambao unauchukulia nafasi."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "Hii huhitaji takriban ombi {0} kwa modeli."
+msgstr[1] "Hii huhitaji takriban maombi {0} kwa modeli."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "Uliundwa upya kutoka historia kamili, kwa ombi {0} kwa modeli."
+msgstr[1] "Uliundwa upya kutoka historia kamili, kwa maombi {0} kwa modeli."
+
 #: src/widgets/compact_dialog.py
 msgid "What to keep (optional)"
 msgstr "Cha kubakiza (hiari)"

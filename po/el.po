@@ -15779,6 +15779,41 @@ msgstr "Το επόμενο αίτημα θα είχε περίπου {0} δια
 msgid "The next request would hold about {0} tokens."
 msgstr "Το επόμενο αίτημα θα είχε περίπου {0} διακριτικά."
 
+#: src/engine/engine.py
+msgid "There is no earlier summary to rebuild from."
+msgstr "Δεν υπάρχει προηγούμενη σύνοψη για αναδημιουργία."
+
+#: src/engine/engine.py
+msgid "A run of this session is under way. Wait for it or stop it, then rebuild from the full history."
+msgstr "Μια εκτέλεση αυτής της συνεδρίας βρίσκεται σε εξέλιξη. Περιμένετε ή διακόψτε την και μετά κάντε αναδημιουργία από το πλήρες ιστορικό."
+
+#: src/agent/compact_run.py
+#, python-brace-format
+msgid "The compact has spent ${0}, more than the cost budget of ${1}, so it was ended. The earlier summary stays in use."
+msgstr "Η συμπύκνωση ξόδεψε ${0}, περισσότερα από τον προϋπολογισμό κόστους των ${1}, και γι’ αυτό τερματίστηκε. Η προηγούμενη σύνοψη παραμένει σε χρήση."
+
+#: src/widgets/compact_dialog.py
+msgid "Rebuild from the full history"
+msgstr "Αναδημιουργία από το πλήρες ιστορικό"
+
+#: src/widgets/compact_dialog.py
+msgid "The summary is written from everything said before, and not from the earlier summary, which it replaces."
+msgstr "Η σύνοψη γράφεται από όλα όσα ειπώθηκαν πριν και όχι από την προηγούμενη σύνοψη, την οποία αντικαθιστά."
+
+#: src/widgets/compact_dialog.py
+#, python-brace-format
+msgid "This takes about {0} request to the model."
+msgid_plural "This takes about {0} requests to the model."
+msgstr[0] "Αυτό χρειάζεται περίπου {0} αίτημα προς το μοντέλο."
+msgstr[1] "Αυτό χρειάζεται περίπου {0} αιτήματα προς το μοντέλο."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "It was rebuilt from the full history, in {0} request to the model."
+msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
+msgstr[0] "Αναδημιουργήθηκε από το πλήρες ιστορικό, με {0} αίτημα προς το μοντέλο."
+msgstr[1] "Αναδημιουργήθηκε από το πλήρες ιστορικό, με {0} αιτήματα προς το μοντέλο."
+
 #: src/widgets/compact_dialog.py
 msgid "What to keep (optional)"
 msgstr "Τι να διατηρηθεί (προαιρετικό)"

@@ -629,6 +629,20 @@ def ready_writer(app, context, target, asked: WireOptions, spent, cancel) -> Any
                             window_of(connection, details, wire.options, sizes).limit)
 
 
+def other_writer(app, context, target, spent, cancel) -> Any:
+    """`ready_writer` of another model than the session's own: loaded as its own settings say, no more asked of it than it
+    writes; `Unmade` too where its context is not known."""
+    by = ready_writer(app, context, target, WireOptions(), spent, cancel)
+    if not isinstance(by, summaries.Writer):
+        return by
+    if by.limit is None:
+        # Sent with no size of its own, a host that sets it per request would cut the older part and not say so.
+        return summaries.Unmade(_('Its context is not known: give the model its Context Size in Manage Models.'))
+    most = by.details.get('max_completion_tokens') if isinstance(by.details, dict) else None
+    by.most = most if type(most) is int and most > 0 else None
+    return by
+
+
 def fullness(context, messages: list, tools: Optional[list], limit: Optional[int],
              output: int = 0, most: Optional[int] = None, page_tokens: int = 0, owner=None,
              source: Optional[str] = None) -> contexts.Fullness:
@@ -2199,15 +2213,9 @@ class AgentKind(RunKind):
             if host and not choice.allowed:  # a host deleted has no model allowed: `check_target` says it is gone
                 return summaries.Unmade(_('This model is not allowed.'))
             self._claim(target, claims)
-            by = ready_writer(self.app, context, target, WireOptions(), spent, cancel)
-            if not isinstance(by, summaries.Writer):
-                return by
-            if by.limit is None:
-                # Sent with no size of its own, a host that sets it per request would cut the older part and not say so.
-                return summaries.Unmade(_('Its context is not known: give the model its Context Size in Manage Models.'))
-            most = by.details.get('max_completion_tokens') if isinstance(by.details, dict) else None
-            by.most = most if type(most) is int and most > 0 else None
-            others.append(by)
+            by = other_writer(self.app, context, target, spent, cancel)
+            if isinstance(by, summaries.Writer):
+                others.append(by)
             return by
         return summaries.Named(target, ready)
 
