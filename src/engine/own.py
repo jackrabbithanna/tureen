@@ -191,6 +191,11 @@ DEFS: dict = {
     'sessions/compact#result': _object({'state': {'enum': ['ready', 'started', 'waits', 'nothing']}}, {
         'taskId': ID, 'attached': FLAG, 'earlier': FLAG, 'requests': COUNT, 'figures': _object({'tokens': COUNT, 'older': COUNT, 'least': COUNT}, {'limit': COUNT}),
         'writer': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT})}),
+    # A chat's next request counted by its host before it is sent (WP-349): the params are those of the `SendMessage` that
+    # would send it, checked as that call's are, its attachments named by `tureen:artifact/<id>`.
+    'sessions/countTokens#params': _object({'message': {'type': 'object'}, 'metadata': {'type': 'object'}},
+                                           {'configuration': {'type': 'object'}}),
+    'sessions/countTokens#result': _object({'tokens': COUNT}),
     'sessions/undoCompact#params': _object({'contextId': ID}, {'taskId': ID}),
     'sessions/undoCompact#result': _object({'taskId': ID, 'figures': _object(
         {'tokens': COUNT, 'older': COUNT, 'least': COUNT}, {'limit': COUNT})}),
@@ -1116,7 +1121,7 @@ CALLS = {
     'sessions/context': 'session_context', 'sessions/plan': 'session_plan',
     'sessions/planDocument': 'session_plan_document',
     'sessions/clearPlanDocument': 'clear_plan_document', 'sessions/compact': 'compact_session',
-    'sessions/undoCompact': 'undo_compact', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
+    'sessions/undoCompact': 'undo_compact', 'sessions/countTokens': 'count_tokens', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
     'drafts/save': 'save_draft', 'drafts/delete': 'delete_draft', 'artifacts/read': 'read_artifact',
     'artifacts/write': 'write_artifact',
     'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host', 'hosts/add': 'add_host',

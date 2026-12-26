@@ -537,6 +537,31 @@ msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "Ingizo lililokadiriwa na nafasi ya matokeo vinafikia {percent} ya muktadha huu."
 
 #: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "Zilizohesabiwa na seva mwenyeji: tokeni {0}"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "Ingizo lililohesabiwa na nafasi ya matokeo vinafikia {percent} ya muktadha huu."
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "Inahesabu…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "Ombi halikuweza kuhesabiwa: {0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "Hesabu Kamili"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "Hutuma rasimu, viambatisho vyake na gumzo hadi sasa kwa seva mwenyeji ili vihesabiwe. Hakuna kinachojibiwa, na haigharimu chochote."
+
+#: src/context.py
 msgid "The next message would reach {0}% of the model’s context."
 msgstr "Ujumbe unaofuata ungefikia {0}% ya muktadha wa modeli."
 
@@ -11024,6 +11049,11 @@ msgstr "Jibu lilikatika modeli ilipokuwa ikifikiri. Modeli iliambiwa."
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "Ombi hili linajaza takriban {percent} ya muktadha wa modeli: takriban {used} kati ya tokeni zake {limit}."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "Ombi hili linajaza {percent} ya muktadha wa modeli, kama seva mwenyeji ilivyohesabu: {used} kati ya tokeni zake {limit}."
 
 #: src/agent/summary.py
 msgid "Earlier work was compacted, and the next request still does not fit."

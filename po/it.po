@@ -533,6 +533,31 @@ msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "L’input stimato e la riserva per l’output raggiungono il {percent} di questo contesto."
 
 #: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "Contati dall’host: {0} token"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "L’input contato e la riserva per l’output raggiungono il {percent} di questo contesto."
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "Conteggio in corso…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "Impossibile contare la richiesta: {0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "Conta esattamente"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "Invia la bozza, i suoi allegati e la chat fino a questo punto all’host perché li conti. Non viene data alcuna risposta e non costa nulla."
+
+#: src/context.py
 msgid "The next message would reach {0}% of the model’s context."
 msgstr "Il prossimo messaggio raggiungerebbe il {0}% del contesto del modello."
 
@@ -11036,6 +11061,11 @@ msgstr "La risposta è stata troncata mentre il modello ragionava. Il modello è
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "Questa richiesta occupa circa il {percent} del contesto del modello: circa {used} dei suoi {limit} token."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "Questa richiesta occupa il {percent} del contesto del modello, secondo il conteggio dell’host: {used} dei suoi {limit} token."
 
 #: src/agent/summary.py
 msgid "Earlier work was compacted, and the next request still does not fit."

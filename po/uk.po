@@ -535,6 +535,31 @@ msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "Оцінка вводу та резерв виводу досягають {percent} цього контексту."
 
 #: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "Підраховано хостом: {0} токенів"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "Підрахований ввід та резерв виводу досягають {percent} цього контексту."
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "Підрахунок…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "Не вдалося підрахувати запит: {0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "Підрахувати точно"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "Надсилає чернетку, її вкладення та дотеперішній чат хосту для підрахунку. Відповідь не створюється, і це нічого не коштує."
+
+#: src/context.py
 msgid "The next message would reach {0}% of the model’s context."
 msgstr "Наступне повідомлення сягнуло б {0}% контексту моделі."
 
@@ -11048,6 +11073,11 @@ msgstr "Відповідь обірвалася, поки модель мірк�
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "Цей запит заповнює близько {percent} контексту моделі: близько {used} з його {limit} токенів."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "За підрахунком хоста цей запит заповнює {percent} контексту моделі: {used} з його {limit} токенів."
 
 #: src/agent/summary.py
 msgid "Earlier work was compacted, and the next request still does not fit."

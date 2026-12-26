@@ -101,6 +101,13 @@ These rules hold for the whole task:
 - **Check:** `POST /v1/responses/input_tokens` for each new chat model, with `model`, a short `input` and `"text": {"verbosity": "low"}`: a count means it is taken, a 400 names the values that are. Free.
 - **Held by:** `tests/test_verbosity.py`; the user's page [Hosts and providers](hosts-and-providers.md#reply-detail).
 
+**`openai-count`: what the count call refuses of a request.** `src/providers/openai_platform.py`: `NOT_COUNTED`, `count_body`
+- **Holds:** nine fields, each refused on 2026-12-26 with 400 **Unknown parameter**: `stream`, `store`, `max_output_tokens`, `include`, `max_tool_calls`, `service_tier`, `temperature`, `top_p` and `top_logprobs`. The rest of what Tureen sends is taken, and the count is the request's own `input_tokens`.
+- **When stale:** a request that holds a new field the call refuses is never counted: a run and a chat go by the estimate, silently, and **Count Exactly** gives OpenAI's words.
+- **Truth:** OpenAI's count call.
+- **Check:** `POST /v1/responses/input_tokens` with `model`, a short `input` and each field Tureen sends in a request, one at a time: a 400 that names the field means it belongs in the list. Free.
+- **Held by:** `tests/test_exact_count.py`.
+
 **`openai-documents`: a PDF's measure and limit.** `src/providers/openai_platform.py`: `PAGE_TOKENS`, `MOST_FILES`
 - **Holds:** 1,000 tokens a page: a full page of text with room. Measured on 2026-12-25: a page is charged as its text and about 13 tokens more (815 for a page of 45 full lines), and a page that is a picture alone as an image, 956 tokens before GPT-5.6 and 2,878 from it on, about three times the figure. 50 MB for the files of one request together, by OpenAI's guide, which states no limit of pages; the images beside the PDFs are counted too.
 - **When stale:** the context's estimate is wrong for a chat with a PDF; a PDF is refused before it is sent that OpenAI would take, or the reverse.

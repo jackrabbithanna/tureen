@@ -6,7 +6,7 @@ import copy
 import json
 from typing import Any, Callable, Optional
 from gi.repository import Adw, Gtk
-from .context import describe_context, reached_words
+from .context import describe_context, nearly_full, reached_words
 from .records import WireOptions
 from .sending import ComposerInput, ModelLimits, unavailable
 from .widgets.source_views import KnowledgeControl
@@ -26,6 +26,7 @@ class ChatEditor(Gtk.Box):
     options_box: Gtk.Box = Gtk.Template.Child()
     context_expander: Gtk.Expander = Gtk.Template.Child()
     context_label: Gtk.Label = Gtk.Template.Child()
+    count_button: Gtk.Button = Gtk.Template.Child()
     offer_label: Gtk.Label = Gtk.Template.Child()
     compact_button: Gtk.Button = Gtk.Template.Child()
     discard_button: Gtk.Button = Gtk.Template.Child()
@@ -39,6 +40,9 @@ class ChatEditor(Gtk.Box):
         # The owner's: its draft, and what estimates the context a draft would use (`(prompt, wire)`).
         self.draft: Any = None
         self.estimate: Optional[Callable[[str, WireOptions], None]] = None
+        # Whether the context's lines are what the person asked with Count Exactly: its wait, its answer or its failure.
+        self.asked_count = False
+        self._estimate_words = ''
         # Whether the person chose settings (a draft of only those is kept).
         self._configured = False
         self.chat_input.services = context.services
@@ -155,9 +159,32 @@ class ChatEditor(Gtk.Box):
         self.offer_label.set_visible(estimate is not None)
 
     def show_estimate(self, estimate, expand):
-        self.context_label.set_text(describe_context(estimate))
-        if expand and estimate['warning']:
+        self.asked_count = False
+        self._estimate_words = describe_context(estimate)
+        self.context_label.set_text(self._estimate_words)
+        if expand and nearly_full(estimate):
             self.context_expander.set_expanded(True)
+
+    def show_count(self, estimate=None, error=None):
+        """What Count Exactly came to, in the estimate's place: `estimate` with the host's count; or `error`, why there is
+        none, above the estimate; with neither, that it is asked."""
+        self.asked_count = True
+        said = (describe_context(estimate) if estimate is not None else _('Counting…') if error is None else
+                '\n'.join(filter(None, (_('The request could not be counted: {0}').format(error), self._estimate_words))))
+        self.context_label.set_text(said)
+
+    def drop_count(self):
+        """The draft is no longer what was counted: the estimate again."""
+        if self.asked_count:
+            self.asked_count = False
+            self.context_label.set_text(self._estimate_words)
+            self.update_context()
+
+    def counts(self):
+        """Whether the host chosen counts a request before it is sent, and a model is chosen."""
+        host = self.options_panel.get_selected_host()
+        return bool(self.mode == 'chat' and host and self.chat_input.get_selected_model()
+                    and self.context.directory.capabilities(host).exact_count)
 
     # The draft.
 
@@ -172,6 +199,7 @@ class ChatEditor(Gtk.Box):
                 and not getattr(self.chat_input, '_setting_thinking', False)):
             self._configured = True
             self.draft.changed()
+            self.drop_count()
 
     def read_draft(self):
         host = self.options_panel.get_selected_host()

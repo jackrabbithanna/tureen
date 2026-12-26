@@ -747,6 +747,10 @@ class ChatTab(Gtk.Box):
         self.chat_input.entry.connect('activate', self.send)
         self.discard_button.connect('clicked', self.discard_draft)
         self.compact_button.connect('clicked', self.compact)
+        # Count Exactly (`count_exactly`): whether a count is on its way, and the draft counted, as `_draft_state` says it:
+        # another has the estimate again.
+        self._counting, self._counted_at = False, None
+        self.editor.count_button.connect('clicked', self.count_exactly)
         if draft:
             self.restore_draft(draft)
         if saved:
@@ -978,13 +982,7 @@ class ChatTab(Gtk.Box):
         where one refuses, which is shown. `attachments`, a turn's asked again, stand in for the composer's images,
         as what the model must take."""
         try:
-            check_target(self.context, self.options_panel.get_selected_host(), self.chat_input.get_selected_model())
-            self.editor.show_limits()
-            composer = self.editor.read_input(prompt)
-            if attachments is not None:
-                composer = dataclasses.replace(composer, images=tuple(attachments))
-            settings = check_send(self.context, self.editor.limits, composer, self.mode,
-                                  self._history_images and self.mode == 'chat')
+            return self._read_send(prompt, attachments)
         except InvalidTools as exc:
             self.options_panel.edit_tools(error=str(exc))
             return None
@@ -999,7 +997,16 @@ class ChatTab(Gtk.Box):
             self.error = words
             self._changed()
             return None
-        return settings, composer
+
+    def _read_send(self, prompt, attachments=None):
+        """`_checked`, whose checks are raised."""
+        check_target(self.context, self.options_panel.get_selected_host(), self.chat_input.get_selected_model())
+        self.editor.show_limits()
+        composer = self.editor.read_input(prompt)
+        if attachments is not None:
+            composer = dataclasses.replace(composer, images=tuple(attachments))
+        return check_send(self.context, self.editor.limits, composer, self.mode,
+                          self._history_images and self.mode == 'chat'), composer
 
     def _dispatch(self, prompt, settings, images, replacing=None, held=None):
         """Send a turn the checks passed, on a worker. `replacing` says what it takes the place of: Run Again's
@@ -2324,6 +2331,70 @@ class ChatTab(Gtk.Box):
 
     # The context estimate of the draft.
 
+    def count_exactly(self, *_args):
+        """Count Exactly: what Send would send now, sent to the host to be counted (`sessions/countTokens`), and its answer in
+        the estimate's place, or why there is none. Asked by this button alone, never as the draft is written."""
+        if not self._may_count():
+            return
+        prompt, edit = self.chat_input.entry.read_draft(), self._edit
+        found = self._turns_from(edit.task_id) if edit is not None else None
+        try:
+            if edit is not None and found is None:
+                raise ValueError(_('The message being edited is no longer one of the chat’s current turns, so the edit '
+                                   'cannot be sent. Cancel returns to the draft.'))
+            settings, composer = self._read_send(prompt)
+        except (ValueError, OSError, RecursionError, GLib.Error, ProviderError) as exc:
+            self._counted_at = self._draft_state()
+            self.editor.show_count(error=str(exc) or _('Error occurred.'))
+            return
+        self.draft.flush()  # its attachments are the draft's, stored as it is saved
+        engine, draft, session, images = self.engine, self.draft, self.session_id, list(composer.images)
+        owner, revision, pages = draft.id if edit is None else None, draft.revision, self.chat_input.document_pages()
+        trees = [reader.tree() for reader in found[0]] if found is not None else None
+        tool_names = self.options_panel.tool_names()
+        wire = self._with_tureens(settings.wire)
+        latest, size = self._measured(prompt, wire, images, pages)
+        self._counting = True
+        self._counted_at = self._draft_state()
+        self._estimating += 1  # an estimate on its way is not shown over it
+        if self._estimate_source:
+            GLib.source_remove(self._estimate_source)
+            self._estimate_source = 0
+        self.editor.show_count()
+        self._changed()
+
+        def call():
+            draft.settle()
+            attached = attach(engine, images, session, owner, pages) if images else []
+            if trees is not None:
+                params = chat_run.edit_params(settings, trees, prompt, attached, session, tool_names=tool_names)
+            else:
+                params = chat_run.send_params(settings, prompt, attached, session, draft=(owner, revision),
+                                              tool_names=tool_names or None)
+            return engine.count_tokens(params)['tokens']
+
+        def answered(tokens, error):
+            self._counting = False
+            if self._disposed:
+                return
+            if self.editor.asked_count:  # not once the draft was changed, or a reply's figures are shown
+                if error is None:
+                    self.editor.show_count(dict(estimate_context([latest], wire, **size), counted=tokens))
+                else:
+                    self.editor.show_count(error=str(error) or _('Error occurred.'))
+            self._changed()
+        self._call(call, answered)
+
+    def _may_count(self):
+        """Whether Count Exactly may be pressed: a host that counts, something to send, and a send that could be made now."""
+        return (self.editor.counts() and not self._counting and not self._send_blocked() and not self.engine.stopped
+                and bool(self.chat_input.entry.read_draft().strip()) and not self.options_panel.tools_unread())
+
+    def _draft_state(self):
+        """What a count holds for: the draft, its settings by its revision, its attachments and its model."""
+        return (self.chat_input.entry.read_draft(), self.draft.revision, self._edit,
+                tuple(self.chat_input.restored_images), self._chosen_model())
+
     def _estimate(self, prompt, wire):
         if self.sending is not None or self.request is not None:
             return  # the request's estimate is shown while it works
@@ -2500,6 +2571,10 @@ class ChatTab(Gtk.Box):
         self.cancel_edit_button.set_sensitive(not sending and not self.closing)
         replace = self._may_replace()
         self.compact_button.set_sensitive(replace and self._turn is not None)
+        if self.editor.asked_count and self._draft_state() != self._counted_at:
+            self.editor.drop_count()
+        self.editor.count_button.set_visible(self.editor.counts())
+        self.editor.count_button.set_sensitive(self._may_count())
         if replace != self._replace_drawn:
             # Run Again and Edit may be pressed now, or no longer: the rows say so.
             self._replace_drawn = replace

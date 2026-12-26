@@ -36,10 +36,24 @@
       <object class="GtkExpander" id="context_expander">
         <property name="label" translatable="yes">Context estimate</property>
         <property name="child">
-          <object class="GtkLabel" id="context_label">
-            <property name="wrap">True</property>
-            <property name="xalign">0</property>
-            <property name="selectable">True</property>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">6</property>
+            <child>
+              <object class="GtkLabel" id="context_label">
+                <property name="wrap">True</property>
+                <property name="xalign">0</property>
+                <property name="selectable">True</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton" id="count_button">
+                <property name="label" translatable="yes">Count Exactly</property>
+                <property name="tooltip-text" translatable="yes">Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing.</property>
+                <property name="halign">start</property>
+                <property name="visible">False</property>
+              </object>
+            </child>
           </object>
         </property>
       </object>

@@ -485,6 +485,31 @@ msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "예상 입력과 출력 예약량이 이 컨텍스트의 {percent}에 도달했습니다."
 
 #: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "호스트가 센 토큰: {0}개"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "계산된 입력과 출력 예약량이 이 컨텍스트의 {percent}에 도달했습니다."
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "세는 중…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "요청의 토큰을 셀 수 없습니다: {0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "정확히 세기"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "초안과 첨부 파일, 지금까지의 채팅을 호스트에 보내 토큰을 세게 합니다. 응답은 생성되지 않으며 비용이 들지 않습니다."
+
+#: src/context.py
 msgid "The next message would reach {0}% of the model’s context."
 msgstr "다음 메시지는 모델 컨텍스트의 {0}%에 이르게 됩니다."
 
@@ -10796,6 +10821,11 @@ msgstr "모델이 추론하는 중에 응답이 잘렸습니다. 모델에 이�
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "이 요청은 모델 컨텍스트의 약 {percent}를 차지합니다: {limit}개 토큰 중 약 {used}개."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "호스트가 센 바로는 이 요청이 모델 컨텍스트의 {percent}를 차지합니다: {limit}개 토큰 중 {used}개."
 
 #: src/agent/summary.py
 msgid "Earlier work was compacted, and the next request still does not fit."

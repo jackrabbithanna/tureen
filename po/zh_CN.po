@@ -484,6 +484,31 @@ msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "估计输入和输出预留量已达到此上下文的 {percent}。"
 
 #: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "主机计数：{0} 个令牌"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "已计数的输入和输出预留量已达到此上下文的 {percent}。"
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "正在计数…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "无法对请求计数：{0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "精确计数"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "将草稿、其附件和到目前为止的聊天发送给主机计数。不会生成回答，也不产生费用。"
+
+#: src/context.py
 msgid "The next message would reach {0}% of the model’s context."
 msgstr "下一条消息将达到模型上下文的 {0}%。"
 
@@ -10775,6 +10800,11 @@ msgstr "模型推理时回复被截断。已告知模型。"
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "此请求约占模型上下文的 {percent}：{limit} 个令牌中约 {used} 个。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "按主机计数，此请求占模型上下文的 {percent}：{limit} 个令牌中的 {used} 个。"
 
 #: src/agent/summary.py
 msgid "Earlier work was compacted, and the next request still does not fit."

@@ -32,6 +32,10 @@ its own, and never past the most the model takes: Ollama loads a model again for
 every request to it names the same. Elsewhere it only tells Tureen: the context is the lesser of it and what the details
 say, or it alone where they say nothing.
 
+Where the host's type counts a request before it is sent (`Capabilities.exact_count`, step 16, WP-349), the loop has it
+counted on a run's first request with a picture or a PDF and wherever it reaches the share it is warned of from; the count
+is then what the request holds (`Fullness.counted_by`), and may be less than the estimate, which nothing else here is.
+
 A request whose estimate and the reply's cap pass it is not sent, unless it is only assumed; one that reaches the
 share `agent.near_full_share` of it (`near_share`) is warned of, once each time it crosses.
 
@@ -97,6 +101,9 @@ class Fullness:
     source: Optional[str] = None
     # The percent of the context from which it is warned of (`near_share`); not among the figures.
     share: int = DEFAULT_NEAR_FULL
+    # The tokens the host counted in this very request before it was sent (`counted_by`), which `used` then is; None where
+    # `used` is reckoned.
+    counted: Optional[int] = None
 
     @property
     def over(self) -> bool:
@@ -121,7 +128,14 @@ class Fullness:
                 made['source'] = self.source
         if self.most is not None:
             made['most'] = self.most
+        if self.counted is not None:
+            made['counted'] = self.counted
         return made
+
+    def counted_by(self, tokens: Optional[int]) -> 'Fullness':
+        """This request as its host counted it, at `tokens`, more or fewer than it was reckoned to hold; as it is for None.
+        The estimate stays, for the next request's to be corrected by (`before`)."""
+        return self if tokens is None else replace(self, used=tokens, counted=tokens)
 
 
 def _size(value: Any) -> Optional[int]:

@@ -236,6 +236,8 @@ Before each request the run estimates its size from its characters and compares 
 
 A PDF, which a [recipe](recipes.md)'s file can send, counts by its pages (see [Attaching a PDF](chats.md#attaching-a-pdf)).
 
+On an **OpenAI** host the run also has a request counted by OpenAI before it is sent, where the estimate alone would decide something: a run's first request with a picture or a PDF, and any request the estimate says is nearly full or too large. The count, higher or lower, then decides whether the run is compacted, warned or stopped, and the turn says **This request fills 85% of the model's context, as the host counted it: …**. It is free and asked at most twice a turn, for a sub-agent too; one that does not come within three seconds is not mentioned, and the estimate stands.
+
 The first request that reaches 80% of the context, the default of **Nearly full at this share of the context (%)**, says so under its turn: **This request fills about 85% of the model's context: …**. With [Autocompact](#compact) on, as it is by default, a run is compacted before such a request where there is enough to win, so the warning is seen where there is not. A request that would not fit is not sent, unless the context is only assumed and a compact cannot make it fit.
 
 ### Compact

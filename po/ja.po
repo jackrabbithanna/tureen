@@ -485,6 +485,31 @@ msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "推定入力と出力用の予約がこのコンテキストの{percent}に達しています。"
 
 #: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "ホストによる計数: {0} トークン"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "計数した入力と出力用の予約がこのコンテキストの{percent}に達しています。"
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "計数中…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "リクエストを計数できませんでした: {0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "正確に数える"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "下書き、その添付ファイル、これまでのチャットをホストに送信して数えてもらいます。返答は行われず、費用もかかりません。"
+
+#: src/context.py
 msgid "The next message would reach {0}% of the model’s context."
 msgstr "次のメッセージはモデルのコンテキストの {0}% に達します。"
 
@@ -10792,6 +10817,11 @@ msgstr "モデルの推論中に返信が切れました。モデルにはその
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "このリクエストはモデルのコンテキストの約 {percent} を占めます: {limit} トークン中約 {used}。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "ホストの計数では、このリクエストはモデルのコンテキストの {percent} を占めます: {limit} トークン中 {used}。"
 
 #: src/agent/summary.py
 msgid "Earlier work was compacted, and the next request still does not fit."

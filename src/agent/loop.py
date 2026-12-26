@@ -181,8 +181,8 @@ from gi.repository import Gio
 
 from .. import flatpak, skill_choice
 from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, CannotSend, Spent, agui_tools, ask_model, asking,
-                        attached_kinds, calls_as_text, chat_title, check_target, close, context_of, cut_reasoning, encoder,
-                        exported_runs, found_on_end, page_figure, prepare, reads_documents, reply_cost,
+                        attached_kinds, calls_as_text, chat_title, check_target, close, context_of, counted, cut_reasoning,
+                        encoder, exported_runs, found_on_end, holds_files, page_figure, prepare, reads_documents, reply_cost,
                         reply_figures, round_end, said_nothing, search_offered, summary_message, transcript,
                         window_of, with_sizes, write_searches)
 from ..engine import events as ev
@@ -919,6 +919,8 @@ class _Answer:
 # What `AgentKind._full` gives for a request that would not fit a context only assumed, where a summary cannot help, and
 # `_early` where none is made early: it is sent as it is.
 GOES = object()
+# How many times a host is asked to count the requests of one turn (`AgentKind._exact`).
+COUNTS = 2
 
 
 class _TooLong:
@@ -955,6 +957,10 @@ class _Stretch:
         # Autocompact: the size below which a request is not measured for it again, after the summary it was built from
         # (`AgentKind._early`), so that a run past the share with too little to win does not read its history each turn.
         self.early: tuple = (None, 0)
+        # What the host counted of a turn's requests (`AgentKind._exact`): the turn, how many times it was asked, and the
+        # messages and tools of the last with their count, None for one that did not come.
+        self.turn = 0
+        self.counts: tuple = (0, 0, None, None)
         self.telling = False  # the request only tells the parent, after its answer, that a sub-agent ended
 
     @property
@@ -1649,6 +1655,7 @@ class AgentKind(RunKind):
             stretch.wire = replace(stretch.wire, tools=[*([entry] if entry else []),
                                                         *stretch.tools.wire_tools()] or None)
             warn = stuck_loops.warning_due(history, owner=owner)
+            stretch.turn = turn if again else turn + 1
             request = self._request(context, stretch, warn, cancel)
             if not isinstance(request, _Request):
                 return request
@@ -2017,6 +2024,7 @@ class AgentKind(RunKind):
         size = fullness(context, messages, stretch.wire.tools, stretch.window.limit, stretch.output,
                         stretch.window.most, page_figure(stretch.connection, stretch.details), owner=owner,
                         source=stretch.window.source)
+        size = size.counted_by(self._exact(context, stretch, messages, size, cancel))
         near = size.near and not _near_before(context, owner=owner)
         connection, model = stretch.connection, stretch.model
 
@@ -2024,6 +2032,29 @@ class AgentKind(RunKind):
             return carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model)
         return _Request(messages, dict(base, **{CONTEXT: size.figures(), NEAR_FULL: True if near else None}), size,
                         failed, again, notes, given, found, trimming.left(details, found, owner), warn)
+
+    @staticmethod
+    def _exact(context, stretch, messages, size, cancel) -> Optional[int]:
+        """The tokens the host counts in a request of `messages`, `size` by the estimate (WP-349); None where the estimate
+        stands. Asked only of a type that counts, for the agent's first request where it holds a picture or a PDF, and
+        for one the estimate says is nearly full or too large; at most `COUNTS` times a turn, whose request is built again
+        after a summary or a trimming. A request built again the same is not asked about again: what was said of it holds, a
+        count that did not come too."""
+        if not stretch.connection.capabilities.exact_count or not (
+                size.near or size.over or stretch.first and holds_files(messages)):
+            return None
+        turn, times, asked, tokens = stretch.counts
+        now = (messages, stretch.wire.tools)
+        if turn != stretch.turn:
+            times, asked = 0, None
+        if asked == now:
+            return tokens
+        if times >= COUNTS:
+            return None
+        tokens = counted(stretch.connection, stretch.model, messages, stretch.wire, cancel)
+        context.check()
+        stretch.counts = (stretch.turn, times + 1, now, tokens)
+        return tokens
 
     @staticmethod
     def _details(context, dropped):

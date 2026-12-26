@@ -532,6 +532,31 @@ msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "Tahmini girdi ve çıktı payı, bu bağlamın {percent} düzeyine ulaşıyor."
 
 #: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "Ana makinenin saydığı: {0} belirteç"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "Sayılan girdi ve çıktı payı, bu bağlamın {percent} düzeyine ulaşıyor."
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "Sayılıyor…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "İstek sayılamadı: {0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "Tam Say"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "Taslağı, eklerini ve şimdiye kadarki sohbeti sayılması için ana makineye gönderir. Hiçbir şey yanıtlanmaz ve ücreti yoktur."
+
+#: src/context.py
 msgid "The next message would reach {0}% of the model’s context."
 msgstr "Sonraki ileti modelin bağlamının %{0} kadarına ulaşır."
 
@@ -10984,6 +11009,11 @@ msgstr "Yanıt, model akıl yürütürken kesildi. Modele bu söylendi."
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "Bu istek modelin bağlamının yaklaşık {percent} kadarını dolduruyor: {limit} belirtecinin yaklaşık {used} kadarı."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "Ana makinenin sayımına göre bu istek modelin bağlamının {percent} kadarını dolduruyor: {limit} belirtecinin {used} kadarı."
 
 #: src/agent/summary.py
 msgid "Earlier work was compacted, and the next request still does not fit."

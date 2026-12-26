@@ -15,7 +15,7 @@ from .base import (WEB_SEARCH, Capabilities, function_tools, host_search, keep_r
                    supports)
 from .openai import (OpenAICompatibleProvider, find, fingerprint, image_url, narrowed, table, text, whole_calls,
                      wire_messages)
-from .transport import STATUS, ProviderError, RequestCancelled, error_text
+from .transport import PROTOCOL, STATUS, ProviderError, RequestCancelled, error_text
 
 # model-updates: openai-api
 URL = 'https://api.openai.com'
@@ -538,6 +538,18 @@ def responses_body(model, messages, options=None, thinking=None, logprobs=False,
     return data
 
 
+# What OpenAI's count of a request (`/v1/responses/input_tokens`) refuses of the request itself, each with 400 "Unknown
+# parameter", measured on 2026-12-26 (WP-346). It takes all the rest, and what it counts is the request's `input_tokens`.
+# model-updates: openai-count
+NOT_COUNTED = ('stream', 'store', 'max_output_tokens', 'include', 'max_tool_calls', 'service_tier', 'temperature',
+               'top_p', 'top_logprobs')
+
+
+def count_body(*settings, **named):
+    """The body that has a request counted: the request's own (`responses_body`) without what the count refuses."""
+    return {name: value for name, value in responses_body(*settings, **named).items() if name not in NOT_COUNTED}
+
+
 def decode_event(line):
     """One line of the event stream: an event object, or None for event names and comments."""
     line = line.strip()
@@ -667,7 +679,7 @@ class OpenAIProvider(OpenAICompatibleProvider):
                                 decisions=True, decision_images=True, decision_question_limit=400,
                                 decision_image_formats=systemone.ASSET_FORMATS, left_out=('seed', 'stop'),
                                 carries_reasoning=True, carries_past_summary=True, web_search=True,
-                                documents=True, page_tokens=PAGE_TOKENS)
+                                documents=True, page_tokens=PAGE_TOKENS, exact_count=True)
 
     @classmethod
     def check_url(cls, url):
@@ -800,6 +812,20 @@ class OpenAIProvider(OpenAICompatibleProvider):
             lines, first = self._stream(data, timeout, cancellable)
             keep_refused(messages)  # Taken without them: from now on they are not sent, and nothing is sent twice.
         yield from self._read(lines, first, resent, 'service_tier' in data)
+
+    def count(self, model, messages, options=None, thinking=None, logprobs=False,
+              top_logprobs=None, images=None, timeout=3, cancellable=None, format=None,
+              keep_alive=None, tools=None, speed=None, verbosity=None):
+        """The input tokens OpenAI counts in the request `chat` would send first for the same arguments. It answers
+        nothing and charges nothing; whatever it refuses is raised, and nothing is asked again."""
+        data = count_body(model, messages, options, thinking, logprobs, top_logprobs, images, format, keep_alive, tools,
+                          speed=speed, verbosity=verbosity)
+        raw = self.transport.request(lambda: self._address('/responses/input_tokens'), lambda: data, 'POST', timeout,
+                                     cancellable, **self._hooks())
+        counted = raw.get('input_tokens')
+        if type(counted) is not int or counted < 0:
+            raise ProviderError(_('Invalid JSON received from the server'), kind=PROTOCOL)
+        return counted
 
     def _read(self, lines, first, resent, asked=False):
         """Tureen's chunks from the events of a reply: text, the reasoning's summary, calls, and a last chunk with

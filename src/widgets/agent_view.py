@@ -665,9 +665,12 @@ def turn_note(step):
         size = ours.get(CONTEXT)
         if ours.get(NEAR_FULL) and isinstance(size, dict) and isinstance(size.get('limit'), int):
             used = (size.get('tokens') or 0) + (size.get('output') or 0)
-            lines.append(_('This request fills about {percent} of the model’s context: about {used} of its '
-                           '{limit} tokens.').format(percent=f"{-(-100 * used // size['limit'])}%", used=used,
-                                                     limit=size['limit']))
+            words = (_('This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} '
+                       'tokens.') if type(size.get('counted')) is int else
+                     _('This request fills about {percent} of the model’s context: about {used} of its '
+                       '{limit} tokens.'))
+            lines.append(words.format(percent=f"{-(-100 * used // size['limit'])}%", used=used,
+                                      limit=size['limit']))
     return '\n'.join(lines) or None
 
 

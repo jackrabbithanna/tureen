@@ -63,6 +63,7 @@ from typing import Any, Optional
 from gi.repository import Gio
 
 from ..chat_run import Spent, not_asked_runs, page_figure
+from ..context import counted_tokens
 from ..engine import events as ev
 from ..engine import records as rec
 from ..engine.names import AGENT_KINDS
@@ -378,7 +379,7 @@ class CompactKind(RunKind):
             return contexts.estimate(messages, page_tokens=pages)
         now = size(details, found)
         measured = _chat_measured(rows, runs)
-        fixed, scale, output, limit, refused, named, asked = 0, 1.0, 0, None, False, None, None
+        fixed, scale, fewer, output, limit, refused, named, asked = 0, 1.0, 0, 0, None, False, None, None
         if measured is not None:
             ours, at = measured
             estimate = ours['contextEstimate']
@@ -392,8 +393,7 @@ class CompactKind(RunKind):
             limit = estimate.get('explicit_context') if same else loads.get('num_ctx')
             passages = parts.get('retrieval') or 0
             fixed = parts['system'] + parts['tools_schema'] + (passages if refused else 0)
-            used = max(estimate['text_tokens'], (ours.get('metrics') or {}).get('prompt_eval_count') or 0) \
-                - (0 if refused else passages)
+            used = _held(ours) - (0 if refused else passages)
             if refused:
                 named = named_limit(ours.get('error'))
                 used = max(used, named or 0)  # the host counted at least as much; a context set or assumed says nothing of it
@@ -401,12 +401,15 @@ class CompactKind(RunKind):
             before = _before(details, *at)
             then = size(before, summaries.latest(before))
             scale = max(1.0, (used - fixed) / then) if then > 0 else 1.0
+            if counted_tokens(estimate) is not None and used < fixed + then <= fixed + now:
+                fewer = used - fixed - then  # the host counted the last request at less than it is reckoned at
         if turn is not None:
             # Counted as the model counted its last request; the limit an earlier refusal named holds for it too.
             scale, refused = scale if asked == target else 1.0, False
             limit = min(turn['limit'], named or turn['limit']) if asked == target else turn['limit']
             fixed, output = turn['fixed'] + turn['tokens'], turn['output']
-        used = fixed + int(now * scale)
+            fewer = fewer if asked == target else 0
+        used = max(0, fixed + int(now * scale) + fewer)
         most = limit if limit is not None else used + output
         if refused:
             most = min(most, fixed + (used - fixed) * 3 // 4)
@@ -542,6 +545,14 @@ def _chat_measured(rows: list, runs: Any) -> Optional[tuple]:
     return None
 
 
+def _held(ours: dict) -> int:
+    """The tokens the request of a chat's reply held, by what the reply's end keeps (`_chat_measured`): the host's count of
+    it before it was sent (`chat_run.counted`), else the higher of its estimate and what the host counted with the reply."""
+    tokens = counted_tokens(ours['contextEstimate'])
+    return tokens if tokens is not None else max(ours['contextEstimate']['text_tokens'],
+                                                 (ours.get('metrics') or {}).get('prompt_eval_count') or 0)
+
+
 def _load_options(request: dict) -> WireOptions:
     """What the `request` of a run says of how its model is loaded: its context size and how long it stays loaded, which a
     summary's request to the same model is sent too, so that a host that sets them per request (Ollama) neither loads it
@@ -575,8 +586,7 @@ def _failed_since(session_id: str, runs: Any) -> tuple:
                     break
                 continue
             sent = next((found for found in (_chat_measured([turn], runs) for turn in reversed(since)) if found), None)
-            return True, max(sent[0]['contextEstimate']['text_tokens'], (sent[0].get('metrics') or {}).get(
-                'prompt_eval_count') or 0) if sent is not None else None
+            return True, _held(sent[0]) if sent is not None else None
     return False, None
 
 

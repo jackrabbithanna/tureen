@@ -694,7 +694,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'logprobs',
                                    'thinking_text', 'image_generation', 'image_references', 'decisions',
                                    'decision_images', 'carries_reasoning', 'carries_past_summary', 'web_search',
-                                   'documents'})
+                                   'documents', 'exact_count'})
         self.assertEqual((caps.options_notice, caps.left_out), ('', ('seed', 'stop')))
         self.assertIs(PROVIDERS['openai_official'], cls)
         self.assertEqual(list(PROVIDERS).index('openai_official'), list(PROVIDERS).index('vercel') + 1)

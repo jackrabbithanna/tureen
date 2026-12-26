@@ -35,6 +35,7 @@ import dataclasses
 import json
 import logging
 import math
+import threading
 import time
 import uuid
 from typing import Optional
@@ -83,6 +84,10 @@ COMPLETE, STOPPED, FAILED = 'complete', 'stopped', 'failed'
 RETRY, WITHOUT, KEEP = 'retry', 'without_knowledge', 'keep_draft'
 # A tool message given with this `error` cancels the call it answers: a round answered in part and cancelled.
 CANCELLED_RESULT = 'cancelled'
+# How long a count of a request may take in all, where the engine asks for one before it sends the request (`counted`).
+COUNT_SECONDS = 3.0
+# And where a person asked for it (`Engine.count_tokens`).
+ASKED_COUNT_SECONDS = 10
 # Pieces of a reply are sent at most this often, as the window drew them.
 BATCH_SECONDS = 0.05
 # The panel's state a record keeps in `editor`, by the names `ViewState` has.
@@ -514,6 +519,37 @@ def page_figure(connection, details) -> int:
     """What a PDF's page is counted as in a request to the model of `details` on `connection`'s host: its type's figure,
     or 0 for a model that reads none, which is sent none."""
     return connection.capabilities.page_tokens if reads_documents(connection, details) else 0
+
+
+def holds_files(messages) -> bool:
+    """Whether a request of `messages`, as a host is sent them, holds a picture or a PDF."""
+    return any(message.get(key) for message in messages for key in ('images', 'documents'))
+
+
+def counted(connection, model, messages, wire, cancel, seconds=COUNT_SECONDS) -> Optional[int]:
+    """The input tokens the host counts in the request `ask_model` would send it with the same arguments; None where its
+    type counts none (`Capabilities.exact_count`), and where none came within `seconds` in all, however it failed or if
+    `cancel` was cancelled: nobody asked for it, so nothing is said of it, and the estimate stands."""
+    if not connection.capabilities.exact_count:
+        return None
+    # The transport's time is of each wait alone: a large PDF sent slowly would pass it. One cancellable of its own ends
+    # the whole at its time, or with the run's.
+    own = Gio.Cancellable()
+    handler = cancel.connect(lambda *_args: own.cancel())
+    clock = threading.Timer(seconds, own.cancel)
+    clock.daemon = True
+    clock.start()
+    try:
+        tokens = connection.count(model=model, messages=messages, timeout=math.ceil(seconds), cancellable=own,
+                                  tools=wire.tools, **wire.provider_args())
+        return None if own.is_cancelled() else tokens
+    except Exception as exc:
+        log.debug('A request could not be counted: %s', type(exc).__name__)
+        return None
+    finally:
+        clock.cancel()
+        if handler:
+            cancel.disconnect(handler)
 
 
 def attached_kinds(message):
@@ -2105,6 +2141,14 @@ class ChatKind(RunKind):
             if not isinstance(prepared, tuple):
                 return prepared
             messages, base = prepared
+            estimate = base['contextEstimate']
+            if (first_ask and len(said) == 1 and holds_files(messages)) or (window.limit and estimate['warning']):
+                # The chat's first request, with a picture or a PDF, or one that nearly fills the context by the estimate:
+                # counted by a host that does. The estimate is kept as it is, the count beside it.
+                tokens = counted(connection, model, messages, sending, cancel)
+                context.check()  # stopped as it was counted: the host was not asked
+                if tokens is not None:
+                    base = dict(base, contextEstimate=dict(estimate, counted=tokens))
             # The host is asked from here: a stop before it says anything closes the run with how long it was
             # asked, and what the stretch had used by then.
             asked_at = asked_at or time.monotonic()
@@ -2129,6 +2173,36 @@ class ChatKind(RunKind):
                 log.exception('Chat %s: the answer could not be written', context.task_id)
                 return context.fail(str(exc) or _('Error occurred.'))
             said = sent_messages(context.context_details(), context.task_id, joined)[0]
+
+    def count_request(self, record, prompt, files, details, values, reading, cancel):
+        """(the connection, a function that has the request counted, given a cancellable) of the request a turn of `record`
+        would send first (`Engine.count_tokens`): the session's messages (`details`, `RunStore.context_details`), then the
+        message of `prompt` and its `files` (the rows of its artifacts), with the tools a turn is offered as it starts.
+        `values` are the settings by key, `reading` what the run's context is to `prepare`. Nothing is written, no
+        outside server is started and no source searched. Raises, in words, what the turn would be refused for."""
+        from .agent import summary as summaries  # the engine's side alone, as is this
+        from .tools import finding
+        app, wire, target = self.app, settings_from_record(record).wire, record['target']
+        tools = self._tool_set(record)
+        tools = finding.searching(tools, finding.over(tools, values), chat=True)
+        offered = [*(wire.tools or []), *tools.wire_tools()] or None
+        images = [row['id'] for row in files if not is_pdf_type(row['media_type'])]
+        documents = [{'id': row['id'], 'pages': row['pages']} for row in files if is_pdf_type(row['media_type'])]
+        _host, connection, sees, found = check_target(app, target, dataclasses.replace(wire, tools=offered), images, cancel)
+        wire, sizes = with_sizes(app, connection, target['model'], found, wire, values)
+        if host_search.NAME in tools.hosted() and connection.model_capabilities(found).web_search:
+            offered = [host_search.entry(None, None, host_search.most_searches(values)), *(offered or [])]
+        sending = dataclasses.replace(wire, tools=offered, speed=sent_speed(wire.speed, found),
+                                      verbosity=sent_verbosity(wire.verbosity, found))
+        said = sent_messages(details, None, connection.kind in summaries.JOINED)[0]
+        said.append({'role': 'user', 'content': prompt, **({'images': images} if images else {}),
+                     **({'documents': documents} if documents else {})})
+        messages = prepare(app, reading, said, sending, None, sees, False, connection, target['model'],
+                           reads_documents(connection, found), window_of(connection, found, wire.options, sizes),
+                           self.texts, cancel)[0]
+        return connection, lambda cancel: connection.count(
+            model=target['model'], messages=messages, cancellable=cancel, tools=sending.tools,
+            timeout=ASKED_COUNT_SECONDS, **sending.provider_args())
 
     def _search(self, context, knowledge, override, parts, cancel):
         """Search the sources: the call is written before it is made, its result or its error after. Returns

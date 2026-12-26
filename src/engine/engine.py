@@ -29,12 +29,14 @@ import uuid
 from contextlib import contextmanager, nullcontext
 from datetime import datetime
 from gettext import gettext as _
-from typing import Any, Callable, NamedTuple, Optional
+from typing import Any, Callable, NamedTuple, Optional, cast
 
 import jsonschema
+from gi.repository import Gio
 
 from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
 from ..history import QUICK
+from ..providers import ProviderError, provider_class
 from ..run_store import KeptDetails, RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration
 from ..settings_registry import RECORD_COMMANDS
 from ..settings_descriptors import MalformedSettings, SettingRefused
@@ -193,6 +195,35 @@ def _settings_for_new(context_id: str) -> Exception:
     return invalid(f'sessionSettings: the session {context_id} is there already; only a request that makes its session '
                    'gives it settings, and a session\'s settings are changed with sessions/update',
                    ('message', 'metadata', rec.EXT, 'sessionSettings'))
+
+
+class _Reading:
+    """What `chat_run.prepare` reads of a run's context, for a request no run is made of (`Engine.count_tokens`): it
+    writes nothing, and what would fail the run is raised in its words."""
+    task_id = None
+
+    def __init__(self, engine, message: dict, context_id: Optional[str], values: dict):
+        self._engine, self.message, self.context_id, self.settings = engine, message, context_id, values
+
+    def read_artifact(self, artifact_id: str) -> tuple:
+        """(bytes, media type) of an artifact the message or a run of its session holds, the message's checked before."""
+        store = self._engine.artifact_store
+        row = store.get(artifact_id)
+        if row is None:
+            raise KeyError(artifact_id)
+        try:
+            return store.read(artifact_id), row['media_type']
+        except ArtifactError as exc:
+            raise KeyError(artifact_id) from exc
+
+    def keep_pages(self, _artifact_id: str, _pages: int) -> None:
+        """Kept as the message is sent, not now."""
+
+    def check(self) -> None:
+        """Nothing stops it but its time."""
+
+    def fail(self, words: str, *_args: Any, **_more: Any) -> None:
+        raise ValueError(words)
 
 
 def _no_summary() -> Exception:
@@ -2094,6 +2125,66 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         if made['task'] is None:
             return self._out({'state': 'nothing', 'figures': made['nothing']})
         return self._out({'state': 'started', 'taskId': made['task']['id']})
+
+    def count_tokens(self, params: Any) -> dict:
+        """`sessions/countTokens` (WP-349): the tokens (`tokens`) the host of a chat's next request counts in it before it is
+        sent, at a person's word (Count Exactly). The params are what `SendMessage` would send it with: the draft as its
+        message, in the session it names or in none yet, and the request's record, `supersedes` among it, checked as that
+        call checks them. The host is asked within `chat_run.ASKED_COUNT_SECONDS`, and answers nothing else.
+
+        Nothing is stored, no run is made, no source searched and no outside server started: what those would add is not
+        counted. Refused, in words: a kind other than a chat's, a host whose type counts nothing, and whatever the turn would
+        be refused for before its host is asked. What the host says against it is its `HostError`."""
+        from ..chat_run import ASKED_COUNT_SECONDS
+        given = own.params('sessions/countTokens', self._in(params))
+        self._check_open()
+        try:
+            sent = rec.read_send(given)
+        except rec.InvalidRecord as exc:
+            raise invalid(str(exc), exc.path) from None
+        record: Any = sent.request
+        message, kind = sent.message, cast(Any, self.kind('chat'))
+        if sent.use != 'start' or record['kind'] != 'chat' or kind is None:
+            raise UnsupportedOperationError("Only a chat's next request can be counted")
+        context_id = message.get('contextId')
+        session = self.run_store.get_session(context_id) if context_id else None
+        if context_id and session is None:
+            raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
+        if session is not None and session['kind'] != 'chat':
+            raise UnsupportedOperationError("Only a chat's next request can be counted")
+        parts, target = message['parts'], record['target']
+        if any('text' not in part and not str(part.get('url')).startswith(URL_PREFIX) for part in parts):
+            raise invalid('message/parts: text, or an artifact by its URL', ('message', 'parts'))
+        self._named_artifacts(parts, context_id, sent.draft)
+        files = [self.artifact_store.get(parse_artifact_url(part['url'])) for part in parts if 'url' in part]
+        details = self.run_store.context_details(context_id) if context_id else {'messages': [], 'runs': {}, 'events': []}
+        replaced = set(rec.supersedes(record))
+        if replaced:
+            kept = [row for row in details['messages'] if row['uid'] not in replaced]
+            details = dict(details, messages=kept,
+                           runs={run_id: details['runs'][run_id] for run_id in {row['run_id'] for row in kept}})
+        settings, layer = session['settings'] if session is not None else None, _request_layer(record)
+        try:
+            kind.check(record)
+            resolved = self.settings_store.resolve_all('tab', session=settings, request=layer)
+        except rec.InvalidRecord as exc:
+            raise invalid(str(exc), exc.path) from None
+        except (MalformedSettings, SettingRefused) as exc:
+            raise UnsupportedOperationError(str(exc)) from None
+        host = self._host_row(target['hostId'])
+        if not provider_class(host['provider']).capabilities.exact_count:
+            raise UnsupportedOperationError(_('This server does not offer this operation.'))
+        refusal = (kind.refuse(record, resolved) if self.settings_store.is_allowed(
+            'tab', target['hostId'], target['model'], session=settings, request=layer) else _('This model is not allowed.'))
+        if refusal is not None:
+            raise UnsupportedOperationError(refusal)
+        values = {key: item['value'] for key, item in resolved.items()}
+        try:
+            connection, count = kind.count_request(record, ''.join(part.get('text', '') for part in parts), files, details,
+                                                   values, _Reading(self, message, context_id, values), Gio.Cancellable())
+        except (ValueError, ProviderError) as exc:
+            raise UnsupportedOperationError(str(exc) or _('Error occurred.')) from None
+        return self._out({'tokens': self.on_host(connection, count, ASKED_COUNT_SECONDS)})
 
     def undo_compact(self, params: Any) -> dict:
         """`sessions/undoCompact` (step 15, WP-342): the session's latest compact between runs is undone, so that every later

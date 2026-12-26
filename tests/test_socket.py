@@ -61,7 +61,7 @@ NOT_CALLS = {'register', 'kind', 'start', 'stop', 'idle', 'stopped', 'write', 's
 WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessions/delete', 'SendStreamingMessage',
           'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig', 'sessions/update',
           'sessions/clearPlanDocument', 'sessions/compact', 'sessions/undoCompact',
-          'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export',
+          'sessions/countTokens', 'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export',
           'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/unload', 'models/pull', 'models/delete',
           'jobs/cancel', 'settings/set', 'settings/clear', 'rules/delete', 'collections/create', 'collections/update',
           'collections/build', 'collections/remove', 'collections/delete', 'documents/update', 'documents/delete',

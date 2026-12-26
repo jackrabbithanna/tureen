@@ -530,6 +530,31 @@ msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "अनुमानित इनपुट और आउटपुट की आरक्षित सीमा इस संदर्भ के {percent} तक पहुँचती है।"
 
 #: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "होस्ट द्वारा गिने गए: {0} टोकन"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "गिने गए इनपुट और आउटपुट की आरक्षित सीमा इस संदर्भ के {percent} तक पहुँचती है।"
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "गिनती हो रही है…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "अनुरोध की गिनती नहीं हो सकी: {0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "सटीक गिनती करें"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "ड्राफ़्ट, उसके अटैचमेंट और अब तक की चैट को गिनती के लिए होस्ट को भेजता है। कोई उत्तर नहीं दिया जाता और इसका कोई खर्च नहीं है।"
+
+#: src/context.py
 msgid "The next message would reach {0}% of the model’s context."
 msgstr "अगला संदेश मॉडल के संदर्भ के {0}% तक पहुँच जाएगा।"
 
@@ -10966,6 +10991,11 @@ msgstr "मॉडल के तर्क करते समय उत्तर 
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "यह अनुरोध मॉडल के संदर्भ का लगभग {percent} भरता है: उसके {limit} टोकन में से लगभग {used}।"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "होस्ट की गिनती के अनुसार यह अनुरोध मॉडल के संदर्भ का {percent} भरता है: उसके {limit} टोकन में से {used}।"
 
 #: src/agent/summary.py
 msgid "Earlier work was compacted, and the next request still does not fit."

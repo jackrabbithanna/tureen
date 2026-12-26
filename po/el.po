@@ -537,6 +537,31 @@ msgid "Estimated input and output allowance reach {percent} of this context."
 msgstr "Η εκτιμώμενη είσοδος και η πρόβλεψη εξόδου φτάνουν το {percent} αυτού του πλαισίου."
 
 #: src/context.py
+msgid "Counted by the host: {0} tokens"
+msgstr "Μέτρηση από τον κεντρικό υπολογιστή: {0} διακριτικά"
+
+#: src/context.py
+#, python-brace-format
+msgid "Counted input and output allowance reach {percent} of this context."
+msgstr "Η μετρημένη είσοδος και η πρόβλεψη εξόδου φτάνουν το {percent} αυτού του πλαισίου."
+
+#: src/tab.py
+msgid "Counting…"
+msgstr "Γίνεται μέτρηση…"
+
+#: src/tab.py
+msgid "The request could not be counted: {0}"
+msgstr "Δεν ήταν δυνατή η μέτρηση του αιτήματος: {0}"
+
+#: src/tab.ui
+msgid "Count Exactly"
+msgstr "Ακριβής μέτρηση"
+
+#: src/tab.ui
+msgid "Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing."
+msgstr "Στέλνει το πρόχειρο, τα συνημμένα του και τη συνομιλία ως τώρα στον κεντρικό υπολογιστή για μέτρηση. Δεν δίνεται καμία απάντηση και δεν κοστίζει τίποτα."
+
+#: src/context.py
 msgid "The next message would reach {0}% of the model’s context."
 msgstr "Το επόμενο μήνυμα θα έφτανε το {0}% του πλαισίου του μοντέλου."
 
@@ -11064,6 +11089,11 @@ msgstr "Η απάντηση κόπηκε ενώ το μοντέλο συλλογ
 #, python-brace-format
 msgid "This request fills about {percent} of the model’s context: about {used} of its {limit} tokens."
 msgstr "Αυτό το αίτημα γεμίζει περίπου το {percent} του πλαισίου του μοντέλου: περίπου {used} από τα {limit} διακριτικά του."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "This request fills {percent} of the model’s context, as the host counted it: {used} of its {limit} tokens."
+msgstr "Αυτό το αίτημα γεμίζει το {percent} του πλαισίου του μοντέλου, όπως το μέτρησε ο κεντρικός υπολογιστής: {used} από τα {limit} διακριτικά του."
 
 #: src/agent/summary.py
 msgid "Earlier work was compacted, and the next request still does not fit."

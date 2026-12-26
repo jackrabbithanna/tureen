@@ -55,6 +55,8 @@ class Capabilities:
     # 'documents')`); `page_tokens` is what one page is counted as in the context's measure, by the type's own figure.
     documents: bool = False
     page_tokens: int = 0
+    # Says how many tokens a request holds before it is sent (`Provider.count`), for every chat model it lists.
+    exact_count: bool = False
     # Sampling options one model does not take, by the names in a WireOptions. No provider lacks them.
     left_out: tuple = ()
     # Untranslated; shown beside the options this provider lacks.
@@ -554,6 +556,9 @@ class Provider:
         return length if type(length) is int and length > 0 else None
 
     list_models = show_model = chat = generate = embed = _unavailable
+    # count(model, messages, …what `chat` takes…, timeout=3, cancellable=None) returns the input tokens the host counts in
+    # the request `chat` would send for the same arguments. The model is not asked for a reply.
+    count = _unavailable
     # decide(model, state, questions, images=None, keep_alive=None, timeout=120, cancellable=None) returns
     # the server's answer as it came; list_decision_models(timeout=10, cancellable=None) returns entries as
     # list_models does, each with `capabilities` holding `decision`, and `vision` where it sees images.
