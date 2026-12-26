@@ -29,7 +29,7 @@ These nine are what a client gets as Tureen starts. Three more are offered once 
 
 Each tool has a switch on the **MCP Clients** page, all on to start with. A tool switched off is not listed, and a call to it is refused as a call to a tool that does not exist. `generate_text`, `decide` and `generate_image` can only use a model you have allowed for outside clients (see [What outside clients may use](#what-outside-clients-may-use)).
 
-A call's result is text the client's model can read, with a JSON object beside it where the tool gives one. A tool that fails, a call that is refused and a limit that is reached are results too, marked as errors, with words that say why: the client's model reads them like any other result. Only a call to a tool that does not exist, and a malformed request, are protocol errors.
+A call's result is text the client's model can read, with a JSON object beside it where the tool gives one. `search_collection` and `read_document` declare the shape of theirs (`outputSchema` in `tools/list`), in which `_tureen` carries Tureen's note, the result's words, and the handle of what was stored. A tool that fails, a call that is refused and a limit that is reached are results too, marked as errors, with words that say why: the client's model reads them like any other result. Only a call to a tool that does not exist, and a malformed request, are protocol errors.
 
 **What a result keeps.** A tool's text, decision or image is stored in the session as a *handle*, such as `text#1` or `image#2`, and a later call of the same session can use it: `{"ref": "image#2"}` passes an image on, and `{{text#1}}` puts a text into a prompt. A handle means nothing in another session.
 
@@ -44,7 +44,7 @@ A client that shows *resources* finds the collections you share in `resources/li
 - **Prompts, logging, completions and resource subscriptions** are not served. The only resources are the collections you share with their documents, and the links to a session's own images and files.
 - **None of the nine tools changes your files or runs a command.** The tools that read and change files, run commands and use git (see [Files, commands and git](os-agent.md)) are never listed to an outside client, and a call of one is refused as a call to a tool that does not exist. They are an agent's, in a working folder you granted it, with its sandbox and its questions in Tureen's window. **So nothing a client does through Tureen changes a file or runs a command until you allow an agent that has those tools.** From then on a client can have that agent do it, in the folders you chose for it: see [Starting an agent](#starting-an-agent).
 - **Tureen does not pass on the tools of other MCP servers** it uses (see [Outside MCP servers](mcp-client.md)). An agent you allow that has such tools uses them in its own runs; the client never calls them itself.
-- **Tools declare no output schema.** The tools that only look things up are marked read-only.
+- **An output schema** is declared by `search_collection` and `read_document` alone. The tools that only look things up are marked read-only.
 
 ## Setting up a client
 
@@ -330,6 +330,6 @@ Tureen answers each request, and not the notification. The version is your Turee
 
 - Prompts for recipes.
 - A switch, a list of models or a list of agents for each client: every outside client gets the same.
-- An output schema for each tool.
+- An output schema for the tools other than `search_collection` and `read_document`.
 - A token kept anywhere but the keyring, for HTTP without one.
 - Showing, in the Activity window or `tureen history show`, that a call was approved by the client's user rather than in Tureen. It is recorded, not yet shown.

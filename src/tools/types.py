@@ -169,6 +169,22 @@ READ_DOCUMENT = 'read_document'
 IMAGE_SHOWN = 'shown'
 
 
+def object_schema(properties: dict, optional: tuple = ()) -> dict:
+    """The JSON Schema of an object of these members alone, each required but those `optional` names."""
+    return {'type': 'object', 'properties': properties, 'required': [name for name in properties if name not in optional],
+            'additionalProperties': False}
+
+
+# The member that carries, in the object an outside client is given, what the result's words add to a tool's object
+# (`mcp.server._structured`), and its schema: an output schema with room for it holds it among its `properties`. No
+# tool's own object holds it.
+CARRIED = '_tureen'
+CARRIED_SCHEMA = dict(object_schema({
+    'note': {'type': 'string', 'description': 'The result\'s words beyond this object, the text it gives among them.'},
+    'handle': {'type': 'string', 'description': 'What was stored, for a later call of this session: "text#1".'},
+}, optional=('note', 'handle')), description='Added by Tureen\'s MCP server.')
+
+
 @dataclass
 class ToolResult:
     """The one result every tool returns. The model sees `summary` and `structured`, the timeline `content`
@@ -471,7 +487,9 @@ class Tool:
     """One tool. A subclass sets the attributes and gives `risk` and `run`.
 
     `title` is translated, for the timeline and the approval card; `description` is for the model and is not.
-    `input_schema` is a JSON Schema of object type; `output_schema`, when set, is one too. `kind` is the kind
+    `input_schema` is a JSON Schema of object type; `output_schema`, when set, is one too, of the object
+    every result without an error gives (`ToolResult.structured`); with room for `CARRIED`, Tureen's MCP server adds its
+    note and handle there, and without, sends the object as it is. Nothing checks a result against it. `kind` is the kind
     of artifact the tool makes (`ARTIFACT_KINDS`), or None. `read_only` says that every call of the tool only looks
     things up, its risk `READ` whatever the arguments: MCP's `readOnlyHint`. A tool whose risk depends on the call
     leaves it false. `server_id` is the outside MCP server a tool is from (`tools.mcp`); None for Tureen's own.

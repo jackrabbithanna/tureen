@@ -52,8 +52,8 @@ events; its answer goes once the run has ended. The run's result becomes `conten
 tool's own text parts, each stored image inline up to `INLINE_MOST` bytes and while the answer's line stays under
 `LINE_MOST`, a `resource_link` to it otherwise), `structuredContent` where the tool gave an object, and `isError`.
 Since a client may give its model the structured object alone, what the text adds to the object's JSON (the summary
-that names a handle stored, or words such as where the user allows models) goes into it too, under `_tureen`, for a
-tool that declares no output schema (which the object must fit as it is). As
+that names a handle stored, or words such as where the user allows models) goes into it too, under `_tureen`, but
+for a tool whose output schema has no such member (which the object must fit as it is). As
 the specification has it, only a call that cannot be made is a protocol error: one malformed, of a tool not
 registered, or from a marked connection (a process Tureen started may list the tools and call none:
 `MarkedConnectionError`). A tool's failure, a refusal, a limit, arguments that do not fit the tool's schema, and a run
@@ -124,7 +124,7 @@ from ..engine.names import MARKED
 from ..settings_registry import MCP_TOOLS
 from ..tools import policy, shared
 from ..tools.registry import AGENTS, HOST, OS
-from ..tools.types import READ_DOCUMENT
+from ..tools.types import CARRIED, READ_DOCUMENT
 from . import agent_runs, jsonrpc, resources
 
 log = logging.getLogger(__name__)
@@ -155,9 +155,6 @@ MOST_CALLS = 32
 INLINE_MOST = 1024 * 1024
 # The longest answer's line a result is made to fit: an image that would take it past is linked, not inlined.
 LINE_MOST = wire.ANSWER_LIMIT
-# The member of a result's `structuredContent` that carries what its text parts add to the tool's object
-# (`_structured`).
-CARRIED = '_tureen'
 # What an image linked is said to be, for the client's model.
 LINKED = 'An image the tool stored; read it with resources/read.'
 # The first form's revisions whose results have no `resource_link` (2025-06-18 brought it).
@@ -308,7 +305,7 @@ def _text(words: str) -> dict:
 def _structured(found: dict, texts: list) -> dict:
     """The `structuredContent` of a result: the tool's object, and, where its text parts (`texts`) say more than the
     object's JSON, what they add under `CARRIED` (`note`, those words, and `handle`, what the tool stored), since a
-    client may give its model the object alone. Not for a tool that declares an output schema (`_schema_of`)."""
+    client may give its model the object alone. Not for a tool whose output schema has no room for it (`_carries`)."""
     structured = found['structured']
     shown = json.dumps(structured, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
     said = []
@@ -693,9 +690,12 @@ class Connection:
             return False
         return tool.server_id is not None or registry.source(name) in (OS, HOST, AGENTS) or tool.by_host
 
-    def _schema_of(self, name) -> bool:
-        """Whether the tool `name` declares an output schema, which its structured result must fit as it is."""
-        return any(tool['name'] == name and 'outputSchema' in tool for tool in self.engine.list_tools({})['tools'])
+    def _carries(self, name) -> bool:
+        """Whether the object of the tool `name` may hold `CARRIED`: the tool declares no output schema, or one with that
+        member; any other the object must fit as it is."""
+        schema = next((tool.get('outputSchema') for tool in self.engine.list_tools({})['tools'] if tool['name'] == name),
+                      None)
+        return schema is None or CARRIED in schema.get('properties', {})
 
     def _complete(self, method: str, result: dict, kind: str = COMPLETE, hint: Optional[tuple] = None) -> dict:
         """A second-form result: `resultType` (`kind`), the server named in `_meta`, and the caching hints where they
@@ -1137,8 +1137,8 @@ class Connection:
                     if isinstance(part, dict) and part.get('type') == 'text' and isinstance(part.get('text'), str)]
         made: dict = {'content': content, 'isError': False}
         if isinstance(found.get('structured'), dict):
-            made['structuredContent'] = found['structured'] if self._schema_of(found.get('tool')) else \
-                _structured(found, [part['text'] for part in content])
+            made['structuredContent'] = _structured(found, [part['text'] for part in content]) \
+                if self._carries(found.get('tool')) else found['structured']
         answered = self._complete(CALL, made) if call.modern else made
         size = len(_line(jsonrpc.response(call.request_id, answered)))
         if call.modern or self.agreed not in WITHOUT_LINKS:

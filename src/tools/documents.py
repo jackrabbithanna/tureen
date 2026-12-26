@@ -24,7 +24,8 @@ from . import shared
 from .os import _Failed, page_range
 from .tureen import (LIMIT_MOST, NAMED, PAGE_LEAST, _fits_reading, _most, _plural, collection_named, list_bytes,
                      page_cut)
-from .types import IMAGE_SHOWN, READ, READ_DOCUMENT, Tool, ToolContext, ToolResult, result_bytes
+from .types import (CARRIED, CARRIED_SCHEMA, IMAGE_SHOWN, READ, READ_DOCUMENT, Tool, ToolContext, ToolResult,
+                    object_schema, result_bytes)
 
 log = logging.getLogger(__name__)
 
@@ -35,6 +36,34 @@ STOPPED = 'The reading was stopped.'
 WIDE_HANDLE = 'text#' + '0' * 10
 # What the note at the end of asked pages may take beyond the one a page is measured with, in bytes.
 SPARE = 40
+
+_STRING, _INTEGER = {'type': 'string'}, {'type': 'integer'}
+_DOCUMENT = {'id': _STRING, 'title': _STRING, 'characters': _INTEGER, 'pages': _INTEGER}
+_PLACE = object_schema({'id': _STRING, 'name': _STRING})
+
+
+def _kind(kind: str, properties: dict, optional: tuple = ()) -> dict:
+    """The schema of one kind of answer. `CARRIED`'s own is at the root, where the server looks for it."""
+    return object_schema({'kind': {'const': kind}, **properties, CARRIED: {}}, (*optional, CARRIED))
+
+
+# What the tool gives: a page of a document, an image document, or a collection's list. It is read alike as JSON Schema
+# 2020-12 and draft-07.
+ANSWER = {
+    'type': 'object',
+    'properties': {'kind': {'enum': ['text', 'image', 'documents']}, CARRIED: CARRIED_SCHEMA},
+    'required': ['kind'],
+    'oneOf': [
+        _kind('text', {'document': object_schema(_DOCUMENT), 'collection': _PLACE, 'offset': _INTEGER, 'end': _INTEGER,
+                       'pages': {'type': 'array', 'items': _INTEGER}, 'more': {'type': 'boolean'}, 'url': _STRING},
+              optional=('url',)),
+        _kind('image', {'document': object_schema(_DOCUMENT), 'collection': _PLACE, 'caption': _STRING,
+                        'width': _INTEGER, 'height': _INTEGER}),
+        _kind('documents', {'collection': _PLACE, 'count': _INTEGER, 'offset': _INTEGER, 'listed': _INTEGER,
+                            'documents': {'type': 'array', 'items': object_schema(
+                                {**_DOCUMENT, 'image': {'type': 'boolean'}}, optional=('image',))}}),
+    ],
+}
 
 
 def _shown(text: Any) -> str:
@@ -81,6 +110,7 @@ class ReadDocument(Tool):
         },
         'additionalProperties': False,
     }
+    output_schema = ANSWER
     kind = 'text'
     read_only = True  # its risk is `read` for every call
 

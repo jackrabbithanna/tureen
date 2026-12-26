@@ -40,6 +40,7 @@ from src.engine.server import Caller, Server
 from src.mcp import jsonrpc, resources, server as mcp_server
 from src.settings_registry import MCP_TOOLS
 from src.tools import ToolResult
+from src.tools.types import CARRIED, CARRIED_SCHEMA
 from test_tool_run import NETWORK_CALL, PRIVATE_CALL, PRODUCT, ToolCase
 from tool_kit import KitTool, handle_tools
 
@@ -73,6 +74,17 @@ class Bare(KitTool):
     def run(self, args, ctx, cancel):
         self.calls.append(args)
         return ToolResult(structured={'tool': self.name, 'arguments': args})
+
+
+class Shaped(KitTool):
+    """Says more than its object, which its output schema holds to `a`, a number; what it answers is the call's."""
+    name, title = 'kit_shaped', 'Shaped'
+    description = 'Answer with the object given.'
+    input_schema = {'type': 'object', 'properties': {'made': {'type': 'object'}}}
+    output_schema = {'type': 'object', 'properties': {'a': {'type': 'integer'}}, 'additionalProperties': False}
+
+    def run(self, args, ctx, cancel):
+        return ToolResult(structured=args['made'], summary='Made.')
 
 
 class Outside(KitTool):
@@ -328,8 +340,21 @@ class CallTests(McpCase):
         result = self.client().tool('kit_paid', {'prompt': 'Hi'})['result']
         self.assertFalse(result['isError'])
         jsonschema.validate(result['structuredContent'], self.kit['kit_paid'].output_schema)
-        # Its text says more than the JSON, but a declared schema is fitted as it is: nothing is carried.
+        # Its text says more than the JSON, but a schema with no room for `_tureen` is fitted as it is.
         self.assertNotIn('_tureen', result['structuredContent'])
+
+    def test_what_the_text_adds_is_carried_where_the_output_schema_has_room_for_it(self):
+        shaped = Shaped()
+        self.runtime.context.tools.register('shaped', [shaped])
+        client, note = self.client(), {'_tureen': {'note': 'Made.'}}
+        roomy = {**Shaped.output_schema, 'properties': {**Shaped.output_schema['properties'], CARRIED: CARRIED_SCHEMA}}
+        for schema, carried in ((Shaped.output_schema, {}), (roomy, note), ({'type': 'object'}, {}), (None, note)):
+            shaped.output_schema = schema
+            # The second does not fit the schema: nothing checks what a tool gives, and it is sent as it is.
+            for made in ({'a': 1}, {'a': 'one'}):
+                with self.subTest(schema=schema, made=made):
+                    result = client.tool('kit_shaped', {'made': made})['result']
+                    self.assertEqual((result['structuredContent'], result['isError']), ({**made, **carried}, False))
 
     def test_an_image_the_tool_stored_comes_inline(self):
         data = base64.b64encode(PNG).decode('ascii')

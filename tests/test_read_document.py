@@ -1,14 +1,17 @@
 """`read_document` (`tools.documents`, WP-362): the store's piece of a document, its search of a title and its paged list
 of a collection; the tool under a profile of the person's own and under `mcp`, where only the shared collections are
 seen; an agent that goes from a search's hit to the text around it; an image document shown to a model that sees; and an
-outside client of Tureen's MCP server, in both forms. The library is a temporary one, its embedding host patched; no
-model or outside service is called."""
+outside client of Tureen's MCP server, in both forms. Every kind of answer of it and of `search_collection` is held to
+the tool's output schema (WP-364), read as JSON Schema 2020-12 and as draft-07. The library is a temporary one, its
+embedding host patched; no model or outside service is called."""
 import base64
 import json
 import re
 import unittest
 import uuid
 from unittest.mock import patch
+
+from jsonschema import Draft7Validator, Draft202012Validator, ValidationError
 
 import test_agent_loop as loop_tests
 import test_mcp_server as mcp_tests
@@ -18,8 +21,8 @@ from src.engine import records as rec
 from src.knowledge import passage
 from src.mcp import server as mcp_server
 from src.settings_registry import MCP_COLLECTIONS
-from src.tools import Caller, ToolContext, shared
-from src.tools.types import RESULT_BYTES
+from src.tools import Caller, ToolContext, shared, tureen
+from src.tools.types import CARRIED, RESULT_BYTES
 from test_chat_run import call, done, piece
 from tool_kit import Cancel
 
@@ -49,6 +52,36 @@ def picture(title='Chart', caption='', data=PNG):
                     media={'mime': 'image/png', 'data': data, 'width': 40, 'height': 30})
 
 
+def fits(value, schema):
+    """Raise `ValidationError` unless `value`, as JSON carries it, fits `schema` in both of the drafts clients read."""
+    value = json.loads(json.dumps(value, allow_nan=False))
+    for draft in (Draft202012Validator, Draft7Validator):
+        draft.check_schema(schema)
+        draft(schema).validate(value)
+
+
+WEB = {'source_url': 'https://example.org/a', 'final_url': 'https://example.org/b', 'fetched_at': 1.0,
+       'content_type': 'text/html', 'selector': '', 'extractor': 'x', 'edited': 0}
+
+
+def hit(text='Words.', **fields):
+    """A hit as the store's search gives one."""
+    return {'id': 'c', 'index_id': 'i', 'document_id': 'd', 'title': 'Doc', 'ordinal': 0, 'start': 0, 'end': len(text),
+            'pages': [1, 2], 'score': 0.5, 'text': text, 'truncated': False, **fields}
+
+
+# What a search finds, by the case's name; None where no passage meets it.
+FOUND = {'hits': [hit(), hit(pages=[], score=1)], 'none': None, 'told': [hit('words ' * 4000), hit()],
+         'web': [hit(web_source=WEB, truncated=True)],
+         'image': [hit('A caption.', media={'type': 'image/png', 'document_id': 'd'})]}
+
+
+def searching(hits):
+    """The library's search finding `hits`."""
+    return patch.object(tureen, 'search', **({'return_value': {'hits': hits}} if hits is not None else
+                                             {'side_effect': tureen.NothingFound('None.')}))
+
+
 class Library:
     """Documents put in a case's library, and its collections."""
 
@@ -62,6 +95,19 @@ class Library:
         if not collection_ids:
             self.knowledge.add_knowledge_document(made)
         return made['id']
+
+    def of_each_kind(self, collection, empty) -> dict:
+        """A call of `read_document` for each kind of its answers, by name; `empty` is a collection of no documents."""
+        whole, pages = paged('One', 'Two', 'Three')
+        made = document('From the web.', 'Page')
+        self.knowledge.save_web_document(made, WEB, collection)
+        for each in self.knowledge.collection_documents(empty):
+            self.knowledge.remove_collection_document(empty, each['id'])
+        return {'text': {'document': self.add(document('Words of it.'), collection)}, 'web': {'document': made['id']},
+                'pages': {'document': self.add(document(whole, 'Paged', pages), collection), 'pages': '2-3'},
+                'empty': {'document': self.add(document('', 'Empty'), collection)},
+                'image': {'document': self.add(picture(caption='Sales rise.'), collection)},
+                'list': {'collection': collection}, 'empty list': {'collection': empty}}
 
     def share(self, *collection_ids):
         self.engine.set_setting({'key': MCP_COLLECTIONS, 'value': list(collection_ids)})
@@ -342,6 +388,52 @@ class ReadTests(Reading):
             self.assertEqual(passage(number, hit), f'[S{number}] Reference\n{hit["text"]}')
 
 
+class SchemaTests(Reading):
+    """What the two tools give, held to their output schemas, as it is and with what the server adds."""
+
+    def held(self, name, made, stored):
+        schema = self.product(name).output_schema
+        self.assertIsNone(made.error)
+        self.assertNotIn(CARRIED, made.structured)
+        fits(made.structured, schema)
+        sent = mcp_server._structured({'structured': made.structured, 'artifact': made.artifact}, [made.summary])
+        self.assertEqual(sent[CARRIED], {'note': made.summary, **({'handle': made.artifact} if stored else {})})
+        fits(sent, schema)
+
+    def test_every_kind_of_search_fits(self):
+        ctx = self.ctx(store_artifact=lambda kind, **what: f'{kind}#1', result_bytes=4096)
+        for case, hits in FOUND.items():
+            with self.subTest(case=case), searching(hits):
+                made = self.product('search_collection').run({'collection': 'Notes', 'query': 'x'}, ctx, None)
+                self.assertEqual((len(made.structured['hits']), made.told), (len(hits or ()), case == 'told'))
+                self.held('search_collection', made, hits is not None)
+
+    def test_every_kind_of_reading_fits(self):
+        ctx = self.ctx(store_artifact=lambda kind, **what: f'{kind}#1')
+        empty = product_tests.add_collection(self.runtime.context.storage, 'Bare')
+        for case, arguments in self.of_each_kind(self.collection, empty).items():
+            with self.subTest(case=case):
+                made = self.read(ctx, **arguments)
+                self.assertEqual('url' in made.structured, case == 'web')
+                self.held('read_document', made, case in ('text', 'web', 'pages', 'image'))
+
+    def test_what_neither_gives_does_not_fit(self):
+        reads, finds = self.product('read_document').output_schema, self.product('search_collection').output_schema
+        page = self.read(document='Reference').structured
+        listed = self.read(collection='Notes').structured
+        good = tureen._hit(hit())
+        for schema, wrong in (
+                (reads, {**page, 'kind': 'image'}), (reads, {**page, 'kind': 'other'}), (reads, {**page, 'text': 'x'}),
+                (reads, {**page, 'pages': ['1']}), (reads, {**page, 'more': None}), (reads, {**listed, 'end': 1}),
+                (reads, {key: value for key, value in page.items() if key != 'end'}),
+                (reads, {**page, CARRIED: {'more': 'x'}}), (reads, {**page, CARRIED: {'handle': 1}}),
+                (finds, {}), (finds, {'hits': [], 'count': 0}), (finds, {'hits': [{**good, 'score': '1'}]}),
+                (finds, {'hits': [{**good, 'web_source': WEB}]}), (finds, {'hits': [], CARRIED: {'note': None}})):
+            for draft in (Draft202012Validator, Draft7Validator):
+                with self.subTest(wrong=str(wrong)[:80], draft=draft.__name__), self.assertRaises(ValidationError):
+                    draft(schema).validate(wrong)
+
+
 class OutsideTests(Reading):
     """Under `mcp`: the shared collections alone."""
     profile = 'mcp'
@@ -478,6 +570,48 @@ class ServerTests(Library, mcp_tests.McpCase):
                 self.assertEqual(result['structuredContent']['caption'], 'Words.')
         self.assertEqual(base64.b64decode(client.result('resources/read', {'uri': result['content'][1]['uri']})
                                           ['contents'][0]['blob']), large)
+
+    def test_each_answer_fits_the_schema_the_client_is_given_and_names_what_was_stored(self):
+        empty = product_tests.add_collection(self.runtime.context.storage, 'Bare')
+        self.share(self.collection, empty)
+        client = self.client()
+        schemas = {tool['name']: tool['outputSchema'] for tool in client.result('tools/list')['tools']
+                   if tool['name'] in ('search_collection', 'read_document')}
+        self.assertEqual(schemas, {name: self.runtime.context.tools.get(name).output_schema for name in schemas})
+        self.assertEqual(len(schemas), 2)
+
+        def held(name, arguments, kind):
+            result = client.tool(name, arguments)['result']
+            self.assertFalse(result['isError'], result)
+            made = result['structuredContent']
+            fits(made, schemas[name])
+            self.assertTrue(made[CARRIED]['note'])
+            self.assertEqual('handle' in made[CARRIED], kind is not None)
+            if kind is not None:
+                stored = self.db.artifacts.find(self.newest()['session_id'], made[CARRIED]['handle'])
+                data = self.db.artifacts.read(stored['id'])
+                if kind == 'image':
+                    self.assertEqual(data, PNG)
+                elif kind == 'text':
+                    self.assertIn(data.decode(), made[CARRIED]['note'])
+                else:
+                    self.assertEqual(json.loads(data), {'hits': made['hits']})
+            return made
+        for case, hits in FOUND.items():
+            with self.subTest(search=case), searching(hits):
+                made = held('search_collection', {'collection': 'Notes', 'query': 'x'},
+                            None if hits is None else 'passages')
+                self.assertEqual(len(made['hits']), len(hits or ()))
+        kinds = {'text': 'text', 'web': 'text', 'pages': 'text', 'image': 'image'}
+        for case, arguments in self.of_each_kind(self.collection, empty).items():
+            with self.subTest(reading=case):
+                held('read_document', arguments, kinds.get(case))
+        # What a tool refuses has no object, and is marked an error.
+        for name, arguments in (('search_collection', {'collection': 'Nowhere', 'query': 'x'}),
+                                ('read_document', {'document': 'Nobody'})):
+            with self.subTest(refused=name):
+                result = client.tool(name, arguments)['result']
+                self.assertEqual((result['isError'], 'structuredContent' in result), (True, False))
 
 
 class SecondFormServerTests(mcp_tests.SecondForm, ServerTests):

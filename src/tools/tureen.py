@@ -59,8 +59,8 @@ from ..providers import ProviderError, RequestCancelled, supports
 from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
 from . import handles as found_handles, shared, target as targets
 from .policy import OUTSIDE_COLLECTIONS, OUTSIDE_MODELS
-from .types import (PAID, READ, READ_RESULT, ROLE, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult,
-                    how_to_read, result_bytes)
+from .types import (CARRIED, CARRIED_SCHEMA, PAID, READ, READ_RESULT, ROLE, Risk, RoleUnbound, Tool, ToolContext,
+                    ToolError, ToolResult, how_to_read, object_schema, result_bytes)
 
 log = logging.getLogger(__name__)
 
@@ -205,6 +205,16 @@ def _names(rows: list) -> str:
     return ', '.join(names) + (', …' if len(rows) > NAMED else '') if names else 'none'
 
 
+# What `_hit` gives, and `search_collection`'s object.
+HIT = object_schema({
+    'title': {'type': 'string'}, 'text': {'type': 'string'}, 'score': {'type': 'number'},
+    'document_id': {'type': 'string'}, 'offset': {'type': 'integer'},
+    'pages': {'type': 'array', 'items': {'type': 'integer'}}, 'truncated': {'type': 'boolean'},
+    'web_source': object_schema({'final_url': {'type': 'string'}}), 'media': object_schema({'type': {'type': 'string'}}),
+}, optional=('truncated', 'web_source', 'media'))
+HITS = object_schema({'hits': {'type': 'array', 'items': HIT}, CARRIED: CARRIED_SCHEMA}, optional=(CARRIED,))
+
+
 def _hit(found: dict) -> dict:
     """A retrieved hit as `structured.hits` holds it: its title, text and score, its document, the character its passage
     starts at there (`offset`, as `read_document` takes it) and its pages, and, where they apply, the web page it came
@@ -260,6 +270,7 @@ class SearchCollection(Tool):
         'required': ['collection', 'query'],
         'additionalProperties': False,
     }
+    output_schema = HITS
     kind = 'passages'
     read_only = True  # its risk is `read` for every call
 
