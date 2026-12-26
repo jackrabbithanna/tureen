@@ -150,9 +150,18 @@ class ChatCompactTests(ViewCase):
         words = _('The model is sent this summary in place of the messages above: about {0} tokens became about {1}.')
         self.assertRegex(row.marker_words.get_text(), '^' + re.sub(r'\\{\d\\}', r'[\\d,]+', re.escape(words)) + '$')
         self.assertFalse(row.marker_expander.get_expanded())
-        row.marker_expander.set_expanded(True)
-        pump_until(row.marker_summary.get_mapped, timeout=WAIT)
-        self.assertEqual(row.marker_summary.get_text(), SAID)
+
+        def opened():
+            # The marked row is looked for each time: the list may bind another of its rows to the question meanwhile,
+            # and what was opened is the question's own (`ui`), which the row bound to it then shows.
+            found = [each for _name, each in self.marked(tab)]
+            if len(found) != 1:
+                return None
+            if not found[0].marker_expander.get_expanded():
+                found[0].marker_expander.set_expanded(True)
+            return found[0] if found[0].marker_summary.get_mapped() else None
+        pump_until(lambda: opened() is not None, timeout=WAIT)
+        self.assertEqual(opened().marker_summary.get_text(), SAID)
         pump_until(lambda: self.tokens(tab) is not None and self.tokens(tab) < 2000, timeout=WAIT)
         # Opened again it is drawn the same, its panel the last turn's, and the next turn is sent the summary.
         session = tab.session_id
