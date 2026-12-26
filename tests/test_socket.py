@@ -62,7 +62,7 @@ WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessi
           'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig', 'sessions/update',
           'sessions/clearPlanDocument', 'sessions/compact', 'sessions/undoCompact',
           'sessions/countTokens', 'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export',
-          'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/unload', 'models/pull', 'models/delete',
+          'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/unload', 'models/load', 'models/pull', 'models/delete',
           'jobs/cancel', 'settings/set', 'settings/clear', 'rules/delete', 'collections/create', 'collections/update',
           'collections/build', 'collections/remove', 'collections/delete', 'documents/update', 'documents/delete',
           'documents/extract', 'documents/fetch', 'documents/discard', 'documents/import', 'documents/saveWeb',

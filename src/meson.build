@@ -168,6 +168,7 @@ install_data(tureen_sources, install_dir: moduledir)
 tureen_widget_sources = [
   'widgets/__init__.py',
   'widgets/fallback_rows.py',
+  'widgets/load_row.py',
   'widgets/feedback.py',
   'widgets/chat_view.py',
   'widgets/citation_popover.py',

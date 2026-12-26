@@ -1680,6 +1680,102 @@ msgstr ""
 msgid "Unloading…"
 msgstr "Wird aus dem Speicher entladen…"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size you gave this model, {0}, is more than the {1} it takes."
+msgstr "Die Kontextgröße, die Sie diesem Modell gegeben haben, {0}, ist größer als die {1}, die es annimmt."
+
+#: src/chat_run.py
+msgid "Wait for this model to finish loading before sending."
+msgstr "Warten Sie vor dem Senden, bis dieses Modell in den Speicher geladen ist."
+
+#: src/engine/models.py
+msgid "This model is no longer loaded."
+msgstr "Dieses Modell ist nicht mehr geladen."
+
+#: src/engine/models.py
+#, python-brace-format
+msgid "This model is loaded already, with another context size ({0}). Reload it to load it with yours."
+msgstr "Dieses Modell ist bereits mit einer anderen Kontextgröße geladen ({0}). Laden Sie es neu, um es mit Ihrer zu laden."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "Copy: {0}"
+msgstr "Kopie: {0}"
+
+#: src/model_manager.py src/widgets/load_row.py
+#, python-brace-format
+msgid "Context: {0}"
+msgstr "Kontext: {0}"
+
+#: src/model_manager.py
+msgid "Load loads the model at this size. A model that the host loads by itself, because a request came with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the host reports."
+msgstr "„In den Speicher laden“ lädt das Modell in dieser Größe. Ein Modell, das der Host von sich aus lädt, weil eine Anfrage kam und keines geladen war, bekommt die Größe des Hosts. Tureen rechnet mit Ihrer, nie mit mehr, als der Host meldet."
+
+#: src/providers/lmstudio.py
+msgid "This LM Studio is too old to say which models are loaded, and to load and unload them. Update LM Studio."
+msgstr "Dieses LM Studio ist zu alt, um zu sagen, welche Modelle geladen sind, und um sie zu laden und zu entladen. Aktualisieren Sie LM Studio."
+
+#: src/providers/lmstudio.py
+#, python-brace-format
+msgid "The model was not loaded within {0} minutes. The server may still be loading it."
+msgstr "Das Modell wurde nicht innerhalb von {0} Minuten geladen. Der Server lädt es möglicherweise noch."
+
+#: src/widgets/load_row.py
+msgid "In Memory"
+msgstr "Im Speicher"
+
+#: src/widgets/load_row.py
+msgid "The load was stopped."
+msgstr "Das Laden wurde abgebrochen."
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Could not load the model: {0}"
+msgstr "Das Modell konnte nicht geladen werden: {0}"
+
+#: src/widgets/load_row.py
+msgid "This can take minutes. The load goes on if you close this page."
+msgstr "Das kann Minuten dauern. Das Laden geht weiter, wenn Sie diese Seite schließen."
+
+#: src/widgets/load_row.py
+msgid "Not known"
+msgstr "Nicht bekannt"
+
+#: src/widgets/load_row.py
+msgid "Not loaded"
+msgstr "Nicht geladen"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Load uses the context size you gave this model: {0}."
+msgstr "Geladen wird mit der Kontextgröße, die Sie diesem Modell gegeben haben: {0}."
+
+#: src/widgets/load_row.py
+msgid "Load uses the host’s own context size."
+msgstr "Geladen wird mit der eigenen Kontextgröße des Hosts."
+
+#: src/widgets/load_row.py
+msgid "Load"
+msgstr "In den Speicher laden"
+
+#: src/widgets/load_row.py
+msgid "Loaded with another context size"
+msgstr "Mit einer anderen Kontextgröße geladen"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "It is loaded with {0}, and you gave it {1}. Reload unloads it, for whoever else uses it on this server too, and loads it with {1}."
+msgstr "Es ist mit {0} geladen, und Sie haben ihm {1} gegeben. Neu laden entfernt es aus dem Speicher, auch für andere, die es auf diesem Server verwenden, und lädt es mit {1}."
+
+#: src/widgets/load_row.py
+msgid "Reload"
+msgstr "Neu laden"
+
+#: src/widgets/load_row.py
+msgid "Loaded"
+msgstr "Geladen"
+
 #: src/model_manager.py:209
 msgid "A chat or embedding job is using this model in Tureen."
 msgstr "Ein Chat oder Embedding-Auftrag verwendet dieses Modell in Tureen."

@@ -187,6 +187,7 @@ src/widgets/image_results.py
 src/widgets/image_settings.py
 src/widgets/image_view.py
 src/widgets/fallback_rows.py
+src/widgets/load_row.py
 src/widgets/feedback.py
 src/widgets/json_view.py
 src/widgets/knowledge_common.py

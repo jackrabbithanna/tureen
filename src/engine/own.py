@@ -313,8 +313,13 @@ DEFS.update({
     'models/running#result': _object({'models': {'type': 'array', 'items': {
         'allOf': [_ref('Entry'), {'type': 'object', 'properties': {'busy': FLAG, 'unloading': FLAG},
                                   'required': ['busy', 'unloading']}]}}}),
-    'models/unload#params': _object({'hostId': ID, 'model': ID}),
+    # `instance`: one loaded copy of the model alone, by its id among `models/running`, on a host that loads models when
+    # asked (`Capabilities.loads_models`); every copy without it.
+    'models/unload#params': _object({'hostId': ID, 'model': ID}, {'instance': ID}),
     'models/unload#result': _object({}),
+    # `reload`: unload the model's copies first where it is loaded with another context size than the person gave it.
+    'models/load#params': _object({'hostId': ID, 'model': ID}, {'reload': FLAG}),
+    'models/load#result': _object({'jobId': ID}),
     'models/pull#params': _object({'hostId': ID, 'model': ID}, {'insecure': FLAG}),
     'models/pull#result': _object({'jobId': ID}),
     'models/delete#params': _object({'hostId': ID, 'model': ID}, {'digest': TEXT, 'withEmbeddings': FLAG}),
@@ -1156,7 +1161,7 @@ CALLS = {
     'hosts/update': 'update_host', 'hosts/delete': 'delete_host',
     'models/list': 'list_models', 'models/get': 'get_model', 'models/resolve': 'resolve_model',
     'models/running': 'running_models',
-    'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
+    'models/load': 'load_model', 'models/unload': 'unload_model', 'models/pull': 'pull_model', 'models/delete': 'delete_model',
     'jobs/list': 'list_jobs', 'jobs/get': 'get_job', 'jobs/cancel': 'cancel_job',
     'settings/get': 'get_settings', 'settings/set': 'set_setting', 'settings/clear': 'clear_setting',
     'settings/export': 'export_settings', 'settings/import': 'import_settings',

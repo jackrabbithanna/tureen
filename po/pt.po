@@ -1668,6 +1668,102 @@ msgstr "Liberte este modelo da memória e mantenha os ficheiros transferidos."
 msgid "Unloading…"
 msgstr "A descarregar da memória…"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size you gave this model, {0}, is more than the {1} it takes."
+msgstr "O tamanho de contexto que deu a este modelo, {0}, é maior do que os {1} que ele aceita."
+
+#: src/chat_run.py
+msgid "Wait for this model to finish loading before sending."
+msgstr "Aguarde até este modelo ser carregado na memória antes de enviar."
+
+#: src/engine/models.py
+msgid "This model is no longer loaded."
+msgstr "Este modelo já não está carregado."
+
+#: src/engine/models.py
+#, python-brace-format
+msgid "This model is loaded already, with another context size ({0}). Reload it to load it with yours."
+msgstr "Este modelo já está carregado com outro tamanho de contexto ({0}). Recarregue-o para o carregar com o seu."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "Copy: {0}"
+msgstr "Cópia: {0}"
+
+#: src/model_manager.py src/widgets/load_row.py
+#, python-brace-format
+msgid "Context: {0}"
+msgstr "Contexto: {0}"
+
+#: src/model_manager.py
+msgid "Load loads the model at this size. A model that the host loads by itself, because a request came with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the host reports."
+msgstr "«Carregar na memória» carrega o modelo com este tamanho. Um modelo que o host carrega por si, porque chegou um pedido sem que estivesse carregado, recebe o tamanho do próprio host. O Tureen conta com o seu, nunca com mais do que o host indica."
+
+#: src/providers/lmstudio.py
+msgid "This LM Studio is too old to say which models are loaded, and to load and unload them. Update LM Studio."
+msgstr "Este LM Studio é demasiado antigo para dizer que modelos estão carregados e para os carregar e descarregar. Atualize o LM Studio."
+
+#: src/providers/lmstudio.py
+#, python-brace-format
+msgid "The model was not loaded within {0} minutes. The server may still be loading it."
+msgstr "O modelo não foi carregado em {0} minutos. O servidor pode ainda estar a carregá-lo."
+
+#: src/widgets/load_row.py
+msgid "In Memory"
+msgstr "Na memória"
+
+#: src/widgets/load_row.py
+msgid "The load was stopped."
+msgstr "O carregamento foi interrompido."
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Could not load the model: {0}"
+msgstr "Não foi possível carregar o modelo: {0}"
+
+#: src/widgets/load_row.py
+msgid "This can take minutes. The load goes on if you close this page."
+msgstr "Isto pode demorar minutos. O carregamento continua se fechar esta página."
+
+#: src/widgets/load_row.py
+msgid "Not known"
+msgstr "Não se sabe"
+
+#: src/widgets/load_row.py
+msgid "Not loaded"
+msgstr "Não carregado"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Load uses the context size you gave this model: {0}."
+msgstr "O carregamento usa o tamanho de contexto que deu a este modelo: {0}."
+
+#: src/widgets/load_row.py
+msgid "Load uses the host’s own context size."
+msgstr "O carregamento usa o tamanho de contexto do próprio host."
+
+#: src/widgets/load_row.py
+msgid "Load"
+msgstr "Carregar na memória"
+
+#: src/widgets/load_row.py
+msgid "Loaded with another context size"
+msgstr "Carregado com outro tamanho de contexto"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "It is loaded with {0}, and you gave it {1}. Reload unloads it, for whoever else uses it on this server too, and loads it with {1}."
+msgstr "Está carregado com {0} e deu-lhe {1}. Recarregar retira-o da memória, também para quem mais o usar neste servidor, e carrega-o com {1}."
+
+#: src/widgets/load_row.py
+msgid "Reload"
+msgstr "Recarregar"
+
+#: src/widgets/load_row.py
+msgid "Loaded"
+msgstr "Carregado"
+
 #: src/model_manager.py:209
 msgid "A chat or embedding job is using this model in Tureen."
 msgstr "Uma conversa ou tarefa de embeddings está a utilizar este modelo no Tureen."

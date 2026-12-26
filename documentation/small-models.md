@@ -31,7 +31,7 @@ The size that counts is the one the server loads the model with, not the most th
 
 ### LM Studio
 
-LM Studio chooses the size as it loads the model, and Tureen does not change it. A model that is not loaded is shown in Tureen at the most it could have, and a loaded one at the size it has. So load the model in LM Studio first, with the size you want, and then start the run: a run that makes LM Studio load the model begins by a size the model does not have. On the computer the figures here come from, LM Studio loaded the model with 8,192 tokens when it was not told another size, where the model could have had 131,072.
+In **Manage Models**, open the model's details, give **Context Size (tokens)**, and press **Load**, or **Reload** where it is loaded with another size (see [Loading models on LM Studio](hosts-and-providers.md#loading-models-on-lm-studio)). You can also load it in LM Studio itself, with the size you want. A model that is not loaded is shown in Tureen at the most it could have, and a loaded one at the size it has. So load the model first, and then start the run: a run that makes LM Studio load the model begins by a size the model does not have. On the computer the figures here come from, LM Studio loaded the model with 8,192 tokens when it was not told another size, where the model could have had 131,072.
 
 ### Another server on your computer
 

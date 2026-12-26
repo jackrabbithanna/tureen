@@ -80,6 +80,9 @@ class Capabilities:
     exact_count: bool = False
     # Says what the key or the account has spent and what is left (`Provider.account`), when it is asked.
     account: bool = False
+    # Loads one of its models when it is asked to, at a context size where one is given, and unloads each copy of it by its
+    # own id (`Provider.load_state`, `load`, `running`, `unload`).
+    loads_models: bool = False
     # Sampling options one model does not take, by the names in a WireOptions. No provider lacks them.
     left_out: tuple = ()
     # Untranslated; shown beside the options this provider lacks.
@@ -648,3 +651,8 @@ class Provider:
     # returns the server's answer as it came, for `image_generation.parse_result`.
     list_image_models = generate_image = _unavailable
     pull = delete = running = unload = probe = _unavailable
+    # Where `loads_models`: load_state(model, timeout=10, cancellable=None) returns the most tokens of context the model
+    # takes (None where not known, or the model is not listed) and its loaded copies, as `running` lists them, the one that
+    # answers a request by the model's name first; load(model, context_length=None, timeout=600, cancellable=None) loads
+    # one copy more, at the server's own size where none is given, and returns it so.
+    load_state = load = _unavailable

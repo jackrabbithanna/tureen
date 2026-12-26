@@ -60,6 +60,7 @@ SOME = {
     'hosts/add': {'name': 'n', 'url': 'not a url', 'provider': 'ollama'}, 'hosts/update': {'id': 'x', 'name': 'n'},
     'hosts/delete': {'id': 'x'}, 'models/list': {'hostId': 'x', 'kind': 'chat'}, 'models/get': {'hostId': 'x', 'model': 'm'},
     'models/resolve': {'model': {'host': 'x', 'name': 'm'}}, 'models/running': {'hostId': 'x'}, 'models/unload': {'hostId': 'x', 'model': 'm'},
+    'models/load': {'hostId': 'x', 'model': 'm'},
     'models/pull': {'hostId': 'x', 'model': 'm'}, 'models/delete': {'hostId': 'x', 'model': 'm'},
     'jobs/list': {}, 'jobs/get': {'id': 'x'}, 'jobs/cancel': {'id': 'x'}, 'settings/get': {'keys': ['limits.max_turns']},
     'settings/set': {'key': 'x', 'value': 1}, 'settings/clear': {'key': 'x'},
@@ -127,7 +128,7 @@ SOME = {
 # The classes of the calls: these write (export too: it stores its text), and this one is the window's alone.
 WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
           'sessions/undoCompact', 'sessions/export', 'drafts/save', 'drafts/delete', 'artifacts/write', 'models/unload',
-          'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
+          'models/load', 'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
           'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import', 'agents/delete',

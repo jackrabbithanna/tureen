@@ -36,7 +36,9 @@ Host records keep their name and address labels, validate the address as you typ
 | Image embeddings | ✓ | | | ✓ | | | ✓ | | | ✓ |
 | Decisions | ✓ | ✓ | ✓ | | | ✓ | ✓ | ✓ | | ✓ |
 | Image generation | | | | | | ✓ | ✓ | ✓ | | ✓ |
-| Pull, delete, and unload models | ✓ | | | | | | | | | |
+| Download and delete models | ✓ | | | | | | | | | |
+| [See which models are loaded, and unload them](#managing-models-on-ollama-servers) | ✓ | ✓ | | | | | | | | |
+| [Load a model with the context size you give it](#loading-models-on-lm-studio) | | ✓ | | | | | | | | |
 | Model retention | ✓ | | | | | | | | | |
 | [Reasoning carried between turns](#reasoning-carried-between-turns) | | | | | | ✓ | | | ✓ | ✓ |
 | [PDFs in a chat](chats.md#attaching-a-pdf), as the file or as its text | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -274,6 +276,26 @@ Keys are stored through libsecret in the desktop keyring (using its portal backe
 Cloud hosts show their available models without download, deletion, running-model, or unload controls.
 
 ![Tureen model manager](../screenshots/tureen-manage-models.png)
+
+## Loading models on LM Studio
+
+On an **LM Studio** host, **Manage Models** loads and unloads the models LM Studio has. It does not download or delete them: do that in LM Studio.
+
+**Load** is on a model's details, under **In Memory**, which says how the model stands:
+
+| It says | What it means |
+| --- | --- |
+| **Not loaded** | **Load** loads it, with the **Context Size (tokens)** you gave it above, or with LM Studio's own size where you gave none |
+| **Loading…** | A load can take minutes. It goes on if you close the page or **Manage Models**, and is shown again when you open the page; it is given up after ten minutes |
+| **Loaded** | The model is loaded with the size shown, which is yours where you gave one |
+| **Loaded with another context size** | Both sizes are shown. **Reload** unloads the model and loads it with yours |
+| **Not known** | LM Studio did not say, and why. An older LM Studio cannot say which models are loaded, nor load them for Tureen, so there is no button |
+
+- **A size larger than the model takes** is refused before LM Studio is asked. A load LM Studio refuses, for too little memory for instance, says so in LM Studio's own words. After a failed **Reload** the model is no longer loaded.
+- **Running** lists what is loaded, with its context size and **Unload**. LM Studio can hold several copies of one model; each has a row. A request to the model is answered by the first. Tureen never loads a second copy: **Reload** unloads every copy first.
+- **Others may use the same server.** **Unload** and **Reload** take the model from them too. Tureen refuses both only while something in Tureen itself is using the model.
+- **While a model is loading,** a chat or a run with it is refused until the load ends.
+- **A request never makes Tureen load or reload a model.** Where none is loaded, LM Studio may load the model itself as the request comes, and then with its own context size, not yours. To have yours, press **Load** first.
 
 ## Model retention
 

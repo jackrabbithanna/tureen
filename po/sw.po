@@ -1660,6 +1660,102 @@ msgstr "Ondoa modeli hii kwenye kumbukumbu; hifadhi faili zake zilizopakuliwa."
 msgid "Unloading…"
 msgstr "Inaondoa kwenye kumbukumbu…"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size you gave this model, {0}, is more than the {1} it takes."
+msgstr "Ukubwa wa muktadha ulioipa modeli hii, {0}, ni zaidi ya {1} inayokubali."
+
+#: src/chat_run.py
+msgid "Wait for this model to finish loading before sending."
+msgstr "Subiri modeli hii imalize kupakiwa kabla ya kutuma."
+
+#: src/engine/models.py
+msgid "This model is no longer loaded."
+msgstr "Modeli hii haijapakiwa tena."
+
+#: src/engine/models.py
+#, python-brace-format
+msgid "This model is loaded already, with another context size ({0}). Reload it to load it with yours."
+msgstr "Modeli hii tayari imepakiwa kwa ukubwa mwingine wa muktadha ({0}). Ipakie upya ili ipakiwe kwa ukubwa wako."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "Copy: {0}"
+msgstr "Nakala: {0}"
+
+#: src/model_manager.py src/widgets/load_row.py
+#, python-brace-format
+msgid "Context: {0}"
+msgstr "Muktadha: {0}"
+
+#: src/model_manager.py
+msgid "Load loads the model at this size. A model that the host loads by itself, because a request came with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the host reports."
+msgstr "“Pakia kwenye kumbukumbu” hupakia modeli kwa ukubwa huu. Modeli ambayo seva mwenyeji inaipakia yenyewe, kwa sababu ombi lilifika ikiwa haijapakiwa, hupata ukubwa wa seva mwenyeji. Tureen huhesabu kwa ukubwa wako, kamwe si zaidi ya ule seva mwenyeji inaoripoti."
+
+#: src/providers/lmstudio.py
+msgid "This LM Studio is too old to say which models are loaded, and to load and unload them. Update LM Studio."
+msgstr "LM Studio hii ni ya zamani mno kusema ni modeli zipi zimepakiwa, na kuzipakia au kuziondoa kwenye kumbukumbu. Sasisha LM Studio."
+
+#: src/providers/lmstudio.py
+#, python-brace-format
+msgid "The model was not loaded within {0} minutes. The server may still be loading it."
+msgstr "Modeli haikupakiwa ndani ya dakika {0}. Huenda seva bado inaipakia."
+
+#: src/widgets/load_row.py
+msgid "In Memory"
+msgstr "Kwenye Kumbukumbu"
+
+#: src/widgets/load_row.py
+msgid "The load was stopped."
+msgstr "Upakiaji ulisimamishwa."
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Could not load the model: {0}"
+msgstr "Imeshindwa kupakia modeli: {0}"
+
+#: src/widgets/load_row.py
+msgid "This can take minutes. The load goes on if you close this page."
+msgstr "Hii inaweza kuchukua dakika kadhaa. Upakiaji unaendelea ukifunga ukurasa huu."
+
+#: src/widgets/load_row.py
+msgid "Not known"
+msgstr "Haijulikani"
+
+#: src/widgets/load_row.py
+msgid "Not loaded"
+msgstr "Haijapakiwa"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Load uses the context size you gave this model: {0}."
+msgstr "Upakiaji hutumia ukubwa wa muktadha ulioipa modeli hii: {0}."
+
+#: src/widgets/load_row.py
+msgid "Load uses the host’s own context size."
+msgstr "Upakiaji hutumia ukubwa wa muktadha wa seva mwenyeji yenyewe."
+
+#: src/widgets/load_row.py
+msgid "Load"
+msgstr "Pakia kwenye kumbukumbu"
+
+#: src/widgets/load_row.py
+msgid "Loaded with another context size"
+msgstr "Imepakiwa kwa ukubwa mwingine wa muktadha"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "It is loaded with {0}, and you gave it {1}. Reload unloads it, for whoever else uses it on this server too, and loads it with {1}."
+msgstr "Imepakiwa kwa {0}, nawe umeipa {1}. Kupakia upya huiondoa kwenye kumbukumbu, hata kwa mwingine yeyote anayeitumia kwenye seva hii, kisha huipakia kwa {1}."
+
+#: src/widgets/load_row.py
+msgid "Reload"
+msgstr "Pakia upya"
+
+#: src/widgets/load_row.py
+msgid "Loaded"
+msgstr "Imepakiwa"
+
 #: src/model_manager.py:209
 msgid "A chat or embedding job is using this model in Tureen."
 msgstr "Mazungumzo au kazi ya kuunda vekta inatumia modeli hii katika Tureen."

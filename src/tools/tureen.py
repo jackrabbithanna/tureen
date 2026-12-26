@@ -881,6 +881,8 @@ def cannot_send(reason: str, model: str, host_name: Optional[str], role: Optiona
         return f'{who} is no longer listed by its host, so it cannot be asked.'
     if reason == chat_run.UNLOADING:
         return f'{who} is being unloaded, so it cannot be asked now. Try again shortly.'
+    if reason == chat_run.LOADING:
+        return f'{who} is being loaded, so it cannot be asked now. Try again shortly.'
     if reason == chat_run.NO_HOST:
         return f'The host of {model} is not configured, so it cannot be asked.'
     if reason == chat_run.NO_MODEL:

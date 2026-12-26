@@ -945,7 +945,7 @@ class _Stretch:
         able = connection.model_capabilities(details)
         # A host that sets the context per request (Ollama) is asked once a stretch, after the run's first request
         # has loaded the model, what it is loaded with, where its details do not say (`agent.context`).
-        self.lists_running = bool(able.running_models) and hasattr(connection, 'running')
+        self.lists_running = bool(able.running_models and able.context_size) and hasattr(connection, 'running')
         self.sizes = sizes  # the settings' sizes of context (`with_sizes`); `wire` is sent with the one given already
         self.window = window_of(connection, details, wire, sizes)
         self.output = (wire.options or {}).get('num_predict') or 0

@@ -172,7 +172,7 @@ OWN_ACCESS = {
     # As `hosts/test`: it writes nothing and keeps nothing, and a person asks for it by a command too.
     'hosts/account': READ,
     'models/list': READ, 'models/get': READ, 'models/resolve': READ, 'models/running': READ, 'models/unload': WRITE,
-    'models/pull': WRITE, 'models/delete': WINDOW,
+    'models/load': WRITE, 'models/pull': WRITE, 'models/delete': WINDOW,
     'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
     'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW, 'rules/list': READ, 'rules/delete': WINDOW,
     # The settings file: Read, so that a command the agent started may make it (step 9, WP-227). It stores the file as

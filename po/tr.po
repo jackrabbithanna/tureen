@@ -1643,6 +1643,102 @@ msgstr "İndirilen dosyalarını koruyarak bu modeli bellekten kaldırın."
 msgid "Unloading…"
 msgstr "Bellekten kaldırılıyor…"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size you gave this model, {0}, is more than the {1} it takes."
+msgstr "Bu modele verdiğiniz bağlam boyutu {0}, modelin kabul ettiği {1} değerinden büyük."
+
+#: src/chat_run.py
+msgid "Wait for this model to finish loading before sending."
+msgstr "Göndermeden önce bu modelin belleğe yüklenmesini bekleyin."
+
+#: src/engine/models.py
+msgid "This model is no longer loaded."
+msgstr "Bu model artık yüklü değil."
+
+#: src/engine/models.py
+#, python-brace-format
+msgid "This model is loaded already, with another context size ({0}). Reload it to load it with yours."
+msgstr "Bu model zaten başka bir bağlam boyutuyla ({0}) yüklü. Sizin boyutunuzla yüklemek için yeniden yükleyin."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "Copy: {0}"
+msgstr "Kopya: {0}"
+
+#: src/model_manager.py src/widgets/load_row.py
+#, python-brace-format
+msgid "Context: {0}"
+msgstr "Bağlam: {0}"
+
+#: src/model_manager.py
+msgid "Load loads the model at this size. A model that the host loads by itself, because a request came with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the host reports."
+msgstr "“Belleğe yükle” modeli bu boyutta yükler. Yüklü değilken bir istek geldiği için ana makinenin kendiliğinden yüklediği model, ana makinenin kendi boyutunu alır. Tureen sizin boyutunuzu hesaba katar, ana makinenin bildirdiğini hiçbir zaman aşmaz."
+
+#: src/providers/lmstudio.py
+msgid "This LM Studio is too old to say which models are loaded, and to load and unload them. Update LM Studio."
+msgstr "Bu LM Studio, hangi modellerin yüklü olduğunu bildirmek ve onları yükleyip bellekten kaldırmak için çok eski. LM Studio’yu güncelleyin."
+
+#: src/providers/lmstudio.py
+#, python-brace-format
+msgid "The model was not loaded within {0} minutes. The server may still be loading it."
+msgstr "Model {0} dakika içinde yüklenmedi. Sunucu hâlâ yüklüyor olabilir."
+
+#: src/widgets/load_row.py
+msgid "In Memory"
+msgstr "Bellekte"
+
+#: src/widgets/load_row.py
+msgid "The load was stopped."
+msgstr "Yükleme durduruldu."
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Could not load the model: {0}"
+msgstr "Model yüklenemedi: {0}"
+
+#: src/widgets/load_row.py
+msgid "This can take minutes. The load goes on if you close this page."
+msgstr "Bu dakikalar sürebilir. Bu sayfayı kapatsanız da yükleme sürer."
+
+#: src/widgets/load_row.py
+msgid "Not known"
+msgstr "Bilinmiyor"
+
+#: src/widgets/load_row.py
+msgid "Not loaded"
+msgstr "Yüklü değil"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Load uses the context size you gave this model: {0}."
+msgstr "Yükleme, bu modele verdiğiniz bağlam boyutunu kullanır: {0}."
+
+#: src/widgets/load_row.py
+msgid "Load uses the host’s own context size."
+msgstr "Yükleme, ana makinenin kendi bağlam boyutunu kullanır."
+
+#: src/widgets/load_row.py
+msgid "Load"
+msgstr "Belleğe yükle"
+
+#: src/widgets/load_row.py
+msgid "Loaded with another context size"
+msgstr "Başka bir bağlam boyutuyla yüklü"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "It is loaded with {0}, and you gave it {1}. Reload unloads it, for whoever else uses it on this server too, and loads it with {1}."
+msgstr "{0} ile yüklü, siz ise {1} verdiniz. Yeniden yüklemek, bu sunucuda onu kullanan başkaları için de modeli bellekten kaldırır ve {1} ile yükler."
+
+#: src/widgets/load_row.py
+msgid "Reload"
+msgstr "Yeniden yükle"
+
+#: src/widgets/load_row.py
+msgid "Loaded"
+msgstr "Yüklü"
+
 #: src/model_manager.py:209
 msgid "A chat or embedding job is using this model in Tureen."
 msgstr "Tureen’da bir sohbet veya gömme işi bu modeli kullanıyor."

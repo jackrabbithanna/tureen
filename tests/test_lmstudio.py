@@ -362,12 +362,13 @@ class ModelTests(Loopback, KeyChecks, unittest.TestCase):
         offered = {name for name, value in vars(caps).items() if value is True}
         # It embeds; its fingerprint is not a digest of the model, so `model_verification` stays off.
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'logprobs',
-                                   'thinking_text', 'sampling_extras', 'decisions', 'decision_images'})
+                                   'thinking_text', 'sampling_extras', 'decisions', 'decision_images', 'running_models',
+                                   'loads_models'})
         # A type that reports its models does not carry the generic type's warning.
         self.assertEqual(caps.options_notice, '')
         self.assertTrue(OpenAICompatibleProvider.capabilities.options_notice)
         self.assertIs(PROVIDERS['lmstudio'], cls)
-        for name in ('generate', 'pull', 'delete', 'running', 'unload'):
+        for name in ('generate', 'pull', 'delete'):
             with self.subTest(operation=name), self.assertRaises(NotImplementedError):
                 getattr(self.provider(), name)('test')
 

@@ -115,7 +115,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On hosts, models, jobs and settings, and their notices.
             'list_hosts', 'get_host', 'host_address', 'test_host', 'host_account', 'add_host', 'update_host', 'delete_host',
             'list_models',
-            'get_model', 'resolve_model', 'running_models', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
+            'get_model', 'resolve_model', 'running_models', 'load_model', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'export_settings', 'listen_changes',
             # On importing the settings file.
             'import_settings', 'waiting_imports', 'confirm_import',
@@ -412,6 +412,9 @@ class EngineClient:
 
     def running_models(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('models/running', params, timeout)
+
+    def load_model(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('models/load', params, timeout)
 
     def unload_model(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('models/unload', params, timeout)

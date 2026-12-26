@@ -134,7 +134,7 @@ When a call needs a role that has no model, the run asks on a **Model needed** c
 - **One near name** is taken: a name that differs by case alone, or the one model of that host the run may use whose name holds every word of the name given. The approval names the model that will be asked, and a note on the card says why: **The call named the model “…”, which … lists as ….** or **The call named the model “…”. … is the only model of … this run may use with that in its name.** The result names both, such as "luna-small on Lab Box replied (you named Luna), stored as text#1".
 - **Several near names:** nothing is asked, of you or of the host. The call ends with words that list them, such as "Lab Box lists no model named Luna. Its models with that word are luna-small and luna-large. Name one.", and the agent picks one and calls again.
 - **None:** the call ends with "Lab Box lists no model named Luna. list_models with host and query finds its names."
-- **A model that cannot be asked,** such as one its host no longer lists or one being unloaded, is said so in the result, in English whatever language Tureen runs in, with the name the call gave where it was another.
+- **A model that cannot be asked,** such as one its host no longer lists or one being loaded or unloaded, is said so in the result, in English whatever language Tureen runs in, with the name the call gave where it was another.
 
 **Decide** keeps a check of its own: a name that is not one of the host's decision models, where Tureen holds the host's list, ends the call with the names of the first 20 of them. No near name is looked for across hosts, nor for a host, a role or a collection, which have their own words.
 

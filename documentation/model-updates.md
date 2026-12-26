@@ -380,6 +380,13 @@ These rules hold for the whole task:
 - **Check:** the documentation. Free.
 - **Held by:** `tests/test_lmstudio.py`, `tests/fixtures/lmstudio_models.json`.
 
+**`lmstudio-loading`: loading and unloading.** `src/providers/lmstudio.py`: `copy_of`, `loaded`, `_change`, `load`, `unload`
+- **Holds:** `loaded_instances` of the list (`id`, `config.context_length`); `POST /api/v1/models/load` with `model`, `context_length` and `echo_load_config`, which answers with `instance_id` and `load_config`, and loads another copy each time; `POST /api/v1/models/unload` with `instance_id`; that a request by the model's key is answered by the first copy; that a 404 for a model says `error.type`. Measured on 2026-12-26.
+- **When stale:** a renamed field is said to be an LM Studio too old for it, and there is no button; a size LM Studio changes as it loads is shown as another size than the person's.
+- **Truth:** LM Studio's documentation of its REST API.
+- **Check:** **Load** and **Unload** of a small model in **Manage Models**. Free, on a server you may load a model on.
+- **Held by:** `tests/test_model_load.py`; the user's page [Hosts and providers](hosts-and-providers.md#loading-models-on-lm-studio).
+
 ## Ubuntu Inference Manager
 
 **`inference-manager-embedding-input`: an embedding model's input.** `src/providers/inference_manager.py`: `EMBEDDING_INPUT`

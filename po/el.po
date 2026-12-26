@@ -1671,6 +1671,102 @@ msgstr "Αποδεσμεύστε αυτό το μοντέλο από τη μνή
 msgid "Unloading…"
 msgstr "Αποφόρτωση…"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size you gave this model, {0}, is more than the {1} it takes."
+msgstr "Το μέγεθος πλαισίου που δώσατε σε αυτό το μοντέλο, {0}, είναι μεγαλύτερο από το {1} που δέχεται."
+
+#: src/chat_run.py
+msgid "Wait for this model to finish loading before sending."
+msgstr "Περιμένετε να ολοκληρωθεί η φόρτωση αυτού του μοντέλου πριν από την αποστολή."
+
+#: src/engine/models.py
+msgid "This model is no longer loaded."
+msgstr "Αυτό το μοντέλο δεν είναι πλέον φορτωμένο."
+
+#: src/engine/models.py
+#, python-brace-format
+msgid "This model is loaded already, with another context size ({0}). Reload it to load it with yours."
+msgstr "Αυτό το μοντέλο είναι ήδη φορτωμένο με άλλο μέγεθος πλαισίου ({0}). Φορτώστε το ξανά για να φορτωθεί με το δικό σας."
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "Copy: {0}"
+msgstr "Αντίγραφο: {0}"
+
+#: src/model_manager.py src/widgets/load_row.py
+#, python-brace-format
+msgid "Context: {0}"
+msgstr "Πλαίσιο: {0}"
+
+#: src/model_manager.py
+msgid "Load loads the model at this size. A model that the host loads by itself, because a request came with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the host reports."
+msgstr "Η «Φόρτωση» φορτώνει το μοντέλο σε αυτό το μέγεθος. Ένα μοντέλο που ο κεντρικός υπολογιστής φορτώνει μόνος του, επειδή ήρθε ένα αίτημα χωρίς να είναι φορτωμένο, παίρνει το μέγεθος του κεντρικού υπολογιστή. Το Tureen υπολογίζει με το δικό σας, ποτέ με περισσότερο από όσο αναφέρει ο κεντρικός υπολογιστής."
+
+#: src/providers/lmstudio.py
+msgid "This LM Studio is too old to say which models are loaded, and to load and unload them. Update LM Studio."
+msgstr "Αυτό το LM Studio είναι πολύ παλιό για να πει ποια μοντέλα είναι φορτωμένα και για να τα φορτώσει ή να τα αποφορτώσει. Ενημερώστε το LM Studio."
+
+#: src/providers/lmstudio.py
+#, python-brace-format
+msgid "The model was not loaded within {0} minutes. The server may still be loading it."
+msgstr "Το μοντέλο δεν φορτώθηκε μέσα σε {0} λεπτά. Ο διακομιστής ίσως το φορτώνει ακόμη."
+
+#: src/widgets/load_row.py
+msgid "In Memory"
+msgstr "Στη μνήμη"
+
+#: src/widgets/load_row.py
+msgid "The load was stopped."
+msgstr "Η φόρτωση διακόπηκε."
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Could not load the model: {0}"
+msgstr "Δεν ήταν δυνατή η φόρτωση του μοντέλου: {0}"
+
+#: src/widgets/load_row.py
+msgid "This can take minutes. The load goes on if you close this page."
+msgstr "Αυτό μπορεί να διαρκέσει λεπτά. Η φόρτωση συνεχίζεται αν κλείσετε αυτή τη σελίδα."
+
+#: src/widgets/load_row.py
+msgid "Not known"
+msgstr "Δεν είναι γνωστό"
+
+#: src/widgets/load_row.py
+msgid "Not loaded"
+msgstr "Δεν είναι φορτωμένο"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Load uses the context size you gave this model: {0}."
+msgstr "Η φόρτωση χρησιμοποιεί το μέγεθος πλαισίου που δώσατε σε αυτό το μοντέλο: {0}."
+
+#: src/widgets/load_row.py
+msgid "Load uses the host’s own context size."
+msgstr "Η φόρτωση χρησιμοποιεί το μέγεθος πλαισίου του κεντρικού υπολογιστή."
+
+#: src/widgets/load_row.py
+msgid "Load"
+msgstr "Φόρτωση"
+
+#: src/widgets/load_row.py
+msgid "Loaded with another context size"
+msgstr "Φορτωμένο με άλλο μέγεθος πλαισίου"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "It is loaded with {0}, and you gave it {1}. Reload unloads it, for whoever else uses it on this server too, and loads it with {1}."
+msgstr "Είναι φορτωμένο με {0}, και του δώσατε {1}. Η επαναφόρτωση το αποφορτώνει, και για όποιον άλλο το χρησιμοποιεί σε αυτόν τον διακομιστή, και το φορτώνει με {1}."
+
+#: src/widgets/load_row.py
+msgid "Reload"
+msgstr "Επαναφόρτωση"
+
+#: src/widgets/load_row.py
+msgid "Loaded"
+msgstr "Φορτωμένο"
+
 #: src/model_manager.py:209
 msgid "A chat or embedding job is using this model in Tureen."
 msgstr "Μια συνομιλία ή εργασία ενσωματώσεων χρησιμοποιεί αυτό το μοντέλο στο Tureen."

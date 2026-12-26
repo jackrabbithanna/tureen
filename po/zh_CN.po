@@ -1578,6 +1578,102 @@ msgstr "从内存中释放此模型，保留已下载的文件。"
 msgid "Unloading…"
 msgstr "正在卸载…"
 
+#: src/agent/context.py
+#, python-brace-format
+msgid "The context size you gave this model, {0}, is more than the {1} it takes."
+msgstr "您为此模型指定的上下文大小 {0} 超过了它可接受的 {1}。"
+
+#: src/chat_run.py
+msgid "Wait for this model to finish loading before sending."
+msgstr "请等待此模型加载完成后再发送。"
+
+#: src/engine/models.py
+msgid "This model is no longer loaded."
+msgstr "此模型已不再处于加载状态。"
+
+#: src/engine/models.py
+#, python-brace-format
+msgid "This model is loaded already, with another context size ({0}). Reload it to load it with yours."
+msgstr "此模型已以另一上下文大小（{0}）加载。请重新加载，以使用您指定的大小。"
+
+#: src/model_manager.py
+#, python-brace-format
+msgid "Copy: {0}"
+msgstr "副本：{0}"
+
+#: src/model_manager.py src/widgets/load_row.py
+#, python-brace-format
+msgid "Context: {0}"
+msgstr "上下文：{0}"
+
+#: src/model_manager.py
+msgid "Load loads the model at this size. A model that the host loads by itself, because a request came with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the host reports."
+msgstr "“加载”会以此大小加载模型。如果请求到来时模型未加载，由主机自行加载的模型会使用主机自己的大小。Tureen 按您指定的大小计算，绝不会超过主机报告的大小。"
+
+#: src/providers/lmstudio.py
+msgid "This LM Studio is too old to say which models are loaded, and to load and unload them. Update LM Studio."
+msgstr "此 LM Studio 版本过旧，无法说明哪些模型已加载，也无法加载和卸载模型。请更新 LM Studio。"
+
+#: src/providers/lmstudio.py
+#, python-brace-format
+msgid "The model was not loaded within {0} minutes. The server may still be loading it."
+msgstr "模型未能在 {0} 分钟内加载完成。服务器可能仍在加载。"
+
+#: src/widgets/load_row.py
+msgid "In Memory"
+msgstr "内存中"
+
+#: src/widgets/load_row.py
+msgid "The load was stopped."
+msgstr "加载已停止。"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Could not load the model: {0}"
+msgstr "无法加载模型：{0}"
+
+#: src/widgets/load_row.py
+msgid "This can take minutes. The load goes on if you close this page."
+msgstr "这可能需要几分钟。关闭此页面后加载仍会继续。"
+
+#: src/widgets/load_row.py
+msgid "Not known"
+msgstr "未知"
+
+#: src/widgets/load_row.py
+msgid "Not loaded"
+msgstr "未加载"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "Load uses the context size you gave this model: {0}."
+msgstr "加载时使用您为此模型指定的上下文大小：{0}。"
+
+#: src/widgets/load_row.py
+msgid "Load uses the host’s own context size."
+msgstr "加载时使用主机自己的上下文大小。"
+
+#: src/widgets/load_row.py
+msgid "Load"
+msgstr "加载"
+
+#: src/widgets/load_row.py
+msgid "Loaded with another context size"
+msgstr "已以另一上下文大小加载"
+
+#: src/widgets/load_row.py
+#, python-brace-format
+msgid "It is loaded with {0}, and you gave it {1}. Reload unloads it, for whoever else uses it on this server too, and loads it with {1}."
+msgstr "它当前以 {0} 加载，而您指定的是 {1}。重新加载会先将其卸载（对此服务器上其他使用者也是如此），再以 {1} 加载。"
+
+#: src/widgets/load_row.py
+msgid "Reload"
+msgstr "重新加载"
+
+#: src/widgets/load_row.py
+msgid "Loaded"
+msgstr "已加载"
+
 #: src/model_manager.py:209
 msgid "A chat or embedding job is using this model in Tureen."
 msgstr "Tureen 中的聊天或嵌入任务正在使用此模型。"

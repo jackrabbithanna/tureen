@@ -4,7 +4,8 @@ their head: its edit format for an agent's run (step 7, WP-181), a row of the tw
 a chat model the context size the person gives it (step 14, WP-323, `agent.context.SIZE`), empty for none, with what the
 host says of its context under it. Both are read and written with `modelSettings/get` and `modelSettings/set` in the
 host's lane. On a gateway, the models it may ask in this one's place are chosen under them (step 16, WP-353,
-`widgets.fallback_rows`), and a model priced over the host's ceiling says so, here and in the list. A refused
+`widgets.fallback_rows`), and a model priced over the host's ceiling says so, here and in the list. On a host that loads a
+model when asked (LM Studio), whether it is loaded stands under them, with Load or Reload (WP-355, `widgets.load_row`). A refused
 request's notice opens the manager at a model (`ModelManagerDialog.show_context_size`, WP-324), its context size's row
 focused with the size the host named typed in, not applied."""
 from gettext import gettext as _
@@ -19,6 +20,7 @@ from .providers.base import generates
 from .records import region_words
 from .widgets.fallback_rows import FallbackRows
 from .widgets.feedback import ViewRequests
+from .widgets.load_row import LoadRow
 from .widgets.setting_rows import SettingRow
 import json
 from datetime import datetime
@@ -28,6 +30,12 @@ from .model_summary import capability_parts, ceiling_notice, ceiling_of, price_l
 
 
 def running_model_subtitle(model):
+    if 'instance' in model:
+        # A host that loads several copies of a model says which each is and its context, and nothing of memory or expiry.
+        name, context = model['instance'], model.get('context_length')
+        return '\n'.join([*([_('Copy: {0}').format(name)] if name != model.get('name') else []),
+                          *([_('Context: {0}').format(context)] if isinstance(context, int) else [])])
+
     def size(key):
         value = model.get(key)
         return GLib.format_size(value) if isinstance(value, int) and value >= 0 else _('Unavailable')
@@ -56,6 +64,8 @@ class ModelDetailsView(Adw.Dialog):
         self.context_words: Optional[Gtk.Label] = None
         # On a gateway, the models it may ask in this one's place, shown likewise.
         self.fallbacks: Optional[FallbackRows] = None
+        # On a host that loads a model when asked, whether it is loaded.
+        self.load: Optional[LoadRow] = None
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/model_manager.ui')
 class ModelManagerDialog(Adw.Dialog):
@@ -83,10 +93,13 @@ class ModelManagerDialog(Adw.Dialog):
         self._running_cancel = None
         self._running_pending = False
         self._poll_id = None
-        # Each loaded model's row: (row, host, model, unload button, whether something in Tureen uses it).
+        # Each loaded model's row: (row, host, model, unload button, whether something in Tureen uses it). The row's
+        # `instance` is its copy's id, on a host that loads several of a model.
         self._running_rows: List[Any] = []
         # The models this window is unloading, by server and name, which a tab will not send to meanwhile.
         self._unloading = self.directory.unloading
+        # Of those, the one copy being unloaded where a host has several, by the same key.
+        self._unloading_copies: Dict[Any, Any] = {}
         self.model_stack.connect('notify::visible-child-name', self._view_changed)
         self.connect('map', self._mapped)
         self.connect('unmap', self._unmapped)
@@ -221,9 +234,10 @@ class ModelManagerDialog(Adw.Dialog):
             row = Adw.ActionRow(title=name, subtitle=running_model_subtitle(model), use_markup=False)
             button = Gtk.Button(label=_('Unload'), valign=Gtk.Align.CENTER,
                                 tooltip_text=_('Release this model from memory; keep its downloaded files.'))
-            button.connect('clicked', self.on_unload_clicked, host, name)
+            button.connect('clicked', self.on_unload_clicked, host, name, model.get('instance'))
             row.add_suffix(button)
             self.running_group.add(row)
+            row.instance = model.get('instance')
             self._running_rows.append((row, host, name, button, bool(model.get('busy'))))
         self._show_unload_buttons()
 
@@ -232,24 +246,27 @@ class ModelManagerDialog(Adw.Dialog):
         self.refresh_running()
 
     def _show_unload_buttons(self):
-        for _row, host, model, button, busy in self._running_rows:
-            unloading = self.directory.unloading_key(host, model) in self._unloading
+        for row, host, model, button, busy in self._running_rows:
+            key = self.directory.unloading_key(host, model)
+            unloading = key in self._unloading
             button.set_sensitive(not busy and not unloading)
-            button.set_label(_('Unloading…') if unloading else _('Unload'))
+            button.set_label(_('Unloading…') if unloading and self._unloading_copies.get(key) == row.instance else _('Unload'))
             button.set_tooltip_text(_('A chat or embedding job is using this model in Tureen.') if busy else
                                     _('Release this model from memory; keep its downloaded files.'))
 
-    def on_unload_clicked(self, button, host, model):
+    def on_unload_clicked(self, button, host, model, instance=None):
         if not self._capabilities().running_models:
             return
         key = self.directory.unloading_key(host, model)
         if self.requests.closed or key is None or key in self._unloading:
             return
         self._unloading.add(key)
+        self._unloading_copies[key] = instance
         self._show_unload_buttons()
         cancel = self.requests.new_cancel()
         def completed(error):
             self._unloading.discard(key)
+            self._unloading_copies.pop(key, None)
             if self.requests.closed:
                 return False
             self._show_unload_buttons()
@@ -265,7 +282,8 @@ class ModelManagerDialog(Adw.Dialog):
         def unload():
             error = None
             try:
-                self.engine.unload_model({'hostId': host['id'], 'model': model})
+                self.engine.unload_model({'hostId': host['id'], 'model': model,
+                                          **({'instance': instance} if instance else {})})
             except ModelBusyError:
                 pass  # in use: the button says so once the list is read again
             except EngineError as exc:
@@ -388,6 +406,12 @@ class ModelManagerDialog(Adw.Dialog):
         if most:
             view.fallbacks = self._fallback_rows(view, host, model['name'], most)
             view.main_box.append(view.fallbacks)
+        if self.directory.capabilities(host).loads_models:
+            view.load = LoadRow(self.engine, self.directory, view.requests, host, model['name'], lambda: refresh())
+            for signal in ('closed', 'destroy'):
+                view.connect(signal, view.load.stop)
+            view.main_box.append(view.load)
+        head = view.main_box.get_last_child()
         spinner = Gtk.Spinner()
         spinner.start()
         spinner.set_halign(Gtk.Align.CENTER)
@@ -400,6 +424,8 @@ class ModelManagerDialog(Adw.Dialog):
         self.requests._cancellables.add(cancel)
 
         def populate(data: Dict[str, Any]) -> None:
+            while view.main_box.get_last_child() is not head:  # the wait's spinner, or what was said before a load
+                view.main_box.remove(view.main_box.get_last_child())
             # Opened by its name alone, the model is what the host's list, read meanwhile, says of it.
             selected = self.get_selected_host()
             listed = self.models if selected and selected['id'] == host['id'] else []
@@ -416,12 +442,24 @@ class ModelManagerDialog(Adw.Dialog):
                 data = found.get('details') or {}
                 view.requests.deliver(self.directory.remember_model, host['id'], model['name'], found,
                                       cancellable=cancel)
-                view.requests.deliver(view.main_box.remove, spinner, cancellable=cancel)
                 view.requests.deliver(populate, data, cancellable=cancel)
                 view.requests.deliver(self._show_context_size, view, host, data, then, cancellable=cancel)
                 view.requests.deliver(self._show_fallbacks, view, host, model['name'], data, cancellable=cancel)
+                if view.load is not None:
+                    view.requests.deliver(view.load.begin, data.get('max_context_length'), cancellable=cancel)
             except EngineError as e:
                 self.requests.deliver(failed, str(e), cancellable=cancel)
+
+        def refresh() -> None:
+            """What the host says of the model's context changed with a load."""
+            def read():
+                try:
+                    data = self.engine.get_model({'hostId': host['id'], 'model': model['name']}).get('details') or {}
+                except EngineError:
+                    return  # the row of the load says what is wrong
+                view.requests.deliver(populate, data, cancellable=cancel)
+                view.requests.deliver(self._show_context_size, view, host, data, cancellable=cancel)
+            self.directory.submit_for(host, read)
 
         self.directory.submit_for(host, thread_func)
 
@@ -443,6 +481,8 @@ class ModelManagerDialog(Adw.Dialog):
                         view.requests.deliver(row().refused, str(exc) or _('Error occurred.'), cancellable=cancel)
                         return
                     view.requests.deliver(row().refresh, value, None if value == none else 'model', cancellable=cancel)
+                    if key == 'contextSize' and view.load is not None:
+                        view.requests.deliver(view.load.give, value, cancellable=cancel)
                     GLib.idle_add(self.directory.model_settings_changed, host['id'], name)
                 self.directory.submit_for(host, work)
             return write
@@ -492,6 +532,10 @@ class ModelManagerDialog(Adw.Dialog):
             words.append(_('The model takes at most {0}.').format(said.most))
         words.append(_('The size is sent to the host with each request, unless a chat’s own options name another.')
                      if per_request else
+                     _('Load loads the model at this size. A model that the host loads by itself, because a request came '
+                       'with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the '
+                       'host reports.')
+                     if self.directory.capabilities(host).loads_models else
                      _('It tells Tureen what to reckon with, never more than the host reports, and does not load the '
                        'model at that size.'))
         view.context_words.set_text(' '.join(words))

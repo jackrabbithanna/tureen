@@ -8002,6 +8002,102 @@ msgstr ""
 msgid "Unloading…"
 msgstr ""
 
+#: src/agent/context.py:224
+#, python-brace-format
+msgid "The context size you gave this model, {0}, is more than the {1} it takes."
+msgstr ""
+
+#: src/chat_run.py:476
+msgid "Wait for this model to finish loading before sending."
+msgstr ""
+
+#: src/engine/models.py:233
+msgid "This model is no longer loaded."
+msgstr ""
+
+#: src/engine/models.py:289
+#, python-brace-format
+msgid "This model is loaded already, with another context size ({0}). Reload it to load it with yours."
+msgstr ""
+
+#: src/model_manager.py:36
+#, python-brace-format
+msgid "Copy: {0}"
+msgstr ""
+
+#: src/model_manager.py:37 src/widgets/load_row.py:160
+#, python-brace-format
+msgid "Context: {0}"
+msgstr ""
+
+#: src/model_manager.py:535
+msgid "Load loads the model at this size. A model that the host loads by itself, because a request came with none loaded, gets the host’s own size. Tureen reckons with yours, never with more than the host reports."
+msgstr ""
+
+#: src/providers/lmstudio.py:75
+msgid "This LM Studio is too old to say which models are loaded, and to load and unload them. Update LM Studio."
+msgstr ""
+
+#: src/providers/lmstudio.py:172
+#, python-brace-format
+msgid "The model was not loaded within {0} minutes. The server may still be loading it."
+msgstr ""
+
+#: src/widgets/load_row.py:21
+msgid "In Memory"
+msgstr ""
+
+#: src/widgets/load_row.py:120
+msgid "The load was stopped."
+msgstr ""
+
+#: src/widgets/load_row.py:132
+#, python-brace-format
+msgid "Could not load the model: {0}"
+msgstr ""
+
+#: src/widgets/load_row.py:145
+msgid "This can take minutes. The load goes on if you close this page."
+msgstr ""
+
+#: src/widgets/load_row.py:147
+msgid "Not known"
+msgstr ""
+
+#: src/widgets/load_row.py:152
+msgid "Not loaded"
+msgstr ""
+
+#: src/widgets/load_row.py:152
+#, python-brace-format
+msgid "Load uses the context size you gave this model: {0}."
+msgstr ""
+
+#: src/widgets/load_row.py:153
+msgid "Load uses the host’s own context size."
+msgstr ""
+
+#: src/widgets/load_row.py:154
+msgid "Load"
+msgstr ""
+
+#: src/widgets/load_row.py:157
+msgid "Loaded with another context size"
+msgstr ""
+
+#: src/widgets/load_row.py:158
+#, python-brace-format
+msgid "It is loaded with {0}, and you gave it {1}. Reload unloads it, for whoever else uses it on this server too, and loads it with {1}."
+msgstr ""
+
+#: src/widgets/load_row.py:159
+msgid "Reload"
+msgstr ""
+
+#: src/widgets/load_row.py:160
+msgid "Loaded"
+msgstr ""
+
 #: src/model_manager.py:243
 msgid "Could not unload model"
 msgstr ""

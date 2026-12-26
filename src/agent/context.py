@@ -219,6 +219,17 @@ def check_size(value: Any) -> Optional[int]:
     return value
 
 
+def over_most(given: int, most: int) -> str:
+    """Why a model is not loaded with the size `given`, over the most it takes."""
+    return _('The context size you gave this model, {0}, is more than the {1} it takes.').format(given, most)
+
+
+def loaded_as_given(loaded: Optional[int], given: Optional[int]) -> bool:
+    """Whether a model loaded with the context `loaded` (None where not known) is as a load with the size `given` would
+    make it: any size is, where none is given."""
+    return given is None or loaded is None or loaded == given
+
+
 # The size as the window's row on a model's page shows it (`widgets.setting_rows`), its value checked by `check_size`.
 SIZE = Descriptor(KEY, 'number', integer=True, nullable=True, label=lambda: _('Context Size (tokens)'),
                   help=lambda: _('Leave it empty to go by what the host says.'), empty=lambda: _('Automatic'),

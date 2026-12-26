@@ -32,7 +32,7 @@ Connect to any mix of local and cloud hosts, and pick a different one in every t
 - [What Anthropic and Google say they keep](documentation/hosts-and-providers.md#what-each-company-keeps-and-sees) of what you send, from their own pages
 - API keys kept in the desktop keyring, never in the database or exports
 - Each model's capabilities (vision, tools, thinking) checked before sending
-- Pull, inspect, unload, and delete models on Ollama servers
+- Pull, inspect, unload, and delete models on Ollama servers; load and unload them on LM Studio
 
 [Read more →](documentation/hosts-and-providers.md)
 

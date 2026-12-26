@@ -444,13 +444,13 @@ def request_from_arguments(arguments, target=None, resolve=None, context_id=None
 # The checks.
 
 # Why a request cannot be sent as it stands (`CannotSend.reason`).
-NO_HOST, NO_MODEL, UNLOADING, GONE, NO_VISION, NO_DOCUMENTS = (
-    'no_host', 'no_model', 'unloading', 'gone', 'no_vision', 'no_documents')
+NO_HOST, NO_MODEL, UNLOADING, LOADING, GONE, NO_VISION, NO_DOCUMENTS = (
+    'no_host', 'no_model', 'unloading', 'loading', 'gone', 'no_vision', 'no_documents')
 
 
 class CannotSend(ValueError):
-    """A request that cannot be sent as it stands, for `reason` (`NO_HOST`, `NO_MODEL`, `UNLOADING`, `GONE`,
-    `NO_VISION`, `NO_DOCUMENTS`): its words are a tab's, translated, for a person; a tool that asks a model says the
+    """A request that cannot be sent as it stands, for `reason` (`NO_HOST`, `NO_MODEL`, `UNLOADING`, `LOADING`,
+    `GONE`, `NO_VISION`, `NO_DOCUMENTS`): its words are a tab's, translated, for a person; a tool that asks a model says the
     reason in its own English (`tools.tureen.cannot_send`)."""
 
     def __init__(self, reason: str, words: str):
@@ -472,6 +472,8 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
     model = target.get('model')
     if not model:
         raise CannotSend(NO_MODEL, _('Select an available model before sending.'))
+    if model_key(host, model) in app.services.models.loading:
+        raise CannotSend(LOADING, _('Wait for this model to finish loading before sending.'))
     if model_key(host, model) in app.services.models.reserved:
         raise CannotSend(UNLOADING, _('Wait for this model to finish unloading before sending.'))
     connection = app.connection(host)
