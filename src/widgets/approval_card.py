@@ -842,9 +842,10 @@ def tool_state(fields: dict, working: bool = False) -> str:
     return _('Running') if working else _('Waiting')
 
 
-class CompactToolRow(tl.RowWidget):
+class CompactToolRow(tl.OutputRow):
     """A tool call in its small form, the small one of the approval card (`ApprovalCard`): one line with the tool's
-    title, a spinner while it runs and the word for how it stands (`tool_state`); behind the line, opened as the
+    title, a spinner while it runs and the word for how it stands (`tool_state`), and under it, while a call reads a
+    model's reply, the reply so far (`show_reply`); behind the line, opened as the
     person chooses and made only then, its arguments and its result. While it waits for approval: the question, the
     arguments in view (`arguments_text`: each value cut, the whole behind an arrow), and a button for each option
     offered (`options_of`, `option_button`), which answer through the timeline's `answer` signal and are all made
@@ -953,6 +954,7 @@ class CompactToolRow(tl.RowWidget):
         self._place(answered)
         self.expander.set_expanded(answered and bool(self.row.ui.get('expanded')))
         self._show_result(fields)
+        self.show_reply(fields, self.card, self.expander)
         waiting = fields.get('state') == rd.CALL_APPROVAL and not fields.get('ended')
         question = plain(said.get('question')) if waiting else ''
         self.question.set_text(question)

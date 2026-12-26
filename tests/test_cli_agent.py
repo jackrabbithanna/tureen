@@ -1414,6 +1414,17 @@ class ParserTests(unittest.TestCase):
                             'content': {'output': 'one\n'}})
         self.assertEqual(err.getvalue(), '')
 
+    def test_a_model_s_reply_as_a_call_reads_it_is_not_printed_with_trace(self):
+        err = io.StringIO()
+        printer = runner.Printer(Output(io.StringIO(), err), options.Options(trace=True), False)
+        for content in ({'thinking': True, 'seconds': 1}, {'thinking': False, 'output': 'one\ntwo\n'}):
+            printer.take(None, {'type': ev.ACTIVITY_SNAPSHOT, 'messageId': 'c-progress', 'activityType': 'progress',
+                                'content': {'toolCallId': 'c', 'progress': 1, **content}})
+        self.assertEqual(err.getvalue(), '')
+        printer.take(None, {'type': ev.TOOL_CALL_RESULT, 'toolCallId': 'c', 'content': 'done'})
+        self.assertEqual(err.getvalue().count('done'), 1)
+        self.assertNotIn('two', err.getvalue())
+
     def test_the_tools_given(self):
         listed = ['kit_read', 'kit_counted', 'decide']
         output = Output(io.StringIO(), io.StringIO())

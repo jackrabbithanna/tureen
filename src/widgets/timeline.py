@@ -700,8 +700,142 @@ def _call_state(state: Optional[str], ended: Optional[str] = None) -> str:
             rd.CALL_ANSWERED: _('Done')}.get(state or '', state or '')
 
 
-class ToolRow(RowWidget):
-    """A tool call: its name and state, its arguments collapsed (filled in while open), then its result."""
+# A tool's progress (`tools.executor.PROGRESS`), which a command's carries its latest output in (`output`).
+PROGRESS = 'progress'
+# The most an output's view is tall before it scrolls.
+OUTPUT_HEIGHT = 240
+
+
+def progress_output(fields: dict) -> Optional[str]:
+    """The latest output a command's progress (an activity) carries, or None for any other row's fields."""
+    content = fields.get('content')
+    if fields.get('activityType') != PROGRESS or not isinstance(content, dict):
+        return None
+    output = content.get('output')
+    return output if isinstance(output, str) else None
+
+
+def reply_so_far(fields: dict) -> Optional[dict]:
+    """What a progress (an activity) says of the reply a call is reading from a model (WP-371): `thinking`, with the
+    `seconds` since the call began while the model has only reasoned, and `output`, the end of its text so far. None for
+    any other row's fields, a command's output among them. It is drawn in its call's card (`OutputRow.show_reply`)."""
+    content = fields.get('content')
+    if fields.get('activityType') != PROGRESS or not isinstance(content, dict):
+        return None
+    return content if isinstance(content.get('thinking'), bool) else None
+
+
+class OutputRow(RowWidget):
+    """A row that may show an output as it comes: a command's, in a row of its own (`NoteRow`), or the reply a call is
+    reading from a model, in the call's card (`show_reply`). Each takes the place of the one before, as plain text in a
+    fixed-width font; the view follows the end unless the person scrolled it up."""
+
+    def __init__(self, timeline: 'Timeline') -> None:
+        super().__init__(timeline)
+        self.output: Optional[Gtk.TextView] = None  # the output's view, made when one is first drawn
+        self.output_window: Optional[Gtk.ScrolledWindow] = None
+        self._output_text: Optional[str] = None
+        self._moving = False
+        self._settling = False  # new output is being laid out: the view's own moves are not the person's
+        self._settle = 0
+        self.reply: Optional[Gtk.Box] = None  # the reply so far, made when one is first drawn
+        self.reply_title: Optional[Gtk.Label] = None
+
+    def show_reply(self, fields: dict, card: Gtk.Box, after: Gtk.Widget) -> None:
+        """The reply the call is reading, in its card after the widget `after`: that the model is thinking, and for how
+        long, until it has written something, then the end of what it wrote. The call's result takes its place; a call
+        that was stopped keeps what was last shown of the text."""
+        answered = fields.get('state') == rd.CALL_ANSWERED
+        # A stopped call has a result, which says only that it was stopped.
+        found = fields.get('reply') if not answered or fields.get('ending') == ev.ENDED_CANCELLED else None
+        output = found.get('output') if found else None
+        thinking = bool(found and found['thinking'] and not answered and not fields.get('ended'))
+        if self.reply is None:
+            if output is None and not thinking:
+                return
+            self.reply = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            self.reply_title = _caption('', 'caption-heading')
+            self.reply.append(self.reply_title)
+            card.insert_child_after(self.reply, after)
+        assert self.reply_title is not None
+        self.reply.set_visible(output is not None or thinking)
+        if thinking and found:
+            self.reply_title.set_text(' · '.join((_('Thinking...'), f"{found.get('seconds') or 0}s")))
+        else:
+            self.reply_title.set_text(_('Output so far'))
+        self._show_output(output, self.reply)
+
+    def _make_output(self, box: Gtk.Box) -> Gtk.TextView:
+        view = Gtk.TextView(editable=False, cursor_visible=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR,
+                            left_margin=8, right_margin=8, top_margin=6, bottom_margin=6)
+        view.set_direction(Gtk.TextDirection.LTR)
+        view.update_property([Gtk.AccessibleProperty.LABEL], [_('Output')])
+        self.output = view
+        self.output_window = Gtk.ScrolledWindow(child=view, max_content_height=OUTPUT_HEIGHT,
+                                                propagate_natural_height=True, hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                                css_classes=['editor-frame'])
+        adjustment = self.output_window.get_vadjustment()
+        adjustment.connect('value-changed', self._output_moved)
+        adjustment.connect('changed', self._output_grew)
+        box.append(self.output_window)
+        return view
+
+    def output_follows(self) -> bool:
+        """Whether the output's view follows its end: until the person scrolls it up, and again once they scroll it
+        back to the end."""
+        return self.row is not None and self.row.ui.get('output_up') is not True
+
+    def _output_moved(self, adjustment: Gtk.Adjustment) -> None:
+        # While new text is laid out the view moves itself: only a move made when it has settled is the person's.
+        if self._moving or self._settling or self.row is None:
+            return
+        at_end = adjustment.get_value() + adjustment.get_page_size() >= adjustment.get_upper() - SLACK
+        self.row.ui['output_up'] = not at_end
+
+    def _output_grew(self, adjustment: Gtk.Adjustment) -> None:
+        if self.output_follows():
+            self._to_end(adjustment)
+
+    def _to_end(self, adjustment: Gtk.Adjustment) -> None:
+        self._moving = True
+        try:
+            adjustment.set_value(adjustment.get_upper() - adjustment.get_page_size())
+        finally:
+            self._moving = False
+
+    def _show_output(self, output: Optional[str], box: Optional[Gtk.Box] = None) -> None:
+        """Show the latest output in place of the one before, its view put in `box` (the row itself by default) as it is
+        made; None hides it."""
+        if output is None:
+            if self.output_window is not None:
+                self.output_window.set_visible(False)
+            self._output_text = None
+            return
+        view = self.output or self._make_output(box or self)
+        assert self.output_window is not None
+        self.output_window.set_visible(True)
+        if output != self._output_text:
+            self._output_text = output
+            self._settling = True
+            view.get_buffer().set_text(visible(output))  # plain text, nothing in it markup, every mark shown
+            if self.output_follows():
+                self._to_end(self.output_window.get_vadjustment())
+            if not self._settle:
+                self._settle = GLib.idle_add(self._output_settled, priority=GLib.PRIORITY_LOW)
+
+    def _output_settled(self) -> bool:
+        """The new text is laid out (this runs after GTK's own work on it): the view is at its end where it follows,
+        and from here a move is the person's again."""
+        self._settle = 0
+        self._settling = False
+        if self.output_window is not None and self.output_follows():
+            self._to_end(self.output_window.get_vadjustment())
+        return GLib.SOURCE_REMOVE
+
+
+class ToolRow(OutputRow):
+    """A tool call: its name and state, its arguments collapsed (filled in while open), then its result; until that comes,
+    the reply it is reading from a model (`show_reply`)."""
     KIND = TOOL
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -766,6 +900,7 @@ class ToolRow(RowWidget):
         self.arguments.set_expanded(expanded)
         if expanded:
             self._show_arguments(fields)
+        self.show_reply(fields, self.card, self.arguments)
         key = (self.row.id, fields.get('resultId'), fields.get('state'))
         if key != self._result_key:
             self._result_key = key
@@ -1084,22 +1219,7 @@ def answered_words(fields: dict, options: list) -> str:
                                            else json.dumps(payload, ensure_ascii=False)))
 
 
-# A tool's progress (`tools.executor.PROGRESS`), which a command's carries its latest output in (`output`).
-PROGRESS = 'progress'
-# The most an output's view is tall before it scrolls.
-OUTPUT_HEIGHT = 240
-
-
-def progress_output(fields: dict) -> Optional[str]:
-    """The latest output a command's progress (an activity) carries, or None for any other row's fields."""
-    content = fields.get('content')
-    if fields.get('activityType') != PROGRESS or not isinstance(content, dict):
-        return None
-    output = content.get('output')
-    return output if isinstance(output, str) else None
-
-
-class NoteRow(RowWidget):
+class NoteRow(OutputRow):
     """An activity or a custom event: its type and its content, shortened. A summary of an agent's earlier work says
     how much it summarised, and opens to its text; the messages it summarised are still drawn above it. A command's
     progress shows its output as it comes (`progress_output`), each snapshot in place of the one before, in a
@@ -1119,12 +1239,6 @@ class NoteRow(RowWidget):
         self.summary = _label()
         self.expander = Gtk.Expander(label=_('Show the summary'), child=self.summary, visible=False)
         self.expander.connect('notify::expanded', self._toggled)
-        self.output: Optional[Gtk.TextView] = None  # a command's output, made when one is first drawn
-        self.output_window: Optional[Gtk.ScrolledWindow] = None
-        self._output_text: Optional[str] = None
-        self._moving = False
-        self._settling = False  # new output is being laid out: the view's own moves are not the person's
-        self._settle = 0
         # The row's line, with Open where it says a version of the plan document.
         self.version: Optional[int] = None
         self.open = Gtk.Button(label=_('Open'), valign=Gtk.Align.CENTER, visible=False)
@@ -1149,71 +1263,6 @@ class NoteRow(RowWidget):
     def _toggled(self, expander: Gtk.Expander, _spec: Any) -> None:
         if self.row is not None:
             self.row.ui['expanded'] = expander.get_expanded()
-
-    def _make_output(self) -> Gtk.TextView:
-        view = Gtk.TextView(editable=False, cursor_visible=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR,
-                            left_margin=8, right_margin=8, top_margin=6, bottom_margin=6)
-        view.set_direction(Gtk.TextDirection.LTR)
-        view.update_property([Gtk.AccessibleProperty.LABEL], [_('Output')])
-        self.output = view
-        self.output_window = Gtk.ScrolledWindow(child=view, max_content_height=OUTPUT_HEIGHT,
-                                                propagate_natural_height=True, hscrollbar_policy=Gtk.PolicyType.NEVER,
-                                                css_classes=['editor-frame'])
-        adjustment = self.output_window.get_vadjustment()
-        adjustment.connect('value-changed', self._output_moved)
-        adjustment.connect('changed', self._output_grew)
-        self.append(self.output_window)
-        return view
-
-    def output_follows(self) -> bool:
-        """Whether the output's view follows its end: until the person scrolls it up, and again once they scroll it
-        back to the end."""
-        return self.row is not None and self.row.ui.get('output_up') is not True
-
-    def _output_moved(self, adjustment: Gtk.Adjustment) -> None:
-        # While new text is laid out the view moves itself: only a move made when it has settled is the person's.
-        if self._moving or self._settling or self.row is None:
-            return
-        at_end = adjustment.get_value() + adjustment.get_page_size() >= adjustment.get_upper() - SLACK
-        self.row.ui['output_up'] = not at_end
-
-    def _output_grew(self, adjustment: Gtk.Adjustment) -> None:
-        if self.output_follows():
-            self._to_end(adjustment)
-
-    def _to_end(self, adjustment: Gtk.Adjustment) -> None:
-        self._moving = True
-        try:
-            adjustment.set_value(adjustment.get_upper() - adjustment.get_page_size())
-        finally:
-            self._moving = False
-
-    def _show_output(self, output: Optional[str]) -> None:
-        if output is None:
-            if self.output_window is not None:
-                self.output_window.set_visible(False)
-            self._output_text = None
-            return
-        view = self.output or self._make_output()
-        assert self.output_window is not None
-        self.output_window.set_visible(True)
-        if output != self._output_text:
-            self._output_text = output
-            self._settling = True
-            view.get_buffer().set_text(visible(output))  # plain text, nothing in it markup, every mark shown
-            if self.output_follows():
-                self._to_end(self.output_window.get_vadjustment())
-            if not self._settle:
-                self._settle = GLib.idle_add(self._output_settled, priority=GLib.PRIORITY_LOW)
-
-    def _output_settled(self) -> bool:
-        """The new text is laid out (this runs after GTK's own work on it): the view is at its end where it follows,
-        and from here a move is the person's again."""
-        self._settle = 0
-        self._settling = False
-        if self.output_window is not None and self.output_follows():
-            self._to_end(self.output_window.get_vadjustment())
-        return GLib.SOURCE_REMOVE
 
     def draw(self, fields):
         value = fields.get('value')
@@ -1913,7 +1962,10 @@ class Timeline(Gtk.Overlay):
         row_kind = _message_kind(fields) if kind == rd.MESSAGE else _ROW_OF.get(kind)
         if kind == rd.ACTIVITY and fields.get('activityType') == run_words.PLAN_DOCUMENT:
             self._plans_touched[task_id or ''] = None  # the Plan page draws it (WP-331)
-        if is_plan(fields) and kind == rd.ACTIVITY:
+        if kind == rd.ACTIVITY and reply_so_far(fields) is not None:
+            row_kind = None  # drawn in its call's card
+            self._reply_told(node)
+        elif is_plan(fields) and kind == rd.ACTIVITY:
             row_kind = None  # drawn at the head of its agent's work, once the rows are in (`_place_plans`)
             self._plans_due.append(node)
             self._plans_touched[task_id or ''] = None
@@ -1941,6 +1993,13 @@ class Timeline(Gtk.Overlay):
         elif kind == rd.RUN and fields.get('state') == rd.REJECTED and not node.children:
             node.tail = Row(f'end:{node.id}', ENDING, task_id, _refused(fields), depth)
         return node
+
+    def _reply_told(self, node: _Node) -> None:
+        """Give the reply a call is reading (`reply_so_far`), as the activity `node` tells it now, to the call's row."""
+        found = reply_so_far(node.fields)
+        call = self._nodes.get(f"{node.task_id}/{rd.TOOL_CALL}:{found.get('toolCallId')}") if found else None
+        if call is not None and call.row is not None:
+            call.row.update({'reply': found})
 
     def _mark_ended(self, node: _Node, reason: str) -> None:
         """Tell each row of the run that it ended without finishing (`ended`, the reason): what is still open
@@ -1972,6 +2031,8 @@ class Timeline(Gtk.Overlay):
             node.fields.update(change.fields)
         if node.kind == rd.ACTIVITY and node.fields.get('activityType') == run_words.PLAN_DOCUMENT:
             self._plans_touched[node.task_id or ''] = None
+        if node.kind == rd.ACTIVITY and reply_so_far(node.fields) is not None:
+            self._reply_told(node)
         if node.kind == rd.ACTIVITY and is_plan(node.fields):
             self._plans_touched[node.task_id or ''] = None
             placed = self._plans.get(change.id)

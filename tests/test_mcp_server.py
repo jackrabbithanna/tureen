@@ -39,8 +39,9 @@ from src.engine.errors import (ClientNotPermittedError, EngineError, InvalidPara
 from src.engine.server import Caller, Server
 from src.mcp import jsonrpc, resources, server as mcp_server
 from src.settings_registry import MCP_TOOLS
-from src.tools import ToolResult
+from src.tools import ToolResult, executor
 from src.tools.types import CARRIED, CARRIED_SCHEMA
+from provider_fixture import provider_patch
 from test_tool_run import NETWORK_CALL, PRIVATE_CALL, PRODUCT, ToolCase
 from tool_kit import KitTool, handle_tools
 
@@ -1123,6 +1124,33 @@ class ProgressTests(McpCase):
         waiting.release()
         self.assertFalse(client.answer(asked)['result']['isError'])
         self.assertEqual([notice['params']['progress'] for notice in client.notices], [3])
+
+    def test_a_model_s_reply_as_a_call_reads_it_is_told_to_no_client(self):
+        self.db.settings.add_allowed_model('mcp', 'a41d', 'one')
+
+        def chat(**kwargs):
+            for content, thinking in (('', 'ponderosa'), ('sequoia ', ''), ('sequoia larch', '')):
+                yield {'message': {'content': content, 'thinking': thinking}, 'done': False}
+            yield {'message': {'content': ''}, 'done': True, 'done_reason': 'stop'}
+        client = self.client()
+        with provider_patch('chat', side_effect=chat), patch.object(executor, 'OUTPUT_SECONDS', 0.0), \
+                patch.object(executor, 'PROGRESS_SECONDS', 0.0), \
+                patch.object(self.runtime.context.services.catalog, 'models',
+                             return_value=[('one', {'capabilities': ['completion']})]):
+            asked = client.request('tools/call', {'name': 'generate_text', '_meta': {'progressToken': 'p1'},
+                                                  'arguments': {'prompt': 'Hi', 'model': {'host': 'a41d', 'name': 'one'}}})
+            result = client.answer(asked)['result']
+        self.assertFalse(result['isError'], result)
+        self.assertIn('sequoia larch', words({'result': result}))
+        # The run's log has the reply as it came, and the client a count and the run's steps alone.
+        outputs = [event['content'].get('output') for _s, event in self.stored(self.newest()['id'])
+                   if event['type'] == ev.ACTIVITY_SNAPSHOT]
+        self.assertEqual(outputs, [None, 'sequoia ', 'sequoia sequoia larch'])
+        self.assertEqual(client.progress('p1'), [
+            {'progressToken': 'p1', 'progress': count, 'message': said}
+            for count, said in enumerate(('Started', 'Calling generate_text', 'generate_text answered'), 1)])
+        for word in ('sequoia', 'larch', 'ponderosa'):
+            self.assertNotIn(word, json.dumps(client.notices))
 
 
 class TogetherTests(McpCase):

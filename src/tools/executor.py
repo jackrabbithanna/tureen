@@ -132,8 +132,9 @@ and counts toward `limits.max_tool_calls` as a call allowed does; `calls_left` s
 
 Progress. A running tool may say how far its call has come (`ToolContext.progress`, an outside MCP server's progress
 notices): an `ACTIVITY_SNAPSHOT` of the type `progress`, one activity for the call, thinned to one a second; one that
-carries the latest of a command's output (`output`, `tools.runner`, from a tool of the source `os` alone) to one each
-half second.
+carries the latest of what the tool is given (`output`, from a tool that shows it alone, `Tool.live_output`: a command's
+output, `tools.runner`, or the reply `generate_text` is reading) to one each half second, a reply's to a command's own
+pace after its first seconds (`runner.ACTIVITY_FAST_SECONDS`, `runner.ACTIVITY_SLOW_SECONDS`).
 
 A role with no model. A tool that asks a model by role raises `RoleUnbound` from its risk when the role has no binding
 the run may use. A run that asks roles (`asks_roles`: somebody can answer, and it is no command's, whose terminal
@@ -476,8 +477,8 @@ BLOCK = 'block'  # a search/replace block of the model's text that is no edit (W
 HOSTED = 'hosted'  # a call of a tool a model's host runs (`tools.host_search`), which is never run
 # The media types what a tool stores as text, and as structured data, is kept under.
 # A call's progress in the run's log (`ToolContext.progress`): the activity's type, how often at most, and the most
-# of a message kept; how often at most one that carries the latest of a command's output, and the most of it kept (its
-# end, in bytes of UTF-8), taken from a tool of the source `os` alone.
+# of a message kept; how often at most one that carries the latest of a command's output or of a model's reply, and the
+# most of it kept (its end, in bytes of UTF-8), taken from a tool that shows it alone (`Tool.live_output`).
 PROGRESS = 'progress'
 PROGRESS_SECONDS = 1.0
 PROGRESS_WORDS = 200
@@ -1252,27 +1253,46 @@ def _progress(context, call_id: str, output: bool = False) -> Callable[[dict], N
     """`ToolContext.progress` for one call: an `ACTIVITY_SNAPSHOT` of the type `progress` in the run's log, one
     activity for the call, its content the call's id, `progress`, and `total` and `message` where given (the
     message the server's words, cleaned as outside text and cut); at most one each `PROGRESS_SECONDS`, and none once
-    the run has stopped. For a tool of the source `os` (`output` true) alone, a notice's `output`, the latest of a
-    command's output, cleaned and its end kept, in place of the one before (`tools.runner`), at most one each
-    `OUTPUT_SECONDS`; any other tool's `output` is left out."""
-    last = [0.0]
+    the run has stopped. For a tool that shows it (`output`, its `Tool.live_output`) alone, a notice's `output`, the
+    latest of a command's output (`tools.runner`) or of a model's reply, cleaned and its end kept, in place of the one
+    before, at most one each `OUTPUT_SECONDS`. `thinking` is on every notice of a model's reply, true while it has only
+    reasoned, and then `seconds`, the whole seconds since the call began, is beside it. A reply's text comes at the pace
+    the runner tells a command's output: slower once the call has gone on for `runner.ACTIVITY_FAST_SECONDS`, but for its
+    first; its end, marked `last`, waits for no pace; one with nothing new is left out. Any other tool's `output`
+    and `thinking` are left out."""
+    began = time.monotonic()
+    last, told = [0.0], [0]  # when the last notice was, and the `progress` it gave: 0 before a reply's first text
     lock = threading.Lock()
 
     def progress(params: dict) -> None:
         if not isinstance(params, dict) or not _number(params.get('progress')):
             return
-        content: dict = {'toolCallId': call_id, 'progress': params['progress']}
-        if _number(params.get('total')):
-            content['total'] = params['total']
-        if isinstance(params.get('message'), str):
-            content['message'] = _SURROGATE.sub(MARK, clean(params['message'][:PROGRESS_WORDS]))
-        if output and isinstance(params.get('output'), str):
-            content['output'] = _end_of(_SURROGATE.sub(MARK, clean(params['output'])), OUTPUT_BYTES)
+        shown = output and isinstance(params.get('output'), str)
+        every = OUTPUT_SECONDS if shown else PROGRESS_SECONDS
         with lock:
             now = time.monotonic()
-            if now - last[0] < (OUTPUT_SECONDS if 'output' in content else PROGRESS_SECONDS):
+            if shown and told[0] and isinstance(params.get('thinking'), bool):
+                from . import runner  # late: quick ask loads this module, and runs no command
+                if told[0] == params['progress']:
+                    return
+                if now - began >= runner.ACTIVITY_FAST_SECONDS:
+                    every = runner.ACTIVITY_SLOW_SECONDS
+            if not (shown and params.get('last') is True) and now - last[0] < every:
                 return
-            last[0] = now
+            last[0], told[0] = now, params['progress']
+            content: dict = {'toolCallId': call_id, 'progress': params['progress']}
+            if _number(params.get('total')):
+                content['total'] = params['total']
+            if isinstance(params.get('message'), str):
+                content['message'] = _SURROGATE.sub(MARK, clean(params['message'][:PROGRESS_WORDS]))
+            if output and isinstance(params.get('thinking'), bool):
+                content['thinking'] = params['thinking']
+                if params['thinking']:
+                    content['seconds'] = int(now - began)
+            if shown:
+                # Its end alone is cleaned, which makes no text shorter than half: a long reply is told at every piece.
+                content['output'] = _end_of(_SURROGATE.sub(MARK, clean(params['output'][-2 * OUTPUT_BYTES:])),
+                                            OUTPUT_BYTES)
             try:
                 context.emit(ev.activity_snapshot(f'{call_id}-progress', PROGRESS, content))
             except Exception:  # the run stopped, or the log refused it: the call goes on without it
@@ -2825,7 +2845,7 @@ class Executor:
             context.on_cancel(call.cancel)  # a stop of the run cancels it at once
         # The call's own context: the risk the policy checked, whose host and model the tool must use.
         own = replace(tool_context, risk=call.risk, store_artifact=_storer(context, call.stored),
-                      progress=_progress(context, call.written.call_id, call.source == OS),
+                      progress=_progress(context, call.written.call_id, getattr(call.tool, 'live_output', False)),
                       call_id=call.written.call_id, whole_lines=call.written.block is not None,
                       answered=dict(call.asked.facts) if call.asked is not None and call.asked.option is not None
                       and call.asked.option in policy.ALLOWING else None,

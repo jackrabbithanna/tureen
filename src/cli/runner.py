@@ -808,7 +808,7 @@ class Printer:
         elif kind == ev.ACTIVITY_SNAPSHOT and trace and event.get('activityType') == PROGRESS:
             content = event.get('content') or {}
             given = content.get('output')
-            if isinstance(given, str):
+            if isinstance(given, str) and 'thinking' not in content:  # a command's, never a model's reply (WP-371)
                 if isinstance(content.get('toolCallId'), str):
                     self._progress[content['toolCallId']] = str(event.get('messageId'))
                 self._command_output(str(event.get('messageId')), given)

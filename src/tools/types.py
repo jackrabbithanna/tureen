@@ -405,8 +405,10 @@ class ToolContext:
 
     `progress(params)`, given to `run` alone, tells the run how far the call has come: `progress`, a number, with
     `total` and `message` where they are known (MCP's progress notice, as an outside server sends it), and `output`,
-    the latest of a command's output, which takes the place of the one before (`tools.runner`). It may be called from
-    any thread, and as often as the tool likes: what reaches the run's log is thinned.
+    the latest of a command's output (`tools.runner`) or of a model's reply (`tools.tureen.GenerateText`), which takes the
+    place of the one before and is kept for a tool of `Tool.live_output` alone. With a reply go `thinking`, whether the
+    model has only reasoned so far, and `last` on its end. It may be called from any thread, and as often as the tool
+    likes: what reaches the run's log is thinned.
 
     `folders` are the run's folders (`paths.Folders`): its working folder, the granted folders it may reach with their
     trust levels, and Tureen's own folders; `folders.where(path)` says where a path lies. The executor fills it from
@@ -564,7 +566,9 @@ class Tool:
     has of a call, which a question's card shows, is what the tool gets. `declined`, where given, is what the model reads
     of a call a person answered no to, in place of the executor's words. `withheld` marks a tool that is never offered,
     though a call of it is known and ends in the tool's own words (a sub-agent's `write_plan`, WP-330). `in_turn` marks a
-    tool whose calls of one reply run one after another, in their order (`write_plan`)."""
+    tool whose calls of one reply run one after another, in their order (`write_plan`). `live_output` marks a tool whose
+    `output` a person is shown as it comes (`ToolContext.progress`): a command's, git's, and a model's reply; never an
+    outside server's."""
     name: str = ''
     title: str = ''
     description: str = ''
@@ -579,6 +583,7 @@ class Tool:
     declined: Optional[str] = None
     withheld: bool = False
     in_turn: bool = False
+    live_output: bool = False
 
     def before_check(self, args: dict, ctx: ToolContext, cancel: Any) -> None:
         """What this call needs from the network before it is checked, made ready: called by the executor for each call

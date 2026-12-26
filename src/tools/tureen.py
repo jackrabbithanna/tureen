@@ -1177,7 +1177,9 @@ class GenerateText(_AsksAModel):
 
     What it cost is what its host said, else its tokens at the prices the model's details list
     (`chat_run.reply_cost`), which the run's cost budget counts; None where neither says, a cost not known. A paid
-    host is asked about by its class."""
+    host is asked about by its class.
+
+    The reply so far is told to the person as it comes (`_tell`), never to the model whose call this is."""
     name = 'generate_text'
     description = ('Ask another model for text: a prompt, with an optional system prompt and images as '
                    '{"ref": "image#n"}. Name the model by role (writer by default) or as model {"host", "name"} from '
@@ -1186,6 +1188,7 @@ class GenerateText(_AsksAModel):
                    'text, or a path such as {{text#n.title}} for part of a JSON reply.')
     input_schema = GENERATE_TEXT
     kind = 'text'
+    live_output = True
     role = 'writer'
     model_kind = 'chat'
     near_names = True
@@ -1210,6 +1213,17 @@ class GenerateText(_AsksAModel):
                 return f'The schema refers to {ref}, which it does not hold; give a self-contained schema.'
             return 'The schema is not a JSON Schema this app can check a reply against.'
         return None
+
+    @staticmethod
+    def _tell(ctx: ToolContext, text: str, thought: bool, last: bool = False) -> None:
+        """Tell the run the reply so far (`ToolContext.progress`), thinned and cut there; before it has any text, that the
+        model reasons, and never a word of the reasoning. `last`: the reply has ended, however it did."""
+        if ctx.progress is None:
+            return
+        if text and not text.isspace():
+            ctx.progress({'progress': len(text), 'output': text, 'thinking': False, 'last': last})
+        elif thought and not last:
+            ctx.progress({'progress': 0, 'thinking': True})
 
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         from .. import chat_run  # late: chat_run imports this module
@@ -1260,6 +1274,7 @@ class GenerateText(_AsksAModel):
                     content, thinking, _logprobs, _calls, _carried = chat_run._piece(chunk)
                     text += content
                     thought = thought or bool(thinking)
+                    self._tell(ctx, text, thought)
                     if chunk.get('done'):
                         done = chunk
                         break
@@ -1273,6 +1288,8 @@ class GenerateText(_AsksAModel):
             if cancel is not None and cancel.is_cancelled():
                 return self.stopped(host, model, ctx)
             return self.failed(host, model, exc, ctx=ctx)
+        finally:
+            self._tell(ctx, text, thought, last=True)
         usage = chat_run._usage(connection.kind, model, {key: done[key] for key in METRIC_KEYS if key in done})
         cost = chat_run.reply_cost(details, usage, done, wire.fallbacks)
         figures: dict = dict(host=host_id, model=model, usage=usage, cost=cost,
