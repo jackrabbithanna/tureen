@@ -1255,7 +1255,10 @@ DEFS.update({
 # another meaning.
 VERSION_TEXT = {'type': 'string', 'minLength': 1, 'maxLength': 64}
 DEFS.update({
-    'daemon/exit#params': {**_object({'version': VERSION_TEXT, 'reason': {'enum': ['update']}}),
+    # `build`: the asker's stamp (`attach.BUILD`), for a daemon of its own version. Any text of a stamp's bounds, so that
+    # a later version's is granted whatever form its stamp has.
+    'daemon/exit#params': {**_object({'version': VERSION_TEXT, 'reason': {'enum': ['update']}},
+                                     {'build': {'type': 'string', 'minLength': 1, 'maxLength': 128}}),
                            'additionalProperties': True},
     'daemon/exit#result': _object({'exiting': {'const': True}, 'version': TEXT, 'working': COUNT}),
     # The data of its refusal (-32004): not later; or, to a command (step 3), what is in use.

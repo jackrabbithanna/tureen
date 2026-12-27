@@ -694,6 +694,8 @@ Then `systemctl --user daemon-reload` and `systemctl --user enable --now tureen-
 
 After an update, a daemon of the earlier version may still be running. A command asks it to make way only when nothing is using it: no window or other client, no run working or waiting for an answer, no import or other job. Otherwise the command says what is in the way and ends with status 5: close the window or wait, then try again. A daemon of a later version than the command is never asked.
 
+After another build of the same version was installed, a daemon of the build before may still be running. A command asks it to make way in the same way, only when nothing is using it. Otherwise the command goes on with the daemon that is running, and says so in one line on standard error; its output and its exit status are what they would have been. A command that Tureen's own agent started never makes a daemon go, and goes on with it too. What else an install of another build does is in [Development](development.md#installing-another-build).
+
 ## Session links and desktop actions
 
 A link of the form `tureen://session/ID`, with a session's id as `tureen history list` gives it, opens that session in Tureen's window, starting Tureen if it is not running:

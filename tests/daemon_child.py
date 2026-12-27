@@ -2,7 +2,7 @@
 its own, as a client starts it.
 
     python3 tests/daemon_child.py [--life SECONDS] [--listen-fd FD [--listen-pid self|other]]
-        [--start-delay SECONDS] [--stop-delay SECONDS] [--version VERSION] [--ignore-exit] [--run-user FOLDER]
+        [--start-delay SECONDS] [--stop-delay SECONDS] [--version VERSION] [--build STAMP] [--ignore-exit] [--run-user FOLDER]
         DAEMON-OPTIONS
 
 It ends itself after `--life` seconds whatever happens (`signal.alarm`). With `--listen-fd`, it plays systemd:
@@ -12,7 +12,7 @@ opening of the stores (as a long migration would) and their closing. Calls are a
 starts a child that connects to the daemon and holds its connection until the daemon closes it; `test/failWrites`
 makes the store's next write fail `times` times, as a full disk would; `test/askExit` starts a child that asks the
 daemon to exit for a later version (`daemon/exit`), as a window or as the `kind` given, and says what it was
-answered; `test/command` runs `tureen tools list` (or the command `argv` names) of the `version` given as a child
+answered; `test/command` runs `tureen tools list` (or the command `argv` names) of the `version` (and the `build`) given as a child
 of the daemon (so marked) and says how it ended; `test/job` starts a job that works until a file `job-open` is made in the data folder.
 A session whose id begins `gated:` works until a file `open` is made in the data folder; one whose id begins
 `pauses:` says a word and waits for an answer; one whose id begins `asks:` asks a question that expires
@@ -36,7 +36,7 @@ without it, nowhere: it connects to nothing (`skills.reaching.TESTS`). With `--s
 SkillsMP goes to that one (`skillsmp_kit.SkillsMP.option`), and without it nowhere.
 
 `--version` is the version the daemon says it is: a test's "old" daemon is this one with an earlier version, as
-there is no earlier release with a daemon. With `--ignore-exit` it answers `daemon/exit` as accepted and does
+there is no earlier release with a daemon. `--build` is the stamp of its build (`attach.BUILD`), none without. With `--ignore-exit` it answers `daemon/exit` as accepted and does
 nothing, as a daemon that hangs would.
 
 `--run-user` is where it looks for the user's runtime folder when `XDG_RUNTIME_DIR` is not set, in place of
@@ -123,7 +123,7 @@ COMMAND = ('import io, json, sys\n'
            'out, err = io.StringIO(), io.StringIO()\n'
            'with redirect_stdout(out), redirect_stderr(err):\n'
            '    status = cli.main(json.loads(sys.argv[5]), sys.argv[4], runtime=sys.argv[2], data=sys.argv[3],\n'
-           '                      command=["false"], deadline=10)\n'
+           '                      command=["false"], deadline=10, build=sys.argv[6] or None)\n'
            'print(json.dumps({"status": status, "out": out.getvalue(), "err": err.getvalue()}), flush=True)\n')
 data = ''
 GATE_SECONDS = 30.0
@@ -496,7 +496,7 @@ def methods(daemon):
 
     def command(_caller, params):
         child = reaper.spawn([sys.executable, '-c', COMMAND, str(ROOT), daemon.runtime_folder, daemon.data,
-                              params['version'], json.dumps(params.get('argv', ['tools', 'list']))],
+                              params['version'], json.dumps(params.get('argv', ['tools', 'list'])), params.get('build', '')],
                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
         said = child.stdout.readline()
         child.stdout.close()
@@ -619,6 +619,7 @@ def main(argv):
     parser.add_argument('--kit-preset', dest='kit_preset', action='store_true')
     parser.add_argument('--models', action='store_true')
     parser.add_argument('--version', default='0.0-test')
+    parser.add_argument('--build')
     parser.add_argument('--migrate', type=float, default=0.0)
     parser.add_argument('--ignore-exit', action='store_true')
     parser.add_argument('--run-user')
@@ -637,6 +638,7 @@ def main(argv):
         from src.engine import attach
         attach.RUN_USER = options.run_user
     from src import daemon
+    daemon.attach.BUILD = options.build
     if options.ignore_exit:
         daemon.Daemon.exit_asked = lambda self, caller, params: {'exiting': True, 'version': self.version,
                                                                  'working': 0}

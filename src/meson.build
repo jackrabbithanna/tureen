@@ -508,6 +508,20 @@ tureen_engine_schema = [
 
 install_data(tureen_engine_schema, install_dir: moduledir / 'engine' / 'schema')
 
+# The stamp of this build (WP-383): a hash of every file installed above, from these lists and not from the installed
+# folder, where an earlier install may have left a file. The launcher reads it as a process starts.
+custom_target('build-stamp',
+  input: [
+    tureen_sources, tureen_widget_sources, tureen_provider_sources, tureen_engine_sources, tureen_cli_sources,
+    tureen_tools_sources, tureen_agent_sources, tureen_skills_sources, tureen_builtin_skills, tureen_mcp_sources,
+    tureen_engine_schema,
+  ],
+  output: 'build-stamp',
+  command: [py3, files('../tools/build_stamp.py'), meson.current_source_dir(), '@OUTPUT@', '@INPUT@'],
+  install: true,
+  install_dir: moduledir,
+)
+
 # Bytecode beside the installed sources, written at install: a native install's folder is not the user's to write
 # at run time, and the Flatpak's files all have the time 0, so each .pyc is checked by its source's hash, not its
 # time. The path recorded in each is the installed one, whatever DESTDIR is.

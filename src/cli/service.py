@@ -5,14 +5,16 @@ went wrong is said on standard error in the command's words (`attach_failure`), 
 A daemon of another version (`engine_of`): an earlier one is asked to make way (`attach.take_over`, as the window
 does) and the command attaches to the daemon of its own version that then starts; the earlier daemon grants it
 only when nothing is in use (decision 7 of step 3), and otherwise the command says what is in the way and stops. A
-later daemon, or one whose order cannot be told, is never asked: the command says so and stops. Nothing is
+later daemon, or one whose order cannot be told, is never asked: the command says so and stops. A daemon of the
+command's own version and another build (`attach.another_build`) is asked the same way; when it does not make way, the
+command goes on with it and says so in one line on standard error. Nothing is
 interrupted, signalled or waited out.
 
 The command never runs the engine itself (decision 5 of step 3)."""
 from gettext import gettext as _
 from typing import Any, Callable, Optional
 
-from ..attach_failure import COMMAND, explain
+from ..attach_failure import COMMAND, another_build, explain
 from ..engine import attach
 from ..engine.client import CallTimedOut, EngineClient, attached
 from ..engine.connection import ConnectionClosed
@@ -27,25 +29,35 @@ def _served(engine: EngineClient) -> str:
     return str((engine.connection.server or {}).get('serverInfo', {}).get('version'))
 
 
-def engine_of(version: str, **options) -> EngineClient:
-    """A client of kind `command` of the daemon for the data folder, at this command's `version`: see the module.
+def engine_of(version: str, **options) -> tuple:
+    """(engine, what to say of it, or None): a client of kind `command` of the daemon for the data folder, at this
+    command's `version`: see the module.
     `attach.OtherVersion` for a later daemon, one that cannot be ordered, or an earlier one still there once asked;
-    `attach.TakeOverFailed` when the earlier one refused, or did not go."""
+    `attach.TakeOverFailed` when the earlier one refused, or did not go. Neither for another build of this version, which
+    is gone on with where it stays: that is what is said."""
     engine = attached(version, kind='command', **options)
     served = _served(engine)
-    if served == version:
-        return engine
+    rebuilt = served == version and attach.another_build(engine.connection.server)
+    if served == version and not rebuilt:
+        return engine, None
+    refused = None
     try:
-        if attach.compare_versions(served, version) != -1:
+        if not rebuilt and attach.compare_versions(served, version) != -1:
             raise attach.OtherVersion(served, version)
-        attach.take_over(engine.connection, version, served)
+        attach.take_over(engine.connection, version, served, build=attach.BUILD if rebuilt else None)
+    except attach.TakeOverFailed as failed:
+        if not rebuilt:
+            raise
+        refused = failed
     finally:
         engine.close()
     engine = attached(version, kind='command', **options)
     if _served(engine) != version:
         engine.close()
         raise attach.OtherVersion(_served(engine), version)
-    return engine
+    # Another build still, or again: gone on with. Its own where the other went after all.
+    stays = attach.another_build(engine.connection.server)
+    return engine, another_build(version, refused) if stays else None
 
 
 def marked(error: Exception) -> bool:
@@ -93,8 +105,9 @@ class Failed(Exception):
 class Service:
     """`call(make)` gives `make(engine)`'s answer, or raises `Failed` once it has said why there is none."""
 
-    def __init__(self, version: str, output: Output, options: Optional[dict] = None, launcher: Optional[str] = None):
-        self.version, self.output, self.launcher = version, output, launcher
+    def __init__(self, version: str, output: Output, options: Optional[dict] = None, launcher: Optional[str] = None,
+                 build: Optional[str] = None):
+        self.version, self.output, self.launcher, self.build = version, output, launcher, build
         self.options = dict(options or {})
         if output.person:
             # What the daemon opening says it does (a backup, an upgrade of the database), for a person waiting.
@@ -108,12 +121,16 @@ class Service:
         if self._engine is None:
             if self.launcher is not None:
                 attach.LAUNCHER = self.launcher
+            if self.build is not None:
+                attach.BUILD = self.build
             try:
-                self._engine = engine_of(self.version, **self.options)
+                self._engine, said = engine_of(self.version, **self.options)
             except Exception as error:  # every way attaching fails is the service not reached
                 data = self.options.get('data') or attach.data_folder(self.options.get('environ'))
                 self.output.say(explain(error, data, COMMAND)[1])
                 raise Failed(statuses.NO_SERVICE) from error
+            if said is not None:
+                self.output.say(said)
         return self._engine
 
     def call(self, make: Callable[[EngineClient], Any]) -> Any:

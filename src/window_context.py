@@ -2,7 +2,8 @@
 
 The shipped window is a client (`attach`): its engine is the daemon's, reached through an `EngineClient`, which
 `attach` starts when none serves the data folder. It builds no store, no provider and no service of the engine's, and
-holds no lock of the data folder. An earlier version's daemon there is taken over (`engine_of`); a later one's is
+holds no lock of the data folder. An earlier version's daemon there is taken over (`engine_of`), and at the start one
+of another build of this version; a later one's is
 left, and said. When the connection is lost it says so (`on_lost`) and attaches again (`reattach`), to the daemon
 left or to a new one: the views keep the same `engine`, which now reaches the new connection.
 
@@ -17,7 +18,8 @@ from gettext import gettext as _
 from typing import Any, Callable, Optional
 
 from .directory import Directory
-from .engine.attach import OtherVersion, TakeOverFailed, compare_versions, take_over
+from .engine import attach
+from .engine.attach import OtherBuild, OtherVersion, TakeOverFailed, compare_versions, take_over
 from .lanes import HostLanes, WorkerPool
 
 
@@ -156,26 +158,33 @@ def _served(engine) -> str:
     return str((engine.connection.server or {}).get('serverInfo', {}).get('version'))
 
 
-def engine_of(version: str, **options):
+def engine_of(version: str, again: bool = False, **options):
     """(engine, took_over): a client of the daemon for the data folder at this window's `version` (`engine.client.
     attached`, whose `options` these are), off the main loop. An earlier daemon is taken over (PM7, C41): asked to
     exit, said in `progress` meanwhile, and attached anew once it has gone; `took_over` is its answer (`working`:
-    its runs in progress, now interrupted), else None. `OtherVersion` for a later daemon or one that cannot be
+    its runs in progress, now interrupted), else None. A daemon of this version and another build (`attach.another_build`)
+    is taken over the same way as a window starts; `again`, attaching once more, it is left and `OtherBuild` raised, so
+    that two windows of two builds never end each other's daemon. `OtherVersion` for a later daemon or one that cannot be
     ordered against this version, and for an earlier one that would not go; `TakeOverFailed` for one that stays.
     Neither is signalled or touched."""
     from .engine.client import attached as client
     engine = client(version, **options)
     served = _served(engine)
-    if served == version:
+    rebuilt = served == version and attach.another_build(engine.connection.server)
+    if served == version and not rebuilt:
         return engine, None
-    if compare_versions(served, version) != -1:
+    if rebuilt and again:
+        engine.close()
+        raise OtherBuild(served, version)
+    if not rebuilt and compare_versions(served, version) != -1:
         engine.close()
         raise OtherVersion(served, version)
     progress = options.get('progress')
     if progress is not None:
-        progress(_('Tureen was updated: closing the background service of version {0}…').format(served))
+        progress((_('Another build of Tureen {0} is running: closing its background service…') if rebuilt
+                  else _('Tureen was updated: closing the background service of version {0}…')).format(served))
     try:
-        took_over = take_over(engine.connection, version, served)
+        took_over = take_over(engine.connection, version, served, build=attach.BUILD if rebuilt else None)
     except TakeOverFailed as failed:
         if failed.refused:
             raise OtherVersion(served, version) from failed
@@ -183,19 +192,20 @@ def engine_of(version: str, **options):
     finally:
         engine.close()
     engine = client(version, **options)
-    if _served(engine) != version:
+    if _served(engine) != version or attach.another_build(engine.connection.server):
         engine.close()
-        raise OtherVersion(_served(engine), version)
+        raise (OtherBuild if again and _served(engine) == version else OtherVersion)(_served(engine), version)
     return engine, took_over
 
 
 def attached(version: str, **options) -> WindowContext:
     """The shipped window's context: a client of the daemon for the data folder, which `attach` starts when none
     serves it and an earlier one is taken over (`engine_of`, whose `options` these are). Called off the main loop:
-    it may wait. `took_over` says what the take-over at the start found, for the window to say."""
+    it may wait. Attaching again never takes over another build of this version. `took_over` says what the take-over at
+    the start found, for the window to say."""
 
     def connect():
-        return engine_of(version, **options)[0]
+        return engine_of(version, again=True, **options)[0]
     engine, took_over = engine_of(version, **options)
     context = WindowContext(engine, connect=connect)
     context.took_over = took_over

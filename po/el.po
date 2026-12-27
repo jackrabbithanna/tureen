@@ -3412,6 +3412,11 @@ msgid "Interrupted by the update to Tureen {0}"
 msgstr "Διακόπηκε από την ενημέρωση στο Tureen {0}"
 
 #: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "Διακόπηκε από άλλο build του Tureen {0}"
+
+#: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
 msgstr "Διακόπηκε: η υπηρεσία παρασκηνίου του Tureen τερματίστηκε, όπως σε μια αποσύνδεση ή έναν τερματισμό λειτουργίας"
 
@@ -8316,6 +8321,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "Εκτελείται μια προηγούμενη έκδοση του Tureen, η {0}, και είναι σε χρήση ({1}). Κλείστε τη ή περιμένετε και δοκιμάστε ξανά."
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Εκτελείται άλλο build του Tureen {0} και είναι σε χρήση ({1}): αυτή η εντολή συνεχίζει με αυτό."
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Εκτελείται άλλο build του Tureen {0}: αυτή η εντολή συνεχίζει με αυτό."
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "Εκτελείται μια προηγούμενη έκδοση του Tureen, η {0}, και δεν έκανε χώρο σε αυτή την εντολή. Κλείστε τη ή περιμένετε και δοκιμάστε ξανά."
 
@@ -8379,9 +8394,19 @@ msgstr "Οι εργασίες που περιμένουν απάντηση συ�
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Το Tureen ενημερώθηκε στην έκδοση {0} ενώ αυτό το παράθυρο ήταν ανοιχτό. Κλείστε το Tureen και ξεκινήστε το ξανά."
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "Εγκαταστάθηκε άλλο build του Tureen {0} ενώ αυτό το παράθυρο ήταν ανοιχτό. Κλείστε το Tureen και ξεκινήστε το ξανά."
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Το Tureen ενημερώθηκε: κλείνει η υπηρεσία παρασκηνίου της έκδοσης {0}…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Εκτελείται άλλο build του Tureen {0}: κλείνει η υπηρεσία παρασκηνίου του…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18520,6 +18545,10 @@ msgstr "Χρησιμοποιούνται {0} από {1} χαρακτήρες"
 #: src/preferences.py
 msgid "Notes"
 msgstr "Σημειώσεις"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "Η υπηρεσία παρασκηνίου που εκτελείται δεν γνωρίζει αυτή τη ρύθμιση."
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"

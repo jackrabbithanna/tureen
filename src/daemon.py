@@ -38,13 +38,18 @@ in use, with the keyring locked or absent none and HTTP off, said in its state a
 (never one the daemon's runs started) may see it or have a new one made (`attach.HTTP_TOKEN`, `NEW_HTTP_TOKEN`); a
 new one refuses the old from the listener's next request.
 
-A window of a later version takes it over (PM7, C41) by `daemon/exit` (`attach.EXIT`), which this daemon refuses to
-an earlier or the same version. A command of a later version that is not marked may ask too, and is granted only
+A window of a later version takes it over (PM7, C41) by `daemon/exit` (`attach.EXIT`), and so does one of the same
+version and another build (WP-383): where the call's `build` and this daemon's own stamp (`attach.BUILD`, which
+`initialize`'s result says as `build`) are both there and differ. Stamps have no order, so the build started last wins.
+It is refused to an earlier version, and to the same one with the same stamp or with none on either side. A command of
+a later version or another build that is not marked may ask too, and is granted only
 while no other client counts, no run works or waits for an answer and no job works (decision 7 of step 3): the
 look and the decision are one step of `Life`, which no client attaching comes between, and once granted a client
 that attaches is refused as stopping and tries again, to find the later daemon. It answers, then on its main loop:
-takes no client, tells every connection it goes for the update (`attach.EXITING`), closes its working runs as
-interrupted by the update (failed, the code `interrupted`, the restart rule's own record) while those waiting for an
+takes no client, tells every connection it goes for the update (`attach.EXITING`, whose version is this daemon's own
+where another build takes it over), closes its working runs as
+interrupted by the update, or by another build (failed, the code `interrupted`, the restart rule's own record) while
+those waiting for an
 answer stay stored as they wait, closes every connection and removes the socket, lets its writes be made and its
 stores close, lets go of its locks, and exits with `TAKEN_OVER`; all of it within `STOP_DEADLINE`, as any stop. A
 client counts only if it is not marked (C38): something the daemon started never keeps it alive. Writes the
@@ -327,12 +332,13 @@ class Counted(Service):
     """A service whose unmarked clients are counted by `life` from `initialize` on, and which refuses every
     client once it is ending. A marked connection (something the daemon started) is served but not counted:
     it cannot keep the daemon alive, and is closed with the rest when it stops. The result of `initialize`
-    names the data folder served (`dataFolder`), for a client to check it reached its own. A bridge (`bridge`, an MCP
+    names the data folder served (`dataFolder`), for a client to check it reached its own, and the daemon's stamp
+    (`build`) where it has one. A bridge (`bridge`, an MCP
     connection) is counted and refused the same way, from its opening line on (not from its first request) until it
     closes, unless marked; its answer names the data folder too, and its lines go to the inner service's MCP side."""
 
-    def __init__(self, inner: Service, life: Life, folder: dict, version: str = ''):
-        self.inner, self.life, self.folder, self.version = inner, life, folder, version
+    def __init__(self, inner: Service, life: Life, folder: dict, version: str = '', build: Optional[str] = None):
+        self.inner, self.life, self.folder, self.version, self.build = inner, life, folder, version, build
         self.methods = inner.methods
         self._lock = threading.Lock()
         self._told: dict = {}  # each attached connection's `notify`, for `tell`
@@ -346,7 +352,7 @@ class Counted(Service):
         caller, result = self.inner.initialize(params, marked, pid)
         if not self.life.attach((caller.kind, caller.version)) if self.counts(caller) else self.life.ending:
             raise UnsupportedOperationError('The engine is stopping', {'reason': attach.STOPPING})
-        return caller, {**result, 'dataFolder': self.folder}
+        return caller, {**result, 'dataFolder': self.folder, **({'build': self.build} if self.build else {})}
 
     def bridge(self, opening: dict, marked: bool, pid: int) -> tuple:
         """A bridge (`tureen mcp`) is counted as `initialize` counts a client, as kind `mcp`, until its connection
@@ -500,6 +506,7 @@ class Daemon:
 
     def __init__(self, runtime_folder: str, data: str, version: str, grace: float, kinds, reap_seconds: float):
         self.runtime_folder, self.data, self.version = runtime_folder, data, version
+        self.build = attach.BUILD
         self.path = attach.socket_path(runtime_folder)
         self.grace, self.kinds, self.reap_seconds = grace, kinds, reap_seconds
         self.dumpable = False
@@ -604,7 +611,7 @@ class Daemon:
             service = EngineService(runtime.engine, f'unix:{self.path}', self.version)
             folder = attach.folder_identity(self.data)
             assert folder is not None, 'the data lock is held'
-            self.counted = Counted(service, self.life, folder, self.version)
+            self.counted = Counted(service, self.life, folder, self.version, self.build)
             self.server = Server(self.path, self.counted, listening=listening)
             service.methods.add(Method(attach.EXIT, WRITE, self.exit_asked))
             # MCP over HTTP's token: the keyring's, held in memory, unless a test gave its own.
@@ -872,19 +879,24 @@ class Daemon:
             self.notices.finished_alone()
 
     def exit_asked(self, caller: Caller, params) -> dict:
-        """`daemon/exit` (`attach.EXIT`): a later version takes this daemon over. Refused to an earlier or the same
-        version, or one that cannot be ordered against this one; answered again while it goes. A window is granted
+        """`daemon/exit` (`attach.EXIT`): a later version, or another build of this one, takes this daemon over. Refused
+        to an earlier version, to the same one unless both stamps are there and differ, and to one that cannot be ordered
+        against this one; answered again while it goes. A window is granted
         it whatever runs (C41). A command only when nothing is in use (`in_use`): it never interrupts anything."""
         if caller.kind not in attach.TAKERS:
             raise ClientNotPermittedError('Only the window or a command may make this call')
         found = own.params(attach.EXIT, params)
         asked = found['version']
-        if attach.compare_versions(asked, self.version) != 1:
+        build = found.get('build')
+        rebuilt = asked == self.version and build is not None and self.build is not None and build != self.build
+        if not rebuilt and attach.compare_versions(asked, self.version) != 1:
             raise UnsupportedOperationError(f'Tureen {asked} does not take over Tureen {self.version}: only a later '
-                                            'version does', {'reason': attach.NOT_LATER, 'version': self.version})
+                                            'version or another build does',
+                                            {'reason': attach.NOT_LATER, 'version': self.version})
         assert self.runtime is not None and self.life is not None
         if caller.kind == 'command':
-            held = self.life.end_if(self.in_use)
+            asker = (caller.kind, caller.version) if rebuilt else None
+            held = self.life.end_if(lambda counted: self.in_use(counted, asker))
             if held is not None:
                 log.info('Tureen %s (%s, a command) may not take this daemon over: %s', asked, caller.name,
                          ', '.join(held['held']))
@@ -896,22 +908,32 @@ class Daemon:
                 working += self.runtime.engine.list_tasks({'status': state, 'pageSize': 1})['totalSize']
         except Exception:
             log.exception('The runs in progress could not be counted')
-        log.info('Tureen %s (%s) takes this daemon over: exiting, %d runs in progress', asked, caller.name, working)
+        if rebuilt:
+            log.info('Another build of Tureen %s (%s) takes this daemon over: exiting, %d runs in progress. Its build is '
+                     '%s, this one %s', asked, caller.name, working, build, self.build)
+        else:
+            log.info('Tureen %s (%s) takes this daemon over: exiting, %d runs in progress', asked, caller.name, working)
         from gi.repository import GLib
-        GLib.idle_add(self.stop, asked)
+        GLib.idle_add(self.stop, asked, False, rebuilt)
         return {'exiting': True, 'version': self.version, 'working': working}
 
-    def in_use(self, counted: dict) -> Optional[dict]:
+    def in_use(self, counted: dict, asker: Optional[tuple] = None) -> Optional[dict]:
         """What keeps a command from taking this daemon over, given the clients counted (`{(kind, version): n}`):
         `{held, clients}`, `held` naming each of `attach.HELD` that holds and `clients` the others attached by kind,
-        or None. A command of a later version is no other client: it is the asker, or another that asks too. Called
+        or None. A command of a later version is no other client: it is the asker, or another that asks too. A command
+        of another build gives `asker`, who it is among the clients: it alone is no other client, since a second command
+        of its build that was refused goes on working with this daemon. Called
         by `Life.end_if`, so no client attaches meanwhile; with no other attached, no run can start, and a run or a
         job the engine has from before is found here: a run by its stored state, a job by the engine's list."""
         assert self.runtime is not None
         engine = self.runtime.engine
         clients: Counter = Counter()
         for (kind, version), count in counted.items():
-            if not (kind == 'command' and attach.compare_versions(version, self.version) == 1):
+            if asker is not None:
+                count -= (kind, version) == asker
+                if count:
+                    clients[kind] += count
+            elif not (kind == 'command' and attach.compare_versions(version, self.version) == 1):
                 clients[kind] += count
         held = []
         if clients:
@@ -938,11 +960,12 @@ class Daemon:
         self.stop(ended=True)
         return True
 
-    def stop(self, later: Optional[str] = None, ended: bool = False) -> bool:
+    def stop(self, later: Optional[str] = None, ended: bool = False, rebuilt: bool = False) -> bool:
         """On the main loop: take no client, close the working runs, close every connection, remove the socket,
         and end the loop, after which the runtime closes. Ends the process if all that takes too long. With
         `later`, the version taking this daemon over: every connection is told first, and the working runs are
-        closed as interrupted by the update. `ended`, the daemon told to end (SIGTERM, SIGINT): they are closed as
+        closed as interrupted by the update, or with `rebuilt` by another build of that version. `ended`, the daemon
+        told to end (SIGTERM, SIGINT): they are closed as
         interrupted by that (`ended_words`). Otherwise, its own decision with nobody attached, they are cancelled."""
         with self._stopping:
             if self._stopped:
@@ -964,7 +987,8 @@ class Daemon:
             self.notices.hush()  # no notice of the runs closed as the session goes away (WP-237)
         if later is not None:
             self.code = TAKEN_OVER
-            interrupted = _('Interrupted by the update to Tureen {0}').format(later)
+            interrupted = (_('Interrupted by another build of Tureen {0}') if rebuilt
+                           else _('Interrupted by the update to Tureen {0}')).format(later)
             if self.counted is not None:
                 self.counted.tell(attach.EXITING, {'reason': attach.UPDATE, 'version': later})
         if self.runtime is not None and not self.runtime.stopped:

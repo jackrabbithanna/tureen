@@ -3298,6 +3298,11 @@ msgid "Interrupted by the update to Tureen {0}"
 msgstr "Tureen {0} への更新により中断"
 
 #: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "Tureen {0} の別のビルドにより中断"
+
+#: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
 msgstr "中断: ログアウトやシャットダウンのときのように、Tureen のバックグラウンドサービスが終了されました"
 
@@ -8091,6 +8096,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "以前のバージョンの Tureen {0} が実行中で、使用されています（{1}）。閉じるか待ってから、もう一度お試しください。"
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Tureen {0} の別のビルドが実行中で、使用されています（{1}）。このコマンドはそのまま続行します。"
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Tureen {0} の別のビルドが実行中です。このコマンドはそのまま続行します。"
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "以前のバージョンの Tureen {0} が実行中で、このコマンドのために終了しませんでした。閉じるか待ってから、もう一度お試しください。"
 
@@ -8154,9 +8169,19 @@ msgstr "応答を待っている処理は待機を続けます。Tureen を次�
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "このウィンドウを開いている間に Tureen がバージョン {0} に更新されました。Tureen を閉じて、もう一度起動してください。"
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "このウィンドウを開いている間に Tureen {0} の別のビルドがインストールされました。Tureen を閉じて、もう一度起動してください。"
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Tureen が更新されました: バージョン {0} のバックグラウンドサービスを終了しています…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Tureen {0} の別のビルドが実行中です: そのバックグラウンドサービスを終了しています…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18189,6 +18214,10 @@ msgstr "{1} 文字中 {0} 文字を使用"
 #: src/preferences.py
 msgid "Notes"
 msgstr "メモ"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "実行中のバックグラウンドサービスはこの設定を認識しません。"
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"

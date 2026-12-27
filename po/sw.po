@@ -3399,6 +3399,11 @@ msgid "Interrupted by the update to Tureen {0}"
 msgstr "Yamekatizwa na sasisho kwenda Tureen {0}"
 
 #: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "Yamekatizwa na muundo mwingine wa Tureen {0}"
+
+#: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
 msgstr "Yamekatizwa: huduma ya usuli ya Tureen ilikomeshwa, kama wakati wa kutoka kwenye kipindi au kuzima kompyuta"
 
@@ -8290,6 +8295,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "Toleo la awali la Tureen, {0}, linaendeshwa na linatumika ({1}). Lifunge au usubiri, kisha ujaribu tena."
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Muundo mwingine wa Tureen {0} unaendeshwa na unatumika ({1}): amri hii inaendelea nao."
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Muundo mwingine wa Tureen {0} unaendeshwa: amri hii inaendelea nao."
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "Toleo la awali la Tureen, {0}, linaendeshwa na halikupisha amri hii. Lifunge au usubiri, kisha ujaribu tena."
 
@@ -8353,9 +8368,19 @@ msgstr "Kazi zinazosubiri jibu zitaendelea kusubiri: zijibu utakapofungua Tureen
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Tureen ilisasishwa hadi toleo {0} dirisha hili likiwa wazi. Funga Tureen kisha uianzishe tena."
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "Muundo mwingine wa Tureen {0} ulisakinishwa dirisha hili likiwa wazi. Funga Tureen kisha uianzishe tena."
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Tureen imesasishwa: inafunga huduma ya chinichini ya toleo {0}…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Muundo mwingine wa Tureen {0} unaendeshwa: inafunga huduma yake ya chinichini…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18482,6 +18507,10 @@ msgstr "Herufi {0} kati ya {1} zimetumika"
 #: src/preferences.py
 msgid "Notes"
 msgstr "Madokezo"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "Huduma ya chinichini inayoendeshwa haiujui mpangilio huu."
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"

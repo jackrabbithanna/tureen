@@ -1657,6 +1657,18 @@ msgid ""
 "or wait, then try again."
 msgstr ""
 
+#: src/attach_failure.py
+#, python-brace-format
+msgid ""
+"Another build of Tureen {0} is running and is in use ({1}): this command "
+"goes on with it."
+msgstr ""
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr ""
+
 #: src/attach_failure.py:62
 #, python-brace-format
 msgid ""
@@ -1679,6 +1691,13 @@ msgstr ""
 msgid ""
 "Tureen was updated to version {0} while this window was open. Close Tureen "
 "and start it again."
+msgstr ""
+
+#: src/window_link.py
+#, python-brace-format
+msgid ""
+"Another build of Tureen {0} was installed while this window was open. Close "
+"Tureen and start it again."
 msgstr ""
 
 #: src/attach_failure.py:84
@@ -5956,6 +5975,11 @@ msgstr ""
 #: src/daemon.py:957
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
+msgstr ""
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
 msgstr ""
 
 #: src/database.py:193
@@ -14129,6 +14153,12 @@ msgstr ""
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr ""
 
+#: src/window_context.py
+#, python-brace-format
+msgid ""
+"Another build of Tureen {0} is running: closing its background service…"
+msgstr ""
+
 #: src/window_link.py:180
 msgid "The connection to Tureen’s background service was lost. Reconnecting…"
 msgstr ""
@@ -19950,6 +19980,10 @@ msgstr ""
 
 #: src/preferences.py
 msgid "Notes"
+msgstr ""
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
 msgstr ""
 
 #: src/widgets/memory_page.py

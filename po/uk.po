@@ -3401,6 +3401,11 @@ msgid "Interrupted by the update to Tureen {0}"
 msgstr "Перервано оновленням до Tureen {0}"
 
 #: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "Перервано іншою збіркою Tureen {0}"
+
+#: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
 msgstr "Перервано: фонову службу Tureen завершено, як під час виходу із сеансу чи вимкнення"
 
@@ -8315,6 +8320,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "Працює попередня версія Tureen, {0}, і вона використовується ({1}). Закрийте її або зачекайте, а потім спробуйте ще раз."
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Працює інша збірка Tureen {0}, і вона використовується ({1}): ця команда продовжує роботу з нею."
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Працює інша збірка Tureen {0}: ця команда продовжує роботу з нею."
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "Працює попередня версія Tureen, {0}, і вона не поступилася цій команді. Закрийте її або зачекайте, а потім спробуйте ще раз."
 
@@ -8378,9 +8393,19 @@ msgstr "Запуски, що чекають на відповідь, і далі
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Tureen оновлено до версії {0}, поки це вікно було відкрите. Закрийте Tureen і запустіть його знову."
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "Іншу збірку Tureen {0} встановлено, поки це вікно було відкрите. Закрийте Tureen і запустіть його знову."
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Tureen оновлено: закривається фонова служба версії {0}…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Працює інша збірка Tureen {0}: закривається її фонова служба…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18569,6 +18594,10 @@ msgstr "Використано {0} з {1} символів"
 #: src/preferences.py
 msgid "Notes"
 msgstr "Нотатки"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "Запущена фонова служба не знає цього параметра."
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"

@@ -3293,6 +3293,11 @@ msgid "Interrupted by the update to Tureen {0}"
 msgstr "因更新到 Tureen {0} 而中断"
 
 #: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "因 Tureen {0} 的另一个构建而中断"
+
+#: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
 msgstr "已中断：Tureen 后台服务被结束，如注销或关机时"
 
@@ -8084,6 +8089,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "较早版本的 Tureen {0} 正在运行且正在使用中（{1}）。请关闭它或等待，然后再试。"
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Tureen {0} 的另一个构建正在运行且正在使用中（{1}）：此命令将继续使用它。"
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Tureen {0} 的另一个构建正在运行：此命令将继续使用它。"
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "较早版本的 Tureen {0} 正在运行，未为此命令让位。请关闭它或等待，然后再试。"
 
@@ -8147,9 +8162,19 @@ msgstr "等待回答的运行会继续等待：再次打开 Tureen 时再回答�
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "在此窗口打开期间，Tureen 已更新到版本 {0}。请关闭 Tureen 并重新启动。"
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "在此窗口打开期间，安装了 Tureen {0} 的另一个构建。请关闭 Tureen 并重新启动。"
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Tureen 已更新：正在关闭版本 {0} 的后台服务…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Tureen {0} 的另一个构建正在运行：正在关闭其后台服务…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18175,6 +18200,10 @@ msgstr "已使用 {0} / {1} 个字符"
 #: src/preferences.py
 msgid "Notes"
 msgstr "笔记"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "正在运行的后台服务不认识此设置。"
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"

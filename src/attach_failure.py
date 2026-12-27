@@ -2,6 +2,7 @@
 and a command prints (`cli`): `explain(error, data, who)`. Headless: it imports no toolkit."""
 import os
 from gettext import gettext as _
+from typing import Optional
 
 from .engine import attach
 from .engine.errors import ExtensionSupportRequiredError, VersionNotSupportedError
@@ -37,6 +38,15 @@ def in_use(error: attach.TakeOverFailed) -> str:
         if held in error.held:
             said.append(words)
     return '; '.join(said)
+
+
+def another_build(version: str, refused: Optional[attach.TakeOverFailed]) -> str:
+    """What a command says as it goes on with the daemon of another build of its own `version`, which `refused` it, or
+    was found again."""
+    if refused is not None and refused.held:
+        return _('Another build of Tureen {0} is running and is in use ({1}): this command goes on with '
+                 'it.').format(version, in_use(refused))
+    return _('Another build of Tureen {0} is running: this command goes on with it.').format(version)
 
 
 def _command(error):

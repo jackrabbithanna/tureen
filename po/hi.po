@@ -3368,6 +3368,11 @@ msgid "Interrupted by the update to Tureen {0}"
 msgstr "Tureen {0} में अपडेट के कारण बाधित"
 
 #: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "Tureen {0} के दूसरे बिल्ड के कारण बाधित"
+
+#: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
 msgstr "बाधित: Tureen की पृष्ठभूमि सेवा समाप्त कर दी गई, जैसे लॉग आउट या शटडाउन पर"
 
@@ -8237,6 +8242,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "Tureen का एक पिछला संस्करण, {0}, चल रहा है और उपयोग में है ({1})। उसे बंद करें या प्रतीक्षा करें, फिर से प्रयास करें।"
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Tureen {0} का दूसरा बिल्ड चल रहा है और उपयोग में है ({1}): यह कमांड उसी के साथ आगे बढ़ता है।"
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Tureen {0} का दूसरा बिल्ड चल रहा है: यह कमांड उसी के साथ आगे बढ़ता है।"
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "Tureen का एक पिछला संस्करण, {0}, चल रहा है और उसने इस कमांड के लिए जगह नहीं छोड़ी। उसे बंद करें या प्रतीक्षा करें, फिर से प्रयास करें।"
 
@@ -8300,9 +8315,19 @@ msgstr "उत्तर की प्रतीक्षा कर रहे र�
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "यह विंडो खुली रहते हुए Tureen को संस्करण {0} में अपडेट किया गया। Tureen बंद करें और फिर से शुरू करें।"
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "यह विंडो खुली रहते हुए Tureen {0} का दूसरा बिल्ड इंस्टॉल किया गया। Tureen बंद करें और फिर से शुरू करें।"
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Tureen अपडेट हुआ: संस्करण {0} की पृष्ठभूमि सेवा बंद की जा रही है…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Tureen {0} का दूसरा बिल्ड चल रहा है: उसकी पृष्ठभूमि सेवा बंद की जा रही है…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18424,6 +18449,10 @@ msgstr "{1} में से {0} वर्ण उपयोग में"
 #: src/preferences.py
 msgid "Notes"
 msgstr "नोट"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "चल रही पृष्ठभूमि सेवा इस सेटिंग को नहीं जानती।"
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"

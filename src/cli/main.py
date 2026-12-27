@@ -82,15 +82,17 @@ def parser(version: str, output: Optional[Output] = None) -> Parser:
     return made
 
 
-def main(argv: Sequence[str], version: str, launcher: Optional[str] = None, **options) -> int:
+def main(argv: Sequence[str], version: str, launcher: Optional[str] = None, build: Optional[str] = None,
+         **options) -> int:
     """Run the command in `argv` (the arguments after the program's name); its exit status. `launcher` is the
-    launcher the build installed, which starts the daemon (`attach.LAUNCHER`); `options` go to
+    launcher the build installed, which starts the daemon (`attach.LAUNCHER`), `build` that build's stamp
+    (`attach.BUILD`); `options` go to
     `engine.client.attached` when the command reaches the daemon (tests name their folders and daemon)."""
     for stream in (sys.stdout, sys.stderr):
         prepare(stream)  # a character the terminal cannot show is written as an escape, never a failure
     output = Output()
     try:
-        return _main(list(argv), version, output, launcher, options)
+        return _main(list(argv), version, output, launcher, build, options)
     except BrokenPipeError:
         # Standard output closed early (`| head`): nothing more is said.
         return statuses.FAILED
@@ -109,7 +111,8 @@ def main(argv: Sequence[str], version: str, launcher: Optional[str] = None, **op
             pass
 
 
-def _main(argv: list, version: str, output: Output, launcher: Optional[str], options: dict) -> int:
+def _main(argv: list, version: str, output: Output, launcher: Optional[str], build: Optional[str],
+          options: dict) -> int:
     first = argv[0] if argv else None
     if first == names.COMPLETE:
         from . import complete  # before the parser, whose commands it does not need
@@ -136,7 +139,7 @@ def _main(argv: list, version: str, output: Output, launcher: Optional[str], opt
         arguments.parser.print_help(output.err)
         return statuses.USAGE
     from .service import Failed, Service
-    service = Service(version, output, options, launcher)
+    service = Service(version, output, options, launcher, build)
     logs = _log_to(output)
     try:
         return arguments.run(arguments, service)

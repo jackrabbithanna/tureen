@@ -3422,6 +3422,11 @@ msgid "Interrupted by the update to Tureen {0}"
 msgstr "Durch das Update auf Tureen {0} unterbrochen"
 
 #: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "Durch einen anderen Build von Tureen {0} unterbrochen"
+
+#: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
 msgstr "Unterbrochen: Der Tureen-Hintergrunddienst wurde beendet, wie beim Abmelden oder Herunterfahren"
 
@@ -8330,6 +8335,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "Eine frühere Version von Tureen, {0}, läuft und wird verwendet ({1}). Schließen Sie sie oder warten Sie, und versuchen Sie es dann erneut."
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Ein anderer Build von Tureen {0} läuft und wird verwendet ({1}): Dieser Befehl arbeitet mit ihm weiter."
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Ein anderer Build von Tureen {0} läuft: Dieser Befehl arbeitet mit ihm weiter."
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "Eine frühere Version von Tureen, {0}, läuft und hat diesem Befehl keinen Platz gemacht. Schließen Sie sie oder warten Sie, und versuchen Sie es dann erneut."
 
@@ -8393,9 +8408,19 @@ msgstr "Ausführungen, die auf eine Antwort warten, warten weiter: Beantworten S
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Tureen wurde auf Version {0} aktualisiert, während dieses Fenster geöffnet war. Schließen Sie Tureen und starten Sie es erneut."
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "Ein anderer Build von Tureen {0} wurde installiert, während dieses Fenster geöffnet war. Schließen Sie Tureen und starten Sie es erneut."
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Tureen wurde aktualisiert: Der Hintergrunddienst von Version {0} wird beendet…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Ein anderer Build von Tureen {0} läuft: Sein Hintergrunddienst wird beendet…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18528,6 +18553,10 @@ msgstr "{0} von {1} Zeichen verwendet"
 #: src/preferences.py
 msgid "Notes"
 msgstr "Notizen"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "Der laufende Hintergrunddienst kennt diese Einstellung nicht."
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"
