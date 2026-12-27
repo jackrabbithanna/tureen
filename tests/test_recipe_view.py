@@ -485,7 +485,10 @@ class RecipeViewTests(AgentCase):
         self.assertIn('kit_wait', document['tools'])
         # Run: the prompt filled, the tools offered, and a message taken as it works; one turn, as its limit says.
         ran = self.run_recipe(window, 'Writer')
-        self.have(ran, 'kit_wait')
+        # Saved from a tab whose tools were chosen, the recipe names the host's search, which was on there; a recipe's
+        # session has it off until it is switched on (WP-379).
+        self.assertIn(presets.SEARCH, document['tools'])
+        self.have(ran, 'kit_wait', presets.SEARCH)
         self.row(ran, 'topic').widget.set_text('lanterns')
         # A prompt's run asks the orchestrator first, which no model is bound to here: Run waits for one.
         words = _('The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here '
