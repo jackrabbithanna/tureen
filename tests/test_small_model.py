@@ -127,7 +127,7 @@ class DocumentTests(NewAgentCase):
         document = found['document']
         self.assertEqual({key: value for key, value in document.items() if key != 'description'},
                          {'format': 1, 'name': 'Small Model', 'thinking': True, 'system': SYSTEM, 'tools': TOOLS,
-                          'skills': {'on': False}, 'settings': SETTINGS})
+                          'skills': {'on': False}, 'memory': {'on': False}, 'settings': SETTINGS})
         self.assertEqual([item['field'] for item in self.checked(document)], ['name'])  # its name alone is not free
         for imported in (False, True):
             self.assertEqual(self.checked({**document, 'name': 'Mine'}, imported), [])

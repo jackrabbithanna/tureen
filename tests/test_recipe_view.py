@@ -1006,7 +1006,10 @@ class RecipeViewTests(AgentCase):
         # The loop's own tools, the plan (WP-265) and the tools of sub-agents (WP-262), on in the one default, are never
         # a recipe's.
         self.assertTrue(set(presets.OWN_TOOLS) <= set(tab._offered()))
-        self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered() if name not in presets.OWN_TOOLS))
+        # Nor are the tools of an agent's notes (WP-374).
+        self.assertTrue(set(presets.MEMORY_TOOLS) <= set(tab._offered()))
+        self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered()
+                                          if name not in presets.OWN_TOOLS and name not in presets.MEMORY_TOOLS))
         self.assertNotIn(titles[presets.PLAN], shown)
         self.assertIn('Read File', shown)
         self.click(dialog.action_button)
