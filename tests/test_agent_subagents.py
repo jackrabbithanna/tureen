@@ -155,8 +155,15 @@ class SubagentCase(AgentCase):
         self.tasks[task] = list(replies)
 
     def start(self, *replies, tools=ON, prompt='Do it.', profile='tab'):
-        self.script += [answering(*chunks) for chunks in replies]
+        self.script += [chunks if callable(chunks) else answering(*chunks) for chunks in replies]
         return self.sent(send_params(prompt, TARGET, tools=tools), profile)
+
+    @staticmethod
+    def after(event, *chunks):
+        """A reply of the parent's that is given only once `event` is set: a child starts on a thread of its own, and
+        the parent's next call is not ordered against the child's first request unless the reply that makes it waits
+        for the child to be inside it."""
+        return gated(threading.Event(), event, *chunks)
 
     def go(self, *replies, tools=ON):
         task = self.start(*replies, tools=tools)
@@ -812,7 +819,8 @@ class StretchTests(SubagentCase):
         self.child('Task A.', answering(piece(calls=[{'function': {'name': 'kit_wait', 'arguments': {}}}]), done()),
                    answering(piece('A done.'), done()))
         task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
-                          [piece(calls=[call('kit_write', key='k', lines=['x'])]), done()], tools=[*ON, 'kit_wait'])
+                          self.after(held.reached, piece(calls=[call('kit_write', key='k', lines=['x'])]), done()),
+                          tools=[*ON, 'kit_wait'])
         self.assertTrue(held.reached.wait(WAIT))
         test_engine.until(lambda: self.hubs and self.hubs[-1].suspending)
         held.release()
@@ -993,7 +1001,7 @@ class SendTests(SubagentCase):
         self.child('Task A.', gated(entered, go, piece(calls=[call('kit_read', key='x')]), done()),
                    answering(piece('A did both.'), done()))
         task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
-                          [piece(calls=[send('a', 'Also read y.')]), done()],
+                          self.after(entered, piece(calls=[send('a', 'Also read y.')]), done()),
                           [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()])
         self.assertTrue(entered.wait(WAIT))
         test_engine.until(lambda: self.results_of(task['id'], subagents.SEND))
@@ -1132,7 +1140,7 @@ class SendTests(SubagentCase):
         entered, go = threading.Event(), threading.Event()
         self.child('Task A.', gated(entered, go, piece('A found 1.'), done()), answering(piece('A found 2.'), done()))
         task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
-                          [piece(calls=[send('a', 'And the next one?')]), done()],
+                          self.after(entered, piece(calls=[send('a', 'And the next one?')]), done()),
                           [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()])
         self.assertTrue(entered.wait(WAIT))
         test_engine.until(lambda: self.results_of(task['id'], subagents.SEND))
@@ -1383,7 +1391,7 @@ class WaitingRunTests(SubagentCase):
         self.child('Task A.', gated(entered, go, piece(calls=[call('kit_read', key='x')]), done()),
                    answering(piece('A did both.'), done()))
         task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
-                          [piece(calls=[send('a', 'Also read y.')]), done()],
+                          self.after(entered, piece(calls=[send('a', 'Also read y.')]), done()),
                           [piece(calls=[wait('a', seconds=60)]), done()])
         self.assertTrue(entered.wait(WAIT))
         test_engine.until(lambda: len([event for event in self.stored_of(task['id'], ev.TOOL_CALL_START)
@@ -1473,7 +1481,7 @@ class WaitingRunTests(SubagentCase):
         self.child('Task A.', gated(entered, go, piece(calls=[call('kit_read', key='x')]), done()),
                    answering(piece('A.'), done()))
         task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
-                          [piece(calls=[call('kit_read', key='p')]), done()])
+                          self.after(entered, piece(calls=[call('kit_read', key='p')]), done()))
         self.assertTrue(entered.wait(WAIT))
         test_engine.until(lambda: self.hubs[-1].suspending)  # the stretch ends to ask: the child comes to its safe point
         go.set()
