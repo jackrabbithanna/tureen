@@ -6,10 +6,13 @@ import unittest
 
 from src import attached_text
 from src.mcp import client
-from src.settings_registry import MCP_COLLECTIONS, NOTIFY_AGENT_MESSAGE, default_registry
+from src.settings_registry import (MCP_COLLECTIONS, MEMORY, NOTIFY_AGENT_MESSAGE, OWN_INSTRUCTIONS, OWN_INSTRUCTIONS_BYTES,
+                                   default_registry)
 from src.agent import notes
+from src.engine import changes
+from src.file_changes import OUTSIDE_MOST
 from src.notes_store import CHARACTERS, MOST
-from src.tools import collections, documents, memory, notify, resources, runner
+from src.tools import collections, documents, git, memory, notify, resources, runner
 from src.tools.types import ADD_TO_COLLECTION, CREATE_COLLECTION, NOTIFY, READ_DOCUMENT, READ_RESOURCE
 from test_step9_documentation import ROOT, Words, page, section
 
@@ -22,7 +25,14 @@ QUOTED = {
     'knowledge.md': ('MCP Clients', 'Collections', 'Save to Collection…', 'Add to Collection', 'From the MCP server',
                      'Fetch Again…', 'Create Collection', 'Saved by the agent', 'Saved by an agent', 'written by the agent',
                      'Open Session'),
-    'agents.md': ('Read Document', 'Read Resource', 'Resources and Prompts', 'Ask Every Time', 'Thinking...'),
+    'agents.md': ('Read Document', 'Read Resource', 'Resources and Prompts', 'Ask Every Time', 'Thinking...',
+                  'Your Instructions', 'Apply', 'Allow for This Run', 'Everywhere', 'Belongs To', 'By you', 'Open Session',
+                  'Its session was deleted', 'Edit…', 'Add Note', 'Forget…', 'Forget All…', 'Forget All Notes…', 'Open Memory',
+                  'Forgotten', 'Changed since', 'Show Changes', 'This Run', 'The Whole Session', 'Revert…', 'Revert All…'),
+    'os-agent.md': ('Show Changes', 'This Run', 'The Whole Session', 'Made', 'Changed', 'Changed since', 'Removed since',
+                    'Previous Change', 'Next Change', 'Changed by a command, by git or by something else', 'Revert…',
+                    'Commands ran in this run. What they changed is not followed.', 'Revert All…', 'Files Changed Since',
+                    'Revert Anyway'),
     'mcp-client.md': (
         'Resources and Prompts', 'Read Resource', 'Attach from a Server', 'Save to Collection…', 'Insert', 'Always Allow',
         'Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource '
@@ -70,6 +80,28 @@ class LibraryPagesTests(unittest.TestCase):
                 self.assertIn(f'**{tool.title}** (`{tool.name}`)', said)
         self.assertIn(f'{CHARACTERS} characters a note, on one line, and {MOST} notes for each folder and {MOST} for every', said)
         self.assertIn(f'{notes.BYTES // 1024} KiB in all', said)
+
+    def test_what_a_person_s_own_instructions_may_hold(self):
+        """WP-373."""
+        said = section('agents.md', 'Your instructions')
+        self.assertIn(f'the setting `{OWN_INSTRUCTIONS}`', said)
+        self.assertIn(f'{OWN_INSTRUCTIONS_BYTES // 1024} KiB of text at most', said)
+
+    def test_what_a_run_changed_gives_the_modules_figures(self):
+        """WP-376 and WP-377."""
+        said = section('os-agent.md', 'What a run changed')
+        self.assertIn(f'larger than {changes.COMPARED_BYTES // 1024 ** 2} MiB', said)
+        self.assertIn(f'more than {changes.COMPARE_SECONDS:.0f} seconds to compare', said)
+        said = section('os-agent.md', 'What commands changed')
+        self.assertIn(f'more than {git.DIFFERING_SECONDS:.0f} seconds, or more than {git.DIFFERING_MOST:,} files differ', said)
+        self.assertIn(f'At most {OUTSIDE_MOST:,} files a run', said)
+
+    def test_the_settings_an_import_asks_about_are_those(self):
+        registry, said = default_registry(), section('settings-file.md', 'What an import changes')
+        for key in (OWN_INSTRUCTIONS, MEMORY):
+            with self.subTest(key=key):
+                self.assertIn(f'(`{key}`)', said)
+                self.assertEqual(registry.get(key).imports, 'confirm')
 
     def test_the_figures_are_the_modules(self):
         said = section('agents.md', 'While it works')

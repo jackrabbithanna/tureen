@@ -430,9 +430,9 @@ tureen history export 3f0c9a2e-… --format markdown -o notes/
   - `--versions` lists the versions kept instead, newest first: the number, when it was written, its size, and whether it is the **newest**, the one **approved**, **from a replaced turn**, or **cleared**, one that took the document away.
   - `--json` prints the plan as the daemon gives it, with `document`, the version printed with its text as it was written (null for none), and `versions`, those kept.
 - `history changes` lists the files the file tools changed in the newest run of a session that changed something: under a line with the run's id and when it started, a line a file, **Made** or **Changed**, its lines added and removed, and its path, with **Changed since** or **Removed since** where it no longer holds what was written last. Then the totals, and the files that commands, git or something else changed, by name (see [What a run changed](os-agent.md#what-a-run-changed)). It puts nothing back.
-  - `--run ID` lists that run's, and `--session` the whole session's.
+  - `--run ID` lists that run's, and `--session` the whole session's: one or the other.
   - `--diff` prints each file's diff after the list, or why it is not shown. A file that may hold secrets shows its name and its counts, and no line.
-  - `--json` prints the daemon's answer as it is.
+  - `--json` prints the daemon's answer as it is, and does not go with `--diff`.
 - `history compact` compacts a chat or an agent's session, as **Compact…** does in the window: see [Compact in a chat](chats.md#compact) and [in an agent's session](agents.md#compact) for what is kept, what is lost and what it costs. It asks nothing before it sends the request for the summary. First it prints how much the next request would hold, whether pictures and PDFs are no longer sent, and which model writes where that is not the session's own; then, once the summary is written, how much it shortened. Ctrl+C stops it, and the session is as it was.
   - `--keep WORDS` says what the summary must not lose, in at most 2,000 characters.
   - `--rebuild` writes the summary from the full history and not from the earlier one, and first says about how many requests that takes. Without an earlier summary it is refused.
@@ -456,6 +456,7 @@ tureen revert 3f0c9a2e-… --yes
 - `--yes` asks nothing. Without it and without a terminal, nothing is put back (status 3).
 - A file that changed since the run changed it, by a later run of the session too, is named and left as it is. With `--anyway` it is put back too, losing what changed since; a terminal asks about that once more. A file the run made is never removed once it has changed.
 - While a run of the session works or waits for an answer, nothing is put back (status 3).
+- A command [Tureen's own agent started](#a-command-started-by-tureens-agent) is refused (status 3).
 
 The status is 0 where everything asked was put back, and 1 where a file was left, you answered no, or there was nothing to put back.
 
@@ -500,7 +501,7 @@ tureen memory list
 tureen memory list --folder ~/notes
 ```
 
-`tureen memory list` prints the [notes agents keep between sessions](agents.md#memory), under the path of the folder each is for and then under **Everywhere**, the newest first, with who wrote each and when. `--folder PATH` prints one folder's, `--everywhere` those for every folder. In a pipe each note is one line: its place, its words, and who wrote it and when, parted by tabs. Notes are written, corrected and forgotten in the window, on the **Memory** page of Preferences. A command [Tureen's own agent started](#a-command-started-by-tureens-agent) is refused.
+`tureen memory list` prints the [notes agents keep between sessions](agents.md#memory), under the path of the folder each is for and then under **Everywhere**, the newest first, with who wrote each and when. `--folder PATH` prints one folder's, `--everywhere` those for every folder. In a pipe each note is one line: its place, its words, and who wrote it and when, parted by tabs. Notes are written, corrected and forgotten in the window, on the **Memory** page of Preferences. A command [Tureen's own agent started](#a-command-started-by-tureens-agent) is refused (status 3).
 
 ### collections
 

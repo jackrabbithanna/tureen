@@ -9,6 +9,8 @@ Tureen keeps conversations, drafts, decision and image sessions, host records, a
 
 API keys are not in the database; they are in the desktop keyring, as are the other secrets and tokens you save (see [API keys](hosts-and-providers.md#api-keys)). Knowledge imports keep extracted text, not copies of the original files.
 
+The [notes agents keep](agents.md#memory) are in the database too, and so is what each file held [before and after a run changed it](os-agent.md#what-a-run-changed). Deleting a session removes what its runs' changes kept, so they can no longer be shown or put back. The notes saved in it stay, until you forget them.
+
 Beside the database, the folder `skills` is Tureen's library of [skills](skills.md#what-is-kept-where), a folder for each one you add, and `skill-imports` holds those that wait for your review; it is emptied as Tureen's background service starts. What you said of each skill is in the database.
 
 Desktop search reads this database read-only and never writes to it (see [Desktop search](desktop.md#desktop-search)).
@@ -19,7 +21,7 @@ Tureen does not read data from Gnollama, its former name. Gnollama's database an
 
 ## Moving to another computer
 
-[The settings file](settings-file.md) carries your settings, rules, allowed models, roles, hosts, outside MCP servers and granted folders to another computer, without any key or other secret: export it in Preferences, on the **General** page, or with `tureen settings export`, and import it there. Sessions, the knowledge library and keys are not in it. A [recipe](recipes.md#import-and-export) moves in a file of its own, and so does a [saved agent](agents.md#export-and-import).
+[The settings file](settings-file.md) carries your settings, rules, allowed models, roles, hosts, outside MCP servers and granted folders to another computer, without any key or other secret: export it in Preferences, on the **General** page, or with `tureen settings export`, and import it there. Sessions, the notes agents keep, the knowledge library and keys are not in it. A [recipe](recipes.md#import-and-export) moves in a file of its own, and so does a [saved agent](agents.md#export-and-import).
 
 ## Database upgrades
 

@@ -82,7 +82,7 @@ A project may hold instructions for agents in a file `AGENTS.md` at the top of i
 - **Asked once.** The answer is kept on the folder's grant, as **Project Instructions** on its settings in Preferences: **Ask**, **Read** or **Do Not Read**. At **Read**, later runs read the file unasked; at **Do Not Read**, never; change it there. Where the working folder lies inside a granted folder, the answer is kept for the granted folder and every folder in it, and the question says so: a yes there reads the file of a run in any of them, unasked. A folder granted for one run alone keeps nothing. No rule is written for the answer.
 - **What is read.** That name at the top of the working folder, and nothing else: no other name, and no file deeper in the folder. It is read as the `read` tool would read it unasked: a regular file inside the working folder. A link that leads out of the folder, a folder of that name, a name that may hold secrets (Tureen's list, or your **Files that hold secrets**) and an empty file are not read, and nothing is asked. At most 32 KiB is read, the default of **Project instructions at most (KiB)** in [Limits](agents.md#limits), cut at a character, and the model is told the file is longer.
 - **Read once, as the run starts.** The text is kept in the run, and every request of the run sends that text, a later one's, one after a restart and a sub-agent's alike, never the file again. A change the agent makes to `AGENTS.md` during the run is not read into it.
-- **Where it goes.** After Tureen's own rules and the folder's, and before your own instructions, under words that tell the model it is the project's own text and changes nothing of what the run may do.
+- **Where it goes.** After Tureen's own rules and the folder's, and before [Your Instructions](agents.md#your-instructions) and the agent's own, under words that tell the model it is the project's own text and changes nothing of what the run may do.
 - **Shown.** The head of the run says that it was read, with its size, **Read the project’s instructions, AGENTS.md (…).**, never its text; so do `tureen run` and `tureen history show`. It counts in the context's size.
 - **From a terminal,** `tureen run --folder` asks on the terminal, **y** to read it and **n** not (see [Command line](command-line.md#approval)). With nobody to ask, the file is not read.
 - A [recipe that works in a folder](recipes.md#a-recipe-that-works-in-a-folder) asks and reads the same; a run with no working folder never looks.
@@ -261,18 +261,6 @@ The [sub-agents](agents.md#sub-agents) of a run with a working folder share its 
 - **What the agents are told:** the orchestrator, to divide the work so that no two agents write the same files; a sub-agent, that other agents may change files while it works, and not to undo a change it did not make.
 - **Revert** and **Revert All** (see [Revert](#revert)) put back a sub-agent's changes with the orchestrator's: they are all the run's.
 
-## Revert
-
-What `write` and `edit` changed can be put back, from the window and from a terminal. Each file step in the timeline has **Revert**, and **Revert All…**, in a tab's **More Actions** and at the foot of a session's page in the Activity window, puts back every change of the newest run of the session, its sub-agents' among them, the last first. The [Changes window](#what-a-run-changed) puts back one file, any run or the whole session. Each asks first, and a revert is off while a run of the session is working or waiting for an answer.
-
-- Reverting one change also puts back the run's later changes of that file.
-- **A file changed since** by something else, a later run of the session among it, is not put back without asking: **Files Changed Since** names it, and **Revert Anyway** puts it back, losing what changed since.
-- A file the run made is removed, if it still holds what was written.
-
-**What Revert does not put back:** what commands or git changed, and folders that were made, which stay. In a git repository the files that commands or git changed are named (see [What a run changed](#what-a-run-changed)), and nothing of what they held is kept.
-
-**From a terminal,** `tureen revert` puts back a run's changes, once asked: see [revert](command-line.md#revert). A command an agent runs is refused it.
-
 ## What a run changed
 
 Under each run that changed files, once it has ended, the timeline has a line of how many files and lines, such as **3 files changed, 12 lines added, 4 removed, 1 more by commands or git**, with **Show Changes**. A run that changed nothing has none. While a run works, or waits for an answer, **Show Changes** is in the tab's **More Actions**, or at the foot of the session's page in the Activity window, once a file has changed.
@@ -281,13 +269,35 @@ Under each run that changed files, once it has ended, the timeline has a line of
 
 - **This Run** shows one run's changes, any run of the session that changed something, chosen by its first words and when it started. **The Whole Session** shows those of all its runs.
 - **The files,** each with its path from the working folder, **Made** or **Changed**, its lines added and removed, the agents that changed it where there are more than one, and **Changed since** or **Removed since** where it no longer holds what was written last.
-- **The file chosen** is one diff, from what the file held before its first change to what the last one wrote, however many edits lay between. **Previous Change** (Alt+Up) and **Next Change** (Alt+Down) go from one changed place to the next. Where no diff is shown, it says why: the file is not text, is larger than 1 MiB, took too long to compare, may hold secrets, or what it held is no longer kept.
-- **Changed by a command, by git or by something else** lists, by name alone, the other files that changed while the run worked, where its working folder is a git repository. Elsewhere, a run that ran commands says **Commands ran in this run. What they changed is not followed.**
+- **The file chosen** is one diff, from what the file held before its first change to what the last one wrote, however many edits lay between. **Previous Change** (Alt+Up) and **Next Change** (Alt+Down) go from one changed place to the next. Where no diff is shown, it says why: the file is not text, is larger than 1 MiB, took more than 2 seconds to compare, may hold secrets, or what it held is no longer kept. A file that may hold secrets shows its name and how many lines, and no line of it.
+- **Changed by a command, by git or by something else** lists, by name alone, the other files that changed while the run worked (see [What commands changed](#what-commands-changed)).
 - **Revert…** puts back the file chosen, and **Revert All…** every change of the run or of the session shown.
 
 The window follows a run at work, and what is put back in another window or from a terminal.
 
 `tureen history changes` lists the same from a terminal: see [history](command-line.md#history).
+
+**What is kept for it.** Tureen keeps in its database what a file held before each change by `write` or `edit`, and what was written, until you delete the session. So a run that rewrites large files makes the database larger.
+
+### What commands changed
+
+Tureen does not see what a command does to a file. So it asks git which files of the working folder's repository differ, once before the run's first request, and again each time the run stops to ask you something and as it ends. It names those that came to differ meanwhile. Your own editor may have changed one: the list does not say who did.
+
+- **Only a git repository with its top at the working folder** is followed. In any other folder, one deeper inside a repository among them, a run that ran commands says **Commands ran in this run. What they changed is not followed.**
+- **What is not named:** a file git ignores, one a command changed and then added or committed, one it put back as it was, and one it deleted that git did not track.
+- **A large repository** may not be read: where git takes more than 5 seconds, or more than 20,000 files differ, the window says that what commands or git changed is not known. At most 2,000 files a run are named, and then how many more there are.
+
+## Revert
+
+What `write` and `edit` changed can be put back, from the window and from a terminal. Each file step in the timeline has **Revert**, and **Revert All…**, in a tab's **More Actions** and at the foot of a session's page in the Activity window, puts back every change of the newest run of the session, its sub-agents' among them, the last first. The [Changes window](#what-a-run-changed) puts back one file, any run or the whole session. Each asks first, and a revert is off while a run of the session is working or waiting for an answer.
+
+- Reverting one change also puts back the run's later changes of that file.
+- **A file changed since** by something else, a later run of the session among it, is not put back without asking: **Files Changed Since** names it, and **Revert Anyway** puts it back, losing what changed since.
+- A file the run made is removed, if it still holds what was written.
+
+**What Revert does not put back:** what commands or git changed, and folders that were made, which stay. In a git repository the files that commands or git changed are [named](#what-commands-changed), and nothing of what they held is kept.
+
+**From a terminal,** `tureen revert` puts back a run's changes, once asked: see [revert](command-line.md#revert). A command an agent runs is refused it.
 
 ## Outside MCP servers in a sandbox
 
@@ -367,7 +377,7 @@ On the **Folders** page of Preferences, under **Commands** and **Files**:
 ## Not built yet
 
 - A terminal you type into, and a pseudo-terminal for a command: a command's input is a pipe.
-- Another name for the project's instructions file, one deeper in a folder, and instructions of your own for every project.
+- Another name for the project's instructions file, and one deeper in a folder.
 - Fetch, pull and push in the Flatpak, and stdio MCP servers there.
 - Landlock where commands are not contained, and commands over SSH.
 - Keeping your "no" to a folder Tureen suggests binding back: a suggestion stays listed until confirmed.

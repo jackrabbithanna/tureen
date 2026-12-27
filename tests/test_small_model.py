@@ -13,13 +13,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 from src import flatpak
-from src.agent import loop, presets, saved
+from src.agent import loop, own_instructions, presets, saved
 from src.agent import context as contexts
 from src.cli import statuses
 from src.context import estimate_tokens
 from src.engine import records as rec
 from src.engine.errors import AgentRefusedError
-from src.settings_registry import AUTO_OUTPUT_SHARE, READING_FACTOR, default_registry
+from src.settings_registry import AUTO_OUTPUT_SHARE, OWN_INSTRUCTIONS_BYTES, READING_FACTOR, default_registry
 from src.tools import contain
 from src.tools.types import (ADD_TO_COLLECTION, CREATE_COLLECTION, FORGET, NOTIFY, READ_DOCUMENT, READ_RESOURCE, RECALL,
                              REMEMBER)
@@ -224,6 +224,17 @@ class CommandTests(CliCase):
 class PageTests(unittest.TestCase):
     def setUp(self):
         self.text = PAGE.read_text(encoding='utf-8')
+
+    def test_what_a_person_s_own_instructions_add_is_what_they_come_to(self):
+        """WP-365: some of the most the setting takes, by the estimate, with the lines round them."""
+        found = re.search(r'(\d+) bytes of them about (\d+) tokens .*? the most they can be, (\d+) KiB, about ([\d,]+),', self.text)
+        self.assertIsNotNone(found)
+        some, taken, most, whole = (int(each.replace(',', '')) for each in found.groups())  # type: ignore[union-attr]
+        self.assertEqual(most * 1024, OWN_INSTRUCTIONS_BYTES)
+        for size, said in ((some, taken), (OWN_INSTRUCTIONS_BYTES, whole)):
+            with self.subTest(size=size):
+                self.assertAlmostEqual(estimate_tokens(own_instructions.block({'content': 'x' * size}) or ''), said, delta=20)
+        self.assertIn(f'about {whole:,} at most', self.text)
 
     def rows(self, heading):
         """The rows of the table under the column names `heading`, without the line of dashes."""

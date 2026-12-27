@@ -97,6 +97,7 @@ Give a model a task, and it works on it in turns, calling tools and reading thei
 - Given a working folder, it also works on your files, in folders you grant it: it reads, searches, writes and edits files, runs commands, and uses git
 - Save what a tab is set to, its model, instructions, tools and limits, as a named agent, choose it again in a new tab, and move it to another computer as a file
 - Every call is checked by your approval settings and rules, and the ones that must be asked about wait for you on a card in the timeline
+- Short notes the agent keeps for later sessions, each saved only once you say yes, and yours to read, correct and delete
 - Limits on turns, tool calls, cost, and run time, with spending shown as the run works
 - Skills, folders of instructions in the Agent Skills form, which the agent reads when a task calls for them: the ones you switch on, wherever other programs keep them, or add from a file or GitHub
 - A plan the agent keeps and updates as it goes, which it can write first, reading and changing nothing, for you to approve
@@ -117,7 +118,7 @@ An agent can start other agents of the same run to work on parts of the task at 
 - Commands run in a sandbox where one can be started, and only the agent's folders can be changed there; the network is off unless you switch it on for a folder
 - Long-running commands are handed back to the agent, which can wait for them, read their output, send them input, or stop them
 - A project's `AGENTS.md` is read into the run if you allow it
-- Every file change of a run can be reverted
+- What a run changed is shown in one view, file by file, and every change by the file tools can be put back
 
 [Read more →](documentation/os-agent.md)
 

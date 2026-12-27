@@ -107,26 +107,27 @@ What you want of every agent, such as "Answer in British English." or "Never com
 
 - **Where it goes:** into the rules an agent is told, after a project's `AGENTS.md` and before the agent's own instructions, in every request of the run. A run takes it once, as it begins, and keeps it in its record, so a change reaches the next run.
 - **How it differs from an agent's Instructions:** those belong to one tab or one saved agent, and take the place of the default. Yours are added to all of them.
-- **Who is sent it:** every agent you start, in a tab or with `tureen run`, saved agents and prompt recipes among them, and their [sub-agents](#sub-agents). Not a chat, and not an agent that [a program outside Tureen](mcp-server.md#starting-an-agent) starts.
+- **Who is sent it:** every agent you start, in a tab or with `tureen run`, **Small Model**, saved agents and prompt recipes among them, and their [sub-agents](#sub-agents). Nothing in the timeline says that a run was sent them. Not a chat, and not an agent that [a program outside Tureen](mcp-server.md#starting-an-agent) starts.
 - **Words change no permission.** An agent may still ask for what you wrote it should not do. What stops an action is a rule, a folder's trust level or your answer (see [Approvals](#approvals)).
 
 ### Memory
 
 A *note* is a sentence or two an agent keeps for later sessions, such as "The tests are run with make check." It belongs to a folder, the granted folder that holds the run's working folder, or to every folder.
 
-- **Saving asks you, every time.** The agent saves a note with **Save Note** (`remember`), changes one with the same tool, and deletes one with **Forget Note** (`forget`). The question shows the note's words whole, which folder it is for, and for a change the old words and the new. No setting and no rule lifts the question. **Allow for This Run** covers more new notes for the same folder, or for every folder where that was asked; a change and a deletion are asked about one at a time, whatever you answered before. Where nobody can answer, nothing is saved. A note you refuse is kept nowhere: only the call, with your refusal, stays in its session's record, as any refused call does. While a run [plans first](planning.md), nothing is saved until you approve the plan.
+- **Saving asks you, every time.** The agent saves a note with **Save Note** (`remember`), changes one with the same tool, and deletes one with **Forget Note** (`forget`). The question shows the note's words whole, which folder it is for, and for a change the old words and the new. No setting and no rule lifts the question, and where nobody can answer, nothing is saved.
+- **What one answer covers:** **Allow for This Run** covers more new notes for the same folder, or for every folder where that was asked. A change and a deletion are asked about one at a time, whatever you answered before.
+- **A note you refuse** is not kept. Only the call, with your refusal, stays in its session's record, as any refused call does. While a run [plans first](planning.md), nothing is saved until you approve the plan.
 - **Who is sent the notes:** every agent you start, in a tab or with `tureen run`, saved agents among them, and their [sub-agents](#sub-agents). A run is sent the notes for its folder and those for every folder; with no working folder, only the latter. A folder's notes reach no run in another folder, nor in one above or beside it. A sub-agent can find notes, never save or forget one. A chat, a [recipe](recipes.md)'s run and an agent that [a program outside Tureen](mcp-server.md#starting-an-agent) starts have none of it.
 - **They go to whichever model the agent runs on,** a hosted company's among them. So do not let a note hold what such a company should not read, and never a password or a key.
 - **When:** a run takes the notes once, as it begins: its folder's first, the newest first, 4 KiB in all, then how many more there are, which **Find Notes** (`recall`) searches. They are kept in the session's record, so a session shows what its runs were sent also after a note is changed or forgotten, and a change reaches the next run. A session goes on with its own conversation: what an agent found or saved earlier in it is still there in its later runs.
 - **Words change no permission.** The agent is told that a note was true when it was written and may not be now, and that it permits nothing.
 - **Limits:** 500 characters a note, on one line, and 200 notes for each folder and 200 for every folder. One more is refused until one is forgotten.
 - **To turn it off** for one agent, switch **Memory** off on the tab's **Tools** page; a [saved agent](#saved-agents) keeps that, and **Small Model** has it off. For every agent, it is the switch **Memory** at the top of the **Memory** page of Preferences, on to begin with: the setting `agent.memory`. Off, a run is sent no note and has none of the three tools. The notes there are stay.
-- **Notes are yours to change, and yours alone.** No agent, no command an agent runs and no [program outside Tureen](mcp-server.md) can use what follows. An agent has its three tools, for the notes of its own folder and those for every folder.
 
-**The Memory page** of Preferences shows every note: under the path of the folder it is for, or under **Everywhere**, the newest first, with who wrote it, **By you** or by which agent, and the day. The search shows the notes that hold every word you type, as `recall` finds them.
+**The Memory page** of Preferences is yours alone: no agent, no command an agent runs and no [program outside Tureen](mcp-server.md) can use what it offers. An agent has only its three tools, for the notes of its own folder and those for every folder. The page shows every note: under the path of the folder it is for, or under **Everywhere**, the newest first, with who wrote it, **By you** or by which agent, and the day. The search shows the notes that hold every word you type, as `recall` finds them.
 
 - **Open Session** opens the session a note was written in. Where that was deleted, the note stays and says **Its session was deleted**.
-- **Edit…** corrects a note's words or moves it, to another granted folder or to **Everywhere**. The next run is sent it as it then is. A note you gave new words is **By you**.
+- **Edit…** corrects a note's words or, under **Belongs To**, moves it to another granted folder or to **Everywhere**. The next run is sent it as it then is. A note you gave new words is **By you**.
 - **Add Note** keeps one of your own. A note of yours has the same limits as an agent's.
 - **Forget…** deletes a note, once you confirm. **Forget All…** deletes those of a folder or of **Everywhere**, and **Forget All Notes…**, at the end of the page, every one. Sessions whose runs already read a note keep it in their record.
 - **A note changed meanwhile,** by an agent or in another window, is not overwritten: the page says how it reads now. **Forget All…** leaves what was saved or changed after you were asked.
@@ -145,9 +146,17 @@ The status under the timeline says **Working…**, **Waiting for an answer**, **
 - **Pause** stops the run at the end of its current turn (**Pausing after this turn…**). **Continue** carries it on from where it was, also after Tureen or its background service restarts. A pause does not expire.
 - **Stop** ends the run. What was already said is kept.
 
+Once a run that changed files has ended, a line under it says how many, with **Show Changes** (see [The files it changed](#the-files-it-changed)).
+
 Closing the tab stops a working run. A run that waits for an answer keeps waiting, and the question can be answered when the session is opened again.
 
 On an Anthropic host, a request the model declines ends the run at once, failed, with **The model declined to answer.** or the same words with the host's category, unless the host let another model answer (see [A request the model declines](chats.md#a-request-the-model-declines)). It is not asked again.
+
+### The files it changed
+
+**Show Changes** opens the **Changes** window beside the main one: each file once, whether the run made or changed it, the agents where more than one changed it, and one diff of all its changes. **This Run** shows one run's files, and **The Whole Session** those of all its runs. What a command or git changed is named there, without a diff, where the working folder is a git repository.
+
+**Revert…** puts back one file, and **Revert All…** all of them, each once you confirm. Neither puts back what a command or git changed. [What a run changed](os-agent.md#what-a-run-changed) has the whole of it.
 
 ## Approvals
 
