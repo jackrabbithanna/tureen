@@ -725,14 +725,16 @@ class ChatViewTests(ViewCase):
         self.assertEqual(store_reads.get_draft(self.storage, tab.draft.id)['text'], 'Kept through a failure')
 
     def test_edits_made_while_the_writer_holds_an_error_are_stored_after_retry(self):
-        _window, tab = self.window()
+        window, tab = self.window()
         writer, presented = self.storage.writer, []
         with patch('src.window.Adw.AlertDialog.present', lambda dialog, parent: presented.append(dialog)):
             writer.submit(self.failing_write())
             pump_until(lambda: writer.error is not None, timeout=WAIT)
             self.type(tab, 'Typed while the disk was full')
             tab.draft.flush()
-            pump_until(lambda: tab.draft.failing, timeout=WAIT)
+            # The window was told of the draft, which is told after the draft fails: a Retry of the dialog the
+            # writer's own error brought, answered before that, would make no write of the draft.
+            pump_until(lambda: tab.draft.failing and tab.draft in window._failed_drafts, timeout=WAIT)
             self.save_error(presented).emit('response', 'retry')
             pump_until(lambda: not tab.draft.failing and store_reads.settled(self.storage), timeout=WAIT)
         self.assertEqual(store_reads.get_draft(self.storage, tab.draft.id)['text'], 'Typed while the disk was full')
