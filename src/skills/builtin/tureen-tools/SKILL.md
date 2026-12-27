@@ -17,7 +17,14 @@ You may have some of these tools and not others. Use only those among your tools
 | Get a yes or no, a choice, a score or a region, with probabilities | `decide` |
 | Make an image | `generate_image`, then `view_image` to look at it |
 | Find passages in the person's collections | `search_collection` |
+| Read a document of theirs, from a passage found in it or whole | `read_document` |
+| Keep a page, a file or your own text for later sessions to find | `add_to_collection` |
+| Make a new collection to keep things in | `create_collection` |
+| Keep one short fact for later sessions, or correct a kept one by its number | `remember` |
+| Find a note kept in an earlier session | `recall` |
+| Delete a kept note that is wrong | `forget` |
 | Read a web page or a PDF at an address | `fetch_url` |
+| Tell the person something before you are done | `notify` |
 | Read on in a result that was too large | `read_result` |
 | Find a tool of an outside server that is not listed | `find_tools` |
 
@@ -35,7 +42,7 @@ To find a model:
 
 1. Call `list_models` with `list_models.kind`: "chat" (what you get if you leave it out), "decision" or "image".
 2. If the answer gives only counts for each host and the models bound to roles, there were too many. Call it again with `list_models.host`, or with words of the name in `list_models.query`.
-3. Copy the host and the name from the answer. For a chat model it also says whether the model sees images, calls tools and gives structured output; for a decision model, which question types it answers; for an image model, its settings.
+3. Copy the host and the name from the answer. For a chat model it also says whether the model sees images, calls tools and gives structured output, and which thinking levels it takes where that is known; for a decision model, which question types it answers; for an image model, its settings.
 
 `generate_text` and `generate_image` accept a near name: another case, or words that only one model of that host holds. The result then says which model was asked and "you named" with what you wrote. Where several match, the error lists them: call again with one of those. `decide` needs the listed name.
 

@@ -10,6 +10,8 @@ Each run that moves (`notifications/tasks/list_changed`, heard by `WindowLink`) 
 - **A run that ended**, of a window's, which worked `FINISHED_SECONDS` or more since its last stretch began, while
   the window is not focused: an agent's run (`notify.run_finished`), any other reply (`notify.reply_finished`). Not
   withdrawn.
+- **A message an agent sends** (`tools.notify`, WP-372), heard as a notice of the engine's own (`Directory`'s `messages`),
+  unless its session is in view; the engine is told which (`Directory.answer_notice`). Not withdrawn.
 
 Every notice opens the session (`app.open-session`); nothing on it answers (C38).
 """
@@ -68,6 +70,7 @@ class WindowNotices:
         self.reading = 0  # reads not yet handled, for tests to wait on
         self._questions: dict = {}  # task id -> (closing, notice id)
         self._working: dict = {}  # task id -> when its stretch was first seen working (monotonic)
+        self._disconnect = window.context.directory.connect('messages', self.message)
         self._seen: dict = {}  # task id -> the last sequence handled, so that an older read never undoes a newer
 
     def application(self):
@@ -138,10 +141,25 @@ class WindowNotices:
         page = section.tab_view.get_selected_page() if section is not None else None
         return page is not None and getattr(page.get_child().strategy, 'chat_id', None) == session_id
 
-    def show(self, notice: notes.Notice):
+    def message(self, item: dict):
+        """An agent's message to the person (`names.MESSAGE`): sent, unless its session is in view, and the engine told
+        what became of it, for the agent."""
+        if self.window._shutting_down:
+            outcome = 'none'
+        elif self.in_view(item['contextId']):
+            outcome = 'inView'
+        else:
+            notice = notes.Notice(item['noticeId'], item['title'], item['body'], item['contextId'], button=True)
+            outcome = 'sent' if self.show(notice) else 'none'
+        self.window.context.directory.answer_notice(item['noticeId'], outcome)
+
+    def show(self, notice: notes.Notice) -> bool:
+        """Hand a notice to the application; whether there was one on the bus to take it."""
         app = self.application()
         if app is not None and app.get_dbus_connection() is not None:
             app.send_notification(notice.id, as_gio(notice))
+            return True
+        return False
 
     def withdraw(self, notice_id: str):
         app = self.application()
@@ -151,6 +169,7 @@ class WindowNotices:
     def close(self):
         """The window closes: its questions' notices go, which the daemon tells of in its turn."""
         self.closed = True
+        self._disconnect()
         for _closing, notice_id in self._questions.values():
             self.withdraw(notice_id)
         self._questions.clear()

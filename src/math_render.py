@@ -7,21 +7,9 @@ from typing import Any, List, Optional, Tuple
 
 from gi.repository import Gdk, GLib
 
-DISPLAY_MATH = re.compile(
-    r'\\\[(.+?)\\\]|\$\$(.+?)\$\$'
-    r'|^[ \t]*(\\begin\{([A-Za-z]+\*?)\}.+?\\end\{\4\})[ \t]*$',  # An environment with no delimiters around it
-    re.S | re.M)
-# Signs that a line with no delimiters at all is an equation.
-BARE_COMMAND = re.compile(r'\\(?:d?frac|int|sum|prod|sqrt|lim|partial|nabla)(?![A-Za-z])')
-NOT_BARE = re.compile(r'[`$|&]|\\[()\[\]]|\\(?:begin|end)(?![A-Za-z])|^\s*(?:[-*+>#]|\d+[.)])\s')
-WORDS_IN_TEX = re.compile(r'\\(?:text|textrm|textbf|mathrm|mathbf|operatorname)\s*\{[^{}]*\}|\\[A-Za-z]+')
+from .markdown_syntax import DISPLAY_MATH, INLINE_MATH, is_bare_equation, is_money
+
 ROW_SPACING = re.compile(r'\\\\\s*\[[^\]\n]*\]')  # \\[4pt]
-INLINE_MATH = re.compile(
-    r'(?P<code>(`+).+?\2)'  # Code spans are left alone.
-    r'|\\\((?P<paren>(?:[^\n]|\n(?!\s*\n))+?)\\\)'
-    r'|(?<![\\$\w=/&?#])\$(?P<dollar>[^\s$](?:[^$\n]*?[^\s$\\])?)\$(?![\w$])'
-    r'|(?P<open>\\\[.*\Z)',  # A display equation that is still streaming in.
-    re.S)
 PLACEHOLDER = re.compile('(\\d+)')
 INLINE_SPAN = re.compile('(.*?)', re.S)
 
@@ -45,19 +33,12 @@ def split_display(text: str) -> List[Tuple[str, str]]:
     return [piece for piece in pieces if piece[0] == 'math' or piece[1].strip()]
 
 
-def _is_bare_equation(line: str) -> bool:
-    """True for a line that is only TeX, such as a reply that is just an integral."""
-    if not BARE_COMMAND.search(line) or NOT_BARE.search(line) or not re.search(r'[=^_{]', line):
-        return False
-    return not re.search(r'[A-Za-z]{4,}', WORDS_IN_TEX.sub(' ', line))
-
-
 def _split_bare(text: str) -> List[Tuple[str, str]]:
     """Splits out the lines that are equations written without delimiters."""
     pieces: List[Tuple[str, str]] = []
     lines: List[str] = []
     for line in text.split('\n'):
-        if _is_bare_equation(line):
+        if is_bare_equation(line):
             pieces += [('text', '\n'.join(lines)), ('math', line.strip())]
             lines = []
         else:
@@ -79,8 +60,7 @@ def protect(text: str) -> Tuple[str, List[str]]:
             markup = '<tt>' + html.escape(match[0]) + '</tt>'
         else:
             tex = match['paren'] if match['paren'] is not None else match['dollar']
-            # "$5 and $10" is money, "$5x^2$" is math.
-            if match['dollar'] and tex[0].isdigit() and not re.search(r'[\\^_{}=]', tex):
+            if match['dollar'] and is_money(tex):
                 return match[0]
             markup = '' + html.escape(tex) + ''
         spans.append(markup)

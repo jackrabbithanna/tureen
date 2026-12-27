@@ -14,14 +14,22 @@ def _host(row) -> Dict[str, Any]:
         "credential_id": row["credential_id"],
         "default": bool(row["is_default"]),
         # Whether another of the host's models may answer a request its model declines, where its type can (WP-245).
-        "refusal_fallback": bool(row["refusal_fallback"])
+        "refusal_fallback": bool(row["refusal_fallback"]),
+        # Whether what an agent's run caches there is kept an hour, where its type can (WP-350).
+        "cache_hour": bool(row["cache_hour"]),
+        # Whether a request goes only to providers that keep nothing of it, and only to those that do not train on it, and
+        # the region its model runs in (None for any), where its type can say so (WP-352).
+        "keep_nothing": bool(row["keep_nothing"]),
+        "no_training": bool(row["no_training"]),
+        "region": row["region"] or None,
+        # The most US dollars a million input and a million output tokens of a chat model may cost, None for no ceiling
+        # (WP-353).
+        "max_input_price": row["max_input_price"],
+        "max_output_price": row["max_output_price"]
     }
 
 
 class HostDatabase(Repository):
-    # Hosts are read with `SELECT *`, not by their columns, only because tests that start the runtime on a store pinned
-    # at version 18 or 30 on purpose (test_upgrade's DevelopmentUpgradeTests and QuickOriginUpgradeTests) list its
-    # hosts, none, at that version; the application runs every migration before any store is read.
     def get_all_hosts(self) -> List[Dict[str, Any]]:
         """Returns all configured hosts from database."""
         with self._get_conn() as conn:

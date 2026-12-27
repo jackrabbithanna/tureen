@@ -457,9 +457,9 @@ class StartTests(EngineCase):
         asked = self.stored(task_id)[-1][1]['outcome']['interrupts']
         self.engine.send(answer(task_id, [ev.resume_entry(asked[0]['id'])]))
         self.reach(task_id, rec.COMPLETED)
-        self.assertEqual([values['limits.max_turns'] for values in seen], [12, 12])
+        self.assertEqual([values['limits.max_turns'] for values in seen], [50, 50])
         kept = self.db.runs.get_run(task_id)['request']['settings']
-        self.assertEqual(kept['limits.max_turns'], {'value': 12, 'layer': 'default'})
+        self.assertEqual(kept['limits.max_turns'], {'value': 50, 'layer': 'default'})
         _task, echoed = ev.read_forwarded(self.stored(task_id)[0][1]['input'])
         self.assertEqual(echoed['settings'], kept)
         self.assertEqual(self.db.settings.resolve('limits.max_turns', 'tab').value, 7)

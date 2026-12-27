@@ -4,9 +4,6 @@
   <template class="OptionsPanel" parent="GtkBox">
     <property name="orientation">vertical</property>
     <property name="spacing">6</property>
-    <property name="margin-start">12</property>
-    <property name="margin-end">12</property>
-    <property name="margin-bottom">12</property>
     <child>
       <object class="GtkBox" id="tools_box">
         <property name="orientation">vertical</property>
@@ -66,37 +63,28 @@
       </object>
     </child>
     <child>
-      <object class="AdwWrapBox">
-        <property name="child-spacing">6</property>
-        <property name="line-spacing">6</property>
+      <object class="AdwPreferencesGroup" id="output_group">
+        <property name="title" translatable="yes">Output</property>
         <child>
-          <object class="GtkLabel">
-            <property name="label" translatable="yes">Output:</property>
-            <property name="mnemonic-widget">output_dropdown</property>
-            <property name="wrap">True</property>
-          </object>
-        </child>
-        <child>
-          <object class="GtkDropDown" id="output_dropdown">
-            <property name="hexpand">True</property>
-          </object>
-        </child>
-        <child>
-          <object class="GtkButton" id="schema_button">
-            <property name="label" translatable="yes">Edit Schema…</property>
+          <object class="AdwWrapBox">
+            <property name="child-spacing">6</property>
+            <property name="line-spacing">6</property>
+            <child>
+              <object class="GtkDropDown" id="output_dropdown">
+                <property name="hexpand">True</property>
+                <accessibility>
+                  <property name="label" translatable="yes">Output</property>
+                </accessibility>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton" id="schema_button">
+                <property name="label" translatable="yes">Edit Schema…</property>
+              </object>
+            </child>
           </object>
         </child>
       </object>
     </child>
-    <child>
-      <object class="GtkButton" id="settings_button">
-        <property name="label" translatable="yes">Chat Settings…</property>
-        <property name="halign">start</property>
-        <property name="tooltip-text" translatable="yes">Generation, Model Retention, and Diagnostics</property>
-      </object>
-    </child>
-    <style>
-      <class name="chat-options" />
-    </style>
   </template>
 </interface>

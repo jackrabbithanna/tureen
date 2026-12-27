@@ -11,7 +11,7 @@ from src.widgets import timeline as tl
 from src.widgets.comparison_view import ComparisonTab
 from provider_fixture import provider_patch
 import test_ui
-from test_ui import pump_until
+from test_ui import not_on_broadway, pump_until
 import store_reads
 
 
@@ -71,6 +71,7 @@ class ResponseLayoutTests(unittest.TestCase):
         # Crossing the sidebar breakpoint may reveal it during allocation.
         window.split_view.set_show_sidebar(False)
 
+    @not_on_broadway
     def test_chat_code_and_api_details_use_available_width_and_resize(self):
         window, _first = self.make_window()
         code = 'result = combine(' + ', '.join('argument_' + str(i) for i in range(6)) + ')'
@@ -105,6 +106,7 @@ class ResponseLayoutTests(unittest.TestCase):
         outer = tab.timeline.scrolled.get_hadjustment()
         self.assertLessEqual(outer.get_upper(), outer.get_page_size() + 1)
 
+    @not_on_broadway
     def test_comparison_responses_fill_equal_columns_and_resize(self):
         window, first = self.make_window()
         code = 'result = combine(first_argument, second_argument)'

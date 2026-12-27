@@ -8,9 +8,8 @@ schema and function. The Plan page's words, which WP-283 put here, moved with th
 held by `test_planning_documentation`.
 
 What the pages quote in bold for what step 11 built is a msgid of the template, or an instance of one
-(`test_step9_documentation.Words`). No page names New Conductor or its key, and "Conductor" is said only of a session
-an earlier version kept. The key the pages give New Agent is the application's (`src/main.py`, read as text, since it
-loads GTK). Every `tureen agents` and `tureen run --agent` the pages give is the parser's, with its options; the sizes
+(`test_step9_documentation.Words`). The key the pages give New Agent is the application's (`src/main.py`, read as
+text, since it loads GTK). Every `tureen agents` and `tureen run --agent` the pages give is the parser's, with its options; the sizes
 and the name's length the saved agents' section gives are the source's; the desktop's actions the pages list are the
 desktop file's; and the index links the saved agents' section.
 
@@ -24,10 +23,11 @@ from src.agent import context as contexts
 from src.agent import recipe, saved
 from src.cli import main as cli
 from src.cli import run as cli_run
+from src.import_words import thinking_labels
 from src.providers import openai_platform
-from src.settings_descriptors import LIMITS
-from src.settings_policy import CHAT_TOOL_ROUNDS
-from src.settings_registry import MAX_RESULT, RESULT_SHARE, default_registry
+from src.settings_policy import CHAT_TOOL_ROUNDS, MAX_TOOL_CALLS, MAX_TURNS
+from src.settings_registry import (CHAT_AUTOCOMPACT, DEFAULT_ASSUMED_CONTEXT, LIMIT_KEYS, MAX_RESULT, RESULT_SHARE,
+                                   default_registry)
 from src.tools import tureen
 from src.tools.types import READ_RESULT
 from test_step9_documentation import (BLOCK, DOCS, ROOT, SPAN, Words, anchors, command_lines, options, page, prose,
@@ -36,7 +36,8 @@ from test_step9_documentation import (BLOCK, DOCS, ROOT, SPAN, Words, anchors, c
 # The words each page quotes in bold from the app, for what step 11 built.
 QUOTED = {
     'agents.md': (
-        'New Agent', 'Agent', 'Toggle Bottom Panel', 'Server', 'Model', 'Thinking', 'More Actions', 'Save as Agent…',
+        'Undo', 'Rebuild from the full history', 'Model for Compact',
+        'This compact was undone: the model is sent the earlier work again.', 'New Agent', 'Agent', 'Toggle Bottom Panel', 'Server', 'Model', 'Thinking', 'More Actions', 'Save as Agent…',
         'Discard Draft', 'Save Run as Recipe…', 'Save Task as Recipe…', 'Revert All…',
         'Describe the task for the orchestrator.', 'Run', 'Stop',
         'Folders', 'Tools', 'Sub-agents', 'Skills', 'Model Chooses', 'Always Loaded', 'Search skills', 'Models', 'Asking', 'Instructions',
@@ -58,7 +59,7 @@ QUOTED = {
         'Agents', 'Agent actions', 'Rename…', 'Rename Agent', 'Duplicate', '… (Copy)', 'Export…', 'Delete…',
         'Permanently delete the agent “…”? Sessions made from it keep their settings.',
         'Saved Agents', 'Import…', 'Import Recipe…', 'Import Agent…', 'Import Agent', 'Import', 'Agent imported',
-        'name: Agent is the built-in agent’s name. Choose another.', 'target: names a host that does not exist.',
+        'name: Agent is a built-in agent’s name. Choose another.', 'target: names a host that does not exist.',
         'Read Stored Result', 'Tool result share of the context (%)', 'Maximum tool result (tokens)',
         'The call named the model “…”, which … lists as ….',
         'The call named the model “…”. … is the only model of … this run may use with that in its name.',
@@ -79,14 +80,15 @@ QUOTED = {
         '--max-turns can only lower the limit of turns, which is … for this agent.',
         'No agent is saved. tureen agents import FILE adds one.', 'Nothing was imported.', 'Imported ….',
         '… can be imported. Nothing was kept.', 'Delete the agent “…”? This cannot be undone.',
-        'Nothing was deleted.', 'New Agent'),
+        'Nothing was deleted.', 'New Agent', 'There is too little earlier work to compact.',
+        'A run is under way: the compact is made before its next request.'),
+    'chats.md': ('Undo', 'Rebuild from the full history', 'Earlier messages compacted',
+                 'This takes about 3 requests to the model.', 'Let the host search the web', 'Fetch Web Page',
+                 'Allowed earlier in this chat, so it was not asked again.',
+                 'Allow … to search the web as the model answers, in this chat? The host charges for each search beside '
+                 'the tokens.'),
     'mcp-client.md': ('Tools', '2 of 9 chosen', 'Search tools'),
 }
-# Where a page may still say "Conductor": of a session or a draft an earlier version kept, which schema 37 marked.
-CONDUCTOR = {'agents.md': ('A session of the kind that was called Conductor',)}
-# What step 11 took away, which no page may name.
-GONE = ('New Conductor', 'Ctrl+Shift+C', 'new-conductor', '#a-new-agent-run', '#a-recipe-for-the-new-agent',
-        'recipe for the New Agent', 'New Agent run', 'New Agent’s', "New Agent's")
 # The names of a key's modifiers in GTK's accelerators, as the pages write them.
 MODIFIERS = {'control': 'Ctrl', 'primary': 'Ctrl', 'shift': 'Shift', 'alt': 'Alt', 'super': 'Super'}
 DESKTOP = ROOT / 'data' / 'io.github.jackrabbithanna.Tureen.desktop.in'
@@ -167,19 +169,21 @@ class WordsTests(unittest.TestCase):
     def test_the_command_line_quotes_the_run_s_words_for_a_file_tool_without_a_folder(self):
         self.assertIn(f'**{cli_run.file_tool_words()}**', page('command-line.md'))
 
-    def test_no_page_names_the_conductor_but_of_a_session_an_earlier_version_kept(self):
-        for name in pages():
-            text = page(name)
-            for words in GONE:
-                with self.subTest(page=name, gone=words):
-                    self.assertNotIn(words, text)
-            said = [line for line in text.splitlines() if re.search(r'\bConductor', line)]
-            allowed = CONDUCTOR.get(name, ())
+    def test_the_web_on_by_default_its_tools_and_what_it_costs(self):
+        """WP-379: the tools a page names are the source's, and the figures of the pages are one another's."""
+        self.assertIn('`web_search`', section('agents.md', 'Web search by the host'))
+        self.assertIn('`web_search`', section('command-line.md', 'run'))
+        self.assertIn('**Fetch Web Page**', section('chats.md', 'Web search by the host'))
+        openai = section('hosts-and-providers.md', 'OpenAI')
+        self.assertIn('about 4,400 tokens on a model that reasons', openai)
+        prices = {int(price) for price in re.findall(r'\$(\d+) per 1,000', page('hosts-and-providers.md'))}
+        for name in ('agents.md', 'chats.md'):
             with self.subTest(page=name):
-                self.assertEqual(len(said), len(allowed), said)
-                for line, words in zip(said, allowed):
-                    self.assertIn(words, line)
-                    self.assertIn('earlier version', line)
+                said = section(name, 'Web search by the host')
+                self.assertIn('about 4,400 tokens', said)
+                self.assertIn('(hosts-and-providers.md#openai)', said)
+                self.assertIn(f'${min(prices)} to ${max(prices)} per 1,000 searches', said)
+                self.assertIn('**Network access**', said)
 
     def test_the_key_the_pages_give_new_agent_is_the_application_s(self):
         key = key_words('win.new_agent')
@@ -247,10 +251,19 @@ class SourceTests(unittest.TestCase):
         self.assertIn(f'larger than {export.READ_TIMES * recipe.MOST_BYTES // 1024} KiB is refused in words', said)
         self.assertIn(f'a document larger than {recipe.MOST_BYTES // 1024} KiB', said)
         self.assertIn(f'longer than {recipe.MOST_NAME} characters', said)
-        self.assertIn(f'**{saved.BUILT_IN}**', said)
+        for name in saved.BUILT_INS:
+            self.assertIn(f'**{name}**', said)
         # A saved agent holds no folder and no task, as the page says.
         self.assertIn('It holds no folder and no task.', said)
         self.assertFalse({'folder', 'allowedFolders', 'task', 'prompt', 'preset'} & set(saved.FIELDS))
+
+    def test_thinking_s_choices_are_the_list_s_and_a_lost_one_goes_back(self):
+        said = section('agents.md', 'Thinking')
+        listed = said.split('of these:')[1].split('The list is not shown')[0]
+        self.assertEqual(re.findall(r'\*\*([^*]+)\*\*', listed), thinking_labels())
+        self.assertIn('sets the choice back to **Model default**, and says so', said)
+        self.assertIn('a-reply-cut-off-at-its-length-limit', anchors(DOCS / 'agents.md'))
+        self.assertIn('No option of `run` sets a level', section('command-line.md', 'run'))
 
     def test_the_desktop_s_actions_the_pages_list_are_the_desktop_file_s(self):
         actions = desktop_actions()
@@ -293,33 +306,53 @@ class ResultTests(unittest.TestCase):
             default = descriptor.default
             with self.subTest(key=key):
                 self.assertEqual(label, descriptor.label())
-                self.assertEqual(row[1], (descriptor.empty() if descriptor.empty else 'None') if default is None
-                                 else str(default))
+                self.assertEqual(row[1], 'On' if default is True else (descriptor.empty() if descriptor.empty else 'None') if default is None
+                                 else f'{default:,}')
             keys.append(key)
         self.assertLessEqual({RESULT_SHARE, MAX_RESULT}, set(keys))
-        # Every limit an agent's run has; a chat's rounds are a chat's.
-        self.assertEqual(set(keys), {descriptor.key for descriptor in registry if descriptor.group is LIMITS}
-                         - {CHAT_TOOL_ROUNDS})
+        # Every limit an agent's run has; a chat's rounds and its Autocompact are a chat's.
+        self.assertEqual(set(keys), set(LIMIT_KEYS) - {CHAT_TOOL_ROUNDS, CHAT_AUTOCOMPACT})
         said = section('agents.md', 'Limits')
         self.assertIn(f'Empty is automatic: {contexts.AUTO_SHARE:g}, an eighth', said)
         self.assertEqual(contexts.AUTO_SHARE, 100 / 8)
         self.assertIn(f'Empty is automatic: {contexts.AUTO_RESULT:,} |', said)
         self.assertIn(f'at least {registry.get(MAX_RESULT).minimum:g}', said)
 
+    def test_the_other_pages_give_the_defaults_of_the_limits(self):
+        """WP-327: a chat's rounds, a command's turns, and what an upgrade changes of a limit never set."""
+        registry = default_registry()
+        turns, calls, at_once, rounds = (registry.get(key).default for key in (
+            MAX_TURNS, MAX_TOOL_CALLS, 'limits.parallel_tool_calls', CHAT_TOOL_ROUNDS))
+        self.assertEqual(rounds, 20)
+        said = section('tool-calling.md', 'Rounds of Tureen\'s tools in a chat')
+        self.assertIn('tools twenty times in one turn', said)
+        self.assertIn(f'**Stopped after {rounds} rounds of tool calls.**', said)
+        self.assertIn(f'at its own count, {calls} unless changed', said)
+        self.assertIn(f'`limits.max_turns` ({turns} unless changed)', page('command-line.md'))
+        self.assertIn(f'its limit of turns: {turns}. Allow {turns} more?', section('agents.md', 'Limits'))
+        said = section('data-and-upgrades.md', 'Database upgrades')
+        for key, now, before in ((MAX_TURNS, turns, 12), (MAX_TOOL_CALLS, calls, 20),
+                                 ('limits.parallel_tool_calls', at_once, 2), (CHAT_TOOL_ROUNDS, rounds, 8)):
+            self.assertIn(f'**{registry.get(key).label()}:** {now}, was {before}.', said)
+        self.assertIn(f'still {registry.get(MAX_TOOL_CALLS).profile_defaults["mcp"]}.', said)
+
     def test_the_result_table_is_what_the_function_gives_for_each_context(self):
         said = section('agents.md', 'Limits')
         rows = tables(said)[1]
         windows = {'8,192 tokens': 8192, '32,768 tokens': 32768, '131,072 tokens': 131072,
-                   '262,144 tokens and more': 262144, 'Not known': None}
+                   '262,144 tokens and more': 262144,
+                   f'{DEFAULT_ASSUMED_CONTEXT:,} tokens, assumed': DEFAULT_ASSUMED_CONTEXT, 'Not known': None}
         self.assertEqual([row[0] for row in rows], list(windows))
         for row in rows:
             tokens = contexts.result_tokens(None, None, windows[row[0]])
             size = contexts.RESULT_BYTES_PER_TOKEN * tokens
             with self.subTest(context=row[0]):
-                self.assertEqual(size % 1024, 0)
-                self.assertEqual(row[1], f'{tokens:,} tokens, {size // 1024} KiB')
+                self.assertEqual(row[1], f'{tokens:,} tokens, {size / 1024:g} KiB')
         self.assertEqual(contexts.result_tokens(None, None, 4 * 262144), contexts.result_tokens(None, None, 262144))
         self.assertIn(f'an eighth and {contexts.AUTO_RESULT:,} tokens while both are empty', said)
+        assumed = f'{DEFAULT_ASSUMED_CONTEXT:,} tokens, or what **Assumed Context Size (tokens)** says'
+        self.assertIn(assumed, said)
+        self.assertIn(f'the assumed context gives it: {DEFAULT_ASSUMED_CONTEXT // 4:,} with', said)
         self.assertIn(f'it is {contexts.UNKNOWN_RESULT:,} tokens, or the maximum where that is lower; it is never '
                       f'under {contexts.RESULT_FLOOR}', said)
         self.assertEqual(contexts.RESULT_BYTES_PER_TOKEN, 4)

@@ -1,4 +1,5 @@
-"""`tureen settings`: Tureen's settings, read from a terminal; they are changed in the window (SS6). `settings list`
+"""`tureen settings`: Tureen's settings, read from a terminal; they are changed in the window (SS6), but for a
+model's context size and its fallback models (`settings model`, below). `settings list`
 and `settings get KEY` make one Read call, `settings/get`, and print each setting as a row: its key, its value in
 words, where the value comes from (the layer the call names) and its title, as the descriptors give them
 (`settings_registry`). The values are those a profile gets from the built-in defaults, the value set for every
@@ -7,6 +8,16 @@ part declares is bad arguments, said in words.
 
 No setting holds a secret: a host's key is kept in the keyring, never among the settings. With `--json`, the call's
 result as one JSON object, as the protocol gives it.
+
+**A model's own settings** (step 14, WP-323). `settings model --host NAME --model NAME` prints them
+(`modelSettings/get`): its context size, the number the person gave it, its edit format, and the models a
+gateway may ask in its place (`fallbacks`, WP-353). The model is named as every
+command names one (`model_options`), and not looked for on its host, which may be off. `--context-size N` sets the size
+first, and `--context-size none` removes it (`modelSettings/set`, a Write call, which a command Tureen's agent started
+is refused in the words and with the status of every call it may not make). A size out of bounds is said in the engine's
+own words, before anything is sent, with status 2. `--fallback NAME`, once for each in the order they are asked, sets the
+fallback models in the same call, and `--fallback none` removes them; what the engine refuses of them, for which it asks
+the host's list, is said in its words, with status 2.
 
 **The settings file** (step 9, WP-229). `settings export` makes a Read call, `settings/export`, which a command
 Tureen's agent started may make too, reads the artifact it answers in pieces (`files.read_artifact`) and prints the
@@ -31,11 +42,15 @@ PROFILE = 'cli'
 # The name an export written to a folder takes, the window's too.
 FILE_NAME = 'tureen-settings.json'
 MEDIA_TYPE = 'application/json'
+# The word that takes a model's context size away, and its fallback models.
+NONE = 'none'
 
 
 def add(commands):
     settings = commands.add_parser('settings', help=_('List, read, export and import the settings'),
-                                   description=_('Tureen’s settings. They are changed in Tureen’s window.'))
+                                   description=_('Tureen’s settings. They are changed in Tureen’s window, but for a '
+                                                 'model’s context size and its fallback models, which tureen '
+                                                 'settings model sets.'))
     actions = settings.add_subparsers(title=_('Commands'), metavar=_('COMMAND'))
     settings.set_defaults(run=None, parser=settings)
     listing = actions.add_parser('list', help=_('List the settings with their values'),
@@ -49,6 +64,21 @@ def add(commands):
     get.add_argument('key', metavar=_('KEY'), help=_('The setting’s key, as tureen settings list gives it'))
     _common(get)
     get.set_defaults(run=list_settings)
+    model = actions.add_parser('model', help=_('Read a model’s own settings, or set its context size or fallbacks'),
+                               description=_('Print a model’s own settings: its context size, where you gave it one, '
+                                             'its edit format, and its fallback models. The model is not looked for '
+                                             'on its host, which may be off.'))
+    model.add_argument('--host', metavar=_('NAME'),
+                       help=_('The model’s host, by its name or its short name, as tureen hosts list gives them'))
+    model.add_argument('--model', metavar=_('NAME'), required=True,
+                       help=_('The model, as tureen models lists it; without --host, on the default host'))
+    model.add_argument('--context-size', metavar=_('N'),
+                       help=_('Set the model’s context size first, in tokens; none removes it'))
+    model.add_argument('--fallback', metavar=_('NAME'), action='append',
+                       help=_('Set a model of the same host that a gateway may ask in this one’s place; up to three, '
+                              'given in order. none removes them'))
+    model.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
+    model.set_defaults(run=model_settings, role=None)
     exporting = actions.add_parser('export', help=_('Write the settings out as a JSON file'),
                                    description=_('Write what you set of Tureen out as a JSON file, to carry to another '
                                                  'computer: the settings, rules, allowed models, roles, hosts, servers '
@@ -110,6 +140,53 @@ def list_settings(arguments, service) -> int:
         rows.append([key, value_words(descriptor, value.get('value')), layer_words(value.get('layer')),
                      descriptor.label() if descriptor is not None else ''])
     output.table([_('Setting'), _('Value'), _('From'), _('What it is')], rows)
+    return statuses.OK
+
+
+# A model's own settings.
+
+def model_settings(arguments, service) -> int:
+    from ..engine.errors import SettingRefusedError
+    from ..settings_descriptors import SettingRefused
+    from . import model_options
+    output = service.output
+    change: dict = {}
+    if arguments.context_size is not None:
+        from ..agent.context import check_size
+        given = arguments.context_size.strip()
+        try:
+            change['contextSize'] = None if given == NONE else check_size(
+                int(given) if given.isascii() and given.isdigit() and len(given) < 20 else given)
+        except SettingRefused as refused:
+            output.say(str(refused))
+            return statuses.USAGE
+    if arguments.fallback is not None:
+        change['fallbacks'] = [] if arguments.fallback == [NONE] else arguments.fallback
+    chosen = model_options.read(arguments, service)
+    if chosen is None:
+        return statuses.USAGE
+    target = chosen.target(service)
+    if change:
+        def write(engine):
+            try:
+                engine.set_model_settings({**target, **change})
+            except SettingRefusedError as exc:
+                return str(exc)
+            return None
+        refusal = service.call(write)
+        if refusal is not None:
+            output.say(refusal)
+            return statuses.USAGE
+    found = service.call(lambda engine: engine.get_model_settings(target))
+    if arguments.json:
+        output.json(found)
+        return statuses.OK
+    size = found.get('contextSize')
+    forms = {'tool': _('Edit tool'), 'block': _('Search/replace blocks')}
+    output.table([_('Setting'), _('Value')], [
+        [_('Context Size (tokens)'), _('None given') if size is None else str(size)],
+        [_('Edit Format'), forms.get(found.get('editFormat'), str(found.get('editFormat')))],
+        [_('Fallback Models'), ', '.join(found.get('fallbacks') or ()) or _('None given')]])
     return statuses.OK
 
 

@@ -1,3 +1,4 @@
+import faulthandler
 import gettext
 import os
 from pathlib import Path
@@ -45,10 +46,18 @@ with tempfile.TemporaryDirectory(prefix='tureen-tests-', ignore_cleanup_errors=T
     # Seconds by test file, for the list the run ends with: meson's log gives one time for the suite whole.
     spent = {}
     mark = [time.monotonic()]
+    # A test at work longer than this hangs: the run ends there, with what every thread was doing, not at meson's limit
+    # an hour later with nothing said.
+    hung = float(os.environ.get('TUREEN_TEST_HUNG', 600))
 
     class Result(unittest.TextTestResult):
         """Each test starts with the window state at its defaults, whatever an earlier window saved."""
+        def startTest(self, test):
+            super().startTest(test)
+            faulthandler.dump_traceback_later(hung, exit=True)
+
         def stopTest(self, test):
+            faulthandler.cancel_dump_traceback_later()
             super().stopTest(test)
             if window_state is not None:
                 for key in window_state.props.settings_schema.list_keys():
@@ -59,7 +68,9 @@ with tempfile.TemporaryDirectory(prefix='tureen-tests-', ignore_cleanup_errors=T
             spent[name] = spent.get(name, 0.0) + now - mark[0]
             mark[0] = now
 
-    suite = unittest.defaultTestLoader.discover(str(root / 'tests'), pattern=os.environ.get('TUREEN_TEST_PATTERN', 'test*.py'))
+    # One glob of files, or several with spaces between.
+    suite = unittest.TestSuite(child for pattern in os.environ.get('TUREEN_TEST_PATTERN', 'test*.py').split()
+                               for child in unittest.defaultTestLoader.discover(str(root / 'tests'), pattern=pattern))
     # One part of the suite, where CI runs it as several jobs; every file is in exactly one part (`suite_parts`).
     if os.environ.get('TUREEN_TEST_PART'):
         import suite_parts
@@ -69,9 +80,17 @@ with tempfile.TemporaryDirectory(prefix='tureen-tests-', ignore_cleanup_errors=T
             sys.exit(str(error))
         suite, kept, names = suite_parts.select(suite, part, parts)
         sys.stderr.write(f'Part {part} of {parts}: {len(kept)} of {len(names)} test files\n')
+    # Only the tests named, where a few of a long file are wanted (`suite_parts.named`); none found is a mistake.
+    if os.environ.get('TUREEN_TEST_NAMES'):
+        import suite_parts
+        asked = os.environ['TUREEN_TEST_NAMES']
+        suite, found = suite_parts.named(suite, suite_parts.words(asked))
+        if not found:
+            sys.exit(f'TUREEN_TEST_NAMES is "{asked}": no test has such a name')
+        sys.stderr.write(f'Named tests: {found}\n')
     mark[0] = time.monotonic()
     result = unittest.TextTestRunner(verbosity=2, resultclass=Result).run(suite)
-    slowest = sorted(spent.items(), key=lambda item: item[1], reverse=True)[:40]
+    slowest = sorted(spent.items(), key=lambda item: item[1], reverse=True)
     if len(spent) > 1:
         sys.stderr.write('Seconds by test file, the slowest first:\n')
         sys.stderr.write(''.join(f'{seconds:9.1f}  {name}\n' for name, seconds in slowest))

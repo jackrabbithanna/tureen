@@ -191,6 +191,16 @@ class ParserTests(unittest.TestCase):
         self.assertIn('waits to be confirmed in Tureen’s window', ' '.join(out.split()))
         self.assertIn('--json', out)
 
+    def test_a_model_s_context_size_and_fallbacks_are_said_to_be_all_that_is_set_here(self):
+        status, out, err = run(['settings', '--help'])
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertIn('changed in Tureen’s window, but for a model’s context size and its fallback models', ' '.join(out.split()))
+        status, out, err = run(['settings', 'model', '--help'])
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertIn('--context-size N', out)
+        self.assertIn('--fallback NAME', out)
+        self.assertIn('not looked for on its host, which may be off', ' '.join(out.split()))
+
     def test_tools_call_s_help_says_a_typed_call_is_not_asked_about(self):
         # The call typed runs unasked whatever its class (`policy.check`, `BY_TYPED`); only an always-ask call, an
         # address on this computer or the local network, is asked; `--yes` is read after the typed call's allow.
@@ -716,7 +726,7 @@ PARSER_MODULES = ['src', 'src.cli', 'src.cli.main', 'src.cli.names', 'src.cli.ou
 COMMAND_MODULES = sorted(PARSER_MODULES + [
     'src.attach_failure', 'src.cli.agents', 'src.cli.chat', 'src.cli.collections', 'src.cli.decide', 'src.cli.files', 'src.cli.folders',
     'src.cli.history', 'src.cli.hosts',
-    'src.cli.image', 'src.cli.model_options', 'src.cli.models', 'src.cli.options', 'src.cli.recipe', 'src.cli.rules',
+    'src.cli.image', 'src.cli.memory', 'src.cli.model_options', 'src.cli.models', 'src.cli.options', 'src.cli.recipe', 'src.cli.revert', 'src.cli.rules',
     'src.cli.run', 'src.cli.search', 'src.cli.service', 'src.cli.settings', 'src.cli.skills', 'src.cli.tools', 'src.engine', 'src.engine.attach',
     'src.engine.client', 'src.engine.connection', 'src.engine.errors', 'src.engine.events', 'src.engine.feed',
     'src.engine.lock', 'src.engine.names', 'src.engine.peer', 'src.engine.records', 'src.engine.schema',

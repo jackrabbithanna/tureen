@@ -447,7 +447,7 @@ class OpenAITests(Generating, unittest.TestCase):
     KIND = OpenAIProvider
     PREFIX = '/openai'
     RECORDED = OFFICIAL
-    MODEL = 'gpt-image-1-mini'
+    MODEL = 'gpt-image-2.6-flare'
 
     def lists(self):
         return {'/models': OPENAI_MODELS}
@@ -473,6 +473,8 @@ class OpenAITests(Generating, unittest.TestCase):
         # gpt-image-2 refuses a transparent background, and its dated snapshot with it.
         for name in ('gpt-image-2', 'gpt-image-2-2026-04-21'):
             self.assertEqual(entries[name]['image_parameters']['background'], {'type': 'enum', 'values': ['opaque']})
+            # The day the list says a model is shut down on is among its details, as a chat model's is.
+            self.assertEqual(entries[name]['shutdown_date'], '2027-02-10')
         parameters = provider.image_parameters(entries[self.MODEL])
         self.assertEqual(([option.name for option in parameters.options], parameters.count(), parameters.references),
                          (['aspect_ratio', 'quality', 'output_format', 'background', 'n'], (1, 10), 16))

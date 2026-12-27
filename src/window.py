@@ -29,6 +29,7 @@ from .history import display_chat_title, is_activity, is_listed
 from .host_manager import HostManagerDialog
 from .model_manager import ModelManagerDialog
 from .preferences import PreferencesDialog
+from .settings_descriptors import MEMORY_PAGE
 
 log = logging.getLogger(__name__)
 # How long a quit waits for the calls asked of the engine (a read of a server is not waited for), and for the runs
@@ -508,6 +509,7 @@ class TureenWindow(Adw.ApplicationWindow):
                    ('manage_models', self.on_manage_models),
                    ('skill_manager', lambda *args: self.show_skill_manager()),
                    ('preferences', self.show_preferences),
+                   ('memory', self.show_memory),
                    ('activity', lambda *args: self.show_activity()),
                    ('close_tab', self.close_selected_tab),
                    ('next_tab', lambda *args: self._in_section(lambda s: s.tab_view.select_next_page())),
@@ -524,6 +526,10 @@ class TureenWindow(Adw.ApplicationWindow):
             action = Gio.SimpleAction.new(name, GLib.VariantType.new('s'))
             action.connect('activate', lambda a, p, cb=callback: cb(p.get_string()) if not self._shutting_down else None)
             self.add_action(action)
+        from .widgets.timeline import SET_CONTEXT_SIZE_TYPE
+        action = Gio.SimpleAction.new('context_size', GLib.VariantType.new(SET_CONTEXT_SIZE_TYPE))
+        action.connect('activate', lambda a, p: self.show_context_size(*p.unpack()) if not self._shutting_down else None)
+        self.add_action(action)
 
     def _in_section(self, act):
         section = self.visible_section()
@@ -588,6 +594,13 @@ class TureenWindow(Adw.ApplicationWindow):
             self.preferences.present(self)
         return self.preferences
 
+    def show_memory(self, *args):
+        """Preferences at the page of the notes agents keep (a run's head, in the Activity window too)."""
+        self.present()
+        dialog = self.show_preferences()
+        dialog.set_visible_page_name(MEMORY_PAGE.id)
+        return dialog
+
     def show_skill_manager(self):
         """Open the Skill Manager, or present the one open, its list read again. Returns it."""
         if self.skill_manager is None:
@@ -626,6 +639,18 @@ class TureenWindow(Adw.ApplicationWindow):
         dialog.connect('closed', lambda *args: self._forget_manager(dialog))
         dialog.present(self)
         return dialog
+
+    def show_context_size(self, host_id, model, offered=0):
+        """Manage Models at `model` on the host `host_id`, its context size's row focused, `offered` typed into it where it
+        is not 0 (a refused request's notice, `timeline.RefusedNotice`): the manager open, or a new one. Returns it."""
+        self.present()  # pressed in the Activity window, too
+        if self.model_managers:
+            manager = self.model_managers[-1]
+            manager.present(self)
+        else:
+            manager = self.on_manage_models()
+        manager.show_context_size(host_id, model, offered or None)
+        return manager
 
     def _forget_manager(self, dialog):
         if dialog in self.model_managers:

@@ -53,7 +53,12 @@ class ToolSetTests(SessionCase):
         # none of the file tools.
         record = self.kept(first['id'])
         self.assertNotIn('preset', record)
-        self.assertEqual(record['tools'], [*self.runtime.context.tools.names('tureen'), *self.kit])
+        # `read_resource` is of the default (WP-366), though a request holds it only while a server offers resources;
+        # and so are the two that keep something in the library (WP-370) and the one that sends a notification (WP-372).
+        names = self.runtime.context.tools.names
+        # and the search a model's host runs (WP-379).
+        self.assertEqual(record['tools'], [*names('tureen'), *names('servers'), *names('collections'), *names('notices'),
+                                           *names('host'), *self.kit])
         self.assertNotIn('system', record)
         self.assertEqual(self.listed(contextId=context_id), record['tools'])
         self.settle(context_id, tools=TWO)
@@ -150,7 +155,7 @@ class ToolSetTests(SessionCase):
         self.engine.update_session({'contextId': agent['contextId'], 'settings': {}})
         self.assertEqual(self.listed(contextId=agent['contextId']),
                          presets.default_tools(presets.PRESETS[presets.AGENT], self.runtime.context.tools,
-                                               folder=False))
+                                               agents=True, folder=False))
         self.settle(agent['contextId'], tools=['kit_counted', 'kit_gone', 'kit_read'])
         self.assertEqual(self.listed(contextId=agent['contextId']), ['kit_counted', 'kit_read'])
         with self.assertRaises(SessionNotFoundError):
@@ -158,7 +163,8 @@ class ToolSetTests(SessionCase):
 
     def test_tools_list_by_preset_gives_what_a_new_session_starts_with(self):
         registry, mode = self.runtime.context.tools, self.engine.containment
-        default = presets.default_tools(presets.PRESETS[presets.AGENT], registry, presets.has_shell(mode), mode)
+        default = presets.default_tools(presets.PRESETS[presets.AGENT], registry, presets.has_shell(mode), mode,
+                                        agents=True)
         self.assertEqual(self.listed(preset=presets.AGENT), default)
         # A new session with no working folder: the one default, but the file tools.
         agent = self.run_agent([piece('Hello.'), done()])

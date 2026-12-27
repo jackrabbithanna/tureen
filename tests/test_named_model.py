@@ -20,6 +20,10 @@ FIND = ('To use a model the user names, find its exact name first where you do n
         'host and query, a word of the name.')
 GO_ON = ('If a model the user named cannot be used, use the likeliest other and go on without asking, and say in your '
          'answer which model you used and why.')
+# And when to choose for a sub-agent (step 18, WP-381).
+CHOOSE = ('When you start a sub-agent you may choose its model and how much it thinks: a cheaper model or less thinking for '
+          'a simple search, a stronger model or more thinking for hard reasoning. Leave both out where nothing speaks for a '
+          'choice.')
 TASK = ("Using our tools, generate a short story about two friends, a parakeet and a hawk, using OpenAI's Luna.")
 STORY = 'A parakeet and a hawk shared a branch.'
 ANSWER = 'I used gpt-6-luna on OpenAI, the model named Luna there, and it wrote: ' + STORY
@@ -28,7 +32,8 @@ OWN = 'Be exact.\nBe brief.'
 
 class DefaultTests(unittest.TestCase):
     def test_the_default_holds_both_sentences_and_names_what_list_models_takes(self):
-        self.assertIn(f'try another way or tell the user. {FIND} {GO_ON} When the task is done', DEFAULT_AGENT_PROMPT)
+        self.assertIn(f'try another way or tell the user. {FIND} {GO_ON} {CHOOSE} When the task is done',
+                      DEFAULT_AGENT_PROMPT)
         self.assertNotIn('\n', DEFAULT_AGENT_PROMPT)
         self.assertEqual(ListModels.name, 'list_models')
         self.assertIn('call list_models with host and query', FIND)

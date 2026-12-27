@@ -34,9 +34,12 @@ class TargetPicker(Gtk.Box):
             self.panel.system_group.set_visible(False)
             self.append(Gtk.Label(label=_('System prompt'), xalign=0, mnemonic_widget=self.system_entry))
             self.append(self.system_entry)
-            self.panel.remove(self.panel.settings_button)
-            self.panel.settings_button.set_label(_('Advanced settings…'))
-            self.append(self.panel.settings_button)
+            self.panel.settings_parent = self
+            self.settings_button = Gtk.Button(
+                label=_('Advanced settings…'), halign=Gtk.Align.START,
+                tooltip_text=_('Generation, Model Retention, and Diagnostics'))
+            self.settings_button.connect('clicked', self.panel.open_settings)
+            self.append(self.settings_button)
             self.panel.watch_draft(changed)
             self.input.thinking_dropdown.connect('notify::selected', changed)
         def refresh(*args):

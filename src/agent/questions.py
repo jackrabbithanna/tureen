@@ -8,7 +8,7 @@ import json
 from dataclasses import replace
 from typing import Any, Callable, Optional
 
-from ..chat_run import check_target, stream_model
+from ..chat_run import check_target, stream_model, with_sizes
 from ..records import WireOptions
 from ..tools import questions
 
@@ -44,16 +44,19 @@ def read(text: str) -> Any:
 
 def answerer(app, target: dict, wire: WireOptions, cancel, reached: Optional[tuple] = None) -> Callable:
     """A function that asks the run's model (`target`, on the host `reached` already gave as (connection, details),
-    else reached at the first question) to answer a question: its answer, or None when it gave none it could read."""
-    held: dict = {}
+    else reached at the first question, `wire` then sent with the context size the person gave the model, as
+    a stretch's is already) to answer a question: its answer, or None when it gave none it could read."""
+    held: dict = {'wire': wire}
     if reached is not None:
         held['connection'], held['details'] = reached
 
     def answer(question: 'questions.Question') -> Any:
         if 'connection' not in held:
             _host, held['connection'], _sees, held['details'] = check_target(app, target, wire, False, cancel)
-        sending = replace(wire, system=None, tools=None, format=None, logprobs=False, top_logprobs=None,
-                          thinking=None)
+            held['wire'], _sizes = with_sizes(app, held['connection'], target['model'], held['details'], wire,
+                                              cancel=cancel)
+        sending = replace(held['wire'], system=None, tools=None, format=None, logprobs=False, top_logprobs=None,
+                          thinking=None, speed=None, verbosity=None)
         written: list = []
         piece, _done = stream_model(app, held['connection'], target['model'], prompt(question), sending, cancel,
                                     lambda content, *_rest: written.append(content))

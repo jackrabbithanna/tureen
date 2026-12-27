@@ -2,13 +2,13 @@
 written, what a row keeps through each thing said, today's hash only on a yes, scripts never carried over to files that have changed, what the
 table refuses; and that `engine.own`'s written-out names are `skills.places`' and the table's."""
 import os
-import re
 import sqlite3
 import tempfile
 import unittest
 
 from src import skill_store
-from src.database import MIGRATIONS, DatabaseManager
+from src.database import DatabaseManager
+from src.search_reader import SCHEMA_VERSION
 from src.engine import own
 from src.skills import places
 
@@ -27,10 +27,8 @@ class StoreTests(unittest.TestCase):
     def test_a_new_database_has_the_table_as_written(self):
         with self.db._get_conn() as conn:
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='skills'").fetchone()[0]
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], len(MIGRATIONS) + 1)
-        # Version 41's text, and version 44's two columns and version 45's one in it.
-        self.assertEqual(re.sub(', installed_hash .*, installed_at REAL, update_state .*json_valid.update_state..', '', sql),
-                         skill_store.TABLE)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
+        self.assertEqual(sql, skill_store.TABLE)
         self.assertEqual(self.store.rows(), [])
         # The library is in the store's own folder, and is not made by looking for it.
         self.assertEqual(self.store.library, os.path.join(self.folder, 'skills'))

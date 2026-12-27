@@ -89,6 +89,7 @@ class SettingImportCalls(own.Part):
 
     _host_record: Any
     _setting_write: Any
+    _set_checked: Any
     _store_write: Any
     _forget_artifact: Any
     _secrets_given: Any
@@ -113,8 +114,7 @@ class SettingImportCalls(own.Part):
             allowed={profile: store.allowed_models(profile) for profile in ('tab', 'cli', 'mcp', 'agent')},
             roles=store.roles(), hosts=[self._host_record(row) for row in self.storage.get_all_hosts()],
             servers=self.server_store.servers(), folders=self.folder_store.folders(),
-            types={kind: {'requiresKey': bool(cls.requires_key), 'keyOptional': bool(cls.key_optional)}
-                   for kind, cls in PROVIDERS.items()})
+            types=dict(PROVIDERS))
 
     def _place_of(self, path: str) -> tuple:
         """A folder's real path here and, where `folders/add` would refuse it, why: one that holds the home folder is
@@ -195,7 +195,7 @@ class SettingImportCalls(own.Part):
         applied = []
         try:
             for entry in plan.apply:
-                self._setting_write(lambda entry=entry: self.settings_store.set(
+                self._setting_write(lambda entry=entry: self._set_checked(
                     entry['key'], entry['stored'], entry['profile'], set_by='import', set_ref=filename), entry['key'])
                 applied.append({'key': entry['key'], 'profile': entry['profile'], 'value': entry['value']})
         except BaseException:
@@ -315,8 +315,8 @@ class SettingImportCalls(own.Part):
             else:
                 self.update_folder(given)
         elif change.kind == 'setting':
-            self._setting_write(lambda: self.settings_store.set(given['key'], given['value'], given['profile'],
-                                                                set_by='import', set_ref=filename), given['key'])
+            self._setting_write(lambda: self._set_checked(given['key'], given['value'], given['profile'],
+                                                          set_by='import', set_ref=filename), given['key'])
         elif change.kind == 'rule':
             try:  # an allow never takes a deny's place, should one have come since the change was worked out
                 self.write(lambda: self.rule_store.add(**given, added_by='import', added_ref=filename,

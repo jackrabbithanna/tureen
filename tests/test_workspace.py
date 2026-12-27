@@ -152,7 +152,7 @@ class WorkflowTests(unittest.TestCase):
         tab.chat_input.entry.restore_draft('A visible multiline draft\nwith another line')
         pump_until(lambda: tab.chat_input.entry.view.get_width() > 180)
         self.assertLessEqual(tab.chat_input.entry.scrolled.get_height(), 184)
-        self.assertFalse(tab.advanced.get_expanded())
+        self.assertFalse(tab.editor.folded)
 
     def test_draft_restores_multiline_text_and_raw_settings(self):
         tab = self.make_tab()

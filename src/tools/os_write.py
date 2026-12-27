@@ -44,7 +44,8 @@ is not kept in `file_changes`.
 
 **Kept** (`file_changes`): before a file is replaced, what it held (or that it did not exist) is kept with the run and
 the call, with a hash of what is written, so that the change can be put back: an artifact with no handle, which no
-tool can name. A sub-agent's change is the run's, kept under the run with its call as any (step 10, WP-260):
+tool can name; and what is written is kept as that is, so that a run's changes can be compared later (step 17,
+WP-376). A sub-agent's change is the run's, kept under the run with its call as any (step 10, WP-260):
 whose it was is that call's owner in the run's log (`agent.owner`), and Revert puts it back with the run's others, in
 the order they were made. The store's writes go through the storage writer guarded (`writer.write_guarded`), waiting at most
 `KEEP_SECONDS` while the file's lock is held. Where nothing can be kept (no store, no run, a writer that does not take
@@ -678,7 +679,7 @@ class _FileTool(Tool):
             if before == after:
                 return f'{shown} already holds this content: nothing was written.'
             _stop(cancel)
-            kept = self._keep(ctx, where.path, before, info, files.digest(after))
+            kept = self._keep(ctx, where.path, before, info, after, secret)
             try:
                 files.replace(parent, name, after, stat.S_IMODE(info.st_mode) if info is not None else None)
             except BaseException:
@@ -707,23 +708,30 @@ class _FileTool(Tool):
         return any(row['path'] == path and row['tool_call_id'] is not None and row['tool_call_id'] not in mine
                    and row['changed_at'] >= since for row in self.changes.changes(run_id=ctx.run_id))
 
-    def _keep(self, ctx: ToolContext, path: str, before: Optional[bytes], info: Any, after: str) -> int:
-        """Keep what the file holds, with the run and the call, before it is changed; the change's id. _Failed when
-        it cannot be kept: then nothing is written."""
+    def _keep(self, ctx: ToolContext, path: str, before: Optional[bytes], info: Any, after: bytes,
+              secret: bool) -> int:
+        """Keep what the file holds and what is to be written, with the run and the call, before it is changed; the
+        change's id. _Failed when they cannot be kept: then nothing is written."""
         store = self.changes
+        file = None
         try:
             file = store.keep_file(before) if before is not None else None
+            written = store.keep_file(after)
         except Exception:
+            if file is not None:
+                store.discard(file)
             log.warning('What %s held could not be kept', path, exc_info=True)
             raise _Failed(f'{reading._name(path)} was not changed: what it holds now could not be kept first.') \
                 from None
         mode = stat.S_IMODE(info.st_mode) if info is not None else None
         try:
-            return self.submit(lambda: store.add(ctx.run_id, ctx.call_id, path, file, mode, after))
+            return self.submit(lambda: store.add(ctx.run_id, ctx.call_id, path, file, mode, files.digest(after),
+                                                 written=written, guarded=secret))
         except Exception:
             log.warning('The change of %s could not be kept', path, exc_info=True)
-            if file is not None:
-                store.discard(file)
+            for each in (file, written):
+                if each is not None:
+                    store.discard(each)
             raise _Failed(f'{reading._name(path)} was not changed: what it holds now could not be kept first.') \
                 from None
 

@@ -30,11 +30,11 @@ given a space before it (`_safe`), so that nothing in a skill ends its fence. Wh
 compatibility line and the paths and names of files, is one line each after words of Tureen's, without the characters
 that show nothing (`_outside`).
 
-**Pages.** A result is within twice what the model reads of one (`types.reading_bytes`, as `read`'s), whatever stands
-around the text; a skill whose folder's path alone leaves no room for a text is not loaded, in words. Offsets count
-characters from 0 of the file's text as it is given: decoded, its line breaks made `\\n`, cleaned, without the spaces
-the fence adds. `SKILL.md` is always read by the skills' own reader, so the offset a load says to go on from is
-the same place in `read_skill_resource`'s pages of it.
+**Pages.** A result is within what the model reads of one times the run's `agent.reading_factor`
+(`types.reading_bytes`, as `read`'s), whatever stands around the text; a skill whose folder's path alone leaves no room
+for a text is not loaded, in words. Offsets count characters from 0 of the file's text as it is given: decoded, its
+line breaks made `\\n`, cleaned, without the spaces the fence adds. `SKILL.md` is always read by the skills' own
+reader, so the offset a load says to go on from is the same place in `read_skill_resource`'s pages of it.
 
 **Loaded** (`loaded`) is a skill whose text is in what the model is sent, read from the session's log: given by a
 `load_skill` call that ended well and has `LOADED` in its facts, or by Tureen (`give`), where no summary has taken that
@@ -92,7 +92,7 @@ from ..structured import schema_validator
 from ..tools import finding, paths
 from ..tools.os import READ_BYTES, SNIFF, _added, _binary, _kind, _name, secret
 from ..tools.registry import ToolSet
-from ..tools.types import READ, Risk, Tool, ToolContext, ToolResult, reading_bytes, result_bytes
+from ..tools.types import READ, Risk, Tool, ToolContext, ToolResult, reading_bytes, reading_factor, result_bytes
 from . import owner as owners
 from . import presets, skill_scripts
 from . import summary as summaries
@@ -552,7 +552,7 @@ class LoadSkill(_SkillTool):
         name = entry['name']
         with self.skills.lock:
             load = self.skills.loaded(name)
-            text = '' if self.skills.own(load) else _text(entry, reading_bytes(ctx, READ_BYTES, twice=True),
+            text = '' if self.skills.own(load) else _text(entry, reading_bytes(ctx, READ_BYTES, reads=True),
                                                                self.skills.store.rows, self.skills.holds)[0]
             if self.skills.stands(load, text):
                 return ToolResult(summary=f'The skill {name} is loaded already: its text is not given again.',
@@ -589,7 +589,7 @@ class ReadSkillResource(_SkillTool):
             if not self.skills.has(name):
                 raise _Refused(f'The skill {name} is not loaded. Load it first, with {LOAD}.')
         skill, text, top = _read(entry, self.skills.holds)
-        most = reading_bytes(ctx, READ_BYTES, twice=True)
+        most = reading_bytes(ctx, READ_BYTES, reads=True)
         path = self._inside(args['path'])
         shown = _said(path)
         facts = {**_where(entry), 'path': shown}
@@ -808,8 +808,8 @@ def _together(skills: _Skills, names: Iterable[str], named: list, most: int, wor
             if left:
                 left.append(name)
                 continue
-            # As a load gives it, whose measure is twice a result's.
-            text, whole = _text(entry, 2 * most, skills.store.rows, skills.holds)
+            # As a load gives it, whose measure is a result's times the run's factor.
+            text, whole = _text(entry, reading_factor(skills.context.settings) * most, skills.store.rows, skills.holds)
         except _Refused as why:
             refused.append((_said(name), str(why), why.why))
             continue

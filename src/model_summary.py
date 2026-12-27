@@ -3,6 +3,7 @@ from decimal import Context, Decimal, InvalidOperation
 from gettext import gettext as _
 
 from .providers.base import advisory, generates, supports
+from .records import ceiling_words, region_words
 
 MILLION = 1_000_000
 
@@ -29,9 +30,9 @@ def is_free(costs):
     return 'prompt' in costs and 'completion' in costs and not any(costs.values())
 
 
-def amount(price, units=1):
-    """A price for `units` units, to four significant digits, without the zeros that say nothing."""
-    value = Context(prec=4).create_decimal(price * units)
+def amount(price, units=1, digits=4):
+    """A price for `units` units, to `digits` significant digits, without the zeros that say nothing."""
+    value = Context(prec=digits).create_decimal(price * units)
     if value == value.to_integral_value():
         return format(value.to_integral_value(), 'f')
     text = format(value.normalize(), 'f')
@@ -74,8 +75,35 @@ def capability_parts(details):
     return parts
 
 
-def summary_parts(details):
-    """Short statements about a model, in the order shown; none where its details say nothing."""
+def region_notice(details, region):
+    """What a chat model's details say against the host's region (`hosts.region`), or '': that it has no endpoint there.
+    Nothing is said where the host has no region, or before the details are known."""
+    if not region or not isinstance(details, dict) or not generates(details) or region in (details.get('regions') or ()):
+        return ''
+    return _('No endpoint in the host’s region ({0}): requests to it will be refused').format(region_words(region))
+
+
+def ceiling_of(host):
+    """A host's price ceiling, as `ceiling_notice` takes it: the most a million input and output tokens may cost, each
+    None for none."""
+    return ((host or {}).get('max_input_price'), (host or {}).get('max_output_price'))
+
+
+def ceiling_notice(details, ceiling):
+    """What a chat model's listed prices say against its host's price ceiling (`ceiling_of`), or '': that one is over it.
+    Nothing is said of a price not known."""
+    if not isinstance(details, dict) or not generates(details):
+        return ''
+    costs = prices(details)
+    over = any(most is not None and name in costs and costs[name] * MILLION > Decimal(str(most))
+               for name, most in zip(('prompt', 'completion'), ceiling))
+    return _('Over the host’s price ceiling ({0}): requests to it will be refused').format(
+        ceiling_words(*ceiling)) if over else ''
+
+
+def summary_parts(details, region=None, ceiling=(None, None)):
+    """Short statements about a model on a host whose region is `region` and whose price ceiling is `ceiling`, in the order
+    shown; none where its details say nothing."""
     if not isinstance(details, dict):
         return []
     parts = []
@@ -94,7 +122,7 @@ def summary_parts(details):
     elif most:
         # Translators: the largest context a model can be loaded with; {0} is a number of tokens, such as "128K".
         parts.append(_('{0} context max').format(token_count(most)))
-    return parts
+    return parts + list(filter(None, (region_notice(details, region), ceiling_notice(details, ceiling))))
 
 
 def price_lines(details):

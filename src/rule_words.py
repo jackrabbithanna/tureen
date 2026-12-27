@@ -17,6 +17,9 @@ def risk_words(risk) -> Optional[str]:
     return words() if words is not None else None
 
 
+# What a rule about reading what an outside server offers names as its tool (`tools.types.RESOURCE_RULE`, written out so
+# that this module loads nothing of the tools; a test holds the two together).
+RESOURCE_RULE = 'tureen:read_resource'
 # The two allowing options of a question about a file change in an Ask Before Writing folder (`tools.policy`'s
 # `ALLOW_ONCE` and `ALLOW_RUN`, written out so that this module loads nothing of the policy).
 _ALLOWING_HERE = ('allow_once', 'allow_run')
@@ -62,13 +65,14 @@ def rule_words(rule: dict, tool_title: Callable, host_name: Callable, shown: Cal
     if kind == 'mcp_tool':
         # The tool by its own name on its server, as the rule keeps it: never looked up among Tureen's tools' titles.
         server = server_name(rule['serverId']) if server_name is not None and rule.get('serverId') else None
+        tool = _('Read Resource') if rule['tool'] == RESOURCE_RULE else shown(rule['tool'])
         if server:
             words = (_('Always allow {tool} of the server {server}') if allow
                      else _('Never allow {tool} of the server {server}'))
-            return words.format(tool=shown(rule['tool']), server=shown(server))
+            return words.format(tool=tool, server=shown(server))
         words = (_('Always allow {tool} of an outside server') if allow
                  else _('Never allow {tool} of an outside server'))
-        return words.format(tool=shown(rule['tool']))
+        return words.format(tool=tool)
     if kind == 'command':
         words = (_('Always allow commands starting with {prefix}') if allow
                  else _('Never allow commands starting with {prefix}'))

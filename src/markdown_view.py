@@ -2,11 +2,13 @@ from gettext import gettext as _
 import html
 import math
 import re
-from typing import List, Dict, Any, Optional, Tuple
+import secrets
+from typing import List, Dict, Any, NamedTuple, Optional, Tuple
 from html.parser import HTMLParser
 from gi.repository import Gtk, Gdk, Gio, GLib, Graphene, Gsk, Pango, GObject, Adw
 
-from . import math_render
+from . import citations, math_render
+from .markdown_syntax import FENCE, FENCE_CLOSE, FENCE_OPEN, table_start
 
 try:
     import markdown
@@ -46,6 +48,8 @@ class PangoMarkupParser(HTMLParser):
         # number for ordered lists.
         self.lists: List[Optional[int]] = []
         self.item_start: bool = False  # Marker written, no item content yet
+        # One entry per open <a>: whether it was written as a link.
+        self.links: List[bool] = []
 
         # Table state
         self.in_table: bool = False
@@ -136,12 +140,17 @@ class PangoMarkupParser(HTMLParser):
                 self.lists[-1] = number + 1
             self.item_start = True
         elif tag == 'a':
-            href = dict(attrs).get('href') or ''
-            tag_str = f"<a href='{html.escape(href)}'>"
-            if self.in_table: 
-                 self.cell_content += tag_str
-            else:
-                self.output.append(tag_str)
+            # Only an address of the web is a link (WP-318): the text is a model's, and may be what a site wrote. Any
+            # other, a file's, a script's, a data address, mail or a path, is drawn as its words alone.
+            href = (dict(attrs).get('href') or '').strip()
+            linked = href.lower().startswith(('https://', 'http://'))
+            self.links.append(linked)
+            if linked:
+                tag_str = f"<a href='{html.escape(href)}'>"
+                if self.in_table:
+                    self.cell_content += tag_str
+                else:
+                    self.output.append(tag_str)
         elif tag == 'br':
             if self.in_table:
                 self.cell_content += " "
@@ -205,11 +214,12 @@ class PangoMarkupParser(HTMLParser):
             elif not self.in_table:
                 self.output.append("\n")
         elif tag == 'a':
-            tag_str = "</a>"
-            if self.in_table:
-                self.cell_content += tag_str
-            else:
-                self.output.append(tag_str)
+            if self.links and self.links.pop():
+                tag_str = "</a>"
+                if self.in_table:
+                    self.cell_content += tag_str
+                else:
+                    self.output.append(tag_str)
         elif tag == 'li':
             self._ensure_newline()
             self.item_start = False
@@ -290,10 +300,6 @@ class PangoMarkupParser(HTMLParser):
 
 
 MARKDOWN_EXTENSIONS = ['extra', 'fenced_code', 'sane_lists']
-TABLE_DELIMITER = re.compile(r'^ {0,3}\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?$')
-FENCE = re.compile(r'^\s*(`{3,}|~{3,})')
-FENCE_OPEN = re.compile(r'^(\s*)(`{3,}|~{3,})(.*)$')
-FENCE_CLOSE = re.compile(r'^(\s*)(`{3,}|~{3,})\s*$')
 # Long responses are rendered as separate segments of about this many characters,
 # so that streamed text only re-renders the segment still being written.
 SEGMENT_SIZE = 2000
@@ -341,15 +347,6 @@ def segment_ends(text: str, complete: bool = True) -> List[int]:
     return ends
 
 
-def _table_start(lines: List[str], index: int) -> bool:
-    """True when a top-level pipe table starts at lines[index]."""
-    if index + 1 >= len(lines):
-        return False
-    header = lines[index]
-    return ('|' in header and bool(header.strip()) and not re.match(r'^(\t| {4})', header)
-            and not FENCE.match(header) and bool(TABLE_DELIMITER.match(lines[index + 1].rstrip())))
-
-
 def table_data(text: str) -> Optional[Dict[str, Any]]:
     """Parses one Markdown table into a header, column alignments and rows of Pango markup."""
     if not markdown:
@@ -369,6 +366,31 @@ def table_data(text: str) -> Optional[Dict[str, Any]]:
     table['header'] = [math_render.restore(cell, spans) for cell in table['header']]
     table['rows'] = [[math_render.restore(cell, spans) for cell in row] for row in table['rows']]
     return table
+
+
+# The address of a citation's mark: its place among the marks the view was given. Only `linked_marks` writes a link with it;
+# a link of the text's own is drawn only to the web (`PangoMarkupParser`).
+MARK_LINK = 'tureen-citation:'
+
+
+def linked_marks(markup: str, token: 're.Pattern') -> str:
+    """Markup with the marks `token` finds in it (`citations.drawn`) as small links, each after the link, the code or the
+    equation it is found in, which are not a mark's place."""
+    made: List[str] = []
+    waiting: List[str] = []
+    depth = last = 0
+    for match in re.finditer(token.pattern + r'|<(/?)(?:a|tt)\b[^>]*>|[\ue002\ue003]', markup):
+        made.append(markup[last:match.start()])
+        last = match.end()
+        if match[1] is not None:
+            waiting.append(f"<a href='{MARK_LINK}{match[1]}'><small>[{match[2]}]</small></a>")
+        else:
+            depth += -1 if match[3] or match[0] == '\ue003' else 1
+            made.append(match[0])
+        if depth <= 0 and waiting:
+            made += waiting
+            waiting = []
+    return ''.join([*made, markup[last:], *waiting])
 
 
 # Before GTK 4.24 column view rows stay one line tall and cut off wrapped text,
@@ -406,6 +428,38 @@ class MathLabel(Gtk.Label):
         self._markup = ''
         self._equations: List[Tuple[int, Tuple[Gdk.Texture, float, float, float]]] = []
         self.connect('notify::scale-factor', lambda *args: self.set_markup(self._markup))
+        self.connect('activate-link', MathLabel._pressed)
+
+    def _pressed(self, uri: str) -> bool:
+        """A citation's mark opens its popover, in the view the label is in; any other link is GTK's to open."""
+        if not uri.startswith(MARK_LINK):
+            return False
+        view = self.get_ancestor(MarkdownView)
+        if view is not None:
+            view.open_mark(uri, self)
+        return True
+
+    def _before(self, uri: str) -> str:
+        """The text drawn before the link to `uri`."""
+        markup = self.get_label()
+        return markup_text(markup[:max(markup.find(f"<a href='{uri}'>"), 0)])
+
+    def focus_link(self, uri: str) -> None:
+        """Put the keyboard on the link to `uri`, with nothing selected: Enter follows it again."""
+        self.grab_focus()
+        at = len(self._before(uri)) + 1
+        self.select_region(at, at)
+
+    def link_place(self, uri: str) -> Gdk.Rectangle:
+        """Where the link to `uri` is drawn, in the label."""
+        first = len(self._before(uri).encode('utf-8'))
+        left, top = self.get_layout_offsets()
+        start, last = (self.get_layout().index_to_pos(index) for index in (first, first + 1))
+        place = Gdk.Rectangle()
+        place.x, place.y = left + start.x // Pango.SCALE, top + start.y // Pango.SCALE
+        place.width = max((last.x + last.width - start.x) // Pango.SCALE, 1) if last.y == start.y else 1
+        place.height = start.height // Pango.SCALE
+        return place
 
     def set_markup(self, markup: str) -> None:
         self._markup = markup
@@ -625,6 +679,24 @@ class MathBlock(Gtk.Box):
         self.picture.update_property([Gtk.AccessibleProperty.LABEL], [tex])
 
 
+# A heading in the markup of a text block (`PangoMarkupParser`), which writes a span with a size for nothing else.
+HEADING_MARKUP = re.compile(r"<span size='(xx-large|x-large|large)' weight='bold'>(.*?)</span>", re.S)
+HEADING_LEVELS = {'xx-large': 0, 'x-large': 1, 'large': 2}
+
+
+def markup_text(markup: str) -> str:
+    """The text a label draws of its markup."""
+    return html.unescape(re.sub(r'<[^>]+>', '', markup))
+
+
+class Heading(NamedTuple):
+    """A heading as it is drawn: how deep (0 to 2), its words, and where it is, in the text of which label (in bytes)."""
+    level: int
+    words: str
+    label: Gtk.Label
+    at: int
+
+
 class MarkdownView(Gtk.Box):
     """
     A GTK widget that renders Markdown by breaking it into blocks of text and code.
@@ -641,6 +713,12 @@ class MarkdownView(Gtk.Box):
         self.add_css_class("markdown-view")
         self._text: str = text
         self._tables: Dict[str, Optional[Dict[str, Any]]] = {}
+        # The marks of the citations of a reply, and what tells them from the text's own characters (`citations.token`).
+        self._marks: List[citations.Mark] = []
+        self._token: Optional['re.Pattern'] = None
+        self._secret = ''
+        self._cited: Any = None  # the popover of the mark pressed last, while it is open
+        self.connect('unmap', lambda _view: self.close_mark())
         # While streaming, the leading segments that are finished and their last widget.
         self._settled_text: str = ''
         self._settled_widget: Optional[Gtk.Widget] = None
@@ -681,15 +759,77 @@ class MarkdownView(Gtk.Box):
                         buffer.set_style_scheme(scheme)
             curr_child = curr_child.get_next_sibling()
 
-    def update(self, text: str, streaming: bool = False) -> None:
+    def update(self, text: str, streaming: bool = False, marks: Optional[List[citations.Mark]] = None) -> None:
         """Updates the view with new markdown text.
 
         With streaming, text that extends what is already shown only renders the
         segments that are new or unfinished. The result is the same either way,
         apart from a last line that streaming does not yet treat as complete.
+
+        `marks` are the citations of a finished reply (`citations.marks`), each drawn as a small numbered link that
+        opens what it cites.
         """
-        self._text = text
+        self.close_mark()
+        self._marks = list(marks or [])
+        if self._marks and not self._secret:
+            self._secret = secrets.token_hex(8)
+        self._token = citations.token(self._secret) if self._marks else None
+        self._text = citations.drawn(text, self._marks, self._secret) if self._marks else text
         self.render(streaming)
+
+    def open_mark(self, uri: str, label: 'MathLabel') -> None:
+        """Show what the mark pressed in `label` cites, in a popover at the mark."""
+        index = uri[len(MARK_LINK):]
+        if not index.isdecimal() or int(index) >= len(self._marks):
+            return
+        from .widgets.citation_popover import CitationPopover
+        self.close_mark()
+        place, corner = label.link_place(uri), Graphene.Point()
+        corner.x, corner.y = place.x, place.y
+        found, there = label.compute_point(self, corner)
+        if found:
+            place.x, place.y = round(there.x), round(there.y)
+        self._cited = CitationPopover(self._marks[int(index)].entries)
+        self._cited.set_parent(self)
+        self._cited.set_pointing_to(place)
+        self._cited.connect('closed', self._mark_closed, label, uri)
+        self._cited.popup()
+
+    def _mark_closed(self, popover: Any, label: 'MathLabel', uri: str) -> None:
+        if popover is self._cited:
+            root = self.get_root()
+            focus = root.get_focus() if root is not None else None
+            if focus is not None and focus.is_ancestor(popover) and label.is_ancestor(self):
+                label.focus_link(uri)  # not where a press elsewhere closed it and took the keyboard
+            # Once GTK is done with its signal.
+            GLib.idle_add(lambda: self.close_mark() if self._cited is popover else None)
+
+    def close_mark(self) -> None:
+        """Let go of the popover of a mark: closed, or what it is of is drawn again."""
+        popover, self._cited = self._cited, None
+        if popover is not None:
+            popover.unparent()
+
+    def _unmarked(self, text: str) -> str:
+        return self._token.sub('', text) if self._token is not None else text
+
+    def _linked(self, markup: str) -> str:
+        return linked_marks(markup, self._token) if self._token is not None else markup
+
+    def headings(self) -> List[Heading]:
+        """The headings drawn that say something, in order."""
+        found: List[Heading] = []
+        child = self.get_first_child()
+        while child is not None:
+            if isinstance(child, MathLabel):
+                markup = child.get_label()
+                for heading in HEADING_MARKUP.finditer(markup):
+                    words = ' '.join(markup_text(heading.group(2)).replace(MathLabel.OBJECT, ' ').split())
+                    if words:
+                        found.append(Heading(HEADING_LEVELS[heading.group(1)], words, child,
+                                             len(markup_text(markup[:heading.start()]).encode('utf-8'))))
+            child = child.get_next_sibling()
+        return found
 
     def render(self, streaming: bool = False) -> None:
         """Parses and renders the current markdown text."""
@@ -719,8 +859,14 @@ class MarkdownView(Gtk.Box):
                 tables[raw] = data
                 if data is None:
                     block['type'] = 'text'  # Not a table after all
+                elif self._token is not None:
+                    block['data'] = dict(data, header=[self._linked(cell) for cell in data['header']],
+                                         rows=[[self._linked(cell) for cell in row] for row in data['rows']])
+                    block['content'] = self._unmarked(raw)
                 else:
                     block['data'] = data
+            elif block['type'] != 'text':
+                block['content'] = self._unmarked(block['content'])  # no mark's place (`citations.marks`)
         return blocks
 
     def _parse_blocks(self, text: str) -> List[Dict[str, Any]]:
@@ -759,7 +905,7 @@ class MarkdownView(Gtk.Box):
             text_buffer = []
             while i < n:
                 curr_line = lines[i]
-                if FENCE.match(curr_line) or _table_start(lines, i):
+                if FENCE.match(curr_line) or table_start(lines, i):
                     break
                 text_buffer.append(curr_line)
                 i += 1
@@ -768,7 +914,7 @@ class MarkdownView(Gtk.Box):
                 for kind, content in math_render.split_display("\n".join(text_buffer)):
                     blocks.append({'type': kind, 'content': content})
 
-            if i < n and _table_start(lines, i):
+            if i < n and table_start(lines, i):
                 end = i + 2
                 while end < n and lines[end].strip() and '|' in lines[end] and not FENCE.match(lines[end]):
                     end += 1
@@ -935,7 +1081,7 @@ class MarkdownView(Gtk.Box):
         except Exception:
             markup = html.escape(label._raw_md)
             
-        label.set_markup(markup)
+        label.set_markup(self._linked(markup))
 
     def _update_code_block(self, wrapper: Gtk.Box, lang: str, code: str) -> None:
         """Updates an existing code block widget with new content."""

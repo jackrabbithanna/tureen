@@ -42,6 +42,7 @@ SERVER_PASSWORD = 'srv-pass-5b7a'
 HEADER_SECRET = 'hdr-secret-93ae'
 ENV_SECRET = 'env-secret-1f60'
 FOLDER_SECRET = 'folder-secret-c2d4'
+CLIENT_SECRET = 'client-secret-77b1'
 SECRETS = (KEY, HOST_PASSWORD, SERVER_PASSWORD, HEADER_SECRET, ENV_SECRET, FOLDER_SECRET)
 MARKER = {'secret': True}
 # What a computer found out for itself, and what is a session's own: none may be in the file.
@@ -142,7 +143,8 @@ class SettingsFileCase(test_engine.EngineCase):
         remote = engine.add_server({'name': 'remote-search', 'transport': 'http',
                                     'url': f'https://bob:{SERVER_PASSWORD}@mcp.example.invalid/mcp',
                                     'headers': {'X-Plain': 'yes', 'Authorization': {'secret': HEADER_SECRET}},
-                                    'trust': 'ask_writes', 'callSeconds': 30, 'roots': True})
+                                    'trust': 'ask_writes', 'callSeconds': 30, 'roots': True, 'resources': True,
+                                    'clientId': 'tureen-here', 'clientSecret': {'secret': CLIENT_SECRET}})
         definition = {'name': TOOL, 'description': 'Found', 'inputSchema': {'type': 'object'}}
         self.db.servers.keep_tool_list(remote['id'], {TOOL: (definition, FINGERPRINT)})
         self.db.servers.set_tool(remote['id'], TOOL, False, 'never_ask')
@@ -223,35 +225,42 @@ class ExportTests(SettingsFileCase):
         self.assertEqual([host['name'] for host in document['hosts']], ['localhost', 'Locked', 'Plain', 'Router'])
         for name, host in hosts.items():
             record = self.host_record(name)
-            self.assertEqual({key: host[key] for key in ('shortName', 'isDefault', 'paid', 'refusalFallback')},
-                             {key: record[key] for key in ('shortName', 'isDefault', 'paid', 'refusalFallback')})
+            kept = ('shortName', 'isDefault', 'paid', 'refusalFallback', 'cacheHour', 'keepNothing', 'noTraining',
+                    'region', 'maxInputPrice', 'maxOutputPrice')
+            self.assertEqual({key: host[key] for key in kept}, {key: record[key] for key in kept})
         self.assertEqual((hosts['Router']['url'], hosts['Router']['apiKey']), ('https://openrouter.ai/api', MARKER))
         self.assertNotIn('urlCredentials', hosts['Router'])
         self.assertEqual((hosts['Locked']['url'], hosts['Locked']['urlCredentials']), ('http://127.0.0.1:9', MARKER))
         self.assertNotIn('apiKey', hosts['Locked'])
         self.assertEqual(set(hosts['Plain']), {'name', 'shortName', 'provider', 'url', 'isDefault', 'paid',
-                                               'refusalFallback'})
+                                               'refusalFallback', 'cacheHour', 'keepNothing', 'noTraining', 'region',
+                                               'maxInputPrice', 'maxOutputPrice'})
         self.assertEqual(document['mcpServers'], [
             {'name': 'local-files', 'transport': 'stdio', 'command': '/bin/true', 'arguments': ['--serve'],
              'workingFolder': self.work, 'environment': {'MODE': 'plain', 'API_TOKEN': MARKER}, 'url': None,
              'headers': {}, 'isEnabled': False, 'isRequired': False, 'modelAnswers': False, 'trust': 'ask',
              'startSeconds': None, 'callSeconds': None, 'contained': True,
-             'containedFolders': [{'path': self.tools, 'write': False}], 'containedNetwork': False, 'roots': False},
+             'containedFolders': [{'path': self.tools, 'write': False}], 'containedNetwork': False, 'roots': False,
+             'resources': False,
+             'clientId': None, 'clientSecret': None},
             {'name': 'remote-search', 'transport': 'http', 'command': None, 'arguments': [], 'workingFolder': None,
              'environment': {}, 'url': 'https://mcp.example.invalid/mcp', 'urlCredentials': MARKER,
              'headers': {'X-Plain': 'yes', 'Authorization': MARKER}, 'isEnabled': True, 'isRequired': False,
              'modelAnswers': False, 'trust': 'ask_writes', 'startSeconds': None, 'callSeconds': 30,
-             'contained': False, 'containedFolders': [], 'containedNetwork': True, 'roots': True}])
+             'contained': False, 'containedFolders': [], 'containedNetwork': True, 'roots': True,
+             'resources': True,
+             'clientId': 'tureen-here', 'clientSecret': MARKER}])
         self.assertEqual(document['folders'], [
             {'path': self.work, 'trust': 'trusted', 'network': True,
              'environment': {'LANG': 'C', 'DEPLOY_TOKEN': MARKER}, 'binds': [os.path.join(self.home, '.rustup')],
              'showSecrets': True}])
         # No secret: each the keyring's fake holds, and each password an address held, with its user.
         kept = [*self.keys.saved.values(), *self.keys.server_secrets.values(), *self.keys.folder_secrets.values()]
-        self.assertEqual(sorted(kept), sorted([KEY, HEADER_SECRET, ENV_SECRET, FOLDER_SECRET]))
+        self.assertEqual(sorted(kept), sorted([
+            KEY, HEADER_SECRET, ENV_SECRET, FOLDER_SECRET, json.dumps({'id': 'tureen-here', 'secret': CLIENT_SECRET})]))
         # The test's own folder, whose random name may hold a user's (`tureen-settings-file-uj0hzbob`), left out.
         written = text.replace(self.root, '')
-        for secret in (*kept, *SECRETS, 'alice', 'bob'):
+        for secret in (*kept, *SECRETS, CLIENT_SECRET, 'alice', 'bob'):
             with self.subTest(secret=secret):
                 self.assertNotIn(secret, written)
 
@@ -292,7 +301,9 @@ class ExportTests(SettingsFileCase):
                          {name: [] for name in settings_file.MEMBERS if name not in kept})
         self.assertEqual(document['hosts'], [{'name': 'localhost', 'shortName': 'localhost', 'provider': 'ollama',
                                               'url': 'http://localhost:11434', 'isDefault': True, 'paid': False,
-                                              'refusalFallback': True}])
+                                              'refusalFallback': True, 'cacheHour': False, 'keepNothing': False,
+                                              'noTraining': False, 'region': None, 'maxInputPrice': None,
+                                              'maxOutputPrice': None}])
         self.assertEqual(document['allowedModels'], [
             {'profile': profile, 'models': [] if profile == 'mcp' else [{'host': None, 'model': None}]}
             for profile in ('tab', 'cli', 'mcp', 'agent')])

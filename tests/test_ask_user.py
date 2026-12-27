@@ -217,14 +217,14 @@ class PlanningTests(AskCase):
         task = self.run_agent([piece(calls=[planning(*FIRST), asking()]), done()])
         self.assertEqual(task['status']['state'], rec.INPUT_REQUIRED)
         self.assertEqual(self.ours(self.asked(task['id']))['question'], 'call')
-        self.assertIn(f'\n\n{plan_first.INSTRUCTIONS}\n{plan_first.ASKING}', self.system(self.calls[0]))
+        self.assertIn(f'\n\n{plan_first.DOCUMENT_INSTRUCTIONS}\n{plan_first.ASKING}', self.system(self.calls[0]))
         self.engine.cancel_task({'id': task['id']})
         self.reach(task['id'], *rec.TERMINAL)
 
     def test_a_planning_run_without_it_has_the_instructions_as_they_were(self):
         task = self.run_agent([piece('Nothing to plan.'), done()], tools=['kit_read', presets.PLAN])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        self.assertIn(f'\n\n{plan_first.INSTRUCTIONS}', self.system(self.calls[0]))
+        self.assertIn(f'\n\n{plan_first.DOCUMENT_INSTRUCTIONS}', self.system(self.calls[0]))
         self.assertNotIn(plan_first.ASKING, self.system(self.calls[0]))
 
 

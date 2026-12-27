@@ -21,7 +21,6 @@ import test_daemon
 import test_engine
 from engine_kind import WAIT, until
 from host_kit import MemoryKeys
-from legacy_schema import database_at
 from src import mcp_servers
 from src.database import DatabaseManager
 from src.engine import own
@@ -34,6 +33,7 @@ from src.engine.server import Server
 from src.mcp_servers import ServerNotFound, ServerRefused
 from src.runtime import Runtime
 from src.tools import contain
+from src.search_reader import SCHEMA_VERSION
 from test_socket import Checker
 
 STDIO = {'name': 'notes', 'transport': 'stdio', 'command': 'notes-server', 'arguments': ['--root', '/srv/notes'],
@@ -221,6 +221,20 @@ class ServerStoreTests(StoreCase):
         self.assertIs(self.store.add(HTTP)['roots'], False)
         self.assertIs(self.store.add(dict(HTTP, name='far', url='https://far.example/mcp', roots=True))['roots'], True)
 
+    def test_a_server_s_resources_are_off_to_begin_with_and_kept_as_switched(self):
+        """WP-366: `resources`, off for a new server of either transport, a flag like the others; switching it makes no
+        server another program (`reset` false)."""
+        made = self.store.add(STDIO)
+        self.assertIs(made['resources'], False)
+        changed, reset = self.store.update(made['id'], {'resources': True})
+        self.assertEqual((changed['resources'], reset), (True, False))
+        self.assertIs(self.store.get(made['id'])['resources'], True)
+        with self.assertRaises(ServerRefused) as refused:
+            self.store.update(made['id'], {'resources': 'yes'})
+        self.assertEqual(refused.exception.field, 'resources')
+        self.assertIs(self.store.add(HTTP)['resources'], False)
+        self.assertIs(self.store.add(dict(HTTP, name='far', url='https://far.example/mcp', resources=True))['resources'], True)
+
     def test_a_row_the_table_s_own_check_refuses_is_refused_in_words(self):
         # Were the repository's check to let one through, the table's would still refuse it, in the same words.
         with patch.object(mcp_servers, 'check', lambda server: dict(mcp_servers.DEFAULTS, **server)):
@@ -343,20 +357,18 @@ class ServerStoreTests(StoreCase):
         self.assertEqual(self.registered(server['id']), {})
 
 
-class MigrationTests(StoreCase):
+class SchemaTests(StoreCase):
     def version(self, path):
         with sqlite3.connect(path) as conn:
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_columns_and_the_tool_list(self):
-        self.assertEqual(self.version(self.path), 45)
+        self.assertEqual(self.version(self.path), SCHEMA_VERSION)
         with self.db._get_conn() as conn:
             table, = conn.execute("SELECT sql FROM sqlite_master WHERE name='mcp_server_tool_list'").fetchone()
             columns = {row['name']: (row['type'], row['notnull'], row['dflt_value'])
                        for row in conn.execute('PRAGMA table_info(mcp_servers)')}
-        # Versions 24's and 25's columns where SQLite's ALTER TABLE puts them, and 24's index.
-        self.assertEqual(table, mcp_servers.TOOL_LIST.replace(
-            'accepted_at REAL,', 'accepted_at REAL, registered TEXT, accepted_definition TEXT,'))
+        self.assertEqual(table, mcp_servers.TOOL_LIST)
         with self.db._get_conn() as conn:
             self.assertIsNotNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='mcp_server_tool_list_registered'")
                                  .fetchone())
@@ -364,89 +376,9 @@ class MigrationTests(StoreCase):
                          (('INTEGER', 1, '0'), ('INTEGER', 1, '0')))
         self.assertEqual((columns['contained'], columns['contained_folders'], columns['contained_network']),
                          (('INTEGER', 1, '0'), ('TEXT', 1, "'[]'"), ('INTEGER', 1, '1')))
-        self.assertEqual(columns['roots'], ('INTEGER', 1, '0'))
-
-    @staticmethod
-    def kept_at(old) -> dict:
-        """A stdio server written into an older store as its own columns stood (the store's code writes today's)."""
-        with old._get_conn() as conn:
-            conn.execute("INSERT INTO mcp_servers(id, name, transport, command, added_by, added_at, updated_at) "
-                         "VALUES ('fs1', 'fs', 'stdio', 'fs-server', 'preferences', 1, 2)")
-            conn.commit()
-        return {'id': 'fs1'}
-
-    def test_a_store_at_version_23_gives_each_kept_tool_its_name(self):
-        self.db.close()
-        for path in self.folder.glob('tureen.db*'):
-            path.unlink()
-        old = database_at(self.path, 23)
-        server = self.kept_at(old)
-        with old._get_conn() as conn:
-            for tool in ('read.file', 'read_file', 'write'):
-                conn.execute("INSERT INTO mcp_server_tool_list(server_id, tool, definition, fingerprint, accepted, "
-                             "read_at) VALUES (?, ?, '{}', 'a', 'a', 1)", (server['id'], tool))
-            conn.commit()
-        old.close()
-        upgraded = self.open()
-        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (45, 23))
-        self.assertEqual({row['tool']: (row['registered'], row['mark']) for row in upgraded.servers.tool_list(server['id'])},
-                         {'read.file': ('read_file_2', None), 'read_file': ('read_file', None), 'write': ('write', None)})
-        upgraded.close()
-
-    def test_a_store_at_version_24_keeps_each_accepted_definition_where_it_is_still_what_was_accepted(self):
-        self.db.close()
-        for path in self.folder.glob('tureen.db*'):
-            path.unlink()
-        old = database_at(self.path, 24)
-        server = self.kept_at(old)
-        with old._get_conn() as conn:
-            for tool, fingerprint, accepted in (('same', 'a', 'a'), ('changed', 'b2', 'b'), ('new', 'c', None)):
-                conn.execute("INSERT INTO mcp_server_tool_list(server_id, tool, definition, fingerprint, accepted, "
-                             "read_at, registered) VALUES (?, ?, ?, ?, ?, 1, ?)",
-                             (server['id'], tool, json.dumps({'name': tool, 'description': 'Said.'}), fingerprint,
-                              accepted, tool))
-            conn.commit()
-        old.close()
-        upgraded = self.open()
-        self.assertEqual((self.version(self.path), upgraded.upgraded_from), (45, 24))
-        self.assertEqual({row['tool']: (row['mark'], row['accepted_definition'])
-                          for row in upgraded.servers.tool_list(server['id'])},
-                         {'same': (None, {'name': 'same', 'description': 'Said.'}), 'changed': ('changed', None),
-                          'new': ('new', None)})
-        upgraded.close()
-
-    def test_a_store_at_version_22_upgrades_and_keeps_its_rows(self):
-        self.db.close()
-        for path in self.folder.glob('tureen.db*'):
-            path.unlink()
-        old = database_at(self.path, 22)
-        with old._get_conn() as conn:
-            conn.execute("INSERT INTO mcp_servers(id, name, transport, command, environment, added_by, added_at, "
-                         "updated_at) VALUES ('s1', 'kept', 'stdio', 'kept-server', '{\"A\": \"b\"}', 'preferences', "
-                         "1, 2)")
-            conn.execute("INSERT INTO mcp_server_tools(server_id, tool, is_enabled) VALUES ('s1', 'search', 0)")
-            conn.commit()
-        old.rules.add('mcp_tool', tool='search', server_id='s1')
-        with old._get_conn() as conn:
-            self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='mcp_server_tool_list'").fetchone())
-        old.close()
-        self.assertEqual(self.version(self.path), 22)
-        upgraded = self.open()
-        self.assertIn('.pre-v45-', upgraded.backup_path)
-        self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (45, 22, 22))
-        kept = upgraded.servers.get('s1')
-        self.assertEqual((kept['name'], kept['command'], kept['environment'], kept['is_required'],
-                          kept['model_answers'], kept['added_at']), ('kept', 'kept-server', {'A': 'b'}, False, False, 1.0))
-        self.assertEqual(len(upgraded.servers.tool_switches('s1')), 1)
-        self.assertEqual(len(upgraded.rules.rules(kind='mcp_tool')), 1)
-        self.assertEqual(upgraded.servers.tool_list('s1'), [])
-        # The row keeps its place in the schema: the cascade from the server still runs.
-        self.assertTrue(upgraded.servers.remove('s1'))
-        self.assertEqual(upgraded.rules.rules(kind='mcp_tool'), [])
-        upgraded.close()
-        again = self.open()
-        self.assertIsNone(again.backup_path)
+        self.assertEqual((columns['roots'], columns['resources']), (('INTEGER', 1, '0'), ('INTEGER', 1, '0')))
+        self.assertEqual((columns['client_id'], columns['client_secret'], columns['sign_in']),
+                         (('TEXT', 0, None), ('INTEGER', 1, '0'), ('TEXT', 0, None)))
 
 
 class Logged(logging.Handler):
@@ -635,6 +567,27 @@ class ServerCallTests(ServerCase):
         with self.assertRaises(InvalidParamsError):
             self.engine.add_server({'name': 'other', 'transport': 'stdio', 'command': 'x', 'roots': 'yes'})
         self.assertIs(self.db.servers.get(made['id'])['roots'], True)
+        self.assertNotIn('other', {server['name'] for server in self.call('list_servers')['servers']})
+
+    def test_a_server_s_resources_are_given_and_shown_off_to_begin_with(self):
+        """WP-366: `resources`, off unless given, through add, update, get and list; true or false only."""
+        made = self.call('add_server', {'name': 'notes', 'transport': 'stdio', 'command': 'notes-server'})
+        self.assertIs(made['resources'], False)
+        told = self.call('add_server', {'name': 'far', 'transport': 'http', 'url': 'https://far.example/mcp',
+                                        'resources': True})
+        self.assertIs(told['resources'], True)
+        self.assertIs(self.db.servers.get(told['id'])['resources'], True)
+        listed = self.call('list_servers')['servers']
+        self.assertEqual({server['name']: server['resources'] for server in listed}, {'notes': False, 'far': True})
+        changed = self.call('update_server', {'id': made['id'], 'resources': True})
+        self.assertEqual((changed['server']['resources'], changed['reset']), (True, False))
+        self.assertIs(self.call('get_server', {'id': made['id']})['resources'], True)
+        for given in ('on', 1, None):
+            with self.subTest(given=given), self.assertRaises(InvalidParamsError):
+                self.engine.update_server({'id': made['id'], 'resources': given})
+        with self.assertRaises(InvalidParamsError):
+            self.engine.add_server({'name': 'other', 'transport': 'stdio', 'command': 'x', 'resources': 'yes'})
+        self.assertIs(self.db.servers.get(made['id'])['resources'], True)
         self.assertNotIn('other', {server['name'] for server in self.call('list_servers')['servers']})
 
     def test_a_server_that_does_not_fit_is_refused_in_words_quoting_no_secret(self):

@@ -51,7 +51,7 @@ class TogetherCase(ToolCase):
     def give(self, *names, most=200000):
         """`skill_tools.give` over the test's log, which keeps what it emits."""
         context = SimpleNamespace(
-            task_id='run', history=lambda: [(1, ev.custom(ev.SKILLS, self.value())), *self.log.history()],
+            task_id='run', settings={}, history=lambda: [(1, ev.custom(ev.SKILLS, self.value())), *self.log.history()],
             context_details=self.log.context_details, holding=lambda: patch.object(self, 'held', True, create=True),
             emit=self.log.events.append)
         return skill_tools.give(context, self.store(), names, most)
@@ -191,7 +191,8 @@ class GiveTests(TogetherCase):
 
     def test_a_run_with_no_list_is_given_none(self):
         with patch.object(self, 'value', return_value={}):
-            context = SimpleNamespace(task_id='run', history=self.log.history, context_details=self.log.context_details,
+            context = SimpleNamespace(task_id='run', settings={}, history=self.log.history,
+                                      context_details=self.log.context_details,
                                       holding=lambda: patch.object(self, 'held', True, create=True),
                                       emit=self.log.events.append)
             made = skill_tools.give(context, self.store(), ['alpha'], 4096)

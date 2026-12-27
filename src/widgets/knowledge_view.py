@@ -10,6 +10,8 @@ from gi.repository import Adw, Gtk, Gio, GLib
 from ..directory import ENDED, read_document, view_collection, view_index, view_member
 from ..image_files import texture
 from ..knowledge import DEFAULT_RAG, LIMITS, check_caption
+from ..notifications import plain
+from ..run_words import origin_words
 from .json_view import TextEditor
 
 
@@ -463,6 +465,16 @@ class KnowledgeView(Gtk.Box):
             self.detail.append(label(_('Fetched: {0}').format(time.strftime('%Y-%m-%d %H:%M', time.localtime(source['fetched_at'])))))
             self.detail.append(button(_('Fetch Again…'), lambda *args: self.add_urls(
                 url=source['source_url'], collections=memberships)))
+        origin = document.get('origin')
+        if origin_words(origin):  # plain text: Tureen opens no such address, and does not ask the server again
+            self.detail.append(label(plain(origin_words(origin))))
+            self.detail.append(label(_('Saved: {0}').format(time.strftime('%Y-%m-%d %H:%M', time.localtime(origin['saved_at'])))))
+            if origin['kind'] == 'agent':  # the session whose agent saved it, where it is still there
+                opens = button(_('Open Session'), lambda *args: self._open_session(origin['session_id']))
+                opens.set_sensitive(bool(origin.get('is_open')))
+                self.detail.append(actions(opens))
+                if not origin.get('is_open'):
+                    self.detail.append(label(_('The session was deleted.')))
         if memberships:
             self.detail.append(label(_('Collections: {0}').format(', '.join(c['name'] for c in memberships))))
         if self.collection_id:
@@ -497,6 +509,12 @@ class KnowledgeView(Gtk.Box):
                 row_actions.append(button(_('Retry'), lambda *args, i=index: self._retry(i)))
             group.append(actions(*row_actions))
             self.detail.append(Gtk.Frame(child=group))
+
+    def _open_session(self, session_id):
+        """Show the session whose agent saved the document, as a notification's Open does."""
+        app = Gio.Application.get_default()
+        if app is not None:
+            app.activate_action('open-session', GLib.Variant('s', session_id))
 
     def assign_document(self, document):
         dialog = WorkDialog(_('Add to Collection'), height=320)

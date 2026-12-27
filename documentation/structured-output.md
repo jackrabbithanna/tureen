@@ -6,7 +6,7 @@ It is available in Chat and Response tabs on hosts that support it; see [what ea
 
 ## Choosing a format
 
-Under **Options**, below the image controls, choose **Text**, **JSON**, or **JSON Schema**.
+On the composer's **Chat Settings** page, under **Output**, choose **Text**, **JSON**, or **JSON Schema**.
 
 Selecting **JSON Schema** opens the schema editor when no schema has been applied. Paste or import a schema and click **Apply**; use **Edit Schema** to change it later. If the schema is missing or invalid when you send, the editor shows the problem and keeps your prompt intact.
 

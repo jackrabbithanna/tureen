@@ -11,12 +11,15 @@ list of the engine's, no run without a working folder, no chat and no outside MC
 client's call of one is refused. Nothing here reaches beyond the test's own folders; no process is started."""
 import base64
 import os
+import re
 import shutil
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
-from src import tool_run
+from pdf_kit import BROKEN, locked, pdf
+from src import sent_files, tool_run
 from src.agent import presets
 from src.agent.loop import AgentKind
 from src.chat_run import ChatKind
@@ -300,6 +303,133 @@ class ReadTests(OsCase):
         self.assertEqual(found.ending, 'error')
         self.assertIn('changed after it was checked', found.content)
         self.assertNotIn('OUTSIDE', found.content)
+
+
+class PdfTests(OsCase):
+    """`read` of a PDF (WP-321): its text by ranges of pages, whatever its name."""
+
+    def put(self, *pages, name='book.pdf'):
+        data = pdf(*pages)
+        self.assertLess(len(data), 1024 * 1024)
+        self.size = len(data)
+        return self.write(name, data)
+
+    def read(self, **args):
+        one, = self.ran(call('read', {'path': 'book.pdf', **args}))
+        return one
+
+    def test_a_pdf_of_many_pages_is_read_to_its_end_by_ranges_each_within_the_call_s_bytes(self):
+        words = [f'Page {number} of the book. ' + f'word{number} ' * 90 for number in range(1, 131)]
+        path = self.put(*words)
+        got, asked, calls = [], {}, 0
+        while True:
+            one = self.read(**asked)
+            calls += 1
+            self.assertLess(calls, 20)
+            self.assertEqual(one.ending, 'ok', one.content)
+            head, body = one.content.split('\n\n', 1)
+            body, _gap, note = body.partition('\n\n[More follows')
+            self.assertLessEqual(len(body.encode()), os_tools.READ_BYTES)
+            numbers = [int(number) for number in re.findall(r'^\[Page (\d+)\]$', body, re.M)]
+            self.assertEqual(head, f'{path} ({self.size} bytes), a PDF of 130 pages — pages {numbers[0]}-{numbers[-1]}:')
+            got += numbers
+            self.assertIn(words[numbers[0] - 1].strip(), body)
+            if not note:
+                break
+            asked = {'pages': re.match(r': read again with pages "([0-9-]+)" to go on\.', note)[1]}
+        self.assertEqual(got, list(range(1, 131)))
+        self.assertGreater(calls, 2)
+
+    def test_pages_in_each_form_and_each_that_is_none(self):
+        path = self.put('One.', 'Two.', '', 'Four.', 'Five.')
+        about = f'{path} ({self.size} bytes), a PDF of 5 pages — '
+        blank = '[Page 3: no text could be read from this page.]'
+        for pages, said in ((None, 'all 5 pages, with no text on page 3:\n\n[Page 1]\nOne.\n\n[Page 2]\nTwo.\n\n'
+                                   f'{blank}\n\n[Page 4]\nFour.\n\n[Page 5]\nFive.'),
+                            ('1-5', 'all 5 pages, '), ('4', 'page 4:\n\n[Page 4]\nFour.\n\n[More follows: read again with '
+                                                          'pages "5" to go on. A call gives at most 100 pages or 32 KiB.]'),
+                            (' 4 - 9 ', 'pages 4-5:\n\n[Page 4]\nFour.\n\n[Page 5]\nFive.')):
+            with self.subTest(pages=pages):
+                content = self.read(**({} if pages is None else {'pages': pages})).content
+                self.assertTrue(content.startswith(about + said), content)
+        for pages, said in (('0', 'pages 0 is not a page or a range of pages: give one as "3" or "1-5", counting from 1.'),
+                            ('5-2', 'pages 5-2 is not a page'), ('1,3', 'pages 1,3 is not a page'), ('', 'is not a page'),
+                            ('all', 'pages all is not a page'),
+                            ('1-101', 'pages 1-101 is 101 pages, and a call reads at most 100: read pages "1-100", then go '
+                                      'on from 101.'),
+                            ('6', f'{path} has 5 pages; page 6 is past its end.')):
+            with self.subTest(pages=pages):
+                one = self.read(pages=pages)
+                self.assertEqual(one.ending, 'error')
+                self.assertIn(said, one.content)
+
+    def test_lines_are_not_asked_of_a_pdf_nor_pages_of_a_text(self):
+        self.put('One.')
+        self.write('notes.txt', 'text\n')
+        for args in ({'offset': 2}, {'limit': 5}, {'offset': 1, 'pages': '1'}):
+            one = self.read(**args)
+            self.assertEqual(one.ending, 'error')
+            self.assertIn('is a PDF, which is read by its pages and not by lines: give pages, as "1-5"', one.content)
+        one, = self.ran(call('read', {'path': 'notes.txt', 'pages': '1'}))
+        self.assertEqual((one.ending, 'pages is for a PDF alone' in one.content), ('error', True))
+
+    def test_a_scan_is_said_in_words_and_is_no_error(self):
+        path = self.put('', '', '', 'Four.')
+        one = self.read(pages='1-3')
+        self.assertEqual((one.ending, one.content), ('ok', (
+            f'{path} ({self.size} bytes), a PDF of 4 pages, has no text that can be read on pages 1-3: it may be a scan.'
+            '\n\n[More follows: read again with pages "4" to go on.]')))
+
+    def test_a_page_longer_than_a_call_is_cut_and_said_and_the_next_is_read(self):
+        self.put('a' * 3000, 'Two.')
+        with patch.object(os_tools, 'READ_BYTES', 1024):
+            one = self.read()
+            after = self.read(pages='2')
+        body, note = one.content.split('\n\n', 1)[1].split('\n\n[')
+        self.assertEqual((len(body), body[:12]), (1024, '[Page 1]\naaa'))
+        self.assertIn(f'Page 1 is longer than a call gives; its first {1024 - len("[Page 1]") - 1} characters are shown, '
+                      'and read cannot give the rest. More follows: read again with pages "2"', note)
+        self.assertIn('[Page 2]\nTwo.', after.content)
+
+    def test_a_page_past_the_bound_a_slow_one_a_locked_and_a_broken_one_end_the_one_call(self):
+        path = self.put('One.', 'word ' * 200)
+        with patch.object(sent_files, 'PAGE_CONTENT', 500):  # what stops a page made to fill the memory
+            whole, first = self.ran(call('read', {'path': 'book.pdf'}), call('read', {'path': 'book.pdf', 'pages': '1'}))
+        self.assertEqual((whole.ending, whole.content), ('error', f'{path} is a PDF whose text was not read: its page 2 is '
+                                                         'too complex to read; other pages can be read with pages.'))
+        self.assertEqual(first.ending, 'ok')
+        release = threading.Event()
+        self.addCleanup(release.set)
+        with patch.object(os_tools, '_pdf_pages', lambda *args: release.wait(5)), \
+                patch.object(os_tools, 'PDF_SECONDS', 0.3):
+            slow = self.read()
+        self.assertEqual((slow.ending, slow.content), ('error', f'{path} took longer than 0.3 seconds to read as text, so it '
+                                                       'was given up. Ask for fewer pages with pages.'))
+        with patch.object(os_tools, '_pdf_pages', side_effect=MemoryError()):
+            self.assertIn('is a PDF that cannot be read', self.read().content)
+        for data, said in ((locked(), 'is a PDF with a password'), (BROKEN, 'is a PDF that cannot be read: it may be')):
+            self.write('book.pdf', data)
+            one = self.read()
+            self.assertEqual(one.ending, 'error')
+            self.assertIn(said, one.content)
+        with patch.object(os_tools, 'MAX_FILE', 10):
+            self.assertIn('so it is only described', self.read().content)
+
+    def test_the_gate_is_the_same_before_a_byte_is_parsed(self):
+        self.write('keys.pem', pdf('Secret.'))
+        self.write('far.pdf', pdf('Far.'), self.elsewhere)
+        with patch.object(os_tools, 'open_pdf', side_effect=AssertionError('parsed')):
+            for path in ('keys.pem', os.path.join(self.elsewhere, 'far.pdf')):
+                with self.subTest(path=path):
+                    task_id = self.run_script([[self.calling([call('read', {'path': path})])], [self.resuming()]],
+                                              self.record(), state=rec.AUTH_REQUIRED)
+                    self.respond(task_id, 'reject_once')
+                    self.reach(task_id, rec.COMPLETED)
+                    self.assertEqual(self.results(task_id)[0][2]['ending'], 'refused')
+
+    def test_grep_still_skips_one(self):
+        self.put('The heron.')
+        self.assertIn('Skipped 1 binary file', self.content(call('grep', {'pattern': 'heron', 'paths': ['.']}))[0])
 
 
 class AskingTests(OsCase):

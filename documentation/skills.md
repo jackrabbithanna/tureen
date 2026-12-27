@@ -2,7 +2,7 @@
 
 A *skill* is a folder of instructions that an agent reads when a task calls for them: how your team writes a report, how to fill in a form, how to use a program. Tureen finds the skills other agent programs already keep on your computer, offers an agent's run the ones you switch on, and has a **Skill Manager** to add, look at, update and remove them.
 
-Skills belong to [an agent's run](agents.md). A chat, a decision and an image have none, and neither has a program that uses [Tureen's MCP server](mcp-server.md).
+Skills belong to [an agent's run](agents.md). A chat, a decision and an image have none, and neither has a program that uses [Tureen's MCP server](mcp-server.md): an agent of yours that such a program [starts](mcp-server.md#starting-an-agent) has its own skills, as in your runs.
 
 A skill is another person's text, and an agent may do what it says. What it says widens nothing of what the agent is allowed (see [A skill widens nothing](#a-skill-widens-nothing)), but read one before you switch it on.
 
@@ -62,10 +62,10 @@ The agent then has these tools, which are on no **Tools** page and are never ask
 | **Read Skill File** | `read_skill_resource` | `skill`, `path`, `offset` | Gives one text file of a skill it has loaded, of at most 4 MiB, a page at a time |
 | **Search Skills** | `search_skills` | `query` | Finds a skill by words. Offered only where the list has no descriptions |
 
-- Each call counts toward **Maximum tool calls**, and a [rule](agents.md#approvals) that refuses one is kept. A load gives at most twice what the model reads of one tool result; the rest is read with `read_skill_resource`.
+- Each call counts toward **Maximum tool calls**, and a [rule](agents.md#approvals) that refuses one is kept. A load gives at most twice what the model reads of one tool result, the default of **Reading tools’ result (times a tool result)** in [Limits](agents.md#limits); the rest is read with `read_skill_resource`.
 - The text is given between two lines that say it is the skill's author's, and nothing in it can end that fence.
 - No file outside the skill's folder is read, nor one whose name says that it may hold secrets. Of a file that is no text, only its type and size are given.
-- Where a long run is [summarised](agents.md#summarising), the loaded skills are given again whole, the newest first, as far as they fit in one result. The agent is told the names of the rest, and can load them again.
+- Where a long run is [compacted](agents.md#compact), the loaded skills are given again whole, the newest first, as far as they fit in one result. The agent is told the names of the rest, and can load them again.
 
 There are other ways a skill gets into a run:
 
@@ -364,7 +364,7 @@ Tureen has three skills of its own. They are on, have no scripts, and can be swi
 | Setting | What it does | At first | Where to set it |
 | --- | --- | --- | --- |
 | `skills.folders` | **Further folders of skills**: where else to look | None | The Skill Manager, under **Further Folders** |
-| `skills.list_share` | **Skill list share of the context (%)**: the most the list of skills may take, from 1 to 10 | 2 | Preferences, under [Limits](agents.md#limits) |
+| `skills.list_share` | **Skill list share of the context (%)**: the most the list of skills may take, from 1 to 10 | 2 | Preferences, or an Agents tab for its session, under **Skill and Instruction Limits** (see [Limits](agents.md#limits)) |
 
 Whether each skill is on is no setting. It is kept with the skill's name in Tureen's database.
 

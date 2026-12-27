@@ -15,10 +15,11 @@ import unittest
 import uuid
 from unittest.mock import patch
 
-from gi.repository import Gdk, GLib, GObject, Graphene, Gtk
+from gi.repository import Gdk, Gio, GLib, GObject, Graphene, Gtk
 
 from engine_kind import Gate, safe_point, until
 import walkthroughs as walks
+from src import too_long
 from src.artifact_ids import artifact_url
 from src.engine import events as ev
 from src.engine import reader as rd
@@ -696,6 +697,15 @@ class LiveAndReplayedTests(EngineCase):
             self.assertIn('Not here (a test).', drawn[0][2])
             self.assertEqual(timeline.store.get_item(0).fields['reason'], 'rejected')
 
+    def test_a_plan_document_written_twice_is_one_row_live_and_replayed(self):
+        def write(context):
+            for version in (1, 2):
+                context.emit(ev.activity_snapshot('planDocument', 'planDocument', {
+                    'version': version, 'size': 9, 'title': 'Tidy', 'callId': f'c{version}'}))
+        _task_id, live = self.play([[write, finishing]])
+        written = [row for row in live.store if row.fields.get('activityType') == 'planDocument']
+        self.assertEqual([(row.kind, row.fields['content']['version']) for row in written], [(tl.NOTE, 2)])
+
     def test_a_run_cut_off_shows_the_same_live_and_replayed(self):
         writer = self.runtime.context.storage.writer
         context_id = str(uuid.uuid4())
@@ -938,6 +948,29 @@ class RowTests(unittest.TestCase):
         sys.stderr.write(f'\na result bound and measured: {after * 1000:.0f} ms for {len(text) / 1e6:.1f} MB as its '
                          f'start; laid out whole {before * 1000:.0f} ms for 50 kB; opened, the whole {len(text) / 1e6:.1f} '
                          f'MB put in a text view in {opened * 1000:.0f} ms\n')
+
+    def test_a_plan_document_written_is_one_line_its_version_and_title(self):
+        timeline = tl.Timeline()  # held: the row keeps it weakly
+        note = tl.NoteRow(timeline)
+
+        def fields(version, title):
+            return {'activityType': 'planDocument', 'content': {'version': version, 'size': 9, 'title': title, 'callId': 'c'}}
+        note.bind(tl.Row('t/activity:planDocument', tl.NOTE, 't', fields(1, 'Tidy <b>the</b> notes')))
+        self.assertEqual(note.title.get_text(), _('Plan written, version {0}: {1}').format(1, 'Tidy <b>the</b> notes'))
+        self.assertEqual((note.content.get_visible(), note.expander.get_visible()), (False, False))
+        # Open, which asks for the plan's window at that version (WP-332); none on another row, nor where it was cleared.
+        asked: list = []
+        timeline.connect('open-plan', lambda _timeline, version: asked.append(version))
+        self.assertEqual((note.open.get_visible(), note.open.get_label()), (True, _('Open')))
+        note.open.emit('clicked')
+        self.assertEqual(asked, [1])
+        for others in ({'activityType': 'checklist', 'content': {'version': 1}},
+                       {'activityType': 'planDocument', 'content': {'version': 3, 'size': 0, 'title': '', 'callId': 'c'}}):
+            note.draw(others)
+            self.assertFalse(note.open.get_visible())
+        note.draw(fields(2, 'Go\u202e on'))
+        self.assertTrue(note.title.get_text().startswith(_('Plan written, version {0}: {1}').format(2, 'Go')))
+        self.assertNotIn('\u202e', note.title.get_text())
 
     def test_a_row_above_changing_height_moves_nothing(self):
         """A tool result arrives on a call above the view: following, the view stays at the end; scrolled up,
@@ -1718,6 +1751,105 @@ class WebFoundTests(EngineCase):
             plain = timeline.row_widget(plain_id)
             self.assertEqual(links(plain), [])
             self.assertFalse(plain.found.get_visible())
+
+
+class TooLongTests(EngineCase):
+    """The notice under a reply whose host refused its request as too long for the model's context (WP-324), from the
+    reply's end alone, live and when the session is opened again."""
+    WORDS = "This model's maximum context length is 8192 tokens. However, you requested 9000 tokens"
+    TARGET = rec.target('h1', 'little model')
+    WENT = 'Tureen went by a context of {0} tokens'
+
+    def played(self, ends):
+        """Two timelines of a run whose replies end as `ends` ({message id: Tureen's metadata}): one that followed it and
+        one opened after; and the run's id."""
+        context_id = str(uuid.uuid4())
+
+        def write(context):
+            for name, ours in ends.items():
+                context.text(message_id=name).end(metadata=ev.tureen_metadata(**ours))
+        timelines, task_id = [], None
+        for live in (True, False):
+            timeline = tl.Timeline()
+            self.addCleanup(timeline.close)
+            shown(self, timeline, height=1400)
+            timeline.open(self.engine, context_id)
+            pump_until(lambda: timeline.complete, WAIT)
+            timelines.append(timeline)
+            if live:
+                task_id = self.start([[write, finishing]], context_id=context_id)['id']
+                timeline.follow(task_id)
+                pump_until(lambda: self.state(task_id) in rec.TERMINAL and not timeline.busy, WAIT)
+        return timelines, task_id
+
+    def notice(self, timeline, row_id):
+        """The notice of a row, once it is drawn; its lines."""
+        def found():
+            widget = timeline.row_widget(row_id)
+            return widget is not None and widget.refused is not None and widget.refused.get_visible()
+        pump_until(found, WAIT)
+        notice = timeline.row_widget(row_id).refused.get_first_child()
+        self.assertIsNone(notice.get_next_sibling())
+        return notice, texts(notice)
+
+    def test_each_size_line_live_and_read_again(self):
+        def agent(limit=None, source=None):
+            figures = {'tokens': 9000, **({'limit': limit} if limit else {}), **({'source': source} if source else {})}
+            return {'status': 'failed', 'tooLong': True, 'error': self.WORDS, 'context': figures}
+        chat = {'status': 'failed', 'tooLong': True, 'error': self.WORDS,
+                'contextEstimate': {'explicit_context': 128000, 'context_source': 'assumed'}}
+        ends = {'m-host': agent(65536, 'host'), 'm-person': agent(16384, 'person'), 'm-request': agent(4096, 'request'),
+                'm-assumed': agent(128000, 'assumed'), 'm-none': agent(), 'm-chat': chat}
+        timelines, task_id = self.played(ends)
+        expected = {'m-host': self.WENT.format(65536) + ', which the host reports.',
+                    'm-person': self.WENT.format(16384) + ', which you gave this model.',
+                    'm-request': self.WENT.format(4096) + ', which this request’s options name.',
+                    'm-assumed': self.WENT.format(128000) + ', which is assumed: the host does not say.',
+                    'm-none': 'Tureen does not know this model’s context.',
+                    'm-chat': self.WENT.format(128000) + ', which is assumed: the host does not say.'}
+        for timeline in timelines:
+            for name, line in expected.items():
+                with self.subTest(name=name, live=timeline is timelines[0]):
+                    notice, lines = self.notice(timeline, f'{task_id}/message:{name}')
+                    self.assertEqual(lines[:3], [
+                        'The server refused this request as too long for the model’s context.', self.WORDS, line])
+                    # The run's request names no model: nothing to open.
+                    self.assertIsNone(notice.button)
+
+    def test_the_host_s_words_are_cut_and_drawn_plain(self):
+        words = '<b>Bold</b> [a link](https://example.com) https://example.com/x ' + 'y' * 600
+        timelines, task_id = self.played({'m': {'status': 'failed', 'tooLong': True, 'error': words}})
+        for timeline in timelines:
+            notice, lines = self.notice(timeline, f'{task_id}/message:m')
+            self.assertEqual(lines[1], words[:500] + '…')
+            label = notice.get_first_child().get_next_sibling()
+            self.assertFalse(label.get_use_markup())
+            self.assertEqual(links(notice), [])
+
+    def test_no_notice_for_another_failure(self):
+        ends = {'m-failed': {'status': 'failed', 'error': self.WORDS},
+                'm-done': {'status': 'complete', 'context': {'limit': 128000, 'source': 'assumed', 'tokens': 9}}}
+        timelines, task_id = self.played(ends)
+        for timeline in timelines:
+            for name in ends:
+                row_id = f'{task_id}/message:{name}'
+                pump_until(lambda: timeline.row_widget(row_id) is not None, WAIT)
+                self.assertIsNone(timeline.row_widget(row_id).refused)
+
+    def test_the_button_asks_the_window_for_the_model_with_the_size_named(self):
+        asked = []
+        action = Gio.SimpleAction.new('context_size', GLib.VariantType(tl.SET_CONTEXT_SIZE_TYPE))
+        action.connect('activate', lambda _action, value: asked.append(value.unpack()))
+        group = Gio.SimpleActionGroup()
+        group.add_action(action)
+        for words, offered in ((self.WORDS, 8192), ('exceeds the context window', 0)):
+            box = tl.RefusedNotice(too_long.refusal({'tooLong': True, 'error': words}, self.TARGET), True)
+            box.insert_action_group('win', group)
+            shown(self, box)
+            self.assertEqual(box.button.get_label(), 'Set Context Size…')
+            self.assertTrue(box.button.get_sensitive())
+            box.button.emit('clicked')
+            self.assertEqual(asked.pop(), ('h1', 'little model', offered))
 
 
 if __name__ == '__main__':

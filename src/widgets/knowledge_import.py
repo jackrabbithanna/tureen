@@ -1,16 +1,25 @@
 """Collection-aware text imports and a bounded, sequential file review queue. A file is read here and handed to
 the engine as an artifact, which extracts it as a job (`documents/extract`) and holds it for review; adding is the
-engine's job too (`documents/import`)."""
+engine's job too (`documents/import`). What an outside MCP server offers to read is imported the same way, from the bytes
+the window holds (`save_resource`)."""
 from gettext import gettext as _
+from typing import NamedTuple
+
 from gi.repository import Gtk, Gio, GLib
 
 from ..directory import read_text, text_params, view_media, view_member
 from ..engine.artifacts import write_whole
 from ..image_files import texture
 from ..knowledge import MAX_FILE, check_caption, make_document
+from ..notifications import plain
+from ..run_words import origin_words
 from .json_view import TextEditor, code_view, editor_frame
 from .collection_views import CollectionDestination
 from .knowledge_common import WorkDialog, actions, button, field, label, plain_editor, preview_text
+
+
+# The most characters a resource's name gives a document's title and file name.
+NAME_MOST = 200
 
 
 class TextImportDialog(TextEditor):
@@ -83,12 +92,43 @@ class TextImportDialog(TextEditor):
             self.close()
 
 
+class Resource(NamedTuple):
+    """What an outside MCP server gave, in the place of a file of `FileImportDialog`: its `name` as a file's, its bytes, and
+    where it came from, the server's name and its address as shown, which the document keeps."""
+    name: str
+    data: bytes
+    server: str
+    address: str
+
+    def get_basename(self):
+        return self.name
+
+
+def save_resource(context, parent, kind, data, served):
+    """Open the library's import on a resource (`attached_text.Served`) read before: nothing is asked of its server. `kind`
+    is `text`, `image` or `pdf`, which the import tells from the bytes and the end of the name: a text named as a PDF is
+    given the end of a text's, and a PDF that of a PDF's."""
+    name = ' '.join(plain(served.name).split()) or ' '.join(plain(served.address).split()) or _('Text')
+    name = name[:NAME_MOST]
+    is_pdf = name.lower().endswith('.pdf')
+    if kind == 'text' and is_pdf:
+        name += '.txt'
+    elif kind == 'pdf' and not is_pdf:
+        name += '.pdf'
+    dialog = FileImportDialog(context, files=[Resource(name, data, served.server, served.address)],
+                              title=_('Save to Collection'),
+                              about=plain(origin_words({'kind': 'server', 'server': served.server, 'address': served.address})))
+    dialog.present(parent)
+    return dialog
+
+
 class FileImportDialog(WorkDialog):
     """Files read here, extracted and reviewed one at a time, and added to the collection chosen. With `files`
     (`Gio.File`s, as Open with hands them over) they are in it already, named, and Import starts them once a
-    collection is chosen; with none, Choose Files… picks them."""
-    def __init__(self, context, collection_id=None, files=None):
-        super().__init__(_('Add Files'), width=760, height=720)
+    collection is chosen; with none, Choose Files… picks them. A `Resource` stands among them as a file does; `title`
+    and `about` are then the dialog's and the words under the choice of a collection."""
+    def __init__(self, context, collection_id=None, files=None, title=None, about=None):
+        super().__init__(title or _('Add Files'), width=760, height=720)
         self.context = context
         self.engine, self.directory = context.engine, context.directory
         self.items = []
@@ -96,7 +136,7 @@ class FileImportDialog(WorkDialog):
         self.job = None
         self.destination = CollectionDestination(context, self, collection_id)
         self.box.append(self.destination)
-        self.box.append(label(_('Import PDF or UTF-8 text files, including Markdown and source code, or images (PNG, JPEG, GIF, WebP) for a collection whose embedding model accepts images. Maximum size: 50 MiB per file. Review one file at a time before adding.')))
+        self.box.append(label(about or _('Import PDF or UTF-8 text files, including Markdown and source code, or images (PNG, JPEG, GIF, WebP) for a collection whose embedding model accepts images. Maximum size: 50 MiB per file. Review one file at a time before adding.')))
         self.given = list(files or ())
         self.choose = button(_('Import'), lambda *args: self.start_files(self.given)) if self.given else \
             button(_('Choose Files…'), self.choose_files)
@@ -240,10 +280,13 @@ class FileImportDialog(WorkDialog):
 
         def extract():
             file = item['file']
-            info = file.query_info('standard::size', Gio.FileQueryInfoFlags.NONE, cancel)
-            if info.get_size() > MAX_FILE:
-                raise ValueError(_('Files must be no larger than 50 MiB.'))
-            _ok, raw, _etag = file.load_contents(cancel)
+            if isinstance(file, Resource):
+                raw = file.data
+            else:
+                info = file.query_info('standard::size', Gio.FileQueryInfoFlags.NONE, cancel)
+                if info.get_size() > MAX_FILE:
+                    raise ValueError(_('Files must be no larger than 50 MiB.'))
+                _ok, raw, _etag = file.load_contents(cancel)
             if len(raw) > MAX_FILE:
                 raise ValueError(_('Files must be no larger than 50 MiB.'))
             if cancel.is_cancelled():  # closed while the file was read: nothing is sent
@@ -300,6 +343,8 @@ class FileImportDialog(WorkDialog):
             return
         document = dict(item['document'], title=self.title_entry.get_text().strip() or item['document']['title'])
         params = {'previewId': document['previewId'], 'collectionId': self.collection_id, 'title': document['title']}
+        if isinstance(item['file'], Resource):
+            params['origin'] = {'server': item['file'].server, 'address': item['file'].address}
         if document.get('media'):
             buffer = self.editor.get_buffer()
             caption = buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), False).strip()

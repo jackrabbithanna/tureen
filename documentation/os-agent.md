@@ -1,6 +1,6 @@
 # Files, commands and git
 
-An agent's run given a working folder works in folders of your computer that you grant it. Besides Tureen's own tools (see [Agent runs](agents.md)), it lists, searches, reads, writes and edits files there, runs commands in its working folder, and works with the folder's git repository through a tool of Tureen's. These are the *OS tools*, which an Agents tab's **Tools** page groups under **Files and Commands**. Only an agent's run with a working folder and [a recipe that works in a folder](recipes.md#a-recipe-that-works-in-a-folder) have them: a run with no working folder, a chat, any other recipe and a program that uses [Tureen's MCP server](mcp-server.md) never see them.
+An agent's run given a working folder works in folders of your computer that you grant it. Besides Tureen's own tools (see [Agent runs](agents.md)), it lists, searches, reads, writes and edits files there, runs commands in its working folder, and works with the folder's git repository through a tool of Tureen's. These are the *OS tools*, which an Agents tab's **Tools** page groups under **Files and Commands**. Only an agent's run with a working folder and [a recipe that works in a folder](recipes.md#a-recipe-that-works-in-a-folder) have them: a run with no working folder, a chat, any other recipe and a program that uses [Tureen's MCP server](mcp-server.md) never see them. Such a program can have them used only by starting [an agent you allowed it](mcp-server.md#starting-an-agent), in the folders you chose for that agent.
 
 Where a sandbox can be started, every command runs inside one, and only the agent's folders can be changed. Where it cannot, each command is asked about first. Tureen says which holds for your computer in Preferences, on the **Folders** page, at the head of **Commands**.
 
@@ -67,14 +67,22 @@ The model is told the folders, how to read before it edits, that its commands ha
 
 **Edits.** A model edits a file with the `edit` tool, or with search/replace blocks in its text. Which form a model gets is **Edit Format** at the head of its details in **Manage Models**: **Edit tool** or **Search/replace blocks**. A block is checked, asked about and kept as an `edit` call is. After several failed edits in a run, the timeline suggests the other form once.
 
+**A model's context size.** Beside **Edit Format**, a chat model's details in **Manage Models** have **Context Size (tokens)**, empty unless you give one. Give it where the server does not say what context a model has, as a plain OpenAI-compatible server, Inference Manager or llama.cpp may not: enter the size the server loads the model with, and a run is warned, compacted and given results by it, and a chat's estimate warns by it. Without it, such a model is assumed to have 128,000 tokens, which **Assumed Context Size (tokens)** in Preferences changes (see [Limits](agents.md#limits)). The line under the row says what the host reports. A model with [fallback models](hosts-and-providers.md#fallback-models) is held to the smallest context among it and them. Where a server refuses a request as too long, the notice in the timeline leads to this row with **Set Context Size…**, and fills in the number the server named, where it named one, for you to apply.
+
+- **On Ollama** the size is sent with each request to the model, never more than the model takes, so Ollama loads it at that size. A chat's own **Context size** option wins over it.
+- **On LM Studio** it is not sent with a request, but **Load** and **Reload**, under **In Memory** on the same page, load the model with it (see [Loading models on LM Studio](hosts-and-providers.md#loading-models-on-lm-studio)). A model that LM Studio loads by itself, as a request comes, gets LM Studio's own size. As on any other host, the size never raises what the host reports.
+- **On any other host** it is not sent and does not load the model at that size. It never raises what the host reports: a size over that changes nothing, and a lower one is what Tureen goes by.
+
+`tureen settings model` prints and sets the same (see [Command line](command-line.md#settings-and-rules)).
+
 ## The project's instructions file
 
 A project may hold instructions for agents in a file `AGENTS.md` at the top of its folder. A run whose working folder has one asks, before its first request, whether to read it into the run: **… has a file AGENTS.md, instructions its project wrote for agents. Read it into this run?**, with **Read It** and **Do Not Read It**.
 
 - **Asked once.** The answer is kept on the folder's grant, as **Project Instructions** on its settings in Preferences: **Ask**, **Read** or **Do Not Read**. At **Read**, later runs read the file unasked; at **Do Not Read**, never; change it there. Where the working folder lies inside a granted folder, the answer is kept for the granted folder and every folder in it, and the question says so: a yes there reads the file of a run in any of them, unasked. A folder granted for one run alone keeps nothing. No rule is written for the answer.
-- **What is read.** That name at the top of the working folder, and nothing else: no other name, and no file deeper in the folder. It is read as the `read` tool would read it unasked: a regular file inside the working folder. A link that leads out of the folder, a folder of that name, a name that may hold secrets (Tureen's list, or your **Files that hold secrets**) and an empty file are not read, and nothing is asked. At most 32 KiB is read, cut at a character, and the model is told the file is longer.
+- **What is read.** That name at the top of the working folder, and nothing else: no other name, and no file deeper in the folder. It is read as the `read` tool would read it unasked: a regular file inside the working folder. A link that leads out of the folder, a folder of that name, a name that may hold secrets (Tureen's list, or your **Files that hold secrets**) and an empty file are not read, and nothing is asked. At most 32 KiB is read, the default of **Project instructions at most (KiB)** in [Limits](agents.md#limits), cut at a character, and the model is told the file is longer.
 - **Read once, as the run starts.** The text is kept in the run, and every request of the run sends that text, a later one's, one after a restart and a sub-agent's alike, never the file again. A change the agent makes to `AGENTS.md` during the run is not read into it.
-- **Where it goes.** After Tureen's own rules and the folder's, and before your own instructions, under words that tell the model it is the project's own text and changes nothing of what the run may do.
+- **Where it goes.** After Tureen's own rules and the folder's, and before [Your Instructions](agents.md#your-instructions) and the agent's own, under words that tell the model it is the project's own text and changes nothing of what the run may do.
 - **Shown.** The head of the run says that it was read, with its size, **Read the project’s instructions, AGENTS.md (…).**, never its text; so do `tureen run` and `tureen history show`. It counts in the context's size.
 - **From a terminal,** `tureen run --folder` asks on the terminal, **y** to read it and **n** not (see [Command line](command-line.md#approval)). With nobody to ask, the file is not read.
 - A [recipe that works in a folder](recipes.md#a-recipe-that-works-in-a-folder) asks and reads the same; a run with no working folder never looks.
@@ -88,7 +96,7 @@ A project may hold instructions for agents in a file `AGENTS.md` at the top of i
 | `ls` | **List Folder** | Lists a folder | Inside the folders, as **Reading** says (not, unless you change it); outside them, every time |
 | `find` | **Find Files** | Finds files by name under a folder | The same |
 | `grep` | **Search Files** | Searches file contents by a regular expression | The same |
-| `read` | **Read File** | Gives a file, or a range of its lines; an image is kept as a handle the model looks at with **View Image** | The same; and a file that may hold secrets, every time |
+| `read` | **Read File** | Gives a file, or a range of its lines; a PDF's text, a range of its pages at a time; an image is kept as a handle the model looks at with **View Image** | The same; and a file that may hold secrets, every time |
 | `write` | **Write File** | Creates or replaces a file | By the folder's trust level; outside the folders, every time |
 | `edit` | **Edit File** | Replaces one exact piece of a file's text | The same |
 | `shell` | **Run Command** | Runs a command line in the working folder | See [Commands](#commands) |
@@ -98,12 +106,16 @@ A project may hold instructions for agents in a file `AGENTS.md` at the top of i
 
 - **What a question says.** A read that names a path says where its content goes: **What it holds will be sent to {model} on {host}.** A write or an edit shows the file, its counts of lines added and removed, and the diff, and warns when a write shrinks a file sharply or an edit only deletes. A command shows the command whole, its folder, its time limit and where it would run.
 - **Limits.** How much `read`, `ls`, `find` and `grep` give a call follows the model's context: see [What a tool gives a model](#what-a-tool-gives-a-model). `read` says where to go on. A longer list is kept whole under a handle such as `text#1`, which **Read Stored Result** (`read_result`) pages. `read` reads files alone: a call of it with a handle is refused, in words that name `read_result`. `write` and `edit` change no file over 16 MiB.
+- **A PDF** is read as its text, by `pages`, such as `"3"` or `"1-5"`, in place of the lines of other files. A call says how many pages the file has, which it gives and which of them have no text, and the pages to go on with. It gives whole pages while they fit what `read` gives a call; one page longer than that is cut, and `read` cannot give the rest of it.
+  - **Its bounds:** at most 100 pages and 30 seconds a call. A PDF over 50 MiB is only described, and one with a password is refused.
+  - **What is lost:** tables, columns and figures may be lost or out of order, and the model is shown no picture of a page. A scan is not read: the call says that the pages have "no text that can be read" and that "it may be a scan".
+  - **Searching:** `find` finds a PDF by its name, but `grep` does not search inside one.
 - **Never changed:** a `.git` folder, which only the git tool changes, and Tureen's own folders. A path in the folders that is, or goes through, a link leading out of them is refused for a change, in words that say where it leads. The searches follow no link, and do not enter `.git` or Tureen's own folders.
 - **Files that may hold secrets**, such as `.env`, `.netrc`, `*.pem`, `*.key`, SSH keys and the files of `.ssh` and `.gnupg`: a `read`, `write` or `edit` of one asks every time, and its content is not shown on the card; `find` and `grep` list its name and skip its content. **Files that hold secrets** (`agent.guarded_files`) on the **Folders** page adds patterns of your own, such as `*.secret` or `private/*`, to Tureen's list; clearing it removes only yours.
 
 ### What a tool gives a model
 
-What one call gives the model follows the context the calling model is loaded with, by the figure an agent's [Limits](agents.md#limits) give for one result: `read` and **Fetch Web Page** (`fetch_url`), whose purpose is reading, give up to twice the figure; `ls`, `find`, `grep`, a command's output and `git` up to the figure. Each count of lines or entries goes with its bytes. With **Tool result share of the context (%)** and **Maximum tool result (tokens)** empty:
+What one call gives the model follows the context the calling model is loaded with, by the figure an agent's [Limits](agents.md#limits) give for one result: `read` and **Fetch Web Page** (`fetch_url`), whose purpose is reading, give up to twice the figure, the default of **Reading tools’ result (times a tool result)**; `ls`, `find`, `grep`, a command's output and `git` up to the figure. Each count of lines or entries goes with its bytes. With **Tool result share of the context (%)** and **Maximum tool result (tokens)** empty, and that factor at its default:
 
 | The model's context | `read` | `ls`, `find` | `grep` | A command, `git` | `fetch_url` |
 | --- | --- | --- | --- | --- | --- |
@@ -113,8 +125,8 @@ What one call gives the model follows the context the calling model is loaded wi
 | 262,144 tokens and more | 256 KiB or 4,000 lines | 128 KiB or 4,000 entries | 128 KiB or 800 lines | 128 KiB or 1,600 lines | 256 KiB |
 | Not known | 32 KiB or 500 lines | 32 KiB or 1,000 entries | 32 KiB or 200 lines | 16 KiB or 200 lines | 50,000 characters |
 
-- **`fetch_url`** never gives more than 200,000 characters. A call that asks for a number of characters, `max_chars`, gets at most that many, and, where the context is known, no more than four times the figure in bytes, which its note says where that cuts it first.
-- **Where the context is not known,** and for a call with no model, one typed with `tureen tools call` or an outside client's of [Tureen's MCP server](mcp-server.md), each tool gives what it gave before: the last row. For a call with no model, the two settings change nothing; in a run, **Maximum tool result (tokens)** set under 4,096 brings each tool down by its figure, never above the last row.
+- **`fetch_url`** never gives more than 200,000 characters. A call that asks for a number of characters, `max_chars`, gets at most that many, and, where the context is known, no more than twice as many bytes as a call that asks for none, four times the figure by default, which its note says where that cuts it first.
+- **Where the context is not known,** as on Ollama before the model is loaded, and for a call with no model, one typed with `tureen tools call` or an outside client's of [Tureen's MCP server](mcp-server.md), each tool gives what it gave before: the last row. For a call with no model, the two settings change nothing; in a run, **Maximum tool result (tokens)** set under 4,096 brings each tool down by its figure, never above the last row.
 - **A small model reads a long file in more calls.** A file of 2,000 lines and 80 KB takes 16 calls of `read` on a model of 8,192 tokens, 4 on one of 32,768 and 1 on one of 131,072. **Maximum tool calls** is the same for each, so a small model spends more of it reading.
 
 ## Commands
@@ -193,7 +205,7 @@ The model works with it through `command` (**Running Commands**), by its handle:
 - **Its input.** A command's standard input is empty unless its `shell` call keeps it open (`stdin`), which only a run that has `command` may ask for. It is a pipe, not a terminal. A `send` the command does not read within 5 seconds is given up, saying how much went.
 - **Input is asked about every time,** offered **Allow Once** and **No**, never covered by a rule or an earlier answer, with no rule offered: what the program does with its input is no command line the rules can judge. The card shows the input and says, of a command that is not contained: **The input goes to this command, which is already running on this computer, not contained: the program that reads it may do with it whatever a command could, so this is asked about every time.** Only where the command runs contained with the network off is input decided as a contained command is, and sent unasked: it can do no more there than the command could. On the terminal of `tureen run`, it is **y** or **n**.
 - **Its ending** is given once, to the call that finds it, with its exit code and output as a command's result is, the whole kept under a handle; then its handle is gone.
-- **How many, and how long.** At most 4 of a run run on at once: a further one still running at its limit is ended there, as before, and its result names those that run. Each lives at most **Longest time for a command (seconds)** (`agent.command_seconds_max`, 3600) from its start, and is then ended.
+- **How many, and how long.** At most 4 of a run run on at once, the default of **Commands left running in a run** in [Limits](agents.md#limits): a further one still running at its limit is ended there, as before, and its result names those that run. Each lives at most **Longest time for a command (seconds)** (`agent.command_seconds_max`, 3600) from its start, and is then ended.
 - **Whose.** A command belongs to the agent that started it: another agent of the run cannot use its handle.
 - **When it is ended.** When its agent ends, a [sub-agent](agents.md#sub-agents) that ends, fails, is stopped or closed; when its run ends, however it ends; and when Tureen's background service closes in order, which waits up to 10 seconds for them. A run that waits for your answer keeps its commands, and so does a sub-agent that waits with it. After the background service starts again, none is left, and a handle used then says so.
 - **Not contained,** ending a command ends its one process: programs it started may keep running, as [Ask by Rule](#ask-by-rule) says. If Tureen's background service is killed rather than closed, a command kept running that is not contained, and any program it started, go on until they end by themselves; a contained one ends with the service. In the Flatpak, a command run on this computer through [host access](#host-access) ends when the service's connection goes, and one in the Flatpak's own sandbox runs on until it ends by itself.
@@ -249,15 +261,43 @@ The [sub-agents](agents.md#sub-agents) of a run with a working folder share its 
 - **What the agents are told:** the orchestrator, to divide the work so that no two agents write the same files; a sub-agent, that other agents may change files while it works, and not to undo a change it did not make.
 - **Revert** and **Revert All** (see [Revert](#revert)) put back a sub-agent's changes with the orchestrator's: they are all the run's.
 
+## What a run changed
+
+Under each run that changed files, once it has ended, the timeline has a line of how many files and lines, such as **3 files changed, 12 lines added, 4 removed, 1 more by commands or git**, with **Show Changes**. A run that changed nothing has none. While a run works, or waits for an answer, **Show Changes** is in the tab's **More Actions**, or at the foot of the session's page in the Activity window, once a file has changed.
+
+**Show Changes** opens the **Changes** window beside the main one, one for each session:
+
+- **This Run** shows one run's changes, any run of the session that changed something, chosen by its first words and when it started. **The Whole Session** shows those of all its runs.
+- **The files,** each with its path from the working folder, **Made** or **Changed**, its lines added and removed, the agents that changed it where there are more than one, and **Changed since** or **Removed since** where it no longer holds what was written last.
+- **The file chosen** is one diff, from what the file held before its first change to what the last one wrote, however many edits lay between. **Previous Change** (Alt+Up) and **Next Change** (Alt+Down) go from one changed place to the next. Where no diff is shown, it says why: the file is not text, is larger than 1 MiB, took more than 2 seconds to compare, may hold secrets, or what it held is no longer kept. A file that may hold secrets shows its name and how many lines, and no line of it.
+- **Changed by a command, by git or by something else** lists, by name alone, the other files that changed while the run worked (see [What commands changed](#what-commands-changed)).
+- **Revert…** puts back the file chosen, and **Revert All…** every change of the run or of the session shown.
+
+The window follows a run at work, and what is put back in another window or from a terminal.
+
+`tureen history changes` lists the same from a terminal: see [history](command-line.md#history).
+
+**What is kept for it.** Tureen keeps in its database what a file held before each change by `write` or `edit`, and what was written, until you delete the session. So a run that rewrites large files makes the database larger.
+
+### What commands changed
+
+Tureen does not see what a command does to a file. So it asks git which files of the working folder's repository differ, once before the run's first request, and again each time the run stops to ask you something and as it ends. It names those that came to differ meanwhile. Your own editor may have changed one: the list does not say who did.
+
+- **Only a git repository with its top at the working folder** is followed. In any other folder, one deeper inside a repository among them, a run that ran commands says **Commands ran in this run. What they changed is not followed.**
+- **What is not named:** a file git ignores, one a command changed and then added or committed, one it put back as it was, and one it deleted that git did not track.
+- **A large repository** may not be read: where git takes more than 5 seconds, or more than 20,000 files differ, the window says that what commands or git changed is not known. At most 2,000 files a run are named, and then how many more there are.
+
 ## Revert
 
-What `write` and `edit` changed can be put back, from the window. Each file step in the timeline has **Revert**, and a run's **Revert All** puts back every change of the newest run of the session, its sub-agents' among them, the last first. Each asks first, and a revert is off while a run of the session is working or waiting for an answer.
+What `write` and `edit` changed can be put back, from the window and from a terminal. Each file step in the timeline has **Revert**, and **Revert All…**, in a tab's **More Actions** and at the foot of a session's page in the Activity window, puts back every change of the newest run of the session, its sub-agents' among them, the last first. The [Changes window](#what-a-run-changed) puts back one file, any run or the whole session. Each asks first, and a revert is off while a run of the session is working or waiting for an answer.
 
 - Reverting one change also puts back the run's later changes of that file.
-- **A file changed since** by something else is not put back without asking: **Files Changed Since** names it, and **Revert Anyway** puts it back, losing what changed since.
+- **A file changed since** by something else, a later run of the session among it, is not put back without asking: **Files Changed Since** names it, and **Revert Anyway** puts it back, losing what changed since.
 - A file the run made is removed, if it still holds what was written.
 
-**What Revert cannot put back:** what commands changed, which is not tracked; what the git tool changed; and the folders the file tools made, which stay. There is no revert from the command line.
+**What Revert does not put back:** what commands or git changed, and folders that were made, which stay. In a git repository the files that commands or git changed are [named](#what-commands-changed), and nothing of what they held is kept.
+
+**From a terminal,** `tureen revert` puts back a run's changes, once asked: see [revert](command-line.md#revert). A command an agent runs is refused it.
 
 ## Outside MCP servers in a sandbox
 
@@ -337,8 +377,7 @@ On the **Folders** page of Preferences, under **Commands** and **Files**:
 ## Not built yet
 
 - A terminal you type into, and a pseudo-terminal for a command: a command's input is a pipe.
-- Another name for the project's instructions file, one deeper in a folder, and instructions of your own for every project.
-- Revert from the command line, and **Revert All** for a run older than the newest.
+- Another name for the project's instructions file, and one deeper in a folder.
 - Fetch, pull and push in the Flatpak, and stdio MCP servers there.
 - Landlock where commands are not contained, and commands over SSH.
 - Keeping your "no" to a folder Tureen suggests binding back: a suggestion stays listed until confirmed.

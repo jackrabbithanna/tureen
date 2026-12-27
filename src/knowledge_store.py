@@ -6,6 +6,7 @@ import time
 from gettext import gettext as _
 from .vectors import create_vector_table, table_exists, vector_blob, vector_table, vector_values, validate_dimensions, validate_search_metric, distance_candidates
 from .collections_store import CollectionDatabase, index_values
+from .origin_store import OriginDatabase
 from .web_store import WebSourceDatabase
 
 
@@ -64,9 +65,10 @@ def insert_document(conn, document, verb='INSERT'):
     return bool(cursor.rowcount)
 
 
-class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
-    def import_collection_document(self, document, collection_id):
-        """Save source and membership together, reusing an identical library source."""
+class KnowledgeDatabase(WebSourceDatabase, OriginDatabase, CollectionDatabase):
+    def import_collection_document(self, document, collection_id, origin=None):
+        """Save source and membership together, reusing an identical library source; the document's id. `origin`, where a new
+        document came from (`origin_store.FIELDS`), is kept with it; one the library has already keeps its own, or none."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             if not conn.execute('SELECT 1 FROM knowledge_collections WHERE id=?', (collection_id,)).fetchone():
@@ -76,13 +78,16 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
             id = existing['id'] if existing else document['id']
             if existing is None:
                 insert_document(conn, document)
+                if origin is not None:
+                    self._keep_origin(conn, id, origin)
             conn.execute('INSERT OR IGNORE INTO knowledge_collection_documents (collection_id, document_id) VALUES (?, ?)',
                          (collection_id, id))
             conn.commit()
             return id
 
-    def document_page(self, query='', scope='all', limit=100, after=None, exclude_collection=None):
-        """The newest documents first, `limit` of them after the place `after` (created_at, id) names."""
+    def document_page(self, query='', scope='all', limit=100, after=None, exclude_collection=None, offset=0):
+        """The newest documents first, `limit` of them after the place `after` (created_at, id) names, or after the first
+        `offset`; each with `page_count`, how many pages it has."""
         with self._get_conn() as conn:
             where: list = []
             args: list = []
@@ -100,11 +105,49 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
             elif scope not in ('all', 'collections'):
                 where.append('EXISTS (SELECT 1 FROM knowledge_collection_documents c WHERE c.document_id=d.id AND c.collection_id=?)')
                 args.append(scope)
-            sql = 'SELECT d.id,d.title,d.filename,d.content_hash,d.created_at,d.media_type,length(d.text) AS characters FROM knowledge_documents d'
+            sql = 'SELECT d.id,d.title,d.filename,d.content_hash,d.created_at,d.media_type,length(d.text) AS characters,'\
+                  'json_array_length(d.pages) AS page_count FROM knowledge_documents d'
             if where:
                 sql += ' WHERE ' + ' AND '.join(where)
-            sql += ' ORDER BY d.created_at DESC,d.id LIMIT ?'
-            return [dict(r) for r in conn.execute(sql, (*args, limit))]
+            sql += ' ORDER BY d.created_at DESC,d.id LIMIT ? OFFSET ?'
+            return [dict(r) for r in conn.execute(sql, (*args, limit, offset))]
+
+    def documents_titled(self, title, collection_ids, limit):
+        """The ids of the documents of `title`, case and outer spaces aside, that are in one of the collections
+        `collection_ids`: the newest first, at most `limit`."""
+        with self._get_conn() as conn:
+            return [r['id'] for r in conn.execute('''SELECT d.id FROM knowledge_documents d
+                WHERE casefold(trim(d.title))=? AND EXISTS (SELECT 1 FROM knowledge_collection_documents m
+                    WHERE m.document_id=d.id AND m.collection_id IN (SELECT value FROM json_each(?)))
+                ORDER BY d.created_at DESC, d.id LIMIT ?''',
+                (title.strip().casefold(), json.dumps(list(collection_ids)), limit))]
+
+    def document_piece(self, id, count, start=0, page=None):
+        """A piece of a document's text, at most `count` characters from the character `start`, or from where the page
+        numbered `page` begins, with what is known of the whole: its id, title, media type, `characters`, `pages`, web
+        source and `origin`. None for no document. SQLite cuts the piece: the rest of the text never reaches Python.
+
+        SQLite counts a text's characters as Python does, by code point, but only up to a NUL, which a PDF's text may
+        hold: a document with one is cut here instead."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN')
+            row = conn.execute('''SELECT id, title, media_type, pages, length(text) AS characters,
+                instr(text, char(0)) AS broken FROM knowledge_documents WHERE id=?''', (id,)).fetchone()
+            if row is None:
+                return None
+            made = dict(row, pages=json.loads(row['pages']), web_source=self._web_source(conn, id),
+                        origin=self._origin(conn, id))
+            whole = None
+            if made.pop('broken'):
+                whole = conn.execute('SELECT text FROM knowledge_documents WHERE id=?', (id,)).fetchone()[0]
+                made['characters'] = len(whole)
+            if page is not None:
+                start = next((p['start'] for p in made['pages'] if p['page'] == page), made['characters'])
+            made['start'] = start
+            made['text'] = whole[start:start + count] if whole is not None else conn.execute(
+                'SELECT substr(text, ?, ?) FROM knowledge_documents WHERE id=?',
+                (min(start, made['characters']) + 1, count, id)).fetchone()[0]
+            return made
 
     def knowledge_documents(self):
         with self._get_conn() as conn:
@@ -118,6 +161,7 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
                 result = dict(row)
                 result['pages'] = json.loads(result['pages'])
                 result['web_source'] = self._web_source(conn, id)
+                result['origin'] = self._origin(conn, id)
                 return result
 
     def add_knowledge_document(self, document):
@@ -153,6 +197,25 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
             for row in conn.execute('SELECT id FROM knowledge_indexes WHERE document_id=?', (id,)).fetchall():
                 self._delete_index_vectors(conn, row['id'])
             conn.execute('DELETE FROM knowledge_documents WHERE id = ?', (id,))
+            conn.commit()
+
+    def take_back_collection_document(self, collection_id, document_id, made, since):
+        """Undo an adding whose preparing failed (WP-370): the document is out of the collection again, with what was begun of
+        its embeddings since the time `since` and nobody uses; and where that adding made the document (`made`) and no
+        other collection holds it, the document is gone."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            conn.execute('DELETE FROM knowledge_collection_documents WHERE collection_id=? AND document_id=?',
+                         (collection_id, document_id))
+            gone = made and not conn.execute('SELECT 1 FROM knowledge_collection_documents WHERE document_id=?',
+                                             (document_id,)).fetchone()
+            for row in conn.execute('''SELECT id FROM knowledge_indexes i WHERE document_id=? AND (? OR status<>'complete'
+                    AND created_at>=? AND NOT EXISTS (SELECT 1 FROM knowledge_collection_documents WHERE index_id=i.id))''',
+                                    (document_id, bool(gone), since)).fetchall():
+                self._delete_index_vectors(conn, row['id'])
+                conn.execute('DELETE FROM knowledge_indexes WHERE id=?', (row['id'],))
+            if gone:
+                conn.execute('DELETE FROM knowledge_documents WHERE id=?', (document_id,))
             conn.commit()
 
     def embedding_configs(self):
@@ -404,6 +467,9 @@ class KnowledgeDatabase(WebSourceDatabase, CollectionDatabase):
                     source = self._web_source(conn, index['document_id'])
                     if source:
                         hits[-1]['web_source'] = source
+                    origin = self._origin(conn, index['document_id'])
+                    if origin:
+                        hits[-1]['origin'] = origin
                     budget -= length
                 check_cancel()
                 if source_snapshot is not None:

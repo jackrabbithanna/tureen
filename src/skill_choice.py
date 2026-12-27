@@ -52,6 +52,12 @@ def reads(value: Any) -> bool:
         usable_name(name) and isinstance(choice, str) and choice in CHOICES for name, choice in chosen.items())
 
 
+def reads_memory(value: Any) -> bool:
+    """Whether a value is a member `memory` (step 17, WP-374; `agent.notes`), which stands beside `skills` wherever that
+    does: `{}` or `{"on": ...}`, `on` false for runs with none of the notes kept between sessions."""
+    return isinstance(value, dict) and set(value) <= {'on'} and isinstance(value.get('on', True), bool)
+
+
 def reads_loads(value: Any) -> bool:
     """Whether a value is a run's `loadSkills` (see the module): names, each once. The engine's own is counted in."""
     return (isinstance(value, list) and len(value) <= MOST_LOADS + 1 and all(map(usable_name, value))

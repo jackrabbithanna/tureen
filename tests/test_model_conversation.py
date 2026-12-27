@@ -19,7 +19,6 @@ from src.providers import ProviderError, RequestCancelled
 from src.widgets import timeline as tl
 from test_ui import pump_until
 import store_reads
-import window_modes
 from src import chat_run
 from test_chat_run import REPLAYED
 
@@ -572,6 +571,7 @@ class ConversationUITests(unittest.TestCase):
                    saved.timeline.row_widget(row_id).get_mapped(), timeout=WAIT)
         self.assertFalse(saved.timeline.following)
 
+    @test_ui.not_on_broadway
     def test_layout_resizes_and_long_settings_stay_scrollable(self):
         from test_response_layout import ResponseLayoutTests
         window, tab = self.make_conversation(prompt='seed')
@@ -595,15 +595,6 @@ class ConversationUITests(unittest.TestCase):
         horizontal = tab.timeline.scrolled.get_hadjustment()
         pump_until(lambda: tab.timeline.get_width() > 900)
         self.assertLessEqual(horizontal.get_upper(), horizontal.get_page_size() + 1)
-
-
-# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
-# guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
-NO_DATABASE = {'ConversationUITests': (
-    'test_a_prompt_sent_while_its_draft_is_still_being_saved_does_not_come_back_as_the_draft',
-    'test_close_saves_the_draft_and_close_while_working_stops_the_run_to_be_continued')}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

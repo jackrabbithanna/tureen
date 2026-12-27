@@ -6,30 +6,31 @@ It is no tool Tureen runs. The host searches as the model answers, where the mod
 search as an entry of its tools (`entry`, `providers.WEB_SEARCH`): an agent's run whose session has the tool on, a
 chat whose switch is on (the tool among the turn's `toolNames`). Its definition is never offered as a function
 (`Tool.by_host`), nor listed for or called by a client of Tureen's MCP server, nor listed where nothing names its
-source (`registry.NAMED_ONLY`): only an agent's run's sources name it (`agent.presets`), and no default has it on.
+source (`registry.NAMED_ONLY`): an agent's run's sources name it (`agent.presets`), whose default has it on, and a
+recipe's, whose default has not; a new chat starts with it on (`widgets.options_panel`, WP-379).
 
 Asked once for a run: before the first request that would offer it, Tureen writes one call of it of its own (a
 permit, `Executor.permit`), which the policy checks as any call of the network class and asks about as Network
-access says; the permit's result says whether the run's requests offer the search. No one search can be stopped to
-ask. Each search the host made is written after the fact, as a call with its result (`Executor.host_calls`): the
+access says; the permit's result says whether the run's requests offer the search. Left unanswered, it is refused so and
+the run goes on without the search (WP-379). In a chat, a turn that would ask goes by what a person answered in the turn
+before it on the same host, a yes or a no (`chat_run.ChatKind`). No one search can be stopped to ask. Each search the host made is written after the fact, as a call with its result (`Executor.host_calls`): the
 query its argument, what it found its result, marked as text from outside, counted against Maximum tool calls; when
 that count is spent the search is not offered in the next request. Where the host takes a limit of searches
-(Anthropic's `max_uses`), it is one number for the whole run (`entry`): measured, a changed `max_uses` is a changed
-tool list, which drops the thinking a reply carried and ends the cache's prefix. What was left of the run's count
-when a turn began goes beside it (`LEFT`), read by a provider that sends a turn again and never sent. Nothing of a search the log keeps goes back to a model:
-what its host wants back goes as the reply carried it (`providers.carried_for`)."""
+(Anthropic's `max_uses`), it is one number for the whole run (`entry`; the settings it is made from are read from the
+run's record, which no later change of a setting reaches): measured, a changed `max_uses` is a changed tool list, which
+drops the thinking a reply carried and ends the cache's prefix. What was left of the run's count when a turn began goes
+beside it (`LEFT`), read by a provider that sends a turn again and never sent. Nothing of a search the log keeps goes
+back to a model: what its host wants back goes as the reply carried it (`providers.carried_for`)."""
 from gettext import gettext as _
-from typing import Optional
+from typing import Any, Optional
 
 from ..providers.base import SEARCHES_LEFT, WEB_SEARCH
+from ..settings_policy import DEFAULT_HOST_SEARCHES, HOST_SEARCHES
+from ..settings_registry import figure
 from .types import NETWORK, Tool, ToolContext, ToolError, ToolResult
 
 SOURCE = 'host'
 NAME = 'web_search'
-# The most searches one request may make (`max_uses`), a chat's and an agent's run alike: the run's Maximum tool
-# calls where that is lower, this where it is not or there is none (the lead's).
-# model-updates: host-search-most
-MOST = 5
 # The key of the search's entry that holds what was left of the run's count of calls when the turn began (None where
 # the run has none): a provider reads it, to bound a turn it sends again, and never sends it.
 LEFT = SEARCHES_LEFT
@@ -82,18 +83,22 @@ def host_tools() -> list:
 
 
 def listing() -> dict:
-    """The search as an agent's view lists it for a switch of its own (`tools/list` never lists it: it is no
-    function), off until the session turns it on."""
+    """The search as an agent's view lists it for a switch of its own, in a person's words."""
     return {'name': NAME, 'title': _('Web search by the host'),
             'description': _('The host runs each search and charges for it beside the tokens.')}
 
 
-def entry(most: Optional[int], left: Optional[int] = None) -> dict:
+def most_searches(values: Any) -> int:
+    """The most searches one request may make, from a run's settings (`values`): `limits.host_searches`."""
+    return figure(values, HOST_SEARCHES)
+
+
+def entry(most: Optional[int], left: Optional[int] = None, searches: int = DEFAULT_HOST_SEARCHES) -> dict:
     """The search as a request's tools offer it: the most searches the host may make for one request, the same in
-    every request of a run: the run's Maximum tool calls setting `most` where it is below `MOST`, at least one;
-    `MOST` where the run has no limit. What was left of the run's count when the turn began (`left`) goes beside it
-    under `LEFT`, never sent."""
-    made = MOST if most is None else max(1, min(MOST, int(most)))
+    every request of a run: the run's Maximum tool calls setting `most` where it is below `searches`
+    (`most_searches`), at least one; `searches` where the run has no limit. What was left of the run's count when the
+    turn began (`left`) goes beside it under `LEFT`, never sent."""
+    made = searches if most is None else max(1, min(searches, int(most)))
     return {'type': WEB_SEARCH, 'max_uses': made, LEFT: left}
 
 
@@ -155,5 +160,5 @@ def searches(given) -> list:
     return [item for item in given if isinstance(item, dict)] if isinstance(given, list) else []
 
 
-__all__ = ['LEFT', 'MOST', 'MOST_SOURCES', 'MOST_SUGGESTIONS', 'TITLE_MOST', 'UNSAID', 'URL_MOST', 'NAME', 'OUTSIDE', 'PERMITTED', 'SOURCE', 'WebSearch', 'arguments', 'called', 'entry',
-           'failure', 'host_tools', 'listing', 'results', 'searches', 'sources', 'unsaid', 'words']
+__all__ = ['LEFT', 'MOST_SOURCES', 'MOST_SUGGESTIONS', 'TITLE_MOST', 'UNSAID', 'URL_MOST', 'NAME', 'OUTSIDE', 'PERMITTED', 'SOURCE', 'WebSearch', 'arguments', 'called', 'entry',
+           'failure', 'host_tools', 'listing', 'most_searches', 'results', 'searches', 'sources', 'unsaid', 'words']

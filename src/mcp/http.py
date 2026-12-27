@@ -25,9 +25,10 @@ requires.
 **The form** is read from the `MCP-Protocol-Version` header. `jsonrpc.MODERN` (2026-07-28): no session, each request
 served on a `server.Connection` of its own, which ends with its answer, its calls kept in the session of its client's
 name (`server.Sessions`, the daemon's, shared with every `tureen mcp` connection). Its headers must say what the body
-does (`Mcp-Method`, `Mcp-Name` for a call or a read, the revision of `_meta`), else 400 with `HeaderMismatchError`; a
+does (`Mcp-Method`, `Mcp-Name` for a call, a read or a task, the revision of `_meta`), else 400 with `HeaderMismatchError`; a
 request whose `_meta` lacks a field the revision requires is 400 too, and a method the server does not have 404, as that
-revision says, `initialize` among them (a method it removed). Closing a request's stream cancels it, as that revision has it (basic/patterns/cancellation); a client
+revision says, `initialize` among them (a method it removed), and one that needs a capability its client did not say it
+has 400. Closing a request's stream cancels it, as that revision has it (basic/patterns/cancellation); a client
 sends no `notifications/cancelled` and no response there. A revision of the first form (`jsonrpc.FIRST_FORM`), or none (the
 revision `initialize` agreed): `initialize` opens a protocol session, one `server.Connection` and one Tureen session,
 whose id (`Mcp-Session-Id`, unguessable) the response carries and every later request must give back (none: 400; one
@@ -36,8 +37,11 @@ on that call's stream, and the client's response comes as a POST. A stream the c
 cancel, as revision 2025-11-25 says: `notifications/cancelled` cancels, and ends the call's stream with no response;
 the stream cannot be resumed, so what the call says once its stream is closed is lost. At most `MOST_SESSIONS` are
 kept: one more ends the one used least recently of those with nothing in progress (no stream open, no call waiting or
-running), and is 503 when every one is busy. A later request's header, when it gives one, must be the revision
+running, no agent's run it started under way), and is 503 when every one is busy. A later request's header, when it gives one, must be the revision
 `initialize` agreed (else 400). Any other revision in the header is 400, naming those served (`jsonrpc.SUPPORTED`).
+
+**An agent's run** a client starts (`mcp.agent_runs`) is under a lease in both forms, since a client may go and no
+connection say so: with nobody asking after it for `agent_runs.LEASE_SECONDS` it is stopped, but one that is a task.
 
 **Its life** is the daemon's to decide (`Door`): the listener is open while a client is attached to the daemon, HTTP is
 switched on (`mcp_server.http`) and the daemon holds a token (`http_token`: none while the keyring is locked or absent),
@@ -67,7 +71,7 @@ from ..engine.errors import EngineError, InvalidParamsError, InvalidRequestError
 from ..engine.names import MCP
 from ..engine.server import Caller
 from ..settings_registry import DEFAULT_HTTP_PORT, MCP_HTTP, MCP_HTTP_PORT
-from . import jsonrpc, server
+from . import agent_runs, jsonrpc, server
 
 log = logging.getLogger(__name__)
 
@@ -220,7 +224,7 @@ class _Routed(server.Connection):
     dropped."""
 
     def __init__(self, session: '_Session', *args):
-        super().__init__(*args)
+        super().__init__(*args, leased=True)
         self.session = session
 
     def send(self, message: dict, about=None) -> bool:
@@ -275,12 +279,13 @@ class _Session:
             exchange.end()
 
     def busy(self) -> bool:
-        """Whether a request of the session is being answered or a call of it waits or runs (asked about, too): such
+        """Whether a request of the session is being answered or a call of it waits or runs (asked about, too), or an
+        agent's run it started is under way: such
         a session is never ended to make room."""
         with self._lock:
             if self._exchanges:
                 return True
-        return len(self.connection.calls) > 0
+        return len(self.connection.calls) > 0 or self.connection.agents.working()
 
     def close(self):
         """The session ends: its calls stop, as a line's connection's do, and its open streams end."""
@@ -650,7 +655,9 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         messages, done = exchange.take(0.0)
         if done and len(messages) == 1 and _is_response(messages[0]):
             error = messages[0].get('error') or {}
-            self._reply(404 if modern and error.get('code') == -32601 else 200, messages[0])
+            statuses = {-32601: 404, jsonrpc.MissingRequiredClientCapabilityError.code: 400} if modern else {}
+            self._reply(next((status for code, status in statuses.items() if code == error.get('code')), 200),
+                        messages[0])
             return
         self.close_connection = True
         self.send_response(200)
@@ -800,7 +807,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         self._headers_fit(message, version, request_id)
         exchange = _Exchange()
         connection = server.Connection(self.listener.engine, self.listener.caller, exchange.put, self.listener.version,
-                                       self.listener.sessions)
+                                       self.listener.sessions, leased=True, lasting=False)
         if not self.listener.passing(connection):
             connection.close()
             raise _Refusal(503, InvalidRequestError('Service unavailable: the listener is closing'), request_id)
@@ -821,7 +828,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         params = message.params if isinstance(message.params, dict) else None
         if params is None:
             raise _Refusal(400, InvalidParamsError('params is an object'), request_id)
-        named = {server.CALL: 'name', server.READ: 'uri'}.get(message.method)
+        named = {server.CALL: 'name', server.READ: 'uri',
+                 **dict.fromkeys(agent_runs.TASK_METHODS, 'taskId')}.get(message.method)
         if named is not None and isinstance(params.get(named), str):
             given = self.headers.get(NAME)
             if given is None or header_value(given.strip()) != params[named]:

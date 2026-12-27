@@ -546,7 +546,7 @@ class ModelConversationTab(Gtk.Box):
             lines.append(format_statistics(ours['metrics'], ours.get('elapsedSeconds'), ours.get('firstTokenSeconds')))
         estimate = ours.get('contextEstimate')
         if (estimate or {}).get('warning'):
-            lines.append(_('History is approaching the configured context size.'))
+            lines.append(_('History is approaching the context size this estimate goes by.'))
         said = {'heading': heading, 'footer': '\n'.join(line for line in lines if line)}
         if estimate:
             said['more'] = (_('Context estimate'), describe_context(estimate))

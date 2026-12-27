@@ -22,8 +22,10 @@ from ..engine.errors import EngineError, TaskNotCancelableError
 from ..engine.reader import MESSAGE, Follower, SessionReader, find
 from ..records import ModelTarget, RequestSettings
 from ..sending import ComposerInput
+from ..structured import InvalidSchema
 from ..tab import ChatEditor
 from .model_target import TargetPicker
+from .run_split import RUN_AREA_LEAST
 from .source_views import SourcesView
 
 # Runs read from the log at a time.
@@ -126,16 +128,13 @@ class ComparisonTab(Gtk.Box):
         self.targets = []
         # The targets as last chosen, once every picker has settled on a model; None until then.
         self._chosen = None
-        self.editor = ChatEditor(context, 'generate', discover_models=False)  # no tools, as before; sources below
+        self.editor = ChatEditor(context, 'comparison', discover_models=False)  # no tools; its targets are here
         self.chat_input, self.options_panel = self.editor.chat_input, self.editor.options_panel
         self.chat_input.cancel_fetches()
         self.chat_input.discovery_enabled = False
         self.chat_input.reset_thinking_options()
         self.options_panel.set_capabilities(self.context.directory.capabilities(None))
         self.knowledge_control = self.editor.knowledge_control
-        self.knowledge_control.set_visible(True)
-        self.editor.context_expander.set_visible(False)
-        self.chat_input.connection_box.set_visible(False)
         self.chat_input.send_button.connect('clicked', self.send_or_stop)
         self.chat_input.entry.connect('activate', self.send_or_stop)
         self.chat_input.connect('attachments-ready', lambda *args: self._changed())
@@ -156,12 +155,17 @@ class ComparisonTab(Gtk.Box):
         self.result_grid = Gtk.Grid(column_spacing=12, row_spacing=12, column_homogeneous=True, hexpand=True)
         self.result_scroll = Gtk.ScrolledWindow(child=self.result_grid, vexpand=True,
                                                 hscrollbar_policy=Gtk.PolicyType.NEVER, visible=False)
+        self.result_scroll.set_size_request(-1, RUN_AREA_LEAST)
         self.result_scroll.add_tick_callback(self._layout_results)
         self.again_button = Gtk.Button(label=_('Run Again'), visible=False)
         self.again_button.connect('clicked', self.run_again)
+        # The targets, or the answers, and under them the editor, whose handle parts them.
+        top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         for child in (self.target_box, self.target_controls, self.notice, self.older, self.result_selector,
-                      self.result_scroll, self.again_button, self.editor):
-            self.append(child)
+                      self.result_scroll, self.again_button):
+            top.append(child)
+        self.editor.fold(saved is not None)
+        self.append(self.editor.place_under(top))
         self.draft = DraftController(engine, 'comparison', self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
         self.editor.draft = self.draft
@@ -277,15 +281,17 @@ class ComparisonTab(Gtk.Box):
         self.chat_input.attach_button.set_sensitive(editing)
         self.chat_input.capability_notice.set_visible(False)
         # Nothing is edited while the session is read, or while a run is sent: what comes would replace it.
-        for widget in (self.chat_input.entry, self.target_box, self.options_panel, self.knowledge_control):
+        for widget in (self.chat_input.entry, self.target_box, self.knowledge_control):
             widget.set_sensitive(editing)
+        self.editor.set_editing(editing)
         shown = self._shown()
         for widget in (self.target_box, self.target_controls):
             widget.set_visible(not shown)
         # While a run is sent, checked or answered, Stop All is there: of the editor, only it once a run shows.
         self.editor.set_visible(busy or not shown)
-        for widget in (self.chat_input.entry, self.chat_input.attach_button, self.editor.advanced,
-                       self.knowledge_control, self.editor.discard_button):
+        if shown:
+            self.editor.fold()
+        for widget in (self.chat_input.entry, self.chat_input.attach_button, self.editor.row):
             widget.set_visible(not shown)
         self.result_scroll.set_visible(shown)
         self.again_button.set_visible(shown and not busy)
@@ -324,6 +330,8 @@ class ComparisonTab(Gtk.Box):
             images = self.chat_input.get_images()
             targets = [p.value() for p in self.targets]
         except Exception as exc:
+            if isinstance(exc, InvalidSchema):
+                self.editor.show_page('settings')
             self.error = str(exc) or _('Error occurred.')
             self._changed()
             return
@@ -398,6 +406,8 @@ class ComparisonTab(Gtk.Box):
             said = task['status'].get('message') or {}
             self.error = ''.join(part.get('text', '') for part in said.get('parts', [])) or _('Error occurred.')
             self.draft.dirty = True
+        elif not request.stop:
+            self.editor.fold()  # the message is taken
         if self.draft.dirty:
             self.draft.flush()
         request.task_id = task['id']
@@ -577,6 +587,8 @@ class ComparisonTab(Gtk.Box):
                 GLib.idle_add(lambda: self.restore_draft(kept) if kept and self.draft.revision == revision else None)
             self.context.services.control.submit(read)
             self._changed()
+            if not self._shown():
+                self.editor.fold(False)  # a draft with no answer yet, as a new comparison
             if self._found:
                 self.show_message(self._found)
         self._read_page(None, done)

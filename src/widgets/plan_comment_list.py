@@ -1,0 +1,375 @@
+"""The person's comments in the plan's window (step 14, WP-333): a session's, kept until they are sent (`PlanComments`),
+the list of them in the window's side column (`CommentList`), the form one is written in (`CommentForm`), and how a passage
+is read from the document as it is drawn and found in it again. What a comment is, and the message they make, are
+`plan_comments`'.
+
+**Whose they are.** `PlanComments` is the agent tab's, beside its composer: the tab keeps them in the session's draft
+(`settings.planComments`), so that they outlive the plan's window, the tab and the application, and says where they can go
+(`where()`): to a run at work (`RUN`), into the tab's next message (`NEXT`), or nowhere now (`HELD`). It is told of its runs'
+moves whether the window is open or not (`moved`), so that comments sent back with the plan go from the list once the engine
+has taken the answer, and stay where it refused it.
+
+**A passage** is within one part of the document as `MarkdownView` draws it: a stretch of paragraphs, headings and lists
+between two blocks of code, tables or equations, a code block, or a table's cell. A selection never spans two."""
+from gettext import gettext as _, ngettext
+import logging
+from typing import Any, Callable, Iterator, List, NamedTuple, Optional, Tuple
+
+from gi.repository import Adw, Gtk, Pango
+
+from .. import plan_comments
+from ..engine import events as ev
+from ..engine import reader as rd
+from ..markdown_view import Heading, MarkdownView, MathLabel, TableBlock, markup_text
+from ..run_words import walk
+
+log = logging.getLogger(__name__)
+
+RUN, NEXT, HELD = 'run', 'next', 'held'
+
+
+# A passage in the drawn document.
+
+class Piece(NamedTuple):
+    """A part of the drawn document: the block it is in, counted from the document's start; the widget; and its text."""
+    block: int
+    widget: Gtk.Widget
+    text: str
+
+
+def _parts(widget: Gtk.Widget) -> Iterator[Gtk.Widget]:
+    """The labels and text views under a widget whose words can be selected, in order, those hidden left out."""
+    if not widget.get_visible():
+        return
+    if isinstance(widget, Gtk.TextView) or isinstance(widget, Gtk.Label) and widget.get_selectable():
+        yield widget
+        return
+    child = widget.get_first_child()
+    while child is not None:
+        yield from _parts(child)
+        child = child.get_next_sibling()
+
+
+def _blocks(views: List[MarkdownView]) -> Iterator[Tuple[int, Gtk.Widget]]:
+    at = 0
+    for view in views:
+        child = view.get_first_child()
+        while child is not None:
+            yield at, child
+            at += 1
+            child = child.get_next_sibling()
+
+
+def selectable(views: List[MarkdownView]) -> List[Gtk.Widget]:
+    return [part for _at, block in _blocks(views) for part in _parts(block)]
+
+
+def _text(widget: Gtk.Widget) -> str:
+    if isinstance(widget, Gtk.TextView):
+        buffer = widget.get_buffer()
+        return buffer.get_text(*buffer.get_bounds(), True)
+    return widget.get_text().replace(MathLabel.OBJECT, ' ') if isinstance(widget, Gtk.Label) else ''
+
+
+def pieces(views: List[MarkdownView]) -> List[Piece]:
+    """The document's text as it is drawn, in parts; a table's rows from what it holds, which are not all drawn."""
+    found = []
+    for at, block in _blocks(views):
+        if isinstance(block, TableBlock):
+            rows = [block.store.get_item(index).cells for index in range(block.store.get_n_items())]
+            found += [Piece(at, block, markup_text(cell)) for row in rows for cell in row]
+        else:
+            found += [Piece(at, part, _text(part)) for part in _parts(block)]
+    return found
+
+
+def _offset(heading: Heading) -> int:
+    """Where a heading begins in its label's text, in characters."""
+    return len(heading.label.get_text().encode('utf-8')[:heading.at].decode('utf-8', 'ignore'))
+
+
+def selected(views: List[MarkdownView]) -> Optional[Tuple[str, str]]:
+    """The words selected in the document, and the heading they stand under ('' for none: the last that ends before them);
+    None with nothing but spaces selected."""
+    blocks = {id(each): number for number, each in _blocks(views)}
+    for at, block in _blocks(views):
+        for part in _parts(block):
+            if isinstance(part, Gtk.TextView):
+                bounds = part.get_buffer().get_selection_bounds()
+                start, end = (each.get_offset() for each in bounds) if bounds else (0, 0)
+            else:
+                _some, start, end = part.get_selection_bounds()
+            words = _text(part)[start:end]
+            if not words.strip():
+                continue
+            under = ''
+            for heading in (each for view in views for each in view.headings()):
+                number = blocks.get(id(heading.label), -1)
+                drawn, begins = heading.label.get_text(), _offset(heading)
+                ends = drawn.find('\n', begins)
+                if number < at or part is heading.label and 0 <= ends <= start:
+                    under = heading.words
+            return words, under
+    return None
+
+
+def located(views: List[MarkdownView], headings: List[Heading], each: dict) -> Tuple[Optional[Piece], int, Optional[Heading]]:
+    """Where a comment's passage is: its part and the place in its text, the first under its heading, else the first at all;
+    and the heading. None for what the document does not have."""
+    heading = next((found for found in headings if found.words == each['heading']), None) if each['heading'] else None
+    found = pieces(views)
+    if not each['quote']:
+        return None, 0, heading
+    begins = next(((piece.block, _offset(heading)) for piece in found if piece.widget is heading.label), (0, 0)) \
+        if heading is not None else (0, 0)
+    for after in (begins, (0, 0)):
+        for piece in found:
+            if piece.block >= after[0]:
+                at = plan_comments.find(each['quote'], piece.text, after[1] if piece.block == after[0] else 0)
+                if at is not None:
+                    return piece, at, heading
+    return None, 0, heading
+
+
+# The comments of a session.
+
+class PlanComments:
+    """See the module. The tab's: `saved()` keeps them with its draft, `where()` says where they can go now, `steer(text,
+    done)` sends a message to the run at work and calls `done(error)`, `put(text)` puts one into the composer, and `writes()`
+    says whether the agent they go to may write the plan. `changed` is the plan's window's, told when they change."""
+
+    def __init__(self, saved: Callable[[], None], where: Callable[[], str],
+                 steer: Callable[[str, Callable[[Any], None]], None], put: Callable[[str], None],
+                 writes: Callable[[], bool]) -> None:
+        self.all: List[dict] = []
+        self.where, self.writes = where, writes
+        self._saved, self._steer, self._put = saved, steer, put
+        self.changed: Optional[Callable[[], None]] = None
+        self.failure = ''  # why the last sending failed
+        self.sending = False
+        self._back: Optional[tuple] = None  # sent back with the plan: the question's id, the words, the comments
+
+    def _keep(self) -> None:
+        self._saved()
+        self._tell()
+
+    def _tell(self) -> None:
+        if self.changed is not None:
+            self.changed()
+
+    def restore(self, value: Any) -> None:
+        """Those a draft holds, read back."""
+        self.all = plan_comments.kept(value)
+        self._tell()
+
+    def add(self, each: dict) -> None:
+        self.all.append(each)
+        self._keep()
+
+    def edit(self, each: dict, text: str) -> None:
+        """A comment's words written again; one sent or removed meanwhile is a new one."""
+        new = {**each, 'text': text.strip()}
+        at = next((index for index, known in enumerate(self.all) if known is each), None)
+        if at is None:
+            self.all.append(new)
+        else:
+            self.all[at] = new
+        self._keep()
+
+    def remove(self, *these: dict) -> None:
+        self.all = [each for each in self.all if not any(each is gone for gone in these)]
+        self._keep()
+
+    # Sending: they go from the list once they were taken, those written or changed since stay.
+
+    def sent_back(self, interrupt_id: str, text: str) -> None:
+        """They are on their way as the words the plan is sent back with."""
+        self.failure = ''
+        self._back = (interrupt_id, text, list(self.all))
+
+    def moved(self, session) -> None:
+        """The session's runs moved: whether the plan's question was answered with the comments sent."""
+        if self._back is None or session is None:
+            return
+        interrupt_id, text, these = self._back
+        item = next((item for run in session.runs.values() for item in walk(run.root) if item.kind == rd.INTERRUPT
+                     and item.fields.get('interruptId') == interrupt_id), None)
+        if item is None or item.fields.get('state') == rd.OPEN and not item.fields.get('ended'):
+            return
+        self._back = None
+        payload = item.fields.get('payload')
+        if item.fields.get('state') == ev.RESOLVED and isinstance(payload, dict) and payload.get('message') == text:
+            self.remove(*these)
+
+    def send(self, text: str) -> None:
+        """Send Comments: to the run at work, as the tab's Send Message."""
+        these, self.sending, self.failure = list(self.all), True, ''
+
+        def done(error) -> None:
+            self.sending = False
+            if error is None:
+                self.remove(*these)
+                return
+            log.warning('The comments on a plan could not be sent: %s', error)
+            self.failure = _('The comments could not be sent: {0}').format(error)
+            self._tell()
+        self._tell()
+        self._steer(text, done)
+
+    def put(self, text: str) -> None:
+        """Put Comments in the Next Message: the composer keeps them from now on."""
+        self.failure = ''
+        self.all = []
+        self._put(text)
+        self._keep()
+
+
+# The widgets.
+
+def _label(text: str = '', *classes: str, **more: Any) -> Gtk.Label:
+    return Gtk.Label(label=text, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=list(classes), **more)
+
+
+def quoted(quote: str) -> Gtk.Label:
+    """A comment's quote on two lines at most, or that it is on the whole plan."""
+    return _label(plan_comments.folded(quote) or _('On the whole plan'), 'dim-label', lines=2,
+                  ellipsize=Pango.EllipsizeMode.END)
+
+
+class CommentRow(Gtk.ListBoxRow):
+    """A comment in the list: its quote, the heading and the version where it is another, its words, whether the version
+    shown has the quote no longer, and Edit and Remove. Read out with its quote and its words."""
+
+    def __init__(self, each: dict, version: int, gone: bool, edit: Callable[[dict], None],
+                 remove: Callable[[dict], None]) -> None:
+        super().__init__()
+        self.comment = each
+        self.quote = quoted(each['quote'])
+        # Translators: beside a comment on a plan document that was written on another version than the one shown.
+        on = _('on version {n}').format(n=each['version']) if each['version'] != version else ''
+        self.under = _label(' · '.join(part for part in (each['heading'], on) if part), 'caption', 'dim-label')
+        self.under.set_visible(bool(self.under.get_text()))
+        self.words = _label(each['text'])
+        # Translators: under a comment whose quoted words the version of the plan document shown does not have.
+        self.gone = _label(_('Not in version {n}.').format(n=version) if gone else '', 'caption', visible=gone)
+        self.edit = Gtk.Button(label=_('Edit'), css_classes=['flat'])
+        self.edit.connect('clicked', lambda _button: edit(each))
+        self.remove = Gtk.Button(label=_('Remove'), css_classes=['flat'])
+        self.remove.connect('clicked', lambda _button: remove(each))
+        buttons = Adw.WrapBox(child_spacing=6, line_spacing=6)
+        buttons.append(self.edit)
+        buttons.append(self.remove)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, margin_top=6, margin_bottom=6)
+        for child in (self.quote, self.under, self.words, self.gone, buttons):
+            box.append(child)
+        self.set_child(box)
+        said = '\n'.join(part.get_text() for part in (self.quote, self.under, self.words, self.gone) if part.get_text())
+        self.update_property([Gtk.AccessibleProperty.LABEL], [said])
+
+
+class CommentList(Gtk.Box):
+    """Comments (n), in the side column: the list, Comment on the Whole Plan, and the one button that sends them. `go(each)`
+    brings a comment's passage into view, `edit(each)` opens the form (None: on the whole plan), `remove(each)` takes one
+    away and `send()` sends them all."""
+
+    def __init__(self, go: Callable[[dict], None], edit: Callable[[Optional[dict]], None], remove: Callable[[dict], None],
+                 send: Callable[[], None]) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
+        self._edit, self._remove = edit, remove
+        self.title = _label(_('Comments'), 'caption-heading', margin_start=6)
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['navigation-sidebar'])
+        self.list.update_property([Gtk.AccessibleProperty.LABEL], [_('Comments')])
+        self.list.connect('row-activated', lambda _box, row: go(row.comment))
+        self.whole = Gtk.Button(child=_label(_('Comment on the Whole Plan'), justify=Gtk.Justification.CENTER))
+        self.whole.connect('clicked', lambda _button: edit(None))
+        self.send_words = _label(justify=Gtk.Justification.CENTER)
+        self.send = Gtk.Button(child=self.send_words, visible=False)
+        self.send.connect('clicked', lambda _button: send())
+        self.note = _label('', 'dim-label', 'caption', visible=False)
+        for button in (self.whole, self.send):
+            button.get_child().set_xalign(0.5)
+            button.set_margin_start(6)
+            button.set_margin_end(6)
+        self.note.set_margin_start(6)
+        for child in (self.title, self.list, self.whole, self.send, self.note):
+            self.append(child)
+        self.rows: List[CommentRow] = []
+
+    def draw(self, comments: List[dict], version: int, drawn: str) -> None:
+        self.list.remove_all()
+        self.rows = [CommentRow(each, version, plan_comments.missing(each, version, drawn), self._edit, self._remove)
+                     for each in comments]
+        for row in self.rows:
+            self.list.append(row)
+        self.list.set_visible(bool(self.rows))
+        self.send.set_visible(bool(self.rows))
+        # Translators: over the comments on a plan document; {n} is how many there are.
+        self.title.set_text(ngettext('Comments ({n})', 'Comments ({n})', len(comments)).format(n=len(comments))
+                            if comments else _('Comments'))
+
+    def offer(self, words: str, ready: bool, note: str = '') -> None:
+        """The button's words, which say where the comments go; whether it may be pressed; and why not."""
+        self.send_words.set_text(words)
+        self.send.set_sensitive(ready)
+        self.note.set_text(note)
+        self.note.set_visible(bool(note) and bool(self.rows))
+
+
+class CommentForm(Gtk.Box):
+    """The form a comment is written in, under the document: what it is on, its words, Cancel, and Add, or Save for one
+    edited. `open(quote, words, done)`: `done(text)` is given the words; one with words in it is not opened on another."""
+
+    def __init__(self, closed: Callable[[], None]) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=6, margin_bottom=6, visible=False,
+                         accessible_role=Gtk.AccessibleRole.GROUP)
+        self.update_property([Gtk.AccessibleProperty.LABEL], [_('Comment')])
+        self._closed = closed
+        self._done: Optional[Callable[[str], None]] = None
+        self.quote = quoted('')
+        self.words = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False, top_margin=6, bottom_margin=6,
+                                  left_margin=6, right_margin=6)
+        self.words.update_property([Gtk.AccessibleProperty.LABEL], [_('Comment')])
+        self.cancel = Gtk.Button(label=_('Cancel'))
+        self.cancel.connect('clicked', lambda _button: self.close())
+        self.add = Gtk.Button(css_classes=['suggested-action'], sensitive=False)
+        self.add.connect('clicked', lambda _button: self._add())
+        self.words.get_buffer().connect('changed', lambda _buffer: self.add.set_sensitive(bool(self.text().strip())))
+        buttons = Adw.WrapBox(child_spacing=6, line_spacing=6, align=1.0)
+        buttons.append(self.cancel)
+        buttons.append(self.add)
+        self.append(self.quote)
+        self.append(Gtk.Frame(child=Gtk.ScrolledWindow(child=self.words, min_content_height=72, max_content_height=160,
+                                                       propagate_natural_height=True,
+                                                       hscrollbar_policy=Gtk.PolicyType.NEVER)))
+        self.append(buttons)
+
+    def text(self) -> str:
+        buffer = self.words.get_buffer()
+        return buffer.get_text(*buffer.get_bounds(), True)
+
+    def open(self, quote: str, words: str, done: Callable[[str], None]) -> None:
+        if self.get_visible() and self.text().strip():
+            self.words.grab_focus()  # one is being written: kept
+            return
+        self._done = done
+        self.quote.set_text(plan_comments.folded(quote) or _('On the whole plan'))
+        self.words.get_buffer().set_text(words)
+        self.add.set_label(_('Save') if words else _('Add'))
+        self.set_visible(True)
+        self.words.grab_focus()
+
+    def close(self) -> None:
+        self._done = None
+        self.set_visible(False)
+        self.words.get_buffer().set_text('')
+        self._closed()
+
+    def _add(self) -> None:
+        done, text = self._done, self.text()
+        self.close()
+        if done is not None and text.strip():
+            done(text)
+
+
+__all__ = ['HELD', 'NEXT', 'RUN', 'CommentForm', 'CommentList', 'CommentRow', 'PlanComments', 'located', 'pieces',
+           'selectable', 'selected']

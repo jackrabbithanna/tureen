@@ -25,6 +25,7 @@ from .engine import records as rec
 from .engine.names import ERROR, INVALID, LIMIT, NOBODY, REFUSED, REJECTED, UNANSWERED
 from .engine.run import RunKind
 from .tools.executor import released, spent_by
+from .tools.types import ORIGINS
 
 # The executor's own codes of a refusal that are not the policy's plain refusal (`executor`, `policy`).
 _REFUSALS = {'nobody': NOBODY, 'rejected': REJECTED, 'unanswered': UNANSWERED, 'limit': LIMIT}
@@ -32,11 +33,13 @@ _REFUSALS = {'nobody': NOBODY, 'rejected': REJECTED, 'unanswered': UNANSWERED, '
 
 # The request.
 
-def request_record(name: str, arguments: Optional[dict] = None, ask_client: bool = False) -> dict:
+def request_record(name: str, arguments: Optional[dict] = None, ask_client: bool = False,
+                   resource: bool = False) -> dict:
     """The request record of a tool call: the tool's name and its arguments (none: the empty object); `ask_client`,
-    from the daemon's MCP server alone, when the outside client asks its own user the call's approval (WP-137)."""
+    from the daemon's MCP server alone, when the outside client asks its own user the call's approval (WP-137);
+    `resource`, from it alone too, when the call is the client's read of a resource of the library (WP-363)."""
     return rec.request_record('tool', name=name, arguments=copy.deepcopy(arguments) if arguments is not None else {},
-                              ask_client=True if ask_client else None)
+                              ask_client=True if ask_client else None, resource=True if resource else None)
 
 
 def request_message(text: str, context_id=None, message_id=None) -> dict:
@@ -45,10 +48,11 @@ def request_message(text: str, context_id=None, message_id=None) -> dict:
 
 
 def send_params(name: str, arguments: Optional[dict] = None, text: Optional[str] = None, context_id=None,
-                ask_client: bool = False) -> dict:
+                ask_client: bool = False, resource: bool = False) -> dict:
     """`SendMessage` params that call the tool `name` with `arguments` in the session `context_id`, or in a new one;
-    `text` is what the caller says of it, the tool's name when it says nothing; `ask_client` as `request_record`."""
-    return rec.send_params(request_message(text or name, context_id), request_record(name, arguments, ask_client))
+    `text` is what the caller says of it, the tool's name when it says nothing; `ask_client` and `resource` as
+    `request_record`."""
+    return rec.send_params(request_message(text or name, context_id), request_record(name, arguments, ask_client, resource))
 
 
 def result_of(settled) -> dict:
@@ -57,7 +61,8 @@ def result_of(settled) -> dict:
     rule), else absent; `structured`, the tool's structured result, when it gave one; and, where the tool said them,
     `artifact` (the handle of what it stored) with `artifactUrl`, `artifactUrls` (the URL of every artifact it stored,
     in order: several images; `artifactUrl` is the first's), `host`, `model`, `cost` (`{amount, currency}`),
-    `usage` (the tokens a model the tool asked used) and `elapsedSeconds`."""
+    `usage` (the tokens a model the tool asked used), `elapsedSeconds`, and `origins` (where the documents of a search's
+    passages came from, by their ids, `types.ORIGINS`)."""
     ours = settled.metadata
     made: dict = {'tool': settled.name, 'text': settled.content}
     structured = settled.result.structured if settled.result is not None else ours.get('structured')
@@ -67,6 +72,8 @@ def result_of(settled) -> dict:
     for key in ('artifact', 'artifactUrl', 'artifactUrls', 'host', 'model', 'cost', 'usage', 'elapsedSeconds'):
         if ours.get(key) is not None:
             made[key] = copy.deepcopy(ours[key])
+    if (ours.get('facts') or {}).get(ORIGINS):
+        made[ORIGINS] = copy.deepcopy(ours['facts'][ORIGINS])
     return made
 
 

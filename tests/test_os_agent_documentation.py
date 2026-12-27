@@ -210,7 +210,7 @@ class SourceTests(unittest.TestCase):
             window = CONTEXTS[row[0]]
             figure = contexts.RESULT_BYTES_PER_TOKEN * contexts.result_tokens(None, None, window)
             ctx = ToolContext(result_bytes=figure, context_known=window is not None)
-            read = reading_bytes(ctx, os_tools.READ_BYTES, twice=True)
+            read = reading_bytes(ctx, os_tools.READ_BYTES, reads=True)
             listed = reading_bytes(ctx, os_tools.SHOWN_BYTES)
             lines, tail = runner.tail_bounds(ctx)
             characters, fetched = web._bounds(None, ctx)
@@ -227,7 +227,7 @@ class SourceTests(unittest.TestCase):
         calls = []
         for window in (8192, 32768, 131072):
             figure = contexts.RESULT_BYTES_PER_TOKEN * contexts.result_tokens(None, None, window)
-            most = reading_bytes(ToolContext(result_bytes=figure, context_known=True), os_tools.READ_BYTES, twice=True)
+            most = reading_bytes(ToolContext(result_bytes=figure, context_known=True), os_tools.READ_BYTES, reads=True)
             pages = max(-(-2000 // scaled(os_tools.READ_LINES, most, os_tools.READ_BYTES)), -(-80_000 // most))
             calls.append(f'{pages} on one of {window:,}' if calls else f'{pages} calls of `read` on a model of {window:,}')
         self.assertIn(f'takes {calls[0]} tokens, {calls[1]} and {calls[2]}.', page)

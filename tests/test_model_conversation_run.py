@@ -31,6 +31,7 @@ from src.model_conversation import (ConversationKind, continue_params, conversat
 from src.providers import ProviderError
 from src.records import ModelTarget, RequestSettings, WireOptions
 from src.runtime import APP_KINDS, Runtime
+from src.search_reader import SCHEMA_VERSION
 import store_reads
 from test_chat_run import AS_TEXT, DECLINED, DECLINED_PLAIN, HOST_CUT_WORDS, REPLAYED, carrying, declined
 
@@ -1057,7 +1058,7 @@ class UpgradeTests(unittest.TestCase):
         self.addCleanup(upgraded.close)
         self.assertIn('Upgrading the database to version 12…', progress)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 45)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
             for table in ('model_conversation_runs', 'model_conversation_attempts'):
                 self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (table,)).fetchone())
         with sqlite3.connect(upgraded.backup_path) as backup:

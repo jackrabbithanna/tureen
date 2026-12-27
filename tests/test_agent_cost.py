@@ -16,7 +16,8 @@ from src.chat_run import reply_cost, usage_of
 from src.engine import events as ev
 from src.engine import records as rec
 from src.providers import LOCAL_SERVER, OllamaProvider, thinking_values
-from src.settings_registry import MAX_OUTPUT
+from src.settings_registry import DEFAULT_AUTO_OUTPUT_MOST, MAX_OUTPUT
+from src.records import MODEL_DEFAULT
 from test_agent_loop import AgentCase
 from test_chat_run import REPLAYED, answering, bare, broken, call, done, piece
 
@@ -150,9 +151,9 @@ class PureTests(unittest.TestCase):
 
     def test_the_output_cap_is_worked_out_for_each_model(self):
         # WP-240: empty (None) is automatic, the least of the model's own most, a quarter of its context and
-        # `AUTO_MOST`, `FLAT_OUTPUT` where neither of the first two is known; 0 sends none; a number is fixed, brought
-        # down to the model's own most alone; a host or model that takes no cap is sent none.
-        self.assertEqual((contexts.FLAT_OUTPUT, contexts.AUTO_MOST), (8192, 32768))
+        # `DEFAULT_AUTO_OUTPUT_MOST`, `FLAT_OUTPUT` where neither of the first two is known; 0 sends none; a number is
+        # fixed, brought down to the model's own most alone; a host or model that takes no cap is sent none.
+        self.assertEqual((contexts.FLAT_OUTPUT, DEFAULT_AUTO_OUTPUT_MOST), (8192, 32768))
 
         def given(most=None, length=None):
             details = {'max_completion_tokens': most} if most else {}
@@ -163,12 +164,12 @@ class PureTests(unittest.TestCase):
             ('a local model at a 4096 context, no most', None, given(None, 4096), True, 1024),
             ('nothing known', None, given(), True, contexts.FLAT_OUTPUT),
             ('nothing known, no details at all', None, (None, contexts.Window(None)), True, contexts.FLAT_OUTPUT),
-            ('its own most alone, above the ceiling', None, given(100000), True, contexts.AUTO_MOST),
+            ('its own most alone, above the ceiling', None, given(100000), True, DEFAULT_AUTO_OUTPUT_MOST),
             ('its own most alone', None, given(2048), True, 2048),
             ('a quarter of a large context, above the ceiling', None, given(None, 10 ** 6), True,
-             contexts.AUTO_MOST),
+             DEFAULT_AUTO_OUTPUT_MOST),
             ('its own most and its context, above the ceiling', None, given(100000, 10 ** 6), True,
-             contexts.AUTO_MOST),
+             DEFAULT_AUTO_OUTPUT_MOST),
             ('a number below its own most', 2000, given(4096, 131072), True, 2000),
             ('a number above its own most', 10000, given(4096, 131072), True, 4096),
             ('a number above the ceiling and the quarter, kept', 50000, given(100000, 131072), True, 50000),
@@ -190,7 +191,13 @@ class PureTests(unittest.TestCase):
                                     ({'thinking_levels': [False, 'low']}, False, False),
                                     ({'details': {'family': 'gpt-oss'}}, False, None),
                                     ({'capabilities': ['completion']}, False, None),
-                                    (None, False, None), ({'capabilities': CAPABLE}, None, None)):
+                                    (None, False, None), ({'capabilities': CAPABLE}, None, None),
+                                    ({'capabilities': CAPABLE}, 'default', None), (None, 'default', None),
+                                    ({'thinking_levels': ['low', 'high']}, 'default', None),
+                                    *[({'capabilities': CAPABLE}, level, level) for level in ('low', 'medium', 'high', 'max')],
+                                    ({'thinking_levels': ['low', 'high']}, 'max', None),
+                                    ({'thinking_levels': ['low', 'high']}, True, None),
+                                    ({'capabilities': CAPABLE}, 'huge', None)):
             with self.subTest(details=details, wish=wish):
                 self.assertIs(loop.sent_thinking(wish, details), sent)
         self.assertEqual(thinking_values({'capabilities': ['completion']}), [None])
@@ -503,10 +510,10 @@ class RequestTests(CostCase):
         self.assertEqual((closing['code'], closing['message']), ('length', loop.reasoning_cut_off(300, False)))
         self.assertIn('of 300 tokens', closing['message'])
 
-    def test_thinking_is_off_unless_the_request_or_the_session_switches_it_on(self):
+    def test_thinking_is_the_model_s_default_unless_the_request_or_the_session_says(self):
         first = self.agent('small', [piece('Done.'), done()])
-        self.assertIs(self.calls[-1]['thinking'], False)
-        self.assertIs(self.db.runs.get_run(first['id'])['request']['thinking'], False)
+        self.assertIsNone(self.calls[-1]['thinking'])
+        self.assertEqual(self.db.runs.get_run(first['id'])['request']['thinking'], MODEL_DEFAULT)
         self.agent('small', [piece('Done.'), done()], thinking=True)
         self.assertIs(self.calls[-1]['thinking'], True)
         # The session's choice is its next runs', a request's own choice first.
@@ -518,6 +525,18 @@ class RequestTests(CostCase):
         self.assertIs(self.db.runs.get_run(task['id'])['request']['thinking'], True)
         self.agent('small', [piece('Done.'), done()], context_id=context_id, thinking=False)
         self.assertIs(self.calls[-1]['thinking'], False)
+        # Model default by name, whatever the session holds.
+        self.engine.update_session({'contextId': context_id, 'settingsChange': {
+            'request': {'kind': 'agent', 'thinking': 'high'}}})
+        self.agent('small', [piece('Done.'), done()], context_id=context_id)
+        self.assertEqual(self.calls[-1]['thinking'], 'high')
+        self.agent('small', [piece('Done.'), done()], context_id=context_id, thinking=MODEL_DEFAULT)
+        self.assertIsNone(self.calls[-1]['thinking'])
+        # What does not read in the session's settings is nothing said.
+        self.engine.update_session({'contextId': context_id, 'settingsChange': {
+            'request': {'kind': 'agent', 'thinking': 'huge'}}})
+        task = self.agent('small', [piece('Done.'), done()], context_id=context_id)
+        self.assertEqual(self.db.runs.get_run(task['id'])['request']['thinking'], MODEL_DEFAULT)
         # A model that does not think is sent nothing of it.
         self.extra['small'] = {'capabilities': ['completion', 'tools']}
         self.agent('small', [piece('Done.'), done()], thinking=True)

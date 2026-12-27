@@ -1,11 +1,10 @@
 """Skills brought in from the Skill Manager (step 13, WP-307): a zip or a folder chosen, read on a worker, reviewed,
-installed, replaced and let go. A real window over a real engine, in process and, for the endings, over a socket. The
-desktop's file dialog, its trash and its file manager are stand-ins of the tests' in every test; every archive is
-`archive_kit`'s, and no file of one is run. After each test the engine's scratch folder is empty. Needs a display."""
+installed, replaced and let go. A real window over a real engine. The desktop's file dialog, its trash and
+its file manager are stand-ins of the tests' in every test; every archive is `archive_kit`'s, and no file of one is
+run. After each test the engine's scratch folder is empty. Needs a display."""
 import os
 import re
 import shutil
-import tempfile
 import threading
 from gettext import gettext as _
 from types import SimpleNamespace
@@ -14,11 +13,7 @@ from unittest.mock import patch
 from gi.repository import Gio, GLib, Gtk
 
 from archive_kit import Entry, archive, bomb, link, patched, skill
-from src.engine.calls import EngineService
-from src.engine.client import EngineClient
-from src.engine.connection import Connection, hello
 from src.engine.errors import EngineError, SkillNotFoundError
-from src.engine.server import Server
 from src.skills import packing, trash, unpacking
 from src.widgets import skill_import, skill_manager
 from src.widgets.skill_import import ListPage, NotTaken, OfferPage, ReadingPage
@@ -898,39 +893,14 @@ class EndingTests(ImportCase):
         self.assertIs(self.kind().install_skills, real)
         self.assertEqual((len(calls), len(self.trashed)), (1, 1))
 
-
-class OverSocket:
-    """A case whose manager makes its calls over a socket, the previews a connection's own."""
-
-    def kind(self):
-        return EngineClient
-
-    def manager(self, window=None):
-        engine = self.runtime.engine
-        folder = tempfile.mkdtemp(prefix='tc')
-        self.addCleanup(shutil.rmtree, folder, True)
-        path = os.path.join(folder, 's')
-        server = Server(path, EngineService(engine, f'unix:{path}', '0.0-test'), marks=lambda _sock: False).start()
-        self.addCleanup(server.stop)
-        self.client = EngineClient(Connection.open(path, hello('test', '0', 'window')))
-        self.addCleanup(self.client.close)
-        context = SimpleNamespace(engine=self.client, directory=self.context.directory)
-        with patch.object(skill_manager, 'SkillManager', lambda _context, lane, made=skill_manager.SkillManager: made(context, lane)):
-            return super().manager(window)
-
-
-class EndingOverSocketTests(OverSocket, EndingTests):
-    """The same over a socket."""
-
     def test_the_connection_closed(self):
         manager = self.manager()
         self.begun(manager)
-        self.client.close()
+        engine = self.runtime.engine
+        engine.client.close()
         self.emptied()
         manager.force_close()
-
-    def test_it_goes_through_the_client(self):
-        self.assertIsInstance(self.manager().engine, EngineClient)
+        object.__setattr__(engine, 'client', engine.inner)  # what ends the test asks the engine itself
 
 
 del ManagerCase

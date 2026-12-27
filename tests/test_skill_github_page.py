@@ -1,5 +1,5 @@
 """From GitHub in the Skill Manager (step 13, WP-308): the address page, a fetch waited for, the review it leads to, each
-failure under the field, and every ending. A real window over a real engine, in process and over a socket, against the
+failure under the field, and every ending. A real window over a real engine, against the
 scripted GitHub of `github_kit`; the rest of an import is `test_skill_import`'s. Needs a display."""
 import shutil
 import threading
@@ -13,7 +13,7 @@ from src.skills import github
 from src.widgets import skill_import
 from src.widgets.skill_import import AddressPage, ListPage, OfferPage
 from test_agent_view import WAIT
-from test_skill_import import ImportCase, OverSocket, words_of
+from test_skill_import import ImportCase, words_of
 from test_ui import pump_until
 
 SUMS = 'https://github.com/owner/several/tree/main/skills/sums'
@@ -198,14 +198,6 @@ class EndingTests(GitHubCase):
         self.assertEqual((self.github.seen, self.gone), ([], []))
         self.assertEqual((skill_import.NEWS_SECONDS, skill_import.LAST_SECONDS), (1, 10))
         self.assertIs(github.REACH, self.github.reach)
-
-
-class EndingOverSocketTests(OverSocket, EndingTests):
-    """The same over a socket."""
-
-
-class PageOverSocketTests(OverSocket, PageTests):
-    """The same over a socket."""
 
 
 del ImportCase

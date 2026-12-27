@@ -26,7 +26,7 @@ class Composer(Gtk.Box):
         self._preedit = False
         self.send_on_enter = True
         # Asked first of a key pressed (its value and the modifiers), but one an input method composes with: whether it
-        # was taken (`skill_completion`). None for every field but an agent's message.
+        # was taken (`skill_completion`). None for every field but an agent's message and a chat's.
         self.keys_first: Optional[Callable[[int, Gdk.ModifierType], bool]] = None
         self.view = Gtk.TextView(hexpand=True, wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=8, bottom_margin=8,
                                  left_margin=8, right_margin=8, accepts_tab=False)

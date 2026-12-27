@@ -16,14 +16,16 @@ import unittest
 from pathlib import Path
 from unittest.mock import PropertyMock, patch
 
-from gi.repository import Gdk, GLib, Gtk
+from gi.repository import Adw, Gdk, GLib, Gtk
 
 import image_kit
+import test_openai
 import test_ui
 from engine_kind import until
-from pdf_kit import TWO_PAGES, encoded, locked
+from pdf_kit import TWO_PAGES, encoded, locked, pdf
 from provider_fixture import LIMITED, READING, limited_host, provider_patch
-from src import chat_run, run_words, sent_files
+from src import chat_run, pdf_text, run_words, sent_files
+from src.context import estimate_tokens
 from src.drafts import read_draft
 from src.bubbles import AiBubble
 from src.engine import events as ev
@@ -31,17 +33,20 @@ from src.engine import records as rec
 from src.engine import reader as rd
 from src.engine.reader import SessionReader
 from src.knowledge import DEFAULT_RAG
+from src.model_manager import ModelDetailsView
 from src.providers import PROVIDERS, Capabilities, OllamaProvider, ProviderError, RequestCancelled
+from src.providers.openai_platform import OpenAIProvider
+from src.records import WireOptions
 from src.runtime import Runtime
 from src import window as window_module
 from src.widgets import chat_view
 from src.widgets import timeline as tl
 from src.widgets.chat_view import ChatEndingRow, ChatReplyRow, ChatTab, ChatUserRow, SearchQuestionRow
+from src.widgets.options_panel import OptionsPanel
 from src.widgets.source_views import SourcesView
 from src.window import TureenWindow
 from test_ui import pump_until
 import store_reads
-import window_modes
 from test_chat_run import REPLAYED
 from src.engine.feed import LOST
 from src.engine.connection import ConnectionClosed
@@ -170,9 +175,15 @@ def texts(widget):
 
 
 class ViewCase(unittest.TestCase):
-    """A window over a real engine, the hosts' model lists and chat replaced."""
+    """A window over a real engine, the hosts' model lists and chat replaced. A new chat has no tool on, but where
+    `STARTED` says it starts as the application's does, with the web on (WP-379)."""
+    STARTED = False
+
     def setUp(self):
         test_ui.UITests.setUp(self)
+        start = OptionsPanel.start_tools
+        self.stack.enter_context(patch.object(OptionsPanel, 'start_tools',
+                                              lambda panel: start(panel) if self.STARTED else None))
         # The model thinks, takes tools and reads images.
         self.stack.enter_context(provider_patch('show_model', return_value={
             'capabilities': ['completion', 'thinking', 'tools', 'vision']}))
@@ -205,8 +216,16 @@ class ViewCase(unittest.TestCase):
         test_ui.wait_for_model(tab)
         return window, tab
 
+    def tools_title(self, tab):
+        """What the switcher says of the composer's Tools page."""
+        return tab.editor.pages.get_page(tab.editor.page_scrollers['tools']).get_title()
+
     def click(self, button):
-        """A control as the person meets it: on screen and sensitive, then clicked."""
+        """A control as the person meets it: on screen and sensitive, one in a menu once the menu is opened, then clicked."""
+        popover = button.get_ancestor(Gtk.Popover)
+        if popover is not None and isinstance(popover.get_parent(), Gtk.MenuButton) and not popover.get_visible():
+            pump_until(popover.get_parent().get_mapped, timeout=WAIT)
+            popover.get_parent().popup()
         try:
             pump_until(lambda: button.get_mapped() and button.get_sensitive(), timeout=WAIT)
         except AssertionError:
@@ -401,7 +420,7 @@ class ChatViewTests(ViewCase):
                                         {'role': 'user', 'content': 'How bright?'}])
         self.assertIsNone(store_reads.get_draft(self.storage, draft_id))
         self.assertEqual(tab.chat_input.entry.read_draft(), '')
-        # The session is the sidebar's chat, titled by its first prompt; the old tables are gone (version 19).
+        # The session is the sidebar's chat, titled by its first prompt; the old tables are gone (version 47).
         self.assertEqual(tab.strategy.chat_id, tab.session_id)
         self.assertEqual(tab.title, 'How bright?')
         pump_until(lambda: tab.session_id in window.sections['chats'].history.chat_rows, timeout=WAIT)
@@ -587,7 +606,7 @@ class ChatViewTests(ViewCase):
             pump_until(lambda: tab.sending is not None)
             # While it is prepared: the entry, options and sources are off, Stop is on.
             self.assertFalse(tab.chat_input.entry.get_sensitive())
-            self.assertFalse(tab.advanced.get_sensitive())
+            self.assertFalse(tab.options_panel.settings_content.get_sensitive() or tab.options_panel.tools_box.get_sensitive())
             self.assertFalse(tab.knowledge_control.get_sensitive())
             self.assertTrue(tab.chat_input.send_button.get_sensitive())
             self.assertEqual(tab.chat_input.send_button.get_icon_name(), 'media-playback-stop-symbolic')
@@ -874,7 +893,7 @@ class ChatViewTests(ViewCase):
         self.settled(tab)
         self.reply(tab, 'An answer')
         # The context estimate, as the turn was sent: its prompt, with no history yet.
-        tab.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
         pump_until(lambda: 'tokens' in tab.editor.context_label.get_text(), timeout=WAIT)
         self.assertEqual(tab.editor.context_label.get_text().split('\n')[:3],
                          ['Estimated text tokens: 4 (UTF-8 bytes ÷ 4)',
@@ -901,14 +920,237 @@ class ChatViewTests(ViewCase):
         self.assertEqual(ours['validation']['status'], 'schema_mismatch')
         self.assertTrue(bubble.json_view.status_label.get_text().startswith('JSON does not match the schema'))
 
-    def test_a_large_estimate_warns_and_opens(self):
+    def test_a_large_estimate_is_said_by_the_message_and_opens_nothing(self):
         _window, tab = self.window()
         tab.options_panel.num_ctx_entry.set_text('16')
         self.send(tab, 'A prompt long enough to fill a context of sixteen tokens and more, many times over. ' * 4)
         self.settled(tab)
         self.reply(tab, 'An answer')
-        pump_until(lambda: tab.context_expander.get_expanded(), timeout=WAIT)
-        self.assertIn('of the configured context', tab.editor.context_label.get_text())
+        pump_until(tab.editor.offer_label.get_mapped, timeout=WAIT)
+        self.assertIn('of this context', tab.editor.offer_label.get_text())
+        self.assertTrue(tab.editor.folded)
+        self.type(tab, 'Another')
+        pump_until(lambda: 'Estimated' not in tab.editor.offer_label.get_text(), timeout=WAIT)
+
+    def meter(self, tab, *says, never=()):
+        """The composer's estimate, once it holds each of `says` and none of `never`."""
+        def text():
+            return tab.editor.context_label.get_text()
+        try:
+            pump_until(lambda: all(words in text() for words in says) and not any(words in text() for words in never),
+                       timeout=WAIT)
+        except AssertionError:
+            raise AssertionError(f'{says} {never}: {text()}') from None
+
+    def test_the_draft_s_estimate_goes_by_the_context_size_the_person_gave_the_model(self):
+        host = self.storage.get_all_hosts()[0]
+        _window, tab = self.window()
+        tab.editor.show_page('context')
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'server default', never=('Explicit context',))
+        # Its own page wrote it: read again by this tab, on a worker, and the estimate made again.
+        self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'contextSize': 1300})
+        self.context.directory.model_settings_changed(host['id'], 'test')
+        self.meter(tab, 'Context size you gave this model: 1300', 'of this context', never=('server default',))
+        # A chat's own Context size wins, as on the wire.
+        tab.options_panel.num_ctx_entry.set_text('4000')
+        self.type(tab, 'word ' * 1001)
+        self.meter(tab, 'Explicit context: 4000', never=('of this context',))
+        tab.options_panel.num_ctx_entry.set_text('')
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'Context size you gave this model: 1300')
+        # Never past the most the model takes, once its host has said it.
+        tab.chat_input.set_model_details({'capabilities': ['completion'], 'context_length': 1100})
+        self.meter(tab, 'Context the host reports: 1100', never=('you gave',))
+        self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'contextSize': None})
+        self.context.directory.model_settings_changed(host['id'], 'test')
+        self.meter(tab, 'server default', never=('Explicit context', 'the host reports'))
+
+    def test_the_estimate_goes_by_the_smallest_context_among_the_model_s_fallbacks(self):
+        details = {'test': {'capabilities': ['completion', 'tools'], 'context_length': 90000},
+                   'two': {'capabilities': ['completion', 'tools'], 'context_length': 50000},
+                   'three': {'capabilities': ['completion'], 'context_length': 1300}}
+        self.stack.enter_context(provider_patch('list_models', return_value=list(details)))
+        self.stack.enter_context(provider_patch('show_model', side_effect=lambda host, name, **kwargs: details[name]))
+        self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', dataclasses.replace(
+            OllamaProvider.capabilities, context_size=False, running_models=False, fallback_models=3)))
+        self.context.directory.load()
+        host = self.storage.get_all_hosts()[0]
+        self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'fallbacks': ['two', 'three']})
+        _window, tab = self.window()
+        tab.editor.show_page('context')
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'Context the host reports: 1300', 'of this context')
+        # A request with tools is sent without the one that takes none.
+        for tools, limit in ((None, 1300), ([{'type': 'function'}], 50000)):
+            _latest, size = tab._measured('word', WireOptions(tools=tools), (), None)
+            self.assertEqual(size['capacity'], limit)
+        # A fallback's own size, given on its page, counts as the model's own does.
+        self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'two', 'contextSize': 1100})
+        self.context.directory.model_settings_changed(host['id'], 'two')
+        self.type(tab, 'word ' * 1001)
+        self.meter(tab, 'Context size you gave this model: 1100')
+        self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'fallbacks': []})
+        self.context.directory.model_settings_changed(host['id'], 'test')
+        self.meter(tab, 'Context the host reports: 90000', never=('of this context',))
+
+    def test_on_a_host_that_reports_nothing_the_size_is_read_as_the_tab_opens_and_not_sent(self):
+        self.stack.enter_context(provider_patch('list_models', return_value=['test', 'two']))
+        self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', dataclasses.replace(
+            OllamaProvider.capabilities, context_size=False, running_models=False)))
+        host = self.storage.get_all_hosts()[0]
+        self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'contextSize': 1300})
+        _window, tab = self.window()
+        tab.editor.show_page('context')
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'Context size you gave this model: 1300', 'of this context', never=('server default',))
+        self.send(tab, 'word ' * 1000)
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        self.assertNotIn('num_ctx', self.chat.call_args.kwargs['options'])
+        # Another model has none: the size goes with the one it was given to, with nothing typed since.
+        tab.editor.show_page('context')  # folded away as the message was sent
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'Context size you gave this model: 1300')
+        tab.chat_input.model_dropdown.set_selected(1)
+        self.meter(tab, 'Assumed context: 128000', never=('you gave', 'of this context'))
+
+    def test_the_meter_goes_by_the_host_s_context_or_the_one_assumed_and_follows_the_setting(self):
+        self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', dataclasses.replace(
+            OllamaProvider.capabilities, context_size=False, running_models=False)))
+        settings = self.runtime.engine
+        _window, tab = self.window()
+        tab.editor.show_page('context')
+        self.type(tab, 'word ' * 1000)
+        assumed = 'Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models.'
+        self.meter(tab, assumed.format(128000), never=('server default', 'of this context'))
+        # Changed anywhere, it is read again by this tab, and the estimate made again.
+        settings.set_setting({'key': 'agent.assumed_context', 'value': 1500})
+        self.meter(tab, assumed.format(1500), 'reach 80% of this context.')
+        # As the turn was sent: the reply's end says the same.
+        self.send(tab, 'word ' * 1000)
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        self.assertEqual(tab._estimate_source, 0)  # no estimate of the emptied composer is to come over it
+        self.meter(tab, 'prompt: 1250', assumed.format(1500), 'reach 80% of this context.')
+        # The host says: its figure, and the warning by it, in the draft and at the reply's end alike.
+        details = {'capabilities': ['completion'], 'context_length': 2000}
+        self.stack.enter_context(provider_patch('show_model', return_value=details))
+        self.context.services.catalog.invalidate()
+        tab.chat_input.set_model_details(details)
+        tab.editor.show_page('context')  # folded away as the message was sent
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'Context the host reports: 2000', 'reach 80% of this context.', never=('Assumed',))
+        self.send(tab, 'word ' * 1000)
+        self.settled(tab)
+        self.reply(tab, 'An answer')
+        self.meter(tab, 'prompt: 1250', 'Context the host reports: 2000', 'reach 80% of this context.')
+        self.assertNotIn('num_ctx', self.chat.call_args.kwargs['options'])
+        # Another share to warn from (WP-326) is followed as the size assumed is, and said in the draft.
+        settings.set_setting({'key': 'agent.near_full_share', 'value': 60})
+        tab.editor.show_page('context')  # folded away as the message was sent
+        self.type(tab, 'word ' * 1000)
+        self.meter(tab, 'reach 60% of this context.')
+        # Nothing is assumed while the host is still asked.
+        tab.chat_input.set_model_details(None, loading=True)
+        self.meter(tab, 'server default', never=('Assumed', 'the host reports'))
+
+    REFUSED = "This model's maximum context length is 8192 tokens. However, you requested 9000 tokens"
+
+    def refused_turn(self):
+        """A turn sent to a server that says nothing of its models' context, which refused it as too long: the window,
+        the tab and the failed reply's row, its notice drawn."""
+        self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', dataclasses.replace(
+            OllamaProvider.capabilities, context_size=False, running_models=False)))
+
+        def refusing(**kwargs):
+            raise ProviderError(self.REFUSED, 400, 'status')
+            yield
+        window, tab = self.window()
+        self.chat.side_effect = refusing
+        self.send(tab, 'Hi')
+        self.reach(tab, rec.FAILED)
+        self.settled(tab)
+        return window, tab, self.refused_row(tab)
+
+    def refused_row(self, tab):
+        def drawn():
+            rows = [tab.timeline.row_widget(row_id) for row_id in self.shown(tab, tl.ASSISTANT)]
+            return bool(rows) and rows[-1] is not None and rows[-1].refused is not None \
+                and rows[-1].refused.get_visible()
+        pump_until(drawn, timeout=WAIT)
+        return tab.timeline.row_widget(self.shown(tab, tl.ASSISTANT)[-1])
+
+    def test_a_turn_refused_as_too_long_leads_to_the_model_s_size_and_run_again_goes_by_it(self):
+        window, tab, row = self.refused_turn()
+        host = self.storage.get_all_hosts()[0]
+        engine = self.runtime.engine
+        lines = ['The server refused this request as too long for the model’s context.',
+                 'Tureen went by a context of 128000 tokens, which is assumed: the host does not say.']
+        # The host's words once, in the reply's own failure; under it what happened, the size gone by and the button.
+        self.assertEqual([words for words in texts(row) if self.REFUSED in words], [_('Failed') + ': ' + self.REFUSED])
+        said = [label.get_text() for label in find(row.refused, Gtk.Label)]
+        self.assertEqual(said[:2], lines)
+        self.assertNotIn(self.REFUSED, said)
+        self.click(row.refused.get_first_child().button)
+        pump_until(lambda: isinstance(window.get_visible_dialog(), ModelDetailsView), timeout=WAIT)
+        view = window.get_visible_dialog()
+        pump_until(lambda: view.context_size.row.get_mapped() and view.context_size.row.get_text() == '8192',
+                   timeout=WAIT)
+        stored = {'hostId': host['id'], 'model': 'test'}
+        self.assertIsNone(engine.get_model_settings(stored)['contextSize'])
+        view.context_size.row.emit('apply')
+        pump_until(lambda: engine.get_model_settings(stored)['contextSize'] == 8192, timeout=WAIT)
+        manager, = window.model_managers
+        view.close()
+        manager.close()
+        pump_until(lambda: window.get_visible_dialog() is None and self.context.services.idle, timeout=WAIT)
+        self.assertEqual(self.chat.call_count, 1)  # nothing is sent again by itself
+        # Opened again, the notice is there from the log.
+        session = tab.session_id
+        self.close_tab(tab)
+        tab = self.reopen(window, session)
+        row = self.refused_row(tab)
+        self.assertEqual([label.get_text() for label in find(row.refused, Gtk.Label)][:2], lines)
+        self.chat.side_effect = answer('Hello.')
+        self.click(row.bubble.run_again_button)
+        self.settled(tab)
+        self.reply(tab, 'Hello.')
+        self.assertEqual(self.chat.call_count, 2)
+        end = next(node['fields']['metadata'][ev.TUREEN] for node in self._items(self.stored(session)[-1])
+                   if node['kind'] == rd.MESSAGE and node['fields']['role'] == 'assistant')
+        self.assertEqual((end['contextEstimate']['explicit_context'], end['contextEstimate']['context_source']),
+                         (8192, 'person'))
+        answered = tab.timeline.row_widget(self.shown(tab, tl.ASSISTANT)[-1])
+        self.assertFalse(answered.refused is not None and answered.refused.get_visible())
+
+    def test_the_notice_s_button_with_the_server_off_says_the_model_could_not_be_read(self):
+        window, _tab, row = self.refused_turn()
+
+        def off(*args, **kwargs):
+            raise ProviderError('Connection refused', None, 'connection')
+        self.context.services.catalog.invalidate()
+        self.stack.enter_context(provider_patch('list_models', side_effect=off))
+        self.stack.enter_context(provider_patch('show_model', side_effect=off))
+        self.click(row.refused.get_first_child().button)
+
+        # Both what the manager says of a host that does not answer, as it does without the notice: that its models could
+        # not be listed, and that this model's details could not be read. The details are closed, nothing is typed.
+        headings = set()
+
+        def told():
+            dialog = window.get_visible_dialog()
+            if isinstance(dialog, Adw.AlertDialog):
+                headings.add(dialog.get_heading())
+                dialog.force_close()
+            return headings == {_('Connection Error'), _('Failed to fetch details')}
+        pump_until(told, timeout=WAIT)
+        manager, = window.model_managers
+        pump_until(lambda: window.get_visible_dialog() is manager, timeout=WAIT)
+        self.assertIsNone(self.runtime.engine.get_model_settings(
+            {'hostId': self.storage.get_all_hosts()[0]['id'], 'model': 'test'})['contextSize'])
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        manager.force_close()
 
     def test_token_probabilities_are_drawn_live_and_on_reopen(self):
         window, tab = self.window()
@@ -958,7 +1200,9 @@ class ChatViewTests(ViewCase):
             self.send(tab, 'Weather today?')
             self.assertTrue(entered.wait(WAIT))
             pump_until(lambda: tab._searching, timeout=WAIT)
-            self.assertEqual(tab.knowledge_control.notice.get_text(), 'Retrieving sources…')
+            self.assertEqual(tab.editor.retrieving_label.get_text(), 'Retrieving sources…')
+            pump_until(tab.editor.retrieving_label.get_mapped, timeout=WAIT)
+            self.assertTrue(tab.editor.folded)
             self.assertFalse(tab.knowledge_control.get_sensitive())
             self.assertFalse(tab.chat_input.entry.get_sensitive())
             self.assertEqual(tab.chat_input.send_button.get_icon_name(), 'media-playback-stop-symbolic')
@@ -967,6 +1211,7 @@ class ChatViewTests(ViewCase):
         bubble = self.reply(tab, 'An answer')
         sources, = find(bubble, SourcesView)
         self.assertEqual(sources.get_label(), 'Sources used (1)')
+        self.assertFalse(tab.editor.retrieving_label.get_visible())
         self.assertTrue(tab.knowledge_control.get_sensitive())
         self.assertNotEqual(tab.knowledge_control.notice.get_text(), 'Retrieving sources…')
         self.assertIn('A shared passage.', self.given()[-1]['content'])
@@ -2426,9 +2671,10 @@ class ChatViewTests(ViewCase):
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class DocumentViewTests(ViewCase):
-    """A PDF in a chat's composer (WP-253): taken only where the host's type and the model read one, shown as a chip
-    with its name and pages, sent as a document; refused in words otherwise; and the reply's note when a later turn's
-    model reads none. The host of `ReadingProvider` reads one for a model whose details say `documents`."""
+    """A PDF in a chat's composer (WP-253): shown as a chip with its name and pages, sent as a document where the host's
+    type and the model read one, and as its text to any other (WP-321), which its chip says. The host of
+    `ReadingProvider` reads one for a model whose details say `documents`."""
+    AS_TEXT = 'This PDF has no text that can be read: it may be a scan. The model test reads PDFs as text only.'
 
     def setUp(self):
         super().setUp()
@@ -2448,19 +2694,21 @@ class DocumentViewTests(ViewCase):
         Path(path).write_bytes(data)
         return path
 
-    def test_a_pdf_is_taken_where_the_model_reads_one_and_refused_in_words_elsewhere(self):
+    def test_a_pdf_is_sent_whole_where_the_model_reads_one_and_as_its_text_elsewhere(self):
         _window, tab = self.window()
         composer = tab.chat_input
         local = self.storage.get_all_hosts()[0]
         notes, locked_one = self.file('notes.pdf', TWO_PAGES), self.file('locked.pdf', locked())
         said = []
         with patch.object(composer, '_toast', side_effect=said.append):
-            # On a host whose type reads none: refused, and nothing attached.
+            # On a host whose type reads none: taken too, its chip saying what is sent.
             self.assertFalse(composer.document_support)
-            self.assertEqual(composer.attach_button.get_tooltip_text(), 'Attach Image')
+            self.assertEqual(composer.attach_button.get_tooltip_text(), 'Attach an Image or a PDF')
             composer.import_images([notes])
-            pump_until(lambda: not composer.pending_imports and said, timeout=WAIT)
-            self.assertEqual((said, composer.restored_images), (['This model does not read documents.'], []))
+            pump_until(lambda: composer.document_tokens(), timeout=WAIT)
+            self.assertEqual((said, composer.restored_images), ([], [encoded()]))
+            self.assertTrue({'notes.pdf', '2 pages', 'Sent as text'} <= set(texts(composer.image_preview_box)))
+            composer.restore_images([])
             # On one that reads them: taken, a locked one refused in words, the one taken drawn as a chip.
             reading = self.storage.save_host('Reading', 'http://localhost:11434', provider='reading')
             self.select(tab, reading)
@@ -2474,6 +2722,7 @@ class DocumentViewTests(ViewCase):
         self.assertEqual(composer.document_pages(), {encoded(): 2})
         self.assertEqual(composer.image_label.get_text(), '1 file selected')
         self.assertTrue({'notes.pdf', '2 pages'} <= set(texts(composer.image_preview_box)))
+        self.assertNotIn('Sent as text', texts(composer.image_preview_box))
         self.assertFalse(composer.has_draft_images())
         self.send(tab, 'What colour is the heron?')
         self.settled(tab)
@@ -2482,23 +2731,70 @@ class DocumentViewTests(ViewCase):
                                          'documents': [{'data': encoded(), 'pages': 2}]}])
         user, = self.drawn(tab, tl.USER)
         pump_until(lambda: 'PDF' in texts(user), timeout=WAIT)
-        # Back on a host that reads none: a PDF in the draft stops the send and says why.
+        # Back on a host that reads none: the next turn goes with the earlier PDF's text, and nothing is said of it.
         self.select(tab, local)
         pump_until(lambda: not composer.document_support, timeout=WAIT)
-        composer.restore_images([encoded()])
-        self.type(tab, 'Again')
-        pump_until(lambda: composer.capability_notice.get_text() ==
-                   'This model does not read documents. Remove the PDFs or select a model that reads documents to '
-                   'send.' and not composer.send_button.get_sensitive(), timeout=WAIT)
-        # Without it, the turn goes, the earlier PDF left out, and the reply says so.
-        composer.restore_images([])
         self.send(tab, 'Which page spoke of the kettle?')
         self.settled(tab)
         bubble = self.reply(tab, 'An answer')
         self.assertFalse(any('documents' in message for message in self.given()))
-        pump_until(lambda: 'Earlier PDFs were left out: this model does not read documents.' in texts(bubble),
-                   timeout=WAIT)
+        first = self.given()[0]['content']
+        self.assertTrue(first.startswith('[The text of the attached PDF, 2 pages.'), first)
+        self.assertTrue(first.endswith('[End of the attached PDF]\n\nWhat colour is the heron?'), first)
+        pump_until(lambda: 'An answer' in texts(bubble), timeout=WAIT)
+        self.assertNotIn('Earlier PDFs were left out: this model does not read documents.', texts(bubble))
 
+    def test_a_chip_says_it_is_read_then_the_pages_with_no_text_and_follows_the_model(self):
+        _window, tab = self.window()
+        composer = tab.chat_input
+        release, real = threading.Event(), pdf_text.extract_document
+        self.addCleanup(release.set)
+
+        def held(*args):
+            release.wait(WAIT)
+            return real(*args)
+        partly = self.file('partly.pdf', pdf('The heron is grey.', '', 'More.', '', ''))
+
+        def chip():
+            return texts(composer.image_preview_box)
+        with patch.object(pdf_text, 'extract_document', held):
+            composer.import_images([partly])
+            pump_until(lambda: 'Reading…' in chip(), timeout=WAIT)
+            self.type(tab, 'Look')
+            pump_until(composer.send_button.get_sensitive, timeout=WAIT)  # a send does not wait for it
+            release.set()
+            pump_until(lambda: 'Pages 2, 4-5 have no text' in chip(), timeout=WAIT)
+        self.assertIn('Sent as text', chip())
+        self.assertNotIn('Reading…', chip())
+        tips = [found.get_tooltip_text() for found in find(composer.image_preview_box, Gtk.Box) if found.has_css_class('card')]
+        self.assertEqual(tips, ['partly.pdf\nThis model does not read PDFs: the text alone is sent. Tables, columns and '
+                                'figures may be lost, and a scan cannot be read.'])
+        self.select(tab, self.storage.save_host('Reading', 'http://localhost:11434', provider='reading'))
+        pump_until(lambda: composer.document_support and 'Sent as text' not in chip(), timeout=WAIT)
+        self.assertIn('5 pages', chip())
+
+    def test_a_scan_is_taken_off_as_it_is_attached_and_one_held_as_the_model_changes_stops_the_send(self):
+        _window, tab = self.window()
+        composer = tab.chat_input
+        scan = self.file('scan.pdf', pdf('', ''))
+        said = []
+        with patch.object(composer, '_toast', side_effect=said.append):
+            composer.import_images([scan])
+            pump_until(lambda: said and not composer.restored_images, timeout=WAIT)
+            self.assertEqual(said, [self.AS_TEXT])
+            self.select(tab, self.storage.save_host('Reading', 'http://localhost:11434', provider='reading'))
+            pump_until(lambda: composer.document_support, timeout=WAIT)
+            self.attached(composer, scan)
+            self.type(tab, 'Look')
+            pump_until(composer.send_button.get_sensitive, timeout=WAIT)
+            composer.set_model_details({'capabilities': ['completion', 'tools', 'vision']})
+            pump_until(lambda: composer.capability_notice.get_text() == self.AS_TEXT or not composer.restored_images,
+                       timeout=WAIT)
+        self.assertEqual((said, len(composer.restored_images)), ([self.AS_TEXT], 1))
+        self.assertIn('No text to send', texts(composer.image_preview_box))
+        self.assertFalse(composer.send_button.get_sensitive())
+        composer.restore_images([])
+        pump_until(composer.send_button.get_sensitive, timeout=WAIT)
 
     def reading_tab(self):
         """A window's tab on a host of the reading type, its model reading PDFs: (window, tab)."""
@@ -2570,14 +2866,26 @@ class DocumentViewTests(ViewCase):
         self.reply(tab, 'An answer')
         pump_until(lambda: tab._history_images and composer.has_history_images, timeout=WAIT)
 
-    def test_the_meter_counts_a_pdf_as_it_is_attached_and_only_for_a_model_that_reads_one(self):
+    def test_the_meter_counts_a_pdf_by_its_pages_or_by_the_text_that_is_sent(self):
         _window, tab = self.window()
         composer = tab.chat_input
-        tab.context_expander.set_expanded(True)  # the meter is measured while it is shown
+        tab.editor.show_page('context')  # the meter is measured while it is shown
         self.type(tab, 'Look')
-        composer.restore_images([encoded()])
-        pump_until(lambda: composer.document_pages() == {encoded(): 2}, timeout=WAIT)
-        pump_until(lambda: 'prompt: 1;' in tab.editor.context_label.get_text(), timeout=WAIT)
+        release, real = threading.Event(), pdf_text.extract_document
+        self.addCleanup(release.set)
+
+        def held(*args):
+            release.wait(WAIT)
+            return real(*args)
+        with patch.object(pdf_text, 'extract_document', held):
+            composer.restore_images([encoded()])
+            # 800 tokens a page until the text is known, and then the text's own.
+            pump_until(lambda: 'prompt: 1601;' in tab.editor.context_label.get_text(), timeout=WAIT)
+            release.set()
+            pump_until(lambda: composer.document_tokens(), timeout=WAIT)
+        counted = estimate_tokens(pdf_text.block(pdf_text.take_out(TWO_PAGES, 'test')))
+        self.assertEqual(composer.document_tokens(), {encoded(): counted})
+        pump_until(lambda: f'prompt: {counted + 1};' in tab.editor.context_label.get_text(), timeout=WAIT)
         composer.restore_images([])
         reading = self.storage.save_host('Reading', 'http://localhost:11434', provider='reading')
         self.select(tab, reading)
@@ -2614,7 +2922,7 @@ class DocumentViewTests(ViewCase):
                        timeout=WAIT)
             composer.on_attach_clicked(composer.attach_button)
         self.assertEqual([(dialog.title, dialog.filters) for dialog in made],
-                         [('Select Images', ['Images']),
+                         [('Select Images or PDFs', ['Images and PDFs', 'Images', 'PDFs']),
                           ('Select Images or PDFs', ['Images and PDFs', 'Images', 'PDFs']),
                           ('Select PDFs', ['PDFs'])])
 
@@ -3015,7 +3323,7 @@ class Toolless(OllamaProvider):
 ALLOW = [_('Allow Once'), _('Allow for This Run'), _('Always Allow'), _('No'), _('Never Allow')]
 
 
-class ToolSwitchTests(window_modes.NoDatabase, ToolCase):
+class ToolSwitchTests(ToolCase):
     """The switches of Tureen's tools in the options panel, with no database behind the window."""
 
     def titles(self, tab):
@@ -3032,17 +3340,17 @@ class ToolSwitchTests(window_modes.NoDatabase, ToolCase):
         self.assertEqual(panel._tool_switches['kit_read'].get_tooltip_text(), 'Read a value by its key.')
         self.assertFalse(panel._tool_switches['kit_read'].get_use_markup())
         self.assertEqual(panel.tools_check.get_label(), _('Use Manual Tools'))
-        self.assertEqual(tab.advanced.get_label(), _('Options'))
+        total = len(listed) + 1  # with Manual Tools
+        self.assertEqual(self.tools_title(tab), f'Tools: 0/{total}')
         self.switch(tab, 'kit_network')
-        self.assertEqual(tab.advanced.get_label(), _('Options') + ': ' + _('{0} Tool').format(1))
+        self.assertEqual(self.tools_title(tab), f'Tools: 1/{total}')
         self.switch(tab, 'kit_read')
         self.tools(tab)
-        self.assertEqual(tab.advanced.get_label(),
-                         _('Options') + ': ' + _('{0} Tools').format(2) + ', ' + _('Manual Tools'))
+        self.assertEqual(self.tools_title(tab), f'Tools: 3/{total}')
         # The estimate counts their definitions.
         seen = []
         tab.editor.estimate = lambda prompt, wire: seen.append(wire)
-        tab.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
         tab.editor.update_context()
         self.assertIn('"kit_read"', seen[-1].tools)
         self.assertIn('Read a value by its key.', seen[-1].tools)
@@ -3120,7 +3428,7 @@ class ToolSwitchTests(window_modes.NoDatabase, ToolCase):
         self.assertFalse(panel.tools_check.get_sensitive())
         self.switch(tab, 'kit_read')  # as a draft written for another model would have it
         self.assertEqual(panel.tool_names(), [])
-        self.assertEqual(tab.advanced.get_label(), _('Options'))
+        self.assertEqual(self.tools_title(tab).split('/')[0], 'Tools: 0')
         self.chat.side_effect = answer('Plain.')
         self.send(tab, 'No tools here')
         self.settled(tab)
@@ -3136,8 +3444,8 @@ class ToolSwitchTests(window_modes.NoDatabase, ToolCase):
 
     def test_a_list_not_read_when_the_tab_opens_comes_when_it_is_and_drops_what_it_lacks(self):
         directory = self.context.directory
-        directory.tools = None
-        with patch.object(directory, 'reload_tools') as reload:
+        with patch.object(self.runtime.engine, 'list_tools', side_effect=OSError('not yet')), \
+                patch.object(directory, 'reload_tools') as reload:
             window, tab = self.window()
         reload.assert_called()
         panel = tab.options_panel
@@ -3148,13 +3456,12 @@ class ToolSwitchTests(window_modes.NoDatabase, ToolCase):
         pump_until(lambda: panel.tureen_tools_list.get_visible(), timeout=WAIT)
         self.assertEqual(panel.tool_names(), ['kit_read'])
         self.assertTrue(panel._tool_switches['kit_read'].get_active())
-        self.assertEqual(tab.advanced.get_label(), _('Options') + ': ' + _('{0} Tool').format(1))
+        self.assertEqual(self.tools_title(tab).split('/')[0], 'Tools: 1')
         self.assertFalse(tab.draft.dirty, 'the list coming is no edit')
 
     def test_the_switches_stay_usable_in_a_narrow_window(self):
         window, tab = self.window()
         window.set_default_size(360, 800)
-        tab.advanced.set_expanded(True)
         rows = list(tab.options_panel._tool_switches.values())
         pump_until(lambda: all(row.get_mapped() for row in rows[:3]) and window.get_width() <= 400, timeout=WAIT)
         for row in rows[:3]:
@@ -3165,7 +3472,7 @@ class ToolSwitchTests(window_modes.NoDatabase, ToolCase):
         self.assertEqual(tab.options_panel.tool_names(), ['kit_read'])
 
 
-class RoleQuestionTests(window_modes.NoDatabase, ToolCase):
+class RoleQuestionTests(ToolCase):
     """A call whose role has no model asks which in the chat, on the approval card's large form with its picker;
     with no database behind the window."""
 
@@ -3228,7 +3535,7 @@ class RoleQuestionTests(window_modes.NoDatabase, ToolCase):
                          {'writer': {'hostId': host['id'], 'model': 'test'}})
 
 
-class ToolCardTests(window_modes.NoDatabase, ToolCase):
+class ToolCardTests(ToolCase):
     """A call of Tureen's tools in the chat: one line, its approval's buttons on it, every way it ends; with no
     database behind the window."""
 
@@ -4426,8 +4733,8 @@ class ReplaceTurnTests(ToolCase):
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class DocumentTurnTests(ToolCase):
-    """Run Again and Edit of a turn holding a PDF (WP-253): on a model that reads none, Run Again says the turn has
-    PDFs; Edit brings the PDF back into the composer, its pages counted."""
+    """Run Again and Edit of a turn holding a PDF (WP-253): on a model that reads none, Run Again sends its text
+    (WP-321); Edit brings the PDF back into the composer, its pages counted."""
     turns, row, run_again, edit = (ReplaceTurnTests.turns, ReplaceTurnTests.row, ReplaceTurnTests.run_again,
                                    ReplaceTurnTests.edit)
     READS = {'capabilities': ['completion', 'thinking', 'tools', 'vision', 'documents']}
@@ -4437,7 +4744,7 @@ class DocumentTurnTests(ToolCase):
         self.stack.enter_context(patch.dict(PROVIDERS, READING))
         self.stack.enter_context(provider_patch('show_model', return_value=self.READS))
 
-    def test_run_again_says_the_turn_has_pdfs_and_edit_brings_the_pdf_back(self):
+    def test_run_again_goes_on_a_model_that_reads_none_and_edit_brings_the_pdf_back(self):
         _window, tab = self.window()
         reading = self.storage.save_host('Reading', 'http://localhost:11434', provider='reading')
         DocumentViewTests.select(self, tab, reading)
@@ -4450,12 +4757,11 @@ class DocumentTurnTests(ToolCase):
         try:
             pump_until(lambda: not composer.document_support, timeout=WAIT)
             self.click(self.run_again(tab, -1))
-            pump_until(lambda: tab.notice.get_text() ==
-                       _('This turn has PDFs: select a model that reads documents to run it again.'), timeout=WAIT)
+            pump_until(lambda: len(self.stored(tab.session_id)) == runs + 1, timeout=WAIT)
         finally:
             composer.set_model_details(self.READS)
         self.settled(tab)
-        self.assertEqual(len(self.stored(tab.session_id)), runs)
+        self.assertEqual(tab.notice.get_text(), '')
         self.click(self.edit(tab, 0))
         self.given_back(tab, 'Look', [encoded()])
         pump_until(lambda: composer.document_pages() == {encoded(): 2}, timeout=WAIT)
@@ -4529,8 +4835,8 @@ def searching(**kwargs):
 
 
 class HostSearchViewTests(ToolCase):
-    """The chat's switch of the host's search (WP-254): shown only for a model whose host can search, off to begin
-    with, asked about once for the turn as Network access says; what the host found shown with the reply as links,
+    """The chat's switch of the host's search (WP-254): shown only for a model whose host can search, off here to
+    begin with (`ViewCase.STARTED`), asked about once as Network access says; what the host found shown with the reply as links,
     sources then Google's suggestions, and again when the chat is opened again."""
 
     def setUp(self):
@@ -4558,7 +4864,7 @@ class HostSearchViewTests(ToolCase):
         self.click(self.button(card, _('Allow Once')))
         self.settled(tab)
         bubble = self.reply(tab, 'Galdhøpiggen.')
-        self.assertEqual(self.chat.call_args.kwargs['tools'], [{'type': 'web_search', 'max_uses': 5, 'left': 20}])
+        self.assertEqual(self.chat.call_args.kwargs['tools'], [{'type': 'web_search', 'max_uses': 5, 'left': 100}])
         expected = [('Mountains in Norway', 'https://www.visitnorway.com/mountains/'),
                     ('tallest mountain', 'https://www.google.com/search?q=tallest+mountain')]
         pump_until(lambda: link_buttons(bubble.bubble_box) == expected, timeout=WAIT)
@@ -4590,21 +4896,256 @@ class HostSearchViewTests(ToolCase):
             self.reply(tab, 'An answer')
             self.assertFalse(self.chat.call_args.kwargs.get('tools'))
 
-# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
-# guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
-NO_DATABASE = {'ChatViewTests': (
-    'test_an_image_goes_as_an_artifact_and_is_drawn_from_it',
-    'test_validation_the_context_estimate_and_omitted_images_are_noted',
-    'test_reopening_shows_the_panel_the_last_turn_was_sent_with_whole',
-    'test_a_draft_wins_over_the_last_turn_on_reopen',
-    'test_closing_a_tab_waits_for_writes_and_image_imports',
-    'test_delete_and_clear_history_remove_the_session_and_close_its_tab',
-    'test_a_prompt_sent_while_its_draft_is_still_being_saved_does_not_come_back_as_the_draft',
-    'test_a_draft_whose_session_is_gone_opens_as_a_new_chat',
-    'test_tool_definitions_survive_closing_an_unsent_tab_and_come_back_from_drafts'),
-    'GenerateViewTests': ('test_statistics_as_the_panel_says_no_history_images_and_its_draft_in_the_run_store',)}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
+
+class StartedChatTests(ToolCase):
+    """A new chat with the web on (WP-379): the host's search and Fetch Web Page, the start's and no edit; asked about once
+    for the chat; what a model that takes no tools is sent; what a draft, a chat reopened and a switch by hand change."""
+    STARTED = True
+    BOTH = ['fetch_url', 'web_search']
+
+    def setUp(self):
+        able = patch.object(OllamaProvider, 'capabilities',
+                            dataclasses.replace(OllamaProvider.capabilities, web_search=True))
+        able.start()
+        self.addCleanup(able.stop)
+        super().setUp()
+
+    def record(self, tab):
+        return self.stored(tab.session_id)[-1]['fields']['request']
+
+    def permit(self, tab):
+        """The card of the newest turn's permit, settled."""
+        pump_until(lambda: self.cards(tab, 'web_search') and self.cards(tab, 'web_search')[-1].row.fields.get('ending'),
+                   timeout=WAIT)
+        return self.cards(tab, 'web_search')[-1]
+
+    def begun(self, tab, option):
+        """The chat's first turn, its question answered with the button `option`."""
+        self.chat.side_effect = answer('First.')
+        self.send(tab, 'One')
+        self.waiting(tab)
+        self.click(self.button(self.card(tab, 'web_search'), option))
+        self.settled(tab)
+
+    def test_both_are_on_and_the_tab_is_no_draft_until_the_person_edits_it(self):
+        window, tab = self.window()
+        panel = tab.options_panel
+        pump_until(lambda: panel.web_search_list.get_visible(), timeout=WAIT)
+        self.assertTrue(panel.web_search_row.get_active() and panel._tool_switches['fetch_url'].get_active())
+        self.assertEqual(panel.tool_names(), self.BOTH)
+        self.assertEqual(self.tools_title(tab).split('/')[0], 'Tools: 2')
+        self.assertEqual((tab.draft.revision, tab.draft.dirty), (0, False))
+        # Written in, it is a draft and holds them; switched off there, they stay off in the draft reopened.
+        panel.web_search_row.set_active(False)
+        panel._tool_switches['fetch_url'].set_active(False)
+        self.type(tab, 'Unsent')
+        draft_id = tab.draft.id
+        self.close_tab(tab)
+        pump_until(lambda: draft_id in window.draft_rows, timeout=WAIT)
+        window.activate_action('win.draft_open', GLib.Variant('s', draft_id))
+        pump_until(lambda: any(t.draft.id == draft_id for t in window.tabs()), timeout=WAIT)
+        opened = next(t for t in window.tabs() if t.draft.id == draft_id)
+        self.tabs.append(opened)
+        test_ui.wait_for_model(opened)
+        self.assertEqual(opened.options_panel.tool_names(), [])
+        self.assertFalse(opened.options_panel.web_search_row.get_active())
+
+    def test_asked_at_the_first_message_and_not_at_the_second_which_says_so_and_again_once_switched(self):
+        _window, tab = self.window()
+        self.begun(tab, _('Allow Once'))
+        self.assertEqual((self.record(tab)['toolNames'], 'askSearch' in self.record(tab)), (self.BOTH, False))
+        self.assertIn({'type': 'web_search', 'max_uses': 5, 'left': 100}, self.chat.call_args.kwargs['tools'])
+        self.chat.side_effect = answer('Second.')
+        self.send(tab, 'Two')
+        self.settled(tab)
+        self.reply(tab, 'Second.')
+        words = 'Allowed earlier in this chat, so it was not asked again.'
+        card = self.permit(tab)
+        pump_until(lambda: words in self.notes(tab).get(card.row.id, ''), timeout=WAIT)
+        self.assertEqual(list(self.notes(tab).values()).count(words), 1)
+        self.assertEqual(self.labels(card), [])
+        # Off and on by hand: the next turn says so and asks; the one after it does not say so.
+        row = tab.options_panel.web_search_row
+        row.set_active(False)
+        row.set_active(True)
+        self.chat.side_effect = answer('Third.')
+        self.send(tab, 'Three')
+        self.waiting(tab)
+        self.assertIs(self.record(tab)['askSearch'], True)
+        self.assertEqual(tab.options_panel.search_switched, 0)
+        self.click(self.button(self.cards(tab, 'web_search')[-1], _('No')))
+        self.settled(tab)
+        self.chat.side_effect = answer('Fourth.')
+        self.send(tab, 'Four')
+        self.settled(tab)
+        self.assertNotIn('askSearch', self.record(tab))
+        self.assertFalse([tool for tool in self.chat.call_args.kwargs['tools'] if tool['type'] == 'web_search'])
+        card = self.permit(tab)
+        pump_until(lambda: self.notes(tab).get(card.row.id, '').startswith('Not allowed earlier in this chat'), timeout=WAIT)
+
+    def test_switched_by_hand_is_kept_with_the_draft(self):
+        window, tab = self.window()
+        row = tab.options_panel.web_search_row
+        row.set_active(False)
+        row.set_active(True)
+        self.type(tab, 'Unsent')
+        panel = tab.read_draft()['settings']['panel']
+        self.assertEqual((panel['search_switched'], sorted(panel['tool_names'])), (True, self.BOTH))
+        self.assertEqual(panel['started'], ['fetch_url'])
+        tab.draft.restoring = True
+        tab.editor.restore_draft(tab.read_draft())
+        tab.draft.restoring = False
+        self.assertEqual((tab.options_panel.search_switched, tab.options_panel.started), (1, {'fetch_url'}))
+
+    def test_a_model_said_to_take_no_tools_is_sent_neither_and_one_switched_by_hand_is(self):
+        self.stack.enter_context(provider_patch('show_model', return_value={'capabilities': ['completion']}))
+        _window, tab = self.window()
+        panel = tab.options_panel
+        pump_until(lambda: panel.tool_support is False, timeout=WAIT)
+        self.assertEqual((panel.tool_names(), panel.tools_notice.get_visible(), panel.tools_on()[0]), ([], False, 0))
+        self.chat.side_effect = answer('Plain.')
+        self.send(tab, 'Hi')
+        self.settled(tab)
+        self.reply(tab, 'Plain.')
+        self.assertEqual(tab.error, '')
+        self.assertNotIn('toolNames', self.record(tab))
+        self.assertFalse(self.chat.call_args.kwargs.get('tools'))
+        self.assertEqual(self.cards(tab), [])
+        # The person's own choice is sent, as any tool switched on is.
+        self.switch(tab, 'kit_read')
+        self.chat.side_effect = answer('With one.')
+        self.send(tab, 'Read')
+        self.settled(tab)
+        self.assertEqual(self.record(tab)['toolNames'], ['kit_read'])
+
+    def test_a_host_that_cannot_search_is_sent_the_page_tool_alone_and_nothing_is_asked(self):
+        with patch.object(OllamaProvider, 'capabilities',
+                          dataclasses.replace(OllamaProvider.capabilities, web_search=False)):
+            _window, tab = self.window()
+            self.send(tab, 'Hi')
+            self.settled(tab)
+            self.reply(tab, 'An answer')
+            self.assertEqual(self.record(tab)['toolNames'], ['fetch_url'])
+            self.assertEqual([tool['function']['name'] for tool in self.chat.call_args.kwargs['tools']], ['fetch_url'])
+            self.assertEqual(self.cards(tab), [])
+
+    def test_a_chat_reopened_has_what_its_last_turn_had(self):
+        window, tab = self.window()
+        tab.options_panel.web_search_row.set_active(False)
+        tab.options_panel._tool_switches['fetch_url'].set_active(False)
+        self.chat.side_effect = answer('Plain.')
+        self.send(tab, 'No tools')
+        self.settled(tab)
+        session = tab.session_id
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        self.assertEqual(again.options_panel.tool_names(), [])
+        self.assertFalse(again.options_panel.web_search_row.get_active())
+
+
+class OpenAIViewCase(ToolCase):
+    """A window with an OpenAI host that answers on this machine with a reply as kept."""
+    ABLE, UNABLE = 'gpt-5.4-nano', 'gpt-4.1-nano'
+
+    def setUp(self):
+        lines = json.loads((Path(__file__).parent / 'fixtures' / 'openai_search.json').read_text(encoding='utf-8'))
+        fixture = test_openai.Server([line.encode() for line in lines['open']])
+        self.addCleanup(fixture.close)
+        self.server = fixture.server
+        self.server.models = {'data': [{'id': name} for name in (self.ABLE, self.UNABLE)]}
+        moved = patch.object(OpenAIProvider, 'fixed_url', fixture.host)
+        moved.start()
+        self.addCleanup(moved.stop)
+        super().setUp()
+        self.host = self.storage.save_host('OpenAI', fixture.host, provider='openai_official',
+                                           api_key='sk-openai-test', session_only=True)
+
+    def choose(self, tab, model):
+        tab.chat_input.select_model(model)
+        test_ui.wait_for_model(tab, model)
+
+    def on_openai(self):
+        """A window's tab on the OpenAI host, its models listed."""
+        _window, tab = self.window()
+        panel = tab.options_panel
+        pump_until(lambda: self.host['id'] in [host['id'] for host in panel.host_list], timeout=WAIT)
+        panel.host_dropdown.set_selected([host['id'] for host in panel.host_list].index(self.host['id']))
+        pump_until(lambda: tab.chat_input.get_selected_model() in (self.ABLE, self.UNABLE), timeout=WAIT)
+        return tab
+
+    def requests(self):
+        """The body of each request for a response, in order."""
+        return [body for path, body, _key in self.server.received if path == '/v1/responses']
+
+
+class OpenAIDocumentViewTests(OpenAIViewCase):
+    """A PDF on an OpenAI host (WP-319): the composer takes it, and it goes with its turn and with the next."""
+
+    def test_a_pdf_is_taken_and_sent_with_its_turn_and_the_next(self):
+        tab = self.on_openai()
+        self.choose(tab, self.ABLE)
+        composer = tab.chat_input
+        pump_until(lambda: composer.document_support, timeout=WAIT)
+        path = os.path.join(self.temp.name, 'birds.pdf')
+        Path(path).write_bytes(TWO_PAGES)
+        composer.import_images([path])
+        pump_until(lambda: composer.document_pages() == {encoded(): 2} and not composer.pending_imports, timeout=WAIT)
+        self.assertTrue({'birds.pdf', '2 pages'} <= set(texts(composer.image_preview_box)))
+        held = {'role': 'user', 'content': [
+            {'type': 'input_file', 'filename': 'document.pdf', 'file_data': 'data:application/pdf;base64,' + encoded()},
+            {'type': 'input_text', 'text': 'What colour is the heron?'}]}
+        for count, prompt in enumerate(('What colour is the heron?', 'And the kettle?'), 1):
+            self.send(tab, prompt)
+            pump_until(lambda count=count: len(self.requests()) == count, timeout=WAIT)
+            self.settled(tab)
+        first, second = self.requests()
+        self.assertEqual(first['input'], [held])
+        self.assertEqual((second['input'][0], second['input'][-1]), (held, {'role': 'user', 'content': 'And the kettle?'}))
+        # Nothing of the file's own name is in a request.
+        self.assertNotIn('birds', json.dumps([first, second]))
+
+
+class OpenAISearchViewTests(OpenAIViewCase):
+    """The host's search on an OpenAI host (WP-318): the switch for a model that can and not for one that cannot, the
+    model's own citations drawn as links in its text, which is as it wrote it, and the sources it cites listed under
+    it."""
+
+    def test_the_switch_the_question_the_links_and_the_sources(self):
+        tab = self.on_openai()
+        panel = tab.options_panel
+        self.choose(tab, self.UNABLE)
+        pump_until(lambda: panel.capabilities.tools and not panel.web_search_list.get_visible(), timeout=WAIT)
+        self.choose(tab, self.ABLE)
+        pump_until(lambda: panel.web_search_list.get_visible(), timeout=WAIT)
+        self.assertFalse(panel.web_search_row.get_active())
+        panel.web_search_row.set_active(True)
+        self.send(tab, 'Which are the latest?')
+        self.waiting(tab)
+        self.assertEqual(self.requests(), [])
+        self.click(self.button(self.card(tab, 'web_search'), _('Allow Once')))
+        self.settled(tab)
+        text = ('- Python — 3.15.3 — Dec. 8, 2026 ([python.org](https://www.python.org/downloads/release/python-3153/'
+                '?utm_source=openai))  \n- Ruby — 4.0.10 — 2026-11-18 ([ruby-lang.org](https://www.ruby-lang.org/en/'
+                'downloads/releases/))  \n- PHP — 8.6.1 — 17 Dec 2026 ([php.net](https://www.php.net/downloads.php'
+                '?source=Y))')
+        bubble = self.reply(tab, text)
+        sources = [('Python Release Python 3.15.3 | Python.org',
+                    'https://www.python.org/downloads/release/python-3153/?utm_source=openai'),
+                   ('Ruby Releases | Ruby', 'https://www.ruby-lang.org/en/downloads/releases/'),
+                   ('PHP: Downloads', 'https://www.php.net/downloads.php?source=Y')]
+        pump_until(lambda: link_buttons(bubble.bubble_box) == sources, timeout=WAIT)
+        for _title, address in sources:
+            self.assertIn(f"<a href='{address}'>", bubble.markdown_view.get_first_child().get_label())
+        pump_until(lambda: hasattr(bubble, '_stats_label'), timeout=WAIT)
+        self.assertIn('Web searches: 2', bubble._stats_label.get_text())
+        self.card(tab, 'web_search', count=3)  # the permit's, and one for each search
+        body, = self.requests()
+        self.assertEqual((body['tools'], body['max_tool_calls']), ([{'type': 'web_search'}], 5))
+        # Not offered to the model that cannot, though the switch was on.
+        self.choose(tab, self.UNABLE)
+        pump_until(lambda: not panel.web_search_list.get_visible(), timeout=WAIT)
+        self.assertNotIn('web_search', panel.tool_names())
 
 
 if __name__ == '__main__':

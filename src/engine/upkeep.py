@@ -1,7 +1,7 @@
 """Tureen's own calls on the store itself, as the engine makes them in process: what an upgrade owes the user, and a
 write the store could not make.
 
-`notices/get` gives what the window shows as it opens: the warning that version 19's upgrade removed the sessions of
+`notices/get` gives what the window shows as it opens: the warning that version 47's upgrade removed the sessions of
 earlier versions (`removedSessions`), until `notices/settle`; else the backup the upgrade at this engine's start
 made (`upgraded`), until a window has shown it and settled it (`notices/settle` with `notice: upgraded`), so that a
 window that closed before it showed it is told next time, and no window twice. Each names the backup file for the

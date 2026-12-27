@@ -1,8 +1,8 @@
 """Anthropic's own API at one address: the Messages API, streamed, for chat; no embeddings, images or decisions.
 
 The model list gives each model's limits and a tree of what it takes, thinking and its efforts among them, so no
-table of models is kept here. A model the list does not describe is read with care: no thinking control, no
-images, no structured output.
+table of those is kept here; which models have a fast mode it does not say (`FAST_MODELS`). A model the list does not
+describe is read with care: no thinking control, no images, no structured output.
 """
 import copy
 import json
@@ -16,9 +16,10 @@ from urllib.parse import quote
 from gi.repository import Soup
 
 from ..keys import CredentialError
+from ..records import FAST
 from ..sent_files import PDF
-from .base import (SEARCHES_LEFT, WEB_SEARCH, Capabilities, Provider, forget_refused, function_tools, host_search, keep_refused,
-                   refused_before, supports)
+from .base import (SEARCHES_LEFT, WEB_SEARCH, Capabilities, Provider, documents_of, forget_refused, function_tools, host_search,
+                   keep_refused, passages_of, refused_before, supports)
 from .openai import fingerprint, table, text, whole_calls, wire_messages
 from .transport import (ANSWER, STATUS, Declined, ProviderError, RequestCancelled, error_text, too_long,
                         validate_url)
@@ -44,6 +45,16 @@ EFFORTS = ('low', 'medium', 'high', 'max')
 SUMMARISED = {'type': 'adaptive', 'display': 'summarized'}
 BUDGET_LEAST = 1024  # The least `budget_tokens` a model with `enabled` thinking takes.
 OUTPUT = 8192  # `max_tokens` for a model whose details give none.
+
+# The models with a fast mode, asked for with `speed: "fast"`, by name without a snapshot's date, as Anthropic's page on
+# fast mode named them for the Claude API on 2026-12-26; any other refuses the parameter. One not here is offered no
+# Fast.
+# model-updates: anthropic-fast
+FAST_MODELS = ('claude-fable-5-2', 'claude-mythos-5-2', 'claude-opus-5-5')
+SNAPSHOT = re.compile(r'-\d{8}$')
+# The statuses of a request over a limit of fast mode's own, or of its capacity. The error does not say which limit it
+# was.
+FAST_FULL = (429, 529)
 
 # Sampling options the Messages API takes, by the name the application uses. It refuses temperature, Top P and Top
 # K at this version, and has no seed.
@@ -81,8 +92,13 @@ NOT_RUN = 'This call was not run, and has no result.'
 ID_UNFIT = re.compile(r'[^a-zA-Z0-9_-]')
 EMPTY_USER = '(empty)'
 # A prompt cache's marker, kept five minutes: on the system prompt (on the last tool where there is none) and on the
-# history's end, so that each request reads from the cache all that the one before it sent.
+# history's end, so that each request reads from the cache all that the one before it sent. And the one kept an hour, for
+# a turn of an agent's run where the host's switch is on: every marker of a request or none, since the API refuses an
+# hour's after a five minutes' one. Written for five minutes it is charged 1.25 times the input's price, for an hour 2
+# times, which the host editor's words say.
+# model-updates: anthropic-cache-hour
 CACHED = {'type': 'ephemeral'}
+CACHED_HOUR = {'type': 'ephemeral', 'ttl': '1h'}
 
 # A PDF sent with a message (`documents`), as a `document` block before the message's text and its images. What one
 # page is counted as in the context's measure: 1,580 measured for a page of text on Haiku 5.5 (WP-242), kept at 1,600.
@@ -97,6 +113,15 @@ WIDE_CONTEXT = 1_000_000
 # The most one request may hold, by the documentation: 128 MB, checked over its PDFs' and images' bytes as they are
 # sent (base64), since several attached files may pass it.
 MOST_REQUEST = 128 * 1000 * 1000
+
+# A reply that says what it cites, of a model whose entry in the list says it can (`citations`): every `document` block of a
+# request asks for it or none does, since the API refuses a mixture, and none beside an output format, which it refuses too;
+# the passages of a search ask as the documents do. The citations of a text, by their type: the field that counts the documents,
+# or the passages, of the whole request.
+# model-updates: anthropic-citations
+CITING = {'enabled': True}
+CITED = {'page_location': 'document_index', 'char_location': 'document_index',
+         'search_result_location': 'search_result_index'}
 
 # The model's own entry in the list, kept a while for the requests that read it, from the list, a look at one model
 # or a request (`AnthropicProvider._entry`).
@@ -145,9 +170,15 @@ def thinking_levels(model):
     return []
 
 
+def has_fast(name):
+    """Whether a model has a fast mode (`FAST_MODELS`)."""
+    return SNAPSHOT.sub('', name) in FAST_MODELS
+
+
 def describe(model):
     """Details of a listed model, in the shape the other hosted types give: `capabilities` complete, so what is not
-    said there is not taken, `supports` for structured output, the thinking levels and the limits the list gives."""
+    said there is not taken, `supports` for structured output, the thinking levels, Fast where the model has it
+    (`speeds`) and the limits the list gives."""
     tree = table(model.get('capabilities'))
     levels = thinking_levels(model)
     result: dict = {'capabilities': ['completion', 'tools'] + (['vision'] if _supported(tree, 'image_input') else [])
@@ -158,6 +189,10 @@ def describe(model):
         result['supports']['web_search'] = True
     if _supported(tree, 'pdf_input'):
         result['supports']['documents'] = True
+    if _supported(tree, 'citations'):
+        result['supports']['citations'] = True
+    if has_fast(text(model.get('id'))):
+        result['speeds'] = [FAST]
     for name, key in (('max_input_tokens', 'context_length'), ('max_tokens', 'max_completion_tokens')):
         if type(model.get(name)) is int and model[name] > 0:
             result[key] = model[name]
@@ -244,15 +279,29 @@ def image_block(url):
     return {'type': 'image', 'source': {'type': 'base64', 'media_type': media, 'data': data}}
 
 
-def document_block(document):
-    """A PDF of a message (`documents`: its base64 and its pages) as a content block."""
-    return {'type': 'document', 'source': {'type': 'base64', 'media_type': PDF, 'data': document['data']}}
+def document_block(document, cite=False):
+    """A PDF of a message (`documents`: its base64 and its pages) as a content block, its citations asked for where
+    `cite`. No title is sent: the name of the person's file stays on the machine."""
+    block: dict = {'type': 'document', 'source': {'type': 'base64', 'media_type': PDF, 'data': document['data']}}
+    if cite:
+        block['citations'] = dict(CITING)
+    return block
+
+
+def passage_block(passage, cite=True):
+    """A passage of a search (`passages`: its source, title and text) as a content block, its citations asked for where
+    `cite`, as a document's."""
+    block: dict = {'type': 'search_result', 'source': passage['source'], 'title': passage['title'],
+                   'content': [{'type': 'text', 'text': passage['text']}]}
+    if cite:
+        block['citations'] = dict(CITING)
+    return block
 
 
 def check_documents(messages, entry):
     """Raise ProviderError, in words, where the PDFs of a request pass a limit (`MOST_PAGES`, `NARROW_PAGES` by the
     model's context in its list `entry`, `MOST_REQUEST` with the images beside them)."""
-    documents = [document for message in messages for document in message.get('documents') or ()]
+    documents = documents_of(messages)
     if not documents:
         return
     context = entry.get('max_input_tokens')
@@ -327,7 +376,7 @@ def carried_blocks(message, carry, thinking=True):
     return first, by_call
 
 
-def history(messages, images=None, carry=True, thinking=True):
+def history(messages, images=None, carry=True, thinking=True, cite=False):
     """(the system prompt, the messages) of a history in Ollama's shape, as the Messages API takes them: the system
     prompt apart; text, images and calls as content blocks; each call's result gathered, in the order of the calls,
     into one user message right after the reply that called, before anything else of the user's, a call with no
@@ -335,7 +384,8 @@ def history(messages, images=None, carry=True, thinking=True):
     (`carried_blocks`). Two user messages in a row stay
     two, and a history may begin with a reply: the API takes both. A history made on another host is made fit: each
     call's id as `fit_ids` makes it, the same in its result; no text of spaces alone; a user message left with
-    nothing sent as `EMPTY_USER`. A history that ends with a reply is sent as it is: the API refuses it."""
+    nothing sent as `EMPTY_USER`. A user message is its PDFs, each asking for citations where `cite`, the passages of a
+    search it holds apart (`passages`), its text, then its images. A history that ends with a reply is sent as it is: the API refuses it."""
     system = [message.get('content') for message in messages if message.get('role') == 'system']
     rest = [message for message in messages if message.get('role') != 'system']
     wire = wire_messages(rest, images)  # Ids for calls without one, and each result matched to its call.
@@ -346,9 +396,10 @@ def history(messages, images=None, carry=True, thinking=True):
             continue  # Gathered after its reply; one no reply called is not sent, as no host takes it alone.
         if role != 'assistant':
             content = item['content']
-            documents = [document_block(document) for document in given.get('documents') or ()]
-            if documents:
-                content = documents + content_blocks(content)
+            files = [document_block(document, cite) for document in documents_of([given])]
+            files += [passage_block(passage, cite) for passage in passages_of([given])]
+            if files:
+                content = files + content_blocks(content)
             elif not isinstance(content, str):
                 content = content_blocks(content)
             sent.append({'role': 'user', 'content': content if content and (
@@ -389,21 +440,22 @@ def history(messages, images=None, carry=True, thinking=True):
     return '\n\n'.join(part for part in system if isinstance(part, str) and part), sent
 
 
-def mark_history(sent):
-    """The cache marker on the last block of the last message that can take one: never a block a reply carried (a
-    thinking block, a search's), nor a text that is empty, which the API refuses; a text sent as a string made a block
-    to take it. None where none can."""
+def mark_history(sent, marker=CACHED):
+    """The cache marker (`marker`) on the last block of the last message that can take one: never a block a reply
+    carried (a thinking block, a search's), nor a text that is empty, which the API refuses; a text sent as a
+    string made a block to take it. A PDF and a passage of a search take one, whether they ask for citations or not. None
+    where none can."""
     if not sent:
         return
     last = sent[-1]
     if isinstance(last['content'], str):
         if said_something(last['content']):
-            last['content'] = [{'type': 'text', 'text': last['content'], 'cache_control': dict(CACHED)}]
+            last['content'] = [{'type': 'text', 'text': last['content'], 'cache_control': dict(marker)}]
         return
     for block in reversed(last['content']):
         if block.get('type') in CARRIED or (block.get('type') == 'text' and not said_something(block.get('text'))):
             continue
-        block['cache_control'] = dict(CACHED)
+        block['cache_control'] = dict(marker)
         return
 
 
@@ -440,16 +492,19 @@ def json_refused(host):
 
 
 def messages_body(model, entry, messages, options=None, thinking=None, logprobs=False, top_logprobs=None,
-                  images=None, format=None, keep_alive=None, tools=None, *, carry=True, fallback=False):
+                  images=None, format=None, keep_alive=None, tools=None, *, carry=True, fallback=False,
+                  speed=None, hour=False):
     """(a streamed Messages API request, its betas) for `model`, whose list entry is `entry`. Where thinking is on,
     `drop_block` is asked for and what a reply carried is sent; never beside thinking that is off, where the API
     refuses the binding and takes every block left out, nor where not `carry`, a request sent again without them. A
     search's blocks are sent whenever `carry`, beside thinking on or off (`history`).
     Two cache markers at most: the system prompt's, or the last tool's where there is no system prompt and it is a
     function (never the host's search), and the history's end (`mark_history`); a marker that moves with each request
-    drops no bound block (measured).
+    drops no bound block (measured). Where `hour`, each of them is kept an hour.
     Where `fallback` (the host's switch) and the entry names a model that may answer for it, the host is asked to
-    let that model answer a request this one declines (`fallbacks: "default"`, by its beta)."""
+    let that model answer a request this one declines (`fallbacks: "default"`, by its beta). Fast is asked for with
+    `speed`, of a model that has it; at Standard nothing is said of it. Citations are asked for of every PDF where the
+    entry says the model cites and there is no `format`, of none otherwise (`CITING`)."""
     refused = sorted(set(options or {}) - set(OPTION_NAMES)) + (['keep_alive'] if keep_alive is not None else [])
     refused += ['logprobs'] if logprobs or top_logprobs is not None else []
     if refused:
@@ -458,11 +513,13 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
     cap = output_cap(options, entry)
     sent_thinking, effort = thinking_field(thinking, entry, cap)
     on = table(sent_thinking).get('type') in ('adaptive', 'enabled')
-    system, sent = history(messages, images, carry, on)
+    cite = format is None and _supported(table(entry.get('capabilities')), 'citations')
+    system, sent = history(messages, images, carry, on, cite)
+    marker = CACHED_HOUR if hour else CACHED
     data: dict = {'model': model, 'max_tokens': cap, 'stream': True}
     if said_something(system):
-        data['system'] = [{'type': 'text', 'text': system, 'cache_control': dict(CACHED)}]
-    mark_history(sent)
+        data['system'] = [{'type': 'text', 'text': system, 'cache_control': dict(marker)}]
+    mark_history(sent, marker)
     data['messages'] = sent
     betas = []
     if sent_thinking is not None:
@@ -488,10 +545,12 @@ def messages_body(model, entry, messages, options=None, thinking=None, logprobs=
     if tools:
         data['tools'] = tool_definitions(tools)
         if not said_something(system) and data['tools'][-1].get('type') != SEARCH_TOOL:
-            data['tools'][-1]['cache_control'] = dict(CACHED)
+            data['tools'][-1]['cache_control'] = dict(marker)
     if fallback and fallback_models(entry):
         data['fallbacks'] = 'default'
         betas.append(FALLBACK_BETA)
+    if speed == FAST and has_fast(model):
+        data['speed'] = FAST
     return data, betas
 
 
@@ -500,6 +559,11 @@ def holds_carried(data):
     return any(isinstance(block, dict) and block.get('type') in CARRIED
                for message in data['messages'] if message['role'] == 'assistant'
                and isinstance(message['content'], list) for block in message['content'])
+
+
+def speed_refused():
+    """The words of a request refused because its model has no fast mode, which `FAST_MODELS` said it has."""
+    return _('This server does not accept: {0}.').format('speed')
 
 
 def explain(status, detail):
@@ -513,7 +577,8 @@ def explain(status, detail):
         return _('The host is busy or could not answer. Try again later.')
     if kind == 'not_found_error':
         return _('The host has no such model, or this key may not use it: {0}').format(error_text(detail))
-    return error_text(detail)
+    said = error_text(detail)
+    return speed_refused() if said and 'does not support the `speed` parameter' in said else said
 
 
 def decode_event(line):
@@ -550,9 +615,10 @@ def refusal(details):
 
 def counts(usage, dropped, resent):
     """The last chunk's figures: the prompt as sent (the API's `input_tokens` leaves out what was cached or written to
-    a cache), what was read from a cache, what was written to one (`prompt_eval_cache_write_count`), the output with
-    its thinking, the thinking alone (`eval_reasoning_count`), the searches the host made (`web_search_count`, where
-    there were any), the blocks the host dropped (`reasoning_dropped_count`) and whether the request was sent again
+    a cache), what was read from a cache, what was written to one (`prompt_eval_cache_write_count`), and of it what
+    was written for an hour (`prompt_eval_cache_write_hour_count`, where there was any), the output with its
+    thinking, the thinking alone (`eval_reasoning_count`), the searches the host made (`web_search_count`, where there
+    were any), the blocks the host dropped (`reasoning_dropped_count`) and whether the request was sent again
     without them (`reasoning_resent_count`)."""
     given = [usage.get(name) for name in ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')]
     found: dict = {}
@@ -565,6 +631,9 @@ def counts(usage, dropped, resent):
     written = usage.get('cache_creation_input_tokens')
     if type(written) is int and written >= 0:
         found['prompt_eval_cache_write_count'] = written
+    kept = table(usage.get('cache_creation')).get('ephemeral_1h_input_tokens')
+    if type(kept) is int and kept > 0:
+        found['prompt_eval_cache_write_hour_count'] = kept
     searched = table(usage.get('server_tool_use')).get('web_search_requests')
     if type(searched) is int and searched > 0:
         found['web_search_count'] = searched
@@ -576,7 +645,8 @@ def counts(usage, dropped, resent):
 
 
 # The usage's counts a reply sent again after a pause adds up, by their paths in the usage.
-ADDED = (('input_tokens',), ('cache_creation_input_tokens',), ('cache_read_input_tokens',), ('output_tokens',),
+ADDED = (('input_tokens',), ('cache_creation_input_tokens',), ('cache_creation', 'ephemeral_1h_input_tokens'),
+         ('cache_read_input_tokens',), ('output_tokens',),
          ('output_tokens_details', 'thinking_tokens'), ('server_tool_use', 'web_search_requests'))
 
 
@@ -623,6 +693,27 @@ def source_of(citation):
     citation = table(citation)
     url = text(citation.get('url'))
     return (url, text(citation.get('title'))) if url else None
+
+
+def citation_of(citation):
+    """What a text cites of the request's own documents or passages, by its place among them, as the last chunk gives it
+    (`citations`): the words quoted, and the `document` with its `pages`, the first and the last, counted from 1, or its
+    `characters`; or the `passage`. None for a citation of another type (a web search's: `source_of`), or not whole."""
+    citation = table(citation)
+    kind = citation.get('type')
+    index = citation.get(CITED[kind]) if isinstance(kind, str) and kind in CITED else None
+    if type(index) is not int or index < 0:
+        return None
+    made = {'quoted': text(citation.get('cited_text'))}
+    if kind == 'search_result_location':
+        return dict(made, passage=index)
+    # The API's end of pages is the page after the last.
+    names, over = (('start_page_number', 'end_page_number'), 1) if kind == 'page_location' else \
+        (('start_char_index', 'end_char_index'), 0)
+    first, last = (citation.get(name) for name in names)
+    if type(first) is not int or type(last) is not int:
+        return dict(made, document=index)
+    return dict(made, document=index, **{'pages' if over else 'characters': [first, max(first, last - over)]})
 
 
 def sources_of(found):
@@ -676,6 +767,11 @@ class _Turn:
         self.cited: list = []  # (address, title) of each citation, in order.
         self.blocks: list = []  # The last response's blocks whole, in order: what a pause sends back.
         self.paused = False
+        self.length = 0  # Characters of text given so far, whichever response or model wrote them.
+        # The blocks of text that cite the request's documents or passages: where each begins and ends in the reply's text,
+        # and what it cites (`citation_of`).
+        self.places: list = []
+        self.speeds: list = []  # Each response's speed, as its first event says it.
 
 
 @dataclass(frozen=True)
@@ -691,7 +787,7 @@ class AnthropicProvider(Provider):
     # Sampling is refused at this version of the API, and it has no seed; stop words are sent.
     capabilities = Capabilities(thinking_levels=True, structured_output=True, tools=True, thinking_text=True,
                                 carries_reasoning=True, carries_past_summary=False, refusal_fallback=True,
-                                web_search=True, documents=True, page_tokens=PAGE_TOKENS,
+                                cache_hour=True, web_search=True, documents=True, citations=True, page_tokens=PAGE_TOKENS,
                                 left_out=('temperature', 'top_p', 'seed'))
 
     @classmethod
@@ -788,7 +884,8 @@ class AnthropicProvider(Provider):
         return replace(caps, structured_output=caps.structured_output and supports(details, 'structured_output') is True,
                        thinking_levels=caps.thinking_levels and thinks, thinking_text=caps.thinking_text and thinks,
                        web_search=caps.web_search and supports(details, WEB_SEARCH) is True,
-                       documents=caps.documents and supports(details, 'documents') is True)
+                       documents=caps.documents and supports(details, 'documents') is True,
+                       citations=caps.citations and supports(details, 'citations') is True)
 
     def check(self, wire, host, model, details):
         super().check(wire, host, model, details)
@@ -808,9 +905,9 @@ class AnthropicProvider(Provider):
     def show_model(self, name, timeout=10, cancellable=None):
         return describe(self._model(name, timeout, cancellable))
 
-    def request_body(self, model, messages, *settings, entry=None, carry=True, **named):
+    def request_body(self, model, messages, *settings, entry=None, carry=True, agent_turn=False, **named):
         return messages_body(model, entry if entry is not None else {}, messages, *settings, carry=carry,
-                             fallback=self.refusal_fallback, **named)
+                             fallback=self.refusal_fallback, hour=self.cache_hour and agent_turn, **named)
 
     def _stream(self, data, betas, timeout, cancellable):
         """(the event lines of a request, its first event): an HTTP error is raised before anything streamed."""
@@ -827,23 +924,34 @@ class AnthropicProvider(Provider):
 
     def chat(self, model, messages, options=None, thinking=None, logprobs=False,
              top_logprobs=None, images=None, timeout=300, cancellable=None, format=None,
-             keep_alive=None, tools=None):
+             keep_alive=None, tools=None, speed=None, agent_turn=False):
+        # `agent_turn`: the request is a turn of an agent's run, which may wait long before its next one.
         entry = self._entry(model, min(timeout, 30), cancellable)
         settings = (options, thinking, logprobs, top_logprobs, images, format, keep_alive, tools)
-        data, betas = self.request_body(model, messages, *settings, entry=entry)
-        resent = 0
-        try:
-            lines, first = self._stream(data, betas, timeout, cancellable)
-        except RequestCancelled:
-            raise
-        except ProviderError as exc:
-            # A block works only in the account that made it, and a host's key may change in place: a request
-            # refused for what it carried is sent once more without any.
-            if exc.kind != STATUS or exc.status != 400 or not holds_carried(data) or too_long(exc, self.kind):
+        data, betas = self.request_body(model, messages, *settings, entry=entry, speed=speed, agent_turn=agent_turn)
+        asked, carry = 'speed' in data, True
+        while True:
+            try:
+                lines, first = self._stream(data, betas, timeout, cancellable)
+                break
+            except RequestCancelled:
                 raise
-            data, betas = self.request_body(model, messages, *settings, entry=entry, carry=False)
-            resent = 1
-            lines, first = self._stream(data, betas, timeout, cancellable)
+            except ProviderError as exc:
+                # Sent once more for each of two refusals, in either order.
+                # Each at most once, whatever the body sent again still holds: `carry` and `speed` say what was dropped.
+                if (carry and exc.kind == STATUS and exc.status == 400 and holds_carried(data)
+                        and not too_long(exc, self.kind)
+                        and not ('speed' in data and str(exc) == speed_refused())):
+                    # A block works only in the account that made it, and a host's key may change in place: a request
+                    # refused for what it carried is sent without any.
+                    carry = False
+                elif speed is not None and exc.kind == STATUS and exc.status in FAST_FULL and 'speed' in data:
+                    speed = None  # Fast mode has limits of its own: the request goes at standard speed.
+                else:
+                    raise
+            data, betas = self.request_body(model, messages, *settings, entry=entry, carry=carry, speed=speed,
+                                           agent_turn=agent_turn)
+        if not carry:
             keep_refused(messages)  # Taken without them: from now on they are not sent, and nothing is sent twice.
         turn = _Turn()
         yield from self._read(lines, first, turn)
@@ -863,22 +971,25 @@ class AnthropicProvider(Provider):
             turn.paused, turn.finish = False, None
             lines, first = self._stream(data, betas, timeout, cancellable)
             yield from self._read(lines, first, turn)
-        yield from self._last(turn, resent, model)
+        yield from self._last(turn, 0 if carry else 1, model, asked)
 
     @staticmethod
     def _going_on(data, turn):
         """The request that goes on with a paused turn: the one before with the response so far as the assistant's
         message after it, its tools unchanged (measured: a changed `max_uses` is a changed tool list, which drops the
-        thinking carried)."""
+        thinking carried), its speed, one sent again at standard speed going on so, and its cache markers."""
         made = copy.deepcopy(data)
         made['messages'].append({'role': 'assistant', 'content': [whole_block(block) for block in turn.blocks]})
         return made
 
     def _read(self, lines, first, turn):
         """Tureen's chunks from the events of one response, its state kept on `turn`: text, thinking's summary, and
-        what the last chunk is made of (`_last`). A response another model answered (`fallback`) keeps the text
+        what the last chunk is made of (`_last`). A block of text that cites the request's own documents or passages is
+        kept with its place in the reply's text, those of a reply's part before a pause or a switch too, since that text
+        stays. A response another model answered (`fallback`) keeps the text
         before the switch and has only the calls made after it."""
         blocks: dict = {}  # The response's blocks by their index, as they are made.
+        places: dict = {}  # The place of each of its blocks of text, by the same.
         turn.blocks = []
         usage: dict = {}
         try:
@@ -890,6 +1001,7 @@ class AnthropicProvider(Provider):
                 if kind == 'message_start':
                     message = table(event.get('message'))
                     usage.update(table(message.get('usage')))
+                    turn.speeds.append(usage.get('speed'))
                     turn.answered = text(message.get('model')) or turn.answered
                     turn.dropped += sum(1 for change in message.get('input_transformations') or []
                                         if table(change).get('type') == 'thinking_dropped')
@@ -915,6 +1027,9 @@ class AnthropicProvider(Provider):
                         turn.carried += [dict(part, call=place) for part in turn.waiting]
                         turn.waiting = []
                     elif block.get('type') == 'text':
+                        places[index] = {'start': turn.length, 'end': turn.length,
+                                         'cited': [found for found in map(citation_of, block.get('citations') or ()) if found]}
+                        turn.places.append(places[index])
                         turn.cited += [found for found in map(source_of, block.get('citations') or ()) if found]
                         if not turn.wrote:
                             turn.carried += turn.waiting  # Before the reply's text: sent before it.
@@ -930,10 +1045,15 @@ class AnthropicProvider(Provider):
                         chunk['message']['content'] = text(delta.get('text'))
                         if found is not None:
                             found['text'] = text(found.get('text')) + chunk['message']['content']
+                        turn.length += len(chunk['message']['content'])
+                        if event.get('index') in places:
+                            places[event['index']]['end'] = turn.length
                     elif step == 'citations_delta' and found is not None:
                         citation = delta.get('citation')
                         found.setdefault('citations', []).append(copy.deepcopy(citation))
                         turn.cited += [cited for cited in [source_of(citation)] if cited]
+                        if event.get('index') in places:
+                            places[event['index']]['cited'] += [cited for cited in [citation_of(citation)] if cited]
                     elif step == 'thinking_delta' and found is not None:
                         found['thinking'] = text(found.get('thinking')) + text(delta.get('thinking'))
                         chunk['message']['thinking'] = text(delta.get('thinking'))
@@ -980,10 +1100,12 @@ class AnthropicProvider(Provider):
             if usage:
                 turn.usages.append(usage)
 
-    def _last(self, turn, resent, asked):
+    def _last(self, turn, resent, asked, fast=False):
         """The last chunk of a reply to the model `asked`: the stop reason, the figures, the calls, what the reply
-        carried, the searches the host made and the sources its text cites. A reply another model answered carries
-        nothing, and names that model (`answered_by`)."""
+        carried, the searches the host made, the sources its text cites, and what it cites of the request's own documents
+        and passages (`citations`: each its `start` and `end` in the reply's text and `citation_of`). A reply another model answered carries
+        nothing, and names that model (`answered_by`). Its speed is said where it was `fast` throughout, and as
+        standard where Fast was asked for (`fast`) and any response of it was not."""
         if turn.refused is not None:
             raise Declined(turn.refused, kind=ANSWER)
         last: dict = {'message': {'content': '', 'thinking': ''}}
@@ -1015,10 +1137,17 @@ class AnthropicProvider(Provider):
                                            for block in turn.searched]
         if turn.cited:
             last['message']['sources'] = sources_of(turn.cited)
+        cited = [dict(found, start=place['start'], end=place['end']) for place in turn.places for found in place['cited']]
+        if cited:
+            last['message']['citations'] = cited
         if served and turn.answered and turn.answered != asked:
             last['answered_by'] = turn.answered
         last.update(done=True, done_reason=turn.finish)
         last.update(counts(usage, turn.dropped, resent))
+        if turn.speeds and all(speed == FAST for speed in turn.speeds):
+            last['speed'] = FAST
+        elif fast:
+            last['speed'] = 'standard'
         yield last
 
 

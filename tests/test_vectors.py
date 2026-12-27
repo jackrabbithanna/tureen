@@ -15,6 +15,7 @@ from src import database
 from src.database import DatabaseManager, DatabaseUpgradeError
 from src.knowledge import make_document, new_config, PRESETS
 from src.vectors import distance_candidates, migrate_vectors, vector_blob, vector_table, vector_values
+from src.search_reader import SCHEMA_VERSION
 
 
 def add_index(db, id='index', vectors=None, config=None, status='complete'):
@@ -96,7 +97,7 @@ class VectorStorageTests(unittest.TestCase):
         self.assertEqual({i['status'] for i in upgraded.knowledge.knowledge_indexes()}, {'complete', 'interrupted'})
         self.assertEqual(upgraded.knowledge.embedding_config(config['id']), config)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 45)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
             # The old chat is in the backup only (test_upgrade).
             self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='chats'").fetchone())
             self.assertNotIn('vector', [r['name'] for r in conn.execute('PRAGMA table_info(knowledge_chunks)')])

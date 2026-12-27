@@ -461,6 +461,10 @@ class InProcess:
             if started:
                 self.loop.run()
             served.stop()
+            try:
+                connection.flush_sync(None)  # as `main` does: closing sends nothing that still waits to be written
+            except GLib.Error:
+                pass
             connection.close_sync(None)
             self.context.pop_thread_default()
         self.thread = threading.Thread(target=run, name='SearchProvider', daemon=True)

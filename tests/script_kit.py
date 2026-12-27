@@ -133,7 +133,7 @@ class ScriptCase(ShellCase):
         """What the run's own check makes of each command, in runs with the list and `loads` loaded: every question asked,
         whole, then how each call ended once every one asked about was refused."""
         made: list = []
-        for part in (lines[:11], lines[11:]):  # a run makes 20 calls at most
+        for part in (lines[:11], lines[11:]):  # in two runs
             task_id = self.run_script([[*self.begin(*loads), self.calling([shell(line) for line in part])],
                                        [self.resuming()]], self.record(), state=rec.AUTH_REQUIRED)
             made += [(item['message'], ours(item)) for item in self.asked(task_id)]

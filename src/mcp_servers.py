@@ -2,22 +2,25 @@
 for each of its tools (`mcp_server_tools`), and its tool list as last read, with the fingerprint the user accepted
 for each tool (`mcp_server_tool_list`).
 
-Version 23 adds to the server's row whether it is required (a run fails when it does not start) and whether the
-agent's model may answer its questions (off), and makes the tool list's table. Nothing wrote the server tables before
-it, so a row there before is taken as it is, with both off. Version 24 gives each tool in the list the part of the name
-it is registered under (`registered`, see below). Version 25 keeps the definition the user accepted beside its
-fingerprint (`accepted_definition`), so that what changed since can be shown; a tool accepted before has the one kept
-as its own when it is still what was accepted. Version 29 gives a server started over stdio a sandbox (step 7,
-WP-188): whether it runs contained (`contained`, off) and the further folders its sandbox shows (`contained_folders`, a
+A server's row says whether it is required (a run fails when it does not start) and whether the agent's model may
+answer its questions (off). Each tool in the list has the part of the name it is registered under (`registered`, see
+below), and the definition the user accepted beside its fingerprint (`accepted_definition`), so that what changed since
+can be shown. A server started over stdio may have a sandbox (step 7, WP-188): whether it runs contained (`contained`, off) and the further folders its sandbox shows (`contained_folders`, a
 list of `{"path", "write"}`, read-only unless `write`); a server reached over HTTP has neither. Each folder is a full
 path, given once, at most `MOST_CONTAINED`; whether it exists and may be given (`tools.contain.server_folder_fault`)
-is the engine's to ask as it is given, since that reads the file system. Version 32 gives that sandbox a switch for
-the network (step 9, WP-224): `contained_network`, on, for every server kept before as for a new one; off, a contained
+is the engine's to ask as it is given, since that reads the file system. That sandbox has a switch for the network
+(step 9, WP-224): `contained_network`, on for a new server; off, a contained
 server's sandbox has no network. A server over HTTP keeps the switch but nothing reads it, so that one moved from stdio
-to HTTP is not refused for a switch the window no longer shows. Version 33 gives every server a switch for telling it
-the folders of an agent's run that asks while one of its calls waits (step 9, WP-232): `roots`, off, for every
-server kept before as for a new one; read as a connection opens, where the client declares it (`mcp.client`). It is
-not part of what makes a server another program.
+to HTTP is not refused for a switch the window no longer shows. Every server has a switch for telling it
+the folders of an agent's run that asks while one of its calls waits (step 9, WP-232): `roots`, off for a new
+server; read as a connection opens, where the client declares it (`mcp.client`). It is
+not part of what makes a server another program. Nor is the switch for what a server offers to read and its prompts
+(step 17, WP-366): `resources`, off for a new server of either transport; off, none of them is ever asked for.
+
+**Signing in** (step 16, WP-357) to a server over HTTP. `client_id` is the id the person was given for Tureen by the
+server's sign-in server, None for none; it is no secret. Its secret is one, and the row holds `SECRET` for it
+(`client_secret`) or None. How the sign-in is (`sign_in`, what `mcp.sign_in` keeps: no token, no secret) is Tureen's own to
+write (`keep_sign_in`), and goes with the address it was made for.
 
 **Registered names.** A tool is registered as `server__part` (`tools.mcp`). Its part is given when the tool is first
 kept in the list and stays with it while its row lives, so a tool listed later never takes an earlier one's name:
@@ -85,21 +88,29 @@ HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 # What a server's row holds that a caller gives, and those of them that belong to one transport alone.
 FIELDS = ('name', 'transport', 'command', 'arguments', 'working_folder', 'environment', 'url', 'headers', 'is_enabled',
           'is_required', 'model_answers', 'trust', 'start_seconds', 'call_seconds', 'contained', 'contained_folders',
-          'contained_network', 'roots')
+          'contained_network', 'roots', 'resources', 'client_id', 'client_secret')
 STDIO_ONLY = ('command', 'arguments', 'working_folder', 'environment')
-HTTP_ONLY = ('url', 'headers')
-FLAGS = ('is_enabled', 'is_required', 'model_answers', 'contained', 'contained_network', 'roots')
+HTTP_ONLY = ('url', 'headers', 'client_id', 'client_secret')
+FLAGS = ('is_enabled', 'is_required', 'model_answers', 'contained', 'contained_network', 'roots',
+         'resources')
 DEFAULTS: dict = {'command': None, 'arguments': [], 'working_folder': None, 'environment': {}, 'url': None, 'headers': {},
             'is_enabled': True, 'is_required': False, 'model_answers': False, 'trust': 'ask', 'start_seconds': None,
             'call_seconds': None, 'contained': False, 'contained_folders': [], 'contained_network': True,
-            'roots': False}
+            'roots': False, 'resources': False, 'client_id': None, 'client_secret': None}
 # What a row keeps as JSON text.
 JSON_FIELDS = ('arguments', 'environment', 'headers', 'contained_folders')
+# A client id: printable ASCII (RFC 6749's VSCHAR), with no space at either end.
+CLIENT_ID = re.compile(r'[\x21-\x7e](?:[\x20-\x7e]{0,2046}[\x21-\x7e])?')
+# The part of a server's secrets its sign-in's are, and the names there of the client secret and of the tokens
+# (`credentials.SIGN_IN`, and `mcp.sign_in`'s own; a test holds them together).
+SIGN_IN, CLIENT, TOKENS = 'signIn', 'client', 'tokens'
 # The most further folders a server's sandbox shows.
 MOST_CONTAINED = 16
 # A change of these makes the server another program (S21).
 PROGRAM = ('command', 'arguments', 'url')
 
+# `registered` is the part of its registered name each tool keeps, unique within its server; `accepted_definition` the
+# definition the user accepted, beside its fingerprint.
 TOOL_LIST = '''CREATE TABLE mcp_server_tool_list(
     server_id TEXT NOT NULL REFERENCES mcp_servers(id) ON DELETE CASCADE,
     tool TEXT NOT NULL,
@@ -109,73 +120,15 @@ TOOL_LIST = '''CREATE TABLE mcp_server_tool_list(
     left_out TEXT,
     read_at REAL NOT NULL,
     accepted_at REAL,
+    registered TEXT,
+    accepted_definition TEXT,
     PRIMARY KEY(server_id, tool)) WITHOUT ROWID'''
-MIGRATION = ('ALTER TABLE mcp_servers ADD COLUMN is_required INTEGER NOT NULL DEFAULT 0',
-             'ALTER TABLE mcp_servers ADD COLUMN model_answers INTEGER NOT NULL DEFAULT 0',
-             TOOL_LIST)
-
-
-def migrate_mcp_servers(conn, progress=None):
-    """Version 23: whether a server is required and whether the model may answer it, and each server's tool list."""
-    for statement in MIGRATION:
-        conn.execute(statement)
-
-
-# Version 24: the part of its registered name each tool keeps, unique within its server.
-REGISTERED = ('ALTER TABLE mcp_server_tool_list ADD COLUMN registered TEXT',
-              'CREATE UNIQUE INDEX mcp_server_tool_list_registered ON mcp_server_tool_list(server_id, registered)')
+TOOL_LIST_INDEX = ('CREATE UNIQUE INDEX mcp_server_tool_list_registered '
+                   'ON mcp_server_tool_list(server_id, registered)')
 # A registered name's length at most, and the join of its server's name and its part.
 REGISTERED_LENGTH = 64
 JOIN = '__'
 _OUTSIDE_CHARACTER = re.compile(r'[^A-Za-z0-9_-]')
-
-
-def migrate_tool_names(conn, progress=None):
-    """Version 24: each kept tool's registered name, given as to a list kept for the first time."""
-    for statement in REGISTERED:
-        conn.execute(statement)
-    for server_id, name in conn.execute('SELECT id, name FROM mcp_servers').fetchall():
-        _fit_names(conn, server_id, name)
-
-
-# Version 25: the definition the user accepted, beside its fingerprint.
-ACCEPTED_DEFINITION = ('ALTER TABLE mcp_server_tool_list ADD COLUMN accepted_definition TEXT',
-                       'UPDATE mcp_server_tool_list SET accepted_definition=definition WHERE accepted=fingerprint')
-
-
-def migrate_accepted_definitions(conn, progress=None):
-    """Version 25: the definition each tool was accepted as, where what is kept is still it."""
-    for statement in ACCEPTED_DEFINITION:
-        conn.execute(statement)
-
-
-# Version 29: a stdio server's sandbox (WP-188).
-SANDBOX = ('ALTER TABLE mcp_servers ADD COLUMN contained INTEGER NOT NULL DEFAULT 0',
-           "ALTER TABLE mcp_servers ADD COLUMN contained_folders TEXT NOT NULL DEFAULT '[]'")
-
-
-def migrate_server_sandbox(conn, progress=None):
-    """Version 29: whether each server runs in a sandbox, off for every one kept before, and its further folders."""
-    for statement in SANDBOX:
-        conn.execute(statement)
-
-
-# Version 32: whether a contained server's sandbox has the network (WP-224); every server kept before keeps it.
-SANDBOX_NETWORK = 'ALTER TABLE mcp_servers ADD COLUMN contained_network INTEGER NOT NULL DEFAULT 1'
-
-
-def migrate_server_network(conn, progress=None):
-    """Version 32: whether each server's sandbox has the network, on for every one kept before."""
-    conn.execute(SANDBOX_NETWORK)
-
-
-# Version 33: whether a server is told the folders of an agent's run (WP-232); off for every server kept before.
-ROOTS = 'ALTER TABLE mcp_servers ADD COLUMN roots INTEGER NOT NULL DEFAULT 0'
-
-
-def migrate_server_roots(conn, progress=None):
-    """Version 33: whether each server is told the folders of an agent's run, off for every one kept before."""
-    conn.execute(ROOTS)
 
 
 def outside_part(tool: str) -> str:
@@ -292,6 +245,12 @@ def check(server: dict) -> dict:
         raise ServerRefused(_('The working folder is a full path, beginning with /.'), 'working_folder')
     made['environment'] = _values(made['environment'], 'environment', ENVIRONMENT_NAME)
     made['headers'] = _values(made['headers'], 'headers', HEADER_NAME)
+    if made['client_id'] is not None and not (isinstance(made['client_id'], str)
+                                              and CLIENT_ID.fullmatch(made['client_id'])):
+        raise ServerRefused(_('A client id is letters, digits and signs on one line, with no space at either end.'),
+                            'client_id')
+    if made['client_secret'] is not None and (made['client_secret'] != SECRET or made['client_id'] is None):
+        raise ServerRefused(_('A client secret goes with a client id.'), 'client_secret')
     for field in FLAGS:
         if not isinstance(made[field], bool):
             raise ServerRefused(f'{field} is true or false', field)
@@ -337,7 +296,10 @@ def resets(old: dict, made: dict) -> bool:
 
 
 def secret_names(row: dict, part: str) -> set:
-    """The names of a row's environment values or headers (`part`) whose value is in the keyring."""
+    """The names of a row's environment values or headers (`part`) whose value is in the keyring; of `SIGN_IN`, the
+    client secret's where it has one."""
+    if part == SIGN_IN:
+        return {CLIENT} if row['client_secret'] is not None else set()
     return {name for name, value in row[part].items() if value == SECRET}
 
 
@@ -347,6 +309,8 @@ def _row(row) -> dict:
         found[field] = json.loads(found[field])
     for field in FLAGS:
         found[field] = bool(found[field])
+    found['client_secret'] = dict(SECRET) if found['client_secret'] else None
+    found['sign_in'] = json.loads(found['sign_in']) if found['sign_in'] else None
     return found
 
 
@@ -366,7 +330,8 @@ def _text(value) -> str:
 
 def _columns(made: dict) -> list:
     """A checked server's `FIELDS` as the table keeps them."""
-    return [_text(made[field]) if field in JSON_FIELDS else made[field] for field in FIELDS]
+    return [_text(made[field]) if field in JSON_FIELDS else
+            int(made[field] is not None) if field == 'client_secret' else made[field] for field in FIELDS]
 
 
 class McpServerDatabase(Repository):
@@ -431,7 +396,7 @@ class McpServerDatabase(Repository):
     def update(self, server_id: str, changes: dict, at: Optional[float] = None) -> tuple:
         """Change what `changes` gives of a server (`FIELDS`); (its row, whether it became another program). When
         its command, arguments or address change (S21), its rules, its tools' rows and its tool list go, and its
-        protocol form is forgotten, in the same transaction. ServerNotFound for an id no server has; ServerRefused
+        protocol form and its sign-in are forgotten, in the same transaction. ServerNotFound for an id no server has; ServerRefused
         as `add`."""
         at = time.time() if at is None else at
         with self._get_conn() as conn:
@@ -475,6 +440,14 @@ class McpServerDatabase(Repository):
             conn.commit()
         return changed
 
+    def keep_sign_in(self, server_id: str, url: str, state: dict) -> bool:
+        """Keep how the sign-in to a server is (`mcp.sign_in`), while its address is still `url`; whether it is."""
+        with self._get_conn() as conn:
+            kept = conn.execute('UPDATE mcp_servers SET sign_in=? WHERE id=? AND url=?',
+                                (_text(state) if state else None, server_id, url)).rowcount > 0
+            conn.commit()
+        return kept
+
     @staticmethod
     def _forget(conn, server_id: str) -> list:
         """S21: what the server earned as another program is removed; the ids of its rules that went."""
@@ -482,7 +455,8 @@ class McpServerDatabase(Repository):
         conn.execute('DELETE FROM approval_rules WHERE server_id=?', (server_id,))
         conn.execute('DELETE FROM mcp_server_tools WHERE server_id=?', (server_id,))
         conn.execute('DELETE FROM mcp_server_tool_list WHERE server_id=?', (server_id,))
-        conn.execute('UPDATE mcp_servers SET protocol_form=NULL, protocol_probed_at=NULL WHERE id=?', (server_id,))
+        conn.execute('UPDATE mcp_servers SET protocol_form=NULL, protocol_probed_at=NULL, sign_in=NULL WHERE id=?',
+                     (server_id,))
         return rules
 
     def _told(self, rules: list) -> None:

@@ -166,7 +166,8 @@ class ListTests(ManagerCase):
         self.assertTrue(self.on('poems'))
         self.ready(manager)
         self.assertIs(self.row(manager, 'poems'), row)
-        self.assertTrue(row.switch.is_focus())
+        # Waited for: on X11 the focus comes back to the row a turn of the loop after it may be used again.
+        pump_until(row.switch.is_focus, timeout=WAIT)
         self.assertEqual(self.toasted, [])
         self.row(manager, 'sums').switch.set_active(True)
         pump_until(lambda: self.toasted == [_(NO_SCRIPTS)], timeout=WAIT)

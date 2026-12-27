@@ -141,6 +141,14 @@ class CollectionDatabase(Repository):
             conn.execute('UPDATE knowledge_collections SET updated_at=? WHERE id=?', (time.time(), collection_id))
             conn.commit()
 
+    def collection_holds(self, collection_id, content_hash):
+        """The document of a collection with that content, or None."""
+        with self._get_conn() as conn:
+            row = conn.execute('''SELECT d.id FROM knowledge_collection_documents m JOIN knowledge_documents d
+                ON d.id=m.document_id WHERE m.collection_id=? AND d.content_hash=? ORDER BY d.created_at, d.id LIMIT 1''',
+                               (collection_id, content_hash)).fetchone()
+            return row['id'] if row else None
+
     def prepare_collection_indexes(self, id, document_ids=(), queued_indexes=None):
         """Atomically add members, reuse builds, and reserve missing builds before scheduling."""
         with self._get_conn() as conn:

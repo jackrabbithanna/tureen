@@ -58,6 +58,8 @@ def loading(name):
 class Log:
     """A run's log as the tools read it: the events of the calls made through it."""
     task_id = 'run'
+    # The run's settings: none set, so every figure read from them is its default.
+    settings: dict = {}
 
     def __init__(self):
         self.events = []

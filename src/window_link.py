@@ -2,12 +2,13 @@
 again, and the runs that carry on after the window.
 
 Notices followed: `notifications/sessions/list_changed` reloads the sidebars and the Activity window's list and gives an open tab the
-title its session now has; `notifications/tasks/list_changed` reloads them too, the sidebars ordering sessions by their
+title its session now has, and an agent's tab reads its session's plan document again (`session_noticed`);
+`notifications/tasks/list_changed` reloads them too, the sidebars ordering sessions by their
 last run, and is handed to the window's notifications (`window_notices`).
 Both are gathered for `NOTICE_MS`, since one change of the window's own brings several. A session deleted
 elsewhere leaves its open tab open, showing what it showed, and a run another client starts in a session open here
-is not followed into its tab: the tab shows it when opened again. Hosts, models, collections, jobs, settings and a
-write the store could not make are the directory's (`Directory`).
+is not followed into its tab, which is only told of it, for the Undo of a compact it takes away (`run_noticed`): the
+tab shows it when opened again. Hosts, models, collections, jobs, settings and a write the store could not make are the directory's (`Directory`).
 
 A lost connection (the daemon ended, or was ended, or only the connection went) is said in a banner over the
 window, which stays as it was and readable; a run that was followed ends interrupted. The window attaches again on
@@ -80,6 +81,10 @@ class WindowLink:
     def _task_noticed(self, item):
         self._noticed([])
         self.window.notices.noticed(item)
+        if not self.closed and not self.window._shutting_down:
+            for tab in self.window.tabs():
+                if hasattr(tab, 'run_noticed') and getattr(tab.strategy, 'chat_id', None) == item.get('contextId'):
+                    tab.run_noticed(item.get('taskId'))
         return False
 
     def _noticed(self, sessions):
@@ -102,6 +107,9 @@ class WindowLink:
             self.window.activity.reload()
         shown = {getattr(tab.strategy, 'chat_id', None) for tab in self.window.tabs()}
         changed, self._sessions = self._sessions & shown, set()
+        for tab in self.window.tabs() if changed else ():
+            if getattr(tab.strategy, 'chat_id', None) in changed and hasattr(tab, 'session_noticed') and not tab.closing:
+                tab.session_noticed()
         engine = self.context.engine
 
         def read():

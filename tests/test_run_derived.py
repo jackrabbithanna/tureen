@@ -102,7 +102,9 @@ class Run:
         self.emit({'type': 'RUN_ERROR', 'message': message}, change=RunChange(status(FAILED), FAILED))
 
 
-class DerivedRowsTests(unittest.TestCase):
+class ShapesCase(unittest.TestCase):
+    """A store of its own, and the shapes of runs written into it as the engine would."""
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -284,6 +286,8 @@ class DerivedRowsTests(unittest.TestCase):
                                   (('n3c', 'A', 'A again'), ('n4', 'B', 'B answers')))
         third.finish()
 
+
+class DerivedRowsTests(ShapesCase):
     # The done test.
 
     def test_rows_written_as_events_arrive_equal_the_rows_rebuilt_from_the_log(self):

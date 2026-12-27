@@ -735,15 +735,15 @@ class CompletionTests(SkillsCase):
         page.switch.set_active(False)
         self.offers(tab, '/tu', [])
 
-    def test_a_chat_s_field_completes_nothing(self):
+    def test_a_chat_s_field_completes_nothing_with_no_server_that_has_prompts(self):
         _window, first = self.window()
         entry = first.chat_input.entry
-        self.assertIsNone(entry.keys_first)
         entry.grab_focus()
         entry.restore_draft('/tu')
         for key in (Gdk.KEY_Tab, Gdk.KEY_Up, Gdk.KEY_Down, Gdk.KEY_Escape):
             self.assertFalse(entry.keys.emit('key-pressed', key, 0, NONE))
         self.assertFalse([child for child in entry if isinstance(child, Gtk.Popover)])
+        self.assertEqual((first.completion.offers, entry.read_draft()), ([], '/tu'))
 
 
 if __name__ == '__main__':

@@ -1,10 +1,13 @@
 """The Vercel AI Gateway host type against a loopback server that answers with a recorded model list."""
 import json
+import os
 import unittest
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import patch
 
 from gi.repository import Gdk
+from pdf_kit import TWO_PAGES, encoded, pdf
 from src.credentials import CredentialError
 from src.host_manager import HostEditDialog
 from src.providers import PROVIDERS, ProviderError, supports
@@ -13,6 +16,7 @@ from src.providers.openai import fingerprint
 from src.providers.vercel import URL, VercelProvider, thinking_levels
 from test_lmstudio import SCHEMA, HostFixture, KeyChecks, Loopback
 from test_openai import DONE, PNG, USER, Handler, event, vectors
+from test_ui import pump_until
 from host_kit import host_types
 
 QWEN, LIGHTNING, BEAM = 'alibaba/qwen3.7-flash', 'nvidia/nemotron-3.5-lightning-free', 'reflection/beam-free'
@@ -95,7 +99,7 @@ class ModelTests(Gateway, KeyChecks, unittest.TestCase):
     def test_details_say_what_the_list_says_of_each_model(self):
         show = self.provider().show_model
         self.assertEqual(show(QWEN), {
-            'capabilities': ['completion', 'vision', 'tools', 'thinking'],
+            'capabilities': ['completion', 'vision', 'documents', 'tools', 'thinking'],
             'supported_parameters': self.entry(QWEN)['supported_parameters'],
             'thinking_levels': [False, True, 'low', 'medium', 'high', 'max'],
             'context_length': 991000, 'max_completion_tokens': 64000,
@@ -155,8 +159,9 @@ class ModelTests(Gateway, KeyChecks, unittest.TestCase):
         scaledown = record(SCALEDOWN)
         self.assertFalse(scaledown.tools or scaledown.structured_output or scaledown.thinking_levels)
         self.assertTrue(scaledown.embeddings)
-        # An embedding model lists no parameters, so nothing is narrowed by it.
-        self.assertIs(provider.model_capabilities(provider.show_model(EMBEDDER)), provider.capabilities)
+        # An embedding model lists no parameters, so nothing is narrowed by it; it reads no PDF.
+        self.assertEqual(provider.model_capabilities(provider.show_model(EMBEDDER)),
+                         replace(provider.capabilities, documents=False))
 
     def test_thinking_settings_are_sent_as_the_reasoning_object(self):
         body = self.body()
@@ -255,7 +260,8 @@ class DeclarationTests(unittest.TestCase):
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'thinking_text',
                                    'decisions', 'decision_images', 'decision_boxes', 'image_generation',
-                                   'image_references'})
+                                   'image_references', 'documents', 'privacy_switches', 'account'})
+        self.assertEqual((caps.regions, caps.fallback_models), (('us', 'eu', 'au', 'jp'), 3))
         self.assertEqual((caps.options_notice, caps.left_out), ('', ()))
         self.assertIs(PROVIDERS['vercel'], cls)
         self.assertEqual(list(PROVIDERS).index('vercel'), list(PROVIDERS).index('openrouter') + 1)
@@ -297,14 +303,36 @@ class HostTests(Gateway, HostFixture, unittest.TestCase):
             return {name for name, (label, hint) in panel.field_hints.items()
                     if not getattr(panel, name).get_parent().get_sensitive() and label.get_text() == MODEL_HINT}
         self.assertEqual(lacking(), {'top_p_entry', 'seed_entry'})
-        for model, shown in ((BEAM, (False, True, '', False, [None, 'low', 'medium', 'high', 'max'])),
-                             (LING, (False, True, '', False, [None, False, True])),
-                             (NEMO, (False, True, '', False, [None])),
+        for model, shown in ((BEAM, (False, True, '', True, [None, 'low', 'medium', 'high', 'max'])),
+                             (LING, (False, True, '', True, [None, False, True])),
+                             (NEMO, (False, True, '', True, [None])),
                              (SCALEDOWN, (None, False, '', True, [None]))):
             with self.subTest(model=model):
                 self.assertEqual(self.shown(self.select(tab, model)), shown)
         self.select(tab, FABLE)
         self.assertEqual(lacking(), {'temperature_entry', 'top_p_entry', 'seed_entry'})
+
+    def test_the_composer_takes_a_pdf_for_every_model_as_text_for_one_that_lists_no_files(self):
+        tab = self.make_tab(NEMO)
+        path = os.path.join(self.temp.name, 'birds.pdf')
+        Path(path).write_bytes(TWO_PAGES)
+        composer = tab.chat_input
+        for model in (NEMO, SCALEDOWN):
+            with self.subTest(model=model):
+                self.select(tab, model)
+                self.assertFalse(composer.document_support)
+                composer.import_images([path])
+                pump_until(lambda: composer.document_tokens() and not composer.pending_imports)
+                self.assertEqual(composer.get_images(), [encoded()])
+                composer.restore_images([])
+        self.select(tab, QWEN)
+        self.assertTrue(composer.document_support)
+        composer.import_images([path])
+        pump_until(lambda: composer.document_pages() == {encoded(): 2} and not composer.pending_imports)
+        self.assertEqual(composer.document_tokens(), {})
+        body = self.send(tab, 'What colour is the heron?')[1]
+        self.assertEqual([part['type'] for part in body['messages'][-1]['content']], ['file', 'text'])
+        self.assertNotIn('birds', json.dumps(body))
 
     def test_tab_sends_the_key_and_the_reasoning_object(self):
         tab = self.make_tab(QWEN)
@@ -456,6 +484,67 @@ class CacheTests(Gateway, unittest.TestCase):
                 self.server.lines = [event({}, 'stop', usage=dict(usage, prompt_tokens=10)), DONE]
                 last = list(self.provider().chat(FABLE, USER))[-1]
                 self.assertEqual(last.get('prompt_eval_cache_write_count'), written)
+
+
+class DocumentTests(Gateway, unittest.TestCase):
+    """A PDF through the gateway (WP-320): who reads one, by the list, and the body that holds one."""
+    DOCUMENT = {'data': encoded(), 'pages': 2}
+
+    def part(self, data=TWO_PAGES):
+        return {'type': 'file', 'file': {'filename': 'document.pdf',
+                                         'file_data': 'data:application/pdf;base64,' + encoded(data)}}
+
+    def asked(self, *messages, model=QWEN):
+        return self.provider().request_body(model, list(messages))
+
+    def test_a_model_whose_tags_have_file_input_reads_one_and_no_other_does(self):
+        provider = self.provider()
+        for model in LISTED:
+            with self.subTest(model=model):
+                details = provider.show_model(model)
+                reads = model in (QWEN, FABLE)
+                self.assertIs('file-input' in (self.entry(model).get('tags') or []), reads)
+                # No tags is a no, where it leaves open whether the model sees images.
+                self.assertIs(supports(details, 'documents'), reads)
+                self.assertIs(provider.model_capabilities(details).documents, reads)
+        self.assertIsNone(supports(provider.show_model(SCALEDOWN), 'vision'))
+        # No embedding, decision or image model, whatever its tags.
+        files = {'id': 'x', 'type': 'image', 'tags': ['file-input', 'vision']}
+        for details in (vercel.describe_embedding(files), vercel.describe_decision(files), vercel.describe_image(files),
+                        None, {}):
+            with self.subTest(details=details):
+                self.assertFalse(provider.model_capabilities(details).documents)
+
+    def test_the_part_before_the_text_and_the_images(self):
+        user = {'role': 'user', 'content': 'Q', 'documents': [self.DOCUMENT]}
+        text, picture = {'type': 'text', 'text': 'Q'}, {'type': 'image_url', 'image_url': {
+            'url': 'data:image/png;base64,' + PNG}}
+        other = pdf('One page.')
+        for message, content in ((user, [self.part(), text]), (dict(user, content=''), [self.part()]),
+                                 (dict(user, images=[PNG]), [self.part(), text, picture]),
+                                 (dict(user, documents=[{'data': encoded(other), 'pages': 1}, self.DOCUMENT]),
+                                  [self.part(other), self.part(), text])):
+            with self.subTest(content=[part['type'] for part in content]):
+                body = self.asked(message)
+                self.assertEqual(body['messages'], [{'role': 'user', 'content': content}])
+                self.assertFalse({'plugins', 'provider'} & set(body))
+        # One of an earlier turn stays with its own message, and is sent again.
+        later = self.asked(user, {'role': 'assistant', 'content': 'A'}, {'role': 'user', 'content': 'And?'})
+        self.assertEqual(later['messages'], [{'role': 'user', 'content': [self.part(), text]},
+                                             {'role': 'assistant', 'content': 'A'}, {'role': 'user', 'content': 'And?'}])
+        self.assertNotIn('plugins', later)
+        # A cache's marker goes on the text, never on the file.
+        marked = self.asked(user, model='anthropic/claude-haiku-5.5')
+        self.assertEqual(marked['messages'][0]['content'], [self.part(), dict(text, cache_control=MARK)])
+
+    def test_a_request_with_no_pdf_is_the_same_bytes_as_before(self):
+        history = [SYSTEM, {'role': 'user', 'content': 'Look', 'images': [PNG], 'documents': []},
+                   {'role': 'assistant', 'content': 'Seen.'}, {'role': 'user', 'content': 'Then?'}]
+        self.assertEqual(json.dumps(self.asked(*history)), (
+            '{"model": "' + QWEN + '", "messages": [{"role": "system", "content": "Be brief."}, '
+            '{"role": "user", "content": [{"type": "text", "text": "Look"}, {"type": "image_url", "image_url": '
+            '{"url": "data:image/png;base64,' + PNG + '"}}]}, {"role": "assistant", "content": "Seen."}, '
+            '{"role": "user", "content": "Then?"}], "stream": true, "stream_options": {"include_usage": true}}'))
 
 
 if __name__ == '__main__':

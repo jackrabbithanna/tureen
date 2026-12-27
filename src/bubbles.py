@@ -1,6 +1,7 @@
 from gettext import gettext as _
 from typing import Optional, Any, Dict
 from gi.repository import Gtk
+from .citations import marks
 from .markdown_view import MarkdownView
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/ai_bubble.ui')
@@ -36,6 +37,7 @@ class AiBubble(Gtk.ListBoxRow):
         self.bubble_box.append(self.markdown_view)
         
         self.full_text: str = ""
+        self._marks: list = []  # of what the reply cites, once it is complete
         self.thinking_text: str = ""
         self.copy_button = Gtk.Button(label=_('Copy Answer'))
         from .widgets.feedback import copy_text
@@ -68,7 +70,7 @@ class AiBubble(Gtk.ListBoxRow):
 
     def _show_text(self, streaming: bool = False) -> None:
         if isinstance(self.markdown_view, MarkdownView):
-            self.markdown_view.update(self.full_text, streaming=streaming)
+            self.markdown_view.update(self.full_text, streaming=streaming, marks=None if streaming else self._marks)
         else:
             self.markdown_view.update(self.full_text)
 
@@ -93,13 +95,15 @@ class AiBubble(Gtk.ListBoxRow):
             'Timed by Tureen, not reported by the server. The total includes network delay and model loading.'))
 
     def show_response_metadata(self, metadata, show_stats=True):
-        # One complete render, so a finished response looks the same as one loaded from history.
+        # One complete render, so a finished response looks the same as one loaded from history, with the marks of what
+        # it cites; Copy Answer copies the text without them.
+        self._marks = marks(self.full_text, metadata.get('citations'))
         self._show_text()
         if metadata.get('tool_round') and self.json_view is not None:
             self.bubble_box.remove(self.json_view)
             self.json_view = None
             self.markdown_view = MarkdownView()
-            self.markdown_view.update(self.full_text)
+            self._show_text()
             self.bubble_box.append(self.markdown_view)
         if self.json_view is not None:
             self.json_view.update(self.full_text)
@@ -213,6 +217,8 @@ def format_statistics(stats, elapsed=None, first_token=None):
     add('prompt_eval_cached_count', _('Cached: {0} tokens'))
     if _measured(stats.get('prompt_eval_cache_write_count')) and stats['prompt_eval_cache_write_count'] > 0:
         add('prompt_eval_cache_write_count', _('Written to cache: {0} tokens'))  # A zero says nothing worth a line.
+    if _measured(stats.get('prompt_eval_cache_write_hour_count')) and stats['prompt_eval_cache_write_hour_count'] > 0:
+        add('prompt_eval_cache_write_hour_count', _('Of it for an hour: {0} tokens'))
     if _measured(stats.get('web_search_count')) and stats['web_search_count'] > 0:
         add('web_search_count', _('Web searches: {0}'))  # The host's, each charged beside the tokens.
     add('prompt_eval_duration', _('Prompt evaluation: {0}'), duration)
@@ -227,6 +233,11 @@ def format_statistics(stats, elapsed=None, first_token=None):
             fields.append(_('Tokens/s (measured locally): {0}').format(f'{tokens / span:.2f}'))
     if stats.get('done_reason'):
         fields.append(_('Finish: {0}').format(stats['done_reason']))
+    # As the host said it, of a reply Fast was asked for or that was made fast; at Standard, nothing is said.
+    if stats.get('speed') == 'fast':
+        fields.append(_('Speed: Fast'))
+    elif stats.get('speed') == 'standard':
+        fields.append(_('Speed: Standard (Fast was asked for and not given)'))
     # Another model than the one asked answered: the host let it, when the one asked declined.
     if isinstance(stats.get('answered_by'), str) and stats['answered_by']:
         fields.append(_('Answered by: {0}').format(stats['answered_by']))

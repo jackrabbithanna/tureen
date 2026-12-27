@@ -36,6 +36,7 @@ class ModelUseRegistry:
     def __init__(self):
         self.lock = threading.RLock()
         self.reserved = set()
+        self.loading = set()  # of those reserved, the ones being loaded
         self.active = {}
         self.sources = []
 
@@ -47,17 +48,21 @@ class ModelUseRegistry:
         with self.lock:
             return bool(self.active.get(model_key(host, model))) or any(s(host, model) for s in self.sources)
 
-    def reserve(self, host, model):
+    def reserve(self, host, model, loading=False):
+        """Hold a model nothing uses, so that nothing begins to: whether it was free. `loading` says it is to be loaded."""
         key = model_key(host, model)
         with self.lock:
             if key in self.reserved or self.busy(host, model):
                 return False
             self.reserved.add(key)
+            if loading:
+                self.loading.add(key)
             return True
 
     def release(self, host, model):
         with self.lock:
             self.reserved.discard(model_key(host, model))
+            self.loading.discard(model_key(host, model))
 
     def claim(self, host, model):
         """Count `model` as in use until the claim returned is released.

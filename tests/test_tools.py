@@ -18,6 +18,8 @@ from src.database import DatabaseManager
 from src.widgets.chat_view import GenerateTab
 from src.tool_calling import EXAMPLE_TOOLS, InvalidTools, inspect_calls, parse_tools
 from src.widgets.json_view import buffer_text
+from src.search_reader import SCHEMA_VERSION
+import test_read_document as read_tests
 import test_ui
 from test_transport import Server
 import store_reads
@@ -82,8 +84,7 @@ class ToolUITests(unittest.TestCase):
         self.windows.append(window)
         window.present()
         self.assertIsNone(tab.options_panel._settings_dialog)
-        tab.advanced.set_expanded(True)
-        test_ui.pump_until(lambda: tab.options_panel.get_mapped())
+        test_ui.pump_until(lambda: tab.options_panel.tools_check.get_mapped())
         tab.options_panel.tools_check.set_active(True)
         test_ui.pump_until(lambda: tab.options_panel._tools_dialog is not None)
         editor = tab.options_panel._tools_dialog
@@ -139,7 +140,7 @@ class ToolUITests(unittest.TestCase):
         db = DatabaseManager(path)
         self.addCleanup(db.close)
         with db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 45)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
         with sqlite3.connect(db.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 4)
             self.assertEqual(backup.execute('SELECT content, response_metadata FROM messages').fetchall(),
@@ -218,6 +219,14 @@ class ToolResultTests(unittest.TestCase):
         plain = self.render(answered('generate_text', 'Once.', host='h1', model='one'))
         self.assertIn('Local · one', labels(plain))
 
+    def test_a_message_is_shown_as_text_with_what_became_of_it(self):
+        fields = answered('notify', 'The notification was sent.')
+        for arguments, shown in (({'message': HOSTILE, 'title': 'Tests\u202e'}, ['Tests\ufffd', HOSTILE]),
+                                 ({'message': 'Only this.'}, ['Only this.']), ({'message': 7}, []), ([], [])):
+            with self.subTest(arguments=arguments):
+                self.assertEqual(labels(self.render({**fields, 'arguments': json.dumps(arguments)})),
+                                 [*shown, 'The notification was sent.'])
+
     def test_an_image_is_shown_at_most_its_side_and_a_small_one_at_its_own_size(self):
         large = Gdk.MemoryTexture.new(1200, 600, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes(1200 * 600 * 4)),
                                       1200 * 4).save_to_png_bytes().get_data()
@@ -262,6 +271,31 @@ class ToolResultTests(unittest.TestCase):
         refused = self.render(answered('fetch_url', 'The user did not allow it.', ending=ev.ENDED_REFUSED))
         self.assertEqual(labels(refused), ['The user did not allow it.'])
 
+    def test_a_document_shows_its_title_pages_address_and_the_text_alone_and_an_image_document_its_image(self):
+        text = 'First <b>line</b>.\n\nSecond [S1] line.'
+        about = {'id': 'd', 'title': HOSTILE, 'characters': 900, 'pages': 9}
+        structured = {'kind': 'text', 'document': about, 'collection': {'id': 'c', 'name': 'Notes'}, 'offset': 40,
+                      'end': 40 + len(text), 'pages': [2, 3], 'more': True, 'url': 'javascript:alert(1)'}
+        tail = '\n' + json.dumps(structured, ensure_ascii=False, separators=(',', ':'))
+        words = (f'{HOSTILE} — characters 40 to {40 + len(text)} of 900:\n\n[S1] {HOSTILE}\nURL: javascript:alert(1)\n{text}'
+                 f'\n\n[More follows: read_document {{}} goes on from there.]{tail}')
+        shown = labels(self.render(answered('read_document', words, structured=structured, artifact='text#1')))
+        self.assertEqual(shown, [HOSTILE, _('Pages: {0}').format('2, 3'), 'javascript:alert(1)', text, 'text#1'])
+        # An image document: its image, read by its artifact, and its caption.
+        structured = {'kind': 'image', 'document': dict(about, title='Chart'), 'caption': 'Rising.', 'width': 1, 'height': 1,
+                      'collection': {'id': 'c', 'name': 'Notes'}}
+        widget = self.render(answered('read_document', 'Chart — an image', structured=structured, artifact='image#1',
+                                      artifactUrl=artifact_url(str(uuid.uuid4()))))
+        self.assertEqual(len(widgets(widget, Gtk.Picture)), 1)
+        self.assertEqual(labels(widget), ['Chart', 'Rising.', 'image#1'])
+        # A list: the collection and its documents' titles.
+        structured = {'kind': 'documents', 'collection': {'id': 'c', 'name': 'Notes'}, 'count': 2, 'offset': 0, 'listed': 2,
+                      'documents': [about, dict(about, title='Second')]}
+        self.assertEqual(labels(self.render(answered('read_document', '2 documents', structured=structured))),
+                         ['Notes', HOSTILE + '\nSecond'])
+        refused = self.render(answered('read_document', 'There is no document x.', ending=ev.ENDED_ERROR))
+        self.assertEqual(labels(refused), ['There is no document x.'])
+
     def test_model_tools_show_their_text_host_model_and_cost(self):
         for name in ('generate_text', 'decide', 'list_models'):
             with self.subTest(name=name):
@@ -273,6 +307,29 @@ class ToolResultTests(unittest.TestCase):
         # A host no longer known is named by its id; a call with no host names neither.
         self.assertEqual(labels(self.render(answered('generate_text', 'Hi.', host='gone', model='m')))[-1], 'gone · m')
         self.assertEqual(labels(self.render(answered('list_models', 'Two models.'))), ['Two models.'])
+
+
+class DocumentCardTests(read_tests.Reading):
+    def test_a_document_s_card_shows_the_very_piece_its_call_gave(self):
+        """The card finds the text in the words a model reads (`document_result`), whose frame `knowledge.passage` makes:
+        real calls through the executor, of a web document and of one with no address, in the middle and at the end."""
+        text = '\nFirst line.\n\n[S1] Second\nURL: none\n\n[More follows: x]\nThe last.\n'
+        source = {'source_url': 'https://example.org/a', 'final_url': 'https://example.org/b', 'fetched_at': 1.0,
+                  'content_type': 'text/html', 'selector': '', 'extractor': 'x', 'edited': 0}
+        web, plain = (read_tests.document(text, title) for title in ('Of the\nweb', 'Of a\nfile'))
+        self.knowledge.save_web_document(web, source, self.collection)
+        self.add(plain, self.collection)
+        for made, address in ((web, ['https://example.org/b']), (plain, [])):
+            for where in ({}, {'limit': 30}, {'offset': 14}, {'offset': 5, 'limit': 20}):
+                with self.subTest(title=made['title'], where=where):
+                    task = self.in_session('read_document', {'document': made['id'], **where})
+                    fields = self.tool_calls(task['id'])[0]['fields']
+                    # The piece itself, as the call stored it: a page is cut at a line's end, so not always at its limit.
+                    given = self.db.artifacts.read(self.db.artifacts.find(task['contextId'], 'text#1')['id']).decode()
+                    structured = self.result(task)['structured']
+                    self.assertEqual(given, text[structured['offset']:structured['end']])
+                    widget = tool_view.tool_renderers(None, None)['read_document'](fields)
+                    self.assertEqual(labels(widget), [' '.join(made['title'].split()), *address, given, 'text#1'])
 
 
 if __name__ == '__main__':

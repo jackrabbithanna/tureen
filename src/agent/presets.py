@@ -3,8 +3,8 @@
 The file tools are the OS tools (`OS`, `tools.os.SOURCE`; `FILE_TOOLS` by name). A run works in folders where its record
 names a working folder (`folder`, `works_in_folders`), and nothing else decides it: such a run may have the file tools,
 and one without a folder has none of them (`file_tools_left_out`). There is one default for the tools, the agent's
-(`AGENT`): every tool of Tureen's and the file tools, but the host's, with the plan and the tools of sub-agents where
-the run's kind offers them, the file tools left out where the run has no folder (`default_tools`). `shell` (and
+(`AGENT`): every tool of Tureen's and the file tools, with the search a model's host runs, the plan and the tools of
+sub-agents where the run's kind offers them, the file tools left out where the run has no folder (`default_tools`). `shell` (and
 `command` beside it) is offered only where the daemon decided that commands can run (`has_shell`), and `git` only
 outside the Flatpak, and there only with host access and this computer's git (`has_git`; the tool refuses). The file
 tools are offered to no outside MCP client, chat or typed call (`tools.registry.NAMED_ONLY`).
@@ -15,35 +15,62 @@ a draft that names it and no tools, and for a run kept before its tools were rec
 default.
 
 What a session records for its next run is in its settings' `request`, in the request record's fields for kind `agent`:
-`tools` (the names switched on), `system`, `thinking`, its folders: `folder`, the working folder, and `allowedFolders`,
-the further ones, `agentRecipes`, the ids of the saved prompt recipes its runs' sub-agents may run, and `skills`, what
-is chosen of skills (`skill_choice`). A run records what it uses in its own record, fixed as it starts
-(`loop.AgentKind.fill`). Pure and light."""
+`tools` (the names switched on), `system`, `thinking` (`records.is_thinking`), `speed` (Fast, where it is asked for), `verbosity` (Reply
+Detail, where one is), its folders: `folder`, the working folder, and `allowedFolders`, the further ones,
+`agentRecipes`, the ids of the saved prompt recipes its runs' sub-agents may run, and `skills`, what is chosen of skills
+(`skill_choice`), and `memory`, `{"on": false}` for runs with no notes (`agent.notes`). A run records what it uses in its own record, fixed as it starts (`loop.AgentKind.fill`). Pure and
+light."""
 from dataclasses import dataclass
 from typing import Any, Optional
 
 from .. import flatpak
+from ..records import is_thinking
 from ..settings_registry import AGENT_PROMPT
 from ..skill_choice import reads as reads_skills
+from ..skill_choice import reads_memory
 
 CONDUCTOR = 'conductor'
 AGENT = 'agent'
+# The speed a request may ask for (`records.FAST`) and how full its replies (`records.VERBOSITIES`), named here so that
+# this module stays light.
+FAST = 'fast'
+VERBOSITIES = ('low', 'medium', 'high')
 # The sources of Tureen's own tools and of the OS tools (`tools.tureen.SOURCE`, `tools.os.SOURCE`), the tool that runs
 # commands (`tools.os_shell.Shell`) and the mode in which none can (`tools.contain.NO_SHELL`), named here so that this
 # module stays light.
 TUREEN, OS = 'tureen', 'os'
-# The source of the tools a model's host runs (`tools.host_search.SOURCE`, WP-254): listed for every agent's run, on in
-# no default.
+# The source of the tools a model's host runs (`tools.host_search.SOURCE`, WP-254) and the one it has, its web search:
+# listed for every agent's run and every recipe's, in an agent's default and never in a recipe's (WP-379).
 HOST = 'host'
+SEARCH = 'web_search'
+# The source of `read_resource` (`tools.registry.SERVERS`, WP-366): in the default, and in a run's request only where a
+# server that is on has its resources switched on (`loop.AgentKind.tool_set`).
+SERVERS = 'servers'
+# The source of the tools that keep something in the library (`tools.registry.COLLECTIONS`, WP-370): in the default.
+COLLECTIONS = 'collections'
+# The source of `notify` (`tools.registry.NOTICES`, WP-372): in the default, and in a run's request only while the switch
+# `notify.agent_message` is on (`loop.AgentKind.tool_set`); never a sub-agent's.
+NOTICES = 'notices'
+# The source of the tools of the notes an agent keeps between sessions (`tools.registry.MEMORY`, WP-374), by name: an
+# agent's run's alone, as `AGENTS`, never a recipe's; in the default (`Preset.alone`), and in a run's request only while the
+# run has memory (`loop.AgentKind.offers_memory`). A sub-agent has `recall` alone.
+MEMORY = 'memory'
+MEMORY_TOOLS = ('remember', 'recall', 'forget')
+# Small Model's id where a session or a draft keeps which agent it took its settings from (their part `agent`). No
+# stored agent has it: the store makes each one's id itself, a UUID, and takes none from outside.
+SMALL_ID = 'builtin:small-model'
 # The source of an agent's loop's own tools (`tools.registry.AGENTS`): the tools of sub-agents (`agent.subagents`,
-# WP-257), the agent's plan (`agent.plan`, WP-265) and its question to the person (`agent.ask_user`, WP-290) and the skill it
-# writes (`agent.create_skill`, WP-312); listed for an agent's run (`listed(agents=True)`), never a
+# WP-257), the agent's plan (`agent.plan`, WP-265; `agent.plan_document`, WP-330), its question to the person
+# (`agent.ask_user`, WP-290) and the skill it writes (`agent.create_skill`, WP-312); listed for an agent's run (`listed(agents=True)`), never a
 # recipe's, so no recipe names them. Which are on by default is each preset's (`Preset.own`), where the run's kind
 # offers them (`default_tools` with `agents`): never in a recipe's run. The tools of sub-agents (`subagents.NAMES`) go
 # together.
 AGENTS = 'agents'
 AGENT_TOOLS = ('spawn_agent', 'wait_agent', 'send_input', 'close_agent', 'list_agents')
 PLAN = 'update_plan'
+# The plan document's tool (`agent.plan_document`, WP-330): under `update_plan`'s one switch, so in no default and no
+# stored list; a run that has `update_plan` on is given it as its tools are settled (`with_document`).
+WRITE_PLAN = 'write_plan'
 # The agent's question to the person (WP-290): the run's first agent alone has it, never a sub-agent.
 ASK = 'ask_user'
 # The tools of an agent's loop's own that a default has, in the order it lists them.
@@ -54,8 +81,8 @@ CREATE_SKILL = 'create_skill'
 # The loop's own tools that are on in no default (`Preset.own` never names one): off in a new session, a saved agent and a draft
 # until the person switches one on.
 ASKED_FOR = (CREATE_SKILL,)
-# Every tool of the loop's own: never a recipe's, nor a step of one saved from a run.
-LOOP_TOOLS = (*OWN_TOOLS, *ASKED_FOR)
+# Every tool of the loop's own, and those of its notes: never a recipe's, nor a step of one saved from a run.
+LOOP_TOOLS = (*OWN_TOOLS, WRITE_PLAN, *ASKED_FOR, *MEMORY_TOOLS)
 # The tools of an agent's run that has a list of skills (`agent.skill_tools`, WP-299), by name: in no registry and no
 # default, and never a step of a recipe saved from a run.
 SKILL_TOOLS = ('load_skill', 'read_skill_resource', 'search_skills')
@@ -72,24 +99,28 @@ FILE_TOOLS = ('ls', 'find', 'grep', 'read', 'write', 'edit', SHELL, COMMAND, GIT
 
 @dataclass(frozen=True)
 class Preset:
-    """`sources` are the sources whose every tool is on when nothing names the tools, but the host's (`HOST`);
+    """`sources` are the sources whose every tool is on when nothing names the tools, the host's (`HOST`) in an agent's
+    run alone;
     `prompt` the setting that holds the editable part of the system prompt when nothing names one; `own` the loop's own
-    tools its default has where the run's kind offers them (`OWN_TOOLS`, in that order)."""
+    tools its default has where the run's kind offers them (`OWN_TOOLS`, in that order); `alone` the sources whose every
+    tool is on in an agent's run alone, never in a recipe's."""
     name: str
     sources: tuple
     prompt: str
     own: tuple = ()
+    alone: tuple = ()
 
 
 # The one default (`AGENT`), and the Conductor's, read where old data names it: Tureen's tools and the plan.
 PRESETS = {CONDUCTOR: Preset(CONDUCTOR, (TUREEN, HOST), AGENT_PROMPT, own=(PLAN,)),
-           AGENT: Preset(AGENT, (TUREEN, OS, HOST), AGENT_PROMPT, own=OWN_TOOLS)}
+           AGENT: Preset(AGENT, (TUREEN, OS, SERVERS, COLLECTIONS, NOTICES, HOST), AGENT_PROMPT, own=OWN_TOOLS,
+                         alone=(MEMORY,))}
 
 
-def sources() -> tuple:
+def sources(agents: bool = False) -> tuple:
     """The sources whose tools an agent's or a recipe's run may name: the one default's, every one, the file tools'
-    among them."""
-    return PRESETS[AGENT].sources
+    among them; with `agents` those of an agent's run alone too, its loop's own and its notes'."""
+    return (*PRESETS[AGENT].sources, *((AGENTS, MEMORY) if agents else ()))
 
 
 def preset(name: Any) -> Preset:
@@ -142,26 +173,26 @@ def _offered(name: str, registry, shell: bool, git: bool) -> bool:
 
 def listed(registry, shell: bool = True, containment: Any = None, agents: bool = False, folder: bool = True) -> list:
     """The tools a run may name: those listed with every source (`sources`, `ToolRegistry.listed`), the file tools
-    only where it works in folders (`folder`), with `agents` an agent's loop's own too (`AGENTS`: an agent's run, never
-    a recipe's), and `shell` only where commands can run (`shell`), `git` only where it is offered (`has_git`): with
+    only where it works in folders (`folder`), with `agents` an agent's loop's own too and its notes' (`AGENTS`, `MEMORY`:
+    an agent's run, never a recipe's), and `shell` only where commands can run (`shell`), `git` only where it is offered (`has_git`): with
     none, it is not offered at all, and a call of it is an unknown tool's."""
     git = has_git(containment)
-    named = tuple(source for source in sources() if folder or source != OS)
-    return [name for name in registry.listed((*named, AGENTS) if agents else named)
+    named = tuple(source for source in sources(agents) if folder or source != OS)
+    return [name for name in registry.listed(named)
             if _offered(name, registry, shell, git)]
 
 
 def default_tools(found: Preset, registry, shell: bool = True, containment: Any = None, agents: bool = False,
                   folder: bool = True) -> list:
-    """The tools a preset has on by default: every tool of each of its sources the registry has, in order, but those a
-    model's host runs (`HOST`), which a session turns on, and the file tools where the run has no working folder
-    (`folder` False); `shell` only where commands can run, `git` only where it is offered; and with `agents` (the run's
-    kind offers the loop's own tools: an agent's run, never a recipe's), the loop's own tools after them that the
-    preset has on (`Preset.own`) and are registered. Every reader of a default asks here: the loop's `fill`, the
-    player's, `tools/list` and the window's tab."""
+    """The tools a preset has on by default: every tool of each of its sources the registry has, in order, but the file
+    tools where the run has no working folder (`folder` False); `shell` only where commands can run, `git` only where it
+    is offered; and with `agents` (the run's kind offers the loop's own tools: an agent's run, never a recipe's), the
+    search a model's host runs (`HOST`), the tools an agent's run alone has (`Preset.alone`) and, after them, the loop's
+    own that the preset has on (`Preset.own`) and are registered. Every reader of a default asks here: the loop's
+    `fill`, the player's, `tools/list` and the window's tab."""
     made: list = []
-    for source in found.sources:
-        if source == HOST or source == OS and not folder:
+    for source in (*found.sources, *(found.alone if agents else ())):
+        if source == HOST and not agents or source == OS and not folder:
             continue
         try:
             made += registry.names(source)
@@ -182,10 +213,33 @@ def names(value: Any) -> Optional[list]:
     return list(dict.fromkeys(value))
 
 
+def tool_names(value: Any) -> Optional[list]:
+    """`value` as a run's or a session's list of tools (`names`): one that names `write_plan`, by hand, names the switch
+    it is under, `update_plan`."""
+    found = names(value)
+    return None if found is None else list(dict.fromkeys(PLAN if name == WRITE_PLAN else name for name in found))
+
+
+def with_document(tools: list) -> list:
+    """The tools a run has on, of a list of them that names the plan's switch by `update_plan` alone: `write_plan` after
+    it."""
+    return [made for name in tools for made in ((name, WRITE_PLAN) if name == PLAN else (name,))]
+
+
+def memory_of(member: Any, agent: Any) -> Optional[dict]:
+    """What a session's request or a draft says of notes (`skill_choice.reads_memory`), `member`, where it took its settings
+    from `agent` (its part `agent`); None for nothing. One made from Small Model before there were notes says nothing, and
+    has none as Small Model has (WP-374): the tab writes `on` true where the person switches them on in it."""
+    if reads_memory(member):
+        return member
+    return {'on': False} if isinstance(agent, dict) and agent.get('id') == SMALL_ID else None
+
+
 def requested(settings: Any) -> dict:
     """What an agent session's settings (`sessions.settings`) name for its next run: `tools`, `system`, `thinking`,
-    `folder`, `allowedFolders`, `agentRecipes` and `skills` from their `request`, and `preset` where old data
-    holds it, each when it reads as the request record takes it; a session's request is not checked when it is written
+    `speed` (`fast` alone: any other is Standard), `verbosity` (one of `VERBOSITIES` alone), `folder`,
+    `allowedFolders`, `agentRecipes`, `skills` and `memory` from their `request`, and `preset` where old data holds it, each when
+    it reads as the request record takes it; a session's request is not checked when it is written
     (`settings_store.check_session`), so one that does not read is left out."""
     request = settings.get('request') if isinstance(settings, dict) else None
     if not isinstance(request, dict):
@@ -193,13 +247,17 @@ def requested(settings: Any) -> dict:
     found: dict = {}
     if isinstance(request.get('preset'), str) and request['preset'] in PRESETS:
         found['preset'] = request['preset']
-    tools = names(request.get('tools'))
+    tools = tool_names(request.get('tools'))
     if tools is not None:
         found['tools'] = tools
     if isinstance(request.get('system'), str):
         found['system'] = request['system']
-    if isinstance(request.get('thinking'), (bool, str)):
+    if is_thinking(request.get('thinking')):
         found['thinking'] = request['thinking']
+    if request.get('speed') == FAST:
+        found['speed'] = FAST
+    if request.get('verbosity') in VERBOSITIES:
+        found['verbosity'] = request['verbosity']
     if isinstance(request.get('folder'), str) and request['folder']:
         found['folder'] = request['folder']
     folders = names(request.get('allowedFolders'))
@@ -210,6 +268,9 @@ def requested(settings: Any) -> dict:
         found['agentRecipes'] = recipes
     if reads_skills(request.get('skills')):
         found['skills'] = request['skills']
+    memory = memory_of(request.get('memory'), settings.get('agent'))
+    if memory is not None:
+        found['memory'] = memory
     return found
 
 
@@ -226,5 +287,5 @@ def session_tools(settings: Any, registry) -> list:
 def run_tools(record: dict, registry) -> list:
     """The tools a run has switched on: its record's `tools`, else (a run kept before they were recorded) its preset's
     default."""
-    tools = names(record.get('tools'))
+    tools = tool_names(record.get('tools'))
     return tools if tools is not None else default_tools(preset(record.get('preset')), registry)

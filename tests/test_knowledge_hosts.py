@@ -13,7 +13,6 @@ from gi.repository import Gdk, Gio, Gtk
 
 from legacy_schema import begin_index
 from provider_fixture import LIMITED, provider_patch
-import window_modes
 from src import database
 from src.app_context import AppContext
 from src.database import DatabaseManager, DatabaseUpgradeError
@@ -24,6 +23,7 @@ from src.providers.registry import PROVIDERS
 from src.widgets.knowledge_common import HostModels, IndexDialog, verification_notice
 from src.widgets.knowledge_view import KnowledgeView
 from src.widgets.source_views import SourcePicker
+from src.search_reader import SCHEMA_VERSION
 from test_knowledge import TAG
 import test_ui
 from test_ui import pump_until
@@ -298,7 +298,7 @@ class HostKindMigrationTests(unittest.TestCase):
             context = AppContext(temp)
             try:
                 db = context.storage.db
-                self.assertIn('.pre-v45-', db.backup_path)
+                self.assertIn(f'.pre-v{SCHEMA_VERSION}-', db.backup_path)
                 with sqlite3.connect(db.backup_path) as backup:
                     self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 12)
                     self.assertNotIn('host_kind', self.columns(backup, 'knowledge_collections'))
@@ -306,7 +306,7 @@ class HostKindMigrationTests(unittest.TestCase):
                     # The chat is in the backup only, its options as it saved them.
                     saved = json.loads(backup.execute("SELECT options FROM chats WHERE id='chat'").fetchone()[0])['knowledge']
                 with db._get_conn() as conn:
-                    self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 45)
+                    self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
                 collection, index = db.knowledge.knowledge_collections()[0], db.knowledge.knowledge_indexes()[0]
                 self.assertEqual((collection['host'], collection['host_kind'], collection['ready']), (URL, 'ollama', 1))
                 self.assertEqual((index['host'], index['host_kind'], index['status']), (URL, 'ollama', 'complete'))
@@ -357,6 +357,7 @@ class KnowledgeHostUITests(unittest.TestCase):
         self.stack.enter_context(patch.dict(PROVIDERS, TYPES))
         self.ollama, self.prints, self.limited = three_hosts(self.storage)
         self.pickers = []
+        self.context.directory.load()
 
     def tearDown(self):
         for picker in self.pickers:
@@ -522,14 +523,6 @@ class KnowledgeHostUITests(unittest.TestCase):
             dialog._closed()
         saved = self.storage.db.knowledge.knowledge_collection('plain')
         self.assertEqual((saved['host'], saved['host_kind']), (URL, 'fingerprint'))
-
-
-# With no database connection (`window_modes`): the library's views reach it through the engine's calls alone.
-NO_DATABASE = {'KnowledgeHostUITests': (
-    'test_picker_lists_through_the_provider_and_selects_by_type_and_address',
-    'test_source_picker_follows_a_collections_type_and_keeps_it_in_the_chat_options')}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

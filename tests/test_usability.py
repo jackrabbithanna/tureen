@@ -37,6 +37,7 @@ class UsabilityTests(unittest.TestCase):
         with_engine(self.context)
         self.storage = self.context.storage
         self.storage.add_host('Embeddings', 'http://embed:11434')
+        window_modes.connect(self)
         self.config = new_config(TAG['name'], TAG['digest'])
         self.stack = ExitStack()
         self.stack.enter_context(provider_patch('list_models', return_value=[TAG]))
@@ -80,6 +81,7 @@ class UsabilityTests(unittest.TestCase):
 
     def test_text_import_requires_explicit_destination_and_preserves_draft(self):
         collection(self.storage.db, 'Manuals', self.config)
+        self.context.directory.load()
         dialog = self.present(TextImportDialog(self.context))
         dialog.title_entry.set_text('Getting started')
         dialog.editor.get_buffer().set_text('Install Tureen using GNOME Builder.')
@@ -151,6 +153,7 @@ class UsabilityTests(unittest.TestCase):
 
     def test_closing_file_review_cancels_extraction_without_saving(self):
         collection(self.storage.db, 'Files', self.config)
+        self.context.directory.load()
         path = Path(self.temp.name) / 'draft.txt'
         path.write_text('Unsaved document')
         entered, release = threading.Event(), threading.Event()
@@ -380,6 +383,7 @@ class UsabilityTests(unittest.TestCase):
         collection(self.storage.db, 'A', self.config)
         other = new_config(TAG['name'], TAG['digest'], 'custom', query_prefix='Find: ')
         collection(self.storage.db, 'B', other)
+        self.context.directory.load()
         picker = self.present(SourcePicker(self.context, {}, lambda r: None))
         a = picker.collection_checks['A'][0]
         b = picker.collection_checks['B'][0]
@@ -401,25 +405,21 @@ class UsabilityTests(unittest.TestCase):
         tab = ChatTab(self.context, None)  # a new chat: nothing is sent, so no engine is asked
         self.tabs.append(tab)
         self.window.set_content(tab)
-        tab.advanced.set_expanded(True)
+        tab.editor.show_page('settings')
         panel = tab.options_panel
-        pump_until(lambda: panel.get_mapped() and self.context.services.idle and not tab.chat_input.capabilities_loading)
+        pump_until(lambda: panel.settings_content.get_mapped() and self.context.services.idle and not tab.chat_input.capabilities_loading)
         end = time.monotonic() + .15
         pump_until(lambda: time.monotonic() >= end)
         height = tab.timeline.get_height()
-        panel.open_settings()
-        pump_until(lambda: panel._settings_dialog.get_mapped())
-        self.assertEqual(tab.timeline.get_height(), height)
         panel.temperature_entry.set_text('wrong')
-        panel._settings_done()
-        self.assertIsNotNone(panel._settings_dialog)
+        with self.assertRaises(ValueError):
+            tab.editor.read_input('Hi')
+        self.assertIsNone(panel._settings_dialog)
         self.assertTrue(panel.field_errors['temperature_entry'].get_visible())
+        self.assertEqual(tab.timeline.get_height(), height)
         panel.temperature_entry.set_text('0.4')
         panel.keep_alive_dropdown.set_selected(5)
         panel.keep_alive_entry.set_text('42')
-        panel._settings_done()
-        pump_until(lambda: panel._settings_dialog is None)
-        panel.open_settings()
         self.assertEqual(panel.get_options_from_ui()['temperature'], .4)
         self.assertEqual(panel.get_keep_alive(), 42)
         self.assertEqual(tab.chat_input.send_button.get_icon_name(), 'system-search-symbolic')
@@ -433,11 +433,3 @@ class UsabilityTests(unittest.TestCase):
         self.assertTrue(dialog.validation_error.get_visible())
         dialog.hostname_entry.set_text('http://localhost:11434')
         self.assertTrue(dialog.get_response_enabled('save'))
-
-
-# With no database connection (`window_modes`): the library's views reach it through the engine's calls alone.
-NO_DATABASE = {'UsabilityTests': (
-    'test_destination_creation_and_all_imports_share_selected_collection',
-    'test_file_queue_reviews_one_at_a_time_and_recovers_from_bad_file')}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)

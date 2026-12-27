@@ -26,6 +26,7 @@ import notify_service
 import socket_daemon
 from engine_kind import until
 from mcp_client import McpClient
+from src.agent.request import send_params
 from src.engine import attach as attaching
 from src.engine import events as ev
 from src.engine import lock as locks
@@ -629,6 +630,55 @@ class NotificationTests(DaemonCase):
         self.assertFalse(result['isError'], result)
         self.assertIn('Waiting for approval in Tureen', [notice['message'] for notice in client.progress('w')])
         fake.wait_for(lambda calls: ('portal', 'RemoveNotification', (identifier,)) in calls, WAIT)
+
+    def agent_run(self, client, message):
+        """A run of the application's agent whose scripted model calls `notify` once, then ends; its ended task, what the
+        model was told and its session."""
+        def said(content='', **more):
+            return {'message': {'role': 'assistant', 'content': content, **more}, 'done': False}
+        window = self.attach(kind='window')
+        host = window.call('hosts/add', {'name': 'Local', 'url': 'http://local.test:11434', 'provider': 'ollama'}, WAIT)
+        window.close()
+        time.sleep(0.5)  # the daemon has seen it close: a command alone is attached
+        ended = {'message': {'role': 'assistant', 'content': ''}, 'done': True, 'done_reason': 'stop'}
+        call = {'function': {'name': 'notify', 'arguments': {'message': message, 'title': 'Tests'}}}
+        Path(self.data, 'chat.json').write_text(json.dumps([[said(tool_calls=[call]), ended], [said('Carried on.'), ended]]))
+        task = client.call('SendMessage', send_params('Run the tests.', rec.target(host['id'], 'test')), WAIT)['task']
+        until(lambda: client.call('GetTask', {'id': task['id']}, WAIT)['status']['state'] in rec.TERMINAL, WAIT,
+              'The run did not end')
+        events = [row['event'] for row in client.call('events/read', {'taskId': task['id']}, WAIT)]
+        self.assertEqual(events[-1]['type'], ev.RUN_FINISHED, events[-1])
+        given, = [event['content'] for event in events if event['type'] == ev.TOOL_CALL_RESULT]
+        return task, given
+
+    def test_with_no_window_a_message_of_an_agent_is_sent_by_the_daemon_and_its_open_opens_the_session(self):
+        fake = self.notified(classic=True, application=True)
+        client = self.attach(extra=('--app', '--models', '--bus', self.bus.address))
+        task, given = self.agent_run(client, 'The tests pass.')
+        self.assertEqual(given, 'The notification was sent. Whether the user has read it is not known.')
+        (sent,) = fake.named('classic', 'Notify')
+        self.assertEqual(sent[3:6], ('Run the tests.: Tests', 'The tests pass.', ['default', 'Open', 'open', 'Open']))
+        fake.invoke(1, 'open')
+        fake.wait_for(lambda calls: fake.named('application', 'ActivateAction'), WAIT)
+        self.assertEqual(fake.named('application', 'ActivateAction'), [('open-session', [task['contextId']], {})])
+        self.assertEqual(fake.named('classic', 'CloseNotification'), [])  # the run ended: it stays
+
+    def test_with_no_window_the_portal_takes_a_message_of_an_agent(self):
+        fake = self.notified(portal=True)
+        client = self.attach(extra=('--app', '--models', '--bus', self.bus.address))
+        task, _given = self.agent_run(client, 'The tests pass.')
+        (named, given), = fake.named('portal', 'AddNotification')
+        self.assertEqual((named, given['title'], given['body'], given['default-action'], given['default-action-target'],
+                          [button['label'] for button in given['buttons']]),
+                         (f"message-{task['id']}-1", 'Run the tests.: Tests', 'The tests pass.', 'app.open-session',
+                          task['contextId'], ['Open']))
+        self.assertEqual(fake.named('portal', 'RemoveNotification'), [])
+
+    def test_with_no_window_and_no_service_the_agent_is_told_that_no_message_was_sent(self):
+        self.notified()
+        client = self.attach(extra=('--app', '--models', '--bus', self.bus.address))
+        self.assertEqual(self.agent_run(client, 'The tests pass.')[1],
+                         'No notification was sent: this computer has no notification service Tureen can use.')
 
     def test_a_run_of_a_window_that_finishes_with_nobody_attached_is_told(self):
         fake = self.notified(portal=True)

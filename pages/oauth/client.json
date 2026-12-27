@@ -1,0 +1,14 @@
+{
+  "client_id": "https://jackrabbithanna.github.io/tureen/oauth/client.json",
+  "client_name": "Tureen",
+  "client_uri": "https://github.com/jackrabbithanna/tureen",
+  "redirect_uris": [
+    "http://127.0.0.1:21837/callback",
+    "http://127.0.0.1:21838/callback",
+    "http://127.0.0.1:21839/callback"
+  ],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none",
+  "application_type": "native"
+}

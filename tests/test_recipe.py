@@ -1,21 +1,20 @@
 """Recipes, format 1 (`agent.recipe`): each check a document passes when it is loaded, each refusal naming its field;
 filling `{{variable}}`; the values of a recipe's variables; the recipe as the settings store's recipe layer, where it may
-only tighten and narrow; and the store (`recipe_store`) with version 22, which makes its table and keeps the rest."""
+only tighten and narrow; and the store (`recipe_store`) and its table."""
 import copy
 import functools
-import json
 import sqlite3
 import unicodedata
 import tempfile
 import unittest
 from pathlib import Path
 
-from legacy_schema import database_at
 from src.agent import recipe
 from src.database import DatabaseManager
 from src.recipe_store import NameTaken
 from src.settings_descriptors import InvalidValue, LooserValue, validate
 from src.settings_registry import KEEP_DAYS
+from src.search_reader import SCHEMA_VERSION
 from tool_kit import KitTool, Look, Take, _object, kit_registry
 
 
@@ -277,6 +276,18 @@ class CheckTests(Fixture):
 
     def test_when_unattended_is_refuse_or_fail_and_never_allow(self):
         self.refused(changed(PROMPT, whenUnattended='allow'), 'whenUnattended', 'refuse or fail')
+
+    def test_autocompact_is_carried_for_a_run_s_agents_and_for_chats(self):
+        for key in ('agent.autocompact', 'chat.autocompact'):
+            for value in (True, False):
+                with self.subTest(key=key, value=value):
+                    self.assertFalse(self.found(changed(STEPS, settings={key: value})))
+            self.refused(changed(STEPS, settings={key: 'on'}), f'settings.{key}', '')
+
+    def test_the_model_that_writes_summaries_is_never_a_recipe_s(self):
+        for document in (STEPS, PROMPT):
+            self.refused(changed(document, settings={'agent.summary_model': {'hostId': 'a41d', 'model': 'one'}}),
+                         'settings.agent.summary_model', 'yours alone to set')
 
     def test_a_looser_setting_is_refused_naming_it(self):
         self.settings.set('limits.max_turns', 8, 'agent')
@@ -931,7 +942,7 @@ class MigrationTests(Fixture):
             return conn.execute('PRAGMA user_version').fetchone()[0]
 
     def test_a_new_database_has_the_table_as_written(self):
-        self.assertEqual(self.version(self.path), 45)
+        self.assertEqual(self.version(self.path), SCHEMA_VERSION)
         with self.db._get_conn() as conn:
             sql = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes'").fetchone()[0]
             index = conn.execute("SELECT sql FROM sqlite_master WHERE name='recipes_folded_name'").fetchone()[0]
@@ -939,50 +950,6 @@ class MigrationTests(Fixture):
                                                 'document TEXT NOT NULL, format INTEGER NOT NULL, created_at REAL NOT '
                                                 'NULL, updated_at REAL NOT NULL)')
         self.assertEqual(index, 'CREATE UNIQUE INDEX recipes_folded_name ON recipes(casefold(name))')
-
-    def test_a_database_at_version_21_upgrades_and_keeps_its_data(self):
-        self.db.close()
-        for path in self.folder.glob('tureen.db*'):
-            path.unlink()
-        old = database_at(self.path, 21)
-        old.hosts.add_host('a41d', 'Local', 'http://127.0.0.1:9', False)
-        old.settings.set('limits.max_turns', 7, 'agent')
-        old.settings.bind_role('orchestrator', 'a41d', 'one')
-        old.runs.create_session('s1', 'agent', 'Kept', settings={'overrides': {'approval.read': 'always'}})
-        with old._get_conn() as conn:
-            self.assertIsNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='recipes'").fetchone())
-            # Over the columns each had then: a later version adds one to `hosts` (34).
-            columns = {table: ', '.join(row[1] for row in conn.execute(f'PRAGMA table_info({table})'))
-                       for table in ('hosts', 'settings', 'roles', 'sessions', 'allowed_models')}
-            before = {table: conn.execute(f'SELECT {names} FROM {table} ORDER BY 1').fetchall()
-                      for table, names in columns.items()}
-            before = {table: [tuple(row) for row in rows] for table, rows in before.items()}
-        old.close()
-        self.assertEqual(self.version(self.path), 21)
-        upgraded = self.open()
-        self.assertIn('.pre-v45-', upgraded.backup_path)
-        self.assertEqual((self.version(self.path), self.version(upgraded.backup_path), upgraded.upgraded_from),
-                         (45, 21, 21))
-        with upgraded._get_conn() as conn:
-            after = {table: [tuple(row) for row in conn.execute(f'SELECT {names} FROM {table} ORDER BY 1')]
-                     for table, names in columns.items()}
-        # The agent session, which names no tools, is marked with Conductor's preset at version 37 (WP-270).
-        index = columns['sessions'].split(', ').index('settings')
-        (session,) = after['sessions']
-        self.assertEqual(json.loads(session[index]), {'overrides': {'approval.read': 'always'},
-                                                      'request': {'kind': 'agent', 'preset': 'conductor'}})
-        after['sessions'] = [(*session[:index], before['sessions'][0][index], *session[index + 1:])]
-        # The planner, a built-in role, is added unbound at version 40 (WP-289).
-        planner, = [row for row in after['roles'] if row[0] == 'planner']
-        self.assertEqual(planner[:5], ('planner', 'chat', None, None, 1))
-        after['roles'] = [row for row in after['roles'] if row[0] != 'planner']
-        self.assertEqual(after, before)
-        self.assertEqual(upgraded.recipes.recipes(), [])
-        made, _created = upgraded.recipes.put(STEPS)
-        upgraded.close()
-        again = self.open()
-        self.assertIsNone(again.backup_path)
-        self.assertEqual(again.recipes.get(made['id'])['document'], STEPS)
 
 
 if __name__ == '__main__':

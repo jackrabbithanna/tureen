@@ -44,9 +44,8 @@ class RoleCase(test_engine.EngineCase):
         return context_id
 
     def notices(self):
-        found = []
-        self.engine.listen_changes(found.append)
-        return found
+        """The notices from now on, and none of a call made before."""
+        return engine_modes.heard(self.engine, WAIT)
 
 
 class RoleCallTests(RoleCase):

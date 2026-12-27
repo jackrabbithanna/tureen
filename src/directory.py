@@ -15,7 +15,8 @@ made (`shared`) waits for that one and is given its answer or its error, and one
 it began is not made.
 
 A host here is the record the views have always read: `id`, `name`, `hostname`, `provider`, `default`, and
-`has_key`, `session_key`, `short_name`, `paid`, `refusal_fallback`, `url_has_credentials`. Its `hostname` holds no user or password;
+`has_key`, `session_key`, `short_name`, `paid`, `refusal_fallback`, `cache_hour`, `keep_nothing`, `no_training`, `region`,
+`max_input_price`, `max_output_price`, `url_has_credentials`. Its `hostname` holds no user or password;
 the host editor asks for the whole address (`hosts/address`) of a host whose had them.
 
 The collections (`collections`, `collection`) and the embedding configurations they use (`configs`) are read the same
@@ -31,6 +32,7 @@ do not change while the engine runs; outside servers' do, and `notifications/too
 that setting read them again. A list that could not be read is None, and is read again on a worker when a view asks
 (`reload_tools`) and after attaching again; the views are told (`connect('tools', ...)`) once it is in place."""
 import base64
+import logging
 import threading
 import time
 import uuid
@@ -40,9 +42,9 @@ from typing import Any, Callable, Optional
 
 from gi.repository import GLib
 
-from .agent.presets import CREATE_SKILL
+from .agent.presets import CREATE_SKILL, WRITE_PLAN
 from .engine import own
-from .run_words import create_skill_title
+from .run_words import create_skill_title, write_plan_title
 from .tools import host_search
 from .engine.artifacts import write_whole
 from .engine.attach import HTTP_CHANGED
@@ -50,9 +52,11 @@ from .providers import Capabilities, ProviderError, RequestCancelled, keeps_key
 from .settings_registry import MCP_MAX_TOOLS, default_registry
 from .lanes import host_key, model_key
 
+log = logging.getLogger(__name__)
+
 # Notices a view may follow by name, and what its callback is given.
 SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
-           'agents', 'servers', 'http', 'folders', 'imports', 'skills')
+           'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings', 'messages', 'changes', 'notes')
 # The profiles whose allowed models the `roles` notice names once attached again (`settings_descriptors.PROFILES`).
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The `jobs` notice given once attached again (`restart`).
@@ -161,7 +165,7 @@ def text_params(engine, text: str) -> dict:
 
 
 def read_document(engine, document_id) -> Optional[tuple]:
-    """A document as the views read one (its text whole, its pages, its `web_source` and its image as `media`),
+    """A document as the views read one (its text whole, its pages, its `web_source` or `origin` and its image as `media`),
     and the collections that hold it; or None. On a worker."""
     found = engine.get_document({'id': document_id})
     if found is None:
@@ -169,7 +173,7 @@ def read_document(engine, document_id) -> Optional[tuple]:
     text = found['text']
     if len(text) < found['characters']:
         text += read_text(engine.get_document, {'id': document_id}, len(text))
-    source = found['webSource']
+    source, origin = found['webSource'], found['origin']
     document = {'id': found['id'], 'title': found['title'], 'filename': found['filename'],
                 'content_hash': found['contentHash'], 'created_at': own.seconds(found['createdAt']),
                 'characters': found['characters'], 'media_type': found['mediaType'], 'text': text,
@@ -177,7 +181,12 @@ def read_document(engine, document_id) -> Optional[tuple]:
                 'web_source': None if source is None else {
                     'source_url': source['sourceUrl'], 'final_url': source['finalUrl'],
                     'fetched_at': own.seconds(source['fetchedAt']), 'content_type': source['contentType'],
-                    'selector': source['selector'], 'extractor': source['extractor'], 'edited': source['edited']}}
+                    'selector': source['selector'], 'extractor': source['extractor'], 'edited': source['edited']},
+                'origin': None if origin is None else {
+                    'kind': origin['kind'], 'server': origin['server'], 'address': origin['address'],
+                    'session_id': origin['contextId'], 'run_id': origin['taskId'], 'agent': origin['agent'],
+                    'path': origin['path'], 'saved_at': own.seconds(origin['savedAt']),
+                    'title': origin.get('title'), 'is_open': origin.get('sessionThere', False)}}
     if document['media_type']:
         document['media'] = view_media(engine.document_media({'documentId': document_id}))
     return document, found['collections']
@@ -198,7 +207,10 @@ def view_host(record: dict) -> dict:
     return {'id': record['id'], 'name': record['name'], 'hostname': record['url'], 'provider': record['provider'],
             'default': record['isDefault'], 'has_key': record['hasKey'], 'session_key': record['keyForSessionOnly'],
             'short_name': record['shortName'], 'paid': record['paid'],
-            'refusal_fallback': record.get('refusalFallback', True),
+            'refusal_fallback': record.get('refusalFallback', True), 'cache_hour': record.get('cacheHour', False),
+            'keep_nothing': record.get('keepNothing', False), 'no_training': record.get('noTraining', False),
+            'region': record.get('region'),
+            'max_input_price': record.get('maxInputPrice'), 'max_output_price': record.get('maxOutputPrice'),
             'url_has_credentials': record.get('urlHasCredentials', False)}
 
 
@@ -338,14 +350,16 @@ class Directory:
                 self._tools_reading = False
 
     def tool(self, name) -> Optional[dict]:
-        """A tool as `tools/list` gives it; the search a model's host runs (`tools.host_search`), which that list never
-        holds, and the skill an agent writes (`agent.create_skill`), as its own listing says, so its calls are named by its
-        title."""
+        """A tool as `tools/list` gives it; the search a model's host runs (`tools.host_search`), which that list holds
+        for a default or a session alone, the skill an agent writes (`agent.create_skill`) and the plan document it writes (`agent.plan_document`), as
+        its own listing says, so its calls are named by its title."""
         found = next((tool for tool in self.tools or () if tool['name'] == name), None)
         if found is None and name == host_search.NAME:
             return host_search.listing()
         if found is None and name == CREATE_SKILL:
             return {'name': name, 'title': create_skill_title()}
+        if found is None and name == WRITE_PLAN:
+            return {'name': name, 'title': write_plan_title()}
         return found
 
     def collection(self, collection_id) -> Optional[dict]:
@@ -409,10 +423,10 @@ class Directory:
     def _missed(self):
         """The notices missed while away, told on the main loop: every setting's key, the rules, the roles and every
         profile's allowed models, the servers (with no id: a view that follows one server reads it on a change it is
-        told of), the folders and the skills."""
+        told of), the folders, the skills and the notes."""
         keys = [descriptor.key for descriptor in default_registry()]
         for signal, args in (('settings', (keys,)), ('rules', ([],)), ('roles', ([], list(PROFILES))),
-                             ('servers', ([],)), ('folders', ()), ('skills', ())):
+                             ('servers', ([],)), ('folders', ()), ('skills', ()), ('notes', ())):
             self._emit(signal, *args)
         return False
 
@@ -436,9 +450,17 @@ class Directory:
         `folders` with nothing, when the granted folders changed (`notifications/folders/list_changed`, from any
         window or client, and once attached again), `imports` with `notifications/settings/import_waiting`'s
         `{importId, filename, waiting}`, when an import of the settings file leaves changes waiting for a window,
-        `skills` with nothing, when a skill outside a project was switched or its scripts let run or not.
-        Once attached again, `settings`, `rules`, `roles`, `servers`, `folders` and `skills` are told as if everything they
-        name had changed (`restart`).
+        `skills` with nothing, when a skill outside a project was switched or its scripts let run or not,
+        `messages` with `notifications/agents/message`'s `{noticeId, title, body, contextId}`, an agent's message to the
+        person, which whoever listens must answer (`answer_notice`); with nobody listening it is answered here.
+        `changes` with `notifications/changes/reverted`'s `{contextId, runId, paths}`, when files a run changed were put
+        back, by this window or another.
+        `notes` with nothing, when a note agents keep between sessions was kept, changed, moved or forgotten, by an agent, by
+        this window or another.
+        `model_settings` with a host's id and a model, when this window changed the model's own settings
+        (`model_settings_changed`): the engine sends no notice of those.
+        Once attached again, `settings`, `rules`, `roles`, `servers`, `folders`, `skills` and `notes` are told as if everything
+        they name had changed (`restart`).
         Returns the disconnecter."""
         self._listeners[signal].append(callback)
 
@@ -482,6 +504,10 @@ class Directory:
             self._emit('servers', params['serverIds'])
         elif method == own.FOLDERS_CHANGED:
             self._emit('folders')
+        elif method == own.CHANGES_REVERTED:
+            self._emit('changes', params)
+        elif method == own.NOTES_CHANGED:
+            self._emit('notes')
         elif method == own.SKILLS_CHANGED:
             self._emit('skills')
         elif method == own.TOOLS_CHANGED:
@@ -490,9 +516,26 @@ class Directory:
             self._emit('http', params)
         elif method == own.IMPORT_WAITING:
             self._emit('imports', params)  # an import's changes that wait for a window (step 9, WP-229)
+        elif method == own.MESSAGE:
+            if self._listeners['messages']:
+                self._emit('messages', params)
+            else:  # a quick ask alone, or a window that closes: the daemon sends it in its turn
+                self.answer_notice(params['noticeId'], 'none')
         else:
             self._emit('jobs', params)
         return False
+
+    def answer_notice(self, notice_id: str, outcome: str):
+        """Tell the engine what became of an agent's message (`notices/answer`), on a worker."""
+        def work():
+            try:
+                self.engine.answer_notice({'noticeId': notice_id, 'outcome': outcome})
+            except Exception:
+                log.debug('What became of an agent\'s message could not be told', exc_info=True)
+        try:
+            self.services.control.submit(work)
+        except RuntimeError:
+            pass  # the workers are shut down: the engine sees the connection close
 
     # Reading.
 
@@ -519,6 +562,10 @@ class Directory:
     def remember_model(self, host_id, name, found: dict):
         self._models[(host_id, name)] = (time.monotonic(), found)
 
+    def model_settings_changed(self, host_id, name):
+        """Tell this window's views that it changed the own settings of the model `name` (`modelSettings/set`)."""
+        self._emit('model_settings', host_id, name)
+
     def forget_models(self, host_id=None):
         """Drop the copies of the host's models (every host's, with none): they changed, or the user asked the host
         again."""
@@ -541,14 +588,21 @@ class Directory:
 
     def call(self, call: Callable, done: Callable, *args):
         """Make `call(*args)` on a worker, then `done(result, error)` on the main loop."""
-        def work():
-            result = error = None
-            try:
-                result = call(*args)
-            except Exception as exc:
-                error = exc
-            GLib.idle_add(lambda: done(result, error) and False)
-        return self.services.control.submit(work)
+        return self.services.control.submit(self._work, call, done, args)
+
+    def call_apart(self, lane: Any, call: Callable, done: Callable, *args):
+        """`call`, for one that waits on a site of the network (a sign-in to an MCP server): in a lane of its own, so that
+        no other call waits for it."""
+        return self.services.lookups.submit(lane, self._work, call, done, args)
+
+    @staticmethod
+    def _work(call: Callable, done: Callable, args: tuple):
+        result = error = None
+        try:
+            result = call(*args)
+        except Exception as exc:
+            error = exc
+        GLib.idle_add(lambda: done(result, error) and False)
 
     def search(self, address: str, kind: Optional[str], call: Callable, params: dict,
                done: Callable) -> Callable[[], None]:
@@ -556,6 +610,18 @@ class Directory:
         indexes' models), named so that it may be cancelled (`searchId`), in that server's lane; then
         `done(result, error)` on the main loop, unless it was stopped first. Returns the stop, which cancels the
         call in the engine, where it lets go of the host and of the model."""
+        def submit(work):
+            try:
+                self.submit_for({'provider': kind or 'ollama', 'hostname': address}, work)
+            except (ProviderError, TypeError, ValueError):  # an address that names no server: the call says why
+                self.services.control.submit(work)
+        return self._stoppable(submit, call, params, done)
+
+    def ask_server(self, server_id: str, call: Callable, params: dict, done: Callable) -> Callable[[], None]:
+        """`search`, for a call that waits on an outside MCP server: in a lane of that server's own."""
+        return self._stoppable(lambda work: self.services.lookups.submit(('mcp', server_id), work), call, params, done)
+
+    def _stoppable(self, submit: Callable, call: Callable, params: dict, done: Callable) -> Callable[[], None]:
         search_id = str(uuid.uuid4())
         state = {'over': False}
 
@@ -572,10 +638,7 @@ class Directory:
                     done(result, error)
                 return False
             GLib.idle_add(deliver)
-        try:
-            self.submit_for({'provider': kind or 'ollama', 'hostname': address}, work)
-        except (ProviderError, TypeError, ValueError):  # an address that names no server: the call says why
-            self.services.control.submit(work)
+        submit(work)
 
         def stop():
             if state['over']:

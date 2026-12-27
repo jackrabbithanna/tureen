@@ -2,7 +2,8 @@
 the tool of its own source, never a function, never an outside client's; asked once for a run as Network access says,
 offered only where the model's host can search and calls are left, each search written after the fact as a call with
 its result, counted, and withheld once the count is spent; the sources and suggestions kept on the reply's end; a chat's
-switch and an agent session's tool; a recipe that names it, which only narrows. No GTK."""
+switch and an agent session's tool; a recipe that names it, which only narrows. And on by default (WP-379): in an agent's
+tools and no recipe's; a chat's answer that holds for the turns after it; a run that goes on where nobody answers. No GTK."""
 import json
 import unittest
 from dataclasses import replace
@@ -13,8 +14,9 @@ from src import chat_run
 from src.engine import events as ev
 from src.engine import records as rec
 from src.providers import LOCAL_SERVER, OllamaProvider, WEB_SEARCH, anthropic
+from src.records import ModelTarget
 from src.tools import host_search
-from src.tools.executor import HOSTED
+from src.tools.executor import HOSTED, REJECTED, UNANSWERED
 from src.tools.registry import HOST
 from test_agent_loop import AgentCase
 from test_chat_run import LoopCase, answering, call, done, piece
@@ -68,7 +70,8 @@ class ModuleTests(unittest.TestCase):
         self.assertEqual(found.hosted(), ['web_search'])
         self.assertEqual([tool['function']['name'] for tool in found.wire_tools()], ['kit_read'])
         self.assertEqual([tool['name'] for tool in found.mcp_tools()], ['kit_read'])
-        # Every agent's run may name it, with a working folder or without; no default has it on.
+        self.assertEqual([tool['name'] for tool in found.mcp_tools(hosted=True)], ['kit_read', 'web_search'])
+        # Every agent's run may name it, with a working folder or without; an agent's default has it on, and no recipe's.
         self.assertIn(HOST, presets.sources())
         for folder in (True, False):
             self.assertIn('web_search', presets.listed(registry, folder=folder))
@@ -76,10 +79,12 @@ class ModuleTests(unittest.TestCase):
             preset = presets.preset(name)
             self.assertIn(HOST, preset.sources)
             self.assertNotIn('web_search', presets.default_tools(preset, registry))
+            for folder in (True, False):
+                self.assertIn('web_search', presets.default_tools(preset, registry, agents=True, folder=folder))
 
     def test_what_is_offered_and_what_is_written(self):
         # One number for a run: the run's Maximum tool calls where below `MOST`, at least one; what was left beside it.
-        self.assertEqual(host_search.MOST, 5)
+        self.assertEqual(host_search.most_searches({}), 5)
         self.assertEqual(host_search.entry(4), {'type': 'web_search', 'max_uses': 4, 'left': None})
         self.assertEqual(host_search.entry(20, 17), {'type': 'web_search', 'max_uses': 5, 'left': 17})
         self.assertEqual(host_search.entry(0, 0), {'type': 'web_search', 'max_uses': 1, 'left': 0})
@@ -158,12 +163,12 @@ class ChatTests(SearchCase):
         self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
         self.assertEqual(self.calls, [])
         item = self.closing(task['id'])['outcome']['interrupts'][0]
-        self.assertIn('to search the web as the model answers, in this run? The host charges for each search beside '
+        self.assertIn('to search the web as the model answers, in this chat? The host charges for each search beside '
                       'the tokens.', item['message'])
         task = self.respond(task['id'], 'allow_once')
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        # `limits.max_tool_calls` for a chat is 20: five at most for a request, twenty left.
-        self.assertEqual(self.calls[0]['tools'], [{'type': 'web_search', 'max_uses': 5, 'left': 20}])
+        # `limits.max_tool_calls` for a chat is 100: five at most for a request, a hundred left.
+        self.assertEqual(self.calls[0]['tools'], [{'type': 'web_search', 'max_uses': 5, 'left': 100}])
         # One permit, never counted; the search written after the reply, under it, with its result from outside.
         permit, = self.permits(task['id'])
         self.assertEqual(permit['toolCallName'], 'web_search')
@@ -186,13 +191,12 @@ class ChatTests(SearchCase):
         self.assertIsNone(entry_of(self.calls[0]))
         self.assertEqual(self.searches(task['id']), [])
 
-    def test_a_second_turn_asks_again_and_sends_nothing_of_the_search_back(self):
+    def test_a_second_turn_asks_nothing_and_sends_nothing_of_the_search_back(self):
         first = self.turn(searched(), names=('web_search',))
         first = self.respond(first['id'], 'allow_once')
         second = self.turn([piece('Innlandet.'), done(3, 2)], names=('web_search',), context_id=first['contextId'])
-        self.assertEqual(second['status']['state'], rec.AUTH_REQUIRED)
-        second = self.respond(second['id'], 'allow_once')
         self.assertEqual(second['status']['state'], rec.COMPLETED)
+        self.assertEqual(entry_of(self.calls[-1]), entry(5))
         sent = self.calls[-1]['messages']
         self.assertEqual([message['role'] for message in sent], ['user', 'assistant', 'user'])
         self.assertNotIn('tool_calls', sent[1])
@@ -245,6 +249,123 @@ class ChatTests(SearchCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         ended = [item for item in self.ended(task['id']) if item[0] == 'web_search' and item[2] == HOSTED]
         self.assertEqual(ended, [('web_search', ev.ENDED_INVALID, HOSTED)])
+
+
+class ChatAnswerTests(SearchCase):
+    """One answer for a chat (WP-379): a turn goes by what a person answered in the turn before it on the same host, and
+    asks anew otherwise."""
+
+    def ask(self, context_id=None, names=('web_search',), host=None, **fields):
+        """A turn whose host says "Hi."; the task once it waits or ends."""
+        self.script.append(answering(piece('Hi.'), done(1, 1)))
+        settings = self.settings()
+        if host is not None:
+            settings = replace(settings, target=ModelTarget(host, None, 'one'))
+        task = self.made('Look it up.', context_id, settings, tool_names=list(names), **fields)
+        if task['status']['state'] == rec.AUTH_REQUIRED:
+            self.script.pop()  # asked before the host is: the test gives its reply where it answers
+        return task
+
+    def told(self, task, given):
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        self.script.append(answering(piece('Hi.'), done(1, 1)))
+        task = self.respond(task['id'], given)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        return task
+
+    def permit(self, task):
+        """Tureen's metadata on the result of the turn's permit."""
+        start, = self.permits(task['id'])
+        return next(self.ours(event) for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)
+                    if event['toolCallId'] == start['toolCallId'])
+
+    def went_by(self, task, before, option, offered):
+        """`task` asked nothing, its permit says whose answer it went by, and the host was offered the search or not."""
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        found = self.permit(task)
+        self.assertEqual((found['answer'], found['goneBy']), (option, before['id']))
+        self.assertEqual(entry_of(self.calls[-1]), entry(5) if offered else None)
+
+    def test_a_yes_holds_for_each_turn_after_it_which_names_the_turn_before(self):
+        first = self.told(self.ask(), 'allow_once')
+        self.assertNotIn('goneBy', self.permit(first))
+        second = self.ask(first['contextId'])
+        self.went_by(second, first, 'allow_once', True)
+        self.assertEqual(self.permit(second)['ending'], ev.ENDED_OK)
+        self.went_by(self.ask(first['contextId']), second, 'allow_once', True)
+
+    def test_a_no_holds_as_long_and_no_request_offers_the_search(self):
+        first = self.told(self.ask(), 'reject_once')
+        second = self.ask(first['contextId'])
+        self.went_by(second, first, 'reject_once', False)
+        self.assertEqual((self.permit(second)['ending'], self.permit(second)['code']), (ev.ENDED_REFUSED, REJECTED))
+        self.went_by(self.ask(first['contextId']), second, 'reject_once', False)
+
+    def test_another_host_asks_anew_and_so_does_the_first_again(self):
+        first = self.told(self.ask(), 'allow_once')
+        other = self.told(self.ask(first['contextId'], host='b52e'), 'allow_once')
+        self.assertNotIn('goneBy', self.permit(other))
+        self.assertEqual(self.ask(first['contextId'])['status']['state'], rec.AUTH_REQUIRED)
+
+    def test_switched_off_and_on_asks_anew_with_a_turn_between_and_without(self):
+        first = self.told(self.ask(), 'reject_once')
+        between = self.ask(first['contextId'], names=())
+        self.assertEqual(self.permits(between['id']), [])
+        third = self.told(self.ask(first['contextId']), 'reject_once')
+        # No turn between: the turn's request says the person switched it on again, and the turn after goes by its answer.
+        again = self.ask(first['contextId'], ask_search=True)
+        self.assertIs(self.db.runs.get_run(again['id'])['request']['askSearch'], True)
+        again = self.told(again, 'allow_once')
+        self.assertNotEqual(again['id'], third['id'])
+        later = self.ask(first['contextId'])
+        self.assertNotIn('askSearch', self.db.runs.get_run(later['id'])['request'])
+        self.went_by(later, again, 'allow_once', True)
+
+    def test_the_mark_goes_with_the_search_alone(self):
+        task = self.ask(names=(), ask_search=True)
+        self.assertNotIn('askSearch', self.db.runs.get_run(task['id'])['request'])
+
+    def test_a_question_nobody_answered_lets_the_turn_go_on_and_covers_no_later_one(self):
+        first = self.told(self.ask(), None)
+        self.assertNotIn('unanswered', self.ours(self.closing(first['id'])))
+        self.assertEqual((self.permit(first)['ending'], self.permit(first)['code']), (ev.ENDED_REFUSED, UNANSWERED))
+        self.assertIsNone(entry_of(self.calls[-1]))
+        self.assertEqual(self.ask(first['contextId'])['status']['state'], rec.AUTH_REQUIRED)
+
+    def test_a_turn_stopped_before_its_answer_covers_no_later_one(self):
+        first = self.ask()
+        self.engine.cancel_task({'id': first['id']})
+        self.reach(first['id'], rec.CANCELED)
+        self.assertEqual(self.ask(first['contextId'])['status']['state'], rec.AUTH_REQUIRED)
+
+    def test_another_question_nobody_answers_ends_the_turn_as_before(self):
+        first = self.told(self.ask(names=('web_search', 'kit_network')), None)
+        self.script.append(answering(piece(calls=[call('kit_network', url='https://example.org')]), done(1, 1)))
+        second = self.made('Fetch it.', first['contextId'], None, tool_names=['kit_network'])
+        second = self.respond(second['id'], None)
+        self.assertIs(self.ours(self.closing(second['id']))['unanswered'], True)
+
+    def test_the_policy_decides_first(self):
+        # Never asked: allowed, and no person's answer for a later turn to go by.
+        self.db.settings.set('approval.network', 'never')
+        first = self.ask()
+        self.assertEqual(entry_of(self.calls[-1]), entry(5))
+        self.assertFalse({'goneBy', 'answer'} & set(self.permit(first)))
+        self.db.settings.set('approval.network', 'always')
+        second = self.told(self.ask(first['contextId']), 'reject_once')
+        # An earlier no is no refusal where the policy lets it through.
+        self.db.settings.set('approval.network', 'never')
+        third = self.ask(first['contextId'])
+        self.assertEqual((entry_of(self.calls[-1]), 'goneBy' in self.permit(third)), (entry(5), False))
+        self.assertNotEqual(second['id'], third['id'])
+
+    def test_a_rule_that_refuses_holds_after_an_earlier_yes(self):
+        first = self.told(self.ask(), 'allow_once')
+        self.db.rules.add('tool', 'deny', tool='web_search')
+        second = self.ask(first['contextId'])
+        self.assertEqual(second['status']['state'], rec.COMPLETED)
+        self.assertIsNone(entry_of(self.calls[-1]))
+        self.assertEqual((self.permit(second)['ending'], 'goneBy' in self.permit(second)), (ev.ENDED_REFUSED, False))
 
 
 class CountTests(SearchCase):
@@ -335,10 +456,53 @@ class AgentTests(SearchCase, AgentCase):
         self.assertEqual(len(self.calls), 2)
 
     def test_a_session_with_it_off_is_never_sent_it(self):
-        task = self.run_agent([piece('Done.'), done(1, 1)])
+        task = self.run_agent([piece('Done.'), done(1, 1)], tools=['kit_read'])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertIsNone(entry_of(self.calls[0]))
         self.assertEqual(self.permits(task['id']), [])
+
+    def test_a_run_that_names_no_tools_has_it_and_tools_list_says_so_with_the_preset(self):
+        listed = [tool['name'] for tool in self.engine.list_tools({'preset': presets.AGENT})['tools']]
+        self.assertIn('web_search', listed)
+        self.assertNotIn('web_search', [tool['name'] for tool in self.engine.list_tools()['tools']])
+        task = self.run_agent(searched())
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        self.assertIn('in this run?', self.asked(task['id'])['message'])
+        self.assertIn('web_search', self.db.runs.get_run(task['id'])['request']['tools'])
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual((task['status']['state'], entry_of(self.calls[0])), (rec.COMPLETED, entry(5)))
+        # A later run of the session asks about its own.
+        later = self.run_agent([piece('Done.'), done(1, 1)], context_id=task['contextId'])
+        self.assertEqual(later['status']['state'], rec.AUTH_REQUIRED)
+
+    def test_a_host_that_cannot_search_is_sent_nothing_of_the_default_s_and_nothing_is_asked(self):
+        with patch.object(OllamaProvider, 'capabilities', LOCAL_SERVER):
+            task = self.run_agent([piece('Done.'), done(1, 1)])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertIsNone(entry_of(self.calls[0]))
+        self.assertEqual(self.permits(task['id']), [])
+
+    def test_a_run_whose_question_expires_goes_on_without_the_search(self):
+        self.db.settings.set('approval.wait_seconds', 1)
+        task = self.run_agent([piece(calls=[call('kit_read', key='a')]), done(1, 1)], [piece('Done.'), done(1, 1)],
+                              tools=['kit_read', 'web_search'])
+        task = self.reach(task['id'], *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual([part['text'] for part in self.answer_text(task['id'])], ['Done.'])
+        self.assertNotIn('unanswered', self.ours(self.closing(task['id'])))
+        self.assertEqual([entry_of(sent) for sent in self.calls], [None, None])
+        self.assertEqual(self.ended(task['id']), [('web_search', ev.ENDED_REFUSED, UNANSWERED), ('kit_read', 'ok', None)])
+
+    def test_another_question_nobody_answers_ends_the_run_after_a_permit_nobody_answered(self):
+        task = self.run_agent([piece(calls=[call('kit_network', url='https://example.org')]), done(1, 1)],
+                              tools=['kit_network', 'web_search'])
+        task = self.respond(task['id'], None)
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)  # the kit's call, asked about in its turn
+        self.assertEqual(self.ended(task['id']), [('web_search', ev.ENDED_REFUSED, UNANSWERED)])
+        task = self.respond(task['id'], None)
+        self.assertIs(self.ours(self.closing(task['id']))['unanswered'], True)
+        self.assertEqual(self.ended(task['id'])[1:], [('kit_network', ev.ENDED_REFUSED, UNANSWERED)])
+        self.assertEqual(len(self.calls), 1)
 
 
 class RecipeTests(Fixture):
@@ -365,8 +529,9 @@ class RecipeRunTests(SearchCase, RecipeCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED, self.said(task))
         self.assertEqual(entry_of(self.calls[0]), entry(5))
         self.assertEqual(len(self.searches(task['id'])), 1)
-        # Not named by the recipe, or not on in the session: none.
+        # Not named by the recipe, or not on in the session, or no tools named at all: none.
         for document, settings in ((prompted('Tallest?', tools=['kit_read'], roles=self.ORCHESTRATOR), on),
+                                   (prompted('Tallest?', roles=self.ORCHESTRATOR), None),
                                    (prompted('Tallest?', tools=['kit_read', 'web_search'], roles=self.ORCHESTRATOR),
                                     None)):
             self.script += [answering(piece('Galdhøpiggen.'), done(1, 1))]

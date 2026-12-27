@@ -24,9 +24,7 @@ UNTAKEN_LIFETIME = 24 * 60 * 60
 KIND = re.compile(r'[a-z]+')
 PREFIX_FOLDER = re.compile(r'[0-9a-f]{2}')
 CHUNK = 1 << 20
-# The columns a row is written with. A PDF's `pages` (version 35) is written apart, only where there are some, and a
-# row is read whole (`SELECT *`), as the hosts' are. The application never writes to a store before upgrading it; the
-# tolerance is for the upgrade tests, which run today's code on a store of an older version.
+# The columns a row is written with. A PDF's `pages` is written apart, only where there are some.
 COLUMNS = 'id, session_id, run_id, name, media_type, size, sha256, created_at'
 
 
@@ -172,8 +170,7 @@ class ArtifactDatabase(Repository):
             return self._row(conn, file.id)
 
     def set_pages(self, artifact_id, pages, conn=None):
-        """Keep the pages of a PDF stored with none (one kept before version 35, or one the daemon could not read
-        as it was stored), counted when it was first read to be sent; a row that has some keeps them."""
+        """Keep the pages of a PDF stored with none (one the daemon could not read as it was stored), counted when it was first read to be sent; a row that has some keeps them."""
         check_id(artifact_id)
         with self._transaction(conn) as conn:
             conn.execute('UPDATE artifacts SET pages=? WHERE id=? AND pages IS NULL', (pages, artifact_id))

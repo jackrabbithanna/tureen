@@ -262,7 +262,7 @@ class SearchReaderTests(unittest.TestCase):
     # The version and the files.
 
     def test_another_version_finds_nothing(self):
-        self.assertEqual(search_reader.SCHEMA_VERSION, len(database.MIGRATIONS) + 1)
+        self.assertEqual(search_reader.SCHEMA_VERSION, database.target_version())
         with self.db._get_conn() as conn:
             self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], search_reader.SCHEMA_VERSION)
         self.on()

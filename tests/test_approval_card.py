@@ -10,7 +10,7 @@ from src.engine import events as ev
 from src.engine import reader as rd
 from src.rule_words import risk_words
 from src.widgets import timeline as tl
-from src.widgets.approval_card import ApprovalCard, chosen, executors, expires_words, options_of
+from src.widgets.approval_card import ApprovalCard, chosen, executors, expires_words, fact_lines, options_of
 from test_timeline import all_widgets, find_labels, shown
 from test_ui import pump_until
 
@@ -59,6 +59,15 @@ class ApprovalCardTests(unittest.TestCase):
 
     def labels(self, card):
         return [button.get_label() for button in card.buttons]
+
+    def test_a_read_of_an_outside_server_s_resource_shows_the_server_and_the_address(self):
+        """WP-366: `read_resource`'s card, for a list and for one address, a mark that turns a line shown by its code."""
+        for address, said in ((None, []), ('doc://a\u202eb', [_('Address: {0}').format('doc://a⟨U+202E⟩b')])):
+            with self.subTest(address=address):
+                reads = {'serverId': 's', 'server': 'docs', **({'address': address} if address else {})}
+                fields = {'reason': ev.APPROVAL, 'risk': 'network', 'metadata': {'reads': reads}}
+                self.assertEqual(fact_lines(fields), [_('Class: {0}').format(risk_words('network')),
+                                                      _('Server: {0}').format('docs'), *said])
 
     def test_an_approval_shows_the_tool_its_facts_its_arguments_and_each_option_offered(self):
         card = self.card()
@@ -138,6 +147,16 @@ class ApprovalCardTests(unittest.TestCase):
                                                              _('Model: {0}').format('m'),
                                                              _('Host: {0}').format('Cloud')])
         self.assertFalse(any(button.get_sensitive() for button in card.buttons[:-1]), 'not ready: not pressable')
+
+    def test_the_start_of_a_sub_agent_says_its_thinking_beside_its_model(self):
+        card = self.card()
+        for kept, words in ((False, 'Thinking: Off'), ('high', 'Thinking: High'), ('default', 'Thinking: Model default')):
+            with self.subTest(kept=kept):
+                asked = approval(risk='paid', message='Allow Start a Sub-agent to use m on Cloud?', metadata={
+                    'asker': 'executor', 'tool': 'spawn_agent', 'alwaysAsk': False, 'site': None, 'hostId': 'h-1',
+                    'model': 'm', 'thinking': kept})
+                card.draw(asked, {'name': 'spawn_agent', 'arguments': '{"task": "Go."}'}, {'host': 'Cloud'})
+                self.assertEqual(card.facts.get_text().split('\n')[1:], ['Model: m', words, 'Host: Cloud'])
 
     def test_a_model_named_otherwise_shows_the_name_given_as_a_line_of_its_own(self):
         # WP-276: the question names the model it will ask; its note says the name the call gave.

@@ -392,13 +392,13 @@ class SettingTests(BlockCase):
     def test_the_setting_round_trips_through_the_engine_calls_and_a_run_reads_it(self):
         engine = self.engine
         self.assertEqual(engine.get_model_settings({'hostId': 'a41d', 'model': 'one'}),
-                         {'editFormat': 'tool', 'layer': None})
+                         {'editFormat': 'tool', 'layer': None, 'contextSize': None, 'fallbacks': []})
         self.assertEqual(engine.set_model_settings({'hostId': 'a41d', 'model': 'one', 'editFormat': 'block'}),
                          {'changed': True})
         self.assertEqual(engine.set_model_settings({'hostId': 'a41d', 'model': 'one', 'editFormat': 'block'}),
                          {'changed': False})
         self.assertEqual(engine.get_model_settings({'hostId': 'a41d', 'model': 'one'}),
-                         {'editFormat': 'block', 'layer': 'model'})
+                         {'editFormat': 'block', 'layer': 'model', 'contextSize': None, 'fallbacks': []})
         self.assertEqual(self.db.settings.model_setting('a41d', 'one', blocks.KEY), 'block')
         self.assertEqual(engine.get_model_settings({'hostId': 'a41d', 'model': 'two'})['editFormat'], 'tool')
         self.new_agent([piece('Nothing to do.'), done()])

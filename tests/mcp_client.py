@@ -50,6 +50,7 @@ class McpClient:
         self.revisions: dict = {}  # id -> the revision of the request sent with it
         self.envelopes: dict = {}  # id -> the second form's fields set aside from its result
         self.methods: dict = {}  # id -> the method of the request sent with it
+        self.library: set = set()  # the ids of the reads of a collection or a document
         self.ids = 0
         self.lock = threading.Lock()
         self.incoming: queue.Queue = queue.Queue()
@@ -104,6 +105,8 @@ class McpClient:
                 self.ids += 1
                 request_id = self.ids
             self.methods[request_id] = method
+            if isinstance(params, dict) and str(params.get('uri')).startswith(('tureen:collection/', 'tureen:document/')):
+                self.library.add(request_id)
             self.revisions[request_id] = form
         message = {'jsonrpc': '2.0', 'id': request_id, 'method': method}
         if params is not None:
@@ -137,12 +140,17 @@ class McpClient:
         elif revision == SECOND and 'result' in message:
             result = message['result']
             assert result['resultType'] == 'complete' or (
-                method == 'tools/call' and result['resultType'] == mcp_schema.INPUT_REQUIRED), result
+                method == 'tools/call' and result['resultType'] in (mcp_schema.INPUT_REQUIRED, mcp_schema.TASK)) or (
+                request_id in self.library and result['resultType'] == mcp_schema.INPUT_REQUIRED), result
             info = result['_meta'][jsonrpc.META_SERVER]
             assert (info['name'], info['title']) == (mcp_server.NAME, mcp_server.TITLE), result
-            hints = (result.get('ttlMs'), result.get('cacheScope'))
-            assert hints == mcp_server.CACHE.get(method, (None, None)), (method, hints)
-            self.envelopes[request_id] = {key: result.pop(key) for key in ENVELOPE if key in result}
+            # A task's `ttlMs` is its own, no caching hint.
+            of_task = 'taskId' in result
+            hints = (None if of_task else result.get('ttlMs'), result.get('cacheScope'))
+            due = mcp_server.LIBRARY_CACHE if request_id in self.library else mcp_server.CACHE.get(method, (None, None))
+            assert hints == ((None, None) if result['resultType'] == mcp_schema.INPUT_REQUIRED else due), (method, hints)
+            self.envelopes[request_id] = {key: result.pop(key) for key in ENVELOPE
+                                          if key in result and not (of_task and key == 'ttlMs')}
         return message
 
     def quiet(self, wait: float = 0.3):
@@ -254,7 +262,8 @@ class HttpMcpClient(McpClient):
             if 'method' in message and 'id' in message:
                 made['Mcp-Method'] = message['method']
                 params = message.get('params') or {}
-                named = {'tools/call': 'name', 'resources/read': 'uri'}.get(message['method'])
+                named = {'tools/call': 'name', 'resources/read': 'uri',
+                         **dict.fromkeys(mcp_schema.TASK_METHODS, 'taskId')}.get(message['method'])
                 if named is not None and isinstance(params.get(named), str):
                     made['Mcp-Name'] = header_value(params[named])
         else:

@@ -57,6 +57,58 @@
               </object>
             </child>
             <child>
+              <object class="GtkFlowBoxChild" id="speed_cell">
+                <property name="visible">False</property>
+                <property name="focusable">False</property>
+                <property name="child">
+                  <object class="GtkBox" id="speed_box">
+                    <property name="visible">False</property>
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">4</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label" translatable="yes">Speed</property>
+                        <property name="xalign">0</property>
+                        <property name="mnemonic-widget">speed_dropdown</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkDropDown" id="speed_dropdown">
+                        <property name="valign">center</property>
+                        <property name="tooltip-text" translatable="yes">Fast answers sooner, at about twice the price. This host gives no price, so a cost budget counts nothing on it.</property>
+                      </object>
+                    </child>
+                  </object>
+                </property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkFlowBoxChild" id="verbosity_cell">
+                <property name="visible">False</property>
+                <property name="focusable">False</property>
+                <property name="child">
+                  <object class="GtkBox" id="verbosity_box">
+                    <property name="visible">False</property>
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">4</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label" translatable="yes">Reply Detail</property>
+                        <property name="xalign">0</property>
+                        <property name="mnemonic-widget">verbosity_dropdown</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkDropDown" id="verbosity_dropdown">
+                        <property name="valign">center</property>
+                        <property name="tooltip-text" translatable="yes">Asks the model for shorter or fuller replies. Automatic leaves it to the model.</property>
+                      </object>
+                    </child>
+                  </object>
+                </property>
+              </object>
+            </child>
+            <child>
               <object class="GtkFlowBoxChild" id="model_summary_cell">
                 <property name="visible">False</property>
                 <property name="focusable">False</property>
@@ -128,6 +180,13 @@
           <object class="GtkButton" id="attach_button">
             <property name="icon-name">insert-image-symbolic</property>
             <property name="tooltip-text" translatable="yes">Attach Image</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkButton" id="server_button">
+            <property name="icon-name">network-server-symbolic</property>
+            <property name="tooltip-text" translatable="yes">Attach from a Server</property>
+            <property name="visible">False</property>
           </object>
         </child>
         <child>

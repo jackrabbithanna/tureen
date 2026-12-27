@@ -1,6 +1,5 @@
-"""The tables of the window's tests run with no database connection (`window_modes`): each names tests there are,
-and the guard fails a view that asks the store for what the engine's calls do."""
-import importlib
+"""The guard of the window's tests (`window_modes`): it fails a view that asks the store, the services or the context for
+what the engine's calls do, and leaves the test itself its reach."""
 import os
 import unittest
 from types import SimpleNamespace
@@ -8,38 +7,7 @@ from types import SimpleNamespace
 import test_architecture as architecture
 import window_modes
 
-# How many tests run with no database connection, by module: what the tables come to.
-COUNTS = {'test_history_sidebar': 14, 'test_chat_view': 10, 'test_comparison_view': 2, 'test_decision_view': 10,
-          'test_image_view': 10, 'test_model_conversation': 2, 'test_cloud': 11, 'test_ui': 11, 'test_preferences': 61,
-          'test_knowledge': 1, 'test_collections': 5, 'test_knowledge_hosts': 2, 'test_usability': 2, 'test_web_import': 2,
-          'test_agent_view': 9, 'test_quick_ask': 31}
-
-
-class TableTests(unittest.TestCase):
-    def test_every_table_names_tests_there_are_and_comes_to_its_count(self):
-        self.assertEqual(set(COUNTS), set(window_modes.MODULES))
-        for name in window_modes.MODULES:
-            module = importlib.import_module(name)
-            with self.subTest(module=name):
-                counted = 0
-                for case, tests in module.NO_DATABASE.items():
-                    every = unittest.defaultTestLoader.getTestCaseNames(getattr(module, case))
-                    twin = getattr(module, case + window_modes.SUFFIX)
-                    run = unittest.defaultTestLoader.getTestCaseNames(twin)
-                    if tests == window_modes.ALL:
-                        self.assertEqual(set(every) - set(run),
-                                         {key.split('.')[1] for key in module.NO_DATABASE_EXCLUDED
-                                          if key.startswith(case + '.')})
-                    else:
-                        self.assertLessEqual(set(tests), set(every))
-                        self.assertEqual(set(run), set(tests))
-                    self.assertTrue(issubclass(twin, window_modes.NoDatabase))
-                    counted += len(run)
-                for key in module.NO_DATABASE_EXCLUDED:
-                    case, test = key.split('.')
-                    self.assertIn(test, unittest.defaultTestLoader.getTestCaseNames(getattr(module, case)))
-                self.assertEqual(counted, COUNTS[name])
-
+class GuardTests(unittest.TestCase):
     def test_the_context_gives_a_view_no_store(self):
         faults = []
         context = window_modes._Context(SimpleNamespace(storage='the store'), faults)

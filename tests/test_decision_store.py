@@ -17,6 +17,7 @@ from src.engine import records as rec
 from src.export import export_json, export_markdown
 from src.providers import OllamaProvider, ProviderError
 from src.records import DecisionSettings, ModelTarget, has_saved_work
+from src.search_reader import SCHEMA_VERSION
 from test_decision_run import DecisionCase
 import store_reads
 
@@ -64,16 +65,16 @@ class DecisionStoreTests(unittest.TestCase):
         progress = []
         upgraded = DatabaseManager(path, progress=progress.append)
         self.addCleanup(upgraded.close)
-        self.assertIn('.pre-v45-', upgraded.backup_path)
+        self.assertIn(f'.pre-v{SCHEMA_VERSION}-', upgraded.backup_path)
         with sqlite3.connect(upgraded.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 13)
             self.assertEqual(backup.execute("SELECT content FROM messages WHERE uid='question'").fetchone()[0], 'kept words')
             self.assertEqual(backup.execute("SELECT text FROM drafts WHERE id='draft'").fetchone()[0], 'unsent')
-        # Version 14 made the table, on the way; version 19 dropped it with the old sessions.
+        # Version 14 made the table, on the way; version 47 dropped it with the old sessions.
         self.assertIn('Upgrading the database to version 14…', progress)
         with upgraded._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 45)
-            for name in ('decision_runs', 'chats', 'legacy_messages', 'legacy_drafts'):
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
+            for name in ('decision_runs', 'chats', 'message_images', 'draft_images'):
                 self.assertIsNone(conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (name,)).fetchone(), name)
         reopened = DatabaseManager(path)
         self.addCleanup(reopened.close)

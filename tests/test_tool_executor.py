@@ -573,6 +573,7 @@ class CancelTests(ExecutorCase):
 
     def test_a_stop_during_a_parallel_batch_stops_both_calls(self):
         held = self.kit['kit_held']
+        self.db.settings.set('limits.parallel_tool_calls', 2)  # the third call waits for one of the two
         task_id = self.run_script([[self.calling([call('kit_held', {'key': key}) for key in 'abc'])]],
                                   state=rec.WORKING)
         self.assertTrue(held.entered['a'].wait(WAIT) and held.entered['b'].wait(WAIT))
@@ -768,6 +769,7 @@ class LimitTests(ExecutorCase):
 class ParallelTests(ExecutorCase):
     def test_two_at_a_time_and_results_in_the_order_of_the_calls(self):
         held = self.kit['kit_held']
+        self.db.settings.set('limits.parallel_tool_calls', 2)
         calls = [call('kit_held', {'key': key}, f'h-{key}') for key in 'abc']
         task_id = self.run_script([[self.calling(calls)]], state=rec.WORKING)
         self.assertTrue(held.entered['a'].wait(WAIT) and held.entered['b'].wait(WAIT))

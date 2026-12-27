@@ -102,8 +102,8 @@ class DrawnTests(unittest.TestCase):
     def test_each_agent_is_one_group_under_its_call_with_its_name_state_and_turns(self):
         timeline = self.draw(subagent_log.run(T, S))
         said = {name: texts(self.widget(self.heading(name))) for name in subagent_log.NAMES}
-        self.assertEqual(said, {'a': ['a', 'Waiting for an answer', '1 turn'], 'b': ['b', 'Waiting', '1 turn'],
-                                'c': ['c', 'Ended', '1 turn']})
+        self.assertEqual(said, {'a': ['a · two', 'Waiting for an answer', '1 turn'], 'b': ['b · two', 'Waiting', '1 turn'],
+                                'c': ['c · two', 'Ended', '1 turn']})
         # Under the call that started it: a's heading follows the call's row, its rows one level in.
         rows = timeline.rows()
         place = rows.index((self.heading('a'), tl.SUBAGENT))
@@ -128,8 +128,8 @@ class DrawnTests(unittest.TestCase):
         further = [row.id for row in timeline.store if row.kind == tl.SUBAGENT and row.id not in dict(rows)]
         self.assertEqual(len(further), 2, further)  # a's and b's
         said = {name: texts(self.widget(self.heading(name))) for name in subagent_log.NAMES}
-        self.assertEqual(said, {'a': ['a', 'Ended', '2 turns'], 'b': ['b', 'Ended', '2 turns'],
-                                'c': ['c', 'Ended', '1 turn']})
+        self.assertEqual(said, {'a': ['a · two', 'Ended', '2 turns'], 'b': ['b · two', 'Ended', '2 turns'],
+                                'c': ['c · two', 'Ended', '1 turn']})
         ids = [row_id for row_id, _kind in rows]
         # a's call in the first stretch, its reply in the second.
         first, second = ids.index(f'{T}/{tl.rd.TOOL_CALL}:{T}-write'), ids.index(f'{T}/{tl.rd.MESSAGE}:{T}-ra2')
@@ -150,7 +150,7 @@ class DrawnTests(unittest.TestCase):
     def test_stop_on_a_working_agent_s_heading_stops_that_agent(self):
         self.draw(working())
         widget = self.widget(self.heading('b'))
-        self.assertEqual(texts(widget), ['b', 'Working', 'Stop', '1 turn'])
+        self.assertEqual(texts(widget), ['b · two', 'Working', 'Stop', '1 turn'])
         widget.cancel.emit('clicked')
         self.assertEqual(self.stopped, [{'taskId': T, 'subagentRunId': subagent_log.agent_id(T, 'b')}])
         self.assertFalse(widget.cancel.get_sensitive())  # one press asks
@@ -161,7 +161,12 @@ class DrawnTests(unittest.TestCase):
 
     def test_a_recipe_s_agent_shows_the_recipe_beside_its_name(self):
         self.draw(subagent_log.run(T, S, recipe='Summarise'))
-        self.assertEqual(texts(self.widget(self.heading('b')))[0], 'b · Summarise')
+        self.assertEqual(texts(self.widget(self.heading('b')))[0], 'b · Summarise · two')
+
+    def test_an_agent_s_heading_says_its_model_and_its_thinking(self):
+        self.draw(subagent_log.run(T, S, recipe='Summarise', thinking={'a': 'high', 'b': False}))
+        self.assertEqual([texts(self.widget(self.heading(name)))[0] for name in subagent_log.NAMES],
+                         ['a · two · Thinking: High', 'b · Summarise · two · Thinking: Off', 'c · two'])
 
     def test_a_cut_reply_is_drawn_stopped(self):
         run = subagent_log.run(T, S, carried=True)
@@ -180,7 +185,7 @@ class DrawnTests(unittest.TestCase):
         self.draw(run)
         found = [row_id for row_id, kind in self.timeline.rows() if kind == tl.SUBAGENT
                  and row_id.endswith(':' + subagent_log.agent_id(T, 'b'))]
-        self.assertEqual(texts(self.widget(found[0]))[0], 'b\ufffdx')
+        self.assertEqual(texts(self.widget(found[0]))[0], 'b\ufffdx · two')
 
     def ended_with(self, name, nth, message):
         """The run carried to its end, the `nth` end of `name` (0 the first) a failure in `message`'s words."""
@@ -196,13 +201,13 @@ class DrawnTests(unittest.TestCase):
         # a failed where it asked, and was then sent more and ended: the heading says it ended, with no failure.
         self.draw(self.ended_with('a', 0, 'First failure.'))
         said = texts(self.widget(self.heading('a')))
-        self.assertEqual(said[:2], ['a', 'Ended'])
+        self.assertEqual(said[:2], ['a · two', 'Ended'])
         self.assertNotIn('First failure.', said)
         self.timeline.close()
         # b failed in its last: the heading says so, with its words.
         self.draw(self.ended_with('b', 1, 'Second failure.'))
         said = texts(self.widget(self.heading('b')))
-        self.assertEqual(said[:2], ['b', 'Failed'])
+        self.assertEqual(said[:2], ['b · two', 'Failed'])
         self.assertIn('Second failure.', said)
 
     def test_under_a_run_cancelled_while_it_waited_no_agent_works_or_waits(self):
@@ -210,7 +215,7 @@ class DrawnTests(unittest.TestCase):
         run['state'] = rec.CANCELED
         self.draw(run)
         said = {name: texts(self.widget(self.heading(name)))[:2] for name in subagent_log.NAMES}
-        self.assertEqual(said, {'a': ['a', 'Stopped'], 'b': ['b', 'Stopped'], 'c': ['c', 'Ended']})
+        self.assertEqual(said, {'a': ['a · two', 'Stopped'], 'b': ['b · two', 'Stopped'], 'c': ['c · two', 'Ended']})
         self.assertEqual(run_words.agents_words(list(self.rows.agents_of(self.timeline.session.runs[T]).values())),
                          '3 sub-agents, 0 working')
 
@@ -223,7 +228,7 @@ class DrawnTests(unittest.TestCase):
         widget.unbind()
         widget.bind(other)
         self.assertTrue(widget.cancel.get_sensitive())
-        self.assertEqual(texts(widget)[:2], ['a', 'Working'])
+        self.assertEqual(texts(widget)[:2], ['a · two', 'Working'])
 
     def cards(self):
         return [(row_id, texts(self.widget(row_id))) for row_id, kind in self.timeline.rows() if kind == tl.INTERRUPT]
@@ -367,6 +372,8 @@ class PlanTests(unittest.TestCase):
 
         fed(ev.custom(ev.PLAN_GIVEN, {'plan': {'plan': []}, 'taskId': 'earlier', 'done': 0, 'count': 1,
                                       'content': 'Your plan as you last wrote it'}))
+        fed(ev.custom(ev.OWN_INSTRUCTIONS, {'content': 'Be brief.'}))  # the person's own (WP-373): no row either
+        fed(ev.custom(ev.NOTES, {'notes': [], 'count': 0}))  # nor the notes a run is sent (WP-374)
         fed(plan(FIRST, explanation='Three agents.'))
         fed(plan(CHILD, a))
         pump_until(lambda: self.plans() == [(self.HEAD, tl.PLAN), (child, tl.PLAN)], WAIT)
@@ -416,7 +423,7 @@ class AgentsListTests(unittest.TestCase):
         pump_until(lambda: listed.get_visible(), WAIT)
         said = texts(listed)
         for name in subagent_log.NAMES:
-            self.assertIn(name, said)
+            self.assertIn(f'{name} · two', said)
         self.assertEqual(said.count('Stop'), 3)
         self.assertEqual(said.count('Working'), 3)
         listed.buttons[subagent_log.agent_id(T, 'c')].emit('clicked')

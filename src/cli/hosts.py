@@ -3,15 +3,17 @@
 the default, is paid and has a key, and its address (with no user or password). `hosts test [NAME]` asks one host,
 or each host, whether it answers (`hosts/test`, a Read call: the daemon reaches the host, as the window's test does,
 and nothing is asked about), and prints what each said; its status is 0 when every host tested answered, 1 when one
-did not, and 2 for a name that is no host's.
+did not, and 2 for a name that is no host's. `hosts account NAME` asks a gateway's host what its key and its account
+have spent and what is left (`hosts/account`, a Read call), and prints the lines the host editor shows; its status is 2
+for a host whose type cannot say it, and 1 where the host did not answer.
 
-With `--json`, the call's result as one JSON object, as the protocol gives it: `hosts/list`'s, and for `hosts test`
-`{"results": [...]}`, each `hosts/test`'s result with the host's `id` and `name` beside it.
+With `--json`, the call's result as one JSON object, as the protocol gives it: `hosts/list`'s, `hosts/account`'s, and for
+`hosts test` `{"results": [...]}`, each `hosts/test`'s result with the host's `id` and `name` beside it.
 
 A keyring that is locked, or that could not be reached, is said on standard error after the hosts, and that hosts
 with no key still work (decision 6 of step 3): `hosts/list`'s `keyring` field, which says what the keyring was the
 last time the daemon asked it. A host is named as the tools find one: by its id, else by its name (case aside) when
-one host has it, else by its short name; `hosts/test` takes only an id."""
+one host has it, else by its short name; `hosts/test` and `hosts/account` take only an id."""
 from gettext import gettext as _
 from typing import Optional
 
@@ -37,6 +39,13 @@ def add(commands):
     test.add_argument('name', nargs='?', metavar=_('NAME'), help=_('The host’s name, short name or id'))
     test.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
     test.set_defaults(run=test_hosts)
+    account = actions.add_parser('account', help=_('Show what is left on a host’s account'),
+                                 description=_('Ask an OpenRouter or a Vercel AI Gateway host what its key or its '
+                                               'account has spent and what is left, in US dollars. A key’s limit is '
+                                               'not the account’s balance.'))
+    account.add_argument('name', metavar=_('NAME'), help=_('The host’s name, short name or id'))
+    account.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
+    account.set_defaults(run=show_account)
 
 
 def keyring_words(state) -> Optional[str]:
@@ -128,3 +137,24 @@ def test_hosts(arguments, service) -> int:
     # The keyring as the tests left it: a key they looked up may have found it locked.
     _say_keyring(service, service.call(lambda engine: engine.list_hosts()))
     return statuses.OK if all(result.get('ok') for result in results) else statuses.FAILED
+
+
+def show_account(arguments, service) -> int:
+    listed = service.call(lambda engine: engine.list_hosts())
+    host, wrong = find(listed.get('hosts') or [], arguments.name)
+    if host is None:
+        service.output.say(wrong)
+        return statuses.USAGE
+    kinds = {kind.get('provider'): kind for kind in listed.get('types') or []}
+    if not ((kinds.get(host.get('provider')) or {}).get('capabilities') or {}).get('account'):
+        labels = {provider: kind.get('label') for provider, kind in kinds.items()}
+        service.output.say(_('A host of the type {type} does not say what is left on its account.').format(
+            type=_type(labels, host.get('provider'))))
+        return statuses.USAGE
+    found = service.call(lambda engine: engine.host_account({'id': host['id']}))
+    if arguments.json:
+        service.output.json(found)
+    else:
+        from ..host_account import account_lines  # what no other command of this group needs
+        service.output.table([_('Account'), _('What it said')], [line for part in account_lines(found) for line in part])
+    return statuses.OK

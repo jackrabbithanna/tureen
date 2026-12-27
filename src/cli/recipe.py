@@ -211,19 +211,20 @@ class Words:
                 listed = [*listed, *(self.service.call(lambda engine: engine.list_tools(
                     {'preset': DEFAULT})).get('tools') or [])]
             self._titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed}
-            from ..agent.presets import CREATE_SKILL
-            from ..run_words import create_skill_title
+            from ..agent.presets import CREATE_SKILL, WRITE_PLAN
+            from ..run_words import create_skill_title, write_plan_title
             self._titles[CREATE_SKILL] = create_skill_title()  # in no list: a saved agent may name it
+            self._titles[WRITE_PLAN] = write_plan_title()  # nor this: it is under `update_plan`'s switch
         return self._titles
 
     def default(self) -> list:
         """The tools a command's run of the recipe may use: the default's (`tools/list` with the one default), but an
-        agent's loop's own, which no recipe's run has, and the tools for files and commands for a recipe that works in
-        no folder."""
+        agent's loop's own and the search a model's host runs, which no recipe's default has, and the tools for files and
+        commands for a recipe that works in no folder."""
         if self._default is None:
-            from ..agent.presets import FILE_TOOLS, LOOP_TOOLS
+            from ..agent.presets import FILE_TOOLS, LOOP_TOOLS, SEARCH
             listed = self.service.call(lambda engine: engine.list_tools({'preset': DEFAULT})).get('tools') or []
-            self._default = [tool.get('name') for tool in listed if tool.get('name') not in LOOP_TOOLS
+            self._default = [tool.get('name') for tool in listed if tool.get('name') not in (*LOOP_TOOLS, SEARCH)
                              and (self.folder or tool.get('name') not in FILE_TOOLS)]
         return self._default
 

@@ -460,7 +460,7 @@ class OpenTests(unittest.TestCase):
             pump_until(lambda: composer.image_support is False and composer.capability_notice.get_visible(),
                        timeout=WAIT)
             self.assertIn(_('This model does not support images.'), composer.capability_notice.get_text())
-            self.assertFalse(composer.attach_button.get_sensitive())
+            self.assertEqual(composer.attach_button.get_tooltip_text(), _('Attach a PDF'))
             composer.entry.restore_draft('What is in this picture?')
             tab._changed()
             self.assertFalse(composer.send_button.get_sensitive())

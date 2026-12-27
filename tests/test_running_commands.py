@@ -648,6 +648,22 @@ class HolderTests(unittest.TestCase):
                 holder.release(f'run-{index}')
         self.assertEqual(list(holder.ended), ['run-2', 'run-3', 'run-4'])
 
+    def test_a_run_that_may_keep_sixteen_holds_sixteen_endings(self):
+        holder = running.Holder()
+        commands = holder.commands('run', None, lambda: 0, 16)
+        kept = [self.Running() for _ in range(17)]
+        handles = []
+        for one in kept[:16]:
+            handles.append(commands.keep(one, command='x', folder='/', where='here', risk=None, report=str))
+        for one in kept[:16]:
+            one.end()
+        self.assertEqual([commands.find(handle).handle for handle in handles], handles)
+        commands.keep(kept[16], command='x', folder='/', where='here', risk=None, report=str)
+        kept[16].end()  # a seventeenth drops the oldest
+        with self.assertRaises(LookupError):
+            commands.find('c1')
+        self.assertEqual(commands.find('c2').handle, 'c2')
+
     def test_the_close_waits_for_one_asked_to_end_before_and_keeps_nothing_after(self):
         import tempfile
         with tempfile.TemporaryDirectory(prefix='tureen-closing-') as work:

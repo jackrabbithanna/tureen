@@ -7,11 +7,11 @@
 
 # Whether the command line is at the command PATH (the command, and the command of a group: "collections add"),
 # with COUNT arguments typed after it: a number, or +N for N or more; any number when COUNT is not given. --file
-# takes a value but in `recipe run`, where it says that the argument is a file; --yes, but in `skills`.
+# takes a value but in `recipe run`, where it says that the argument is a file; --yes, but in `skills` and `revert`.
 function __tureen_at
     set -l words (commandline -opc)
     set -e words[1]
-    set -l groups agents collections history hosts recipe rules settings skills tools
+    set -l groups agents collections history hosts memory recipe rules settings skills tools
     set -l path
     set -l count 0
     set -l skip 0
@@ -23,12 +23,12 @@ function __tureen_at
         if test "$word" = --file; and test "$path" = 'recipe run'
             continue
         end
-        if test "$word" = --yes; and test "$path[1]" = skills
+        if test "$word" = --yes; and contains -- "$path[1]" skills revert
             continue
         end
         switch $word
             case '--*=*'
-            case --agent --allow-folder --args --budget --continue --count --document --file --folder --format --from --host --image --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --schema --skill --sort --state --system --tool --tools --var --yes
+            case --agent --allow-folder --args --budget --context-size --continue --count --document --fallback --file --folder --format --from --host --image --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --run --schema --skill --sort --state --system --tool --tools --var --yes
                 set skip 1
             case '-*'
             case '*'
@@ -104,13 +104,15 @@ complete -c tureen -n '__tureen_at ""' -a agents -d 'List, show, import, export 
 complete -c tureen -n '__tureen_at ""' -a chat -d 'Ask a model, as a chat does'
 complete -c tureen -n '__tureen_at ""' -a collections -d 'List, create, fill, build and delete collections'
 complete -c tureen -n '__tureen_at ""' -a decide -d 'Ask a decision model questions about a text'
-complete -c tureen -n '__tureen_at ""' -a history -d 'List, show and export sessions'
+complete -c tureen -n '__tureen_at ""' -a history -d 'List, show, compact and export sessions'
 complete -c tureen -n '__tureen_at ""' -a hosts -d 'List and test the hosts'
 complete -c tureen -n '__tureen_at ""' -a image -d 'Make images from a prompt'
 complete -c tureen -n '__tureen_at ""' -a mcp -d 'Serve Tureen’s tools to an MCP client over standard input and output'
+complete -c tureen -n '__tureen_at ""' -a memory -d 'List the notes agents keep between sessions'
 complete -c tureen -n '__tureen_at ""' -a models -d 'List the models a command may use'
 complete -c tureen -n '__tureen_at ""' -a quick-ask -d 'Open quick ask, a small window to ask a model a question'
 complete -c tureen -n '__tureen_at ""' -a recipe -d 'List, show, run, import and export recipes'
+complete -c tureen -n '__tureen_at ""' -a revert -d 'Put back the files a run changed'
 complete -c tureen -n '__tureen_at ""' -a rules -d 'List the remembered answers to approvals'
 complete -c tureen -n '__tureen_at ""' -a run -d 'Give a model a task to work on with Tureen’s tools'
 complete -c tureen -n '__tureen_at ""' -a search -d 'Search a collection for passages'
@@ -129,7 +131,7 @@ for command in chat decide image models 'recipe run' run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history export' hosts 'hosts list' 'hosts test' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
+for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history changes' 'history compact' 'history export' hosts 'hosts list' 'hosts test' 'hosts account' image memory 'memory list' models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' revert rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
 
@@ -153,7 +155,7 @@ complete -c tureen -n '__tureen_at "agents delete"' -l yes-delete -d 'Delete wit
 # tureen chat
 complete -c tureen -n '__tureen_at "chat"' -l system -x -d 'System prompt'
 complete -c tureen -n '__tureen_at "chat"' -l image -r -F -d 'An image to send'
-complete -c tureen -n '__tureen_at "chat"' -l document -r -F -d 'A PDF to send, to a model that reads documents'
+complete -c tureen -n '__tureen_at "chat"' -l document -r -F -d 'A PDF to send, as its text to a model that reads none'
 complete -c tureen -n '__tureen_at "chat"' -l file -r -F -d 'A text file to send'
 complete -c tureen -n '__tureen_at "chat"' -l schema -r -F -d 'A JSON Schema the reply must fit'
 complete -c tureen -n '__tureen_at "chat"' -l tool -x -a '(__tureen_names tools)' -d 'A tool the model may call'
@@ -191,6 +193,8 @@ complete -c tureen -n '__tureen_at "decide"' -l role -x -a 'judge (__tureen_name
 complete -c tureen -n '__tureen_at "history"' -a list -d 'List the sessions, newest first'
 complete -c tureen -n '__tureen_at "history"' -a show -d 'Show a session'
 complete -c tureen -n '__tureen_at "history"' -a plan -d 'Show the plan of a session'
+complete -c tureen -n '__tureen_at "history"' -a changes -d 'List the files a session’s runs changed'
+complete -c tureen -n '__tureen_at "history"' -a compact -d 'Compact a chat or the session of an agent'
 complete -c tureen -n '__tureen_at "history"' -a export -d 'Write a session out as Markdown or JSON'
 complete -c tureen -n '__tureen_at "history list"' -l activity -d 'List what commands did'
 complete -c tureen -n '__tureen_at "history list"' -l kind -x -a 'chat comparison conversation decision image agent tool' -d 'Only sessions of this kind'
@@ -198,8 +202,21 @@ complete -c tureen -n '__tureen_at "history list"' -l limit -x -d 'The most sess
 complete -c tureen -n '__tureen_at "history list"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "history show"' -l json -d 'Print the session and its runs as JSON'
 complete -c tureen -n '__tureen_at "history show" 0' -a '(__tureen_names sessions)'
+complete -c tureen -n '__tureen_at "history plan"' -l version -x -d 'Show this version of the plan document'
+complete -c tureen -n '__tureen_at "history plan"' -l versions -d 'List the versions of the plan document'
 complete -c tureen -n '__tureen_at "history plan"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "history plan" 0' -a '(__tureen_names sessions)'
+complete -c tureen -n '__tureen_at "history changes"' -l run -x -d 'The files of this run'
+complete -c tureen -n '__tureen_at "history changes"' -l session -d 'The files of the whole session'
+complete -c tureen -n '__tureen_at "history changes"' -l diff -d 'Print each file’s changes after the list'
+complete -c tureen -n '__tureen_at "history changes"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "history changes" 0' -a '(__tureen_names sessions)'
+complete -c tureen -n '__tureen_at "history compact"' -l keep -x -d 'What the summary must not lose'
+complete -c tureen -n '__tureen_at "history compact"' -l rebuild -d 'Write the summary from the full history'
+complete -c tureen -n '__tureen_at "history compact"' -l dry-run -d 'Say what the next request would hold and compact nothing'
+complete -c tureen -n '__tureen_at "history compact"' -l undo -d 'Undo the newest compact'
+complete -c tureen -n '__tureen_at "history compact"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "history compact" 0' -a '(__tureen_names sessions)'
 complete -c tureen -n '__tureen_at "history export"' -l format -x -a 'markdown json' -d 'markdown or json'
 complete -c tureen -n '__tureen_at "history export"' -s o -l output -r -F -d 'A new file, or a folder'
 complete -c tureen -n '__tureen_at "history export" 0' -a '(__tureen_names sessions)'
@@ -210,6 +227,9 @@ complete -c tureen -n '__tureen_at "hosts"' -a test -d 'Test whether the hosts a
 complete -c tureen -n '__tureen_at "hosts list"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "hosts test"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "hosts test" 0' -a '(__tureen_names hosts)'
+complete -c tureen -n '__tureen_at "hosts"' -a account -d "Show what is left on a host's account"
+complete -c tureen -n '__tureen_at "hosts account"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "hosts account" 0' -a '(__tureen_names hosts)'
 
 # tureen image
 complete -c tureen -n '__tureen_at "image"' -s o -l output -r -F -d 'A file or a folder to write to'
@@ -217,6 +237,12 @@ complete -c tureen -n '__tureen_at "image"' -l count -x -d 'How many images, fro
 complete -c tureen -n '__tureen_at "image"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "image"' -l model -x -d 'The model'
 complete -c tureen -n '__tureen_at "image"' -l role -x -a 'illustrator (__tureen_names image-roles)' -d 'A role whose model to use'
+
+# tureen memory
+complete -c tureen -n '__tureen_at "memory"' -a list -d 'List the notes'
+complete -c tureen -n '__tureen_at "memory list"' -l folder -x -a '(__fish_complete_directories)' -d 'Only the notes for this folder'
+complete -c tureen -n '__tureen_at "memory list"' -l everywhere -d 'Only the notes for every folder'
+complete -c tureen -n '__tureen_at "memory list"' -l json -d 'Print the result as JSON'
 
 # tureen models
 complete -c tureen -n '__tureen_at "models"' -l kind -x -a 'chat decision image embedding' -d 'The kind of model'
@@ -247,6 +273,13 @@ complete -c tureen -n '__tureen_at "recipe import" 0' -F
 complete -c tureen -n '__tureen_at "recipe export"' -s o -l output -r -F -d 'A new file, or a folder'
 complete -c tureen -n '__tureen_at "recipe export" 0' -a '(__tureen_names recipes)'
 
+# tureen revert
+complete -c tureen -n '__tureen_at "revert"' -l run -x -d 'Put back the changes of this run'
+complete -c tureen -n '__tureen_at "revert"' -l file -r -F -d 'Put back this file alone'
+complete -c tureen -n '__tureen_at "revert"' -l yes -d 'Put back without asking'
+complete -c tureen -n '__tureen_at "revert"' -l anyway -d 'Also put back files that changed since'
+complete -c tureen -n '__tureen_at "revert" 0' -a '(__tureen_names sessions)'
+
 # tureen rules
 complete -c tureen -n '__tureen_at "rules"' -a list -d 'List the rules'
 complete -c tureen -n '__tureen_at "rules list"' -l json -d 'Print the result as JSON'
@@ -274,6 +307,7 @@ complete -c tureen -n '__tureen_at "search" 0' -a '(__tureen_names collections)'
 # tureen settings
 complete -c tureen -n '__tureen_at "settings"' -a list -d 'List the settings with their values'
 complete -c tureen -n '__tureen_at "settings"' -a get -d 'Read one setting'
+complete -c tureen -n '__tureen_at "settings"' -a model -d "Read a model's own settings, or set its context size or fallbacks"
 complete -c tureen -n '__tureen_at "settings"' -a export -d 'Write the settings out as a JSON file'
 complete -c tureen -n '__tureen_at "settings"' -a import -d 'Import settings from a file'
 complete -c tureen -n '__tureen_at "settings list"' -l profile -x -a 'tab cli mcp agent' -d 'The values a profile gets'
@@ -281,6 +315,11 @@ complete -c tureen -n '__tureen_at "settings list"' -l json -d 'Print the result
 complete -c tureen -n '__tureen_at "settings get"' -l profile -x -a 'tab cli mcp agent' -d 'The values a profile gets'
 complete -c tureen -n '__tureen_at "settings get"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "settings get" 0' -a '(__tureen_names settings)'
+complete -c tureen -n '__tureen_at "settings model"' -l host -x -a '(__tureen_names hosts)' -d "The model's host"
+complete -c tureen -n '__tureen_at "settings model"' -l model -x -d 'The model'
+complete -c tureen -n '__tureen_at "settings model"' -l context-size -x -a none -d 'Set its context size first, or none'
+complete -c tureen -n '__tureen_at "settings model"' -l fallback -x -a none -d 'A model a gateway may ask in its place, or none'
+complete -c tureen -n '__tureen_at "settings model"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "settings export"' -s o -l output -r -F -d 'A new file, or a folder'
 complete -c tureen -n '__tureen_at "settings import"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "settings import" 0' -F

@@ -30,7 +30,7 @@ class ToolCalls(own.Part):
         every tool, and a session there is not is refused. With `preset`, the tools that preset has on by default
         (`agent.presets.default_tools`, with the loop's own it has on): `agent`'s, the one default, what a new agent
         session starts with with a working folder, and `conductor`'s, what an old session that names it has; a preset
-        there is not is refused."""
+        there is not is refused. The search a model's host runs is listed with either alone, where it is on."""
         params = own.params('tools/list', self._in(params or {}))
         registry = self.context.tools if self.context is not None else None
         names = registry.listed() if registry is not None else []
@@ -48,7 +48,7 @@ class ToolCalls(own.Part):
             if registry is not None and session['kind'] == AGENT:
                 known = set(presets.listed(registry, shell, self.containment, agents=True))
                 names = [name for name in presets.session_tools(session['settings'], registry) if name in known]
-        tools = registry.tool_set(names).mcp_tools() if registry is not None else []
+        tools = registry.tool_set(names).mcp_tools(hosted=bool(params)) if registry is not None else []
         for tool in tools:
             found: Any = registry.get(tool['name']) if registry is not None else None
             if getattr(found, 'server_id', None) is not None:

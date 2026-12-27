@@ -28,14 +28,27 @@ OS = 'os'
 # (an agent's run, a chat's own switch), never offered as functions, nor to an outside MCP client.
 HOST = 'host'
 # The source of the tools an agent's loop has of its own (`agent.subagents`, WP-257, WP-258; `agent.plan`, WP-265;
-# `agent.ask_user`, WP-290; `agent.create_skill`, WP-312): `update_plan`, `ask_user`, `create_skill`, `spawn_agent`,
-# `wait_agent`, `send_input`, `close_agent` and `list_agents`, registered as placeholders
-# the loop puts its own in place of; listed only for an agent's run, never offered to an outside MCP client, and a call
+# `agent.plan_document`, WP-330; `agent.ask_user`, WP-290; `agent.create_skill`, WP-312): `update_plan`, `write_plan`,
+# `ask_user`, `create_skill`, `spawn_agent`, `wait_agent`, `send_input`, `close_agent` and `list_agents`, registered as
+# placeholders the loop puts its own in place of; listed only for an agent's run, never offered to an outside MCP client, and a call
 # that reaches a placeholder ends in words.
 AGENTS = 'agents'
+# The source of the tool that reads what outside MCP servers offer (`tools.resources`, step 17, WP-366): listed for an
+# agent's run alone, and never offered to an outside MCP client, nor to an agent one started.
+SERVERS = 'servers'
+# The source of the tools that keep something in the library (`tools.collections`, step 17, WP-370): listed for an agent's
+# run and a recipe's, never for a chat, and never offered to an outside MCP client, nor to an agent one started.
+COLLECTIONS = 'collections'
+# The source of the tool that sends the person a desktop notification (`tools.notify`, step 17, WP-372): listed for an
+# agent's run and a recipe's, never for a chat or a sub-agent, and never offered to an outside MCP client, nor to an agent
+# one started.
+NOTICES = 'notices'
+# The source of the tools of the notes an agent keeps between sessions (`tools.memory`, step 17, WP-374): listed for an
+# agent's run alone, never for a chat or a recipe's, and never offered to an outside MCP client, nor to an agent one started.
+MEMORY = 'memory'
 # (The tools of skills an agent's run has, of the source `skills`, are in no registry: `agent.skill_tools`, WP-299.)
 # The sources whose tools `ToolRegistry.listed` leaves out unless it is given them by name.
-NAMED_ONLY = (OS, HOST, AGENTS)
+NAMED_ONLY = (OS, HOST, AGENTS, SERVERS, COLLECTIONS, NOTICES, MEMORY)
 # Why `ToolRegistry.replace` left a tool out: it is unfit (its name, schema or another field), or its name is given
 # twice or is another tool's.
 UNFIT = 'unfit'
@@ -163,8 +176,9 @@ class ToolSet:
 
     def offered(self) -> list:
         """The tools whose definitions are offered: those switched on and not held back, and none a model's host runs
-        (`hosted`)."""
-        return [name for name in self.names() if name not in self._held and not self._tools[name].by_host]
+        (`hosted`) or that is never offered (`Tool.withheld`)."""
+        return [name for name in self.names() if name not in self._held and not self._tools[name].by_host
+                and not self._tools[name].withheld]
 
     def hosted(self) -> list:
         """The tools switched on that a model's host runs as it answers (`Tool.by_host`): never offered as functions."""
@@ -251,8 +265,11 @@ class ToolSet:
     def wire_tools(self) -> list:
         return [_wire(self._tools[name]) for name in self.offered()]
 
-    def mcp_tools(self) -> list:
-        return [_mcp(self._tools[name]) for name in self.offered()]
+    def mcp_tools(self, hosted: bool = False) -> list:
+        """The definitions offered, in MCP's shape; with `hosted`, those a model's host runs in their place among them
+        (`tools/list` of a default or a session, which says what is on)."""
+        found = {*self.offered(), *(self.hosted() if hosted else ())}
+        return [_mcp(self._tools[name]) for name in self.names() if name in found]
 
     def check_arguments(self, name: str, arguments: Any) -> tuple[Optional[dict], Optional[str]]:
         """As `check_arguments` for the tool `name`; a name outside the set is an error."""

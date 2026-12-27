@@ -64,7 +64,8 @@ class Harness:
     """The scripted server behind an HTTP listener on 127.0.0.1, as a server of either form would answer over HTTP.
 
     Beside the script's own keys: `token` (a bearer token it requires, else 401 with `challenge`: `bearer` or `oauth`,
-    one that names `resource_metadata`), `forbid` (403 to all), `sessions` (the first form's session ids, on by
+    one that names `resource_metadata`), `guard` (called with the handler before any of it: False where it answered the
+    request itself), `forbid` (403 to all), `sessions` (the first form's session ids, on by
     default: none on a later request is 400, one not known 404), `version_check` (an older server refuses a second-form
     revision header with 400 and an error of its own, on by default), `stream` (every request answered as an event
     stream, `ids` giving each event an id and a first event with no data), `forget_new` (a session made is forgotten at
@@ -158,6 +159,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
 
     def checked(self) -> bool:
         options = self.owner.options
+        if 'guard' in options and not options['guard'](self):
+            return False
         if 'token' in options and self.headers.get('Authorization') != f'Bearer {options["token"]}':
             challenge = 'Bearer'
             if options.get('challenge') == 'oauth':
@@ -301,7 +304,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         is_request = 'method' in body and 'id' in body
         if version == SECOND and is_request:
             meta = (body.get('params') or {}).get('_meta') or {}
-            named = {'tools/call': 'name', 'resources/read': 'uri'}.get(method)
+            named = {'tools/call': 'name', 'resources/read': 'uri', 'prompts/get': 'name'}.get(method)
             if (self.headers.get('Mcp-Method') != method or meta.get(jsonrpc.META_VERSION) != version
                     or named is not None and decoded(self.headers.get('Mcp-Name')) != body['params'].get(named)):
                 with self.owner.lock:
@@ -532,6 +535,12 @@ class FormTests(HttpCase):
         self.assertNotIn('notifications/cancelled', harness.methods())
         self.written(harness)
 
+    def test_a_time_limit_the_socket_sees_first_is_the_request_s(self):
+        made = self.connection(self.add(self.harness({'tools': []})))
+        for error, shut in ((socket.timeout(), False), (OSError('shut down'), True)):
+            self.assertIsInstance(made._unreached(error, shut), client.RequestTimedOut)
+        self.assertNotIsInstance(made._unreached(ConnectionRefusedError()), client.RequestTimedOut)
+
     def test_a_remembered_second_form_that_fails_is_probed_again(self):
         harness = self.harness({'form': 'first', 'tools': [tool('search')]})
         server_id = self.add(harness)
@@ -730,8 +739,9 @@ class RefusalTests(HttpCase):
         harness = self.harness({'form': 'second', 'token': TOKEN, 'challenge': 'oauth'})
         with self.assertRaises(client.StartFailed) as raised:
             self.start(self.add(harness))
-        self.assertEqual(str(raised.exception), 'The server scripted asks to sign in (OAuth), which Tureen does not '
-                                                'do yet.')
+        self.assertEqual(str(raised.exception), 'The server scripted asks you to sign in. Sign in to it in '
+                                                'Preferences, under MCP Servers.')
+        self.assertIsInstance(raised.exception, client.SignInNeeded)
 
     def test_403_404_and_no_answer_are_said_in_words(self):
         harness = self.harness({'form': 'second', 'forbid': True})

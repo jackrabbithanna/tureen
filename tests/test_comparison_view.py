@@ -22,7 +22,6 @@ from src.records import RequestSettings, WireOptions
 from src.widgets.comparison_view import ComparisonTab
 from test_ui import pump_until
 import store_reads
-import window_modes
 from src import chat_run
 from test_chat_run import REPLAYED
 
@@ -132,6 +131,7 @@ class ComparisonViewTests(unittest.TestCase):
         tab.knowledge_control.query.set_text('Kept query')
         tab.chat_input.restore_images([PNG])
         tab.draft.changed()
+        tab.editor.menu_button.popup()
         pump_until(lambda: tab.editor.discard_button.get_mapped() and tab.editor.discard_button.get_sensitive())
         tab.editor.discard_button.emit('clicked')  # Discard Draft
         pump_until(lambda: store_reads.settled(self.storage))
@@ -213,7 +213,7 @@ class ComparisonViewTests(unittest.TestCase):
             pump_until(lambda: len(tab.results) == 2 and all(view[1].full_text == 'Half'
                                                              for view in tab.results.values()))
             # Only Stop All is left of the editor while the columns answer.
-            self.assertFalse(tab.chat_input.entry.get_mapped() or tab.options_panel.get_mapped())
+            self.assertFalse(tab.chat_input.entry.get_mapped() or tab.editor.pages_box.get_mapped())
             self.click_stop_all(tab)
         self.assertEqual(self.state(tab), rec.CANCELED)
         self.assertEqual([view[1].full_text for view in tab.results.values()], ['Half', 'Half'])
@@ -404,8 +404,6 @@ class ComparisonViewTests(unittest.TestCase):
         self.assertNotIn('0.5', str(saved))
 
 
-# The tests run again with no database connection (`window_modes`): the window's calls over a socket, the store
-# guarded. Those of history, drafts, artifacts and sessions; `test_window_modes` holds the tables to the tests.
 class EngineTargetsTests(unittest.TestCase):
     """The window's answers to `check_targets`, from the engine's calls."""
 
@@ -428,13 +426,6 @@ class EngineTargetsTests(unittest.TestCase):
             with self.assertRaises(RequestCancelled):
                 ask()
         self.assertEqual((engine.list_models.call_count, engine.get_model.call_count), (0, 0))
-
-
-NO_DATABASE = {'ComparisonViewTests': (
-    'test_discard_draft_empties_the_text_and_images_and_keeps_the_sources_query',
-    'test_a_reopened_session_saves_no_draft_until_a_target_is_chosen')}
-NO_DATABASE_EXCLUDED: dict = {}
-window_modes.no_database(globals(), NO_DATABASE, NO_DATABASE_EXCLUDED)
 
 
 if __name__ == '__main__':

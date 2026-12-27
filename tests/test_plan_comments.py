@@ -1,0 +1,72 @@
+"""A person's comments on a plan document (step 14, WP-333, `plan_comments`): how one is kept, whether a version still has
+the words it quotes, and the one message they are sent as, word for word. No widgets."""
+import unittest
+
+from src import plan_comments
+from src.plan_comments import LONGEST, comment, find, kept, message, missing
+from src.records import has_saved_work
+
+DRAWN = 'Tidy\nThe notes are in three places.\nApproach\nRead them,\nthen   sort them.'
+
+
+class PlanCommentTests(unittest.TestCase):
+    def test_the_message_names_each_quote_its_heading_and_what_the_version_no_longer_has(self):
+        comments = [comment('three places', 'Approach', 3, 'Which three?\n\nName them.'),
+                    comment('', '', 2, 'Shorter, please.'),
+                    comment('four  "odd" places', 'Risks', 2, 'Is this so?'),
+                    comment('The notes', '', 1, 'All of them?')]
+        self.assertEqual(message(comments, 3, DRAWN), (
+            'Comments on the plan document, version 3:\n\n'
+            '1. On "three places" (under "Approach"):\nWhich three?\n\nName them.\n\n'
+            '2. On the whole plan:\nShorter, please.\n\n'
+            '3. On "four "odd" places" (under "Risks", written on version 2 and not in version 3):\nIs this so?\n\n'
+            '4. On "The notes":\nAll of them?\n\n'
+            'Revise the plan document with write_plan to answer these comments.'))
+
+    def test_the_last_line_is_left_out_where_the_run_cannot_write_the_plan(self):
+        one = [comment('', '', 1, 'Go on.')]
+        self.assertEqual(message(one, 1, DRAWN, writes=False),
+                         'Comments on the plan document, version 1:\n\n1. On the whole plan:\nGo on.')
+        self.assertTrue(message(one, 1, DRAWN).endswith('\n\n' + plan_comments.REVISE))
+
+    def test_one_with_no_heading_that_is_no_longer_there_says_that_alone(self):
+        self.assertIn('1. On "gone" (written on version 1 and not in version 2):\n',
+                      message([comment('gone', '', 1, 'x')], 2, DRAWN))
+
+    def test_a_quote_of_several_lines_is_kept_as_selected_and_sent_on_one(self):
+        one = comment(' Read them,\n then sort them. ', 'Approach', 1, ' Why? \n')
+        self.assertEqual((one['quote'], one['text']), ('Read them,\n then sort them.', 'Why?'))
+        self.assertIn('On "Read them, then sort them." (under "Approach"):\nWhy?', message([one], 1, DRAWN))
+
+    def test_a_long_quote_is_cut_and_still_found(self):
+        text = 'word ' * 400
+        one = comment(text, '', 1, 'Long.')
+        self.assertLessEqual(len(one['quote']), LONGEST)
+        self.assertTrue(one['quote'].endswith('word…') or one['quote'].endswith('…'))
+        self.assertEqual(find(one['quote'], 'Before. ' + text), 8)
+        self.assertFalse(missing(one, 2, text))
+        self.assertEqual(comment('x' * LONGEST, '', 1, 'y')['quote'], 'x' * LONGEST)
+
+    def test_a_version_has_a_quote_however_it_is_spaced_and_from_where_it_is_looked_for(self):
+        self.assertEqual(find('them, then sort', DRAWN), DRAWN.index('them,'))
+        self.assertEqual(find('them', DRAWN, DRAWN.index('sort')), DRAWN.rindex('them'))
+        self.assertIsNone(find('five places', DRAWN))
+        self.assertIsNone(find('', DRAWN))
+        self.assertEqual(find('a.b (c)*', 'aXb a.b (c)*'), 4)  # its marks are not a pattern's
+        self.assertEqual(find('and so on…', 'and so on…'), 0)
+        self.assertTrue(missing(comment('five places', '', 1, 'x'), 2, DRAWN))
+        self.assertFalse(missing(comment('five places', '', 2, 'x'), 2, DRAWN))  # written on this very version
+        self.assertFalse(missing(comment('', '', 1, 'x'), 2, DRAWN))
+
+    def test_a_draft_s_comments_are_read_back_and_what_is_none_is_left_out(self):
+        one = comment('three', 'Tidy', 1, 'Which?')
+        self.assertEqual(kept([one, {'quote': 'x'}, 'x', {**one, 'version': '1'}, {**one, 'more': 1}]), [one, one])
+        self.assertEqual(kept(None), [])
+
+    def test_a_draft_of_comments_alone_is_saved_work(self):
+        self.assertTrue(has_saved_work({'text': '', 'settings': {'planComments': [comment('', '', 1, 'x')]}}))
+        self.assertFalse(has_saved_work({'text': '', 'settings': {'planComments': []}}))
+
+
+if __name__ == '__main__':
+    unittest.main()

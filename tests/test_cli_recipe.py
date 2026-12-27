@@ -30,7 +30,7 @@ from src.engine.client import attached
 from src.engine.schema import validate_event
 from src.export import recipe_json
 from src.tools import contain, policy
-from test_chat_run import GIF, call, done, piece
+from test_chat_run import GIF, broken, call, done, piece
 from test_cli_agent import Workspace
 from test_cli_approval import Screen
 from test_cli_chat import BASES, CHILD, VERSION, WAIT, Piped, reply_begun, setUpModule, tearDownModule  # noqa: F401
@@ -100,7 +100,7 @@ class ShowTests(Case):
                       '  topic: Text', '  count: Number, by default 2', '  draft: Yes/No, by default No',
                       '  tone: Choice: plain, formal, by default plain', 'Tools: Look, Keep',
                       'With nobody to ask, a call that needs an answer is refused.', 'For a command', 'Tightens',
-                      '  limits.max_tool_calls: 5, was 20', 'Steps', '  Step 1: Look (kit_read)',
+                      '  limits.max_tool_calls: 5, was 100', 'Steps', '  Step 1: Look (kit_read)',
                       '    {"key": "{{topic}} {{count}} {{draft}} {{tone}}"}', '  Step 2: Keep (kit_store)'):
             self.assertIn(words, out.splitlines())
         status, out, _err = self.tureen('recipe', 'show', 'replay', '--json')
@@ -136,6 +136,19 @@ class ShowTests(Case):
 
 
 class RunTests(Case):
+    def test_a_run_ended_as_its_host_refused_a_request_as_too_long_says_the_size_and_the_command(self):
+        # WP-324: as `tureen run` does. The run's model is the one its role is bound to, which its record does not
+        # name: the refused reply's end does.
+        self.keep(prompted('Look.', roles=ORCHESTRATOR))
+        self.script.append(broken(message='maximum context length is 4096 tokens'))
+        status, out, err = self.tureen('recipe', 'run', 'Asked')
+        self.assertEqual((status, out), (statuses.LIMIT, ''))
+        self.assertNotIn('target', self.request())
+        self.assertEqual(err.splitlines()[-2:], [
+            'tureen: Tureen does not know this model’s context.',
+            'tureen: Set the model’s context size with: tureen settings model --host Local --model one '
+            '--context-size 4096'])
+
     def test_a_kept_steps_recipe_by_its_name_in_any_case(self):
         self.keep(steps(('kit_read', {'key': '{{topic}}'}), ('kit_store', {'kind': 'text', 'text': 'It is {{topic}}.'}),
                         variables=TYPED[:1]))
@@ -284,7 +297,7 @@ class ExplainTests(Case):
         for words in ('Recipe: Replay', 'Form: Steps', 'Steps, with the variables filled', '  Step 1: Look (kit_read)',
                       '    {"key": "sea"}', '  Step 2: Keep (kit_store)', '    {"kind": "text", "text": "{{text#1}}"}',
                       'Tools: Look, Keep', 'Limits and approval, for a command',
-                      '  Maximum tool calls (limits.max_tool_calls): 5, set by the recipe; was 20', 'It can run.'):
+                      '  Maximum tool calls (limits.max_tool_calls): 5, set by the recipe; was 100', 'It can run.'):
             self.assertIn(words, lines)
         self.assertTrue(any(line.startswith('  ') and '(approval.network)' in line and '--yes network' in line
                             for line in lines), out)
@@ -490,7 +503,7 @@ class SameValueTests(Case):
         status, out, err = self.tureen('recipe', 'import', self.written(document), '--dry-run')
         self.assertEqual((status, err), (statuses.OK, ''))
         lines = out.splitlines()
-        self.assertIn('  limits.max_tool_calls: 5, was 20', lines)
+        self.assertIn('  limits.max_tool_calls: 5, was 100', lines)
         self.assertNotIn('Changes', lines)
         self.assertFalse(any('approval.paid' in line for line in lines), out)
         self.keep(document)
@@ -502,7 +515,7 @@ class SameValueTests(Case):
         self.assertEqual(status, statuses.OK)
         lines = out.splitlines()
         self.assertIn('  Paid hosts (approval.paid): Ask Every Time, set by the recipe', lines)
-        self.assertIn('  Maximum tool calls (limits.max_tool_calls): 5, set by the recipe; was 20', lines)
+        self.assertIn('  Maximum tool calls (limits.max_tool_calls): 5, set by the recipe; was 100', lines)
         self.assertEqual(self.tasks(), [])
 
 
@@ -512,7 +525,7 @@ class ImportExportTests(Case):
         status, out, err = self.tureen('recipe', 'import', path, '--dry-run')
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertIn('Replay can be imported. Nothing was kept.', out)
-        self.assertIn('  limits.max_tool_calls: 5, was 20', out)
+        self.assertIn('  limits.max_tool_calls: 5, was 100', out)
         self.assertEqual(self.command_client.list_recipes()['recipes'], [])
         status, out, err = self.tureen('recipe', 'import', path)
         self.assertEqual((status, err), (statuses.OK, ''))

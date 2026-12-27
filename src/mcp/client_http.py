@@ -10,6 +10,11 @@ addresses are allowed. It is named in words and in the log as `address` gives it
 connection starts: none read, or the keyring locked or absent, and it does not connect, saying so), and Tureen's own,
 which a row's of the same name never replaces (`OWN`). A header's value is in no log line and no error.
 
+**A sign-in** (WP-357). A server a person signed in to is given its token by `signer` (`sign_in.Signer`), in each request's
+`Authorization` and to the row's own address alone: renewed before it ends, and once where the server refuses it, the
+request then made once more (`_open_one`). A server whose row sets `Authorization` has none. A token sent is taken out of
+what the server answers before anything reads it (`_hidden`).
+
 **The answer** is one JSON object, or an event stream (`Events`: the WHATWG rules, lines ended by CR, LF or both,
 comments ignored, an event's data lines joined, its id and the stream's retry kept, an event or line over the limit
 left out and noted) of messages about the request, read until its response; each message goes to the protocol as a
@@ -40,7 +45,7 @@ given up (its time out, a cancel, the ending) before it is sent is never sent.
 
 **Failures in words:** an address that cannot be used (a control character, a port that is not 1 to 65535); a
 redirect, which is not followed; no answer at the address; 401 (the token missing or wrong; with a challenge that names
-`resource_metadata`, a sign-in, which Tureen does not do yet); 403; 404 at the address; a stream that drops in the
+`resource_metadata`, a sign-in, which a person makes: `client.SignInNeeded`); 403; 404 at the address; a stream that drops in the
 middle of a call; an answer Tureen does not take. Each request has its own time limit, as over stdio. Nothing here
 starts a process or sends a signal.
 """
@@ -59,7 +64,7 @@ from urllib.parse import urljoin, urlsplit
 from ..engine.errors import EngineError
 from ..keys import CredentialError
 from . import client, jsonrpc
-from .client import ClientError, ConnectionLost, RemoteError, StartFailed
+from .client import ClientError, ConnectionLost, RemoteError, SignInNeeded, StartFailed
 
 log = logging.getLogger(__name__)
 
@@ -102,7 +107,7 @@ class StreamDropped(ClientError):
 
 
 class NotAuthorized(ClientError):
-    """The server refused the connection's credentials (401 or 403), or asks for a sign-in Tureen does not do."""
+    """The server refused the connection's credentials (401 or 403)."""
 
 
 def usable_port(url: str):
@@ -307,9 +312,10 @@ class HttpConnection(client.BaseConnection):
                  noticed: Optional[Callable[[str, Any], None]] = None,
                  keep: Optional[Callable[[str, dict], None]] = None,
                  remember: Optional[Callable[[str, str], None]] = None,
-                 probe_seconds: float = client.PROBE_SECONDS):
+                 probe_seconds: float = client.PROBE_SECONDS, signer=None):
         super().__init__(server, folder, secrets, version, start_seconds, line_limit, requested, noticed, keep,
                          remember, probe_seconds)
+        self.signer = signer  # its server's sign-in (`sign_in.Signer`), None where the row sets its own token
         self.url = server['url']
         self.address = address(self.url)
         parts = urlsplit(self.url)
@@ -514,6 +520,45 @@ class HttpConnection(client.BaseConnection):
         return self._open_one('POST', body, self._headers_for(message, session), deadline, request_id)
 
     def _open_one(self, verb: str, body: Optional[bytes], headers: dict, deadline: float, request_id=None) -> '_Held':
+        """Make one HTTP request (`_opened`), with the token of the server's sign-in where there is one. One refused
+        (401) is made once more with the token renewed; SignInNeeded where only a person can go on. The session's end
+        is sent with the token as it is."""
+        signer = self.signer
+        if signer is None or verb == 'DELETE':
+            token = signer.held() if signer is not None else None
+            return self._opened(verb, body, self._signed(headers, token), deadline, request_id)
+        token = signer.token(deadline)
+        for last in (False, True):
+            held = self._opened(verb, body, self._signed(headers, token), deadline, request_id)
+            if held.response.status != 401:
+                break
+            try:
+                renewed = signer.refused(token, self._said(held.response.getheader('WWW-Authenticate')), deadline, last)
+            except BaseException:
+                held.close()
+                self._let_go(request_id, held)
+                raise
+            if renewed is None:
+                break
+            token = renewed
+            held.close()
+            self._let_go(request_id, held)
+        return held
+
+    @staticmethod
+    def _signed(headers: dict, token: Optional[str]) -> dict:
+        return headers if token is None else dict(headers, Authorization=f'Bearer {token}')
+
+    def _hidden(self, data: bytes) -> bytes:
+        """What the server said, without the token it was sent."""
+        return data if self.signer is None else self.signer.hidden(data)
+
+    def _said(self, text: Optional[str]) -> str:
+        """A header's value, or a field of an event, without the token it was sent: asked of the whole of it, which is
+        cut or put in lower case only after."""
+        return self._hidden((text or '').encode('utf-8', 'replace')).decode('utf-8', 'replace')
+
+    def _opened(self, verb: str, body: Optional[bytes], headers: dict, deadline: float, request_id=None) -> '_Held':
         """Make one HTTP request by `deadline`, all of it (the name looked up, the connection, the head of the
         answer, and every later read, which `_Held` shuts at the deadline). A request's is held in `_open` from before
         its connection, so a cancel or the ending shuts it; one no longer waited for is never sent."""
@@ -575,7 +620,8 @@ class HttpConnection(client.BaseConnection):
     def _unreached(self, error: BaseException, shut: bool = False) -> ClientError:
         if self._over.is_set():
             return self.error or ConnectionLost(self._closed_words())
-        if shut or isinstance(error, (socket.timeout, TimeoutError)):
+        late = shut or isinstance(error, (socket.timeout, TimeoutError))
+        if late:
             reason = _('no answer in time')
         elif isinstance(error, ssl.SSLError):
             reason = getattr(error, 'reason', None) or error.__class__.__name__
@@ -589,8 +635,11 @@ class HttpConnection(client.BaseConnection):
             reason = _('a header could not be sent')  # never with its value
         else:
             reason = error.__class__.__name__
-        return ClientError(_('The server {name} did not answer at {address}: {reason}.')
-                           .format(name=self.name, address=self.address, reason=reason))
+        # Its own time limit is the request's, and either may see it first: both say so by the same error, by which a
+        # server that never answers the probe is taken for an older one.
+        made = client.RequestTimedOut if late else ClientError
+        return made(_('The server {name} did not answer at {address}: {reason}.')
+                    .format(name=self.name, address=self.address, reason=reason))
 
     def _let_go(self, request_id, held: '_Held'):
         if request_id is None:
@@ -638,6 +687,8 @@ class HttpConnection(client.BaseConnection):
                     self._read_answer(message, held, deadline)
                 else:
                     self.requests.fail(request_id, self._refusal(response, method, session))
+            except ClientError as error:
+                self.requests.fail(request_id, error)
             except (OSError, http.client.HTTPException):
                 self.requests.fail(request_id, self._dropped(method))
             except Exception:
@@ -665,6 +716,8 @@ class HttpConnection(client.BaseConnection):
             self._note('the server forgot its session; starting a new one')
             try:
                 self._initialize(deadline)
+            except SignInNeeded:
+                raise
             except ClientError as error:
                 self._note(f'a new session could not be started: {error}')
                 return False
@@ -688,6 +741,7 @@ class HttpConnection(client.BaseConnection):
             self._stream(message, held, deadline)
         else:
             self.requests.fail(request_id, ClientError(self._not_taken(method)))
+            kind = self._said(response.getheader('Content-Type')).split(';')[0].strip().lower()
             self._note(f'the answer to {method} was of the type {kind[:EXCERPT]!r}')
 
     def _stream(self, message: dict, held: '_Held', deadline: float):
@@ -706,7 +760,7 @@ class HttpConnection(client.BaseConnection):
                     for kind, data in events:
                         came = True
                         if kind != 'message':
-                            self._note(f'an event of the type {kind[:EXCERPT]!r} was ignored')
+                            self._note(f'an event of the type {self._said(kind)[:EXCERPT]!r} was ignored')
                             continue
                         self._deliver(request_id, data)
                         if not self.requests.waits(request_id):
@@ -730,7 +784,8 @@ class HttpConnection(client.BaseConnection):
                     return
                 held.close()
                 self._let_go(request_id, held)
-                self._note(f'the stream of {method} dropped; taking it up again after the event {last_id[:EXCERPT]!r}')
+                self._note(f'the stream of {method} dropped; taking it up again after the event '
+                           f'{self._said(last_id)[:EXCERPT]!r}')
                 try:
                     held = self._resume(request_id, last_id, self._until(request_id, deadline))
                 except ClientError:
@@ -786,6 +841,7 @@ class HttpConnection(client.BaseConnection):
         protocol."""
         if not data.strip():
             return
+        data = self._hidden(data)
         try:
             message = jsonrpc.parse(data)
         except EngineError:
@@ -805,21 +861,24 @@ class HttpConnection(client.BaseConnection):
         form's method not found."""
         status = response.status
         try:
-            body = _bounded(response, REFUSAL_BYTES) or b''
+            body = self._hidden(_bounded(response, REFUSAL_BYTES) or b'')
         except (OSError, http.client.HTTPException):
             body = b''
         if 300 <= status < 400:
             location = response.getheader('Location')
-            where = address(urljoin(self.url, location.strip())) if location else '—'
+            # One that holds the token is not shown: in an address's parts the token may no longer be its own text.
+            where = address(urljoin(self.url, location.strip())) if location and self._said(location) == location else '—'
             return ClientError(_('The server {name} redirected to {address} (HTTP {status}), and Tureen does not '
                                  'follow redirects.').format(name=self.name, address=where, status=status))
         if status == 401:
-            if signs_in(response.getheader('WWW-Authenticate')):
-                return NotAuthorized(_('The server {name} asks to sign in (OAuth), which Tureen does not do yet.')
-                                     .format(name=self.name))
+            if signs_in(self._said(response.getheader('WWW-Authenticate'))):
+                return SignInNeeded(client.asks_you(self.name))
             return NotAuthorized(_('The server {name} refused the connection (HTTP 401): its token is missing or '
                                    'wrong.').format(name=self.name))
         if status == 403:
+            more = self.signer.more(self._said(response.getheader('WWW-Authenticate'))) if self.signer is not None else None
+            if more is not None:
+                return more
             return NotAuthorized(_('The server {name} refused access (HTTP 403): its token is wrong or does not '
                                    'allow this.').format(name=self.name))
         error = _error_of(body)
@@ -828,7 +887,8 @@ class HttpConnection(client.BaseConnection):
                                .format(address=self.address, name=self.name))
         if error is not None:
             return RemoteError(error)
-        return RemoteError({'code': None, 'message': f'HTTP {status} {(response.reason or "")[:EXCERPT]}'.strip()})
+        reason = self._said(response.reason)
+        return RemoteError({'code': None, 'message': f'HTTP {status} {reason[:EXCERPT]}'.strip()})
 
     def _dropped(self, method: str) -> ClientError:
         if self._over.is_set():

@@ -98,8 +98,7 @@ class LibraryCase(test_engine.EngineCase):
 
 class CollectionCallTests(LibraryCase):
     def test_a_collection_is_made_prepared_renamed_and_deleted_and_each_change_is_told(self):
-        told: list = []
-        self.engine.listen_changes(told.append)
+        told = engine_modes.heard(self.engine, WAIT)
         doc = self.document()
         collection_id = self.collection(document_ids=[doc['id']])
         listed = self.call('list_collections')
@@ -195,8 +194,7 @@ class DocumentCallTests(LibraryCase):
 class IndexJobTests(LibraryCase):
     def test_an_index_is_a_job_followed_to_its_end_then_its_chunks_and_vectors_read_in_pages(self):
         doc = self.document(text='\n\n'.join(f'Paragraph {n} ' + 'word ' * 30 for n in range(12)))
-        told: list = []
-        self.engine.listen_changes(told.append)
+        told = engine_modes.heard(self.engine, WAIT)
         with provider_patch('embed', side_effect=embedded):
             job_id = self.call('create_index', {'documentId': doc['id'], 'host': HOST, 'model': TAG['name'],
                                                 'digest': TAG['digest'], 'chunkSize': 200, 'overlap': 0})['jobId']

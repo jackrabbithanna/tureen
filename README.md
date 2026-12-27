@@ -32,7 +32,7 @@ Connect to any mix of local and cloud hosts, and pick a different one in every t
 - [What Anthropic and Google say they keep](documentation/hosts-and-providers.md#what-each-company-keeps-and-sees) of what you send, from their own pages
 - API keys kept in the desktop keyring, never in the database or exports
 - Each model's capabilities (vision, tools, thinking) checked before sending
-- Pull, inspect, unload, and delete models on Ollama servers
+- Pull, inspect, unload, and delete models on Ollama servers; load and unload them on LM Studio
 
 [Read more →](documentation/hosts-and-providers.md)
 
@@ -40,8 +40,8 @@ Connect to any mix of local and cloud hosts, and pick a different one in every t
 
 - Multi-turn chats, and single responses for prompt testing
 - Image attachments for vision models, including pasting from the clipboard
-- PDF attachments for Anthropic and Google Gemini models that read documents
-- Web search by the host on Anthropic and Google Gemini, with the sources as links
+- PDF attachments for any chat model: as the file to one that reads PDFs, on OpenAI, Anthropic, Google Gemini, OpenRouter and the Vercel AI Gateway, and as its text to any other
+- Web search by the host on OpenAI, Anthropic and Google Gemini, with the sources as links
 - Markdown, syntax-highlighted code, and typeset TeX math
 - Separate thinking display, generation statistics, and logprobs
 - Stop any response and keep the partial answer
@@ -93,14 +93,15 @@ Generate images from a prompt on OpenAI, OpenRouter, the Vercel AI Gateway, and 
 
 Give a model a task, and it works on it in turns, calling tools and reading their results until it answers:
 
-- It works with Tureen's own tools: it asks other models for text, decisions and images, searches your knowledge collections, fetches web pages, and uses the tools of outside MCP servers you choose
+- It works with Tureen's own tools: it asks other models for text, decisions and images, searches your knowledge collections and reads their documents, fetches web pages, keeps a page in a collection once you say yes, and uses the tools of outside MCP servers you choose
 - Given a working folder, it also works on your files, in folders you grant it: it reads, searches, writes and edits files, runs commands, and uses git
 - Save what a tab is set to, its model, instructions, tools and limits, as a named agent, choose it again in a new tab, and move it to another computer as a file
 - Every call is checked by your approval settings and rules, and the ones that must be asked about wait for you on a card in the timeline
+- Short notes the agent keeps for later sessions, each saved only once you say yes, and yours to read, correct and delete
 - Limits on turns, tool calls, cost, and run time, with spending shown as the run works
 - Skills, folders of instructions in the Agent Skills form, which the agent reads when a task calls for them: the ones you switch on, wherever other programs keep them, or add from a file or GitHub
 - A plan the agent keeps and updates as it goes, which it can write first, reading and changing nothing, for you to approve
-- Message the agent while it works, pause and continue, and get a desktop notification when it needs you or ends
+- Message the agent while it works, pause and continue, and get a desktop notification when it needs you, has something to tell you, or ends
 - The run and its settings are split by a handle you can drag, and the settings fold away to one line
 
 [Agent runs →](documentation/agents.md) · [Planning →](documentation/planning.md) · [Skills →](documentation/skills.md) · [Files, commands and git →](documentation/os-agent.md)
@@ -117,7 +118,7 @@ An agent can start other agents of the same run to work on parts of the task at 
 - Commands run in a sandbox where one can be started, and only the agent's folders can be changed there; the network is off unless you switch it on for a folder
 - Long-running commands are handed back to the agent, which can wait for them, read their output, send them input, or stop them
 - A project's `AGENTS.md` is read into the run if you allow it
-- Every file change of a run can be reverted
+- What a run changed is shown in one view, file by file, and every change by the file tools can be put back
 
 [Read more →](documentation/os-agent.md)
 
@@ -135,7 +136,7 @@ Save a finished run, or a task with variables, as a recipe and run it again with
 
 ### MCP clients: using outside MCP servers
 
-Add other MCP servers, over stdio or HTTP, and their tools are offered to Tureen's runs beside its own, with the same approval cards, limits, and record.
+Add other MCP servers, over stdio or HTTP, and their tools are offered to Tureen's runs beside its own, with the same approval cards, limits, and record. What a server offers to read can be attached to a chat or opened by an agent, and its prompts chosen as you write, once you switch that on for it.
 
 - Test a server and accept its tools one by one; a changed tool must be accepted again
 - A trust level for each server and each tool decides when Tureen asks
@@ -148,12 +149,13 @@ Add other MCP servers, over stdio or HTTP, and their tools are offered to Tureen
 
 ### Tureen as an MCP server
 
-Editors, coding assistants, and other agents can use Tureen's tools over the Model Context Protocol: list your models, ask one for text, a decision, or an image, search a collection, view an image, or fetch a web page. They use your hosts and keys, under rules you set for outside clients alone.
+Editors, coding assistants, and other agents can use Tureen's tools over the Model Context Protocol: list your models, ask one for text, a decision, or an image, search a collection you share and read its documents, view an image, or fetch a web page. They use your hosts and keys, under rules you set for outside clients alone.
 
 - `tureen mcp` over standard input and output, or HTTP on `127.0.0.1` with a token, which is off until you switch it on
-- Choose which tools and which models outside clients may use
+- Choose which tools, which models and which collections outside clients may use
 - Calls to paid hosts and to web pages are asked about in Tureen's window
-- No tool offered to outside clients changes your files or runs a command
+- Let a client start a saved agent of yours, in folders you choose; none can until you allow it
+- Nothing a client does changes your files or runs a command unless you allow an agent that can
 
 [Read more →](documentation/mcp-server.md)
 

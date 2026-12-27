@@ -1,5 +1,5 @@
 """Old databases for the migration tests: a version as the migrations make it, 0.21.0's as that release made it, and
-sessions as the stores before the engine wrote them, under whichever names the version gives their tables."""
+sessions as the stores before the engine wrote them."""
 import json
 import sqlite3
 import time
@@ -9,22 +9,24 @@ from unittest.mock import patch
 # Version 16 as 0.21.0 made it, statement by statement, from the release's `sqlite_master`; what SQLite makes by
 # itself (automatic indexes, `sqlite_sequence`, the full-text tables' shadow tables) is left out.
 SCHEMA_0_21_0 = json.loads((Path(__file__).parent / 'fixtures' / 'schema_0_21_0.json').read_text())
-# What version 19 dropped: every table of the old sessions, and the indexes and triggers on them.
-OLD_TABLES = ('chats', 'legacy_messages', 'message_images', 'legacy_drafts', 'draft_images', 'comparison_targets',
-              'decision_runs', 'image_runs', 'model_conversation_runs', 'model_conversation_attempts',
-              'legacy_title_search', 'legacy_message_search')
+# What version 47 dropped: every table of the old sessions, and the indexes and triggers on them.
+OLD_TABLES = ('chats', 'messages', 'message_images', 'drafts', 'draft_images', 'comparison_targets', 'decision_runs',
+              'image_runs', 'model_conversation_runs', 'model_conversation_attempts', 'title_search', 'message_search')
+# Those whose names the run store's tables take.
+TAKEN = ('messages', 'drafts', 'title_search', 'message_search')
 OLD_INDEXES = ('idx_messages_chat_id', 'idx_message_images_message_id', 'messages_uid', 'messages_order', 'chats_recent',
                'model_conversation_active', 'model_conversation_completed', 'image_runs_output')
 OLD_TRIGGERS = ('chat_search_insert', 'chat_search_update', 'chat_search_delete',
                 'message_search_insert', 'message_search_update', 'message_search_delete')
-# The run store's tables, which version 17 made and an upgrade leaves empty.
+# The run store's tables, which version 47 makes and an upgrade leaves empty.
 RUN_TABLES = ('sessions', 'runs', 'run_events', 'run_changes', 'artifacts', 'messages', 'message_artifacts',
               'drafts', 'draft_artifacts', 'title_search', 'message_search')
 
 
 def database_at(path, version, progress=None):
-    """A database upgraded no further than `version`, by the migrations as they stand."""
+    """A database upgraded no further than `version`, 16 at most: the next is today's (`database.version_of`)."""
     from src import database
+    assert version <= database.RELEASED
     with patch.object(database, 'MIGRATIONS', database.MIGRATIONS[:version - 1]):
         return database.DatabaseManager(str(path), progress=progress)
 
@@ -42,23 +44,16 @@ def version_0_21_0(path):
         conn.close()
 
 
-def table(conn, name):
-    """A table's name in this version: version 17 renamed `messages`, `drafts` and the search tables `legacy_…`."""
-    renamed = 'legacy_' + name
-    return renamed if conn.execute('SELECT 1 FROM sqlite_master WHERE name=?', (renamed,)).fetchone() else name
-
-
 def old_messages(conn, chat_id, messages):
     """Messages after a chat's last, as the chat store wrote them from version 11: each with a `uid`, its images as
     rows of `message_images`, and what has no column in `extra`."""
-    messages_table = table(conn, 'messages')
-    start = conn.execute(f'SELECT count(*) FROM {messages_table} WHERE chat_id=?', (chat_id,)).fetchone()[0]
+    start = conn.execute('SELECT count(*) FROM messages WHERE chat_id=?', (chat_id,)).fetchone()[0]
     columns = ('role', 'content', 'model', 'thinking_content', 'tool_name', 'tool_call_id')
     for index, message in enumerate(messages, start):
         extra = {k: v for k, v in message.items()
                  if k not in columns + ('uid', 'images', 'api_details', 'response_metadata', 'tool_calls')}
         cursor = conn.execute(
-            f'''INSERT INTO {messages_table}(chat_id,uid,order_index,role,content,model,thinking_content,tool_name,
+            '''INSERT INTO messages(chat_id,uid,order_index,role,content,model,thinking_content,tool_name,
                 tool_call_id,api_details,response_metadata,tool_calls,extra) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)''',
             (chat_id, message.get('uid') or f'{chat_id}-{index}', index, message['role'], message.get('content', ''),
              *(message.get(k) for k in columns[2:]),
@@ -78,7 +73,7 @@ def old_chat(conn, chat_id, title, messages=(), kind='chat', options=None, pinne
 
 def old_draft(conn, draft_id, text, mode='chat', chat_id=None, images=()):
     """A draft as the workspace store wrote it, with its images as rows of `draft_images`."""
-    conn.execute(f'INSERT INTO {table(conn, "drafts")} VALUES (?,?,?,?,?,?,1,?)',
+    conn.execute('INSERT INTO drafts VALUES (?,?,?,?,?,?,1,?)',
                  (draft_id, mode, chat_id, text, '{}', '[]', time.time()))
     conn.executemany('INSERT INTO draft_images VALUES (?,?,?)', [(draft_id, i, image) for i, image in enumerate(images)])
 
@@ -139,5 +134,5 @@ def begin_index(db, index):
 
 
 def old_host(conn, host_id, name, hostname='http://localhost:11434', is_default=False):
-    """A host as a version before 18 stored it, with no short name."""
+    """A host as version 16 and those before stored it, with no short name."""
     conn.execute('INSERT INTO hosts(id,name,hostname,is_default) VALUES (?,?,?,?)', (host_id, name, hostname, int(is_default)))

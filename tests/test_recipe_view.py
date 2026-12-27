@@ -26,7 +26,7 @@ from src.settings_registry import default_registry
 from src.skills import places
 from src.tools import READ, ToolResult, contain
 from src.widgets import timeline as tl
-from src.widgets.agent_view import FORM_LEAST, RUN_AREA_LEAST, RunSplit
+from src.widgets.run_split import FORM_LEAST, RUN_AREA_LEAST, RunSplit
 from test_agent_view import WAIT, AgentCase, made, pick
 from test_chat_view import GIF, OTHER, answer, calls, script
 from test_ui import pump_until
@@ -469,7 +469,13 @@ class RecipeViewTests(AgentCase):
         pump_until(lambda: dialog.action_button.get_sensitive(), timeout=WAIT)
         turns = dialog.setting_rows['limits.max_turns']
         pump_until(lambda: turns.loaded and turns.row.get_sensitive(), timeout=WAIT)
-        turns.row.set_value(1)
+        # Emptied, the field names no limit of the recipe's: what it runs under is shown again, never Unlimited.
+        self.assertIsNone(turns.empty)
+        turns.row.set_text('')
+        turns.row.emit('apply')
+        self.assertEqual((turns.row.get_text(), 'limits.max_turns' in dialog.settings), ('50', False))
+        turns.row.set_text('1')
+        turns.row.emit('apply')
         self.click(dialog.action_button)
         pump_until(lambda: dialog.closed, timeout=WAIT)
         stored, = self.stored()
@@ -479,7 +485,10 @@ class RecipeViewTests(AgentCase):
         self.assertIn('kit_wait', document['tools'])
         # Run: the prompt filled, the tools offered, and a message taken as it works; one turn, as its limit says.
         ran = self.run_recipe(window, 'Writer')
-        self.have(ran, 'kit_wait')
+        # Saved from a tab whose tools were chosen, the recipe names the host's search, which was on there; a recipe's
+        # session has it off until it is switched on (WP-379).
+        self.assertIn(presets.SEARCH, document['tools'])
+        self.have(ran, 'kit_wait', presets.SEARCH)
         self.row(ran, 'topic').widget.set_text('lanterns')
         # A prompt's run asks the orchestrator first, which no model is bound to here: Run waits for one.
         words = _('The role orchestrator has no model, and a prompt’s run asks it first: choose a model for it here '
@@ -711,10 +720,10 @@ class RecipeViewTests(AgentCase):
                    timeout=WAIT)
         # The tools it names leave out every tool a new session has: none of them is left.
         self.assertEqual(self.titles(dialog.tightened), [
-            (label('limits.max_turns'), _('{0}, was {1}').format('5', '12')), (_('Tools'), _('None'))])
+            (label('limits.max_turns'), _('{0}, was {1}').format('5', '50')), (_('Tools'), _('None'))])
         # A setting it gives the value it would replace (Paid hosts, already Ask Every Time) is under neither.
         self.assertEqual(self.titles(dialog.changes), [
-            (label('limits.parallel_tool_calls'), _('{0}, was {1}').format('1', '2'))])
+            (label('limits.parallel_tool_calls'), _('{0}, was {1}').format('1', '4'))])
         dialog.close()
 
     def test_a_recipe_s_empty_reply_length_is_automatic_under_changes_and_kept_as_null(self):
@@ -1000,7 +1009,12 @@ class RecipeViewTests(AgentCase):
         # The loop's own tools, the plan (WP-265) and the tools of sub-agents (WP-262), on in the one default, are never
         # a recipe's.
         self.assertTrue(set(presets.OWN_TOOLS) <= set(tab._offered()))
-        self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered() if name not in presets.OWN_TOOLS))
+        # Nor are the tools of an agent's notes (WP-374).
+        self.assertTrue(set(presets.MEMORY_TOOLS) <= set(tab._offered()))
+        # Nor is the host's search, on by the agent's default alone (WP-379).
+        self.assertIn(presets.SEARCH, tab._offered())
+        self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered()
+                                          if name not in (*presets.OWN_TOOLS, *presets.MEMORY_TOOLS, presets.SEARCH)))
         self.assertNotIn(titles[presets.PLAN], shown)
         self.assertIn('Read File', shown)
         self.click(dialog.action_button)
@@ -1218,15 +1232,15 @@ class RecipeViewTests(AgentCase):
         self.assertEqual(tab.split.get_position(), moved)
 
     def test_the_new_agent_s_own_tab_is_split_evenly_and_a_recipe_s_is_not(self):
-        """A session's tab has the same handle, placed at half (`even`); a recipe's places its form by its height."""
+        """A session's tab has the same handle, placed at half (`share`); a recipe's places its form by its height."""
         window, _first = self.window()
         tab = self.opened(window.new_agent_tab())
         self.assertIsInstance(tab.split, RunSplit)
-        self.assertTrue(tab.split.even)
+        self.assertEqual(tab.split.share, 1 / 2)
         self.assertIs(tab.editor.get_parent(), tab.split)
         self.recipe('Short', 1)
         recipe_tab = self.run_recipe(window, 'Short')
-        self.assertFalse(recipe_tab.split.even)
+        self.assertIsNone(recipe_tab.split.share)
 
     def test_a_recipe_s_menu_sits_in_run_s_row_after_run_and_stop_and_offers_what_recipe_mode_leaves(self):
         """WP-269, mended in WP-272: in recipe mode the menu of the tab's actions is taken out of the agent's row,

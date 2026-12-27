@@ -9,7 +9,7 @@ refused: the path check keeps Tureen's folders outside it and protected (`tools.
 `reason` (`REASONS`) and words.
 
 **Trust levels** (S20): `read_only`, `ask`, `trusted`. **The network** is off unless the user turns it on.
-**`show_secrets`** (WP-191, version 28): whether contained commands in the folder may read its files that may hold
+**`show_secrets`** (WP-191): whether contained commands in the folder may read its files that may hold
 secrets, which the sandbox otherwise covers (`tools.contain`); off unless the user turns it on.
 **Environment values** are a JSON object of names and text, or `{"secret": true}` for a value the keyring holds
 (`credentials`, by the folder's id; the engine's calls keep it there, `engine.folders`); a name that changes which
@@ -19,10 +19,10 @@ program runs (`mcp_servers.DENIED`, as for a server) is refused. This store keep
 a suggestion is no row, `tools.contain.suggest`): each a full path as `normpath` leaves it, strictly inside the home
 folder, and not one of Tureen's own folders, nor holding nor inside one. WP-176's profile uses them.
 
-**Repositories** (WP-178, version 27): what the git tool rests on. `repositories` is every entry named `.git` the
+**Repositories** (WP-178): what the git tool rests on. `repositories` is every entry named `.git` the
 folder held when it was granted, or when a window last had it looked at again (`set_repositories`, from
-`tools.contain.repositories`), and None where nobody has looked (a folder granted before version 27, or one too large to
-look through); `git_held` is what a check after a command found in it, in sentences (`hold_git`), and the git tool
+`tools.contain.repositories`), and None where nobody has looked (one too large to look
+through); `git_held` is what a check after a command found in it, in sentences (`hold_git`), and the git tool
 refuses the folder until a window has had it looked at again, which clears them. **Remotes** (WP-179): the same
 column keeps, beside those paths, where each `.git` folder's remotes were at that look (`remotes`: {its path: [[key,
 value hash], …], with the remotes' names and addresses as a person is shown them and a hash of its config file;
@@ -31,25 +31,25 @@ from it has `remotes` None, as one whose remotes could not be read. A recorded e
 repository (`bare_of`), protected as a `.git` is (`tools.paths.Grant.bare`).
 
 **The path a row keeps is the folder's real one** (WP-186). In the Flatpak, a folder chosen in the file dialog is
-opened at another path, under the document portal's mount: the row keeps that one too (`seen`, version 30), the
+opened at another path, under the document portal's mount: the row keeps that one too (`seen`), the
 path given resolved, and its real path is the portal's attribute (`flatpak.host_path`); where that cannot be read,
 the folder is kept under the path as seen, with no `seen`. The granted folders' pairs are `tools.paths`'s table
 (`set_views`), kept again at each read and change here. A folder whose mount is read-only (a filesystem permission
 given read-only) is a `read_only` grant whatever its row says (`grants`). Natively `seen` is NULL and nothing is
 mapped. Callers write on the writer thread.
 
-**A project's instructions** (WP-264, version 36): `instructions`, whether an agent's run whose working folder this
+**A project's instructions** (WP-264): `instructions`, whether an agent's run whose working folder this
 grant holds reads its `AGENTS.md` (`agent.instructions`): `ask` (the first such run asks, and its answer is kept here),
-`yes` or `no`. Every folder starts at `ask`, one granted before version 36 and one a settings file brings alike: a file
+`yes` or `no`. Every folder starts at `ask`, one a settings file brings too: a file
 never answers the question for the person (`settings_file` leaves it out).
 
-**A project's skills** (step 13, WP-302, version 42): `skills`, whether an agent's run whose working folder this grant holds
+**A project's skills** (step 13, WP-302): `skills`, whether an agent's run whose working folder this grant holds
 is offered the skills its project has (`agent.project_skills`): the same three, from `ask`, kept and left out of a settings
 file alike.
 
-**What the folder keeps of skills by name** (step 13, WP-305, version 43): `skill_choices`, `{NAME: "off" | "always"}`
+**What the folder keeps of skills by name** (step 13, WP-305): `skill_choices`, `{NAME: "off" | "always"}`
 (`skill_choice.KEPT`), `skill_choice.MOST` names at most, which an agent's run in the folder goes by where its session says
-nothing of the skill (`agent.loop`). `{}` for a folder granted, before that version too; changed by `update` alone, given
+nothing of the skill (`agent.loop`). `{}` for a folder granted; changed by `update` alone, given
 whole; left out of a settings file. A name is checked for its form alone: nothing here looks for the skill.
 """
 import json
@@ -236,7 +236,7 @@ def _row(row, binds: Iterable[str]) -> dict:
     found['repositories'] = kept['paths'] if isinstance(kept, dict) else kept
     found['remotes'] = kept.get('remotes') if isinstance(kept, dict) else None
     found['git_held'] = json.loads(found['git_held'])
-    if found.get('seen') is None:  # natively always: a row as it was before version 30
+    if found.get('seen') is None:  # natively always
         found.pop('seen', None)
     return found
 
@@ -245,45 +245,6 @@ def bare_of(row: dict) -> tuple:
     """The bare repositories a folder's record holds (every recorded entry not named `.git`, WP-179), protected as a
     `.git` is (`tools.paths.Grant.bare`)."""
     return tuple(entry for entry in row.get('repositories') or () if os.path.basename(entry) != '.git')
-
-
-def migrate_folder_repositories(conn, progress=None):
-    """Version 27: the repositories each granted folder held when it was looked at, and what a check after a command
-    found in it (the git tool, WP-178). A folder granted before has none recorded, and is looked at again in a
-    window before the git tool works in it."""
-    conn.execute('ALTER TABLE agent_folders ADD COLUMN repositories TEXT')
-    conn.execute("ALTER TABLE agent_folders ADD COLUMN git_held TEXT NOT NULL DEFAULT '[]'")
-
-
-def migrate_folder_secrets(conn, progress=None):
-    """Version 28: whether contained commands in each granted folder may read its files that may hold secrets (WP-191);
-    off for every folder granted before, so they are covered."""
-    conn.execute('ALTER TABLE agent_folders ADD COLUMN show_secrets INTEGER NOT NULL DEFAULT 0')
-
-
-def migrate_folder_seen(conn, progress=None):
-    """Version 30: the path a granted folder is opened at where it differs from its real one, in the Flatpak a folder
-    chosen in the file dialog (WP-186); none for every folder granted before."""
-    conn.execute('ALTER TABLE agent_folders ADD COLUMN seen TEXT')
-
-
-def migrate_folder_instructions(conn, progress=None):
-    """Version 36: whether an agent's run in each granted folder reads its project's instructions file (WP-264);
-    every folder granted before is asked about, as a folder granted now is."""
-    conn.execute("ALTER TABLE agent_folders ADD COLUMN instructions TEXT NOT NULL DEFAULT 'ask' "
-                 "CHECK(instructions IN ('ask', 'yes', 'no'))")
-
-
-def migrate_folder_skills(conn, progress=None):
-    """Version 42: whether an agent's run in each granted folder is offered its project's skills (WP-302); every folder
-    granted before is asked about, as a folder granted now is."""
-    conn.execute("ALTER TABLE agent_folders ADD COLUMN skills TEXT NOT NULL DEFAULT 'ask' "
-                 "CHECK(skills IN ('ask', 'yes', 'no'))")
-
-
-def migrate_folder_skill_choices(conn, progress=None):
-    """Version 43: what each granted folder keeps of skills by name (WP-305); nothing for every folder granted before."""
-    conn.execute("ALTER TABLE agent_folders ADD COLUMN skill_choices TEXT NOT NULL DEFAULT '{}'")
 
 
 def _text(value) -> str:

@@ -10,7 +10,8 @@ its parent sent it, WP-262) is a small note of its own kind (`RUN_WORDS`), never
 (an activity of the type `plan`, WP-265) is one row of its own kind (`PLAN`) at the head of its agent's work, after its
 first message (`_place_plans`), drawn again in place as the plan changes, and a plan cleared has none until one is
 written after it; a stretch that was
-stopped, failed or cut off ends with a row saying so, and a run the reader could not read with one more.
+stopped, failed or cut off ends with a row saying so, and a run the reader could not read with one more; and a run of
+which the owner says what files it changed (`set_changes`, WP-377) ends with a row of that (`CHANGES`).
 A long reply is one row, but a step or a subagent is never one giant row of everything in it.
 
 `Added` inserts a subtree's rows with one splice; `Changed` replaces a row's fields and emits the row's
@@ -44,14 +45,19 @@ For the owner (WP-33, WP-35):
   a step's or an interrupt card's title; `footer` under a reply (its figures, how it ended); `more`, a
   `(title, text)` shown collapsed under a reply. Called as the row is drawn, on the main loop, from the row's
   fields and what the owner holds; it reads no store. None by default; may be changed later, and `relabel()`
-  draws the rows on screen again when what it reads has changed.
+  draws the rows on screen again when what it reads has changed. `refused`, the requests refused as too long that the
+  row says (`too_long.Refusal`, a list), each drawn as `RefusedNotice`, whose button is the window's action
+  `SET_CONTEXT_SIZE`; a reply's row with no such label says its own.
 - Signals: `answer(task_id, interrupt_id, payload)` from an interrupt's buttons; `stop(task_id)`; `loaded()`
   once every page is in; `run-changed(task_id)` once for each run a batch of changes did more to than add text
   (a run, stretch, step or interrupt added or changed, a message, reasoning or tool call added, a message opened
   or ended, a tool call's state changed), for an owner's controls; and for a run whose following was cut off
   (its connection lost), which `followed(task_id)` no longer says is followed live; `plan-changed(task_id)` once
   for each run an agent's plan of was written or changed in a batch, for an owner that shows the plan elsewhere.
-  The timeline never calls the engine except to read and follow.
+  The timeline never calls the engine except to read and follow. `open-changes(task_id)`, from a run's line of the files
+  it changed.
+- `set_changes(task_id, words)`: the line of the files a run changed, its last row; '' takes it away. Kept for a run not
+  in yet, until its page is.
 - The rows of an approval's card, large and small, are `approval_card.py`'s, given as `row_widgets`.
 - `following`, `complete`, `rows()` (those shown), `row_widget(row_id)`, `go_to_end()`, `show_row(row_id)` (a
   search hit), and `stats` (timings and counts).
@@ -64,7 +70,7 @@ import time
 import weakref
 from typing import Any, Callable, Dict, List, Optional
 
-from gi.repository import Gdk, Gio, GLib, GObject, Graphene, Gtk, Pango
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gtk, Pango
 
 from ..artifact_ids import URL_PREFIX
 from ..engine import events as ev
@@ -74,7 +80,8 @@ from ..engine.errors import EngineError
 from ..engine.reader import Added, Changed, Follower, SessionReader
 from ..markdown_view import MarkdownView
 from ..notifications import UNSAFE_CODES, plain
-from .. import run_words
+from .. import citations, run_words, too_long
+from .compact_undo import UndoButton
 from .feedback import copy_text
 from .json_view import code_view
 
@@ -124,6 +131,7 @@ USER, ASSISTANT, REASONING, TOOL, STEP, SUBAGENT = 'user', 'assistant', 'reasoni
 INTERRUPT, NOTE, ENDING, FAULT = 'interrupt', 'note', 'ending', 'fault'
 RUN_WORDS = 'run-words'
 PLAN = 'plan'
+CHANGES = 'changes'
 _ROW_OF = {rd.REASONING: REASONING, rd.TOOL_CALL: TOOL, rd.STEP: STEP, rd.SUBAGENT: SUBAGENT,
            rd.INTERRUPT: INTERRUPT, rd.ACTIVITY: NOTE, rd.CUSTOM: NOTE}
 _GROUPS = (rd.STEP, rd.SUBAGENT)
@@ -155,8 +163,9 @@ class Row(GObject.Object):
 
 class _Node:
     """The timeline's copy of one reader item, enough to place rows: its own row, a row after it that another item
-    puts there (an agent's plan, under its first message), its children, a closing row."""
-    __slots__ = ('id', 'kind', 'parent', 'children', 'fields', 'row', 'after', 'tail', 'task_id', 'depth')
+    puts there (an agent's plan, under its first message), its children, a closing row, and a run's line of the files it
+    changed."""
+    __slots__ = ('id', 'kind', 'parent', 'children', 'fields', 'row', 'after', 'tail', 'foot', 'task_id', 'depth')
 
     def __init__(self, item_id: Optional[str], kind: Optional[str], parent: Optional['_Node'], fields: dict,
                  task_id: Optional[str] = None, depth: int = 0) -> None:
@@ -165,6 +174,7 @@ class _Node:
         self.row: Optional[Row] = None
         self.after: Optional[Row] = None
         self.tail: Optional[Row] = None
+        self.foot: Optional[Row] = None
         self.task_id, self.depth = task_id, depth
 
 
@@ -177,7 +187,7 @@ def _first(node) -> Optional[Row]:
         found = _first(child)
         if found is not None:
             return found
-    return node.tail
+    return node.tail or node.foot
 
 
 def _rows_of(node, out=None) -> list:
@@ -190,6 +200,8 @@ def _rows_of(node, out=None) -> list:
         _rows_of(child, out)
     if node.tail is not None:
         out.append(node.tail)
+    if node.foot is not None:
+        out.append(node.foot)
     return out
 
 
@@ -287,6 +299,50 @@ def web_found(ours: dict) -> Optional[WebFound]:
     if not _found(ours.get('webSources')) and not _found(ours.get('searchSuggestions')):
         return None
     return WebFound(ours)
+
+
+# The window's action that opens Manage Models at a model's context size: (the host's id, the model, the size to put in
+# its entry, 0 for none), as `window.show_context_size` takes them.
+SET_CONTEXT_SIZE, SET_CONTEXT_SIZE_TYPE = 'win.context_size', '(ssx)'
+
+
+class RefusedNotice(Gtk.Box):
+    """A request its host refused as too long for the model's context (WP-324): what happened; the host's own words, cut
+    and as plain text, where nothing beside it shows them (`words`); the size of context Tureen went by and where it
+    came from; and a button that opens the model's own setting for it, with the size the host named typed in where it
+    named one. No such button where the host or the model that was asked is not known. A chat adds Compact and Try Again
+    beside it (`offer_compact`, WP-338)."""
+
+    def __init__(self, refused: too_long.Refusal, words: bool = False) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, accessible_role=Gtk.AccessibleRole.GROUP)
+        happened = too_long.happened_words()
+        self.update_property([Gtk.AccessibleProperty.LABEL], [happened])
+        self.append(_label(label=happened, css_classes=['caption-heading']))
+        if words and refused.words:
+            self.append(_label(label=plain(too_long.cut_words(refused.words))))
+        self.append(_label(label=too_long.size_words(refused), css_classes=['dim-label']))
+        self.button: Optional[Gtk.Button] = None
+        self.compact: Optional[Gtk.Button] = None
+        self.actions = Adw.WrapBox(child_spacing=6, line_spacing=6, visible=False)
+        self.append(self.actions)
+        if refused.host_id is not None and refused.model is not None:
+            self.button = Gtk.Button(label=_('Set Context Size…'), halign=Gtk.Align.START,
+                                     action_name=SET_CONTEXT_SIZE, action_target=GLib.Variant(
+                                         SET_CONTEXT_SIZE_TYPE, (refused.host_id, refused.model, refused.offered or 0)))
+            self.actions.append(self.button)
+            self.actions.set_visible(True)
+
+    def offer_compact(self, may: Optional[bool], pressed: Callable[[], None]) -> None:
+        """Compact and Try Again, which calls `pressed` and may be pressed now or not (`may`); None takes it away."""
+        if self.compact is None:
+            if may is None:
+                return
+            self.compact = Gtk.Button(label=_('Compact and Try Again'), halign=Gtk.Align.START)
+            self.compact.connect('clicked', lambda _button: pressed())
+            self.actions.append(self.compact)
+        self.compact.set_visible(may is not None)
+        self.compact.set_sensitive(bool(may))
+        self.actions.set_visible(self.button is not None or may is not None)
 
 
 def _cut(text: str, limit: int) -> str:
@@ -424,6 +480,8 @@ class RowWidget(Gtk.Box):
         self._timeline = weakref.ref(timeline)
         self.row: Optional[Row] = None
         self.note: Optional[Gtk.Label] = None  # a footnote under the row (`footnote`), made when first needed
+        self.refused: Optional[Gtk.Box] = None  # the notices of requests refused as too long (`show_refused`)
+        self._refused: list = []
         self.updates = 0  # every draw: on bind, on map and at a frame
         self.ticks = 0    # the draws at a frame, for the row's changes
         self._handler = 0
@@ -485,6 +543,25 @@ class RowWidget(Gtk.Box):
             self.reorder_child_after(self.note, last)
         self.note.set_text(plain(text))
         self.note.set_visible(bool(text))
+
+    def show_refused(self, found: Optional[list], words: bool = False) -> None:
+        """The notices (`RefusedNotice`) of the requests refused as too long that the row says (`too_long.Refusal`), under
+        everything it shows, or none; `words` where the row does not show the host's own."""
+        found = found or []
+        if self.refused is None:
+            if not found:
+                return
+            self.refused = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            self.append(self.refused)
+        last = self.get_last_child()
+        if last is not self.refused:
+            self.reorder_child_after(self.refused, last)
+        if found != self._refused:
+            self._refused = found
+            _clear(self.refused)
+            for refused in found:
+                self.refused.append(RefusedNotice(refused, words))
+        self.refused.set_visible(bool(found))
 
     def said(self) -> dict:
         """What the owner's `labels` say of the row; empty without them."""
@@ -579,13 +656,17 @@ class AssistantRow(RowWidget):
             if found is not None:
                 self.found.append(found)
         self.found.set_visible(found is not None)
-        shown = (self.row.id, fields.get('text') or '', bool(fields.get('open')) and not fields.get('ended'))
+        streaming = bool(fields.get('open')) and not fields.get('ended')
+        cited = None if streaming else _ours(fields).get(citations.CITATIONS)
+        shown = (self.row.id, fields.get('text') or '', streaming, cited)
         if shown != self._text:
             self._text = shown
-            self.view.update(shown[1], streaming=shown[2])
+            # What it cites is marked once it is complete; Copy Answer copies the text without the marks.
+            self.view.update(shown[1], streaming=streaming, marks=citations.marks(shown[1], cited))
             _tighten(self.view)
         self.copy.set_visible(not shown[2] and bool(shown[1]))
-
+        own = too_long.refusal(_ours(fields)) if 'refused' not in said else None
+        self.show_refused([own] if own is not None else said.get('refused'), words=True)
 
     def _toggled(self, expander, _spec):
         if self.row is not None:
@@ -628,8 +709,142 @@ def _call_state(state: Optional[str], ended: Optional[str] = None) -> str:
             rd.CALL_ANSWERED: _('Done')}.get(state or '', state or '')
 
 
-class ToolRow(RowWidget):
-    """A tool call: its name and state, its arguments collapsed (filled in while open), then its result."""
+# A tool's progress (`tools.executor.PROGRESS`), which a command's carries its latest output in (`output`).
+PROGRESS = 'progress'
+# The most an output's view is tall before it scrolls.
+OUTPUT_HEIGHT = 240
+
+
+def progress_output(fields: dict) -> Optional[str]:
+    """The latest output a command's progress (an activity) carries, or None for any other row's fields."""
+    content = fields.get('content')
+    if fields.get('activityType') != PROGRESS or not isinstance(content, dict):
+        return None
+    output = content.get('output')
+    return output if isinstance(output, str) else None
+
+
+def reply_so_far(fields: dict) -> Optional[dict]:
+    """What a progress (an activity) says of the reply a call is reading from a model (WP-371): `thinking`, with the
+    `seconds` since the call began while the model has only reasoned, and `output`, the end of its text so far. None for
+    any other row's fields, a command's output among them. It is drawn in its call's card (`OutputRow.show_reply`)."""
+    content = fields.get('content')
+    if fields.get('activityType') != PROGRESS or not isinstance(content, dict):
+        return None
+    return content if isinstance(content.get('thinking'), bool) else None
+
+
+class OutputRow(RowWidget):
+    """A row that may show an output as it comes: a command's, in a row of its own (`NoteRow`), or the reply a call is
+    reading from a model, in the call's card (`show_reply`). Each takes the place of the one before, as plain text in a
+    fixed-width font; the view follows the end unless the person scrolled it up."""
+
+    def __init__(self, timeline: 'Timeline') -> None:
+        super().__init__(timeline)
+        self.output: Optional[Gtk.TextView] = None  # the output's view, made when one is first drawn
+        self.output_window: Optional[Gtk.ScrolledWindow] = None
+        self._output_text: Optional[str] = None
+        self._moving = False
+        self._settling = False  # new output is being laid out: the view's own moves are not the person's
+        self._settle = 0
+        self.reply: Optional[Gtk.Box] = None  # the reply so far, made when one is first drawn
+        self.reply_title: Optional[Gtk.Label] = None
+
+    def show_reply(self, fields: dict, card: Gtk.Box, after: Gtk.Widget) -> None:
+        """The reply the call is reading, in its card after the widget `after`: that the model is thinking, and for how
+        long, until it has written something, then the end of what it wrote. The call's result takes its place; a call
+        that was stopped keeps what was last shown of the text."""
+        answered = fields.get('state') == rd.CALL_ANSWERED
+        # A stopped call has a result, which says only that it was stopped.
+        found = fields.get('reply') if not answered or fields.get('ending') == ev.ENDED_CANCELLED else None
+        output = found.get('output') if found else None
+        thinking = bool(found and found['thinking'] and not answered and not fields.get('ended'))
+        if self.reply is None:
+            if output is None and not thinking:
+                return
+            self.reply = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            self.reply_title = _caption('', 'caption-heading')
+            self.reply.append(self.reply_title)
+            card.insert_child_after(self.reply, after)
+        assert self.reply_title is not None
+        self.reply.set_visible(output is not None or thinking)
+        if thinking and found:
+            self.reply_title.set_text(' · '.join((_('Thinking...'), f"{found.get('seconds') or 0}s")))
+        else:
+            self.reply_title.set_text(_('Output so far'))
+        self._show_output(output, self.reply)
+
+    def _make_output(self, box: Gtk.Box) -> Gtk.TextView:
+        view = Gtk.TextView(editable=False, cursor_visible=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR,
+                            left_margin=8, right_margin=8, top_margin=6, bottom_margin=6)
+        view.set_direction(Gtk.TextDirection.LTR)
+        view.update_property([Gtk.AccessibleProperty.LABEL], [_('Output')])
+        self.output = view
+        self.output_window = Gtk.ScrolledWindow(child=view, max_content_height=OUTPUT_HEIGHT,
+                                                propagate_natural_height=True, hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                                css_classes=['editor-frame'])
+        adjustment = self.output_window.get_vadjustment()
+        adjustment.connect('value-changed', self._output_moved)
+        adjustment.connect('changed', self._output_grew)
+        box.append(self.output_window)
+        return view
+
+    def output_follows(self) -> bool:
+        """Whether the output's view follows its end: until the person scrolls it up, and again once they scroll it
+        back to the end."""
+        return self.row is not None and self.row.ui.get('output_up') is not True
+
+    def _output_moved(self, adjustment: Gtk.Adjustment) -> None:
+        # While new text is laid out the view moves itself: only a move made when it has settled is the person's.
+        if self._moving or self._settling or self.row is None:
+            return
+        at_end = adjustment.get_value() + adjustment.get_page_size() >= adjustment.get_upper() - SLACK
+        self.row.ui['output_up'] = not at_end
+
+    def _output_grew(self, adjustment: Gtk.Adjustment) -> None:
+        if self.output_follows():
+            self._to_end(adjustment)
+
+    def _to_end(self, adjustment: Gtk.Adjustment) -> None:
+        self._moving = True
+        try:
+            adjustment.set_value(adjustment.get_upper() - adjustment.get_page_size())
+        finally:
+            self._moving = False
+
+    def _show_output(self, output: Optional[str], box: Optional[Gtk.Box] = None) -> None:
+        """Show the latest output in place of the one before, its view put in `box` (the row itself by default) as it is
+        made; None hides it."""
+        if output is None:
+            if self.output_window is not None:
+                self.output_window.set_visible(False)
+            self._output_text = None
+            return
+        view = self.output or self._make_output(box or self)
+        assert self.output_window is not None
+        self.output_window.set_visible(True)
+        if output != self._output_text:
+            self._output_text = output
+            self._settling = True
+            view.get_buffer().set_text(visible(output))  # plain text, nothing in it markup, every mark shown
+            if self.output_follows():
+                self._to_end(self.output_window.get_vadjustment())
+            if not self._settle:
+                self._settle = GLib.idle_add(self._output_settled, priority=GLib.PRIORITY_LOW)
+
+    def _output_settled(self) -> bool:
+        """The new text is laid out (this runs after GTK's own work on it): the view is at its end where it follows,
+        and from here a move is the person's again."""
+        self._settle = 0
+        self._settling = False
+        if self.output_window is not None and self.output_follows():
+            self._to_end(self.output_window.get_vadjustment())
+        return GLib.SOURCE_REMOVE
+
+
+class ToolRow(OutputRow):
+    """A tool call: its name and state, its arguments collapsed (filled in while open), then its result; until that comes,
+    the reply it is reading from a model (`show_reply`)."""
     KIND = TOOL
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -694,6 +909,7 @@ class ToolRow(RowWidget):
         self.arguments.set_expanded(expanded)
         if expanded:
             self._show_arguments(fields)
+        self.show_reply(fields, self.card, self.arguments)
         key = (self.row.id, fields.get('resultId'), fields.get('state'))
         if key != self._result_key:
             self._result_key = key
@@ -822,7 +1038,7 @@ class SubagentRow(RowWidget):
     (`server_start`) is said as one, with the time it may take and, while it runs, Cancel, which the timeline's
     `stop-subagent` signal carries. An outside server's question put to nobody (`server_asked`) is said as the
     server's, with its words (cleaned, as outside text) and how it was answered. The owner's `labels` may say its
-    `heading` (a sub-agent's name), its `state`, a `line` under it (its turns), and `stop`: Stop shown while it
+    `heading` (a sub-agent's name and model), its `state`, a `line` under it (its turns), and `stop`: Stop shown while it
     works, carried by the same signal."""
     KIND = SUBAGENT
 
@@ -1012,45 +1228,18 @@ def answered_words(fields: dict, options: list) -> str:
                                            else json.dumps(payload, ensure_ascii=False)))
 
 
-def summary_words(value: Any) -> str:
-    """What a summary of an agent's earlier work (a custom event named `events.SUMMARY`) says of itself: how much it
-    summarised, by estimate, and whether it was cut off at its length."""
-    tokens = value.get('tokens') if isinstance(value, dict) else None
-    tokens = tokens if isinstance(tokens, dict) else {}
-    before, after = tokens.get('summarised'), tokens.get('summary')
-    if type(before) is not int or type(after) is not int:
-        said = _('Earlier work was summarised to fit the model’s context.')
-    else:
-        said = _('Earlier work was summarised to fit the model’s context: about {0} tokens became about {1}.').format(
-            before, after)
-    if isinstance(value, dict) and value.get('truncated') is True:
-        said += '\n' + _('The summary was cut off at its length limit.')
-    return said
-
-
-# A tool's progress (`tools.executor.PROGRESS`), which a command's carries its latest output in (`output`).
-PROGRESS = 'progress'
-# The most an output's view is tall before it scrolls.
-OUTPUT_HEIGHT = 240
-
-
-def progress_output(fields: dict) -> Optional[str]:
-    """The latest output a command's progress (an activity) carries, or None for any other row's fields."""
-    content = fields.get('content')
-    if fields.get('activityType') != PROGRESS or not isinstance(content, dict):
-        return None
-    output = content.get('output')
-    return output if isinstance(output, str) else None
-
-
-class NoteRow(RowWidget):
+class NoteRow(OutputRow):
     """An activity or a custom event: its type and its content, shortened. A summary of an agent's earlier work says
     how much it summarised, and opens to its text; the messages it summarised are still drawn above it. A command's
     progress shows its output as it comes (`progress_output`), each snapshot in place of the one before, in a
     fixed-width font, set as plain text; the view follows the end unless the person scrolled it up. The warning of
     uncommitted changes (C10) says its words, and so does the note that the run read its project's instructions file
     (WP-264), never the file's text, and the note that the orchestrator's model takes over at a plan's approval
-    (WP-289)."""
+    (WP-289), what came of a compact asked for that wrote no summary (WP-337), and how many old tool results were trimmed
+    (WP-341). Under a compact made between runs that was undone (WP-342) a line says so (`said['undone']`), and under one
+    that can be, Undo (`said['undo']`). A version of the plan document (WP-330) is one line, its number and its title, with
+    Open, which asks the owner for the plan's window at that version (`open-plan`, WP-332). That the run was sent notes of
+    earlier sessions (WP-375) is one button that says how many, which asks the owner to show them (`open-notes`)."""
     KIND = NOTE
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -1060,93 +1249,63 @@ class NoteRow(RowWidget):
         self.summary = _label()
         self.expander = Gtk.Expander(label=_('Show the summary'), child=self.summary, visible=False)
         self.expander.connect('notify::expanded', self._toggled)
-        self.output: Optional[Gtk.TextView] = None  # a command's output, made when one is first drawn
-        self.output_window: Optional[Gtk.ScrolledWindow] = None
-        self._output_text: Optional[str] = None
-        self._moving = False
-        self._settling = False  # new output is being laid out: the view's own moves are not the person's
-        self._settle = 0
-        self.append(self.title)
+        # The row's line, with Open where it says a version of the plan document.
+        self.version: Optional[int] = None
+        self.open = Gtk.Button(label=_('Open'), valign=Gtk.Align.CENTER, visible=False)
+        self.open.connect('clicked', self._open)
+        self.title.set_hexpand(True)
+        line = Gtk.Box(spacing=12)
+        line.append(self.title)
+        line.append(self.open)
+        self.append(line)
+        # What the run was sent of the notes kept from earlier sessions: how many, pressed to see them.
+        self.notes = Gtk.Button(halign=Gtk.Align.START, visible=False, css_classes=['flat'])
+        self.notes.connect('clicked', self._open_notes)
+        self.append(self.notes)
         self.append(self.content)
         self.append(self.expander)
+        self.undone = _label(visible=False)
+        self.undo = UndoButton(self)
+        self.append(self.undone)
+        self.append(self.undo)
+
+    def _open(self, _button: Gtk.Button) -> None:
+        timeline = self.timeline
+        if timeline is not None and self.version is not None:
+            timeline.emit('open-plan', self.version)
+
+    def _open_notes(self, _button: Gtk.Button) -> None:
+        timeline = self.timeline
+        if timeline is not None and self.row is not None:
+            timeline.emit('open-notes', self.row.fields)
 
     def _toggled(self, expander: Gtk.Expander, _spec: Any) -> None:
         if self.row is not None:
             self.row.ui['expanded'] = expander.get_expanded()
 
-    def _make_output(self) -> Gtk.TextView:
-        view = Gtk.TextView(editable=False, cursor_visible=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR,
-                            left_margin=8, right_margin=8, top_margin=6, bottom_margin=6)
-        view.set_direction(Gtk.TextDirection.LTR)
-        view.update_property([Gtk.AccessibleProperty.LABEL], [_('Output')])
-        self.output = view
-        self.output_window = Gtk.ScrolledWindow(child=view, max_content_height=OUTPUT_HEIGHT,
-                                                propagate_natural_height=True, hscrollbar_policy=Gtk.PolicyType.NEVER,
-                                                css_classes=['editor-frame'])
-        adjustment = self.output_window.get_vadjustment()
-        adjustment.connect('value-changed', self._output_moved)
-        adjustment.connect('changed', self._output_grew)
-        self.append(self.output_window)
-        return view
-
-    def output_follows(self) -> bool:
-        """Whether the output's view follows its end: until the person scrolls it up, and again once they scroll it
-        back to the end."""
-        return self.row is not None and self.row.ui.get('output_up') is not True
-
-    def _output_moved(self, adjustment: Gtk.Adjustment) -> None:
-        # While new text is laid out the view moves itself: only a move made when it has settled is the person's.
-        if self._moving or self._settling or self.row is None:
-            return
-        at_end = adjustment.get_value() + adjustment.get_page_size() >= adjustment.get_upper() - SLACK
-        self.row.ui['output_up'] = not at_end
-
-    def _output_grew(self, adjustment: Gtk.Adjustment) -> None:
-        if self.output_follows():
-            self._to_end(adjustment)
-
-    def _to_end(self, adjustment: Gtk.Adjustment) -> None:
-        self._moving = True
-        try:
-            adjustment.set_value(adjustment.get_upper() - adjustment.get_page_size())
-        finally:
-            self._moving = False
-
-    def _show_output(self, output: Optional[str]) -> None:
-        if output is None:
-            if self.output_window is not None:
-                self.output_window.set_visible(False)
-            self._output_text = None
-            return
-        view = self.output or self._make_output()
-        assert self.output_window is not None
-        self.output_window.set_visible(True)
-        if output != self._output_text:
-            self._output_text = output
-            self._settling = True
-            view.get_buffer().set_text(visible(output))  # plain text, nothing in it markup, every mark shown
-            if self.output_follows():
-                self._to_end(self.output_window.get_vadjustment())
-            if not self._settle:
-                self._settle = GLib.idle_add(self._output_settled, priority=GLib.PRIORITY_LOW)
-
-    def _output_settled(self) -> bool:
-        """The new text is laid out (this runs after GTK's own work on it): the view is at its end where it follows,
-        and from here a move is the person's again."""
-        self._settle = 0
-        self._settling = False
-        if self.output_window is not None and self.output_follows():
-            self._to_end(self.output_window.get_vadjustment())
-        return GLib.SOURCE_REMOVE
-
     def draw(self, fields):
         value = fields.get('value')
+        read = run_words.notes_read(value) if fields.get('name') == ev.NOTES else []
+        self.notes.set_visible(bool(read))
+        self.title.set_visible(not read)
+        if read:
+            self.notes.set_label(run_words.notes_read_words(len(read)))
+        said = self.said() if fields.get('name') == ev.SUMMARY else {}
+        self.undone.set_text(said.get('undone') or '')
+        self.undone.set_visible(bool(said.get('undone')))
+        self.undo.offer(said.get('undo'))
+        self.version = run_words.plan_version_written(fields)
+        self.open.set_visible(self.version is not None)
         output = progress_output(fields)
         self._show_output(output)
         if output is not None:
             # A command's output as it comes: the view in place of the content as text.
             self.expander.set_visible(False)
             self.title.set_text(_('Output so far'))
+            self.content.set_visible(False)
+            return
+        if read:
+            self.expander.set_visible(False)
             self.content.set_visible(False)
             return
         self.content.set_visible(True)
@@ -1171,18 +1330,37 @@ class NoteRow(RowWidget):
             self.content.set_text(visible(value['text']))
             return
         if fields.get('name') == ev.SUMMARY and isinstance(value, dict):
-            self.title.set_text(_('Summary of earlier work'))
-            self.content.set_text(summary_words(value))
+            self.title.set_text(_('Earlier work compacted'))
+            self.content.set_text(run_words.summary_words(value))
             self.summary.set_text(plain(value.get('text')))
             self.expander.set_expanded(self.row.ui.get('expanded', False))
             self.expander.set_visible(True)
             return
+        if fields.get('name') == ev.COMPACT and isinstance(value, dict) and isinstance(value.get('text'), str):
+            # What came of a compact the person asked for that wrote no summary (WP-337): its words.
+            self.expander.set_visible(False)
+            self.title.set_text(_('Compact'))
+            self.content.set_text(visible(value['text']))
+            return
         self.expander.set_visible(False)
+        trimmed = run_words.trimmed_words(fields)
+        if trimmed is not None:
+            # Old tool results the run sends in short from here on (WP-341): how many and how much, never their content.
+            self.title.set_text(_('Old tool results trimmed'))
+            self.content.set_text(trimmed)
+            return
         took_over = run_words.took_over_words(fields)
         if took_over is not None:
             # The orchestrator's model taking over from the planner's at the plan's approval (WP-289).
             self.title.set_text(_('Model Changed'))
             self.content.set_text(visible(took_over))
+            return
+        written = run_words.plan_written_words(fields)
+        if written is not None:
+            # A version of the session's plan document (WP-330): its number and title, never its text.
+            self.expander.set_visible(False)
+            self.title.set_text(visible(written))
+            self.content.set_visible(False)
             return
         if fields.get('name') == ev.EDIT_FORMAT and isinstance(value, dict) and isinstance(value.get('text'), str):
             # The suggestion of the other edit format (step 7, WP-181): its words, already in the user's language.
@@ -1290,7 +1468,8 @@ class PlanRow(RowWidget):
 class EndingRow(RowWidget):
     """How a stretch ended when it did not simply finish: stopped, failed with its error and code, or cut off
     with the state the engine gave; a run refused before it began, with the refusal; or a run the reader could
-    not read. Under it, the words of the run's plan with steps left where the owner's `labels` give them (`plan`)."""
+    not read. Under it, the words of the run's plan with steps left where the owner's `labels` give them (`plan`), and
+    the notice of a request refused as too long that no other row says (`refused`)."""
     KIND = ENDING
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -1326,10 +1505,35 @@ class EndingRow(RowWidget):
         text = '\n'.join(part for part in details if part)
         self.detail.set_text(text)
         self.detail.set_visible(bool(text))
+        self.show_refused(self.said().get('refused'))
+
+
+class ChangesRow(RowWidget):
+    """The last row of a run that changed files (WP-377): how many and by how many lines, in the owner's words
+    (`Timeline.set_changes`), and Show Changes, which asks the owner for the changes' window at the run (`open-changes`)."""
+    KIND = CHANGES
+
+    def __init__(self, timeline: 'Timeline') -> None:
+        super().__init__(timeline)
+        self.words = _label(css_classes=['dim-label'], hexpand=True)
+        self.show_button = Gtk.Button(label=_('Show Changes'), valign=Gtk.Align.CENTER)
+        self.show_button.connect('clicked', self._open)
+        line = Gtk.Box(spacing=12)
+        line.append(self.words)
+        line.append(self.show_button)
+        self.append(line)
+
+    def _open(self, _button: Gtk.Button) -> None:
+        timeline = self.timeline
+        if timeline is not None and self.row is not None:
+            timeline.emit('open-changes', self.row.task_id)
+
+    def draw(self, fields):
+        self.words.set_text(fields.get('words') or '')
 
 
 WIDGETS = {cls.KIND: cls for cls in (UserRow, AssistantRow, ReasoningRow, ToolRow, StepRow, SubagentRow,
-                                     InterruptRow, NoteRow, EndingRow, RunWordsRow, PlanRow)}
+                                     InterruptRow, NoteRow, EndingRow, RunWordsRow, PlanRow, ChangesRow)}
 WIDGETS[FAULT] = EndingRow
 
 
@@ -1438,6 +1642,9 @@ class Timeline(Gtk.Overlay):
         'answer': (GObject.SignalFlags.RUN_LAST, None, (str, str, object)),
         'stop': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'stop-subagent': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
+        'open-plan': (GObject.SignalFlags.RUN_LAST, None, (int,)),
+        'open-notes': (GObject.SignalFlags.RUN_LAST, None, (object,)),
+        'open-changes': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'loaded': (GObject.SignalFlags.RUN_LAST, None, ()),
         'run-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'plan-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
@@ -1518,6 +1725,7 @@ class Timeline(Gtk.Overlay):
         self._plans_due: List[_Node] = []
         self._plans: Dict[str, tuple] = {}
         self._plans_touched: Dict[str, None] = {}
+        self._changes: Dict[str, str] = {}  # the line of the files each run changed, by its task id
         self._loader: Optional[_Loader] = None
         self._followers: Dict[str, Follower] = {}
         self._cut: Dict[str, None] = {}  # runs whose following the connection's loss cut off, to follow again
@@ -1787,8 +1995,9 @@ class Timeline(Gtk.Overlay):
                 row = _first(sibling)
                 if row is not None:
                     return self._position(row)
-            if node.tail is not None:
-                return self._position(node.tail)
+            last = node.tail or node.foot
+            if last is not None:
+                return self._position(last)
             parent = node.parent
             if parent is None:
                 break
@@ -1807,15 +2016,23 @@ class Timeline(Gtk.Overlay):
         parent.children.insert(place, node)
         self._nodes[item_id] = node
         row_kind = _message_kind(fields) if kind == rd.MESSAGE else _ROW_OF.get(kind)
-        if is_plan(fields) and kind == rd.ACTIVITY:
+        if kind == rd.ACTIVITY and fields.get('activityType') == run_words.PLAN_DOCUMENT:
+            self._plans_touched[task_id or ''] = None  # the Plan page draws it (WP-331)
+        if kind == rd.ACTIVITY and reply_so_far(fields) is not None:
+            row_kind = None  # drawn in its call's card
+            self._reply_told(node)
+        elif is_plan(fields) and kind == rd.ACTIVITY:
             row_kind = None  # drawn at the head of its agent's work, once the rows are in (`_place_plans`)
             self._plans_due.append(node)
             self._plans_touched[task_id or ''] = None
-        elif kind == rd.CUSTOM and fields.get('name') in (ev.PLAN_GIVEN, ev.PLAN_ANSWERED, ev.PLANNING_BEGUN):
+        elif kind == rd.CUSTOM and fields.get('name') in (ev.PLAN_GIVEN, ev.PLAN_ANSWERED, ev.PLANNING_BEGUN,
+                                                                ev.OWN_INSTRUCTIONS):
             # The session's plan a run was given (WP-282), the answer to its plan's question and the mark that the run
             # began by planning (WP-285): the model's words and the run's own facts, no row of their own (the
-            # question's row says the answer).
+            # question's row says the answer); nor has the person's own text for every agent (WP-373).
             row_kind = None
+        elif kind == rd.CUSTOM and fields.get('name') == ev.NOTES and not run_words.notes_read(fields.get('value')):
+            row_kind = None  # no note to show
         elif kind == rd.CUSTOM and fields.get('name') == ev.STRETCH_MODEL and run_words.took_over_words(fields) is None:
             # The planner's model written as a run plans first (WP-289): each reply says its model; a note only where
             # the orchestrator's takes over.
@@ -1834,14 +2051,45 @@ class Timeline(Gtk.Overlay):
             self._mark_ended(node, 'fault')
         elif kind == rd.RUN and fields.get('state') == rd.REJECTED and not node.children:
             node.tail = Row(f'end:{node.id}', ENDING, task_id, _refused(fields), depth)
+        if kind == rd.RUN and self._changes.get(task_id or ''):
+            node.foot = self._changes_row(node)
         return node
+
+    def set_changes(self, task_id: str, words: str) -> None:
+        """The line of the files a run changed, its last row, drawn, changed or taken away ('')."""
+        if words == self._changes.get(task_id, ''):
+            return
+        self._changes[task_id] = words
+        node = self._nodes.get(f'run:{task_id}')
+        if node is None:
+            return
+        if node.foot is not None and words:
+            node.foot.update({'words': words})
+        elif node.foot is not None:
+            self.store.remove(self._position(node.foot))
+            node.foot = None
+        elif words:
+            place = node.parent.children.index(node) + 1 if node.parent is not None else 0
+            position = self._after(node.parent, place) if node.parent is not None else self.store.get_n_items()
+            node.foot = self._changes_row(node)
+            self.store.insert(position, node.foot)
+
+    def _changes_row(self, node: _Node) -> Row:
+        return Row(f'changes:{node.id}', CHANGES, node.task_id, {'words': self._changes[node.task_id or '']}, node.depth)
+
+    def _reply_told(self, node: _Node) -> None:
+        """Give the reply a call is reading (`reply_so_far`), as the activity `node` tells it now, to the call's row."""
+        found = reply_so_far(node.fields)
+        call = self._nodes.get(f"{node.task_id}/{rd.TOOL_CALL}:{found.get('toolCallId')}") if found else None
+        if call is not None and call.row is not None:
+            call.row.update({'reply': found})
 
     def _mark_ended(self, node: _Node, reason: str) -> None:
         """Tell each row of the run that it ended without finishing (`ended`, the reason): what is still open
         in it will stay so, and draws as stopped. Rows of a stretch after this one are not told."""
         run = self._run_of(node) or node
         for row in _rows_of(run):
-            if row.kind not in (ENDING, FAULT) and row.fields.get('ended') != reason:
+            if row.kind not in (ENDING, FAULT, CHANGES) and row.fields.get('ended') != reason:
                 row.update({'ended': reason})
 
     def _unmark(self, node: _Node, reason: str) -> None:
@@ -1864,6 +2112,10 @@ class Timeline(Gtk.Overlay):
             node.row.update(change.fields)  # the row holds the node's own fields
         else:
             node.fields.update(change.fields)
+        if node.kind == rd.ACTIVITY and node.fields.get('activityType') == run_words.PLAN_DOCUMENT:
+            self._plans_touched[node.task_id or ''] = None
+        if node.kind == rd.ACTIVITY and reply_so_far(node.fields) is not None:
+            self._reply_told(node)
         if node.kind == rd.ACTIVITY and is_plan(node.fields):
             self._plans_touched[node.task_id or ''] = None
             placed = self._plans.get(change.id)
@@ -1906,7 +2158,7 @@ class Timeline(Gtk.Overlay):
             if node.tail.fields != fields:
                 node.tail.update(fields)
             return
-        position = self._after(node, len(node.children))
+        position = self._after(node, len(node.children)) if node.foot is None else self._position(node.foot)
         node.tail = Row(f'{prefix}:{node.id}', kind, node.task_id, fields, node.depth)
         self.store.insert(position, node.tail)
 

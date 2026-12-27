@@ -33,6 +33,7 @@ The library holds every imported document. Collections are named groups of libra
 - **Add Existing Documents…** adds library documents to a collection.
 - **All Documents** and **Ungrouped Documents** are available in the Library selector.
 - Collection names and membership can change at any time.
+- Programs that reach Tureen over MCP find only the collections you share with them, none to start with: see [Sharing with MCP clients](#sharing-with-mcp-clients).
 - Removing a document from a collection, or deleting a collection, keeps the library documents and their embeddings.
 - Deleting an individual embedding index leaves its collections needing a rebuild.
 - Cancelling a shared build affects every collection using it. Interrupted builds need an explicit retry after restarting.
@@ -41,6 +42,12 @@ Under **Collection Options**:
 
 - **Copy with New Settings** changes a collection's embedding model, prefixes, dimensions, or chunk settings by making a new collection. The original collection and its chats are preserved.
 - **Change Embedding Model** selects a model with the same identity (digest or fingerprint), including on another host that reports the same model.
+
+### Sharing with MCP clients
+
+An editor or a coding assistant can use your library through [Tureen's MCP server](mcp-server.md). In Preferences, on the **MCP Clients** page, **Collections** has a switch for each collection, all off to begin with. A client can search a collection you switch on and read its documents whole, and may send what it reads to the company whose model it uses. Switch it off again to take it back: the next call no longer finds it. See [Sharing a collection](mcp-server.md#sharing-a-collection).
+
+Your own chats and agents need no such switch.
 
 ## Importing
 
@@ -71,6 +78,20 @@ Choose **Add URLs…**, select a destination collection, and paste up to 20 HTTP
 - Affected collections cannot be searched until rebuilding succeeds; failed builds can be retried.
 - Saved chat answers keep their original passages and source metadata.
 - A document with queued or running embedding builds must finish them before it can be replaced.
+
+### Saved from an MCP server
+
+What an outside MCP server offers to read can be kept in a collection: a text, an image or a PDF. Choose **Save to Collection…** in the dialog where you [attach something from a server](chats.md#attaching-from-a-server), or on a text from a server that is already in a chat. The library's import opens on it, with the same review as for a file: change the title, choose the collection, then **Add to Collection**.
+
+The document's page then says **From the MCP server**, with the server's name and the address there, and when it was saved. The same line stands beside its passages in a chat's sources, on the card of an agent's search, and in `tureen search`. It is a copy: Tureen does not ask the server again, and there is no **Fetch Again…**.
+
+### Added by an agent
+
+An agent can make a collection and keep texts in one, with **Create Collection** and **Add to Collection** (see [Tools](agents.md#tools)). It asks you every time, on a card that names the collection, the title, the size, where the text comes from and the embedding model. The agent never replaces, renames or removes what is in your library.
+
+The document's page says who saved it and what it was: **Saved by the agent** with the agent's name, or **Saved by an agent**, then the web address, the file, or **written by the agent**; and when. **Open Session** opens the session it was saved in, for as long as you keep that session. A passage of it says the same line wherever it is shown.
+
+Read what an agent wants to keep before you say yes: a later search, in any session, finds it as it finds your own documents.
 
 ## Embedding configurations
 
@@ -112,6 +133,8 @@ Text that is too long for the embedding model is never silently cut short.
 Retrieval defaults to six passages and an 8,000-character source budget, with no minimum similarity. These controls are separate from generation settings. Character budgets are not token limits: leave room in the chat model's context for history, tools, and the answer. Similarity is a ranking score, not a measure of confidence.
 
 The model is instructed to favor the supplied sources, cite passages when the response format allows it, and say when evidence is missing. This does not guarantee factual accuracy or that citations are followed.
+
+On an **Anthropic** host the passages of a chat's turn are sent as sources the host itself keeps track of, and the reply is marked with numbers that open the passage each part rests on (see [Citations](chats.md#citations)); the model is then not asked to write labels such as `[S1]`. With a JSON Schema, and on every other host, the passages go in the message's text as described above.
 
 ### Similarity measures
 

@@ -202,7 +202,7 @@ class ConfirmTests(ImportWindowCase):
         rules = next(row for row in dialog.column_rows if isinstance(row, RulesList))
         pump_until(lambda: rules.loaded, timeout=WAIT)
         turns = dialog.setting_rows['limits.max_turns']
-        before = turns.row.get_value()
+        before = int(turns.row.get_text())
         document = self.document(
             settings=[{'key': 'notify.approval', 'profile': '', 'value': False},
                       {'key': 'limits.max_turns', 'profile': '', 'value': 7}],
@@ -241,7 +241,7 @@ class ConfirmTests(ImportWindowCase):
         self.assertNotIn('critic', [role['name'] for role in self.engine.list_roles()['roles']])
         self.assertEqual(self.waiting(), [])
         # Preferences, open all along, shows them: the setting's row and the Tools page's rules.
-        pump_until(lambda: turns.row.get_value() == 7, timeout=WAIT)
+        pump_until(lambda: turns.row.get_text() == '7', timeout=WAIT)
         pump_until(lambda: 'Always allow commands starting with ls -l'
                    in [row.get_title() for row in rules.rows.values()], timeout=WAIT)
         # Waited for, as the others above: the page hears that nothing waits from a notice of its own.

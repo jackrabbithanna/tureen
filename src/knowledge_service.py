@@ -18,7 +18,7 @@ from typing import Any
 from gi.repository import Gio
 from .context import estimate_tokens
 from .engine.errors import EngineError
-from .knowledge import (COLLECTION, EMBEDDING, IMPORT, LIMITS, NothingFound, allowed_estimate, canonical_model,
+from .knowledge import (COLLECTION, EMBEDDING, IMPORT, LIMITS, NothingFound, TookTooLong, allowed_estimate, canonical_model,
                         check_cancel, chunk_text, embedding_host_key, input_limit, model_identity, too_long,
                         validate_rag)
 from .lanes import host_key
@@ -27,6 +27,8 @@ from .vectors import validate_dimensions, vector_blob
 
 # How many ended jobs the service keeps (`engine.jobs.KEPT` for the engine's).
 KEPT_JOBS = 100
+# How often a wait for a document looks whether it is ready (`add_ready`), and how long its stopped jobs are waited for.
+READY_SECONDS, ENDING_SECONDS = 0.05, 10.0
 
 
 class KnowledgeService:
@@ -140,12 +142,17 @@ class KnowledgeService:
         A host of another type at that address neither answers for it nor hides it. An address is compared without
         a user and password, which only the host's own record holds.
         """
-        key = embedding_host_key(public_url(host), kind) if isinstance(host, str) else None
-        for record in self.library.hosts():
-            if key and embedding_host_key(public_url(record['hostname']), record.get('provider')) == key \
-                    and self.providers.capabilities(record).embeddings:
-                return self.providers.connection(record)
+        record = self.host_record(host, kind)
+        if record is not None:
+            return self.providers.connection(record)
         raise ValueError(_('The embedding host was removed. Choose a configured host before continuing.'))
+
+    def host_record(self, host, kind=None):
+        """The configured host `require_host` connects to, as it is stored; None for none."""
+        key = embedding_host_key(public_url(host), kind) if isinstance(host, str) else None
+        return next((record for record in self.library.hosts()
+                     if key and embedding_host_key(public_url(record['hostname']), record.get('provider')) == key
+                     and self.providers.capabilities(record).embeddings), None)
 
     def submit(self, title, function, host='', model='', index_id=None, document_id=None,
                preparation=False, metadata=None, importing=False, allow_update=False, kind=None, outcome=None):
@@ -288,11 +295,13 @@ class KnowledgeService:
                            outcome=lambda result: {'id': result},
                            metadata=dict(digest=config['digest'], collection_id=collection['id'], document_ids=list(document_ids)))
 
-    def import_document(self, document, collection_id):
-        document = copy.deepcopy(document)
+    def import_document(self, document, collection_id, origin=None):
+        """Add a document to a collection and prepare it, by a job that ends with its `id` and a `warning`. `origin`:
+        where it came from (`origin_store.FIELDS`), for one that is no file of the person's."""
+        document, origin = copy.deepcopy(document), copy.deepcopy(origin)
         def run(cancel, progress):
             check_cancel(cancel)
-            id = self._write(self.library.import_collection_document, document, collection_id)
+            id = self._write(self.library.import_collection_document, document, collection_id, origin)
             warning = None
             try:
                 self.build_collection(collection_id, [id])
@@ -302,6 +311,59 @@ class KnowledgeService:
             return dict(id=id, warning=warning)
         return self.submit(_('Add document: {0}').format(document['title']), run, outcome=dict,
                            preparation=True, metadata=dict(collection_id=collection_id))
+
+    def add_ready(self, document, collection_id, origin, cancel, seconds):
+        """Add a document to a collection as `import_document` does, and wait until it can be searched (WP-370): (its row in
+        the collection, `collection_documents`' shape; whether the collection held its content already, and nothing was
+        added). Where preparing it fails, is stopped (`cancel`) or has not ended after `seconds`, the document is taken out of the
+        collection again, and out of the library where this made it, and the error is raised: ValueError in a person's
+        words, `RequestCancelled` or `TookTooLong`. Waits on the caller's thread, never the main loop's."""
+        held = self.library.collection_holds(collection_id, document['content_hash'])
+        if held is not None:
+            return self._member(collection_id, held), True
+        with self._lock:
+            before = set(self.jobs)
+        since, deadline = time.time(), time.monotonic() + seconds
+        job = self.import_document(document, collection_id, origin)
+        seen: dict = {}
+
+        def working():
+            """Whether a job is at work for this document; each that began since is kept in `seen`."""
+            id = job['result']['id'] if job['result'] else document['id']
+            with self._lock:
+                found = [j for j in self.jobs.values() if j is job or j.get('document_id') == id
+                         or id in j.get('document_ids', ())]
+                seen.update((j['id'], j) for j in found if j['id'] not in before)
+                return not all(j['done'] for j in found)
+        try:
+            while working():
+                check_cancel(cancel)
+                if time.monotonic() > deadline:
+                    raise TookTooLong()
+                time.sleep(READY_SECONDS)
+            failed = next((j['error'] for j in seen.values() if j['error']), None) or (job['result'] or {}).get('warning')
+            row = self._member(collection_id, job['result']['id']) if job['result'] else None
+            if row is not None and row['status'] == 'complete' and row['chunks']:
+                return row, False
+            check_cancel(cancel)
+            raise ValueError(failed or (row or {}).get('error') or _('The collection was deleted.'))
+        except BaseException:
+            for each in list(seen.values()):
+                if not each['done']:
+                    self.cancel(each)
+            ending = time.monotonic() + ENDING_SECONDS
+            while working() and time.monotonic() < ending:
+                for each in list(seen.values()):  # a job begun as the one before it was stopped
+                    if not each['done'] and not each['cancel'].is_cancelled():
+                        self.cancel(each)
+                time.sleep(READY_SECONDS)
+            id = job['result']['id'] if job['result'] else document['id']
+            self._write(self.library.take_back_collection_document, collection_id, id, id == document['id'], since)
+            self.changed()
+            raise
+
+    def _member(self, collection_id, document_id):
+        return next((row for row in self.library.collection_documents(collection_id) if row['id'] == document_id), None)
 
     def build_collection(self, id, document_ids=()):
         collection = self.library.knowledge_collection(id)

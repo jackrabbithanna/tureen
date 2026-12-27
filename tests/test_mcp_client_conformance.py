@@ -166,14 +166,14 @@ class ArgumentTests(ProgramCase):
         status, _out, _err = run(harness.url, 'initialize', FIRST, args=('--deadline', '2'), timeout=20)
         self.assertEqual(status, 3)
 
-    def test_a_scenario_of_oauth_fails_in_words_at_the_sign_in(self):
+    def test_a_scenario_of_oauth_fails_in_words_where_the_server_does_not_say_where_to_sign_in(self):
         for revision in (FIRST, SECOND):
             with self.subTest(revision=revision):
                 harness = self.harness({'form': 'first' if revision == FIRST else 'second', 'token': 'a-token',
                                         'challenge': 'oauth'})
                 status, _out, err = run(harness.url, 'auth/metadata-default', revision)
                 self.assertEqual(status, 1)
-                self.assertIn('sign in', err)
+                self.assertIn('does not say where to sign in to it', err)
                 self.assertIn('the connection\'s log', err)
 
 
@@ -424,8 +424,9 @@ class RunnerTests(unittest.TestCase):
         with open(runner.EXPECTED_CLIENT, encoding='utf-8') as file:
             expected = json.load(file)
         self.assertEqual(sorted(expected), sorted(('about',) + runner.REVISIONS))
+        # Every scenario of signing in passes (WP-357).
+        self.assertEqual([key for each in runner.REVISIONS for key in expected[each] if key.startswith(program.OAUTH)], [])
         for revision in runner.REVISIONS:
-            self.assertTrue(expected[revision])
             for key, reason in expected[revision].items():
                 with self.subTest(revision=revision, key=key):
                     scenario = key.split(':', 1)[0]

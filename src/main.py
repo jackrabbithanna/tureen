@@ -315,7 +315,7 @@ class TureenApplication(Adw.Application):
     @staticmethod
     def _show_notices(win, engine, notices):
         """What the database's upgrade owes the user, as the engine gives it (`notices/get`). The warning about the
-        sessions version 19 removed is shown in place of the notice of any upgrade, until read; the notice of an
+        sessions version 47 removed is shown in place of the notice of any upgrade, until read; the notice of an
         upgrade until shown. Each is settled once the user has read it, so one the window closed on comes again.
         A write the store holds is said as its notice would have said it."""
         if win._shutting_down:

@@ -1,5 +1,7 @@
 """JSON editor and response view, with portal-based import and export."""
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
+from typing import Any, Optional
+
 from gi.repository import Adw, Gtk, Gio, GLib, Pango
 from ..markdown_view import GtkSource
 from ..structured import formatted_json, request_format
@@ -78,6 +80,108 @@ def diff_view(text: str, max_height: int = 360) -> Gtk.Widget:
     """A unified diff (`lines_view`): added lines and removed ones coloured by their own style classes (`diff-added`,
     `diff-removed`; the `+` and `-` stay, so the colour is never all that says it), its headings dim (`diff_kind`)."""
     return lines_view(text.split('\n') if text else [], _('Diff'), diff_kind, max_height, 'unified-diff')
+
+
+# The most characters of a line that a long diff shows.
+LINE_CHARS = 4000
+
+
+class DiffList(Gtk.ListView):
+    """A whole file's diff, of any length, drawn as `diff_view` draws one, a line each and only those in view: each set as
+    plain text with every character that could change how it reads shown, its sign at its start, and what it is in words for a
+    reader of the screen (`line_name`). `show_diff` puts another in its place, the lines that are the same left alone, so that the
+    view stays where it is; `hunks` are the places of its ranges' headings, and `mark` chooses one."""
+
+    def __init__(self) -> None:
+        super().__init__(css_classes=['diff-view', 'unified-diff'])
+        self.lines = Gtk.StringList()
+        self.hunks: list = []
+        self.marked: Optional[int] = None  # the place of the line marked
+        self._bound: dict = {}
+        factory = Gtk.SignalListItemFactory()
+        factory.connect('setup', self._setup)
+        factory.connect('bind', self._bind)
+        factory.connect('unbind', lambda _factory, item: self._bound.pop(item, None))
+        self.set_factory(factory)
+        self.set_model(Gtk.NoSelection(model=self.lines))
+        self.set_direction(Gtk.TextDirection.LTR)
+        self.update_property([Gtk.AccessibleProperty.LABEL], [_('Diff')])
+
+    @staticmethod
+    def _setup(_factory: Any, item: Any) -> None:
+        made = Gtk.Label(xalign=0, selectable=True, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, width_chars=20,
+                         css_classes=['monospace'])
+        made.set_direction(Gtk.TextDirection.LTR)
+        item.set_child(made)
+        item.set_activatable(False)
+
+    def _bind(self, _factory: Any, item: Any) -> None:
+        line, label = item.get_item().get_string(), item.get_child()
+        kind = diff_kind(line, item.get_position())
+        label.set_text(shown_line(line))
+        for name in DIFF_CLASSES.values():
+            label.remove_css_class(name)
+        if kind in DIFF_CLASSES:
+            label.add_css_class(DIFF_CLASSES[kind])
+        item.set_accessible_label(line_name(line, kind))
+        self._bound[item] = label
+        self._show_mark(item, label)
+
+    def _show_mark(self, item: Any, label: Gtk.Label) -> None:
+        if self.marked is not None and item.get_position() == self.marked:
+            label.add_css_class('timeline-chosen')
+        else:
+            label.remove_css_class('timeline-chosen')
+
+    def show_diff(self, text: str) -> None:
+        new = text.split('\n') if text else []
+        old = self.text()
+        same = 0
+        while same < min(len(old), len(new)) and old[same] == new[same]:
+            same += 1
+        after = 0
+        while after < min(len(old), len(new)) - same and old[-1 - after] == new[-1 - after]:
+            after += 1
+        if len(old) != len(new) or same < len(new):
+            self.mark(None)
+            self.lines.splice(same, len(old) - same - after, new[same:len(new) - after])
+            self.hunks = [index for index, line in enumerate(new) if index > 1 and line.startswith('@@')]
+
+    def text(self) -> list:
+        """The lines, as the diff has them."""
+        return [self.lines.get_string(index) for index in range(self.lines.get_n_items())]
+
+    def mark(self, at: Optional[int]) -> None:
+        """Mark the line at a place, brought into view, or none."""
+        self.marked = at
+        if at is not None:
+            self.scroll_to(at, Gtk.ListScrollFlags.NONE, None)
+        for item, label in self._bound.items():
+            self._show_mark(item, label)
+
+    def drawn(self) -> list:
+        """The lines in view, in order, as (text, style class or None, the words a reader of the screen says), for tests."""
+        return [(label.get_text(), next((name for name in DIFF_CLASSES.values() if label.has_css_class(name)), None),
+                 item.get_accessible_label())
+                for item, label in sorted(self._bound.items(), key=lambda pair: pair[0].get_position())]
+
+
+def shown_line(line: str) -> str:
+    """A line of a diff as it is shown: every character visible, and a very long one cut, saying by how much."""
+    from .timeline import visible
+    more = len(line) - LINE_CHARS
+    if more <= 0:
+        return visible(line)
+    # Translators: at the end of a line of a file's changes that is too long to show whole.
+    return visible(line[:LINE_CHARS]) + ngettext('… ({n} more character)', '… ({n} more characters)', more).format(n=more)
+
+
+def line_name(line: str, kind: str) -> str:
+    """What a reader of the screen says of a line of a diff: what it is, in a word, then the line without its sign."""
+    if kind == 'hunk':
+        return shown_line(line)
+    words = {'added': _('Added: {line}'), 'removed': _('Removed: {line}')}.get(kind, _('Unchanged: {line}'))
+    return words.format(line=shown_line(line[1:]))
 
 
 def diff_lines(view: Gtk.Widget) -> list:

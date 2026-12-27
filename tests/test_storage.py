@@ -13,6 +13,7 @@ from src.connections import BUSY_TIMEOUT_MS, ConnectionProvider
 from src.database import DatabaseManager
 from src.storage import ChatStorage
 from src.writer import OrderedWriter
+from src.search_reader import SCHEMA_VERSION
 
 # Each process holds a write transaction for a moment, many times over.
 WRITER = '''
@@ -58,7 +59,7 @@ class StorageTests(unittest.TestCase):
         db = DatabaseManager(path)
         self.addCleanup(db.close)
         with db._get_conn() as conn:
-            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 45)
+            self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], SCHEMA_VERSION)
         with sqlite3.connect(db.backup_path) as backup:
             self.assertEqual(backup.execute('PRAGMA user_version').fetchone()[0], 3)
             self.assertEqual(backup.execute('SELECT role, content FROM messages').fetchall(), [('assistant', 'saved')])

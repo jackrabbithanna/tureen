@@ -67,6 +67,12 @@ SERVERS_CHANGED = 'notifications/servers/list_changed'
 # Told to every connection when the granted folders change (`{}`, no path): one granted, changed, looked at again or
 # forgotten, and what a check after a command found kept with one; a client reads `folders/list` again.
 FOLDERS_CHANGED = 'notifications/folders/list_changed'
+# Told to every connection when changes the file tools made are put back (`{contextId, runId, paths}`, step 17,
+# WP-376): the files put back, of one run; a client reads `changes/list` again where it shows them.
+CHANGES_REVERTED = 'notifications/changes/reverted'
+# Told to a window's connections alone when a note agents keep between sessions was kept, changed, moved or forgotten, by
+# whomever (`{}`, step 17, WP-375): a window reads `notes/list` again where it shows them.
+NOTES_CHANGED = 'notifications/notes/list_changed'
 # Told to every connection when the tools `tools/list` gives change: an outside server's tools registered again
 # differently (`{serverIds}`): a server added, accepted, switched, renamed or removed, or its list read again.
 TOOLS_CHANGED = 'notifications/tools/list_changed'
@@ -77,10 +83,13 @@ STORAGE_FAILED = 'notifications/storage/failed'
 # them (`{importId, filename, waiting}`, the count: `settings/imports` gives them), as a command's import may (step 9,
 # WP-228). A connection of another kind is not told.
 IMPORT_WAITING = 'notifications/settings/import_waiting'
+# Told to a window's connections alone when an agent sends the person a message (`{noticeId, title, body, contextId}`,
+# step 17, WP-372): the window sends it as a desktop notification, or not, and says which with `notices/answer`.
+MESSAGE = 'notifications/agents/message'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
 CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
            RECIPES_CHANGED, AGENTS_CHANGED, SERVERS_CHANGED, TOOLS_CHANGED, STORAGE_FAILED, FOLDERS_CHANGED,
-           IMPORT_WAITING, SKILLS_CHANGED)
+           IMPORT_WAITING, SKILLS_CHANGED, MESSAGE, CHANGES_REVERTED, NOTES_CHANGED)
 
 # How long a client waits for `sessions/deleteAll`: each session's working runs are given the time one session's
 # delete gives them (the engine's STOP_SECONDS each); a session with none is deleted in a few milliseconds.
@@ -108,6 +117,9 @@ MARKED = 'marked'
 # Why an answer to a waiting run was refused (`data.reason` of its ClientNotPermittedError): it came from neither a
 # window nor the connection that started the run (decision 12 of step 4). The question stays open.
 NOT_YOURS = 'notYours'
+# Why an answer to a plan's question was refused (`data.reason` of its TaskGenerationMismatchError): it names an older
+# version of the plan document than the one the run now asks about (WP-331). The question stays open.
+PLAN_VERSION = 'planVersion'
 # Why a change of a session's own settings was refused (`data.reason` of its ClientNotPermittedError): a window
 # changes any session's, a command only those of a session a command made (origin `cli`), any other client none
 # (step 5's decision 8). A command says so in its own words (`cli.service`).

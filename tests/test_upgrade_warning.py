@@ -1,4 +1,4 @@
-"""The warning on the first start after version 19 removed the old sessions, through the application's own start."""
+"""The warning on the first start after version 47 removed the old sessions, through the application's own start."""
 import contextlib
 import sqlite3
 import unittest
@@ -9,12 +9,12 @@ from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gio, Gtk
 
-from legacy_schema import database_at
 from provider_fixture import provider_patch
 from src import database
 from src.database import DatabaseManager
 from src.runtime import Runtime
 from src.main import TureenApplication
+from src.search_reader import SCHEMA_VERSION
 from test_ui import pump_until
 from test_upgrade import UpgradeCase
 
@@ -113,7 +113,7 @@ class UpgradeWarningTests(UpgradeCase):
         self.assertTrue(path.get_selectable())
         self.assertEqual(path.get_label(), backup)
         self.assertTrue(Path(backup).is_absolute())
-        self.assertIn('.pre-v45-', backup)
+        self.assertIn(f'.pre-v{SCHEMA_VERSION}-', backup)
         # The file named holds the old sessions.
         with contextlib.closing(sqlite3.connect(f'file:{backup}?mode=ro', uri=True)) as conn:
             self.assertEqual(conn.execute('SELECT count(*) FROM chats').fetchone()[0], 6)
@@ -136,7 +136,7 @@ class UpgradeWarningTests(UpgradeCase):
         # A later upgrade has its own notice, and only that.
         window, presented = self.start(LATER)
         later = self.storage.backup_path
-        self.assertIn('.pre-v46-', later)
+        self.assertIn(f'.pre-v{SCHEMA_VERSION + 1}-', later)
         self.assertEqual([dialog.get_heading() for dialog in presented], [UPGRADED])
         self.assertIn(later, presented[0].get_body())
 
@@ -162,9 +162,9 @@ class UpgradeWarningTests(UpgradeCase):
         self.release_0_21_0()
         DatabaseManager(str(self.path)).close()
         window, presented = self.start(LATER)
-        self.assertIn('.pre-v46-', self.storage.backup_path)
-        self.assertEqual(len(list(self.folder.glob('*.pre-v46-*.bak'))), 1)
-        self.assertWarning(window, presented, str(next(self.folder.glob('*.pre-v45-*.bak'))))
+        self.assertIn(f'.pre-v{SCHEMA_VERSION + 1}-', self.storage.backup_path)
+        self.assertEqual(len(list(self.folder.glob(f'*.pre-v{SCHEMA_VERSION + 1}-*.bak'))), 1)
+        self.assertWarning(window, presented, str(next(self.folder.glob(f'*.pre-v{SCHEMA_VERSION}-*.bak'))))
 
     def test_a_new_database_warns_of_nothing(self):
         window, presented = self.start()
@@ -172,14 +172,14 @@ class UpgradeWarningTests(UpgradeCase):
         self.assertIsNone(self.storage.owed_notice())
 
     def test_an_upgrade_that_removes_no_sessions_shows_the_upgrade_notice(self):
-        database_at(self.path, 20).close()
+        DatabaseManager(str(self.path)).close()
         window, presented = self.start(LATER)
         self.assertEqual([dialog.get_heading() for dialog in presented], [UPGRADED])
         self.assertIn(self.storage.backup_path, presented[0].get_body())
         self.assertIsNone(self.storage.owed_notice())
 
     def test_the_upgrade_notice_is_given_until_a_window_has_shown_it(self):
-        database_at(self.path, 20).close()
+        DatabaseManager(str(self.path)).close()
         window, presented = self.start(LATER)
         engine = window.context.engine
         # Asked again before it was read (an answer lost, a window closed first): given again.

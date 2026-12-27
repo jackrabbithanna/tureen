@@ -1,5 +1,5 @@
-"""Desktop notifications (step 4, WP-109): what each says, and how the daemon sends its own. Headless: Gio's D-Bus and
-no toolkit.
+"""Desktop notifications (step 4, WP-109; an agent's own message, step 17, WP-372): what each says, and how the daemon
+sends its own. Headless: Gio's D-Bus and no toolkit.
 
 Who sends: the window while one is attached, through its application (`window_notices`); the daemon only when none
 is (`Notices`), as it asks whether somebody can be told of a question (`Daemon.notify_waiting`) and as runs finish with
@@ -92,7 +92,8 @@ class Question:
     """A run's open question that a person may be told of: one with an expiry (an approval, a limit, a role's
     model), not a pause. `closing` is the sequence of the event that asked it, which a later question of the run
     does not share. `ask_client`: the outside client that started the run asks its own user (WP-137). `quick`: a run
-    of a quick ask's session, which the quick ask's window shows and nothing else tells of."""
+    of a quick ask's session, which the quick ask's window shows and nothing else tells of. `started_for`: of an agent an
+    outside client started, the client's name and the agent's (WP-360)."""
     task_id: str
     session_id: str
     closing: int
@@ -101,6 +102,7 @@ class Question:
     ask_window: bool
     ask_client: bool = False
     quick: bool = False
+    started_for: Optional[tuple] = None
 
 
 def question_id(task_id: str, closing: int) -> str:
@@ -109,6 +111,10 @@ def question_id(task_id: str, closing: int) -> str:
 
 def finished_id(task_id: str) -> str:
     return f'finished-{task_id}'
+
+
+def message_id(task_id: str, number: int) -> str:
+    return f'message-{task_id}-{number}'
 
 
 def waiting_question(engine, task_id: str) -> Optional[Question]:
@@ -126,7 +132,8 @@ def waiting_question(engine, task_id: str) -> Optional[Question]:
     request = row['request'] if isinstance(row['request'], dict) else {}
     words = next((item['message'] for item in asked if item.get('message')), '')
     return Question(task_id, row['session_id'], row['last_sequence'], words, rec.profile_of(request),
-                    request.get('askWindow') is True, rec.asks_client(request), rec.is_quick(request))
+                    request.get('askWindow') is True, rec.asks_client(request), rec.is_quick(request),
+                    rec.started_for(request))
 
 
 def told_of(question: Question) -> bool:
@@ -138,15 +145,19 @@ def told_of(question: Question) -> bool:
 
 
 def question_notice(question: Question) -> Notice:
-    return Notice(question_id(question.task_id, question.closing), _('A Run Waits for an Answer'),
+    title = _('A Run Waits for an Answer')
+    if question.started_for is not None:
+        client, agent = (_short(name) for name in question.started_for)
+        title = _asks_words(client, agent)
+    return Notice(question_id(question.task_id, question.closing), title,
                   _short(question.words) or _('Open Tureen to answer it.'), question.session_id, button=True)
 
 
 def window_run(row: dict) -> bool:
     """Whether a run is one a window started (the profiles `tab` and `agent`) whose end may be told: not a tool's
-    alone, nor a quick ask's, which its own window shows."""
+    alone, nor a compact between runs, nor a quick ask's, which its own window shows."""
     request = row.get('request') if isinstance(row.get('request'), dict) else {}
-    return rec.profile_of(request) in ('tab', 'agent') and row.get('kind') != 'tool' and not rec.is_quick(request)
+    return rec.profile_of(request) in ('tab', 'agent') and row.get('kind') not in ('tool', rec.COMPACT) and not rec.is_quick(request)
 
 
 def finished_setting(kind: str) -> str:
@@ -168,6 +179,32 @@ def finished_notice(row: dict, title: Any, alone: bool = False) -> Optional[Noti
     else:
         heading = _('Reply Failed') if failed else _('Reply Finished')
     return Notice(finished_id(row['id']), heading, _short(title), row['session_id'])
+
+
+def _asks_words(client: str, agent: str) -> str:
+    # Translators: a notification's title; {client} is the MCP client that started the agent {agent}.
+    return _('{client}: {agent} asks').format(client=client, agent=agent)
+
+
+def _like_a_question(title: str) -> bool:
+    """Whether a message's title could be that of a question an MCP client's agent asks, whatever the two are called."""
+    before, between, after = _asks_words('\0', '\0').split('\0')
+    return title.startswith(before) and between in title and title.endswith(after)
+
+
+def message_notice(task_id: str, number: int, session_id: str, agent: Any, message: Any, title: Any = None) -> Notice:
+    """The notice of a message an agent sends in the middle of its run (`tools.notify`, WP-372), the run's `number`th.
+    `agent` is the saved agent's name, or its session's title. Its title is Tureen's own form, in which the model's words only
+    follow the agent's name; where they would make it read as a question's, they are left out. Its id is its own, so nothing
+    of the run's withdraws it."""
+    named, given = _short(agent) or _('An Agent'), _short(title)
+    # Translators: a notification's title; {agent} is the name of the agent that sends it.
+    heading = _('Message from {agent}').format(agent=named)
+    if given:
+        # Translators: a notification's title; {agent} is the name of the agent that sends it, {title} its own words.
+        said = _('{agent}: {title}').format(agent=named, title=given)
+        heading = heading if _like_a_question(said) else said
+    return Notice(message_id(task_id, number), heading, _short(message), session_id, button=True)
 
 
 def _switched_on(engine, key: str) -> bool:
@@ -540,6 +577,10 @@ class Notices:
         on the bus (`Sender.has_service`), and `notify.approval` on. What an outside client's call has somebody to ask
         by with no window attached (`Engine.teller`)."""
         return bool(self.sender.run(self._can_tell))
+
+    def message(self, notice: Notice) -> bool:
+        """Send an agent's message to the person (`Engine.messenger`): whether a service took it. It is never withdrawn."""
+        return bool(self.sender.run(self.sender.add, notice))
 
     def _can_tell(self) -> bool:
         return _switched_on(self.engine, NOTIFY_APPROVAL) and self.sender.has_service()

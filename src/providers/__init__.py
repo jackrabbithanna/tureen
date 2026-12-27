@@ -7,7 +7,8 @@ import importlib
 from typing import TYPE_CHECKING, Any
 
 from .base import (LOCAL_SERVER, SEARCHES_LEFT, WEB_SEARCH, Capabilities, Provider, carried_for, decision_capabilities,
-                   function_tools, generates, host_search, keeps_key, on_this_machine, supports, thinking_values)
+                   function_tools, generates, host_search, keeps_key, on_this_machine, sent_speed, sent_verbosity, supports,
+                   takes_fast, takes_verbosity, thinking_values)
 from .transport import (REFUSAL, Declined, ProviderError, RequestCancelled, Transport, failure_code, public_url,
                         too_long, validate_url)
 
@@ -37,7 +38,8 @@ __all__ = [
     'OpenAIProvider', 'OpenRouterProvider', 'PROVIDERS', 'Provider', 'ProviderError', 'ProviderRegistry', 'REFUSAL',
     'RequestCancelled', 'Transport', 'VercelProvider', 'capabilities', 'carried_for', 'decision_capabilities',
     'failure_code', 'function_tools', 'generates', 'host_search', 'keeps_key', 'on_this_machine', 'provider_class',
-    'public_url', 'supports', 'thinking_values', 'too_long', 'validate_url', 'SEARCHES_LEFT', 'WEB_SEARCH',
+    'public_url', 'sent_speed', 'sent_verbosity', 'supports', 'takes_fast', 'takes_verbosity', 'thinking_values', 'too_long',
+    'validate_url', 'SEARCHES_LEFT', 'WEB_SEARCH',
 ]
 
 

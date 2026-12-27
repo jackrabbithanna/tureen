@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from gi.repository import Gdk
 from src.credentials import CredentialError
+from src.chat_run import reply_cost, usage_of
 from src.host_manager import HostEditDialog
 from src.providers import PROVIDERS, ProviderError, carried_for, generates, supports
 from src.providers import openai_platform as platform
@@ -21,7 +22,8 @@ from test_ui import pump_until
 from host_kit import host_types
 
 NANO, MINI41, LUNA, SOL, GPT5, LATEST = 'gpt-5.4-nano', 'gpt-4.1-mini', 'gpt-6-luna', 'gpt-6.2-sol', 'gpt-5', 'chat-latest'
-EMBEDDER, IMAGE = 'text-embedding-3-small', 'gpt-image-1-mini'
+ASTRA = 'gpt-6.3-astra'
+EMBEDDER, IMAGE = 'text-embedding-3-small', 'gpt-image-2.6-flare'
 FIXTURES = Path(__file__).parent / 'fixtures'
 MODEL_HINT = 'Not available for this model.'
 
@@ -104,6 +106,7 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
 
     def test_names_are_read_without_their_date_variant_or_fine_tune(self):
         for name, base in (('gpt-5.4-nano-2026-03-17', NANO), ('gpt-6.2-astra-healthcare', 'gpt-6.2-astra'),
+                           ('gpt-6-luna-healthcare-2026-12-01', LUNA), ('gpt-6-luna-2026-12-01-healthcare', LUNA),
                            ('ft:gpt-4.1-mini:acme::abc123', MINI41), (NANO, NANO)):
             self.assertEqual(base_name(name), base)
         self.assertEqual([kind(name) for name in ('ft:gpt-4.1-mini:acme::abc123', 'chatgpt-image-latest',
@@ -113,13 +116,14 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
     def test_details_come_from_the_table(self):
         show = self.provider().show_model
         self.assertEqual(show(MINI41), {
-            'capabilities': ['completion', 'vision', 'tools'],
+            'capabilities': ['completion', 'vision', 'documents', 'tools', 'web_search'],
             'supported_parameters': ['max_tokens', 'response_format', 'tools', 'temperature', 'top_p', 'logprobs'],
-            'context_length': 1047576, 'max_completion_tokens': 32768, 'shutdown_date': '2027-01-14'})
+            'speeds': ['fast'], 'context_length': 1047576, 'max_completion_tokens': 32768,
+            'shutdown_date': '2027-01-14'})
         self.assertEqual(show(SOL), {
-            'capabilities': ['completion', 'vision', 'tools', 'thinking'],
+            'capabilities': ['completion', 'vision', 'documents', 'tools', 'thinking', 'web_search'],
             'supported_parameters': ['max_tokens', 'response_format', 'tools', 'reasoning'],
-            'thinking_levels': ['low', 'medium', 'high', 'max'],
+            'thinking_levels': ['low', 'medium', 'high', 'max'], 'speeds': ['fast'], 'verbosities': ['low', 'medium', 'high'],
             'context_length': 1050000, 'max_completion_tokens': 128000})
         # A model with a shutdown date says so.
         self.assertEqual(show('o3-2025-04-16')['shutdown_date'], '2026-12-11')
@@ -132,6 +136,26 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
         self.assertEqual(show(EMBEDDER), {'capabilities': ['embedding'], 'context_length': 8191})
         self.assertFalse(generates(show(EMBEDDER)))
         self.assertEqual(show(IMAGE)['capabilities'], ['image', 'vision'])
+        # An image model's and an embedding model's day are said as a chat model's is.
+        self.assertEqual(show('gpt-image-2')['shutdown_date'], '2027-02-10')
+        self.assertNotIn('shutdown_date', show(IMAGE))
+        self.assertEqual(platform.describe_embedding({'id': EMBEDDER, 'shutdown_date': '2027-06-01'})['shutdown_date'],
+                         '2027-06-01')
+
+    def test_the_newest_astra_and_the_healthcare_variants_take_what_their_row_says(self):
+        details = platform.describe({'id': ASTRA})
+        self.assertEqual(details['thinking_levels'], ['low', 'medium', 'high', 'max'])  # No way to stop.
+        self.assertEqual(self.provider().model_capabilities(details).left_out, ('temperature', 'top_p', 'seed', 'stop'))
+        self.assertEqual(self.body(ASTRA, thinking='max')['reasoning'], {'summary': 'auto', 'effort': 'max'})
+        with self.assertRaisesRegex(ProviderError, 'Invalid thinking setting'):
+            self.body(ASTRA, thinking=False)
+        with self.assertRaisesRegex(ValueError, 'does not support: Temperature'):
+            self.provider().check(WireOptions(options={'temperature': 0.5}), {'name': 'OpenAI'}, ASTRA, details)
+        for base in ('gpt-6-astra', LUNA, 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6.2-astra', SOL, ASTRA):
+            for ending in ('-healthcare', '-healthcare-2026-12-01', '-2026-12-01-healthcare'):
+                with self.subTest(model=base + ending):
+                    self.assertIn(base, platform.MODELS)
+                    self.assertEqual(platform.describe({'id': base + ending}), platform.describe({'id': base}))
 
     def test_thinking_levels_follow_the_efforts_each_model_was_seen_to_take(self):
         show = self.provider().show_model
@@ -220,8 +244,8 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
         # Strict mode would refuse a schema that leaves anything open, so it is off.
         self.assertEqual(self.body(tools=TOOLS)['tools'], [{'type': 'function', 'strict': False, 'name': 'lookup',
                                                             'parameters': TOOLS[0]['function']['parameters']}])
-        with self.assertRaisesRegex(ProviderError, 'does not accept: web_search'):
-            self.body(tools=[{'type': 'web_search'}])
+        with self.assertRaisesRegex(ProviderError, 'does not accept: file_search'):
+            self.body(tools=[{'type': 'file_search'}])
 
     def test_history_becomes_input_items(self):
         history = [
@@ -255,11 +279,13 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
         self.assertIn('3', content)
         self.assertEqual({key: value for key, value in chunks[-1].items() if key != 'message'},
                          {'done': True, 'done_reason': 'stop', 'prompt_eval_count': 26, 'eval_count': 139,
-                          'prompt_eval_cached_count': 0, 'eval_reasoning_count': 103})
+                          'prompt_eval_cached_count': 0, 'prompt_eval_cache_write_count': 0,
+                          'eval_reasoning_count': 103})
         self.assertNotIn('tool_calls', chunks[-1]['message'])
         # Its reasoning item, kept unread for the next request, before the text.
-        part, = chunks[-1]['message']['carried']
+        part, phase = chunks[-1]['message']['carried']
         self.assertEqual((sorted(part), part['type']), (['type', 'value'], 'reasoning'))
+        self.assertEqual(phase, {'value': json.dumps([['final_answer', len(content)]]), 'type': 'phase'})
 
     def test_summary_parts_are_paragraphs(self):
         part = event('response.reasoning_summary_part.added', item_id='rs', summary_index=0)
@@ -308,7 +334,7 @@ class ModelTests(Platform, KeyChecks, unittest.TestCase):
         self.assertNotIn('done', chunks[-1])
 
     def test_errors_in_openais_words_where_they_are_not_about_the_key(self):
-        cases = ((403, {'message': 'Your organization must be verified to use the model `gpt-image-1`.',
+        cases = ((403, {'message': 'Your organization must be verified to use the model `gpt-image-2`.',
                         'type': 'invalid_request_error', 'code': None}, 'must be verified'),
                  (429, {'message': 'You exceeded your current quota, please check your plan and billing details.',
                         'type': 'insufficient_quota', 'code': 'insufficient_quota'}, 'exceeded your current quota'),
@@ -488,8 +514,11 @@ class CarriedTests(Platform, unittest.TestCase):
         self.assertNotIn('enc-c', thinking)
         self.assertEqual({key: last[key] for key in ('done_reason', 'eval_count', 'eval_reasoning_count')},
                          {'done_reason': 'tool_calls', 'eval_count': 44, 'eval_reasoning_count': 23})
-        last = self.chat(recorded_stream('carry_text'))[-1]
-        self.assertEqual(last['message']['carried'], [{'value': 'enc-t-2', 'type': 'reasoning'}])
+        chunks = self.chat(recorded_stream('carry_text'))
+        last, content = chunks[-1], ''.join(chunk['message']['content'] for chunk in chunks)
+        self.assertEqual(last['message']['carried'], [
+            {'value': 'enc-t-2', 'type': 'reasoning'},
+            {'value': json.dumps([['final_answer', len(content)]]), 'type': 'phase'}])
         self.assertEqual((last['eval_count'], last['eval_reasoning_count'], last['prompt_eval_count']), (41, 26, 22))
         # Between a text and a call, and two before one call: each with the call it came before.
         lines = [reasoned('a', 0), event('response.output_item.added', output_index=1, item={
@@ -628,6 +657,20 @@ class CarriedTests(Platform, unittest.TestCase):
                 last = self.chat([event('response.completed', response={'status': 'completed', 'usage': usage})])[-1]
                 self.assertEqual((last['eval_count'], last.get('eval_reasoning_count')), (12, expected))
 
+    def test_the_tokens_written_to_the_cache_and_what_they_cost(self):
+        priced = {'pricing': {'prompt': '0.000001', 'completion': '0', 'input_cache_read': '0.0000001',
+                              'input_cache_write': '0.00000125'}}
+        for written, expected, cost in ((0, 0, 0.0009 + 0.00001), (400, 400, 0.0005 + 0.00001 + 0.0005),
+                                        (..., None, 0.00091), ('400', None, 0.00091), (True, None, 0.00091),
+                                        (-1, None, 0.00091)):
+            with self.subTest(written=written):
+                details = {'cached_tokens': 100, **({} if written is ... else {'cache_write_tokens': written})}
+                last = self.chat([event('response.completed', response={'status': 'completed', 'usage': {
+                    'input_tokens': 1000, 'output_tokens': 2, 'input_tokens_details': details}})])[-1]
+                self.assertEqual((last['prompt_eval_count'], last['prompt_eval_cached_count'],
+                                  last.get('prompt_eval_cache_write_count')), (1000, 100, expected))
+                self.assertAlmostEqual(reply_cost(priced, usage_of('openai_official', NANO, last), last), cost)
+
     def test_the_fixtures_hold_no_id_and_no_encrypted_content_of_openai_s(self):
         for name in ('carry_call', 'carry_text'):
             raw = (FIXTURES / f'openai_responses_{name}.txt').read_text()
@@ -650,7 +693,8 @@ class DeclarationTests(unittest.TestCase):
         offered = {name for name, value in vars(caps).items() if value is True}
         self.assertEqual(offered, {'embeddings', 'thinking_levels', 'structured_output', 'tools', 'logprobs',
                                    'thinking_text', 'image_generation', 'image_references', 'decisions',
-                                   'decision_images', 'carries_reasoning', 'carries_past_summary'})
+                                   'decision_images', 'carries_reasoning', 'carries_past_summary', 'web_search',
+                                   'documents', 'exact_count'})
         self.assertEqual((caps.options_notice, caps.left_out), ('', ('seed', 'stop')))
         self.assertIs(PROVIDERS['openai_official'], cls)
         self.assertEqual(list(PROVIDERS).index('openai_official'), list(PROVIDERS).index('vercel') + 1)
@@ -693,6 +737,7 @@ class HostTests(Platform, HostFixture, unittest.TestCase):
         self.assertEqual(self.server.received[0], ('/openai/v1/models', None, 'Bearer sk-openai-test'))
         self.assertEqual(self.shown(tab.chat_input), (True, True, '', True, [None, False, 'low', 'medium', 'high',
                                                                              'max']))
+        self.assertTrue(tab.chat_input.document_support)
         panel = tab.options_panel
 
         def lacking():

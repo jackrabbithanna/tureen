@@ -120,6 +120,10 @@ class RunKind:
         and the recipe layer it resolves with (`Begun`). By default as they are, with none."""
         return Begun(record, message)
 
+    def compacts(self, record: dict) -> bool:
+        """Whether a compact asked for while the run of `record` works is taken (`RunContext.compact_asked`)."""
+        return False
+
     def steers(self, record: dict) -> bool:
         """Whether a run of `record` takes a message while it works; by default, whether the kind does."""
         return self.steerable
@@ -277,6 +281,11 @@ class RunContext:
         self.resume: list = list(run.input.get('resume', []))
         self.tool_results: list = [m for m in run.input['messages'] if m.get('role') == 'tool']
         self.first: bool = run.first_stretch
+        self._read: list = []  # the run's stored events read so far (`_log`)
+        self._whole = 0  # how many of them, from the first, can change no more
+        self._read_lock = threading.Lock()
+        self._details: Any = None  # what `context_details` has read of the session's events (`run_store.KeptDetails`)
+        self._details_lock = threading.Lock()
 
     def starter_here(self) -> bool:
         """Whether the connection that started the run is still open (`Engine.starter_here`): a command's terminal
@@ -291,8 +300,43 @@ class RunContext:
     # Reading what the log says.
 
     def history(self) -> list:
-        """The run's stored events so far, as (sequence, event): what pending work is read from."""
-        return [(row['sequence'], row['event']) for row in self._run.read_events()]
+        """The run's stored events so far, as (sequence, event): what pending work is read from, `log_rows`' events."""
+        with self._read_lock:
+            return [(row['sequence'], dict(row['event'])) for row in self._log()]
+
+    def log_rows(self) -> list:
+        """The run's stored events so far as `RunStore.read_events` gives them, each with its time, its stretch and a
+        start's text, read from the store once in a stretch: the list, each row and its event are the caller's own, but
+        what an event holds (its metadata, a value, a list) is shared by every caller and is not to be changed. Safe
+        from any thread."""
+        with self._read_lock:
+            return [{**row, 'event': dict(row['event'])} for row in self._log()]
+
+    def _log(self) -> list:
+        """The rows kept, with what the store has after them. Called with `_read_lock` held.
+
+        An event never changes once stored, but the text a start's row keeps (`content`) grows until what it opened
+        has ended, which is written after its last text: so the first row still open, and every row after it, is read
+        again, all in the one read."""
+        last = self._read[self._whole - 1]['sequence'] if self._whole else 0
+        # From the last whole one, which is there still unless the run was deleted.
+        rows = self._run.read_events(last - 1 if last else 0)
+        if last and (not rows or rows[0]['sequence'] != last):
+            self._whole, rows = 0, self._run.read_events()
+        elif last:
+            del rows[0]
+        self._read[self._whole:] = rows
+        opened: dict = {}  # what is started and not ended: (its start's type, its key) -> how many rows are before it
+        for number, row in enumerate(rows, self._whole):
+            kind, event = row['type'], row['event']
+            if kind in ev.CONTENT:
+                opened[(kind, event[ev.CONTENT[kind][1]])] = number
+            elif kind in ev.ENDS:
+                opened.pop((ev.ENDS[kind], event[ev.CONTENT[ev.ENDS[kind]][1]]), None)
+            elif kind == ev.RUN_ERROR:
+                opened.clear()
+        self._whole = min(opened.values(), default=len(self._read))
+        return self._read
 
     def tree(self) -> dict:
         """The run so far as a reader folds its stored events, each message's and call's text included: what a
@@ -326,8 +370,13 @@ class RunContext:
     def context_details(self) -> dict:
         """What the session's current messages leave out, read in one go without folding any log
         (`RunStore.context_details`): each run's state and the closing figures of its last stretch, each
-        stretch's thinking, each tool call's start, each result's mark."""
-        return self._run.context_details()
+        stretch's thinking, each tool call's start, each result's mark. Each event is read from the store once in a
+        stretch: what is given is the caller's own, but what an event's `ours` holds is shared by every caller and is
+        not to be changed. Safe from any thread."""
+        with self._details_lock:
+            if self._details is None:
+                self._details = self._run.kept_details()
+            return self._run.context_details(self._details)
 
     def newest_activity(self, activity_type: str, runs: Optional[list] = None) -> dict:
         """The newest activity of `activity_type` of the first agents of the session's runs that hold its current
@@ -344,6 +393,11 @@ class RunContext:
     def keep_pages(self, artifact_id: str, pages: int) -> None:
         """Keep the pages of a PDF its row holds none of, counted as it was first read to be sent."""
         self._run.keep_pages(artifact_id, pages)
+
+    def attachment_names(self, artifact_ids: list) -> dict:
+        """The names of the files of attachments of the run's session, by their ids, where its messages give them
+        (`RunStore.attachment_names`)."""
+        return self._run.engine.run_store.attachment_names(self.context_id, artifact_ids)
 
     @staticmethod
     def new_id() -> str:
@@ -398,21 +452,48 @@ class RunContext:
         return self.request
 
     def plan_approval(self) -> Optional[dict]:
-        """The run's session's approval of its plan (`RunStore.approve_plan`'s mark: `{at, taskId, text}`), or None
-        (step 12, WP-285)."""
+        """The run's session's approval of its plan (`RunStore.approve_plan`'s mark: `{at, taskId, text, version?}`),
+        or None (step 12, WP-285)."""
         session = self._run.engine.run_store.get_session(self.context_id)
         return (session or {}).get('plan_approval')
 
-    def approve_plan(self, text: str) -> bool:
-        """Mark the run's session's plan approved, `text` the answer that ended planning, on the storage writer, told
-        to every connection as the session's change: the one write of the mark, the loop's as the person approves
-        (WP-285). Whether the session is there."""
+    def approve_plan(self, text: str, version: Optional[int] = None) -> bool:
+        """Mark the run's session's plan approved, `version` the plan document's the person approved (None for steps with
+        no document) and `text` its text, on the storage writer, told to every connection as the session's change: the
+        one write of the mark, the loop's as the person approves (WP-285). Whether the session is there."""
         engine = self._run.engine
-        approval = {'at': time.time(), 'taskId': self.task_id, 'text': text}
+        approval = {'at': time.time(), 'taskId': self.task_id, 'text': text,
+                    **({'version': version} if version is not None else {})}
         changed = engine.write(lambda: engine.run_store.approve_plan(self.context_id, approval))
         if changed:
             engine._sessions_changed([self.context_id])
         return bool(changed)
+
+    def write_plan_document(self, make) -> tuple:
+        """Write the next version of the run's session's plan document (WP-330, `RunStore.write_plan_document`) on the
+        storage writer, as this run's: (the version without its text, whether it was written now). The version the
+        session's approval names is never removed for it (WP-331). What `make` raised is raised here."""
+        engine = self._run.engine
+
+        def write():
+            approved = ((engine.run_store.get_session(self.context_id) or {}).get('plan_approval') or {}).get('version')
+            return engine.run_store.write_plan_document(self.context_id, self.task_id, make,
+                                                        () if approved is None else (approved,))
+        return engine.write(write)
+
+    def plan_document(self, version: Optional[int] = None) -> Optional[dict]:
+        """The run's session's plan document with its text, its newest version that is not superseded or the one numbered
+        `version` (`RunStore.plan_document`); None for none, or for one cleared."""
+        return self._run.engine.run_store.plan_document(self.context_id, version)
+
+    def plan_document_cleared(self) -> bool:
+        """Whether the agent cleared the run's session's plan document and wrote none since (WP-334)."""
+        return self._run.engine.run_store.plan_document_cleared(self.context_id)
+
+    def began_after(self, run_id: str, other: str) -> bool:
+        """Whether the session's run `run_id` was started after its run `other`; False where either is not there."""
+        runs = [self._run.engine.run_store.get_run(each) for each in (run_id, other)]
+        return None not in runs and runs[0]['ordinal'] > runs[1]['ordinal']
 
     @staticmethod
     def artifact_url(file) -> str:
@@ -550,6 +631,12 @@ class RunContext:
         """Take the messages sent to the working run since the last call, writing each into the log here as a
         `user` text message. Returns the messages, as A2A messages."""
         return self._run.take_steering()
+
+    def compact_asked(self) -> Optional[dict]:
+        """Take the compact the person asked for since the last call (`Engine.compact_session`): `{'words'}`, theirs on
+        what to keep, or None; None where none waits. It lives as a message sent to the run does before it is taken: in
+        memory, until the stretch closes, which says in the log that it was not made."""
+        return self._run.take_compact()
 
     # Ending.
 

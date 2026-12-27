@@ -70,6 +70,9 @@ class EarlierVersions:
                     load(artifact_id, lambda seen, picture=picture: picture.set_paintable(seen.texture if seen else None),
                          submit, lambda artifact_id=artifact_id: read(artifact_id))
             question.append(row)
+        for words in version.get('texts') or []:  # what a server gave, by where it came from
+            question.append(Gtk.Label(label=words, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0,
+                                      css_classes=['dim-label']))
         if version.get('question'):
             question.append(Gtk.Label(label=version['question'], wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR,
                                       xalign=0, selectable=True))

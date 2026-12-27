@@ -62,12 +62,22 @@ line (the first `LINES`, then how many more), and kept in the call's metadata wi
 enough (`executor._small_parts`). What a model reads is English and not translated; words of the server's are said as
 the server's.
 
+**What a server offers to read** (step 17, WP-366), for `read_resource` (`tools.resources`) and whoever else asks:
+`readable` gives the servers that are on and whose switch for resources is on, from the store at each call, and
+`resources`, `resource_templates` and `read_resource` ask one over its connection, in use as a call's is. Where the
+switch of a result's server is on, an address the result gives (a `resource_link`'s, an embedded resource's) is
+shown and kept without a sign-in it holds (`mcp.addresses`), its own kept in memory alone (`shown_address`,
+`own_address`), and kept among the result's facts (`GIVEN`), by which the address may be opened later in the session;
+a link's line says how, where the run has `read_resource`. Where it is off, a result is as it always was. Its prompts
+(WP-368: `prompts`, `get_prompt`, `complete`) are asked for in the same way, for a person alone: no run is given one.
+
 Tureen's MCP server never offers these tools to its own clients, nor runs a call of one (`mcp.server`,
 `executor`).
 """
 import base64
 import binascii
 import contextlib
+from functools import partial
 from gettext import gettext as _
 import json
 import logging
@@ -76,15 +86,16 @@ import queue
 import re
 import threading
 import time
+from collections import OrderedDict
 from typing import Any, Callable, Iterator, Optional
 from urllib.parse import quote_from_bytes
 
 from ..cli.output import MARK, clean
-from ..mcp import client
+from ..mcp import addresses, client
 from ..settings_registry import MCP_CALL_SECONDS, MCP_IDLE_SECONDS
 from . import paths, questions
 from .registry import OUTSIDE_JOIN, TAKEN, UNFIT, ToolRegistry
-from .types import NETWORK, WRITE, Tool, ToolContext, ToolResult, how_to_read, result_bytes
+from .types import NETWORK, READ_RESOURCE, WRITE, Tool, ToolContext, ToolResult, how_to_read, result_bytes
 
 log = logging.getLogger(__name__)
 
@@ -109,6 +120,12 @@ PROGRESS_PARTS = ('progress', 'total', 'message')
 # schema (`registry.UNFIT`); or its name is another tool's (`registry.TAKEN`).
 DEFINITION = 'definition'
 LEFT_OUT = (DEFINITION, UNFIT, TAKEN)
+# The member of a result's facts that holds the addresses of resources its server gave (WP-366), as they are shown, one
+# that is not the server's own marked `altered`; the most of them, and of their bytes.
+GIVEN = 'resources'
+GIVEN_MOST, GIVEN_BYTES = 200, 12 * 1024
+# How many addresses that are not shown as they are the daemon remembers the server's own of.
+ADDRESSES_MOST = 2000
 _SURROGATE = re.compile('[\ud800-\udfff]')
 
 
@@ -216,6 +233,7 @@ class OutsideTools:
         self._uses: dict = {}  # server id -> _Use
         self._closed = threading.Event()
         self._watching: Optional[threading.Thread] = None
+        self._addresses: OrderedDict = OrderedDict()  # (server id, session, address as shown) -> the server's own
         registry.explainers.append(self.absent)
 
     # The registry.
@@ -434,6 +452,64 @@ class OutsideTools:
                 entered()
             self._connection(servers, given, use)
 
+    # What a server offers to read.
+
+    def readable(self) -> list:
+        """The servers whose resources may be asked for now: those that are on and have the switch for them on."""
+        return [row for row in self.store.servers() if row['is_enabled'] and row.get('resources')]
+
+    def resources(self, row: dict, stop: Optional[threading.Event] = None) -> client.Listed:
+        """The resources a server of `readable` lists (`client.BaseConnection.resources`), its connection started if need
+        be. ClientError, in words, where it cannot be asked: `client.NotOffered` for one that offers none."""
+        return self._reading(row, lambda connection: connection.resources(stop=stop))
+
+    def resource_templates(self, row: dict, stop: Optional[threading.Event] = None) -> client.Listed:
+        """The templates of resources it lists, as `resources`."""
+        return self._reading(row, lambda connection: connection.resource_templates(stop=stop))
+
+    def read_resource(self, row: dict, uri: str, stop: Optional[threading.Event] = None) -> list:
+        """The contents of one resource, by the server's own address of it, within the time of a call of the server's
+        tools (`_call_seconds`). Which address may be read is the caller's to have checked."""
+        return self._reading(row, lambda connection: connection.read_resource(uri, self._call_seconds(row), stop=stop))
+
+    def prompts(self, row: dict, stop: Optional[threading.Event] = None) -> client.Listed:
+        """The prompts it lists, as `resources`."""
+        return self._reading(row, lambda connection: connection.prompts(stop=stop))
+
+    def get_prompt(self, row: dict, name: str, arguments: dict, stop: Optional[threading.Event] = None) -> list:
+        """The messages of one prompt, by the server's own name of it, within the time of a call of the server's tools."""
+        return self._reading(row, lambda connection: connection.get_prompt(name, arguments, self._call_seconds(row),
+                                                                           stop=stop))
+
+    def complete(self, row: dict, prompt: str, argument: str, value: str,
+                 stop: Optional[threading.Event] = None) -> list:
+        """What it suggests for an argument of a prompt (`client.BaseConnection.complete`)."""
+        return self._reading(row, lambda connection: connection.complete(prompt, argument, value, stop=stop))
+
+    def _reading(self, row: dict, asked: Callable) -> Any:
+        servers = self.servers
+        if servers is None:
+            raise client.ClientError(f'The MCP server {row["name"]} is reached only by Tureen\'s daemon.')
+        with self._using(row['id']) as use:
+            return asked(self._connection(servers, row, use))
+
+    def shown_address(self, server_id: str, session_id: Optional[str], address: str) -> str:
+        """An address a server gave as it is shown and kept: without a sign-in, and cleaned as outside text. Where that is
+        not the address itself, the server's own is remembered for the session (`own_address`), in memory alone."""
+        shown = _text(addresses.split(address).shown)
+        if shown != address:
+            with self._lock:
+                self._addresses[(server_id, session_id, shown)] = address
+                self._addresses.move_to_end((server_id, session_id, shown))
+                while len(self._addresses) > ADDRESSES_MOST:
+                    self._addresses.popitem(last=False)
+        return shown
+
+    def own_address(self, server_id: str, session_id: Optional[str], shown: str) -> Optional[str]:
+        """The server's own address of one `shown_address` gave otherwise in the session; None for none remembered."""
+        with self._lock:
+            return self._addresses.get((server_id, session_id, shown))
+
     # A call.
 
     def call(self, tool: OutsideTool, args: dict, ctx: ToolContext, cancel) -> Any:
@@ -466,7 +542,8 @@ class OutsideTools:
                                     f'{_said(str(error))}')
         except client.ClientError as error:
             return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or _said(str(error)))
-        return result_of(result if isinstance(result, dict) else {}, tool, ctx)
+        return result_of(result if isinstance(result, dict) else {}, tool, ctx,
+                         partial(self.shown_address, tool.server_id, ctx.session_id) if row.get('resources') else None)
 
     def _call_seconds(self, row: dict) -> float:
         for value in (row.get('call_seconds'), self.setting(MCP_CALL_SECONDS)):
@@ -693,9 +770,50 @@ def _fitted(text: str, handle: Optional[str], lines: list, ctx: ToolContext, mos
     return told, shown + _text_note(text, shown, handle, ctx)
 
 
-def result_of(result: dict, tool: OutsideTool, ctx: ToolContext) -> ToolResult:
-    """A `tools/call` result as Tureen's (see the module)."""
+def _linked_line(part: dict, address: Any, hidden: bool, tool: OutsideTool, ctx: ToolContext) -> str:
+    """The line on a resource a server linked: how to open it, where the run may (`address` is then the one shown, and
+    `hidden` whether a sign-in was taken out of it)."""
+    if isinstance(address, str) and address and len(address) <= client.ADDRESS_MOST and ctx.reads_resources:
+        call = json.dumps({'server': tool.server_name, 'uri': address}, ensure_ascii=False)
+        return (f'The server linked a resource: {_said(address, LINE_SAID)}'
+                + (f' {addresses.NOT_SHOWN}' if hidden else '') + f'. {READ_RESOURCE} {call} opens it.')
+    return (f'The server linked a resource, not fetched: {_said(str(part.get("uri", "")), LINE_SAID)}'
+            + (f' {addresses.NOT_SHOWN}' if hidden else '') + _typed(part.get('name')))
+
+
+def _given(found: list) -> Optional[dict]:
+    """The facts that keep the addresses a result gave, those that fit in `GIVEN_MOST` and `GIVEN_BYTES`; None for none."""
+    kept: list = []
+    size = 0
+    for address in found:
+        if address in kept:
+            continue
+        size += _bytes(json.dumps(address, ensure_ascii=False)) + 1
+        if len(kept) >= GIVEN_MOST or size > GIVEN_BYTES:
+            break
+        kept.append(address)
+    return {GIVEN: kept} if kept else None
+
+
+def result_of(result: dict, tool: OutsideTool, ctx: ToolContext,
+              shows: Optional[Callable[[str], str]] = None) -> ToolResult:
+    """A `tools/call` result as Tureen's (see the module). `shows`, where the server's resources are switched on, gives
+    an address of one as it is shown."""
     result = scrubbed(result)
+    given: list = []
+
+    def shown_part(part: dict) -> tuple:
+        """(what names a resource, its address as it is shown, noted as given; whether a sign-in was taken out)."""
+        uri = part.get('uri')
+        if shows is None or not isinstance(uri, str) or not uri:
+            return part, False
+        address = shows(uri)
+        if len(address) <= client.ADDRESS_MOST:
+            given.append(address if address == uri else {'uri': address, 'altered': True})
+        hidden = addresses.split(uri)
+        named = {key: hidden.out_of(part[key]) for key in ('name', 'title', 'description')
+                 if hidden.secret and isinstance(part.get(key), str)}
+        return dict(part, uri=address, **named), bool(hidden.secret)
     found = result.get('content')
     parts: list = found if isinstance(found, list) else []
     texts: list = []
@@ -719,11 +837,12 @@ def result_of(result: dict, tool: OutsideTool, ctx: ToolContext) -> ToolResult:
             size = f', {kept["size"]} bytes' if 'size' in kept else ''
             lines.append(f'The server gave audio ({media}{size}), which is not given here nor stored.')
         elif kind == 'resource_link':
+            part, hidden = shown_part(part)
             content.append(part)
-            lines.append(f'The server linked a resource, not fetched: {_said(str(part.get("uri", "")), LINE_SAID)}'
-                         + _typed(part.get('name')))
+            lines.append(_linked_line(part, part.get('uri') if shows is not None else None, hidden, tool, ctx))
         elif kind == 'resource' and isinstance(part.get('resource'), dict):
-            resources.append(part)
+            named, hidden = shown_part(part['resource'])
+            resources.append((dict(part, resource=named), f' {addresses.NOT_SHOWN}' if hidden else ''))
         else:
             lines.append(f'The server gave a part of a kind Tureen does not read ({_said(str(kind), LINE_SAID)}).')
     found = result.get('structuredContent')
@@ -732,13 +851,13 @@ def result_of(result: dict, tool: OutsideTool, ctx: ToolContext) -> ToolResult:
     if result.get('isError') is True:
         words = _said(text) if text else 'it gave no reason'
         return ToolResult(error=f'The tool {tool.real_name} of the server {tool.server_name} failed: {words}',
-                          content=content, structured=structured)
+                          content=content, structured=structured, facts=_given(given))
     store = ctx.store_artifact
     handle = _stored(store, 'text', text=text) if texts else None
     first = handle
-    for part in resources:
+    for part, mark in resources:
         resource = part['resource']
-        uri = _said(str(resource.get('uri', '')), LINE_SAID)
+        uri = _said(str(resource.get('uri', '')), LINE_SAID) + mark
         if isinstance(resource.get('text'), str):
             stored = _stored(store, 'text', text=resource['text'])
             content.append(dict(part, resource={key: value for key, value in resource.items() if key != 'text'}))
@@ -772,4 +891,4 @@ def result_of(result: dict, tool: OutsideTool, ctx: ToolContext) -> ToolResult:
             first = _stored(store, 'text', structured=structured)
     told, shown = _fitted(text, handle, lines, ctx, most)
     summary = '\n'.join(piece for piece in (shown, told) if piece)
-    return ToolResult(artifact=first, content=content, structured=structured, summary=summary)
+    return ToolResult(artifact=first, content=content, structured=structured, summary=summary, facts=_given(given))

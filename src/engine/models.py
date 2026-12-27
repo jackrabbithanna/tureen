@@ -1,5 +1,5 @@
 """Tureen's own calls on a host's models, as the engine makes them in process: its list of each kind, one model with
-what it can be sent and whether it is in use, the models loaded in its memory, and unloading, pulling and
+what it can be sent and whether it is in use, the models loaded in its memory, and loading, unloading, pulling and
 deleting one.
 
 The engine's catalog (`services.ModelCatalog`) caches the lists and details, sixty seconds at most, dropped when
@@ -7,14 +7,19 @@ a host or its models change; the window keeps only a copy of what it was last gi
 runs in that server's lane of `services.discovery`, and `models/list`, `models/get` and `models/running` answer
 within `hosts.HOST_SECONDS`, but for the embedding models, whose list asks each model's details in turn (the details
 cached, each request within `hosts.HOST_SECONDS`): within `EMBEDDING_SECONDS` in all. A model is reserved for an unload or a delete inside the call, so nothing begins
-to use it meanwhile; one in use is refused with what uses it (`ModelBusyError`). A pull is a job (`jobs`)."""
+to use it meanwhile; one in use is refused with what uses it (`ModelBusyError`). A pull is a job (`jobs`), and so is a
+load, whose job holds the model reserved until it ends. A load is only ever a person's asking (`models/load`): no request
+to a model makes one."""
+import functools
+import threading
 import time
 from gettext import gettext as _
 from typing import Any
 
 from gi.repository import Gio
 
-from ..providers import provider_class
+from ..agent import context as contexts
+from ..providers import ProviderError, provider_class
 from ..providers.base import Provider
 from ..lanes import model_key
 from ..tools import target as targets
@@ -32,6 +37,10 @@ WRITE_SECONDS = 60.0
 EMBEDDING_SECONDS = 120.0
 # How many pulls download at once; more wait, queued.
 PULLS = 2
+# How long a load may take: a large model takes minutes. It holds up no other request to its host.
+LOAD_SECONDS = 600
+# Held while a load is looked for and begun, so that the same one asked twice at once is one job.
+_loads = threading.RLock()
 
 
 def _missing(missing, kind: str) -> str:
@@ -203,19 +212,90 @@ class ModelCalls(own.Part):
                                  {'model': name})
 
     def unload_model(self, params: Any) -> dict:
-        """`models/unload`: release the model from the server's memory, keeping its files."""
+        """`models/unload`: release the model from the server's memory, keeping its files: every loaded copy of it, or
+        the one `instance` names."""
         params = own.params('models/unload', self._in(params))
-        row, _connection = self._connection(params['hostId'], 'running_models')
+        row, connection = self._connection(params['hostId'], 'running_models')
         name = params['model']
         context = self._needs_context()
+        by_copy, instance = connection.capabilities.loads_models, params.get('instance')
+        if instance is not None and not by_copy:
+            raise UnsupportedOperationError(_('This server does not offer this operation.'))
         self._reserve(row, name, _('A chat or embedding job is using this model in Tureen.'))
-        server = context.providers.ollama_at(row['hostname'])
+
+        def unload(cancel):
+            if not by_copy:
+                connection.unload(name, cancellable=cancel)
+                return
+            # Looked for among the model's own copies: another model's is not what was reserved.
+            copies = [copy['instance'] for copy in connection.load_state(name, cancellable=cancel)[1]]
+            if instance is not None and instance not in copies:
+                raise ProviderError(_('This model is no longer loaded.'))
+            for copy in copies if instance is None else [instance]:
+                connection.unload(copy, cancellable=cancel)
         try:
-            self.on_host(server, lambda cancel: server.unload(name, cancellable=cancel), WRITE_SECONDS)
+            self.on_host(connection, unload, WRITE_SECONDS)
         finally:
+            context.services.catalog.invalidate()  # what a host says of a model may change with it
             context.services.models.release(row, name)
             self._changed(own.MODELS_CHANGED, {'hostId': row['id']})
         return self._out({})
+
+    def load_model(self, params: Any) -> dict:
+        """`models/load`: load the model on the server, with the context size the person gave it (`modelSettings/set`) or
+        the server's own, as a job; its id at once, and the same job's while it works. Loaded already so, nothing is
+        sent; with another size, it is refused, or with `reload` its copies are unloaded first: never a second copy. The
+        job's result is the copy: `instance`, and `contextSize`, null where the server does not say."""
+        params = own.params('models/load', self._in(params))
+        row, connection = self._connection(params['hostId'], 'loads_models')
+        name, again = params['model'], params.get('reload', False)
+        context = self._needs_context()
+        models, given = context.services.models, contexts.given_context(self.settings_store, row['id'], name)
+
+        def load(job):
+            try:
+                copy = self._load(connection, name, given, again, job.cancel)
+                return {'instance': copy['instance'], 'contextSize': copy.get('context_length')}
+            finally:
+                context.services.catalog.invalidate()
+                models.release(row, name)
+        with _loads:
+            running = self.find_job('load', row['id'], name)
+            if running is not None:
+                return self._out({'jobId': running})
+            if not models.reserve(row, name, loading=True):
+                raise ModelBusyError(_('A chat or embedding job is using this model in Tureen.') if models.busy(row, name)
+                                     else _('Wait for the model operation to finish.'), {'model': name})
+            try:
+                job_id = self.start_job('load', name, load, row['id'], name, ended=lambda: self._changed(
+                    own.MODELS_CHANGED, {'hostId': row['id']}))
+            except BaseException:
+                models.release(row, name)
+                raise
+        return self._out({'jobId': job_id})
+
+    def _load(self, connection, name, given, again, cancel) -> dict:
+        """The work of a load: the model's copy, as the provider lists it. The host is looked at and copies are unloaded in
+        its lane; the load itself waits outside it, so that the host's other requests go on."""
+        most, copies = self.on_host(connection, lambda cancel: connection.load_state(name, cancellable=cancel),
+                                    cancel=cancel)
+        if given and most and given > most:
+            raise invalid(contexts.over_most(given, most))
+        if copies:
+            size = copies[0].get('context_length')
+            if contexts.loaded_as_given(size, given):
+                return copies[0]
+            if not again:
+                raise invalid(_('This model is loaded already, with another context size ({0}). Reload it to load it with '
+                                'yours.').format(size))
+            for copy in copies:
+                self.on_host(connection, functools.partial(self._unload_copy, connection, copy['instance']),
+                             WRITE_SECONDS, cancel=cancel)
+        return connection.load(name, given, timeout=LOAD_SECONDS, cancellable=cancel)
+
+    @staticmethod
+    def _unload_copy(connection, instance, cancel):
+        connection.unload(instance, cancellable=cancel)
 
     def pull_model(self, params: Any) -> dict:
         """`models/pull`: begin downloading the model to the server, as a job; its id at once."""

@@ -61,24 +61,32 @@ folder and command line.
 
 An outside tool's trust level stands where `approval.<class>` stands, and `approval.*` is not read for it: `ask`
 asks every call; `ask_writes` asks a call of a tool its server does not mark read-only (class `write`, decision 2);
-`never_ask` asks none (`by` `trust`). A level the check does not know asks. Its `deny` and `allow` rules are its own
+`never_ask` asks none (`by` `trust`). A call of `read_resource` goes by the level of the server it reads from (`Risk.reads`),
+as a tool of that server's marked read-only would. A level the check does not know asks. Its `deny` and `allow` rules are its own
 (`mcp_tool`, matched by its server and its own name), and "for this run" covers it as any tool.
+
+A call that keeps something for later sessions (`Risk.keeps`, step 17, WP-370) is asked about whatever would allow a write:
+after the fixed refusals, the allowed models, the deny rules, planning and the limits, and before the typed call, `--yes`, the
+setting and the allow rules, none of which it reads. It is offered once, for this run or no; "for this run" covers the same
+tool and the same place (`Keeps.into`) alone. One marked always-ask is offered once or no, as any always-ask call.
 
 **While the run plans first** (`Call.planning`, step 12, WP-285), a step of its own after the deny rules and before
 everything that allows: a call of the class `write` or `paid`, or one that changes something though its class is
 neither (`Risk.changes`: the git tool's `fetch` and `push`), is refused (`PLANNING`), and no rule, `--yes`, trust of a
 folder, typed call or earlier answer lets it through; a command that is not contained and not on the unasked list is
-asked about every time, offered once or no (refused with nobody to ask). Everything else goes on as above: reading and
-the web as the settings say, a contained command as a contained command is decided (its tool holds the run's folders
-read-only while it plans).
+asked about every time, offered once or no (refused with nobody to ask). The refusal tells the agent that may write the
+plan document (`Call.documents`, step 14, WP-322a) to write it with `write_plan`, and any other to write the steps. Everything else
+goes on as above: reading and the web as the settings say, a contained command as a contained command is decided (its
+tool holds the run's folders read-only while it plans).
 
 Reasons are for the model and are not translated; the executor words the card.
 """
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Optional, Sequence, Union
 
-from ..settings_descriptors import PROFILES
-from ..settings_policy import ASKING, DESCRIPTORS, MAX_MINUTES, SKIPPABLE
+from ..settings_descriptors import PROFILES, finite_number
+from ..settings_policy import (ASKING, COST_BUDGET, DESCRIPTORS, MAX_MINUTES, MAX_TOOL_CALLS, MAX_TURNS,
+                               SKIPPABLE)
 from . import commands
 from .types import EXECUTE, NETWORK, PAID, WRITE, Risk, Tool, as_risk
 
@@ -127,6 +135,11 @@ PLANNING = 'planning'  # a write, a paid call or one that changes (`Risk.changes
 # What the model reads of a call refused while the run plans first (WP-285): words a model reads, in English.
 PLANNING_WORDS = ('The plan is not approved yet, so nothing is changed and no paid call is made. Write the steps with '
                   'update_plan and answer with the plan; the person approves it or sends it back.')
+# The same for the agent that may write the plan document, as its instructions tell it to (`Call.documents`, WP-322a).
+PLANNING_DOCUMENT_WORDS = (
+    'The plan is not approved yet, so nothing was changed and no paid call was made. Write the plan with write_plan, then '
+    'answer in one short paragraph that the plan is ready; the person approves it or sends it back. Do not say that '
+    'anything was changed.')
 
 # An outside MCP server's trust levels (`mcp_servers.TRUST`), a server's or one tool's: ask every call, ask a call of
 # a tool not marked read-only, ask none.
@@ -137,10 +150,9 @@ FOLDER_READ_ONLY, FOLDER_ASK, FOLDER_TRUSTED = 'read_only', 'ask', 'trusted'
 
 # Where an outside client's models are allowed, said to its model after a model refused it (the `mcp` profile alone).
 OUTSIDE_MODELS = 'The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page.'
+# Where the person shares collections with outside clients, said where one could see none (`tools.shared`).
+OUTSIDE_COLLECTIONS = 'The user shares collections in Tureen’s Preferences, on the MCP Clients page.'
 
-MAX_TOOL_CALLS = 'limits.max_tool_calls'
-COST_BUDGET = 'limits.cost_budget'
-MAX_TURNS = 'limits.max_turns'
 # The file tool whose failures are counted, path by path (step 7, WP-174, D1): after `EDIT_TRIES` edits of one path in
 # a row in a run whose old_text did not match (`EDIT_NO_MATCH`), the run stops and asks to allow as many again
 # (`edit_limit`); an edit of the path that is made starts the count again. Not a setting.
@@ -171,6 +183,8 @@ class Answer:
     contained: Optional[bool] = None
     network: Optional[bool] = None
     reaches: bool = False  # the call was a write that also reaches the network (`Risk.reaches`)
+    server_id: Optional[str] = None  # the outside server a call of `read_resource` asked (`Risk.reads`)
+    into: Optional[str] = None  # where a call that keeps something for later kept it (`Risk.keeps`)
 
 
 @dataclass(frozen=True)
@@ -187,14 +201,17 @@ class Call:
     whether the call is the one the user typed (honoured for a `tool` run of the `cli` profile alone, of any class);
     `yes` the classes `--yes` named for the run (`SKIPPABLE` alone, for the `cli` profile alone).
     `trust` is an outside tool's trust level (`TRUST`), its own where it has one, else its server's, read as the
-    call is checked; it stands in for `approval.*` for a tool with a `server_id`, and is not read for any other.
+    call is checked; it stands in for `approval.*` for a tool with a `server_id`, and is not read for any other. For a
+    call that reads from a server (`Risk.reads`, WP-366) it is that server's, and stands in the same way.
     `source` is the registry's source of the tool (`ToolSet.source`), by which answers cover. `command_rules` are, for
     a call that runs a command, the rules `matching` found for the words of each of its pieces, in order
     (`commands.Line.guessed`; for an unknown line only a deny among them is read); `rules` are then its tool's.
     `command_denies` are the deny `command` rules `matching` found for each command the line runs as seen through its
     wrappers, its program by name (`commands.unwrapped`): `nice npm publish` and `/usr/bin/npm publish` meet a deny
     for `npm publish`; an allow is matched only as typed. `planning` is whether the run plans first and its plan is
-    not approved yet (`agent.plan_first.planning`, WP-285), for every agent of it."""
+    not approved yet (`agent.plan_first.planning`, WP-285), for every agent of it. `documents` is whether the agent
+    that made the call may write the plan document (`agent.loop.AgentKind.writes_document`, WP-322a), read only while
+    the run plans, for the refusal's words."""
     tool: Tool
     risk: Union[str, Risk]
     arguments: Mapping[str, Any]
@@ -219,6 +236,7 @@ class Call:
     command_rules: Sequence[Sequence[Mapping[str, Any]]] = ()
     command_denies: Sequence[Mapping[str, Any]] = ()
     planning: bool = False
+    documents: bool = False
 
 
 @dataclass(frozen=True)
@@ -285,6 +303,13 @@ def setting_of(settings, profile: str, key: str) -> Any:
     return descriptor.profile_defaults.get(profile, descriptor.default)
 
 
+def limit_of(settings, profile: str, key: str) -> Any:
+    """A run's limit `key` (`setting_of`): its number, 0 among them, or None, set as no limit (step 14, WP-325). A value
+    that is neither is not read as no limit: the built-in default stands."""
+    value = setting_of(settings, profile, key)
+    return value if value is None or finite_number(value) else setting_of({}, profile, key)
+
+
 def _site(site: Optional[str]) -> Optional[str]:
     return site.strip().lower() if isinstance(site, str) and site.strip() else None
 
@@ -300,17 +325,18 @@ def _folder(risk: Risk) -> Optional[str]:
 def _scope(risk: Risk) -> tuple:
     """What an earlier yes and a later call must share for the one to cover the other, beside the source and the
     class: whether a path is named and the folder that holds it; whether a command is run, contained and with the
-    network."""
+    network; whether it reaches the network besides; and where it keeps something for later."""
     file_call = risk.command is None and risk.where is not None
     ran = risk.command is not None
     return (file_call, _folder(risk), ran, risk.contained if ran else None, risk.network if ran else None,
-            risk.reaches)
+            risk.reaches, risk.keeps.into if risk.keeps is not None else None)
 
 
 def _answer_scope(answer: Answer) -> tuple:
     ran = answer.command is not None
     return (answer.path is not None and not ran, answer.folder if not ran else None, ran,
-            bool(answer.contained) if ran else None, bool(answer.network) if ran else None, bool(answer.reaches))
+            bool(answer.contained) if ran else None, bool(answer.network) if ran else None, bool(answer.reaches),
+            answer.into)
 
 
 def _once(answer: Answer, call: Call, risk: Risk) -> bool:
@@ -322,15 +348,16 @@ def _once(answer: Answer, call: Call, risk: Risk) -> bool:
 
 def _covers(answer: Answer, call: Call, risk: Risk) -> bool:
     """Whether an answer "for this run" covers the call: the same tool and source, class of risk, host and model,
-    the same site, and the same scope and command line."""
+    the same site, the same scope and command line, and the same outside server read from."""
     return (answer.option_id == ALLOW_RUN and answer.tool == call.tool.name and answer.source == call.source
             and answer.risk_class == risk.risk_class and answer.host_id == call.host_id and answer.model == call.model
             and _site(answer.site) == risk.site and _answer_scope(answer) == _scope(risk)
-            and answer.command == risk.command)
+            and answer.command == risk.command
+            and answer.server_id == (risk.reads.server_id if risk.reads is not None else None))
 
 
 def _limit(call: Call) -> Optional[Limit]:
-    calls = _setting(call, MAX_TOOL_CALLS)
+    calls = limit_of(call.settings, call.profile, MAX_TOOL_CALLS)
     if calls is not None:
         allowed = calls + call.raised_calls
         if call.tool_calls + 1 > allowed:  # this call would be one more
@@ -352,9 +379,9 @@ def budget_limit(settings: Mapping[str, Any], profile: str, spent: Optional[floa
 
 def turn_limit(settings: dict, profile: str, turns: int, raised: float) -> Optional[Limit]:
     """Whether a run that has made `turns` requests of its model may not make one more: `limits.max_turns` (the
-    run's value, or the profile's built-in default) with what was granted beyond it (`raised`) reached."""
-    descriptor = DEFAULTS[MAX_TURNS]
-    value = settings[MAX_TURNS] if MAX_TURNS in settings else descriptor.profile_defaults.get(profile, descriptor.default)
+    run's value, or the profile's built-in default) with what was granted beyond it (`raised`) reached; never with no
+    limit."""
+    value = limit_of(settings, profile, MAX_TURNS)
     if value is None or turns + 1 <= value + raised:
         return None
     return Limit(MAX_TURNS, value, raised, turns + 1 - (value + raised))
@@ -403,7 +430,7 @@ def _ask(call: Call, risk: Risk, every: bool = False, line: Optional[commands.Li
     elif line is not None:
         options = (ALLOW_ONCE, ALLOW_RUN, ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS) if found else (
             ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE)
-    elif risk.where is not None:
+    elif risk.where is not None or risk.keeps is not None:
         options = (ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE)
     else:
         options = (ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE if risk.site else ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)
@@ -492,7 +519,7 @@ def check(call: Call) -> Verdict:
     # cannot be, it is asked about every time.
     if call.planning:
         if risk.risk_class in (WRITE, PAID) or risk.changes:
-            return Refuse(PLANNING, PLANNING_WORDS)
+            return Refuse(PLANNING, PLANNING_DOCUMENT_WORDS if call.documents else PLANNING_WORDS)
         if line is not None and not risk.contained and not commands.unasked(line):
             return _ask(call, risk, every=True)
     # 4. Limits, but for a tool that changes nothing but the run's own record (`Tool.unasked`, the agent's plan,
@@ -506,6 +533,13 @@ def check(call: Call) -> Verdict:
         return Allow(BY_RUNNING)
     if risk.always_ask:
         return _ask(call, risk, line=line)
+    # What a call keeps for later sessions (`Risk.keeps`, WP-370) is asked about whatever would allow a write below: the
+    # call typed, `--yes`, the setting, a rule. An answer "for this run" for the same tool and the same place alone covers it.
+    if risk.keeps is not None:
+        for answer in call.answers:
+            if _covers(answer, call, risk):
+                return Allow(BY_ANSWER, answer=answer)
+        return _ask(call, risk)
     # 5. Whether to ask: not for the call the user typed; a path outside the folders always; a command by its own
     # steps; not for a class `--yes` named (which the settings carry as `never` too); else by class, or for an outside
     # tool by its trust level, or for a write in a granted folder by the folder's. An unknown value asks.
@@ -524,7 +558,7 @@ def check(call: Call) -> Verdict:
     if (risk.risk_class in call.yes and risk.risk_class in SKIPPABLE and call.profile == 'cli'
             and (not risk.reaches or NETWORK in call.yes)):
         return Allow(BY_YES, key=key)
-    if outside:
+    if outside or risk.reads is not None:
         if call.trust == NEVER_ASK or call.trust == ASK_WRITES and risk.risk_class != WRITE:
             return Allow(BY_TRUST)
     elif where is not None and where.grant is not None and risk.risk_class == WRITE:

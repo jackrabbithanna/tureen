@@ -27,7 +27,7 @@ from src.run_words import when
 from src.tools import contain, paths
 from src.widgets import reverting
 from src.widgets import timeline as tl
-from src.widgets.reverting import cannot_words, outcome_words
+from src.widgets.reverting import revert_words, outcome_words
 from test_agent_view import AgentCase, made, strings
 from test_chat_view import answer, calls, script
 from test_os_git import GIT, NO_GIT, PROJECT
@@ -173,7 +173,7 @@ class FileStepTests(FolderCase):
         self.assertEqual(dialog.get_heading(), _('Revert This Change?'))
         self.assertEqual(self.sentences(dialog), [
             _('{0} is put back as it was before this change.').format(os.path.join(self.work, 'notes.txt')),
-            cannot_words()])
+            revert_words()])
         dialog.emit('response', 'cancel')
         pump_until(lambda: tab.rows.reverting.dialog is None, timeout=WAIT)
         self.assertEqual(self.read('notes.txt'), 'one\nTWO\nthree\n')
@@ -244,7 +244,7 @@ class FileStepTests(FolderCase):
             _('The run “{0}”, started {1}.').format('Tidy the notes.', when(task['createdAt'])),
             ngettext('{0} change it made is put back.', '{0} changes it made are put back, the last first.',
                      2).format(2) + ' ' + ngettext('{0} file is affected.', '{0} files are affected.', 2).format(2),
-            cannot_words()])
+            revert_words()])
         dialog.emit('response', 'revert')
         pump_until(lambda: all(change['reverted'] for change in self.changes(task['id'])), timeout=WAIT)
         self.assertEqual((self.read('notes.txt'), self.read('new.txt')), (NOTES, None))
@@ -364,7 +364,7 @@ class FileStepTests(FolderCase):
                      '{0} changes cannot be put back: what their files held before was not kept, the files are in a '
                      'protected place or behind a link, or the run made them and they have changed since.',
                      1).format(1),
-            cannot_words()])
+            revert_words()])
         dialog.emit('response', 'revert')
         # The file the run made changed since: named, as any is, and with Revert Anyway kept, as it cannot be put back.
         asked = self.question(2)
@@ -569,7 +569,7 @@ class ActivityStepTests(AgentCase):
         pump_until(lambda: self.context.services.idle, timeout=WAIT)
 
     def command(self, params):
-        task = self.runtime.engine.send(params, 'cli')
+        task = self.runtime.engine.inner.send(params, 'cli')  # by another client than the window
         pump_until(lambda: self.runtime.engine.get_task({'id': task['id']})['status']['state'] in rec.TERMINAL,
                    timeout=WAIT)
         self.assertEqual(self.runtime.engine.get_task({'id': task['id']})['status']['state'], rec.COMPLETED)

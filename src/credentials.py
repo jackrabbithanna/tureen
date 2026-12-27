@@ -21,6 +21,9 @@ TOKEN_ATTRIBUTES = {'listener': 'mcp-http'}
 # schema of its own, named by the server's id, the part of its row (`environment` or `headers`) and the value's name.
 SERVER_SCHEMA = 'io.github.jackrabbithanna.Tureen.McpServerSecret'
 SERVER_PARTS = ('environment', 'headers')
+# And the part of a sign-in to it (step 16, WP-357), which its row does not hold: the tokens, the secret of a client id the
+# person gave, and Tureen's registrations (`mcp.sign_in`).
+SIGN_IN = 'signIn'
 # A granted folder's secret environment values (step 7, WP-175), given to the commands run in it: under a schema of
 # their own, named by the folder's id and the value's name.
 FOLDER_SCHEMA = 'io.github.jackrabbithanna.Tureen.FolderSecret'
@@ -142,7 +145,7 @@ class CredentialStore:
 
     @staticmethod
     def _server_attributes(server_id, part=None, name=None) -> dict:
-        if part is not None and part not in SERVER_PARTS:
+        if part is not None and part not in (*SERVER_PARTS, SIGN_IN):
             raise ValueError(f'No part {part!r} of a server keeps secrets')
         attributes = {'server': server_id}
         if part is not None:
@@ -152,8 +155,8 @@ class CredentialStore:
         return attributes
 
     def server_secret(self, server_id, part, name, cancellable=None):
-        """The value an outside MCP server's row marks secret, in `part` (`environment` or `headers`) under `name`,
-        or None when the keyring keeps none. CredentialError when the keyring could not be read, `keyring` then saying
+        """The value an outside MCP server's row marks secret, in `part` (`environment` or `headers`) under `name`, or a
+        part of its sign-in (`SIGN_IN`), or None when the keyring keeps none. CredentialError when the keyring could not be read, `keyring` then saying
         whether it is locked or absent. No value is in a message."""
         try:
             found = Secret.password_lookup_sync(self.server_schema, self._server_attributes(server_id, part, name),
