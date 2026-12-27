@@ -807,7 +807,8 @@ class PageRowsTests(FoldersPageCase):
 
     def test_each_setting_of_the_page_writes_what_its_reader_reads(self):
         rows = self.dialog.setting_rows
-        self.assertEqual([key for key in rows if key.startswith('agent.') and key not in LIMIT_KEYS],  # the Tools page's
+        # The Tools page's: the limits have a page of their own, and so has the switch of memory (WP-375).
+        self.assertEqual([key for key in rows if key.startswith('agent.') and key not in (*LIMIT_KEYS, 'agent.memory')],
                          [CONTAIN, HIDE_HOME, NETWORK_PORTS, COMMAND_SECONDS, COMMAND_SECONDS_MAX, SECRET_PATTERNS])
         # Turned off only after a question, Cancel its default; cancelled, the row shows the value stored.
         for key, heading in ((CONTAIN, 'Stop Containing Commands?'), (HIDE_HOME, 'Show Your Home Folder to Commands?')):
