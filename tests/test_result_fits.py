@@ -1103,7 +1103,7 @@ class AgentRows(Rows):
 
         class Recall(memory.Recall):
             def risk(self, args, ctx):  # these rows' runs are of no kind and work in no folder
-                return Risk(READ, unasked=True, carried=memory._Asked('/work'))
+                return Risk(READ, unasked=True, carried=memory._Asked('/work', folders=('/work',)))
         tool = Recall(self.runtime.context, db.notes, db.runs, db.folders)
         given, _without = self.both('recall', [], [call('recall', {'query': 'HERON'})], '400 notes hold these words', stands=[tool],
                                     reader=False)
