@@ -153,6 +153,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'list_folders', 'add_folder', 'update_folder', 'remove_folder', 'workspace_files', 'export_workspace',
             # On what the file tools changed.
             'list_changes', 'diff_changes', 'revert_changes',
+            # On the notes agents keep between sessions.
+            'list_notes', 'add_note', 'change_note', 'forget_note', 'forget_all_notes',
             # On Tureen's tools.
             'list_tools',
             # On the knowledge library.
@@ -188,6 +190,7 @@ NOT_MIRRORED = {
     'server_store': 'A view never opens the store.',
     'folder_store': 'A view never opens the store.',
     'change_store': 'A view never opens the store.',
+    'note_store': 'A view never opens the store.',
     'max_running': "The daemon's pool of workers.",
     'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
     'context': "The application's services the daemon made its engine with.",
@@ -669,6 +672,23 @@ class EngineClient:
 
     def revert_changes(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('changes/revert', params, timeout)
+
+    # On the notes agents keep between sessions (`engine.notes`).
+
+    def list_notes(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('notes/list', params or {}, timeout)
+
+    def add_note(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('notes/add', params, timeout)
+
+    def change_note(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('notes/change', params, timeout)
+
+    def forget_note(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('notes/forget', params, timeout)
+
+    def forget_all_notes(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('notes/forgetAll', params, timeout)
 
     # On Tureen's tools (`engine.tools`).
 

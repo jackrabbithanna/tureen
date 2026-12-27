@@ -543,7 +543,7 @@ class DescriptorTests(unittest.TestCase):
                           'agent.summary_kept_share', 'agent.reading_factor',
                           'agent.instructions_kib', 'skills.list_share', 'agent.contain', 'agent.hide_home', 'agent.network_ports',
                           'agent.guarded_files',
-                          'agent.command_seconds', 'agent.command_seconds_max'])
+                          'agent.command_seconds', 'agent.command_seconds_max', 'agent.memory'])
         self.assertFalse(Descriptor('a', 'switch', False, group=Group('g', GENERAL), imports='confirm').shown)
 
     def test_each_type_is_validated(self):

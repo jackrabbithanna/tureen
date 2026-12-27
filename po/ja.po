@@ -18075,10 +18075,6 @@ msgstr "エージェントが作業の途中で、デスクトップ通知で何
 msgid "Memory"
 msgstr "メモリー"
 
-#: src/settings_registry.py
-msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
-msgstr "以前のセッションから残されたメモを、そのフォルダーのものとすべてのフォルダーのものをエージェントに送り、新しいメモの保存も許可します。保存のたびに確認されます。"
-
 #: src/widgets/agent_view.py
 msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
 msgstr "エージェントには以前のセッションから残されたメモが送られ、新しいメモも保存できます。保存のたびに確認されます。"
@@ -18158,3 +18154,214 @@ msgstr "{agent} からのメッセージ"
 #, python-brace-format
 msgid "{agent}: {title}"
 msgstr "{agent}: {title}"
+
+#: src/widgets/memory_page.py
+msgid "Add Note"
+msgstr "メモを追加"
+
+#: src/widgets/memory_page.py
+msgid "Edit Note"
+msgstr "メモを編集"
+
+#: src/widgets/memory_page.py
+msgid "Belongs To"
+msgstr "対象"
+
+#: src/cli/memory.py src/widgets/memory_page.py
+msgid "Everywhere"
+msgstr "すべての場所"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "{0} of {1} characters used"
+msgstr "{1} 文字中 {0} 文字を使用"
+
+#: src/preferences.py
+msgid "Notes"
+msgstr "メモ"
+
+#: src/widgets/memory_page.py
+msgid "Search Notes"
+msgstr "メモ内を検索"
+
+#: src/widgets/memory_page.py
+msgid "Forget"
+msgstr "削除"
+
+#: src/widgets/agent_view.py src/widgets/memory_page.py
+msgid "Forget…"
+msgstr "削除…"
+
+#: src/widgets/memory_page.py
+msgid "Forget All"
+msgstr "すべて削除"
+
+#: src/widgets/memory_page.py
+msgid "Forget All…"
+msgstr "すべて削除…"
+
+#: src/widgets/memory_page.py
+msgid "Forget All Notes…"
+msgstr "すべてのメモを削除…"
+
+#: src/widgets/memory_page.py
+msgid "Forget this note?"
+msgstr "このメモを削除しますか?"
+
+#: src/widgets/notes_read.py
+msgid "Open Memory"
+msgstr "メモリーを開く"
+
+#: src/run_words.py
+msgid "By you"
+msgstr "あなたが作成"
+
+#: src/run_words.py
+msgid "By an agent"
+msgstr "エージェントが作成"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "By the agent {name}"
+msgstr "エージェント {name} が作成"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "changed {day}"
+msgstr "{day} に変更"
+
+#: src/widgets/agent_view.py
+msgid "Changed since"
+msgstr "その後変更されました"
+
+#: src/widgets/agent_view.py
+msgid "Forgotten"
+msgstr "削除しました"
+
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "Not forgotten: {0}"
+msgstr "削除できませんでした: {0}"
+
+#: src/widgets/memory_page.py
+msgid "Its session was deleted"
+msgstr "このメモのセッションは削除されました"
+
+#: src/widgets/memory_page.py
+msgid "No notes yet. An agent asks before it saves one."
+msgstr "まだメモはありません。エージェントは保存する前に確認します。"
+
+#: src/widgets/memory_page.py
+msgid "No note holds every word of your search."
+msgstr "検索したすべての語を含むメモはありません。"
+
+#: src/cli/memory.py src/widgets/memory_page.py
+msgid "This folder is no longer granted. Its notes are kept and are sent to no agent."
+msgstr "このフォルダーはもう許可されていません。メモは保持され、どのエージェントにも送信されません。"
+
+#: src/widgets/memory_page.py
+msgid "This note was forgotten meanwhile."
+msgstr "このメモはその間に削除されました。"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
+msgstr "このメモはその間に変更されたため、何も保存されませんでした。現在の内容: {words}"
+
+#: src/widgets/notes_read.py
+msgid "As this run read them. A note forgotten since is still in this session’s record."
+msgstr "この実行が読んだときのままです。その後削除されたメモも、このセッションの記録に残っています。"
+
+#: src/settings_registry.py
+msgid "Agents are sent the notes kept from earlier sessions and may save new ones, which asks you each time. Notes go to whichever model an agent runs on, a hosted company’s among them."
+msgstr "エージェントには以前のセッションのメモが送信され、エージェントは新しいメモを保存できます。保存のたびに確認されます。メモは、ホスティング会社のものを含め、エージェントが動作するどのモデルにも送信されます。"
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "The note holds a hidden character, U+{code}. Remove it."
+msgstr "メモに隠れた文字 U+{code} が含まれています。取り除いてください。"
+
+#: src/engine/notes.py
+msgid "The note is empty."
+msgstr "メモが空です。"
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "The note has {count} characters, and a note may have {most}."
+msgstr "メモは {count} 文字ですが、メモは {most} 文字までです。"
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for {folder} already, the most there may be. Forget one first."
+msgstr "{folder} 用のメモはすでに上限の {most} 件あります。先に 1 件削除してください。"
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
+msgstr "すべてのフォルダー用のメモはすでに上限の {most} 件あります。先に 1 件削除してください。"
+
+#: src/cli/memory.py
+msgid "List the notes"
+msgstr "メモを一覧表示"
+
+#: src/cli/memory.py
+msgid "List the notes agents keep between sessions"
+msgstr "エージェントがセッション間で保持するメモを一覧表示"
+
+#: src/cli/memory.py
+msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
+msgstr "エージェントが保持するメモを、対象のフォルダーごとに一覧表示します: 内容、作成者、日付。"
+
+#: src/cli/memory.py
+msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
+msgstr "エージェントがセッション間で保持するメモです。Tureen のウィンドウの設定で、作成、修正、削除します。"
+
+#: src/cli/memory.py
+msgid "Only the notes for this folder"
+msgstr "このフォルダー用のメモのみ"
+
+#: src/cli/memory.py
+msgid "Only the notes for every folder"
+msgstr "すべてのフォルダー用のメモのみ"
+
+#: src/cli/memory.py
+msgid "No note is kept."
+msgstr "保持されているメモはありません。"
+
+#: src/cli/memory.py
+#, python-brace-format
+msgid "No note is kept for {folder}."
+msgstr "{folder} 用のメモはありません。"
+
+#: src/cli/memory.py
+msgid "No note is kept for every folder."
+msgstr "すべてのフォルダー用のメモはありません。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Read {0} note"
+msgid_plural "Read {0} notes"
+msgstr[0] "{0} 件のメモを読みました"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "Forget the {count} note for {folder}?"
+msgid_plural "Forget all {count} notes for {folder}?"
+msgstr[0] "{folder} 用の {count} 件のメモをすべて削除しますか?"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "Forget the {count} note for every folder?"
+msgid_plural "Forget all {count} notes for every folder?"
+msgstr[0] "すべてのフォルダー用の {count} 件のメモをすべて削除しますか?"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "Forget the {count} note there is?"
+msgid_plural "Forget all {count} notes there are?"
+msgstr[0] "{count} 件のメモをすべて削除しますか?"
+
+#: src/widgets/memory_page.py
+msgid "Sessions that already read it keep it in their record."
+msgid_plural "Sessions that already read them keep them in their record."
+msgstr[0] "すでに読んだセッションの記録には残ります。"

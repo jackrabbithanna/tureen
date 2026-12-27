@@ -113,6 +113,9 @@ SOME = {
     'workspace/files': {}, 'workspace/export': {'folder': '/'},
     # What the file tools changed (`test_os_write` makes them work): no change of this id.
     'changes/list': {'runId': 'x'}, 'changes/diff': {'runId': 'x'}, 'changes/revert': {'id': 'x'},
+    # The notes agents keep (`test_memory_calls` makes them work): no folder granted, no note of this id.
+    'notes/list': {}, 'notes/add': {'words': 'w', 'folder': '/nowhere'}, 'notes/change': {'id': '999', 'before': 'w'},
+    'notes/forget': {'id': '999', 'before': 'w'}, 'notes/forgetAll': {'all': True},
     # A model's own settings (`test_edit_blocks` makes them work): no host of this id.
     'modelSettings/get': {'hostId': 'x', 'model': 'm'}, 'modelSettings/set': {'hostId': 'x', 'model': 'm', 'editFormat': 'block'},
     # The library's: each refused before any host or page is asked (`test_library_calls` makes them work).
@@ -143,7 +146,8 @@ WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
           'documents/import', 'documents/saveWeb', 'documents/discard', 'indexes/create', 'indexes/build',
           'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import', 'agents/delete',
           'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview',
-          'skills/install', 'skills/discard', 'skillsmp/search', 'modelSettings/set'}
+          'skills/install', 'skills/discard', 'skillsmp/search', 'modelSettings/set',
+          'notes/list'}  # the list writes nothing, and is the person's: no command an agent runs is given it
 WINDOW_CALLS = {'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'notices/answer', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
@@ -151,6 +155,7 @@ WINDOW_CALLS = {'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', '
                 'servers/getPrompt', 'servers/completePrompt', 'servers/signIn', 'servers/giveUpSignIn',
                 'servers/signOut',
                 'folders/add', 'folders/update', 'folders/remove', 'changes/revert',
+                'notes/add', 'notes/change', 'notes/forget', 'notes/forgetAll',
                 'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
                 'agents/forClients',
                 'skillsmp/setToken'}

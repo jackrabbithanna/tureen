@@ -42,6 +42,7 @@ src/cli/hosts.py
 src/cli/image.py
 src/cli/main.py
 src/cli/model_options.py
+src/cli/memory.py
 src/cli/models.py
 src/cli/options.py
 src/cli/output.py
@@ -67,6 +68,7 @@ src/engine/agents.py
 src/engine/drafts.py
 src/engine/changes.py
 src/engine/folders.py
+src/engine/notes.py
 src/engine/engine.py
 src/engine/hosts.py
 src/engine/imports.py
@@ -251,6 +253,8 @@ src/widgets/session_guards.py
 src/widgets/mcp_agents.py
 src/widgets/own_instructions.py
 src/widgets/mcp_clients.py
+src/widgets/memory_page.py
+src/widgets/notes_read.py
 src/widgets/mcp_servers.py
 src/widgets/agent_folders.py
 src/widgets/compact_dialog.py

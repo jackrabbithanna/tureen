@@ -11,7 +11,7 @@
 function __tureen_at
     set -l words (commandline -opc)
     set -e words[1]
-    set -l groups agents collections history hosts recipe rules settings skills tools
+    set -l groups agents collections history hosts memory recipe rules settings skills tools
     set -l path
     set -l count 0
     set -l skip 0
@@ -108,6 +108,7 @@ complete -c tureen -n '__tureen_at ""' -a history -d 'List, show, compact and ex
 complete -c tureen -n '__tureen_at ""' -a hosts -d 'List and test the hosts'
 complete -c tureen -n '__tureen_at ""' -a image -d 'Make images from a prompt'
 complete -c tureen -n '__tureen_at ""' -a mcp -d 'Serve Tureen’s tools to an MCP client over standard input and output'
+complete -c tureen -n '__tureen_at ""' -a memory -d 'List the notes agents keep between sessions'
 complete -c tureen -n '__tureen_at ""' -a models -d 'List the models a command may use'
 complete -c tureen -n '__tureen_at ""' -a quick-ask -d 'Open quick ask, a small window to ask a model a question'
 complete -c tureen -n '__tureen_at ""' -a recipe -d 'List, show, run, import and export recipes'
@@ -129,7 +130,7 @@ for command in chat decide image models 'recipe run' run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history compact' 'history export' hosts 'hosts list' 'hosts test' 'hosts account' image models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
+for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history compact' 'history export' hosts 'hosts list' 'hosts test' 'hosts account' image memory 'memory list' models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
 
@@ -229,6 +230,12 @@ complete -c tureen -n '__tureen_at "image"' -l count -x -d 'How many images, fro
 complete -c tureen -n '__tureen_at "image"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "image"' -l model -x -d 'The model'
 complete -c tureen -n '__tureen_at "image"' -l role -x -a 'illustrator (__tureen_names image-roles)' -d 'A role whose model to use'
+
+# tureen memory
+complete -c tureen -n '__tureen_at "memory"' -a list -d 'List the notes'
+complete -c tureen -n '__tureen_at "memory list"' -l folder -x -a '(__fish_complete_directories)' -d 'Only the notes for this folder'
+complete -c tureen -n '__tureen_at "memory list"' -l everywhere -d 'Only the notes for every folder'
+complete -c tureen -n '__tureen_at "memory list"' -l json -d 'Print the result as JSON'
 
 # tureen models
 complete -c tureen -n '__tureen_at "models"' -l kind -x -a 'chat decision image embedding' -d 'The kind of model'

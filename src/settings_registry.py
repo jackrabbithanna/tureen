@@ -4,8 +4,8 @@ from gettext import gettext as _
 from typing import Any, Mapping, Optional
 
 from . import search_reader, settings_policy
-from .settings_descriptors import (ACTIVITY, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, NOTIFICATIONS,
-                                   OWN_WORDS, REPLY_LIMITS, RESULT_LIMITS, RUN_LIMITS, SKILL_LIMITS, SUMMARY_LIMITS,
+from .settings_descriptors import (ACTIVITY, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, MEMORY_SWITCH,
+                                   NOTIFICATIONS, OWN_WORDS, REPLY_LIMITS, RESULT_LIMITS, RUN_LIMITS, SKILL_LIMITS, SUMMARY_LIMITS,
                                    Descriptor, Registry)
 
 DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
@@ -416,9 +416,9 @@ DESCRIPTORS = (
                group=OWN_WORDS, imports='confirm'),
     Descriptor(MEMORY, 'switch', True,
                label=lambda: _('Memory'),
-               help=lambda: _('Send agents the notes kept from earlier sessions, those for their folder and those for '
-                              'every folder, and let them save new ones, which asks you each time.'),
-               imports='confirm'),
+               help=lambda: _('Agents are sent the notes kept from earlier sessions and may save new ones, which asks you '
+                              'each time. Notes go to whichever model an agent runs on, a hosted company’s among them.'),
+               group=MEMORY_SWITCH, shown=True, imports='confirm'),
 )
 
 

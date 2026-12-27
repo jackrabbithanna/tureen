@@ -29,6 +29,7 @@ from .history import display_chat_title, is_activity, is_listed
 from .host_manager import HostManagerDialog
 from .model_manager import ModelManagerDialog
 from .preferences import PreferencesDialog
+from .settings_descriptors import MEMORY_PAGE
 
 log = logging.getLogger(__name__)
 # How long a quit waits for the calls asked of the engine (a read of a server is not waited for), and for the runs
@@ -508,6 +509,7 @@ class TureenWindow(Adw.ApplicationWindow):
                    ('manage_models', self.on_manage_models),
                    ('skill_manager', lambda *args: self.show_skill_manager()),
                    ('preferences', self.show_preferences),
+                   ('memory', self.show_memory),
                    ('activity', lambda *args: self.show_activity()),
                    ('close_tab', self.close_selected_tab),
                    ('next_tab', lambda *args: self._in_section(lambda s: s.tab_view.select_next_page())),
@@ -591,6 +593,13 @@ class TureenWindow(Adw.ApplicationWindow):
             self.preferences.connect('closed', self._forget_preferences)
             self.preferences.present(self)
         return self.preferences
+
+    def show_memory(self, *args):
+        """Preferences at the page of the notes agents keep (a run's head, in the Activity window too)."""
+        self.present()
+        dialog = self.show_preferences()
+        dialog.set_visible_page_name(MEMORY_PAGE.id)
+        return dialog
 
     def show_skill_manager(self):
         """Open the Skill Manager, or present the one open, its list read again. Returns it."""

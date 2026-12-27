@@ -27,7 +27,7 @@ With a
 .IR COMMAND ,
 it does from a terminal or a script what the window does: it asks a model, makes a decision or an image, searches
 a collection, gives a model a task to work on with Tureen's tools, runs recipes, lists hosts, models, tools,
-sessions, settings, rules, saved agents and skills, and exports and imports the settings and saved agents.
+sessions, settings, rules, notes, saved agents and skills, and exports and imports the settings and saved agents.
 .PP
 Every command is a client of Tureen's background service, the daemon that the window uses too.
 The command opens no database and reads no keyring: it asks the daemon.
@@ -348,6 +348,19 @@ It also takes the model options and the run options.
 With no model option, the tool's own role,
 .BR illustrator ,
 is used.
+.SS "tureen memory list"
+List the notes agents keep between sessions, under the folder each is for and then under Everywhere, the newest first:
+its words, who wrote it, and when.
+They are written, corrected and forgotten in the window, on the Memory page of Preferences.
+A command that Tureen's own agent started is refused.
+.TP
+.BI \-\-folder " PATH"
+Only the notes for this folder.
+.TP
+.B \-\-everywhere
+Only the notes for every folder.
+.PP
+.BR \-\-json .
 .SS "tureen models"
 List the models of one kind that commands may use, grouped by host.
 Only the models allowed for commands are listed.

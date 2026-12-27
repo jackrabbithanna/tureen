@@ -1,6 +1,6 @@
 # Command line
 
-`tureen` followed by a command does from a terminal or a script what the window does: ask a model, make a decision or an image, give a model a task to work on with Tureen's tools, run a recipe or a saved agent, search a collection, and list hosts, models, tools, sessions, settings and rules. `tureen` with no arguments opens the window, as before.
+`tureen` followed by a command does from a terminal or a script what the window does: ask a model, make a decision or an image, give a model a task to work on with Tureen's tools, run a recipe or a saved agent, search a collection, and list hosts, models, tools, sessions, settings, rules and notes. `tureen` with no arguments opens the window, as before.
 
 Every command is a client of Tureen's background service, the daemon the window uses too. A command opens no database and reads no keyring; it asks the daemon. When no daemon is running, the command starts one, and the daemon ends by itself once nothing has needed it for a while. The window and the commands share the daemon, the hosts, the settings and the history.
 
@@ -27,6 +27,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen settings list`, `settings get KEY`, `settings export`, `settings import FILE` | Reads the settings; writes and reads [the settings file](settings-file.md) |
 | `tureen settings model --model NAME` | Reads a model's own settings, and sets its context size with `--context-size` and its fallback models with `--fallback` |
 | `tureen rules list` | Lists the answers to approvals Tureen remembers |
+| `tureen memory list` | Lists the [notes agents keep](#memory) between sessions |
 | `tureen skills list`, `show NAME`, `on NAME`, `off NAME` | Lists and shows skills, and switches them on and off |
 | `tureen skills add SOURCE`, `update NAME`, `remove NAME` | Adds skills from a zip, a folder or GitHub after a review, updates one from GitHub, and removes one |
 | `tureen skills check [NAME]` | Asks GitHub whether skills have an update |
@@ -34,7 +35,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen mcp` | Serves Tureen's tools to an MCP client over standard input and output: see [MCP server](mcp-server.md) |
 | `tureen quick-ask` | Opens quick ask, a small window for a question, starting Tureen if it is not running; takes no arguments and prints nothing: see [Quick ask](desktop.md#quick-ask) |
 
-Hosts, settings and rules are changed in the window only, but for the notification switches `settings import` sets at once and a model's context size and fallback models, which `settings model` sets, and recipes and saved agents are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models`, `tools call` and `history compact` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
+Hosts, settings, rules and notes are changed in the window only, but for the notification switches `settings import` sets at once and a model's context size and fallback models, which `settings model` sets, and recipes and saved agents are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models`, `tools call` and `history compact` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
 
 ### Choosing a model
 
@@ -468,6 +469,15 @@ With `--json` neither is printed. The exit status is the same as without them.
 
 `tureen rules list` prints the answers to approvals made with **Always Allow** or **Never Allow** in the window: what each allows or refuses, whom it applies to, and when it was last used. They are removed in the window, in Preferences.
 
+### memory
+
+```sh
+tureen memory list
+tureen memory list --folder ~/notes
+```
+
+`tureen memory list` prints the [notes agents keep between sessions](agents.md#memory), under the path of the folder each is for and then under **Everywhere**, the newest first, with who wrote each and when. `--folder PATH` prints one folder's, `--everywhere` those for every folder. In a pipe each note is one line: its place, its words, and who wrote it and when, parted by tabs. Notes are written, corrected and forgotten in the window, on the **Memory** page of Preferences. A command [Tureen's own agent started](#a-command-started-by-tureens-agent) is refused.
+
 ### collections
 
 ```sh
@@ -500,7 +510,7 @@ The answer goes to standard output, and everything else to standard error, after
 `--json` is the one stable format; plain output is for people and may change.
 
 - **A command that starts a run** prints the run's events, one JSON object a line, as they came, ending with `RUN_FINISHED` or `RUN_ERROR`. The run's id is said on standard error as `tureen: run ID`. A run refused before it started prints no events.
-- **A command that makes plain calls** (`hosts`, `tools list`, `history`, `settings`, `rules`, `collections list` and `create`, `agents list`, `show` and `import`, `skills`, `models --kind embedding`) prints the call's result as one JSON object. `hosts test --json` prints `{"results": [...]}`, each host's id and name with whether it answered. In `hosts account --json` a figure the host did not give is `null`.
+- **A command that makes plain calls** (`hosts`, `tools list`, `history`, `settings`, `rules`, `memory`, `collections list` and `create`, `agents list`, `show` and `import`, `skills`, `models --kind embedding`) prints the call's result as one JSON object. `hosts test --json` prints `{"results": [...]}`, each host's id and name with whether it answered. In `hosts account --json` a figure the host did not give is `null`.
 
 ```sh
 tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT") | .delta'
@@ -591,7 +601,7 @@ Two settings, under **Command Line** on the **General** page of Preferences, cha
 
 ## A command started by Tureen's agent
 
-A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `hosts account`, `history list`, `show` and `plan`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, and `skills list` and `show` work; `hosts test`, `hosts account` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3 and says:
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `hosts account`, `history list`, `show` and `plan`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, and `skills list` and `show` work; `hosts test`, `hosts account` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3, as `memory list` does, which only reads: an agent finds the notes of its own folder with its own tool. The command says:
 
 ```text
 tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.

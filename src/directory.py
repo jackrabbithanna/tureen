@@ -56,7 +56,7 @@ log = logging.getLogger(__name__)
 
 # Notices a view may follow by name, and what its callback is given.
 SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
-           'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings', 'messages', 'changes')
+           'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings', 'messages', 'changes', 'notes')
 # The profiles whose allowed models the `roles` notice names once attached again (`settings_descriptors.PROFILES`).
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The `jobs` notice given once attached again (`restart`).
@@ -423,10 +423,10 @@ class Directory:
     def _missed(self):
         """The notices missed while away, told on the main loop: every setting's key, the rules, the roles and every
         profile's allowed models, the servers (with no id: a view that follows one server reads it on a change it is
-        told of), the folders and the skills."""
+        told of), the folders, the skills and the notes."""
         keys = [descriptor.key for descriptor in default_registry()]
         for signal, args in (('settings', (keys,)), ('rules', ([],)), ('roles', ([], list(PROFILES))),
-                             ('servers', ([],)), ('folders', ()), ('skills', ())):
+                             ('servers', ([],)), ('folders', ()), ('skills', ()), ('notes', ())):
             self._emit(signal, *args)
         return False
 
@@ -455,10 +455,12 @@ class Directory:
         person, which whoever listens must answer (`answer_notice`); with nobody listening it is answered here.
         `changes` with `notifications/changes/reverted`'s `{contextId, runId, paths}`, when files a run changed were put
         back, by this window or another.
+        `notes` with nothing, when a note agents keep between sessions was kept, changed, moved or forgotten, by an agent, by
+        this window or another.
         `model_settings` with a host's id and a model, when this window changed the model's own settings
         (`model_settings_changed`): the engine sends no notice of those.
-        Once attached again, `settings`, `rules`, `roles`, `servers`, `folders` and `skills` are told as if everything they
-        name had changed (`restart`).
+        Once attached again, `settings`, `rules`, `roles`, `servers`, `folders`, `skills` and `notes` are told as if everything
+        they name had changed (`restart`).
         Returns the disconnecter."""
         self._listeners[signal].append(callback)
 
@@ -504,6 +506,8 @@ class Directory:
             self._emit('folders')
         elif method == own.CHANGES_REVERTED:
             self._emit('changes', params)
+        elif method == own.NOTES_CHANGED:
+            self._emit('notes')
         elif method == own.SKILLS_CHANGED:
             self._emit('skills')
         elif method == own.TOOLS_CHANGED:

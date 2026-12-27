@@ -8,9 +8,11 @@ written and when its words last were, and the order of a list is by the latter, 
 
 At most `MOST` for a folder, and `MOST` for every folder: one more is refused (`TooMany`), never an old one dropped. What
 words a note may hold is `tools.memory`'s to say; that a folder's notes reach no run elsewhere, the callers', who ask
-for one place's by its path as it is, never by what holds it or lies in it. Callers write on the writer thread."""
+for one place's by its path as it is, never by what holds it or lies in it; `every` is the person's own page's and command's
+(`engine.notes`, WP-375). Callers write on the writer thread. `changed` is told, there, once a note was kept, changed, moved
+or forgotten, whoever did it: the engine's, which tells the windows."""
 import time
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from .store_common import Repository
 
@@ -37,21 +39,30 @@ class TooMany(ValueError):
     """The place holds as many notes as it may (`MOST`)."""
 
 
+def _room(conn, folder: Optional[str]) -> None:
+    """TooMany where the place is full."""
+    if conn.execute('SELECT count(*) FROM notes WHERE folder IS ?', (folder,)).fetchone()[0] >= MOST:
+        raise TooMany(folder or '')
+
+
 class NoteDatabase(Repository):
+    def __init__(self, connections):
+        super().__init__(connections)
+        self.changed: Callable[[], None] = lambda: None
+
     def add(self, words: str, folder: Optional[str], author: str, agent: Optional[str] = None,
             session_id: Optional[str] = None, run_id: Optional[str] = None, at: Optional[float] = None) -> dict:
         """Keep a new note; its row. TooMany where its place is full."""
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            held = conn.execute('SELECT count(*) FROM notes WHERE folder IS ?', (folder,)).fetchone()[0]
-            if held >= MOST:
-                raise TooMany(folder or '')
+            _room(conn, folder)
             made = conn.execute('INSERT INTO notes (words, folder, author, agent, session_id, run_id, made_at, changed_at) '
                                 'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                                 (words, folder, author, agent, session_id, run_id, at, at)).lastrowid
             row = dict(conn.execute('SELECT * FROM notes WHERE id=?', (made,)).fetchone())
             conn.commit()
+        self.changed()
         return row
 
     def get(self, note_id: int) -> Optional[dict]:
@@ -67,6 +78,14 @@ class NoteDatabase(Repository):
             return [dict(row) for row in conn.execute(
                 'SELECT * FROM notes WHERE folder IS ? ORDER BY changed_at DESC, id DESC', (folder,))]
 
+    def every(self) -> list:
+        """Every note of every place, the newest first, each with `is_open`: whether the session it was written in, if any,
+        is still there."""
+        with self._get_conn() as conn:
+            return [dict(row, is_open=bool(row['is_open'])) for row in conn.execute(
+                'SELECT *, EXISTS(SELECT 1 FROM sessions WHERE id=notes.session_id) AS is_open FROM notes '
+                'ORDER BY changed_at DESC, id DESC')]
+
     def change(self, note_id: int, before: str, words: str, author: str, agent: Optional[str] = None,
                session_id: Optional[str] = None, run_id: Optional[str] = None, at: Optional[float] = None) -> Optional[dict]:
         """Put `words` in the place of a note's, its place kept, where they still are `before`; its row, or None."""
@@ -80,6 +99,27 @@ class NoteDatabase(Repository):
                 return None
             row = dict(conn.execute('SELECT * FROM notes WHERE id=?', (note_id,)).fetchone())
             conn.commit()
+        self.changed()
+        return row
+
+    def correct(self, note_id: int, before: str, words: str, folder: Optional[str], at: Optional[float] = None) -> Optional[dict]:
+        """The person's correction of a note whose words still are `before`: these `words`, and this place; its row, or None.
+        New words are the person's from now on, with no session; a note only moved stays whose it was and as old. TooMany
+        where the place it is moved to is full."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            found = conn.execute('SELECT * FROM notes WHERE id=? AND words=?', (note_id, before)).fetchone()
+            if found is None:
+                return None
+            if found['folder'] != folder:
+                _room(conn, folder)
+                conn.execute('UPDATE notes SET folder=? WHERE id=?', (folder, note_id))
+            if words != before:
+                conn.execute('UPDATE notes SET words=?, author=?, agent=NULL, session_id=NULL, run_id=NULL, changed_at=? '
+                             'WHERE id=?', (words, PERSON, time.time() if at is None else at, note_id))
+            row = dict(conn.execute('SELECT * FROM notes WHERE id=?', (note_id,)).fetchone())
+            conn.commit()
+        self.changed()
         return row
 
     def forget(self, note_id: int, before: str) -> bool:
@@ -87,4 +127,22 @@ class NoteDatabase(Repository):
         with self._get_conn() as conn:
             gone = conn.execute('DELETE FROM notes WHERE id=? AND words=?', (note_id, before)).rowcount
             conn.commit()
+        if gone:
+            self.changed()
         return bool(gone)
+
+    def forget_all(self, folder: Optional[str] = None, everything: bool = False, shown: Optional[list] = None) -> int:
+        """Delete every note of one place, a folder's or those for every folder (None), or with `everything` every note
+        there is: how many. Given `shown`, `(id, words)` of each, only those of them that still read so."""
+        where, given = ('1', ()) if everything else ('folder IS ?', (folder,))
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if shown is None:
+                gone = conn.execute(f'DELETE FROM notes WHERE {where}', given).rowcount
+            else:
+                gone = sum(conn.execute(f'DELETE FROM notes WHERE id=? AND words=? AND {where}',
+                                        (note_id, words, *given)).rowcount for note_id, words in shown)
+            conn.commit()
+        if gone:
+            self.changed()
+        return gone

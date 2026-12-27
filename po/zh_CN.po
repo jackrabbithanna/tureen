@@ -18061,10 +18061,6 @@ msgstr "允许智能体在工作途中通过桌面通知告诉您一些事情。
 msgid "Memory"
 msgstr "记忆"
 
-#: src/settings_registry.py
-msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
-msgstr "向智能体发送以前会话留下的笔记，包括其文件夹的和所有文件夹的，并允许其保存新笔记，每次都会询问您。"
-
 #: src/widgets/agent_view.py
 msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
 msgstr "智能体会收到以前会话留下的笔记，并可保存新笔记，每次都会询问您。"
@@ -18144,3 +18140,214 @@ msgstr "来自 {agent} 的消息"
 #, python-brace-format
 msgid "{agent}: {title}"
 msgstr "{agent}：{title}"
+
+#: src/widgets/memory_page.py
+msgid "Add Note"
+msgstr "添加笔记"
+
+#: src/widgets/memory_page.py
+msgid "Edit Note"
+msgstr "编辑笔记"
+
+#: src/widgets/memory_page.py
+msgid "Belongs To"
+msgstr "所属位置"
+
+#: src/cli/memory.py src/widgets/memory_page.py
+msgid "Everywhere"
+msgstr "所有位置"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "{0} of {1} characters used"
+msgstr "已使用 {0} / {1} 个字符"
+
+#: src/preferences.py
+msgid "Notes"
+msgstr "笔记"
+
+#: src/widgets/memory_page.py
+msgid "Search Notes"
+msgstr "搜索笔记"
+
+#: src/widgets/memory_page.py
+msgid "Forget"
+msgstr "删除"
+
+#: src/widgets/agent_view.py src/widgets/memory_page.py
+msgid "Forget…"
+msgstr "删除…"
+
+#: src/widgets/memory_page.py
+msgid "Forget All"
+msgstr "全部删除"
+
+#: src/widgets/memory_page.py
+msgid "Forget All…"
+msgstr "全部删除…"
+
+#: src/widgets/memory_page.py
+msgid "Forget All Notes…"
+msgstr "删除所有笔记…"
+
+#: src/widgets/memory_page.py
+msgid "Forget this note?"
+msgstr "删除这条笔记？"
+
+#: src/widgets/notes_read.py
+msgid "Open Memory"
+msgstr "打开记忆"
+
+#: src/run_words.py
+msgid "By you"
+msgstr "由您编写"
+
+#: src/run_words.py
+msgid "By an agent"
+msgstr "由智能体编写"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "By the agent {name}"
+msgstr "由智能体 {name} 编写"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "changed {day}"
+msgstr "更改于 {day}"
+
+#: src/widgets/agent_view.py
+msgid "Changed since"
+msgstr "此后已更改"
+
+#: src/widgets/agent_view.py
+msgid "Forgotten"
+msgstr "已删除"
+
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "Not forgotten: {0}"
+msgstr "未删除：{0}"
+
+#: src/widgets/memory_page.py
+msgid "Its session was deleted"
+msgstr "其会话已被删除"
+
+#: src/widgets/memory_page.py
+msgid "No notes yet. An agent asks before it saves one."
+msgstr "还没有笔记。智能体在保存之前会询问。"
+
+#: src/widgets/memory_page.py
+msgid "No note holds every word of your search."
+msgstr "没有笔记包含您搜索的所有词。"
+
+#: src/cli/memory.py src/widgets/memory_page.py
+msgid "This folder is no longer granted. Its notes are kept and are sent to no agent."
+msgstr "此文件夹已不再被授予。其笔记会保留，但不会发送给任何智能体。"
+
+#: src/widgets/memory_page.py
+msgid "This note was forgotten meanwhile."
+msgstr "这条笔记在此期间已被删除。"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
+msgstr "这条笔记在此期间已被更改，未保存任何内容。现在的内容是：{words}"
+
+#: src/widgets/notes_read.py
+msgid "As this run read them. A note forgotten since is still in this session’s record."
+msgstr "这是本次运行读取时的内容。此后删除的笔记仍保留在此会话的记录中。"
+
+#: src/settings_registry.py
+msgid "Agents are sent the notes kept from earlier sessions and may save new ones, which asks you each time. Notes go to whichever model an agent runs on, a hosted company’s among them."
+msgstr "智能体会收到以前会话保留的笔记，并可以保存新笔记，每次都会询问您。笔记会发送给智能体运行所用的任何模型，包括托管公司的模型。"
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "The note holds a hidden character, U+{code}. Remove it."
+msgstr "笔记包含隐藏字符 U+{code}。请将其删除。"
+
+#: src/engine/notes.py
+msgid "The note is empty."
+msgstr "笔记为空。"
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "The note has {count} characters, and a note may have {most}."
+msgstr "笔记有 {count} 个字符，而一条笔记最多可有 {most} 个。"
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for {folder} already, the most there may be. Forget one first."
+msgstr "用于 {folder} 的笔记已有 {most} 条，达到上限。请先删除一条。"
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
+msgstr "用于所有文件夹的笔记已有 {most} 条，达到上限。请先删除一条。"
+
+#: src/cli/memory.py
+msgid "List the notes"
+msgstr "列出笔记"
+
+#: src/cli/memory.py
+msgid "List the notes agents keep between sessions"
+msgstr "列出智能体在会话之间保留的笔记"
+
+#: src/cli/memory.py
+msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
+msgstr "按所属文件夹列出智能体保留的笔记：内容、编写者和时间。"
+
+#: src/cli/memory.py
+msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
+msgstr "智能体在会话之间保留的笔记。在 Tureen 窗口的首选项中编写、更正和删除。"
+
+#: src/cli/memory.py
+msgid "Only the notes for this folder"
+msgstr "仅用于此文件夹的笔记"
+
+#: src/cli/memory.py
+msgid "Only the notes for every folder"
+msgstr "仅用于所有文件夹的笔记"
+
+#: src/cli/memory.py
+msgid "No note is kept."
+msgstr "没有保留的笔记。"
+
+#: src/cli/memory.py
+#, python-brace-format
+msgid "No note is kept for {folder}."
+msgstr "没有用于 {folder} 的笔记。"
+
+#: src/cli/memory.py
+msgid "No note is kept for every folder."
+msgstr "没有用于所有文件夹的笔记。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Read {0} note"
+msgid_plural "Read {0} notes"
+msgstr[0] "已读取 {0} 条笔记"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "Forget the {count} note for {folder}?"
+msgid_plural "Forget all {count} notes for {folder}?"
+msgstr[0] "删除用于 {folder} 的全部 {count} 条笔记？"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "Forget the {count} note for every folder?"
+msgid_plural "Forget all {count} notes for every folder?"
+msgstr[0] "删除用于所有文件夹的全部 {count} 条笔记？"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "Forget the {count} note there is?"
+msgid_plural "Forget all {count} notes there are?"
+msgstr[0] "删除现有的全部 {count} 条笔记？"
+
+#: src/widgets/memory_page.py
+msgid "Sessions that already read it keep it in their record."
+msgid_plural "Sessions that already read them keep them in their record."
+msgstr[0] "已读取过的会话会在其记录中保留。"

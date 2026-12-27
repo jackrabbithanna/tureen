@@ -1229,7 +1229,8 @@ class NoteRow(OutputRow):
     (WP-289), what came of a compact asked for that wrote no summary (WP-337), and how many old tool results were trimmed
     (WP-341). Under a compact made between runs that was undone (WP-342) a line says so (`said['undone']`), and under one
     that can be, Undo (`said['undo']`). A version of the plan document (WP-330) is one line, its number and its title, with
-    Open, which asks the owner for the plan's window at that version (`open-plan`, WP-332)."""
+    Open, which asks the owner for the plan's window at that version (`open-plan`, WP-332). That the run was sent notes of
+    earlier sessions (WP-375) is one button that says how many, which asks the owner to show them (`open-notes`)."""
     KIND = NOTE
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -1248,6 +1249,10 @@ class NoteRow(OutputRow):
         line.append(self.title)
         line.append(self.open)
         self.append(line)
+        # What the run was sent of the notes kept from earlier sessions: how many, pressed to see them.
+        self.notes = Gtk.Button(halign=Gtk.Align.START, visible=False, css_classes=['flat'])
+        self.notes.connect('clicked', self._open_notes)
+        self.append(self.notes)
         self.append(self.content)
         self.append(self.expander)
         self.undone = _label(visible=False)
@@ -1260,12 +1265,22 @@ class NoteRow(OutputRow):
         if timeline is not None and self.version is not None:
             timeline.emit('open-plan', self.version)
 
+    def _open_notes(self, _button: Gtk.Button) -> None:
+        timeline = self.timeline
+        if timeline is not None and self.row is not None:
+            timeline.emit('open-notes', self.row.fields)
+
     def _toggled(self, expander: Gtk.Expander, _spec: Any) -> None:
         if self.row is not None:
             self.row.ui['expanded'] = expander.get_expanded()
 
     def draw(self, fields):
         value = fields.get('value')
+        read = run_words.notes_read(value) if fields.get('name') == ev.NOTES else []
+        self.notes.set_visible(bool(read))
+        self.title.set_visible(not read)
+        if read:
+            self.notes.set_label(run_words.notes_read_words(len(read)))
         said = self.said() if fields.get('name') == ev.SUMMARY else {}
         self.undone.set_text(said.get('undone') or '')
         self.undone.set_visible(bool(said.get('undone')))
@@ -1278,6 +1293,10 @@ class NoteRow(OutputRow):
             # A command's output as it comes: the view in place of the content as text.
             self.expander.set_visible(False)
             self.title.set_text(_('Output so far'))
+            self.content.set_visible(False)
+            return
+        if read:
+            self.expander.set_visible(False)
             self.content.set_visible(False)
             return
         self.content.set_visible(True)
@@ -1591,6 +1610,7 @@ class Timeline(Gtk.Overlay):
         'stop': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'stop-subagent': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
         'open-plan': (GObject.SignalFlags.RUN_LAST, None, (int,)),
+        'open-notes': (GObject.SignalFlags.RUN_LAST, None, (object,)),
         'loaded': (GObject.SignalFlags.RUN_LAST, None, ()),
         'run-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'plan-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
@@ -1970,12 +1990,13 @@ class Timeline(Gtk.Overlay):
             self._plans_due.append(node)
             self._plans_touched[task_id or ''] = None
         elif kind == rd.CUSTOM and fields.get('name') in (ev.PLAN_GIVEN, ev.PLAN_ANSWERED, ev.PLANNING_BEGUN,
-                                                                ev.OWN_INSTRUCTIONS, ev.NOTES):
+                                                                ev.OWN_INSTRUCTIONS):
             # The session's plan a run was given (WP-282), the answer to its plan's question and the mark that the run
             # began by planning (WP-285): the model's words and the run's own facts, no row of their own (the
-            # question's row says the answer); nor has the person's own text for every agent (WP-373), nor the notes the
-            # run was sent (WP-374).
+            # question's row says the answer); nor has the person's own text for every agent (WP-373).
             row_kind = None
+        elif kind == rd.CUSTOM and fields.get('name') == ev.NOTES and not run_words.notes_read(fields.get('value')):
+            row_kind = None  # no note to show
         elif kind == rd.CUSTOM and fields.get('name') == ev.STRETCH_MODEL and run_words.took_over_words(fields) is None:
             # The planner's model written as a run plans first (WP-289): each reply says its model; a note only where
             # the orchestrator's takes over.

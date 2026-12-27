@@ -10,7 +10,8 @@ outside clients, the models they may use, the collections shared with them, the 
 with how the listener is and its token (`McpHttp`). The MCP servers page lists the outside servers Tureen may use
 (`McpServers`, step 6) and the time limits for every server (`SERVER_KEYS`). The Folders page (step 7) says where the
 agent's commands run and why (`FolderMode`), with the settings of commands; lists the granted folders (`AgentFolders`),
-the command prefixes allowed (`CommandRulesList`) and the files that hold secrets. A limit that names a model is a descriptor's row
+the command prefixes allowed (`CommandRulesList`) and the files that hold secrets. The Memory page (step 17) has the switch
+of the notes agents keep and the notes (`MemoryNotes`). A limit that names a model is a descriptor's row
 (`ModelSettingRow`), told the models a tab may use (`_load_allowed`). The General page ends with the
 settings file (`SettingsFileRows`, step 9): its export, its import and the imports that wait. A switch's row that
 follows another (`FOLLOWS`: the desktop search's message text) cannot be changed while that one is off. Everything is read and
@@ -33,7 +34,7 @@ from .engine import own
 from .engine.errors import EngineError
 from .rule_words import rule_words
 from .settings_descriptors import (ACTIVITY, APPROVALS, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, FOLDER_LIST,
-                                   FOLDER_RULES, GENERAL, NOTIFICATIONS, OWN_WORDS, RULES, TOOLS, Group, Page)
+                                   FOLDER_RULES, GENERAL, MEMORY_PAGE, MEMORY_SWITCH, NOTIFICATIONS, OWN_WORDS, RULES, TOOLS, Group, Page)
 from .allowed_entries import merged
 from .settings_policy import UNLIMITED
 from .settings_registry import (DEFAULT_MODEL, LIMIT_KEYS, LIMIT_ROWS, MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT,
@@ -43,6 +44,7 @@ from .widgets.agent_folders import AgentFolders, FolderMode, setting_question
 from .widgets.mcp_agents import McpAgents
 from .widgets.mcp_clients import McpCollections, McpHttp, McpModels, McpTools
 from .widgets.mcp_servers import McpServers
+from .widgets.memory_page import MemoryNotes
 from .widgets.own_instructions import OwnInstructions
 from .widgets.role_picker import RolePicker, entries_of
 from .widgets.session_guards import ASKING, role_words
@@ -60,6 +62,8 @@ HOSTS = Group('hosts', GENERAL, lambda: _('Hosts'))
 MODELS = Group('models', GENERAL, lambda: _('Models'))
 ROLES = Group('roles', TOOLS, lambda: _('Roles'),
               lambda: _('The model each role uses, in every session that does not choose its own.'))
+# The notes agents keep between sessions, by the folder each is for (step 17, WP-375), under the switch `agent.memory`.
+NOTES = Group('notes', MEMORY_PAGE, lambda: _('Notes'))
 # The settings file (step 9, WP-229), last on the General page.
 SETTINGS_FILE = Group('settings_file', GENERAL, lambda: _('Settings File'),
                       lambda: _('Carries your settings, rules, allowed models, roles, hosts, servers and folders to '
@@ -854,13 +858,13 @@ SERVER_KEYS = (MCP_START_SECONDS, MCP_CALL_SECONDS, MCP_IDLE_SECONDS)
 # (`setting`) is placed only where the registry declares it.
 COLUMN_ROWS = ((HOSTS, DefaultHostRow), (MODELS, DefaultModelRow), (MODELS, QuickAskModelRow), (MODELS, QuickAskKeyRow),
                (MODELS, QuickAskShortcutRow),
-               (ROLES, RolesList), (OWN_WORDS, OwnInstructions), (RULES, RulesList), (MCP_TOOLS, McpTools), (MCP_MODELS, McpModels),
+               (ROLES, RolesList), (OWN_WORDS, OwnInstructions), (RULES, RulesList), (NOTES, MemoryNotes), (MCP_TOOLS, McpTools), (MCP_MODELS, McpModels),
                (MCP_COLLECTIONS, McpCollections), (MCP_AGENTS, McpAgents), (MCP_RULES, McpRulesList),
                (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers), (FOLDER_COMMANDS, FolderMode), (FOLDER_LIST, AgentFolders), (FOLDER_RULES, CommandRulesList),
                (SETTINGS_FILE, SettingsFileRows))
 # The groups in the order they stand; any other after them, in the order met.
 ORDER = (HOSTS.id, MODELS.id, NOTIFICATIONS.id, DESKTOP_SEARCH.id, ACTIVITY.id, SETTINGS_FILE.id, ROLES.id, OWN_WORDS.id,
-         APPROVALS.id, *(group.id for group, _keys in LIMIT_ROWS), RULES.id, MCP_TOOLS.id, MCP_MODELS.id, MCP_COLLECTIONS.id, MCP_AGENTS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id,
+         APPROVALS.id, *(group.id for group, _keys in LIMIT_ROWS), RULES.id, MEMORY_SWITCH.id, NOTES.id, MCP_TOOLS.id, MCP_MODELS.id, MCP_COLLECTIONS.id, MCP_AGENTS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id,
          SERVERS_LIST.id, SERVERS_LIMITS.id, FOLDER_COMMANDS.id, FOLDER_LIST.id, FOLDER_RULES.id, FOLDER_FILES.id)
 # A switch's row that cannot be changed while another's switch is off, by key: the key it follows. Its value is kept.
 FOLLOWS = {SEARCH_MESSAGE_TEXT: SEARCH_ENABLED}

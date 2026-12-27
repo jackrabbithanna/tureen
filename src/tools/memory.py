@@ -57,17 +57,34 @@ def day(note: dict) -> str:
     return time.strftime('%Y-%m-%d', time.localtime(note['changed_at']))
 
 
+class WordsRefused(ToolError):
+    """Words a note may not have (`words_of`): `reason`, 'hidden', 'empty' or 'long', and what it is about, the hidden
+    character's code or how many characters there are, for a page to say in the person's language."""
+
+    def __init__(self, words: str, reason: str, about: Any = None):
+        super().__init__(words)
+        self.reason, self.about = reason, about
+
+
+def holding(notes: list, query: str) -> list:
+    """Those of `notes` that hold every word of `query`, case aside."""
+    words = query.casefold().split()
+    return [note for note in notes if all(word in note['words'].casefold() for word in words)]
+
+
 def words_of(text: str) -> str:
-    """A note's words as they are kept, on one line; ToolError for words that may not be."""
+    """A note's words as they are kept, on one line; WordsRefused for words that may not be."""
     from ..agent.recipe import hidden  # loaded only where there is a note to look at
     found = hidden(text, letters=True)
     if found is not None:
-        raise ToolError(f'The note holds a hidden character, U+{ord(found):04X}. Leave it out.')
+        raise WordsRefused(f'The note holds a hidden character, U+{ord(found):04X}. Leave it out.', 'hidden',
+                           f'{ord(found):04X}')
     words = ' '.join(text.split())
     if not words:
-        raise ToolError('The note is empty: say what is to be kept.')
+        raise WordsRefused('The note is empty: say what is to be kept.', 'empty')
     if len(words) > CHARACTERS:
-        raise ToolError(f'The note has {len(words)} characters, and a note may have {CHARACTERS}. Say it shorter.')
+        raise WordsRefused(f'The note has {len(words)} characters, and a note may have {CHARACTERS}. Say it shorter.', 'long',
+                           len(words))
     return words
 
 
@@ -176,12 +193,19 @@ class Remember(_Memory):
             except TooMany:
                 return ToolResult(error=self._full(asked.folder))
             return ToolResult(summary=f'Kept as note #{kept["id"]} for {"this" if asked.folder is not None else "every"} '
-                                      'folder. Later sessions are sent it.')
+                                      'folder. Later sessions are sent it.', facts=self._saved(kept))
         note_id = asked.note['id']
-        if not self._as_asked(asked, ctx) or engine.write(
-                lambda: self.notes.change(note_id, asked.note['words'], asked.words, *by)) is None:
+        kept = engine.write(lambda: self.notes.change(note_id, asked.note['words'], asked.words, *by)) \
+            if self._as_asked(asked, ctx) else None
+        if kept is None:
             return ToolResult(error=CHANGED.format(id=note_id))
-        return ToolResult(summary=f'Note #{note_id} has the new words. Later sessions are sent them.')
+        return ToolResult(summary=f'Note #{note_id} has the new words. Later sessions are sent them.', facts=self._saved(kept))
+
+    @staticmethod
+    def _saved(kept: dict) -> dict:
+        """What the record keeps of a note saved, for the window to offer to forget it while it still reads so (WP-375); no
+        model reads it."""
+        return {'note': {'id': kept['id'], 'words': kept['words']}}
 
 
 class Recall(_Memory):
@@ -205,9 +229,7 @@ class Recall(_Memory):
         return Risk(READ, unasked=True, carried=_Asked(self._place(ctx)))
 
     def run(self, args, ctx, cancel):
-        words = args['query'].casefold().split()
-        found = sorted((note for note in readable(self.notes, ctx.risk.carried.folder)
-                        if all(word in note['words'].casefold() for word in words)),
+        found = sorted(holding(readable(self.notes, ctx.risk.carried.folder), args['query']),
                        key=lambda note: (note['changed_at'], note['id']), reverse=True)
         room, given = list_bytes(ctx) - len('{"notes":[],"more":000}'), []
         for note in found:

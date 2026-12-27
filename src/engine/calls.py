@@ -215,6 +215,10 @@ OWN_ACCESS = {
     'workspace/files': WINDOW, 'workspace/export': WINDOW,
     # What the file tools changed: anyone may read the list; only the window may put a change back.
     'changes/list': READ, 'changes/diff': READ, 'changes/revert': WINDOW,
+    # The notes agents keep between sessions: the person's alone (step 17, WP-375). The list writes nothing, and is WRITE so
+    # that a marked connection is refused it: `tureen memory list` reads it from the person's terminal, and a command an
+    # agent runs may not, for an agent reads the notes of its own folder, by its own tool.
+    'notes/list': WRITE, 'notes/add': WINDOW, 'notes/change': WINDOW, 'notes/forget': WINDOW, 'notes/forgetAll': WINDOW,
     'collections/list': READ, 'collections/get': READ, 'collections/create': WRITE, 'collections/update': WRITE,
     'collections/build': WRITE, 'collections/remove': WRITE, 'collections/delete': WRITE,
     'collections/search': READ, 'collections/check': READ, 'collections/cancelSearch': READ,
@@ -291,10 +295,11 @@ def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
 
 def _change(caller: Caller, notify, item: dict):
     """A change told to a connection: a write the store could not make only to one that may write; an import's
-    changes that wait only to a window, whose alone they are to confirm, and so an agent's message to the person."""
-    if item['method'] == own.STORAGE_FAILED and caller.marked:
+    changes that wait only to a window, whose alone they are to confirm, and so an agent's message to the person and that a
+    note changed, which no marked one is told either."""
+    if item['method'] in (own.STORAGE_FAILED, own.NOTES_CHANGED) and caller.marked:
         return
-    if item['method'] in (own.IMPORT_WAITING, own.MESSAGE) and caller.kind != 'window':
+    if item['method'] in (own.IMPORT_WAITING, own.MESSAGE, own.NOTES_CHANGED) and caller.kind != 'window':
         return
     notify(item['method'], item['params'])
 

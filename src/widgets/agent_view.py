@@ -125,6 +125,7 @@ from .decision_answers import CARDS, answer_card
 from .model_target import TargetPicker
 from . import feedback, reverting
 from .reverting import FILE_TOOLS, Reverting
+from .notes_read import GONE, THERE, Forgetting, NotesRead
 from .session_guards import ASKING, GuardPanel
 from .tool_switches import AgentSwitches, ToolSwitches, boxed
 from .tool_view import figures, text_result, tool_renderers
@@ -520,7 +521,8 @@ class AgentToolRow(tl.ToolRow):
     """A call: its tool's title and state, the role, host and model it used, its arguments collapsed, its result,
     and, for a call that asked a model, a button that opens what it asked in a tab of its own. A file tool's call that
     changed a file (`file`, `reverting.Reverting.step`) has Revert, pressable as that says, says when its change was
-    reverted, and how the last revert went for its file."""
+    reverted, and how the last revert went for its file. A call that saved a note (`kept`, `notes_read.Forgetting.step`) has
+    Forget while the note is as it was saved, and else says how it stands."""
 
     def __init__(self, timeline):
         super().__init__(timeline)
@@ -532,6 +534,9 @@ class AgentToolRow(tl.ToolRow):
         self.revert_button = Gtk.Button(label=_('Revert…'), halign=Gtk.Align.START, visible=False)
         self.revert_button.connect('clicked', lambda *args: self._revert())
         self.card.append(self.revert_button)
+        self.forget_button = Gtk.Button(label=_('Forget…'), halign=Gtk.Align.START, visible=False)
+        self.forget_button.connect('clicked', lambda *args: self._forget())
+        self.card.append(self.forget_button)
         self.reverted = tl._label(css_classes=['dim-label'], visible=False)
         self.card.append(self.reverted)
 
@@ -539,6 +544,11 @@ class AgentToolRow(tl.ToolRow):
         found = self.said().get('revert') if self.row is not None else None
         if found is not None:
             found()
+
+    def _forget(self):
+        kept = self.said().get('kept') if self.row is not None else None
+        if kept is not None:
+            kept['forget']()
 
     def _open(self):
         found = self.said().get('open') if self.row is not None else None
@@ -571,7 +581,11 @@ class AgentToolRow(tl.ToolRow):
             self.revert_button.set_tooltip_text(changed['why'])
             if changed['reverted']:
                 self.state.set_text(_('Reverted'))
-        outcome = changed.get('outcome') if changed is not None else None
+        kept = said.get('kept')
+        self.forget_button.set_visible(kept is not None and kept['state'] == THERE)
+        if kept is not None and kept['state'] != THERE:
+            self.state.set_text(_('Forgotten') if kept['state'] == GONE else _('Changed since'))
+        outcome = (changed or kept or {}).get('outcome')
         self.reverted.set_text(outcome or '')
         self.reverted.set_visible(bool(outcome))
         self.footnote(said.get('note'))
@@ -763,6 +777,9 @@ class AgentRows:
         # Putting back what the file tools changed; `changes_read()` the owner's, called once the list is read again.
         self.reverting = Reverting(engine, self.call, self._session_id, self._reverting_changed,
                                    lambda: self.timeline)
+        # Forget beside a step that saved a note, and what a run was sent of them, opened from its head (WP-375).
+        self.forgetting = Forgetting(engine, directory, self.call, self._relabel, lambda: self.timeline)
+        self.notes_dialog: Any = None  # the notes a run was sent, shown last, for tests
         self.changes_read: Optional[Callable[[], None]] = None
         # The window of the session's plan document (WP-332), while it is open.
         self.plan_window: Any = None
@@ -789,9 +806,12 @@ class AgentRows:
         session = self.timeline.session if self.timeline is not None else None
         return session.session_id if session is not None else None
 
-    def _reverting_changed(self) -> None:
+    def _relabel(self) -> None:
         if self.timeline is not None:
             self.timeline.relabel()
+
+    def _reverting_changed(self) -> None:
+        self._relabel()
         if self.changes_read is not None:
             self.changes_read()
 
@@ -803,8 +823,14 @@ class AgentRows:
         self.timeline = tl.Timeline(renderers=renderers, labels=self.labels, hide=self.hidden,
                                     row_widgets=ROW_WIDGETS, **kwargs)
         self.timeline.connect('open-plan', lambda _timeline, version: self.open_plan(version))
+        self.timeline.connect('open-notes', lambda _timeline, fields: self.show_notes(fields))
         self.timeline.connect_after('answer', lambda *_args: self.plan_moved())  # once the owner has taken it
         return self.timeline
+
+    def show_notes(self, fields: dict) -> None:
+        """The notes a run was sent, from its log's item."""
+        self.notes_dialog = NotesRead(fields)
+        self.notes_dialog.present(self.timeline)
 
     def open_plan(self, version: int) -> None:
         """The plan's window at a version of the session's document: the one open, or a new one."""
@@ -935,6 +961,8 @@ class AgentRows:
             if step is not None:
                 said['file'] = step
                 said['revert'] = lambda change=step['change']: self.reverting.revert(change)
+        if name == presets.MEMORY_TOOLS[0]:  # `remember`
+            said['kept'] = self.forgetting.step(fields)
         # Only a call that ended well asked something that reads: one refused or failed is not opened.
         opened = (self.opener(name, arguments, ours, row.id)
                   if self.opener is not None and fields.get('ending') == ev.ENDED_OK else None)
@@ -4019,6 +4047,7 @@ class AgentTab(Gtk.Box):
         self.guards.close()
         self.folders.close()
         self.answers.close()
+        self.rows.forgetting.close()
         if self.form is not None:
             self.form.close()
         self.split.forget()

@@ -120,9 +120,21 @@ A *note* is a sentence or two an agent keeps for later sessions, such as "The te
 - **When:** a run takes the notes once, as it begins: its folder's first, the newest first, 4 KiB in all, then how many more there are, which **Find Notes** (`recall`) searches. They are kept in the session's record, so a session shows what its runs were sent also after a note is changed or forgotten, and a change reaches the next run. A session goes on with its own conversation: what an agent found or saved earlier in it is still there in its later runs.
 - **Words change no permission.** The agent is told that a note was true when it was written and may not be now, and that it permits nothing.
 - **Limits:** 500 characters a note, on one line, and 200 notes for each folder and 200 for every folder. One more is refused until one is forgotten.
-- **To turn it off** for one agent, switch **Memory** off on the tab's **Tools** page; a [saved agent](#saved-agents) keeps that, and **Small Model** has it off. For every agent, it is the setting `agent.memory`, on to begin with, which Preferences does not show yet: a [settings file](settings-file.md) can set it. Off, a run is sent no note and has none of the three tools. The notes there are stay.
+- **To turn it off** for one agent, switch **Memory** off on the tab's **Tools** page; a [saved agent](#saved-agents) keeps that, and **Small Model** has it off. For every agent, it is the switch **Memory** at the top of the **Memory** page of Preferences, on to begin with: the setting `agent.memory`. Off, a run is sent no note and has none of the three tools. The notes there are stay.
+- **Notes are yours to change, and yours alone.** No agent, no command an agent runs and no [program outside Tureen](mcp-server.md) can use what follows. An agent has its three tools, for the notes of its own folder and those for every folder.
 
-Deleting a session, or taking a folder's grant away, deletes no note.
+**The Memory page** of Preferences shows every note: under the path of the folder it is for, or under **Everywhere**, the newest first, with who wrote it, **By you** or by which agent, and the day. The search shows the notes that hold every word you type, as `recall` finds them.
+
+- **Open Session** opens the session a note was written in. Where that was deleted, the note stays and says **Its session was deleted**.
+- **Edit…** corrects a note's words or moves it, to another granted folder or to **Everywhere**. The next run is sent it as it then is. A note you gave new words is **By you**.
+- **Add Note** keeps one of your own. A note of yours has the same limits as an agent's.
+- **Forget…** deletes a note, once you confirm. **Forget All…** deletes those of a folder or of **Everywhere**, and **Forget All Notes…**, at the end of the page, every one. Sessions whose runs already read a note keep it in their record.
+- **A note changed meanwhile,** by an agent or in another window, is not overwritten: the page says how it reads now. **Forget All…** leaves what was saved or changed after you were asked.
+- **A folder no longer granted** keeps its notes, and the page says so: they are sent to no agent until the folder is granted again. **Edit…** moves one elsewhere.
+
+**In a session,** a run that was sent notes says how many at its beginning, such as **Read 3 notes**. Press it to see them as that run read them, one forgotten since among them; **Open Memory** there opens the page. A step that saved a note has **Forget…** while the note still has those words, and else says **Forgotten** or **Changed since**. The Activity window shows both too.
+
+From a terminal, [`tureen memory list`](command-line.md#memory) prints the notes. Deleting a session, or taking a folder's grant away, deletes no note.
 
 ## While it works
 
@@ -558,7 +570,6 @@ Right-clicking Tureen's icon offers **New Chat**, **New Decision**, **New Image*
 
 ## Not built yet
 
-- A page of the notes agents keep, where you could read, write and delete them yourself, and a switch in Preferences for `agent.memory`.
 - A limit for one sub-agent: a budget, a time limit or tool calls of its own.
 - Sub-agents of a sub-agent.
 - Writing to a sub-agent yourself: what you send a run goes to the orchestrator.

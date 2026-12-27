@@ -18311,10 +18311,6 @@ msgstr "किसी एजेंट को अपने काम के बी
 msgid "Memory"
 msgstr "स्मृति"
 
-#: src/settings_registry.py
-msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
-msgstr "एजेंटों को पिछले सत्रों से रखे गए नोट भेजें, उनके फ़ोल्डर के और हर फ़ोल्डर के, और उन्हें नए नोट सहेजने दें, जिसके लिए हर बार आपसे पूछा जाता है।"
-
 #: src/widgets/agent_view.py
 msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
 msgstr "एजेंट को पिछले सत्रों से रखे गए नोट भेजे जाते हैं, और वह नए नोट सहेज सकता है, जिसके लिए हर बार आपसे पूछा जाता है।"
@@ -18394,3 +18390,219 @@ msgstr "{agent} का संदेश"
 #, python-brace-format
 msgid "{agent}: {title}"
 msgstr "{agent}: {title}"
+
+#: src/widgets/memory_page.py
+msgid "Add Note"
+msgstr "नोट जोड़ें"
+
+#: src/widgets/memory_page.py
+msgid "Edit Note"
+msgstr "नोट संपादित करें"
+
+#: src/widgets/memory_page.py
+msgid "Belongs To"
+msgstr "किसका है"
+
+#: src/cli/memory.py src/widgets/memory_page.py
+msgid "Everywhere"
+msgstr "हर जगह"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "{0} of {1} characters used"
+msgstr "{1} में से {0} वर्ण उपयोग में"
+
+#: src/preferences.py
+msgid "Notes"
+msgstr "नोट"
+
+#: src/widgets/memory_page.py
+msgid "Search Notes"
+msgstr "नोटों में खोजें"
+
+#: src/widgets/memory_page.py
+msgid "Forget"
+msgstr "भुलाएँ"
+
+#: src/widgets/agent_view.py src/widgets/memory_page.py
+msgid "Forget…"
+msgstr "भुलाएँ…"
+
+#: src/widgets/memory_page.py
+msgid "Forget All"
+msgstr "सभी भुलाएँ"
+
+#: src/widgets/memory_page.py
+msgid "Forget All…"
+msgstr "सभी भुलाएँ…"
+
+#: src/widgets/memory_page.py
+msgid "Forget All Notes…"
+msgstr "सभी नोट भुलाएँ…"
+
+#: src/widgets/memory_page.py
+msgid "Forget this note?"
+msgstr "यह नोट भुलाएँ?"
+
+#: src/widgets/notes_read.py
+msgid "Open Memory"
+msgstr "स्मृति खोलें"
+
+#: src/run_words.py
+msgid "By you"
+msgstr "आपके द्वारा"
+
+#: src/run_words.py
+msgid "By an agent"
+msgstr "एक एजेंट द्वारा"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "By the agent {name}"
+msgstr "एजेंट {name} द्वारा"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "changed {day}"
+msgstr "{day} को बदला गया"
+
+#: src/widgets/agent_view.py
+msgid "Changed since"
+msgstr "उसके बाद बदला गया"
+
+#: src/widgets/agent_view.py
+msgid "Forgotten"
+msgstr "भुलाया गया"
+
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "Not forgotten: {0}"
+msgstr "नहीं भुलाया गया: {0}"
+
+#: src/widgets/memory_page.py
+msgid "Its session was deleted"
+msgstr "इसका सत्र हटा दिया गया"
+
+#: src/widgets/memory_page.py
+msgid "No notes yet. An agent asks before it saves one."
+msgstr "अभी कोई नोट नहीं। एजेंट सहेजने से पहले पूछता है।"
+
+#: src/widgets/memory_page.py
+msgid "No note holds every word of your search."
+msgstr "किसी नोट में आपकी खोज के सभी शब्द नहीं हैं।"
+
+#: src/cli/memory.py src/widgets/memory_page.py
+msgid "This folder is no longer granted. Its notes are kept and are sent to no agent."
+msgstr "यह फ़ोल्डर अब दिया हुआ नहीं है। इसके नोट रखे जाते हैं और किसी एजेंट को नहीं भेजे जाते।"
+
+#: src/widgets/memory_page.py
+msgid "This note was forgotten meanwhile."
+msgstr "यह नोट इस बीच भुला दिया गया।"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
+msgstr "यह नोट इस बीच बदला गया और कुछ भी सहेजा नहीं गया। अब यह है: {words}"
+
+#: src/widgets/notes_read.py
+msgid "As this run read them. A note forgotten since is still in this session’s record."
+msgstr "जैसे इस रन ने इन्हें पढ़ा। उसके बाद भुलाया गया नोट इस सत्र के रिकॉर्ड में अब भी है।"
+
+#: src/settings_registry.py
+msgid "Agents are sent the notes kept from earlier sessions and may save new ones, which asks you each time. Notes go to whichever model an agent runs on, a hosted company’s among them."
+msgstr "एजेंटों को पिछले सत्रों के रखे गए नोट भेजे जाते हैं और वे नए सहेज सकते हैं, जिसके लिए हर बार आपसे पूछा जाता है। नोट उसी मॉडल को जाते हैं जिस पर एजेंट चलता है, चाहे वह कोई भी हो, होस्ट करने वाली कंपनी का भी।"
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "The note holds a hidden character, U+{code}. Remove it."
+msgstr "नोट में एक छिपा वर्ण है, U+{code}। उसे हटाएँ।"
+
+#: src/engine/notes.py
+msgid "The note is empty."
+msgstr "नोट खाली है।"
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "The note has {count} characters, and a note may have {most}."
+msgstr "नोट में {count} वर्ण हैं, और एक नोट में {most} हो सकते हैं।"
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for {folder} already, the most there may be. Forget one first."
+msgstr "{folder} के लिए पहले से {most} नोट हैं, जो अधिकतम है। पहले एक भुलाएँ।"
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
+msgstr "हर फ़ोल्डर के लिए पहले से {most} नोट हैं, जो अधिकतम है। पहले एक भुलाएँ।"
+
+#: src/cli/memory.py
+msgid "List the notes"
+msgstr "नोटों की सूची दें"
+
+#: src/cli/memory.py
+msgid "List the notes agents keep between sessions"
+msgstr "एजेंट सत्रों के बीच जो नोट रखते हैं, उनकी सूची दें"
+
+#: src/cli/memory.py
+msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
+msgstr "एजेंटों के रखे नोटों की सूची दें, हर एक जिस फ़ोल्डर के लिए है उसके नीचे: उसके शब्द, किसने लिखा और कब।"
+
+#: src/cli/memory.py
+msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
+msgstr "वे नोट जो एजेंट सत्रों के बीच रखते हैं। इन्हें Tureen की विंडो में, वरीयताओं में लिखा, सुधारा और भुलाया जाता है।"
+
+#: src/cli/memory.py
+msgid "Only the notes for this folder"
+msgstr "केवल इस फ़ोल्डर के नोट"
+
+#: src/cli/memory.py
+msgid "Only the notes for every folder"
+msgstr "केवल हर फ़ोल्डर के लिए नोट"
+
+#: src/cli/memory.py
+msgid "No note is kept."
+msgstr "कोई नोट नहीं रखा गया है।"
+
+#: src/cli/memory.py
+#, python-brace-format
+msgid "No note is kept for {folder}."
+msgstr "{folder} के लिए कोई नोट नहीं रखा गया है।"
+
+#: src/cli/memory.py
+msgid "No note is kept for every folder."
+msgstr "हर फ़ोल्डर के लिए कोई नोट नहीं रखा गया है।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Read {0} note"
+msgid_plural "Read {0} notes"
+msgstr[0] "{0} नोट पढ़ा"
+msgstr[1] "{0} नोट पढ़े"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "Forget the {count} note for {folder}?"
+msgid_plural "Forget all {count} notes for {folder}?"
+msgstr[0] "{folder} के लिए {count} नोट भुलाएँ?"
+msgstr[1] "{folder} के लिए सभी {count} नोट भुलाएँ?"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "Forget the {count} note for every folder?"
+msgid_plural "Forget all {count} notes for every folder?"
+msgstr[0] "हर फ़ोल्डर के लिए {count} नोट भुलाएँ?"
+msgstr[1] "हर फ़ोल्डर के लिए सभी {count} नोट भुलाएँ?"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "Forget the {count} note there is?"
+msgid_plural "Forget all {count} notes there are?"
+msgstr[0] "मौजूद {count} नोट भुलाएँ?"
+msgstr[1] "मौजूद सभी {count} नोट भुलाएँ?"
+
+#: src/widgets/memory_page.py
+msgid "Sessions that already read it keep it in their record."
+msgid_plural "Sessions that already read them keep them in their record."
+msgstr[0] "जो सत्र इसे पढ़ चुके हैं, वे इसे अपने रिकॉर्ड में रखते हैं।"
+msgstr[1] "जो सत्र इन्हें पढ़ चुके हैं, वे इन्हें अपने रिकॉर्ड में रखते हैं।"

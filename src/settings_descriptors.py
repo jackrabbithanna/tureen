@@ -130,6 +130,11 @@ SUMMARY_LIMITS = Group('summary_limits', TOOLS, lambda: _('Compact Limits'))
 RULES = Group('rules', TOOLS, lambda: _('Rules'),
               lambda: _('Answers kept with Always Allow or Never Allow. Remove one to be asked again.'))
 
+# The notes agents keep between sessions (step 17, WP-375): whether they have them (`agent.memory`), then the notes
+# themselves, `preferences.NOTES`.
+MEMORY_PAGE = Page('memory', lambda: _('Memory'), 'accessories-text-editor-symbolic')
+MEMORY_SWITCH = Group('memory', MEMORY_PAGE)
+
 
 def reach_words() -> str:
     """What the agent can reach and what it cannot, for a person meeting the folders first (WP-183): the Folders

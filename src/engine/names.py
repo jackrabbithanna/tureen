@@ -70,6 +70,9 @@ FOLDERS_CHANGED = 'notifications/folders/list_changed'
 # Told to every connection when changes the file tools made are put back (`{contextId, runId, paths}`, step 17,
 # WP-376): the files put back, of one run; a client reads `changes/list` again where it shows them.
 CHANGES_REVERTED = 'notifications/changes/reverted'
+# Told to a window's connections alone when a note agents keep between sessions was kept, changed, moved or forgotten, by
+# whomever (`{}`, step 17, WP-375): a window reads `notes/list` again where it shows them.
+NOTES_CHANGED = 'notifications/notes/list_changed'
 # Told to every connection when the tools `tools/list` gives change: an outside server's tools registered again
 # differently (`{serverIds}`): a server added, accepted, switched, renamed or removed, or its list read again.
 TOOLS_CHANGED = 'notifications/tools/list_changed'
@@ -86,7 +89,7 @@ MESSAGE = 'notifications/agents/message'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
 CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
            RECIPES_CHANGED, AGENTS_CHANGED, SERVERS_CHANGED, TOOLS_CHANGED, STORAGE_FAILED, FOLDERS_CHANGED,
-           IMPORT_WAITING, SKILLS_CHANGED, MESSAGE, CHANGES_REVERTED)
+           IMPORT_WAITING, SKILLS_CHANGED, MESSAGE, CHANGES_REVERTED, NOTES_CHANGED)
 
 # How long a client waits for `sessions/deleteAll`: each session's working runs are given the time one session's
 # delete gives them (the engine's STOP_SECONDS each); a session with none is deleted in a few milliseconds.

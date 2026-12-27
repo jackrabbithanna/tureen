@@ -18664,10 +18664,6 @@ msgstr "السماح لوكيل بأن يخبرك بشيء أثناء عمله،
 msgid "Memory"
 msgstr "الذاكرة"
 
-#: src/settings_registry.py
-msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
-msgstr "إرسال الملاحظات المحفوظة من الجلسات السابقة إلى الوكلاء، ملاحظات مجلدهم وملاحظات كل المجلدات، والسماح لهم بحفظ ملاحظات جديدة، وتُسأل عن ذلك في كل مرة."
-
 #: src/widgets/agent_view.py
 msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
 msgstr "تُرسل إلى الوكيل الملاحظات المحفوظة من الجلسات السابقة، ويمكنه حفظ ملاحظات جديدة، وتُسأل عن ذلك في كل مرة."
@@ -18747,3 +18743,239 @@ msgstr "رسالة من {agent}"
 #, python-brace-format
 msgid "{agent}: {title}"
 msgstr "{agent}: ‏{title}"
+
+#: src/widgets/memory_page.py
+msgid "Add Note"
+msgstr "إضافة ملاحظة"
+
+#: src/widgets/memory_page.py
+msgid "Edit Note"
+msgstr "تحرير الملاحظة"
+
+#: src/widgets/memory_page.py
+msgid "Belongs To"
+msgstr "تنتمي إلى"
+
+#: src/cli/memory.py src/widgets/memory_page.py
+msgid "Everywhere"
+msgstr "كل مكان"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "{0} of {1} characters used"
+msgstr "استُخدم {0} من {1} حرف"
+
+#: src/preferences.py
+msgid "Notes"
+msgstr "الملاحظات"
+
+#: src/widgets/memory_page.py
+msgid "Search Notes"
+msgstr "البحث في الملاحظات"
+
+#: src/widgets/memory_page.py
+msgid "Forget"
+msgstr "نسيان"
+
+#: src/widgets/agent_view.py src/widgets/memory_page.py
+msgid "Forget…"
+msgstr "نسيان…"
+
+#: src/widgets/memory_page.py
+msgid "Forget All"
+msgstr "نسيان الكل"
+
+#: src/widgets/memory_page.py
+msgid "Forget All…"
+msgstr "نسيان الكل…"
+
+#: src/widgets/memory_page.py
+msgid "Forget All Notes…"
+msgstr "نسيان كل الملاحظات…"
+
+#: src/widgets/memory_page.py
+msgid "Forget this note?"
+msgstr "هل تريد نسيان هذه الملاحظة؟"
+
+#: src/widgets/notes_read.py
+msgid "Open Memory"
+msgstr "فتح الذاكرة"
+
+#: src/run_words.py
+msgid "By you"
+msgstr "كتبتها أنت"
+
+#: src/run_words.py
+msgid "By an agent"
+msgstr "كتبها وكيل"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "By the agent {name}"
+msgstr "كتبها الوكيل {name}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "changed {day}"
+msgstr "تغيّرت في {day}"
+
+#: src/widgets/agent_view.py
+msgid "Changed since"
+msgstr "تغيّرت منذ ذلك الحين"
+
+#: src/widgets/agent_view.py
+msgid "Forgotten"
+msgstr "نُسيت"
+
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "Not forgotten: {0}"
+msgstr "لم تُنسَ: {0}"
+
+#: src/widgets/memory_page.py
+msgid "Its session was deleted"
+msgstr "حُذفت جلستها"
+
+#: src/widgets/memory_page.py
+msgid "No notes yet. An agent asks before it saves one."
+msgstr "لا توجد ملاحظات بعد. يسأل الوكيل قبل أن يحفظ ملاحظة."
+
+#: src/widgets/memory_page.py
+msgid "No note holds every word of your search."
+msgstr "لا توجد ملاحظة تحتوي على كل كلمات بحثك."
+
+#: src/cli/memory.py src/widgets/memory_page.py
+msgid "This folder is no longer granted. Its notes are kept and are sent to no agent."
+msgstr "لم يعد هذا المجلد ممنوحًا. تُحفظ ملاحظاته ولا تُرسل إلى أي وكيل."
+
+#: src/widgets/memory_page.py
+msgid "This note was forgotten meanwhile."
+msgstr "نُسيت هذه الملاحظة في هذه الأثناء."
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
+msgstr "تغيّرت هذه الملاحظة في هذه الأثناء ولم يُحفظ شيء. نصها الآن: {words}"
+
+#: src/widgets/notes_read.py
+msgid "As this run read them. A note forgotten since is still in this session’s record."
+msgstr "كما قرأها هذا التشغيل. الملاحظة التي نُسيت منذ ذلك الحين ما زالت في سجل هذه الجلسة."
+
+#: src/settings_registry.py
+msgid "Agents are sent the notes kept from earlier sessions and may save new ones, which asks you each time. Notes go to whichever model an agent runs on, a hosted company’s among them."
+msgstr "تُرسل إلى الوكلاء الملاحظات المحفوظة من الجلسات السابقة ويمكنهم حفظ ملاحظات جديدة، وتُسأل عن ذلك في كل مرة. تذهب الملاحظات إلى أي نموذج يعمل عليه الوكيل، بما في ذلك نموذج شركة مستضيفة."
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "The note holds a hidden character, U+{code}. Remove it."
+msgstr "تحتوي الملاحظة على حرف مخفي، U+{code}. أزله."
+
+#: src/engine/notes.py
+msgid "The note is empty."
+msgstr "الملاحظة فارغة."
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "The note has {count} characters, and a note may have {most}."
+msgstr "في الملاحظة {count} حرف، ويمكن أن تحتوي الملاحظة على {most}."
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for {folder} already, the most there may be. Forget one first."
+msgstr "توجد {most} ملاحظة للمجلد {folder} بالفعل، وهو الحد الأقصى. انسَ واحدة أولًا."
+
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
+msgstr "توجد {most} ملاحظة لكل المجلدات بالفعل، وهو الحد الأقصى. انسَ واحدة أولًا."
+
+#: src/cli/memory.py
+msgid "List the notes"
+msgstr "سرد الملاحظات"
+
+#: src/cli/memory.py
+msgid "List the notes agents keep between sessions"
+msgstr "سرد الملاحظات التي يحتفظ بها الوكلاء بين الجلسات"
+
+#: src/cli/memory.py
+msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
+msgstr "سرد الملاحظات التي يحتفظ بها الوكلاء، تحت المجلد الذي تخصه كل منها: نصها ومن كتبها ومتى."
+
+#: src/cli/memory.py
+msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
+msgstr "الملاحظات التي يحتفظ بها الوكلاء بين الجلسات. تُكتب وتُصحَّح وتُنسى في نافذة Tureen، في التفضيلات."
+
+#: src/cli/memory.py
+msgid "Only the notes for this folder"
+msgstr "ملاحظات هذا المجلد فقط"
+
+#: src/cli/memory.py
+msgid "Only the notes for every folder"
+msgstr "ملاحظات كل المجلدات فقط"
+
+#: src/cli/memory.py
+msgid "No note is kept."
+msgstr "لا توجد ملاحظة محفوظة."
+
+#: src/cli/memory.py
+#, python-brace-format
+msgid "No note is kept for {folder}."
+msgstr "لا توجد ملاحظة محفوظة للمجلد {folder}."
+
+#: src/cli/memory.py
+msgid "No note is kept for every folder."
+msgstr "لا توجد ملاحظة محفوظة لكل المجلدات."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Read {0} note"
+msgid_plural "Read {0} notes"
+msgstr[0] "لم تُقرأ ملاحظات ({0})"
+msgstr[1] "قُرئت ملاحظة واحدة ({0})"
+msgstr[2] "قُرئت ملاحظتان ({0})"
+msgstr[3] "قُرئت {0} ملاحظات"
+msgstr[4] "قُرئت {0} ملاحظة"
+msgstr[5] "قُرئت {0} ملاحظة"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "Forget the {count} note for {folder}?"
+msgid_plural "Forget all {count} notes for {folder}?"
+msgstr[0] "هل تريد نسيان {count} ملاحظة للمجلد {folder}؟"
+msgstr[1] "هل تريد نسيان الملاحظة الواحدة ({count}) للمجلد {folder}؟"
+msgstr[2] "هل تريد نسيان الملاحظتين ({count}) للمجلد {folder}؟"
+msgstr[3] "هل تريد نسيان كل الملاحظات للمجلد {folder}، وعددها {count}؟"
+msgstr[4] "هل تريد نسيان كل الملاحظات للمجلد {folder}، وعددها {count}؟"
+msgstr[5] "هل تريد نسيان كل الملاحظات للمجلد {folder}، وعددها {count}؟"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "Forget the {count} note for every folder?"
+msgid_plural "Forget all {count} notes for every folder?"
+msgstr[0] "هل تريد نسيان {count} ملاحظة لكل المجلدات؟"
+msgstr[1] "هل تريد نسيان الملاحظة الواحدة ({count}) لكل المجلدات؟"
+msgstr[2] "هل تريد نسيان الملاحظتين ({count}) لكل المجلدات؟"
+msgstr[3] "هل تريد نسيان كل ملاحظات كل المجلدات، وعددها {count}؟"
+msgstr[4] "هل تريد نسيان كل ملاحظات كل المجلدات، وعددها {count}؟"
+msgstr[5] "هل تريد نسيان كل ملاحظات كل المجلدات، وعددها {count}؟"
+
+#: src/widgets/memory_page.py
+#, python-brace-format
+msgid "Forget the {count} note there is?"
+msgid_plural "Forget all {count} notes there are?"
+msgstr[0] "هل تريد نسيان {count} ملاحظة؟"
+msgstr[1] "هل تريد نسيان الملاحظة الواحدة الموجودة ({count})؟"
+msgstr[2] "هل تريد نسيان الملاحظتين الموجودتين ({count})؟"
+msgstr[3] "هل تريد نسيان كل الملاحظات الموجودة، وعددها {count}؟"
+msgstr[4] "هل تريد نسيان كل الملاحظات الموجودة، وعددها {count}؟"
+msgstr[5] "هل تريد نسيان كل الملاحظات الموجودة، وعددها {count}؟"
+
+#: src/widgets/memory_page.py
+msgid "Sessions that already read it keep it in their record."
+msgid_plural "Sessions that already read them keep them in their record."
+msgstr[0] "الجلسات التي قرأتها بالفعل تحتفظ بها في سجلها."
+msgstr[1] "الجلسات التي قرأتها بالفعل تحتفظ بها في سجلها."
+msgstr[2] "الجلسات التي قرأتهما بالفعل تحتفظ بهما في سجلها."
+msgstr[3] "الجلسات التي قرأتها بالفعل تحتفظ بها في سجلها."
+msgstr[4] "الجلسات التي قرأتها بالفعل تحتفظ بها في سجلها."
+msgstr[5] "الجلسات التي قرأتها بالفعل تحتفظ بها في سجلها."

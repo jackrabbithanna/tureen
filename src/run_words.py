@@ -914,6 +914,31 @@ def note_lines(facts: Any) -> list:
     return lines
 
 
+def notes_read(value: Any) -> list:
+    """The notes of earlier sessions a run was sent, from the value its log keeps of them (`events.NOTES`), each `{id, day,
+    here, words}`."""
+    found = value.get('notes') if isinstance(value, dict) else None
+    return [note for note in found if isinstance(note, dict) and isinstance(note.get('words'), str)] \
+        if isinstance(found, list) else []
+
+
+def notes_read_words(count: int) -> str:
+    """What the head of a run that was sent notes says (WP-375)."""
+    return ngettext('Read {0} note', 'Read {0} notes', count).format(count)
+
+
+def note_origin_words(note: dict) -> str:
+    """Who wrote a note as it stands and when, from its record (`notes/list`), for the Memory page and the command."""
+    if note.get('author') == 'person':
+        who = _('By you')
+    else:
+        # Translators: who wrote a note; {name} is a saved agent's name.
+        who = _('By the agent {name}').format(name=note['agent']) if note.get('agent') else _('By an agent')
+    made, changed = note.get('made'), note.get('changed')
+    # Translators: when a note's words were last changed; {day} is a date.
+    return ' · '.join([who, when(made)[:10], *([_('changed {day}').format(day=when(changed)[:10])] if changed != made else [])])
+
+
 def origin_words(origin: Any) -> str:
     """Where a document of the library came from (its `origin`, `origin_store`), as every place that shows a document or a
     passage of it says it: one that an outside MCP server gave, or that an agent saved; '' for any other. A server's or a

@@ -374,6 +374,7 @@ class SessionPage(Adw.NavigationPage):
             return
         self.closed = True
         self.rows.close_plan()
+        self.rows.forgetting.close()
         self.timeline.close()
         self.answers.close()
 
@@ -398,6 +399,7 @@ class ActivityWindow(Adw.Window):
         # The main window's action a refused request's notice opens the model's setting with (`timeline.RefusedNotice`).
         actions = Gio.SimpleActionGroup()
         actions.add_action(main.lookup_action('context_size'))
+        actions.add_action(main.lookup_action('memory'))  # Preferences' page of notes, from a run's head (WP-375)
         self.insert_action_group('win', actions)
         # The rows shown, in order, and where the next page starts (None: there is none).
         self.shown = []

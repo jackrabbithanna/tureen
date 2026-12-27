@@ -26,7 +26,7 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, CHANGES_REVERTED, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
+                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, NOTES_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
                     SETTINGS_CHANGED, SKILLS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
@@ -1072,6 +1072,34 @@ DEFS.update({
     FOLDERS_CHANGED: _object({}),
 })
 
+# The notes agents keep between sessions, as the person sees them (step 17, WP-375, `engine.notes`): `folder` None is every
+# folder. `sessionThere`: whether the session a note was written in, if any, still exists.
+NOTE_TEXT = {'type': 'string', 'minLength': 1}
+DEFS.update({
+    'Note': _object({'id': RULE_ID, 'words': TEXT, 'folder': {'oneOf': [{'type': 'null'}, FOLDER_PATH]},
+                     'author': {'enum': ['person', 'agent']}, 'agent': NULL_TEXT, 'contextId': NULL_TEXT, 'runId': NULL_TEXT,
+                     'sessionThere': FLAG, 'made': TIME, 'changed': TIME}),
+    'notes/list#params': {**_object({}, {'folder': FOLDER_PATH, 'everywhere': {'const': True}, 'query': TEXT}),
+                          'not': {'required': ['folder', 'everywhere']}},
+    'notes/list#result': _object({'notes': {'type': 'array', 'items': _ref('Note')},
+                                  'folders': {'type': 'array', 'items': _object({
+                                      'folder': FOLDER_PATH, 'count': COUNT, 'granted': FLAG})},
+                                  'everywhere': COUNT}),
+    'notes/add#params': _object({'words': TEXT}, {'folder': FOLDER_PATH}),
+    'notes/add#result': _object({'note': _ref('Note')}),
+    'notes/change#params': _object({'id': RULE_ID, 'before': NOTE_TEXT},
+                                   {'words': TEXT, 'folder': {'oneOf': [{'type': 'null'}, FOLDER_PATH]}}),
+    'notes/change#result': _object({'changed': FLAG, 'note': {'oneOf': [{'type': 'null'}, _ref('Note')]}}),
+    'notes/forget#params': _object({'id': RULE_ID, 'before': NOTE_TEXT}),
+    'notes/forget#result': _object({'forgotten': FLAG}),
+    # `shown`: the notes the person was shown, of which those alone go that still read so.
+    'notes/forgetAll#params': {'oneOf': [_object(place, {'shown': {'type': 'array', 'items': _object({
+        'id': RULE_ID, 'before': NOTE_TEXT})}}) for place in (
+            {'folder': FOLDER_PATH}, {'everywhere': {'const': True}}, {'all': {'const': True}})]},
+    'notes/forgetAll#result': _object({'forgotten': COUNT}),
+    NOTES_CHANGED: _object({}),
+})
+
 # Importing the settings file (step 9, WP-228, `settings_changes`, `engine.settings_import`). `filename` is the file's
 # name alone, recorded as what set or added each thing (`set_ref`, `added_ref`), never opened. `applied`: the settings
 # set at once, as the file has them. A change that waits: its `id` (its place in the file, `hosts[2]`), its `kind`,
@@ -1311,6 +1339,8 @@ CALLS = {
     'folders/list': 'list_folders', 'folders/add': 'add_folder', 'folders/update': 'update_folder',
     'folders/remove': 'remove_folder', 'workspace/files': 'workspace_files', 'workspace/export': 'export_workspace',
     'changes/list': 'list_changes', 'changes/diff': 'diff_changes', 'changes/revert': 'revert_changes',
+    'notes/list': 'list_notes', 'notes/add': 'add_note', 'notes/change': 'change_note', 'notes/forget': 'forget_note',
+    'notes/forgetAll': 'forget_all_notes',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'notices/answer': 'answer_notice',
     'storage/retry': 'retry_storage'}
 # The calls that carry a key or a secret value inwards, and those of a sign-in: a refusal of their params never quotes what

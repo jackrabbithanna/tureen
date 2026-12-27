@@ -78,6 +78,7 @@ _tureen() {
         'hosts:list and test the hosts'
         'image:make images from a prompt'
         'mcp:serve Tureen'\''s tools to an MCP client over standard input and output'
+        'memory:list the notes agents keep between sessions'
         'models:list the models a command may use'
         'quick-ask:open quick ask, a small window to ask a model a question'
         'recipe:list, show, run, import and export recipes'
@@ -330,6 +331,19 @@ _tureen__image() {
     '--role=[a role whose model to use]:role:_tureen_roles image illustrator' \
     $_tureen_run \
     '1:prompt: '
+}
+
+_tureen__memory() {
+  _tureen_group memory list
+}
+
+_tureen__memory_list() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '(--everywhere)--folder=[only the notes for this folder]:folder:_files -/' \
+    '(--folder)--everywhere[only the notes for every folder]' \
+    '--json[print the result as JSON]'
 }
 
 _tureen__models() {

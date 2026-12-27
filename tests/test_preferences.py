@@ -542,6 +542,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'Skill list share of the context (%)', 'Project instructions at most (KiB)',
                                           'Autocompact in agents’ runs', 'Autocompact in chats',
                                           'Model for Compact', 'Recent work kept word for word (%)',
+                                          'Memory',  # the Memory page's switch (WP-375); there is no note
                                           *[tool['title'] for tool in self.context.directory.tools],
                                           *[host['name'] for host in self.context.directory.hosts],
                                           *asking, 'Maximum tool calls', '', 'Cost budget', 'MCP over HTTP',
@@ -672,10 +673,10 @@ class PreferencesWindowTests(unittest.TestCase):
 
 # What a remembered rule's row says of when it was made and used.
 WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
-# The groups of the General and Tools pages, then the MCP clients page's.
+# The groups of the General and Tools pages and the Memory page (WP-375; its own tests are `test_memory_page`), then the MCP clients page's.
 TOOLS_GROUPS = ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line', 'Settings File',
                 'Roles', 'Your Instructions', 'When to Ask', 'Run Limits', 'Reply Limits', 'Tool Result Limits',
-                'Skill and Instruction Limits', 'Compact Limits', 'Rules']
+                'Skill and Instruction Limits', 'Compact Limits', 'Rules', 'Notes']
 MCP_GROUPS = ['Tools', 'Models', 'Collections', 'Agents', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 # The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
 SERVERS_GROUPS = ['Servers', 'Time Limits']
@@ -767,7 +768,7 @@ class ToolsPageTests(PageCase):
                           settings_registry.SEARCH_MESSAGE_TEXT, settings_registry.RECORD_COMMANDS,
                           settings_registry.KEEP_DAYS]
                          + [key for key in shown if key.startswith('approval.')]
-                         + list(settings_registry.LIMIT_KEYS)
+                         + list(settings_registry.LIMIT_KEYS) + [settings_registry.MEMORY]
                          + [settings_registry.MCP_HTTP, settings_registry.MCP_HTTP_PORT]
                          + [settings_registry.MCP_START_SECONDS, settings_registry.MCP_CALL_SECONDS,
                             settings_registry.MCP_IDLE_SECONDS]

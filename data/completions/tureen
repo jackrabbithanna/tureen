@@ -10,16 +10,17 @@
 # `skills`.
 _tureen_valued='--agent --allow-folder --args --budget --context-size --continue --count --criteria --document --fallback --file --folder --format --from --host --image --keep --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --schema --skill --sort --state --system --tool --tools --var --version --yes'
 # The commands that hold commands of their own.
-_tureen_groups='agents collections history hosts recipe rules settings skills tools'
+_tureen_groups='agents collections history hosts memory recipe rules settings skills tools'
 
 _tureen_actions()
 {
     case $1 in
-        '') echo 'agents chat collections decide history hosts image mcp models quick-ask recipe rules run search settings skills tools' ;;
+        '') echo 'agents chat collections decide history hosts image mcp memory models quick-ask recipe rules run search settings skills tools' ;;
         'agents') echo 'list show import export delete' ;;
         'collections') echo 'list create add build delete' ;;
         'history') echo 'list show plan compact export' ;;
         'hosts') echo 'list test account' ;;
+        'memory') echo 'list' ;;
         'recipe') echo 'list show run import export' ;;
         'rules') echo 'list' ;;
         'settings') echo 'list get model export import' ;;
@@ -59,6 +60,8 @@ _tureen_options()
         'hosts account') echo '-h --help --json' ;;
         'image') echo "-h --help -o --output --count --host --model --role $run" ;;
         'mcp') echo '' ;;
+        'memory') echo '-h --help' ;;
+        'memory list') echo '-h --help --folder --everywhere --json' ;;
         'models') echo "-h --help --kind --host --query --limit $run" ;;
         'quick-ask') echo '' ;;
         'recipe') echo '-h --help' ;;
