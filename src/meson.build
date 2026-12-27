@@ -118,6 +118,8 @@ tureen_sources = [
   'origin_store.py',
   'web_import.py',
   'credentials.py',
+  'chatgpt_sign_in.py',
+  'chatgpt_oauth.py',
   'keys.py',
   'directory.py',
   'storage.py',

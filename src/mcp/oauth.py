@@ -276,10 +276,17 @@ class Asked:
     scopes: tuple
 
 
+def pkce() -> tuple[str, str]:
+    """A fresh verifier and its S256 challenge."""
+    verifier = secrets.token_urlsafe(48)
+    digest = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode('ascii')).digest()).rstrip(b'=').decode('ascii')
+    return verifier, digest
+
+
 def ask(server: Issuer, client: Client, resource: str, scopes: Iterable[str], port: int) -> Asked:
     """The address the browser opens, with a new `state` and a new verifier (PKCE, S256)."""
-    state, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
-    digest = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode('ascii')).digest()).rstrip(b'=').decode('ascii')
+    state = secrets.token_urlsafe(32)
+    verifier, digest = pkce()
     scopes = tuple(scopes)
     query = {'response_type': 'code', 'client_id': client.id, 'redirect_uri': way_back(port), 'state': state,
              'code_challenge': digest, 'code_challenge_method': 'S256', 'resource': resource}
