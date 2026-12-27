@@ -1,6 +1,6 @@
 # Outside MCP servers
 
-Tureen can use the tools of MCP servers that other people wrote: a server that searches the web, reads an issue tracker or works with your notes. Tureen is then the *client*, and the server's tools are offered to Tureen's own runs beside Tureen's own tools, with the same approval cards, limits and record. (For the other direction, programs that use Tureen's tools, see [MCP server](mcp-server.md).)
+Tureen can use the tools of MCP servers that other people wrote: a server that searches the web, reads an issue tracker or works with your notes. Tureen is then the *client*, and the server's tools are offered to Tureen's own runs beside Tureen's own tools, with the same approval cards, limits and record. What a server offers to read, and the prompts it offers, can be used too, once you switch that on for it (see [Resources and prompts](#resources-and-prompts)). (For the other direction, programs that use Tureen's tools, see [MCP server](mcp-server.md).)
 
 A server is reached in one of two ways:
 
@@ -29,6 +29,7 @@ On the **MCP Servers** page, **Add Server** opens a form:
 | **When to Ask** | The server's trust level: see [When Tureen asks](#when-tureen-asks) |
 | **Required** | A run that uses this server fails when it does not start (see [Starting a server for a run](#starting-a-server-for-a-run)) |
 | **Let an Agent's Model Answer Its Questions** | Off unless you switch it on: see [A server's questions](#a-servers-questions) |
+| **Resources and Prompts** | Off unless you switch it on: see [Resources and prompts](#resources-and-prompts) |
 | **Time to Start**, **Time for a Call** | In seconds, for this server alone; empty for the defaults (see [Time limits](#time-limits)) |
 
 An environment value or a header can be marked **Secret**: see [Secrets](#secrets). An environment value that changes which program runs or how it loads, such as `LD_PRELOAD`, `PYTHONPATH` or `NODE_OPTIONS`, is refused when the server is saved. `PATH` is allowed.
@@ -56,7 +57,7 @@ A server that is switched off, removed, or changed in how it is reached (a secre
 - **A server of type `sse`** is kept as one reached over HTTP, since Tureen speaks Streamable HTTP only, and said.
 - **An entry that cannot be read** is said by its name, and the others still arrive.
 
-**Export Servers** writes the list in Claude Desktop's `mcpServers` form, a server over HTTP with `"type": "http"` as Claude Code writes it. **Secret values are never exported:** each is written as `<secret: not exported>`, which Import leaves out. The trust level, **Required**, the time limits, the switch for a model's answers, **Tell This Server the Agent’s Folders**, and **Run in a Sandbox** with its folders and its **Network** switch are not in the file, which is another program's form; a server imported from one is not in a sandbox, has its network on, and is told no folder. [The settings file](settings-file.md) carries all of them, as Tureen's own form: a server it adds arrives off with no tool accepted, and a change it makes to a server here switches that server off.
+**Export Servers** writes the list in Claude Desktop's `mcpServers` form, a server over HTTP with `"type": "http"` as Claude Code writes it. **Secret values are never exported:** each is written as `<secret: not exported>`, which Import leaves out. The trust level, **Required**, the time limits, the switch for a model's answers, **Tell This Server the Agent’s Folders**, **Resources and Prompts**, and **Run in a Sandbox** with its folders and its **Network** switch are not in the file, which is another program's form; a server imported from one is not in a sandbox, has its network on, is told no folder, and is asked for no resources or prompts. [The settings file](settings-file.md) carries all of them, as Tureen's own form: a server it adds arrives off with no tool accepted, and a change it makes to a server here switches that server off.
 
 ### An example
 
@@ -189,7 +190,7 @@ A tool can have a level of its own, which wins over its server's; **The Server's
 
 **The card.** A call that is asked about waits on the same card as Tureen's own tools' calls (see [Approvals](agents.md#approvals)), worded as the server's: **Allow echo of the outside server example to run? This tool comes from outside Tureen.** It offers **Allow Once**, **Allow for This Run**, **Always Allow**, **No** and **Never Allow**. **Always Allow** and **Never Allow** keep a rule for that server's tool, listed in Preferences on the **Tools** page under **Rules**, with the server's name; `tureen rules list` lists it too.
 
-**What comes back.** A tool's text becomes a handle such as `text#1`, an image one such as `image#1`, and a structured value the call's structured result, as Tureen's own tools' results do. Audio and links to resources are not fetched: the model is told, in a line, what the server gave. An error the tool gives is the call's error, in the server's words. A tool's description and result are the server's text, not Tureen's: a result may hold words aimed at the model, and it cannot change what a run may do.
+**What comes back.** A tool's text becomes a handle such as `text#1`, an image one such as `image#1`, and a structured value the call's structured result, as Tureen's own tools' results do. Audio and links to resources are not fetched: the model is told, in a line, what the server gave, and for a link, where the server's **Resources and Prompts** is on and the agent has **Read Resource**, how to open it. An error the tool gives is the call's error, in the server's words. A tool's description and result are the server's text, not Tureen's: a result may hold words aimed at the model, and it cannot change what a run may do.
 
 ## Choosing tools in a session
 
@@ -258,9 +259,34 @@ A question whose form Tureen cannot show (a field that is not text, a number, ye
 
 A request to list folders (roots) is refused too, unless the server's switch **Tell This Server the Agent’s Folders** is on. It is off to begin with, for every server, of either kind, and says: **While a call of an agent’s run with a working folder waits, the server may ask for the folders that run works in, and is told their real paths. A server reached over HTTP is told them too, and may be on another computer. A change takes effect when the server is next connected.** With it on, a server that asks while one of its calls waits is told the folders of that call's run, when the run, an agent's or a recipe's, has a working folder: the working folder first, then the run's other folders, a folder granted for that run alone among them, each by its real path and named by its last part; a folder inside one already told is left out. A call from a chat, from a run with no working folder, or typed by hand is told no folder, and so is a request that belongs to no call, or that comes while several of the server's calls wait with nothing saying whose it is. The server's log says how many folders it was told, never which. Changing the switch ends the server's open connection, so the next call connects as the switch then says. Tureen never tells a server that the folders changed.
 
-A server may also offer things to read, its resources: files, records, pages. They are asked for only where the server's switch **Resources and Prompts** is on; it is off to begin with, for every server, of either kind, and says: **Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours.** With it on for a server, an agent has one more tool, **Read Resource** (`read_resource`), which lists what such a server offers and opens an address the server itself gave, whether or not the agent has any of the server's tools; it asks you as a read-only tool of that server would, by the server's trust level.
+## Resources and prompts
 
-With the switch on, the server's prompts, texts it made to be chosen, are offered as well where you write a message: begin one with `/`, in a chat or in an agent's tab, and choose one of those named `server:prompt`. One with blanks opens a small form for them. Its text is then put in the message for you to read and change, and nothing is sent until you send it.
+Beside its tools, a server may offer things to read, its *resources*, such as files, records or pages, and *prompts*, texts it made to be chosen. Tureen asks a server for neither until you switch on **Resources and Prompts** in its settings. The switch is off to begin with, for every server, of either kind, and says: **Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource or a prompt says is the server’s, not yours.** You need not accept any of the server's tools for it.
+
+### What an agent can open
+
+With the switch on for a server, an agent has one more tool, **Read Resource** (`read_resource`), whether or not it has any of the server's tools. With it the agent lists what the server offers, or opens one address: one the server listed, one that a pattern the server listed makes with its blanks filled in, or one that a tool of the server linked in its result. An address the server did not give is not opened.
+
+It asks you by the server's trust level, as a read-only tool of that server would: at **Ask Every Time**, about each list and each reading; at **Ask for Writes** and **Allow Without Asking**, about neither. **Always Allow** holds for that server alone, and is listed among the rules as **Read Resource**. A chat's model does not have the tool, nor does a program that uses [Tureen's MCP server](mcp-server.md).
+
+At most 2,000 resources and 200 patterns of a server are listed, and a resource of more than 16 MiB cannot be read. A user name and password in an address are never shown, to you or to the model.
+
+### Attaching one to a message
+
+While a server has the switch on, the message field has a second button, **Attach from a Server**. In a chat it attaches a copy of what you choose: see [Attaching from a server](chats.md#attaching-from-a-server). In an agent's tab it writes the resource's name and address into the task instead, and the agent opens it with **Read Resource**.
+
+### Saving one to a collection
+
+**Save to Collection…**, in the same dialog of a chat and on a text from a server in a chat, keeps a copy in your knowledge library, with where it came from: see [Saved from an MCP server](knowledge.md#saved-from-an-mcp-server). An agent can keep what it opened too, with **Add to Collection**, once you say yes.
+
+### Prompts
+
+Begin a message with `/`, in a chat or in an agent's tab, and the server's prompts are offered as you type, each as `server:prompt`; in an agent's tab they stand after your skills. Up and Down move, Enter or Tab takes one, Escape closes the list. At most eight prompts are shown at once, so type more of the name to find one.
+
+- **A prompt with blanks** opens a small form for them, the required ones marked, with suggestions where the server gives any. **Insert** goes on.
+- **Its text is put in the message** in place of the `/` and the name you typed, for you to read and change; the rest of the message stays. Nothing is sent until you send it.
+- **An image, a text or a PDF that comes with it** is attached in a chat. In an agent's tab, and where it cannot be attached, it is left out, and Tureen says what was.
+- **A name typed and sent is not a prompt.** Only one chosen from the list is asked for.
 
 ## The log
 
@@ -334,5 +360,6 @@ On the **MCP Servers** page, under **Time Limits**, for every server that has no
 - Servers over stdio in the Flatpak.
 - A server's requests to run a model (sampling) or to open a web address. Tureen never tells a server that its list of folders (roots) has changed, and a server in a sandbox is told the run's folders as any server is, though its sandbox may not show them to it.
 - A way to tell that a server's tools cost money: no outside call counts as a paid one.
+- Being told by a server that one of its resources changed: what you attached or saved is a copy, and is not renewed.
 - Changing `mcp_client.max_tools` in Preferences.
 - A proxy for servers over HTTP.

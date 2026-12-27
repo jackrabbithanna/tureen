@@ -16,10 +16,12 @@ from src import flatpak
 from src.agent import loop, presets, saved
 from src.agent import context as contexts
 from src.cli import statuses
+from src.context import estimate_tokens
 from src.engine import records as rec
 from src.engine.errors import AgentRefusedError
 from src.settings_registry import AUTO_OUTPUT_SHARE, READING_FACTOR, default_registry
 from src.tools import contain
+from src.tools.types import ADD_TO_COLLECTION, CREATE_COLLECTION, NOTIFY, READ_DOCUMENT, READ_RESOURCE
 from test_chat_run import done, piece
 from test_cli_agents import LOCAL, Case as CliCase
 from test_cli_chat import BASES, setUpModule, tearDownModule  # noqa: F401
@@ -274,16 +276,42 @@ class CostTests(NewAgentCase):
         text = PAGE.read_text(encoding='utf-8')
         named = set(re.findall(r'\| `(\w+)` \| \d+', text))
         # Commands and git, which the measured build did not offer, are not in the table, nor are `read_document` and the
-        # two that keep something in the library and the one that sends a notification, which came after it (WP-362, WP-370, WP-372).
+        # two that keep something in the library and the one that sends a notification, which came after it (WP-362,
+        # WP-370, WP-372) and have a table of their own.
         registry = self.runtime.context.tools
         self.assertEqual({*registry.names('tureen'), *registry.names('os'), *presets.OWN_TOOLS}
                          - {'shell', 'command', 'git', 'read_document'}, named)
         self.assertIn('**Read Document** (`read_document`)', text)
-        self.assertIn('**Create Collection** (`create_collection`) and **Add to Collection** (`add_to_collection`)', text)
-        self.assertIn('**Send Notification** (`notify`)', text)
+        for later in ('**Create Collection** (`create_collection`)', '**Add to Collection** (`add_to_collection`)',
+                      '**Send Notification** (`notify`)', '**Read Resource** (`read_resource`)'):
+            self.assertIn(later, text)
         for title, name in re.findall(r'\*\*([^*|]+)\*\* \(`(\w+)`\)', text):
             if name in listed and name != 'shell':
                 self.assertEqual(title, listed[name])
+
+    def test_the_later_tools_figures_are_their_definitions_by_the_estimate(self):
+        """WP-365: the second table, and what the page says a new tab's request takes."""
+        text = PAGE.read_text(encoding='utf-8')
+        rows = re.findall(r'^\| \*\*[^*|]+\*\* \(`(\w+)`\)[^|]*\| ([\d,]+) \| ([\d,]+) \|$', text, re.M)
+        self.assertEqual([name for name, *_figures in rows], [READ_DOCUMENT, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY,
+                                                              READ_RESOURCE])
+        for name, size, tokens in rows:
+            wire, = self.runtime.context.tools.tool_set([name]).wire_tools()
+            said = json.dumps(wire, ensure_ascii=False)
+            with self.subTest(tool=name):
+                self.assertEqual((size, tokens), (f'{len(said.encode()):,}', f'{estimate_tokens(said):,}'))
+        found = re.search(r'all its tools take about ([\d,]+) tokens in a working folder and ([\d,]+) with none', text)
+        self.assertIsNotNone(found)
+        registry = self.runtime.context.tools
+        with patch.object(flatpak, 'FLATPAK_INFO', os.path.join(self.root, 'none')):  # git is offered
+            for folder, said in zip((True, False), found.groups()):  # type: ignore[union-attr]
+                names = presets.default_tools(presets.PRESETS['agent'], registry, folder=folder)
+                names = [name for name in names if name != READ_RESOURCE and not name.startswith('kit_')]
+                names = presets.with_document([*names, *presets.OWN_TOOLS])
+                taken = estimate_tokens(json.dumps(registry.tool_set(names).wire_tools(), ensure_ascii=False))
+                # What was measured has the two that load and read a skill too, which a run is given by its skills.
+                with self.subTest(folder=folder, taken=taken):
+                    self.assertTrue(taken < int(said.replace(',', '')) < taken + 500)
 
 
 if __name__ == '__main__':

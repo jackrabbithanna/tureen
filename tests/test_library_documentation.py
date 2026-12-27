@@ -1,0 +1,87 @@
+"""What the pages say of the library to outside clients, of what outside MCP servers offer, and of the tools that came with
+them (step 17, WP-365), held to the source: the words quoted from the app, the figures, and the tools' names. The pages'
+links, commands and setting keys are held with every page's (`test_step9_documentation`)."""
+import re
+import unittest
+
+from src import attached_text
+from src.mcp import client
+from src.settings_registry import MCP_COLLECTIONS, NOTIFY_AGENT_MESSAGE, default_registry
+from src.tools import collections, documents, notify, resources, runner
+from src.tools.types import ADD_TO_COLLECTION, CREATE_COLLECTION, NOTIFY, READ_DOCUMENT, READ_RESOURCE
+from test_step9_documentation import ROOT, Words, page, section
+
+# The words each page quotes in bold from the app.
+QUOTED = {
+    'mcp-server.md': (
+        'MCP Clients', 'Collections', '2/3 documents ready',
+        'An MCP client can search a collection you share here and read its documents whole. It may send what it reads to '
+        'the company whose model it uses.'),
+    'knowledge.md': ('MCP Clients', 'Collections', 'Save to Collection…', 'Add to Collection', 'From the MCP server',
+                     'Fetch Again…', 'Create Collection', 'Saved by the agent', 'Saved by an agent', 'written by the agent',
+                     'Open Session'),
+    'agents.md': ('Read Document', 'Read Resource', 'Resources and Prompts', 'Ask Every Time', 'Thinking...'),
+    'mcp-client.md': (
+        'Resources and Prompts', 'Read Resource', 'Attach from a Server', 'Save to Collection…', 'Insert', 'Always Allow',
+        'Let agents open what this server offers to read, and offer its prompts where you write a message. What a resource '
+        'or a prompt says is the server’s, not yours.'),
+    'chats.md': ('Resources and Prompts', 'Attach from a Server', 'Attach', 'Open', 'Save to Collection…'),
+}
+
+
+class LibraryPagesTests(unittest.TestCase):
+    def test_the_words_each_page_quotes_from_the_app_are_its_own(self):
+        words = Words()
+        for name, quoted in QUOTED.items():
+            text = page(name)
+            for each in quoted:
+                with self.subTest(page=name, words=each):
+                    self.assertIn(f'**{each}**', text)
+                    self.assertTrue(words.source(each) or each in ('From the MCP server', 'Saved by the agent',
+                                                                   'Saved by an agent'), each)
+
+    def test_where_a_document_came_from_begins_as_the_app_says_it(self):
+        from src.run_words import origin_words
+        given = {'kind': 'server', 'server': 'S', 'address': 'a:b'}
+        self.assertEqual(origin_words(given), 'From the MCP server S: a:b')
+        own = {'kind': 'agent', 'address': None, 'path': None, 'server': None}
+        self.assertEqual(origin_words(dict(own, agent=None)), 'Saved by an agent: written by the agent')
+        self.assertEqual(origin_words(dict(own, agent='A')), 'Saved by the agent A: written by the agent')
+
+    def test_the_tools_table_names_each_tool_by_its_title(self):
+        said = section('agents.md', 'Tools')
+        for title, name in ((documents.ReadDocument(None, None).title, READ_DOCUMENT),
+                            (resources.ReadResource(None, None).title, READ_RESOURCE),
+                            (notify.Notify(None, None, None).title, NOTIFY),
+                            *((tool.title, tool.name) for tool in (collections.CreateCollection(None, None, None),
+                                                                   collections.AddToCollection(None, None, None)))):
+            with self.subTest(tool=name):
+                self.assertRegex(said, rf'\| \*\*{re.escape(title)}\*\* \| `{name}` \|')
+        self.assertEqual({CREATE_COLLECTION, ADD_TO_COLLECTION}, {'create_collection', 'add_to_collection'})
+
+    def test_the_figures_are_the_modules(self):
+        said = section('agents.md', 'While it works')
+        self.assertEqual((runner.ACTIVITY_BYTES, runner.ACTIVITY_SECONDS, runner.ACTIVITY_FAST_SECONDS,
+                          runner.ACTIVITY_SLOW_SECONDS), (1024, 0.5, 10.0, 5.0))
+        self.assertIn('about a kilobyte, twice a second for the first ten seconds and then once in five', said)
+        self.assertEqual((notify.APART_SECONDS, notify.MOST), (30, 10))
+        self.assertIn('At most one is sent in 30 seconds and ten in a run', section('agents.md', 'Tools'))
+        said = page('mcp-client.md')
+        self.assertIn(f'At most {client.RESOURCES_MOST:,} resources and {client.TEMPLATES_MOST} patterns of a server', said)
+        self.assertIn(f'a resource of more than {client.LINE_LIMIT // 1024 ** 2} MiB cannot be read', said)
+        source = (ROOT / 'src' / 'widgets' / 'server_prompts.py').read_text(encoding='utf-8')  # read, as a widget needs GTK
+        self.assertRegex(source, r'(?m)^OFFERS = 8$')
+        self.assertIn('At most eight prompts are shown at once', said)
+        said = section('chats.md', 'Attaching from a server')
+        self.assertIn(f'It may be at most {attached_text.TEXT_MOST // 1024 ** 2} MiB', said)
+        self.assertEqual(attached_text.SERVED_MOST, 8)
+        self.assertIn('**At most eight** attachments from servers go with one message', said)
+
+    def test_what_begins_off_and_on_does(self):
+        registry = default_registry()
+        self.assertFalse(registry.get(MCP_COLLECTIONS).default)
+        self.assertTrue(registry.get(NOTIFY_AGENT_MESSAGE).default)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -117,7 +117,19 @@ What each definition added to a request, measured as said at the top of this pag
 | `list_models` | 258 | `fetch_url` | 184 | `close_agent` | 84 |
 | `read_result` | 248 | `send_input` | 177 | `list_agents` | 43 |
 
-The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` too (see [The plan document](planning.md#the-plan-document)), which came after these measurements and is not in them. `spawn_agent` has grown by 114 characters since it was measured, about 30 tokens, and `read` by about 200 characters, for the pages of a PDF, about 50 tokens; `search_collection` by about 120 characters, about 30 tokens. **Read Document** (`read_document`) came after them too: about 320 tokens, reckoned from the length of its definition. So did **Create Collection** (`create_collection`) and **Add to Collection** (`add_to_collection`): about 155 and 235 tokens, reckoned the same way. And **Send Notification** (`notify`), about 150 tokens; **Small Model** does not have it.
+The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` too (see [The plan document](planning.md#the-plan-document)), which came after these measurements and is not in them. `spawn_agent` has grown by 114 characters since it was measured, about 30 tokens, and `read` by about 200 characters, for the pages of a PDF, about 50 tokens; `search_collection` by about 120 characters, about 30 tokens.
+
+Tools that came after these measurements are not in the table. What follows is reckoned from the length of each definition, at four bytes a token, as Tureen reckons a request before it is sent; a model's own count may differ.
+
+| Tool | Bytes | Tokens, about |
+| --- | --- | --- |
+| **Read Document** (`read_document`) | 1,427 | 357 |
+| **Create Collection** (`create_collection`) | 650 | 163 |
+| **Add to Collection** (`add_to_collection`) | 1,002 | 251 |
+| **Send Notification** (`notify`) | 629 | 158 |
+| **Read Resource** (`read_resource`), only while a server has **Resources and Prompts** on | 1,030 | 258 |
+
+The agent a new tab starts with has the first four, and they made its first request about 950 tokens longer, `search_collection`'s growth included. Reckoned the same way, all its tools take about 8,200 tokens in a working folder and 5,500 with none, and the instructions it starts with about 1,350 and 950, Tureen's own three skills named among them. **Small Model** has none of the tools in this list.
 
 ## What a small model does badly, whatever is set
 

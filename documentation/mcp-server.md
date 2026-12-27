@@ -1,13 +1,13 @@
 # MCP server
 
-Programs that speak the Model Context Protocol (MCP), such as an editor, a coding assistant or another agent, can use Tureen's tools: list your models, ask one of them for text, a decision or an image, search a collection you share on the **MCP Clients** page of Preferences, look at an image or fetch a web page. Such a program can also start a saved agent of yours, once you allow that agent. The program is the *client*; Tureen is the *server*. The client's calls go through Tureen's hosts and keys, under rules you set for outside clients alone on the same page.
+Programs that speak the Model Context Protocol (MCP), such as an editor, a coding assistant or another agent, can use Tureen's tools: list your models, ask one of them for text, a decision or an image, look at an image or fetch a web page. Such a program can also list the collections of your [knowledge library](knowledge.md) that you share, search them, and read their documents whole; and it can start a saved agent of yours, once you allow that agent. The program is the *client*; Tureen is the *server*. The client's calls go through Tureen's hosts and keys, under rules you set for outside clients alone on the **MCP Clients** page of Preferences.
 
 A client reaches Tureen in one of two ways:
 
 - **Over standard input and output:** the client starts `tureen mcp`, which starts Tureen's background service if it is not running. This is the usual way, and works with Tureen's window closed.
 - **Over HTTP:** the client sends requests to `http://127.0.0.1:<port>/mcp` with a token. It is off until you switch it on, and works only while Tureen is in use.
 
-Nothing an outside client asks for can go beyond what you set: until you add a model on the **MCP Clients** page, no model can be used; until you share a collection there, a client can search none, nor learn that you have any; and until you allow an agent there, it can start none, nor learn that you have any.
+Nothing an outside client asks for can go beyond what you set: until you add a model on the **MCP Clients** page, no model can be used; until you share a collection there, a client can list, search and read none, nor learn that you have any; and until you allow an agent there, it can start none, nor learn that you have any.
 
 ## What a client can do
 
@@ -37,7 +37,14 @@ A call's result is text the client's model can read, with a JSON object beside i
 
 ### Collections and documents as resources
 
-A client that shows *resources* finds the collections you share in `resources/list`, each as `tureen:collection/<id>`; reading one gives its documents' titles and addresses, 500 at most at a time, and `tureen:document/<id>` gives a document's text, or its image and caption. A long document comes in parts of up to 100,000 characters, and each part that is not the last gives the address of the next, which ends in `?offset=` and a number. Each read is a call of `read_document` in the **Activity** window, is asked about where reading is set to ask, and counts toward **Maximum tool calls**. Switching `read_document` off takes the collections and documents away as resources too; a collection you stop sharing is gone from the next request. The answers of `search_collection` and `read_document` link to the documents they name, unless the client speaks a revision of the protocol from before 2025-06-18, which has no such links. Of the clients whose pages were read on 2026-12-26, the models of Claude Code and Gemini CLI can open a resource themselves, and in VS Code and Cursor a person attaches one.
+Some clients show *resources*: things a server offers to read, each under an address, which a person or the client's model opens. To such a client the [collections you share](#sharing-a-collection) are resources too:
+
+- **`tureen:collection/<id>`** is a collection. `resources/list` lists each one you share, and reading it gives its documents' titles and addresses, 500 at most at a time.
+- **`tureen:document/<id>`** is a document: its text, or its image and caption. A long document comes in parts of up to 100,000 characters, and each part that is not the last gives the address of the next, which ends in `?offset=` and a number.
+
+Each read is a call of `read_document` in the **Activity** window, is asked about where reading is set to ask, and counts toward **Maximum tool calls**. Switching `read_document` off takes the collections and documents away as resources too.
+
+The answers of `search_collection` and `read_document` link to the documents they name, unless the client speaks a revision of the protocol from before 2025-06-18, which has no such links. Of the clients whose pages were read on 2026-12-26, the models of Claude Code and Gemini CLI can open a resource themselves, and in VS Code and Cursor a person attaches one.
 
 ### What is not offered
 
@@ -46,7 +53,7 @@ A client that shows *resources* finds the collections you share in `resources/li
 - **Nothing a client does adds to your Knowledge Library.** **Create Collection** and **Add to Collection** are your own agents' alone: they are not listed to a client, and an agent a client started does not have them either.
 - **Nothing a client does sends you a message of its own.** **Send Notification** (`notify`) is your own agents' alone in the same way. A question a client's agent asks is told as any question is.
 - **Tureen does not pass on the tools of other MCP servers** it uses (see [Outside MCP servers](mcp-client.md)). An agent you allow that has such tools uses them in its own runs; the client never calls them itself.
-- **An output schema** is declared by `search_collection` and `read_document` alone. The tools that only look things up are marked read-only.
+- **An output schema** for the tools other than `search_collection` and `read_document`. The tools that only look things up are marked read-only.
 
 ## Setting up a client
 
@@ -162,12 +169,28 @@ The **MCP Clients** page of Preferences holds what every outside client gets. Al
 
 - **Tools:** a switch for each tool. A client that keeps the list it was given (the newer form lets it for up to a minute) sees a change within a minute.
 - **Models:** the models outside clients may use, empty to start with: "Nothing is allowed yet: an outside client may use no model until one is added here." Check a host to allow all its models, or pick one and press **Add Model**. With a paid model allowed, the page says that a client's user may approve its use, which may cost money. A call that names a model not on the list, or a role bound to one, is refused with words that say where to allow it. The list holds for an agent a client starts too: it uses the models that both this list and the agent's own allow.
-- **Collections:** a switch for each collection of the [knowledge library](knowledge.md), all off to start with. A client lists and searches only those switched on, one that is off is answered as one that does not exist, and a change holds from the next call. It holds for an agent a client starts too, which may so find less than when you start it. What a session was already given stays with it.
+- **Collections:** a switch for each collection of the [knowledge library](knowledge.md), all off to start with. A client lists, searches and reads only those switched on. See [Sharing a collection](#sharing-a-collection).
 - **Agents:** the saved agents a client may start, none to begin with. Each is listed with one sentence of what a client can have it do, its tools for files and commands named, or with why it cannot be started now. **Allow an Agent…** adds one with the folders it works in, **Edit…** changes its folders, and **Remove** takes it away. See [Starting an agent](#starting-an-agent).
 - **When to Ask:** for each class of call (paid hosts, reading, writing files, running commands, network access), **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**, for outside clients alone. As Tureen starts, a paid host and the network are asked about every time, and reading is not.
 - **Limits:** **Maximum tool calls** (50) and **Cost budget** (none), counted for each client's session across its calls, and for each run of an agent apart. A call past a limit is refused, and an agent's run that reaches one ends. **Maximum tool calls** may be empty, **Unlimited**: a client's calls are then never refused for their number, and where no budget is set for them the row warns: **No cost budget is set. With no limit here, nothing stops an outside program’s calls. A cost budget counts nothing on a host that gives no price.** The run time limit is not checked for an outside client's own calls; an agent's run works for 30 minutes at most, or less where the limit or the agent says less. A limit emptied under **Run Limits** on the **Tools** page is for every profile, outside clients included, unless this page has a number of its own. 0 allows no call. A session's calls run one at a time, in the order they came.
 - **Rules:** the answers Tureen keeps for outside clients (**Always Allow** and **Never Allow**, below). Remove one to be asked again. These rules apply to outside clients only, and to the agents they start. The rules for the window and commands do not apply to a client's own calls; to an agent a client starts, your **Never Allow** rules there apply too, and your **Always Allow** rules do not.
 - **HTTP:** above.
+
+### Sharing a collection
+
+**Collections**, on the **MCP Clients** page, has a switch for each collection of your library, with how many of its documents are ready, such as **2/3 documents ready**. None is on to begin with, and a new collection is not shared until you switch it on. For a collection you share, a client can:
+
+- **List it** and its documents (`list_models` with the kind collections, then `read_document` with the collection).
+- **Search it** (`search_collection`). Each passage found names its document and the place in it where the passage stands, so the client can open the document there.
+- **Read its documents whole** (`read_document`), as much at a time as fits one result, to the end; a PDF by its pages too, and an image document as its image and its caption.
+
+**What it reads goes to that client's own model.** The page says so: **An MCP client can search a collection you share here and read its documents whole. It may send what it reads to the company whose model it uses.** Share only what you would send to that company yourself.
+
+**A collection that is not shared is answered as one that does not exist,** by its name, its id, a document's title or a document's id. A document in two collections is read by the one you share, and the other is not named. The same holds for an agent a client starts, which may so find less than when you start it.
+
+**To take a collection back,** switch it off. The next call finds neither the collection nor its documents, and a client partway through a long document gets no more of it. What a session was already given stays with that session, and what the client kept for itself is out of Tureen's reach.
+
+**Where a document came from** is told with its text: the address of the web page it was fetched from, or the server's name and the address there for one [saved from an MCP server](knowledge.md#saved-from-an-mcp-server). For one an agent of yours [added](knowledge.md#added-by-an-agent), the client is told that an agent saved it and from what address, but never the agent's name nor a file's path: only that it came from a file.
 
 ## Approval
 

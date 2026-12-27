@@ -25,7 +25,7 @@ Without `-o` the file is printed on standard output. With `-o`, a file already t
 | `allowedModels` | The models each profile may use, `tab`, `cli`, `mcp` and `agent`, each list whole |
 | `roles` | Each role and the model bound to it for every session; a built-in role only when a model is bound to it |
 | `hosts` | Each host: its name, short name, type, address, whether it is the default, whether it is paid, its two switches for an [Anthropic](hosts-and-providers.md#anthropic) host, its two privacy switches and its region for a [gateway](hosts-and-providers.md#which-providers-a-gateway-may-use), and its [price ceiling](hosts-and-providers.md#a-price-ceiling). A model's own settings, its context size and fallback models, are not in the file |
-| `mcpServers` | Each outside MCP server, with every field its settings have: its sandbox, its folders, its **Network** switch and **Tell This Server the Agent’s Folders** among them |
+| `mcpServers` | Each outside MCP server, with every field its settings have: its sandbox, its folders, its **Network** switch, **Tell This Server the Agent’s Folders** and **Resources and Prompts** (`resources`) among them |
 | `folders` | Each granted folder, by its real path: its trust level, its network switch, its variables, the folders bound back for its tools, and whether commands may read its secret files |
 
 Before the members, `format` is `tureen-settings`, `version` is `1`, `exported` is when it was made, in UTC, and `tureen` is the version of Tureen that made it.

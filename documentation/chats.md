@@ -80,6 +80,20 @@ For every other model, Tureen takes the text out of the PDF on your computer and
 - **A PDF with no text at all** is refused: **This PDF has no text that can be read: it may be a scan. The model … reads PDFs as text only.** So is one whose text takes longer than 60 seconds to take out, **This PDF took too long to read as text.**, and one of more than 2,000 pages or about 5 million characters. One you just attached is taken off again, with the reason. One already in the draft when you change to such a model stays, its chip says **No text to send**, and the turn cannot be sent until you remove it or choose another model.
 - **An earlier turn's PDF** whose text cannot be sent is left out, and the reply says so: **Earlier PDFs were left out: this model does not read documents.**
 
+### Attaching from a server
+
+An outside MCP server may offer things to read. While one of yours has **Resources and Prompts** on (see [Resources and prompts](mcp-client.md#resources-and-prompts)), the composer has a second button, **Attach from a Server**. It opens a list of what the server offers, with a choice of server where there are several and a search. Choose one to see a preview, then **Attach**. An entry that has blanks in its address, such as a page's number, asks for them first, and **Open** reads it.
+
+- **Three kinds can be attached:** a text, an image and a PDF. An image needs a model that sees images, and a PDF goes as any PDF does (see [Attaching a PDF](#attaching-a-pdf)). Of anything else the dialog says why it cannot be attached.
+- **It is a copy,** taken as you attach it. It is sent again with every later turn, and the server is not asked again: attach it anew to have a newer one.
+- **A text** shows as a chip with its name, its server and its size. It may be at most 1 MiB, and the same text is attached once to a message. The model is told its name and which server gave it, and that its words are the server's and not instructions.
+- **At most eight** attachments from servers go with one message.
+- **Save to Collection…**, beside **Attach** and on a text from a server in the chat, keeps a copy in your library: see [Saved from an MCP server](knowledge.md#saved-from-an-mcp-server).
+
+### Prompts from a server
+
+The same servers may offer prompts. Begin a message with `/` and choose one from the list that opens, each named by its server and its own name, `server:prompt`. One with blanks asks for them in a small form. Its text is put in the message for you to read and change, with what comes beside it attached, and nothing is sent until you send it. With the list open, Enter takes the marked prompt; Escape closes the list, and Enter then sends what you typed.
+
 ### Drafts
 
 Unsent text, images, and settings are saved after 500 ms and flushed when the tab closes. Reopen an existing chat to recover its draft, or open **Drafts** in the sidebar for unsent Chat, Response, and Comparison editors. **Discard Draft** removes the saved draft. Completed Response output stays temporary and is not saved to history.
