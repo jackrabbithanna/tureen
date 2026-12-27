@@ -2061,6 +2061,11 @@ msgstr "{key} deve ser texto."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be at most {most} bytes of text; this is {size}."
+msgstr "{key} deve ter no máximo {most} bytes de texto; este tem {size}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be one of: {choices}."
 msgstr "{key} deve ser um de: {choices}."
 
@@ -2391,6 +2396,10 @@ msgstr "Instruções do agente"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "O que é dito a um agente sobre o seu trabalho, depois das regras que o Tureen lhe dá."
+
+#: src/settings_registry.py
+msgid "Your instructions for every agent"
+msgstr "As suas instruções para cada agente"
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -5801,6 +5810,14 @@ msgstr "Limites de competências e instruções"
 #: src/settings_descriptors.py
 msgid "Compact Limits"
 msgstr "Limites da compactação"
+
+#: src/settings_descriptors.py src/widgets/own_instructions.py
+msgid "Your Instructions"
+msgstr "As suas instruções"
+
+#: src/settings_descriptors.py src/settings_registry.py
+msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
+msgstr "Enviadas a cada agente, antes das do próprio agente. As palavras não mudam nenhuma permissão: é uma regra ou o nível de confiança de uma pasta que impede uma ação."
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -16328,6 +16345,11 @@ msgstr "O que manter (opcional)"
 #, python-brace-format
 msgid "{0} of {1} characters"
 msgstr "{0} de {1} caracteres"
+
+#: src/widgets/own_instructions.py
+#, python-brace-format
+msgid "{0} of {1} bytes used"
+msgstr "{0} de {1} bytes usados"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

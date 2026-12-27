@@ -2062,6 +2062,11 @@ msgstr "Το {key} πρέπει να είναι κείμενο."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be at most {most} bytes of text; this is {size}."
+msgstr "Το {key} πρέπει να είναι το πολύ {most} byte κειμένου· αυτό είναι {size}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be one of: {choices}."
 msgstr "Το {key} πρέπει να είναι ένα από: {choices}."
 
@@ -2392,6 +2397,10 @@ msgstr "Οδηγίες του πράκτορα"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Τι λέγεται σε έναν πράκτορα για τη δουλειά του, μετά τους κανόνες που του δίνει το Tureen."
+
+#: src/settings_registry.py
+msgid "Your instructions for every agent"
+msgstr "Οι οδηγίες σας για κάθε πράκτορα"
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -5818,6 +5827,14 @@ msgstr "Όρια δεξιοτήτων και οδηγιών"
 #: src/settings_descriptors.py
 msgid "Compact Limits"
 msgstr "Όρια συμπύκνωσης"
+
+#: src/settings_descriptors.py src/widgets/own_instructions.py
+msgid "Your Instructions"
+msgstr "Οι οδηγίες σας"
+
+#: src/settings_descriptors.py src/settings_registry.py
+msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
+msgstr "Στέλνονται σε κάθε πράκτορα, πριν από τις δικές του. Οι λέξεις δεν αλλάζουν καμία άδεια: μια ενέργεια τη σταματά ένας κανόνας ή το επίπεδο εμπιστοσύνης ενός φακέλου."
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -16362,6 +16379,11 @@ msgstr "Τι να διατηρηθεί (προαιρετικό)"
 #, python-brace-format
 msgid "{0} of {1} characters"
 msgstr "{0} από {1} χαρακτήρες"
+
+#: src/widgets/own_instructions.py
+#, python-brace-format
+msgid "{0} of {1} bytes used"
+msgstr "Χρησιμοποιούνται {0} από {1} byte"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

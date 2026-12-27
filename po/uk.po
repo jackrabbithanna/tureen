@@ -2047,6 +2047,11 @@ msgstr "{key} має бути текстом."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be at most {most} bytes of text; this is {size}."
+msgstr "{key} має містити не більше {most} байтів тексту; тут {size}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be one of: {choices}."
 msgstr "{key} має бути одним із: {choices}."
 
@@ -2378,6 +2383,10 @@ msgstr "Інструкції агента"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Що агентові кажуть про його роботу, після правил, які дає йому Tureen."
+
+#: src/settings_registry.py
+msgid "Your instructions for every agent"
+msgstr "Ваші інструкції для кожного агента"
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -5802,6 +5811,14 @@ msgstr "Обмеження навичок та інструкцій"
 #: src/settings_descriptors.py
 msgid "Compact Limits"
 msgstr "Обмеження стиснення"
+
+#: src/settings_descriptors.py src/widgets/own_instructions.py
+msgid "Your Instructions"
+msgstr "Ваші інструкції"
+
+#: src/settings_descriptors.py src/settings_registry.py
+msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
+msgstr "Надсилаються кожному агенту перед його власними. Слова не змінюють дозволів: дію зупиняє правило або рівень довіри до теки."
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -16392,6 +16409,11 @@ msgstr "Що зберегти (необов’язково)"
 #, python-brace-format
 msgid "{0} of {1} characters"
 msgstr "{0} з {1} символів"
+
+#: src/widgets/own_instructions.py
+#, python-brace-format
+msgid "{0} of {1} bytes used"
+msgstr "Використано {0} з {1} байтів"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

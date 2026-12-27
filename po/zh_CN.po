@@ -1957,6 +1957,11 @@ msgstr "{key} 必须是文本。"
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be at most {most} bytes of text; this is {size}."
+msgstr "{key} 最多为 {most} 字节的文本；此文本为 {size} 字节。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be one of: {choices}."
 msgstr "{key} 必须是以下之一：{choices}。"
 
@@ -2286,6 +2291,10 @@ msgstr "智能体说明"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "在 Tureen 给出的规则之后，告诉智能体的关于其工作的内容。"
+
+#: src/settings_registry.py
+msgid "Your instructions for every agent"
+msgstr "您给每个智能体的指示"
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -5601,6 +5610,14 @@ msgstr "技能和说明限制"
 #: src/settings_descriptors.py
 msgid "Compact Limits"
 msgstr "压缩限制"
+
+#: src/settings_descriptors.py src/widgets/own_instructions.py
+msgid "Your Instructions"
+msgstr "您的指示"
+
+#: src/settings_descriptors.py src/settings_registry.py
+msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
+msgstr "发送给每个智能体，位于智能体自己的指示之前。文字不会改变任何权限：阻止操作的是规则或文件夹的信任级别。"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -16036,6 +16053,11 @@ msgstr "要保留的内容（可选）"
 #, python-brace-format
 msgid "{0} of {1} characters"
 msgstr "{0} / {1} 个字符"
+
+#: src/widgets/own_instructions.py
+#, python-brace-format
+msgid "{0} of {1} bytes used"
+msgstr "已使用 {0} / {1} 字节"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

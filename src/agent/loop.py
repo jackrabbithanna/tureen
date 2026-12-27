@@ -108,6 +108,10 @@ whether `AGENTS.md` at the top of its working folder is read: by the grant's swi
 stretch. Read, it is kept as a `CUSTOM` event `events.INSTRUCTIONS` before the run's first request, and every request
 of the run, every agent's, sends it from the log in its system prompt, after the folder's rules (`_project`).
 
+The person's own instructions for every agent (step 17, WP-373, `agent.own_instructions`): taken from the run's settings
+by its first agent in the same stretch, kept as a `CUSTOM` event `events.OWN_INSTRUCTIONS`, and sent from the log by every
+agent of the run after the project's file. Not in a run that serves an outside client.
+
 A project's skills (step 13, WP-302, `agent.project_skills`): decided at the same place, for a run that is offered skills
 and whose model calls tools: by the grant's switch, or a question. A run that asks about both stops once, with both, and a
 stretch that answers either is `fresh`; the list below is taken only in a stretch that does not stop.
@@ -210,6 +214,7 @@ from . import create_skill
 from . import blocks, by_name
 from . import context as contexts
 from . import instructions
+from . import own_instructions
 from . import owner as owners
 from . import plan as plans
 from . import plan_document
@@ -424,12 +429,13 @@ def asks_models(tools) -> bool:
 
 def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: Optional[str] = None,
                   part: Optional[str] = None, project: Optional[str] = None, planning: Optional[str] = None,
-                  skills: Optional[str] = None) -> str:
+                  skills: Optional[str] = None, own: Optional[str] = None) -> str:
     """The orchestrator's system prompt: the rules of tools and handles, the words of sub-agents where there are any
     (`part`: `agent.subagents.CHILD` for a sub-agent, `PARENT` for an agent offered `spawn_agent`), the roles with the
     model each is bound to and the models a call may name (`roles` None: neither, for a run with no tool that takes
     one, `asks_models`), the folder's rules where the run has the OS tools (`folder`,
     `folder_rules`), the project's instructions file where the run read one (`project`, `agent.instructions.block`),
+    the person's own instructions for every agent (`own`, `agent.own_instructions.block`),
     the list of skills where the run is offered any (`skills`, `agent.skill_list.block`),
     the instructions of a run that plans first while its plan is not approved (`planning`, `agent.plan_first`, WP-285),
     then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None
@@ -445,6 +451,8 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
         lines += ['', folder]
     if project:
         lines += ['', project]
+    if own:
+        lines += ['', own]
     if skills:
         lines += ['', skills]
     if planning:
@@ -1325,7 +1333,8 @@ class AgentKind(RunKind):
                                self._roles(context) if asks_models(tools) else None,
                                self._allowed(context), self._folder_rules(context, form), part,
                                self._project(context), planning,
-                               self._skills(context) if tools.source(skill_tools.LOAD) == skill_tools.SOURCE else None)
+                               self._skills(context) if tools.source(skill_tools.LOAD) == skill_tools.SOURCE else None,
+                               self._own(context))
         return WireOptions(system=system, tools=tools.wire_tools() or None)
 
     def _run_folders(self, record) -> paths.Folders:
@@ -1361,6 +1370,12 @@ class AgentKind(RunKind):
         if not presets.works_in_folders(context.request):
             return None
         return instructions.block(instructions.kept(event for _s, event in context.history()))
+
+    @staticmethod
+    def _own(context) -> Optional[str]:
+        """The person's own instructions as the run kept them (`agent.own_instructions`), read from the log, every agent of
+        the run alike; None where it kept none."""
+        return own_instructions.block(own_instructions.kept(event for _s, event in context.history()))
 
     @staticmethod
     def _skills(context) -> Optional[str]:
@@ -1591,6 +1606,8 @@ class AgentKind(RunKind):
                 if asked is not None or skills is not None:
                     return context.ask([*(asked.interrupts if asked is not None else ()),
                                         *([skills] if skills is not None else ())])
+                wire = replace(wire, system=self._wire(context, tools, form).system)
+            if owner is None and own_instructions.take(context):
                 wire = replace(wire, system=self._wire(context, tools, form).system)
             # The run's other checks passed: the servers its tools need are started, and those left out go from
             # what the host is offered.

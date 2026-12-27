@@ -2017,6 +2017,11 @@ msgstr "يجب أن يكون {key} نصًا."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be at most {most} bytes of text; this is {size}."
+msgstr "يجب ألا يزيد {key} عن {most} بايت من النص؛ هذا النص {size} بايت."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be one of: {choices}."
 msgstr "يجب أن يكون {key} واحدًا من: {choices}."
 
@@ -2351,6 +2356,10 @@ msgstr "تعليمات الوكيل"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "ما يُقال للوكيل عن عمله، بعد القواعد التي يعطيه إياها Tureen."
+
+#: src/settings_registry.py
+msgid "Your instructions for every agent"
+msgstr "تعليماتك لكل وكيل"
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -5756,6 +5765,14 @@ msgstr "حدود المهارات والتعليمات"
 #: src/settings_descriptors.py
 msgid "Compact Limits"
 msgstr "حدود الضغط"
+
+#: src/settings_descriptors.py src/widgets/own_instructions.py
+msgid "Your Instructions"
+msgstr "تعليماتك"
+
+#: src/settings_descriptors.py src/settings_registry.py
+msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
+msgstr "تُرسل إلى كل وكيل قبل تعليماته الخاصة. الكلمات لا تغيّر أي إذن: ما يوقف الإجراء هو قاعدة أو مستوى الثقة في المجلد."
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -16539,6 +16556,11 @@ msgstr "ما يجب الاحتفاظ به (اختياري)"
 #, python-brace-format
 msgid "{0} of {1} characters"
 msgstr "{0} من {1} حرفًا"
+
+#: src/widgets/own_instructions.py
+#, python-brace-format
+msgid "{0} of {1} bytes used"
+msgstr "استُخدم {0} من {1} بايت"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

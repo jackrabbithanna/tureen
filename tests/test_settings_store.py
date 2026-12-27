@@ -210,6 +210,7 @@ KEYS = {
     'agent.hide_home': (True, {}, False, False),
     'agent.network_ports': ([22, 53, 80, 443], {}, False, False),
     'agent.system_prompt': (settings_registry.DEFAULT_AGENT_PROMPT, {}, False, False),
+    'agent.own_instructions': ('', {}, False, False),
 }
 # What an import of the settings file does with each setting's value (step 9, WP-228): sets it at once, or lets it wait
 # for a window to confirm it. Written out key by key, so that a setting added or moved shows here.
@@ -237,7 +238,7 @@ IMPORTS = {
     'mcp_client.idle_seconds': 'confirm', 'mcp_client.max_tools': 'confirm',
     'agent.guarded_files': 'confirm', 'agent.command_seconds': 'confirm', 'agent.command_seconds_max': 'confirm',
     'agent.contain': 'confirm', 'agent.hide_home': 'confirm', 'agent.network_ports': 'confirm',
-    'agent.system_prompt': 'confirm', 'skills.folders': 'confirm',
+    'agent.system_prompt': 'confirm', 'agent.own_instructions': 'confirm', 'skills.folders': 'confirm',
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
         'ollama_cloud': True, 'openrouter': True, 'vercel': True, 'openai_official': True,
@@ -556,6 +557,9 @@ class DescriptorTests(unittest.TestCase):
             (Descriptor('count', 'number', 2, integer=True, minimum=1, maximum=4, imports='confirm'), ([1, 4], [0, 5, 2.5, True, '3', None])),
             (Descriptor('amount', 'number', None, minimum=0, nullable=True, imports='confirm'), ([0, 2.5, None, 10**6], [-0.01, float('nan'), float('inf'), False])),
             (Descriptor('text', 'text', '', imports='confirm'), (['', 'words'], [3, None, ['a']])),
+            (Descriptor('bounded', 'text', '', most=8, imports='confirm'), (
+                ['', 'a\n\tb\r\nc', 'ü' * 4, '\u2600\ufe0f'],
+                [3, None, 'x' * 9, 'ü' * 5, 'a\x1b[1m', 'a\rb', 'a\u200bb', 'a\u202eb', '\ufeffa', '\ud800'])),
             (Descriptor('choice', 'choice', 'b', choices=('a', 'b'), imports='confirm'), (['a', 'b'], ['c', None, 0])),
             (Descriptor('target', 'model', None, nullable=True, imports='confirm'), (
                 [None, {'hostId': 'h', 'model': 'm'}],

@@ -97,6 +97,15 @@ The orchestrator is told a fixed set of rules about tools and handles, the roles
 
 The default also tells the agent two things of a model you name (see [A model the agent names](#a-model-the-agent-names)): to find its exact name with `list_models`, by its host and a word of the name, where it does not know it; and where a model you named cannot be used, to use the likeliest other without asking, and to say in its answer which model it used and why. A session that keeps no instructions of its own is sent the default as it is now. Instructions a tab, a session or a saved agent keeps as its own, those copied in with **Start from the Default** among them, keep the words they have.
 
+### Your instructions
+
+What you want of every agent, such as "Answer in British English." or "Never commit for me.", you write once: in Preferences, on the **Tools** page, under **Your Instructions**, and press **Apply**. It is the setting `agent.own_instructions`, empty to begin with, 8 KiB of text at most; how much is used is said under the field. A text with a character you would not see in it, such as one that changes the direction of the words round it, is refused.
+
+- **Where it goes:** into the rules an agent is told, after a project's `AGENTS.md` and before the agent's own instructions, in every request of the run. A run takes it once, as it begins, and keeps it in its record, so a change reaches the next run.
+- **How it differs from an agent's Instructions:** those belong to one tab or one saved agent, and take the place of the default. Yours are added to all of them.
+- **Who is sent it:** every agent you start, in a tab or with `tureen run`, saved agents and prompt recipes among them, and their [sub-agents](#sub-agents). Not a chat, and not an agent that [a program outside Tureen](mcp-server.md#starting-an-agent) starts.
+- **Words change no permission.** An agent may still ask for what you wrote it should not do. What stops an action is a rule, a folder's trust level or your answer (see [Approvals](#approvals)).
+
 ## While it works
 
 The status under the timeline says **Working…**, **Waiting for an answer**, **Paused**, **Complete**, **Failed** or **Stopped**.

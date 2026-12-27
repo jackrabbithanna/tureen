@@ -524,6 +524,21 @@ class KindTests(ImportCase):
                                  [f'{key}: no collection here has the id elsewhere.'] if refused else [])
                 self.assertEqual(self.db.settings.resolve(key, 'tab').value, [collection])
 
+    def test_the_person_s_own_instructions_wait_for_the_window_and_are_held_to_the_setting(self):
+        # WP-373: words every agent is sent, so none is set by a file alone.
+        key, text = 'agent.own_instructions', 'Answer in British English.\nNever commit.'
+        made = self.imported(self.document(settings=[{'key': key, 'profile': '', 'value': text}]))
+        self.assertEqual(([change['becomes'] for change in made['waiting']], made['applied']), ([{'value': text}], []))
+        self.assertEqual(self.db.settings.resolve(key, 'tab').value, '')
+        self.assertEqual(self.confirmed(made['importId'], [made['waiting'][0]['id']])['refused'], [])
+        self.assertEqual(self.db.settings.resolve(key, 'tab').value, text)
+        setting, = [each for each in self.members()['settings'] if each['key'] == key]
+        self.assertEqual(setting, {'key': key, 'profile': '', 'value': text})
+        for given, why in (('x' * 8193, 'at most 8192 bytes'), ('a\u200bb', 'hidden character, U\\+200B')):
+            with self.subTest(why=why), self.assertRaisesRegex(ImportRefusedError, why):
+                self.imported(self.document(settings=[{'key': key, 'profile': '', 'value': given}]))
+        self.assertEqual(self.db.settings.resolve(key, 'tab').value, text)
+
     def test_a_folder_that_is_not_there_or_holds_the_home_folder_is_not_importable_and_says_why(self):
         gone = os.path.join(self.root, 'gone')
         a_file = os.path.join(self.root, 'a-file')

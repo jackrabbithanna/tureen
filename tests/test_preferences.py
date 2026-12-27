@@ -36,11 +36,12 @@ from src.settings_store import BUILTIN_ROLES
 from src.runtime import Runtime
 from src import search_reader, settings_policy, settings_registry
 from src.settings_descriptors import Descriptor, Group, Page, Registry
-from src.settings_registry import MCP_COLLECTIONS, MCP_TOOLS
+from src.settings_registry import MCP_COLLECTIONS, MCP_TOOLS, OWN_INSTRUCTIONS, OWN_INSTRUCTIONS_BYTES
 from src.tools import RISKS
 from src.widgets import setting_rows
 from src.widgets import mcp_clients
 from src.widgets.mcp_clients import McpCollections, McpHttp, McpModels, McpTools
+from src.widgets.own_instructions import OwnInstructions
 from src.widgets.session_guards import ASKING
 from src.widgets.setting_rows import SettingRow
 from src.window import TureenWindow
@@ -502,9 +503,9 @@ class PreferencesWindowTests(unittest.TestCase):
         self.assertEqual(self.window.get_dialogs().get_n_items(), 1)
         self.assertIs(self.window.preferences, dialog)
         # The dialog's, the two models' rows (WP-209), quick ask's key's (WP-211), the MCP clients page's tool
-        # switches', collections' (WP-361), agents' (WP-360) and HTTP's, and the Folders page's mode and folder list (which reads the folders again when
+        # switches', the instructions for every agent (WP-373), collections' (WP-361), agents' (WP-360) and HTTP's, and the Folders page's mode and folder list (which reads the folders again when
         # `agent.network_ports` changes, WP-192).
-        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 10)
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 11)
         # What the app reads: the General page with the default host and the models, and the Tools page with the
         # built-in roles' models and the policy.
         roles = next(row for row in dialog.column_rows if isinstance(row, RolesList))
@@ -673,7 +674,7 @@ class PreferencesWindowTests(unittest.TestCase):
 WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
 # The groups of the General and Tools pages, then the MCP clients page's.
 TOOLS_GROUPS = ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line', 'Settings File',
-                'Roles', 'When to Ask', 'Run Limits', 'Reply Limits', 'Tool Result Limits',
+                'Roles', 'Your Instructions', 'When to Ask', 'Run Limits', 'Reply Limits', 'Tool Result Limits',
                 'Skill and Instruction Limits', 'Compact Limits', 'Rules']
 MCP_GROUPS = ['Tools', 'Models', 'Collections', 'Agents', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 # The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
@@ -1796,6 +1797,60 @@ class McpClientsPageTests(PageCase):
         mcp.buttons[str(made)].emit('clicked')
         pump_until(lambda: not mcp.rows and len(self.shown()) == 1)
         self.assertEqual([rule['profile'] for rule in self.storage.db.rules.rules()], [''])
+
+
+class OwnInstructionsTests(PageCase):
+    """The group Your Instructions of the Tools page (step 17, WP-373)."""
+
+    @property
+    def own(self):
+        found = next(row for row in self.dialog.column_rows if type(row) is OwnInstructions)
+        pump_until(lambda: found.loaded)
+        return found
+
+    def typed(self, text):
+        self.own.field.get_buffer().set_text(text)
+
+    def test_a_text_is_applied_counted_shown_again_and_cleared(self):
+        own = self.own
+        descriptor = self.settings.registry.get(OWN_INSTRUCTIONS)
+        self.assertEqual((descriptor.group.id, descriptor.group.page.id), ('own_instructions', 'tools'))
+        self.assertEqual((own.text(), own.count.get_text(), own.apply.get_sensitive()),
+                         ('', '0 of 8,192 bytes used', False))
+        self.typed('Größe in cm.\nBe brief.')
+        self.assertEqual((own.count.get_text(), self.stored(OWN_INSTRUCTIONS)), ('24 of 8,192 bytes used', {}))
+        own.apply.emit('clicked')
+        pump_until(lambda: self.stored(OWN_INSTRUCTIONS) == {'': 'Größe in cm.\nBe brief.'}
+                   and not own.apply.get_sensitive())
+        self.dialog.force_close()
+        self.settle()
+        self.open()
+        own = self.own
+        self.assertEqual((own.text(), own.count.get_text()), ('Größe in cm.\nBe brief.', '24 of 8,192 bytes used'))
+        # Changed elsewhere: shown, unless an edit is not applied yet.
+        self.context.engine.set_setting({'key': OWN_INSTRUCTIONS, 'value': 'From elsewhere.'})
+        pump_until(lambda: own.text() == 'From elsewhere.')
+        self.typed('Mine.')
+        self.context.engine.set_setting({'key': OWN_INSTRUCTIONS, 'value': 'Again.'})
+        pump_until(lambda: own.stored == 'Again.')
+        self.assertEqual((own.text(), own.apply.get_sensitive()), ('Mine.', True))
+        # White space alone is none.
+        self.typed(' \n ')
+        own.apply.emit('clicked')
+        pump_until(lambda: self.stored(OWN_INSTRUCTIONS) == {} and own.stored == '')
+        self.assertEqual((own.text(), own.apply.get_sensitive()), ('', False))
+
+    def test_a_text_refused_stays_in_the_field_with_why(self):
+        own = self.own
+        for text, why in (('x' * (OWN_INSTRUCTIONS_BYTES + 1),
+                           'agent.own_instructions must be at most 8192 bytes of text; this is 8193.'),
+                          ('a\u202eb', 'agent.own_instructions: holds a hidden character, U+202E. Remove it.')):
+            with self.subTest(why=why):
+                self.typed(text)
+                self.assertEqual(own.count.has_css_class('error'), len(text) > OWN_INSTRUCTIONS_BYTES)
+                own.apply.emit('clicked')
+                pump_until(lambda: own.notice.get_visible() and own.notice.get_text() == why)
+                self.assertEqual((own.text(), own.apply.get_sensitive(), self.stored(OWN_INSTRUCTIONS)), (text, True, {}))
 
 
 class McpCollectionsPageTests(PageCase):

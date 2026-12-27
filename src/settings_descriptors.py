@@ -15,7 +15,8 @@ PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The layering rule's seven layers, from the bottom up.
 LAYERS = ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request')
 # `names` is a list of names or ids, each a text, none twice (`mcp_server.tools`), at most `most` of them where it is
-# given (`mcp_server.collections`); `numbers` a list of whole numbers, each
+# given (`mcp_server.collections`); a `text` with a `most` is at most that many bytes of UTF-8 and holds no character a
+# person would not see (`agent.own_instructions`); `numbers` a list of whole numbers, each
 # within `minimum` and `maximum`, none twice, at most `most` of them (`agent.network_ports`); `agents` the saved agents
 # outside MCP clients may start (`mcp_server.agents`), each with where it works (`_agent_entry`), none twice, at most
 # `most` of them.
@@ -115,6 +116,10 @@ DESKTOP_SEARCH = Group('desktop_search', GENERAL, lambda: _('Desktop Search'), _
 # The policy's page: when to ask (`approval.*`), the limits on a run, and the remembered answers (`preferences`).
 TOOLS = Page('tools', lambda: _('Tools'), 'applications-engineering-symbolic')
 APPROVALS = Group('approvals', TOOLS, lambda: _('When to Ask'))
+# The person's own words to every agent (`agent.own_instructions`, step 17, WP-373; `widgets.own_instructions`).
+OWN_WORDS = Group('own_instructions', TOOLS, lambda: _('Your Instructions'),
+                  lambda: _('Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s '
+                            'trust is what stops an action.'))
 # The limits (step 14, WP-328), in five groups; their rows and the order they stand in, here and on the agent's tab, are
 # `settings_registry.LIMIT_ROWS`.
 RUN_LIMITS = Group('run_limits', TOOLS, lambda: _('Run Limits'))
@@ -174,7 +179,8 @@ class Descriptor:
     choice_labels: Optional[Callable[[], tuple]] = None
     group: Optional[Group] = None
     shown: bool = False
-    # The most items a `numbers` or an `agents` list may hold, and a `names` list where it is given.
+    # The most items a `numbers` or an `agents` list may hold, and a `names` list where it is given; of a `text`, where
+    # it is given, the most bytes.
     most: Optional[int] = None
     # A word for a nullable setting left empty, called when shown, which Preferences draws on its empty row.
     empty: Optional[Callable[[], str]] = None
@@ -275,6 +281,14 @@ def validate(descriptor, value, layer=None):
         refuse(_('{key} must be on or off.'))
     if kind == 'text' and not isinstance(value, str):
         refuse(_('{key} must be text.'))
+    if kind == 'text' and descriptor.most is not None and value:
+        size = len(value.encode('utf-8', 'surrogatepass'))
+        if size > descriptor.most:
+            refuse(_('{key} must be at most {most} bytes of text; this is {size}.'), most=descriptor.most, size=size)
+        from .agent.recipe import hidden  # the check a recipe's text gets; loaded only where there is a text to look at
+        character = hidden(value, letters=True)  # a person's own words: a joiner between two letters is writing
+        if character is not None:
+            refuse(_('{field}: holds a hidden character, U+{code}. Remove it.'), field=key, code=f'{ord(character):04X}')
     if kind == 'choice' and (not isinstance(value, str) or value not in descriptor.choices):
         refuse(_('{key} must be one of: {choices}.'), choices=', '.join(descriptor.choices))
     if kind == 'model' and not (isinstance(value, dict) and set(value) == {'hostId', 'model'}

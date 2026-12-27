@@ -5,8 +5,8 @@ from typing import Any, Mapping, Optional
 
 from . import search_reader, settings_policy
 from .settings_descriptors import (ACTIVITY, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, NOTIFICATIONS,
-                                   REPLY_LIMITS, RESULT_LIMITS, RUN_LIMITS, SKILL_LIMITS, SUMMARY_LIMITS, Descriptor,
-                                   Registry)
+                                   OWN_WORDS, REPLY_LIMITS, RESULT_LIMITS, RUN_LIMITS, SKILL_LIMITS, SUMMARY_LIMITS,
+                                   Descriptor, Registry)
 
 DEFAULT_MODEL = Descriptor('default_model', 'text', None, nullable=True,
                            label=lambda: _('Default model'),
@@ -38,6 +38,10 @@ DEFAULT_AGENT_PROMPT = (
     'the user named cannot be used, use the likeliest other and go on without asking, and say in your answer which '
     'model you used and why. When the task is done, or you cannot go further, answer the user plainly: what you did, '
     'what you found, and anything left to do.')
+# The person's own instructions for every agent (step 17, WP-373), sent beside each agent's own, and the most of them in
+# bytes of UTF-8. Read from a run's settings as it begins (`agent.own_instructions`).
+OWN_INSTRUCTIONS = 'agent.own_instructions'
+OWN_INSTRUCTIONS_BYTES = 8 * 1024
 # The most tokens each reply of an agent's orchestrator may hold (step 4, WP-106; step 10, WP-240), sent as the
 # request's maximum output tokens (`num_predict`): empty is automatic, worked out for each model; 0 sends none; a
 # number is fixed, brought down to the model's own most. Read by its loop (`agent.loop`, `agent.context.output_cap`).
@@ -401,6 +405,11 @@ DESCRIPTORS = (
                label=lambda: _('Agent instructions'),
                help=lambda: _('What an agent is told about its work, after the rules Tureen gives it.'),
                imports='confirm'),
+    Descriptor(OWN_INSTRUCTIONS, 'text', '', most=OWN_INSTRUCTIONS_BYTES,
+               label=lambda: _('Your instructions for every agent'),
+               help=lambda: _('Sent to every agent, before the agent’s own. Words change no permission: a rule or a '
+                              'folder’s trust is what stops an action.'),
+               group=OWN_WORDS, imports='confirm'),
 )
 
 

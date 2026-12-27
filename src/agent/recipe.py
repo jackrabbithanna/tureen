@@ -113,6 +113,7 @@ MOST_DIGITS = 9
 MANY = ('image',)
 # The joiner of an emoji's parts: the one invisible character a text may hold, and only between emoji.
 JOINER = '\u200d'
+NON_JOINER = '\u200c'
 # Letters and marks that draw nothing: the Hangul fillers, the braille blank, the combining grapheme joiner.
 FILLERS = frozenset('\u115f\u1160\u3164\uffa0\u2800\u034f')
 # The categories of what is not seen: format characters, separators of lines and paragraphs, controls, characters
@@ -146,15 +147,27 @@ def _emoji(character: str) -> bool:
             or code in (0xFE0F, 0x20E3) or unicodedata.category(character) == 'So')
 
 
-def hidden(text: str, joiner: bool = True) -> Optional[str]:
+def _written(character: str) -> bool:
+    """A letter or a mark of a letter: what a joiner or a non-joiner stands between in writing."""
+    return unicodedata.category(character)[0] in 'LM'
+
+
+def hidden(text: str, joiner: bool = True, letters: bool = False) -> Optional[str]:
     """The first character of `text` a person would not see, or that changes how the rest reads; None when there is
     none. Taken: the tab, the line break, a carriage return just before a line break, and (with `joiner`) the joiner
     of an emoji's parts between two emoji. Refused: every other control, format character (direction marks,
     embeddings, overrides and isolates, zero-width spaces, tags, the byte order mark), line and paragraph separator,
     character not assigned or for private use, the variation selectors but the text and emoji ones (U+FE0E, U+FE0F),
-    and the letters that draw nothing (`FILLERS`)."""
+    and the letters that draw nothing (`FILLERS`).
+
+    With `letters`, for words a person types themselves (`agent.own_instructions`, WP-373): the joiner and the
+    non-joiner (U+200D, U+200C) are taken between two letters or marks, where Persian and the scripts of India write
+    them; anywhere else they are refused as before."""
     for index, character in enumerate(text):
         if character in '\t\n':
+            continue
+        if letters and character in (JOINER, NON_JOINER) and index and _written(text[index - 1]) \
+                and _written(text[index + 1:index + 2] or ' '):
             continue
         if character == '\r':
             if text[index + 1:index + 2] == '\n':

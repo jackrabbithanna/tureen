@@ -8797,6 +8797,14 @@ msgstr ""
 msgid "Compact Limits"
 msgstr ""
 
+#: src/settings_descriptors.py src/widgets/own_instructions.py
+msgid "Your Instructions"
+msgstr ""
+
+#: src/settings_descriptors.py src/settings_registry.py
+msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
+msgstr ""
+
 #: src/preferences.py:814
 msgid ""
 "Counted for each outside client across its calls, which run one at a time."
@@ -9214,6 +9222,11 @@ msgstr ""
 #: src/settings_descriptors.py:222
 #, python-brace-format
 msgid "{key} must be text."
+msgstr ""
+
+#: src/settings_descriptors.py
+#, python-brace-format
+msgid "{key} must be at most {most} bytes of text; this is {size}."
 msgstr ""
 
 #: src/settings_descriptors.py:224
@@ -10306,6 +10319,10 @@ msgstr ""
 
 #: src/settings_registry.py:234
 msgid "What an agent is told about its work, after the rules Tureen gives it."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Your instructions for every agent"
 msgstr ""
 
 #: src/settings_store.py:224
@@ -17764,6 +17781,11 @@ msgstr ""
 #: src/widgets/compact_dialog.py
 #, python-brace-format
 msgid "{0} of {1} characters"
+msgstr ""
+
+#: src/widgets/own_instructions.py
+#, python-brace-format
+msgid "{0} of {1} bytes used"
 msgstr ""
 
 #: src/run_words.py src/widgets/agent_view.py

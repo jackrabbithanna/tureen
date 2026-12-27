@@ -2031,6 +2031,11 @@ msgstr "{key} metin olmalı."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be at most {most} bytes of text; this is {size}."
+msgstr "{key} en fazla {most} bayt metin olmalı; bu metin {size} bayt."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be one of: {choices}."
 msgstr "{key} şunlardan biri olmalı: {choices}."
 
@@ -2361,6 +2366,10 @@ msgstr "Ajan yönergeleri"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Tureen’in verdiği kurallardan sonra bir ajana işi hakkında söylenenler."
+
+#: src/settings_registry.py
+msgid "Your instructions for every agent"
+msgstr "Her ajan için yönergeleriniz"
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -5758,6 +5767,14 @@ msgstr "Beceri ve Yönerge Sınırları"
 #: src/settings_descriptors.py
 msgid "Compact Limits"
 msgstr "Sıkıştırma Sınırları"
+
+#: src/settings_descriptors.py src/widgets/own_instructions.py
+msgid "Your Instructions"
+msgstr "Yönergeleriniz"
+
+#: src/settings_descriptors.py src/settings_registry.py
+msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
+msgstr "Her ajana, ajanın kendi yönergelerinden önce gönderilir. Sözcükler hiçbir izni değiştirmez: bir eylemi durduran, bir kural ya da bir klasörün güven düzeyidir."
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -16285,6 +16302,11 @@ msgstr "Korunacaklar (isteğe bağlı)"
 #, python-brace-format
 msgid "{0} of {1} characters"
 msgstr "{0} / {1} karakter"
+
+#: src/widgets/own_instructions.py
+#, python-brace-format
+msgid "{0} of {1} bytes used"
+msgstr "{0} / {1} bayt kullanıldı"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

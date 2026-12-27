@@ -1962,6 +1962,11 @@ msgstr "{key} はテキストである必要があります。"
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be at most {most} bytes of text; this is {size}."
+msgstr "{key} は {most} バイト以下のテキストである必要があります。これは {size} バイトです。"
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be one of: {choices}."
 msgstr "{key} は次のいずれかである必要があります: {choices}。"
 
@@ -2291,6 +2296,10 @@ msgstr "エージェントへの指示"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Tureen が与える規則の後に、エージェントに伝える作業についての説明です。"
+
+#: src/settings_registry.py
+msgid "Your instructions for every agent"
+msgstr "すべてのエージェントへのあなたの指示"
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -5608,6 +5617,14 @@ msgstr "スキルと指示の上限"
 #: src/settings_descriptors.py
 msgid "Compact Limits"
 msgstr "圧縮の上限"
+
+#: src/settings_descriptors.py src/widgets/own_instructions.py
+msgid "Your Instructions"
+msgstr "あなたの指示"
+
+#: src/settings_descriptors.py src/settings_registry.py
+msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
+msgstr "すべてのエージェントに、エージェント自身の指示の前に送られます。言葉で許可は変わりません。操作を止めるのは、ルールまたはフォルダーの信頼レベルです。"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -16050,6 +16067,11 @@ msgstr "残す内容 (任意)"
 #, python-brace-format
 msgid "{0} of {1} characters"
 msgstr "{1} 文字中 {0} 文字"
+
+#: src/widgets/own_instructions.py
+#, python-brace-format
+msgid "{0} of {1} bytes used"
+msgstr "{1} バイト中 {0} バイトを使用"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

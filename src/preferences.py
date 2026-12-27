@@ -2,7 +2,7 @@
 
 Descriptor-built rows are placed by their descriptors' groups, and only where a descriptor says it is shown.
 Values kept as a column of another table have their own row classes, listed in `COLUMN_ROWS`, with the same
-apply-at-once behaviour, as the remembered answers to approvals have (`RulesList`); so do the settings that name a
+apply-at-once behaviour, as the remembered answers to approvals have (`RulesList`) and the person's instructions for every agent (`OwnInstructions`); so do the settings that name a
 model (`ModelRow`: the default model and quick ask's, on the General page, then how to bind a key to quick ask,
 `QuickAskKeyRow`, and the key the desktop's portal binds, `QuickAskShortcutRow`). Groups stand in the order of `ORDER`; the built-in roles' models are a list of pickers
 (`RolesList`). Every row writes the value for every profile, but on the MCP clients page, whose rows are the `mcp` profile's own (`MCP_ROWS`, with the tools offered to
@@ -33,7 +33,7 @@ from .engine import own
 from .engine.errors import EngineError
 from .rule_words import rule_words
 from .settings_descriptors import (ACTIVITY, APPROVALS, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, FOLDER_LIST,
-                                   FOLDER_RULES, GENERAL, NOTIFICATIONS, RULES, TOOLS, Group, Page)
+                                   FOLDER_RULES, GENERAL, NOTIFICATIONS, OWN_WORDS, RULES, TOOLS, Group, Page)
 from .allowed_entries import merged
 from .settings_policy import UNLIMITED
 from .settings_registry import (DEFAULT_MODEL, LIMIT_KEYS, LIMIT_ROWS, MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT,
@@ -43,6 +43,7 @@ from .widgets.agent_folders import AgentFolders, FolderMode, setting_question
 from .widgets.mcp_agents import McpAgents
 from .widgets.mcp_clients import McpCollections, McpHttp, McpModels, McpTools
 from .widgets.mcp_servers import McpServers
+from .widgets.own_instructions import OwnInstructions
 from .widgets.role_picker import RolePicker, entries_of
 from .widgets.session_guards import ASKING, role_words
 from .widgets.setting_rows import ModelSettingRow, SettingRow, UnstoppedNotes
@@ -853,12 +854,12 @@ SERVER_KEYS = (MCP_START_SECONDS, MCP_CALL_SECONDS, MCP_IDLE_SECONDS)
 # (`setting`) is placed only where the registry declares it.
 COLUMN_ROWS = ((HOSTS, DefaultHostRow), (MODELS, DefaultModelRow), (MODELS, QuickAskModelRow), (MODELS, QuickAskKeyRow),
                (MODELS, QuickAskShortcutRow),
-               (ROLES, RolesList), (RULES, RulesList), (MCP_TOOLS, McpTools), (MCP_MODELS, McpModels),
+               (ROLES, RolesList), (OWN_WORDS, OwnInstructions), (RULES, RulesList), (MCP_TOOLS, McpTools), (MCP_MODELS, McpModels),
                (MCP_COLLECTIONS, McpCollections), (MCP_AGENTS, McpAgents), (MCP_RULES, McpRulesList),
                (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers), (FOLDER_COMMANDS, FolderMode), (FOLDER_LIST, AgentFolders), (FOLDER_RULES, CommandRulesList),
                (SETTINGS_FILE, SettingsFileRows))
 # The groups in the order they stand; any other after them, in the order met.
-ORDER = (HOSTS.id, MODELS.id, NOTIFICATIONS.id, DESKTOP_SEARCH.id, ACTIVITY.id, SETTINGS_FILE.id, ROLES.id,
+ORDER = (HOSTS.id, MODELS.id, NOTIFICATIONS.id, DESKTOP_SEARCH.id, ACTIVITY.id, SETTINGS_FILE.id, ROLES.id, OWN_WORDS.id,
          APPROVALS.id, *(group.id for group, _keys in LIMIT_ROWS), RULES.id, MCP_TOOLS.id, MCP_MODELS.id, MCP_COLLECTIONS.id, MCP_AGENTS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id,
          SERVERS_LIST.id, SERVERS_LIMITS.id, FOLDER_COMMANDS.id, FOLDER_LIST.id, FOLDER_RULES.id, FOLDER_FILES.id)
 # A switch's row that cannot be changed while another's switch is off, by key: the key it follows. Its value is kept.

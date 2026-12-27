@@ -2019,6 +2019,11 @@ msgstr "{key} पाठ होना चाहिए।"
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be at most {most} bytes of text; this is {size}."
+msgstr "{key} अधिकतम {most} बाइट का पाठ होना चाहिए; यह {size} बाइट का है।"
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be one of: {choices}."
 msgstr "{key} इनमें से एक होना चाहिए: {choices}।"
 
@@ -2349,6 +2354,10 @@ msgstr "एजेंट के निर्देश"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "किसी एजेंट को उसके काम के बारे में क्या बताया जाता है, Tureen के दिए नियमों के बाद।"
+
+#: src/settings_registry.py
+msgid "Your instructions for every agent"
+msgstr "हर एजेंट के लिए आपके निर्देश"
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -5739,6 +5748,14 @@ msgstr "स्किल और निर्देशों की सीमा�
 #: src/settings_descriptors.py
 msgid "Compact Limits"
 msgstr "कॉम्पैक्ट करने की सीमाएँ"
+
+#: src/settings_descriptors.py src/widgets/own_instructions.py
+msgid "Your Instructions"
+msgstr "आपके निर्देश"
+
+#: src/settings_descriptors.py src/settings_registry.py
+msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
+msgstr "हर एजेंट को, उसके अपने निर्देशों से पहले भेजे जाते हैं। शब्द कोई अनुमति नहीं बदलते: किसी कार्रवाई को कोई नियम या फ़ोल्डर का भरोसे का स्तर ही रोकता है।"
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -16266,6 +16283,11 @@ msgstr "क्या रखना है (वैकल्पिक)"
 #, python-brace-format
 msgid "{0} of {1} characters"
 msgstr "{1} में से {0} वर्ण"
+
+#: src/widgets/own_instructions.py
+#, python-brace-format
+msgid "{0} of {1} bytes used"
+msgstr "{1} में से {0} बाइट उपयोग में"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

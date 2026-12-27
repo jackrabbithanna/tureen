@@ -1969,10 +1969,11 @@ class Timeline(Gtk.Overlay):
             row_kind = None  # drawn at the head of its agent's work, once the rows are in (`_place_plans`)
             self._plans_due.append(node)
             self._plans_touched[task_id or ''] = None
-        elif kind == rd.CUSTOM and fields.get('name') in (ev.PLAN_GIVEN, ev.PLAN_ANSWERED, ev.PLANNING_BEGUN):
+        elif kind == rd.CUSTOM and fields.get('name') in (ev.PLAN_GIVEN, ev.PLAN_ANSWERED, ev.PLANNING_BEGUN,
+                                                                ev.OWN_INSTRUCTIONS):
             # The session's plan a run was given (WP-282), the answer to its plan's question and the mark that the run
             # began by planning (WP-285): the model's words and the run's own facts, no row of their own (the
-            # question's row says the answer).
+            # question's row says the answer); nor has the person's own text for every agent (WP-373).
             row_kind = None
         elif kind == rd.CUSTOM and fields.get('name') == ev.STRETCH_MODEL and run_words.took_over_words(fields) is None:
             # The planner's model written as a run plans first (WP-289): each reply says its model; a note only where

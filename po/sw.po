@@ -2050,6 +2050,11 @@ msgstr "{key} lazima iwe maandishi."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be at most {most} bytes of text; this is {size}."
+msgstr "{key} lazima isizidi baiti {most} za maandishi; haya ni {size}."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be one of: {choices}."
 msgstr "{key} lazima iwe mojawapo ya: {choices}."
 
@@ -2380,6 +2385,10 @@ msgstr "Maelekezo ya wakala"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Kile wakala anaambiwa kuhusu kazi yake, baada ya kanuni anazopewa na Tureen."
+
+#: src/settings_registry.py
+msgid "Your instructions for every agent"
+msgstr "Maelekezo yako kwa kila wakala"
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -5792,6 +5801,14 @@ msgstr "Mipaka ya ujuzi na maelekezo"
 #: src/settings_descriptors.py
 msgid "Compact Limits"
 msgstr "Mipaka ya ubanaji"
+
+#: src/settings_descriptors.py src/widgets/own_instructions.py
+msgid "Your Instructions"
+msgstr "Maelekezo Yako"
+
+#: src/settings_descriptors.py src/settings_registry.py
+msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
+msgstr "Hutumwa kwa kila wakala, kabla ya maelekezo yake mwenyewe. Maneno hayabadilishi ruhusa yoyote: kanuni au kiwango cha uaminifu cha folda ndicho huzuia kitendo."
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -16324,6 +16341,11 @@ msgstr "Cha kubakiza (hiari)"
 #, python-brace-format
 msgid "{0} of {1} characters"
 msgstr "Herufi {0} kati ya {1}"
+
+#: src/widgets/own_instructions.py
+#, python-brace-format
+msgid "{0} of {1} bytes used"
+msgstr "Baiti {0} kati ya {1} zimetumika"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

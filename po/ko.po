@@ -1961,6 +1961,11 @@ msgstr "{key}은(는) 텍스트여야 합니다."
 
 #: src/settings_descriptors.py
 #, python-brace-format
+msgid "{key} must be at most {most} bytes of text; this is {size}."
+msgstr "{key}은(는) 최대 {most}바이트의 텍스트여야 합니다. 이 텍스트는 {size}바이트입니다."
+
+#: src/settings_descriptors.py
+#, python-brace-format
 msgid "{key} must be one of: {choices}."
 msgstr "{key}은(는) 다음 중 하나여야 합니다: {choices}."
 
@@ -2290,6 +2295,10 @@ msgstr "에이전트 지침"
 #: src/settings_registry.py
 msgid "What an agent is told about its work, after the rules Tureen gives it."
 msgstr "Tureen이 주는 규칙 다음에 에이전트에게 작업에 대해 알려 주는 내용입니다."
+
+#: src/settings_registry.py
+msgid "Your instructions for every agent"
+msgstr "모든 에이전트를 위한 내 지시문"
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -5611,6 +5620,14 @@ msgstr "스킬 및 지침 한도"
 #: src/settings_descriptors.py
 msgid "Compact Limits"
 msgstr "압축 한도"
+
+#: src/settings_descriptors.py src/widgets/own_instructions.py
+msgid "Your Instructions"
+msgstr "내 지시문"
+
+#: src/settings_descriptors.py src/settings_registry.py
+msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
+msgstr "모든 에이전트에 에이전트 자체 지시문보다 먼저 보냅니다. 말로는 권한이 바뀌지 않습니다. 동작을 막는 것은 규칙이나 폴더의 신뢰 수준입니다."
 
 #: src/settings_descriptors.py
 msgid "Rules"
@@ -16053,6 +16070,11 @@ msgstr "유지할 내용(선택 사항)"
 #, python-brace-format
 msgid "{0} of {1} characters"
 msgstr "{1}자 중 {0}자"
+
+#: src/widgets/own_instructions.py
+#, python-brace-format
+msgid "{0} of {1} bytes used"
+msgstr "{1}바이트 중 {0}바이트 사용"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
