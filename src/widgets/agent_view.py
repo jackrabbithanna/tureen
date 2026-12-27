@@ -15,9 +15,10 @@ summary; what it summarised is still drawn above it. How the runs are drawn is `
 window's page of a command's session draws with too.
 
 The tools switched on are the session's settings (`request.tools`); a tab with no session keeps them in its draft.
-Nothing switched, a run has the one default: every tool on, the file tools too (those only `tools/list` with the
-default names, which Tureen's list of tools, the directory's, never does). A session or draft kept from before whose
-settings name Conductor's preset (`_kind`) has Conductor's default, without them, and a run of it is sent those names.
+Nothing switched, a run has the one default: every tool on, the file tools too (`presets.FILE_TOOLS`, which
+Tureen's list of tools, the directory's, never names), and those an agent alone has, with a folder or none. A session
+or draft kept from before whose settings name Conductor's preset (`_kind`) has Conductor's default, without them, and a
+run of it is sent those names.
 Nothing the tab writes names a preset but such a draft, which keeps Conductor's while its tools are not read
 (`read_draft`).
 
@@ -1102,7 +1103,8 @@ class AgentTab(Gtk.Box):
         self._tools = None
         self._default = None
         # The tools the switches list beyond Tureen's, as `tools/list` gives them for the one default: the file tools,
-        # and the loop's own.
+        # those an agent alone has (a server's resource read, keeping in a collection, a message to the person), and
+        # the loop's own.
         self._default_tools = None
         # The recipes the session's sub-agents may run (`agentRecipes`; None: none chosen), and the saved prompt
         # recipes as listed for the switches (`_read_recipes`). Whether the tools of sub-agents are on is `_tools`'
@@ -1823,13 +1825,13 @@ class AgentTab(Gtk.Box):
         self._changed()
 
     def _show_tools(self):
-        """A switch for each of Tureen's tools, as the directory lists them, and for each file tool, on as `_tools`
-        says, or as the default does while it is None."""
+        """A switch for each of Tureen's tools, as the directory lists them, and for each only the default lists, on as
+        `_tools` says, or as the default does while it is None."""
         listed = self.context.directory.tools
         if listed is not None:
-            # The tools only the default lists (the file tools), after Tureen's list; the loop's own in it,
-            # the plan and the tools of sub-agents, are the Plan page's and `agent_switches`', not switches of their
-            # own.
+            # The tools only the default lists (the file tools, and those an agent alone has), after Tureen's list; the
+            # loop's own in it, the plan and the tools of sub-agents, are the Plan page's and `agent_switches`', not
+            # switches of their own.
             known = {tool.get('name') for tool in listed}
             listed = [*listed, *(tool for tool in self._default_tools or ()
                                  if tool.get('name') not in known and tool.get('name') not in presets.OWN_TOOLS)]
@@ -1857,14 +1859,13 @@ class AgentTab(Gtk.Box):
         self._recipes_for()
 
     def file_tools(self) -> list:
-        """The file tools: those only `tools/list` with the one default lists, never Tureen's list (the directory's),
-        the loop's own left out; none while either is not read."""
-        listed = self.context.directory.tools
-        if listed is None:
+        """The default's file tools, by name (`presets.FILE_TOOLS`): those a run with no working folder is not given.
+        The others only the default lists, a server's resource read, the two that keep in a collection and the message to
+        the person, are given to a run with no folder too, and are rows of the plain list. None while the tools are not
+        read."""
+        if self.context.directory.tools is None:
             return []
-        known = {tool.get('name') for tool in listed}
-        return [tool['name'] for tool in self._default_tools or ()
-                if tool.get('name') not in known and tool.get('name') not in presets.OWN_TOOLS]
+        return [tool['name'] for tool in self._default_tools or () if tool.get('name') in presets.FILE_TOOLS]
 
     def _label_tools(self):
         """The Tools page's title: how many of its tools are on, once that is known."""

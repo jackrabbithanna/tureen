@@ -18,10 +18,11 @@ from gi.repository import Adw, Gdk, GLib, Gtk
 import store_reads
 import test_ui
 from src.agent import presets
+from src.agent.loop import AgentKind
 from src.engine import records as rec
 from src.settings_policy import CHAT_TOOL_ROUNDS, COST_BUDGET, MAX_MINUTES, MAX_TOOL_CALLS, MAX_TURNS, unstopped_words
 from src.settings_registry import (ASSUMED_CONTEXT, CHAT_AUTOCOMPACT, LIMIT_KEYS, LIMIT_ROWS, MAX_OUTPUT, MAX_RESULT,
-                                   READING_FACTOR, RESULT_SHARE)
+                                   NOTIFY_AGENT_MESSAGE, READING_FACTOR, RESULT_SHARE)
 from src.widgets.session_guards import ASKING
 from src.window import TureenWindow
 from test_agent_view import WAIT, AgentCase, made, strings
@@ -238,6 +239,60 @@ class AgentPagesTests(AgentCase):
         record = self.sent(tab)
         self.assertEqual(('preset' in record, record['folder']), (False, self.work))
         self.assertTrue(set(tab.switches.files) <= set(record['tools']))
+
+    def test_files_and_commands_holds_the_file_tools_alone_and_a_run_with_no_folder_has_an_agent_s_others(self):
+        """An agent's tools that are no file tools and that Tureen's list leaves out are rows of the plain list, which
+        Files and Commands does not switch and no folder is needed for."""
+        others = {'read_resource', 'create_collection', 'add_to_collection', 'notify'}
+        self.storage.db.folders.add(self.work, trust='trusted')
+        window, _first = self.window()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        switches, default = tab.switches, {tool['name'] for tool in tab._default_tools}
+        files = default & set(presets.FILE_TOOLS)
+        self.assertTrue({'read', 'write', 'edit'} <= files)
+        self.assertEqual(set(switches.files), files)
+        self.assertEqual({name for name, row in switches.switches.items() if row in switches.files_group.rows}, files)
+        self.assertLessEqual(others, set(switches.on()))
+        self.assertEqual([switches.switches[name].get_parent() for name in others], [switches.list] * 4)
+        # As it came: nothing is named, and a file tool on waits for a folder.
+        self.assertEqual((tab.tool_names(), tab.needs_folder()), (None, True))
+        before = set(switches.on())
+        switches.files_switch.set_active(False)
+        self.assertEqual(set(switches.on()), before - files)
+        self.assertEqual((tab.needs_folder(), tab.folder_chosen()), (False, True))
+        # Run with no folder, where a server can be read: offered the four and no file tool.
+        with patch.object(AgentKind, '_reads_resources', return_value=True):
+            self.begin(tab, 'Look around.', answer('Looked.'))
+            self.reach(tab, rec.COMPLETED)
+            self.settled(tab)
+        self.assertNotIn('folder', self.sent(tab))
+        self.assertEqual(set(self.offered()) & (others | files), others)
+        self.assertEqual(set(self.sent(tab)['tools']) & (others | files), others)
+        # With notify's switch in Preferences off and no server to read: the page lists both, a run is offered neither.
+        self.runtime.engine.set_setting({'key': NOTIFY_AGENT_MESSAGE, 'value': False})
+        tab._read_default()
+        self.ready(tab)
+        self.assertLessEqual(others, set(switches.on()))
+        first = self.newest(tab)
+        self.begin(tab, 'Once more.', answer('Looked.'))
+        pump_until(lambda: self.newest(tab) != first, timeout=WAIT)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(set(self.offered()) & (others | files), {'create_collection', 'add_to_collection'})
+        self.runtime.engine.clear_setting({'key': NOTIFY_AGENT_MESSAGE})
+        # A new tab with a folder and its switches as they came: no tools named, and the run has them all.
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        self.show_page(tab, 'folders')
+        pump_until(lambda: len(strings(tab.folders.working_choice)) == 2, timeout=WAIT)
+        tab.folders.working_choice.set_selected(1)
+        pump_until(lambda: tab.works_in_folders() and tab.folder_chosen(), timeout=WAIT)
+        self.assertIsNone(tab.tool_names())
+        self.begin(tab, 'Look here.', answer('Looked.'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertNotIn('tools', self.request(tab))
+        self.assertLessEqual(others | files, set(self.sent(tab)['tools']))
+        self.assertLessEqual((others - {'read_resource'}) | files, set(self.offered()))
 
     def test_run_waits_while_the_tools_are_read_and_says_so_when_the_folders_cannot_be(self):
         engine = self.context.engine
