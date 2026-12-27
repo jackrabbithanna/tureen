@@ -77,8 +77,8 @@ Before any of these, large old results of tools are sent in short where the run 
 (`agent.trimming`, WP-341, `AgentKind._trim`), and where that makes room enough no summary is made. The first request
 that reaches the last part of the context is marked on its reply's end (`nearFull`), which the timeline shows on its turn. Each request asks for at most the
 output cap worked out from `agent.max_output_tokens` for the model and its context (`capped`), worked out again where
-the context is learned after the run's first request, and for the thinking the record asks for, off unless the
-request or the session switched it on (`sent_thinking`). The model's context is also what its calls' results are
+the context is learned after the run's first request, and for the thinking the record asks for, the model's
+default unless the request or the session chose another (`sent_thinking`). The model's context is also what its calls' results are
 measured by (`types.Caller.context`, WP-278): the stretch's as it stands when a reply's calls are run; calls taken up
 in a later stretch are measured as their round was when it asked, which the executor keeps on its question
 (`executor.RESULT_KEY`); and a recipe's check, made after the answer, by the context the answer's request was measured
@@ -204,7 +204,7 @@ from ..engine.names import LIMIT as LIMIT_CODE
 from ..engine.run import Ask, Begun, Fail, Paused, RunKind
 from ..providers import (REFUSAL, ProviderError, RequestCancelled, carried_for, sent_speed, sent_verbosity, supports,
                          thinking_values)
-from ..records import WireOptions
+from ..records import MODEL_DEFAULT, WireOptions
 from ..settings_policy import MAX_MINUTES
 from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, LIST_SHARE, MAX_OUTPUT, MAX_RESULT, NOTIFY_AGENT_MESSAGE,
                                  RESULT_SHARE, switched)
@@ -631,7 +631,9 @@ def _since_answer(context) -> Optional[str]:
 def sent_thinking(wish: Any, details: Any) -> Any:
     """The thinking a request is sent for the run's record's `thinking` (`wish`): the wish where the model's details
     offer it (`providers.thinking_values`, as the chat's menu offers them), else the model's default (None), which it
-    is also where the details are not known."""
+    is also where the details are not known and where the record asks for it by name (`records.MODEL_DEFAULT`)."""
+    if wish == MODEL_DEFAULT:
+        return None
     if details is None or wish is None:
         return None
     return wish if any(wish is value or (isinstance(wish, str) and wish == value)
@@ -1071,7 +1073,7 @@ class AgentKind(RunKind):
         session, the session's settings' (`presets.requested`); else the default (`presets.default_tools`, with the
         loop's own tools it has on: the plan and the tools of sub-agents) of the preset the request or the session names
         (old data, `presets.stored`), or the one default; the system prompt then left out (its setting is read from the
-        run's settings), thinking off, Standard speed, Automatic detail, no folder, no recipe and nothing chosen of
+        run's settings), thinking at the model's default, Standard speed, Automatic detail, no folder, no recipe and nothing chosen of
         skills. The folders are taken together: a request that names one names the run's. Where the run has no working
         folder, the file tools are left out of what came from the session or a default; one the request itself names is
         refused (`refuse`). The record keeps no preset."""
@@ -1087,7 +1089,7 @@ class AgentKind(RunKind):
         if 'system' not in filled and 'system' in given:
             filled['system'] = given['system']
         if 'thinking' not in filled:
-            filled['thinking'] = given.get('thinking', False)  # off unless the request or the session says
+            filled['thinking'] = given.get('thinking', MODEL_DEFAULT)  # unless the request or the session says
         for name in ('speed', 'verbosity'):
             if name not in filled and name in given:
                 filled[name] = given[name]

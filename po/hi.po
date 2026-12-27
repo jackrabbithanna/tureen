@@ -3965,6 +3965,12 @@ msgstr "मॉडल से छोटे या अधिक विस्तृ�
 msgid "Reply Detail"
 msgstr "उत्तर का विस्तार"
 
+#. Translators: {0} is a choice of the list Thinking, such as High or Off.
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "This model does not offer {0} for Thinking. Thinking is Model default again."
+msgstr "यह मॉडल विचार के लिए “{0}” नहीं देता। विचार फिर से मॉडल डिफ़ॉल्ट है।"
+
 #: src/widgets/chat_input.py
 msgid "This model takes no Reply Detail. It is Automatic again."
 msgstr "यह मॉडल उत्तर का विस्तार नहीं लेता। वह फिर से स्वचालित है।"
@@ -15353,6 +15359,11 @@ msgstr "{field}: यह फ़ाइल Tureen के नए संस्कर�
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field}: fast होना चाहिए, या मानक के लिए छोड़ दिया जाना चाहिए।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be true, false, default, low, medium, high or max."
+msgstr "{field}: true, false, default, low, medium, high या max होना चाहिए।"
 
 #: src/agent/saved.py
 #, python-brace-format

@@ -7,7 +7,7 @@ A document is a JSON object; each field may be left out but `format` and `name`:
 - `format` (1), `name` and `description`, as a recipe's, but that the name is not a built-in agent's (`BUILT_INS`,
   case set aside, in English or the running language), which the tab offers first, and the description is not null;
 - `target`, `{hostId, model}`, the orchestrator's model; absent, the role orchestrator's, as a run that names none;
-- `thinking`, true or false;
+- `thinking`, true, false, `low`, `medium`, `high`, `max`, or `default` for the model's own; absent, the model's own;
 - `speed`, `fast`; absent, Standard. One from elsewhere may not ask for it;
 - `verbosity`, how full its replies are to be, `low`, `medium` or `high`; absent, Automatic;
 - `system`, the agent's instructions, the editable part of the system prompt (a request's `system`, text, never null);
@@ -41,6 +41,7 @@ from gettext import gettext as _
 from typing import Any, Optional
 
 from .. import skill_choice
+from ..records import is_thinking
 from ..settings_policy import MAX_TOOL_CALLS, MAX_TURNS, PARALLEL_CALLS, PLAN_FIRST
 from ..settings_registry import ASSUMED_CONTEXT, INSTRUCTIONS_KIB
 from . import presets
@@ -139,8 +140,8 @@ class _AgentCheck(_Check):
         self._words('description')
         entries = self._allowed_models()
         self._target(entries)
-        if 'thinking' in document and not isinstance(document['thinking'], bool):
-            self.add('thinking', _('{field}: must be true or false.'))
+        if 'thinking' in document and not is_thinking(document['thinking']):
+            self.add('thinking', _('{field}: must be true, false, default, low, medium, high or max.'))
         self._speed()
         if 'verbosity' in document and document['verbosity'] not in presets.VERBOSITIES:
             self.add('verbosity', _('{field}: must be low, medium or high, or left out for Automatic.'))

@@ -195,6 +195,7 @@ from ..chat_run import INTERRUPTED, STOPPED as STOPPED_REPLY
 from ..engine import events as ev
 from ..engine import records as rec
 from ..engine.run import Ask, Cancel, Fail, Finish, Paused, Stopped
+from ..records import MODEL_DEFAULT
 from ..settings_policy import AGENTS_AT_ONCE
 from ..skill_choice import ALWAYS, NAME_MOST
 from ..structured import parse_json
@@ -298,7 +299,7 @@ RECIPES = ('Recipes: in place of a task, spawn_agent can start a sub-agent that 
 # What a child's record never has of its parent's as it stands: a preset a run of before kept, what the run chooses of
 # skills, the skills loaded for the run's first agent by name (WP-304), its speed: a sub-agent runs at Standard; and whom
 # the run was started for (WP-360), which is the whole run's, its sub-agents' questions said under it.
-# Its Reply Detail a child has, as it has its thinking.
+# Its Reply Detail a child has, and on its parent's model its thinking (`Agents._record`).
 OWN = ('preset', 'skills', 'loadSkills', 'speed', 'startedFor')
 # What a run's record keeps of its folders: a recipe that works in no folder, run as a sub-agent, is given none
 # (`agent.player`).
@@ -1012,10 +1013,16 @@ class Agents:
     def _record(self, ours: dict) -> dict:
         """A child's record: the parent's (but `OWN`), with
         the child's target and tools, the skills its spawn named, as ones always loaded (`skill_choice`), and the version
-        of the plan document it is given (`planDocument`); a recipe's
+        of the plan document it is given (`planDocument`); its thinking the parent's as it stands where it runs on the
+        run's own model, else its model's default, since a level is one model's; a recipe's
         as `_recipe_record` makes it. A child works in its parent's folders, where the parent has one."""
         made = {**{key: value for key, value in self.context.request.items() if key not in OWN},
                 'target': ours.get('target'), 'tools': list(ours.get('tools') or ())}
+        # The run's own model: its request's, else the role orchestrator's as the run resolves it.
+        asked, target = self.context.request, ours.get('target') or {}
+        own = asked['target'] if 'target' in asked else self.kind._orchestrator(self.context)
+        if not isinstance(own, dict) or (own['hostId'], own['model']) != (target.get('hostId'), target.get('model')):
+            made['thinking'] = MODEL_DEFAULT
         if ours.get('skills'):
             made['skills'] = {'choices': dict.fromkeys(ours['skills'], ALWAYS)}
         if ours.get('planDocument') is not None:

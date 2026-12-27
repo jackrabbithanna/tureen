@@ -25,6 +25,23 @@ METRIC_KEYS = ('total_duration', 'load_duration', 'prompt_eval_count',
 FAST = 'fast'
 # How full a reply a request may ask for (`WireOptions.verbosity`), Reply Detail; none is Automatic, the model's own.
 VERBOSITIES = ('low', 'medium', 'high')
+# Every thinking setting (`WireOptions.thinking`), in the order offered: the model's default, off, on, then the levels.
+THINKING = (None, False, True, 'low', 'medium', 'high', 'max')
+# The model's default by name, where an agent's thinking is kept or sent: there, none says nothing was chosen, and a
+# run's request that says nothing has its session's.
+MODEL_DEFAULT = 'default'
+
+
+def is_thinking(value):
+    """Whether `value` is an agent's thinking as it is kept or sent (a run's request, a session's settings, a draft, a
+    saved agent): false, true, a level, or `MODEL_DEFAULT`."""
+    return isinstance(value, (bool, str)) and (value == MODEL_DEFAULT or value in THINKING)
+
+
+def chosen_thinking(value):
+    """What an agent's thinking, as it is kept, chooses: one of `THINKING`, None for the model's default, whether it is
+    named, nothing is said, or what is there does not read."""
+    return value if is_thinking(value) and value != MODEL_DEFAULT else None
 
 
 def keep_nothing_title():

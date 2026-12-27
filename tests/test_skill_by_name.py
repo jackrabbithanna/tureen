@@ -335,7 +335,7 @@ class NoStartTests(NameCase):
 
     def test_a_sub_agent_s_record_has_none_of_the_run_s_names(self):
         parent = SimpleNamespace(context=SimpleNamespace(request={
-            'kind': 'agent', 'folder': self.work, 'loadSkills': ['sums'], 'skills': {'choices': {'sums': 'always'}}}))
+            'kind': 'agent', 'target': TARGET, 'folder': self.work, 'loadSkills': ['sums'], 'skills': {'choices': {'sums': 'always'}}}))
         self.assertEqual(subagents.Agents._record(parent, {'target': TARGET, 'tools': ['read']}),
                          {'kind': 'agent', 'folder': self.work, 'target': TARGET, 'tools': ['read']})
 

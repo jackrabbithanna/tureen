@@ -1897,7 +1897,7 @@ class GuardTests(AgentCase):
 
 
 class CostViewTests(AgentCase):
-    """WP-106 in the tab: the Thinking switch, the run's spending, the context's warning and its refusal."""
+    """WP-106 in the tab: the run's spending, the context's warning and its refusal."""
 
     def sized(self, length, most=131072, stored=False):
         """The model's details as the provider gives them (`show_model` itself is patched here, so the most it takes
@@ -1909,39 +1909,6 @@ class CostViewTests(AgentCase):
         else:
             self.running.return_value = [{'name': 'test', 'model': 'test', 'context_length': length}]
         self.enterContext(provider_patch('show_model', return_value=details))
-
-    def test_the_thinking_switch_is_shown_for_a_model_that_thinks_sent_and_kept_with_the_session(self):
-        window, _first = self.window()
-        tab = self.conductor(window)
-        pump_until(lambda: tab.thinking_row.get_visible(), timeout=WAIT)
-        self.assertFalse(tab.thinking_switch.get_active())
-        self.begin(tab, 'Hi.', answer('Hello.'))
-        self.reach(tab, rec.COMPLETED)
-        self.settled(tab)
-        self.assertIs(self.chat.call_args.kwargs['thinking'], False)
-        tab.thinking_switch.set_active(True)
-        self.begin(tab, 'Again.', answer('Hello again.'))
-        pump_until(lambda: len(self.chat.call_args_list) == 2, timeout=WAIT)
-        self.reach(tab, rec.COMPLETED)
-        self.settled(tab)
-        self.assertIs(self.chat.call_args.kwargs['thinking'], True)
-        session = tab.strategy.chat_id
-        pump_until(lambda: ((self.runtime.engine.get_session({'contextId': session}).get('settings') or {})
-                            .get('request') or {}).get('thinking') is True, timeout=WAIT)
-        self.close_agent(tab)
-        tab = self.reopen(window, session)
-        pump_until(lambda: tab.thinking_row.get_visible() and tab.thinking_switch.get_active(), timeout=WAIT)
-
-    def test_no_switch_for_a_model_that_does_not_think_and_nothing_sent_of_it(self):
-        self.enterContext(provider_patch('show_model', return_value={'capabilities': ['completion', 'tools']}))
-        window, _first = self.window()
-        tab = self.conductor(window)
-        self.assertFalse(tab.thinking_row.get_visible())
-        self.begin(tab, 'Hi.', answer('Hello.'))
-        self.reach(tab, rec.COMPLETED)
-        self.settled(tab)
-        self.assertIsNone(self.chat.call_args.kwargs['thinking'])
-        self.assertFalse(tab.thinking_row.get_visible())
 
     def test_the_cost_line_says_what_the_run_spent_against_its_budget(self):
         self.storage.db.settings.set('limits.cost_budget', 1)
@@ -2395,8 +2362,8 @@ class NewAgentTests(AgentCase):
         tools = tab._newest().root.fields['request']['tools']
         self.assertEqual(tools[-5:], list(presets.AGENT_TOOLS))
         self.assertIn('read', tools)
-        # Thinking switched: the session's settings still name no tools, and the group still shows on.
-        tab._thinking = True
+        # Thinking chosen: the session's settings still name no tools, and the group still shows on.
+        tab.picker.input.load_choices(None, None, True)
         tab._write_request()
         pump_until(lambda: request().get('thinking') is True, timeout=WAIT)
         self.assertNotIn('tools', request())
@@ -2817,8 +2784,10 @@ class SubagentPanelTests(AgentCase):
             tab = next(t for t in window.tabs() if getattr(t.strategy, 'chat_id', None) == session and not t.closing)
             pump_until(lambda: entered.is_set() and tab._tools_reading, timeout=WAIT)
             self.assertTrue(tab.tools_unread())
-            self.assertFalse(tab.thinking_switch.get_active())
-            tab.thinking_switch.set_active(True)
+            thinking = tab.picker.input.thinking_dropdown
+            pump_until(lambda: tab.thinking_row.get_visible(), timeout=WAIT)
+            self.assertEqual(thinking.get_selected_item().get_string(), _('Model default'))
+            thinking.set_selected(strings(thinking).index(_('On')))
             # Held: no write started, the mark kept.
             self.assertEqual((tab._write_unread, tab._writing), (True, False))
             self.assertEqual(self.request(tab), marked)

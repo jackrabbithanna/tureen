@@ -117,7 +117,8 @@ class SavedAgentsTests(AgentCase):
         host = self.host['id']
         tab.picker.select({'host_id': host, 'model': 'zeta'})
         pump_until(lambda: tab.picker.value()['model'] == 'zeta' and tab.thinking_row.get_visible(), timeout=WAIT)
-        tab.thinking_switch.set_active(True)
+        thinking = tab.picker.input.thinking_dropdown
+        thinking.set_selected(strings(thinking).index(_('On')))
         tab.instructions.get_buffer().set_text('Answer in one line.')
         self.use(tab, 'kit_decide')
         self.show_page(tab, 'agents')
@@ -190,7 +191,7 @@ class SavedAgentsTests(AgentCase):
         again = self.taken(next(each for each in section.tabs() if each not in before), 'Writer')
         self.show_page(again, 'agents')
         pump_until(lambda: again.picker.value() == {'host_id': host, 'model': 'zeta'}
-                   and again.thinking_switch.get_active() and again.agent_switches.recipe_ids() == [self.recipe['id']]
+                   and again.picker.input.thinking is True and again.agent_switches.recipe_ids() == [self.recipe['id']]
                    and again.guards.values() == guards, timeout=WAIT)
         self.assertEqual(self.instructions(again), 'Answer in one line.')
         self.assertEqual(again.tool_names(), stored['document']['tools'])
@@ -485,7 +486,7 @@ class SavedAgentsTests(AgentCase):
         pump_until(lambda: 'Full' in strings(tab.agent_choice), timeout=WAIT)
         tab.agent_choice.set_selected(strings(tab.agent_choice).index('Full'))
         self.taken(tab, 'Full')
-        pump_until(lambda: self.instructions(tab) == 'Be full.' and tab.thinking_switch.get_active()
+        pump_until(lambda: self.instructions(tab) == 'Be full.' and tab.picker.input.thinking is True
                    and tab.guards.values() == {'roles': {'writer': {'hostId': host, 'model': 'test'}},
                                                'overrides': {MAX_OUTPUT: 1024}}, timeout=WAIT)
         self.assertEqual(tab.tool_names(), ['kit_decide', 'update_plan'])
@@ -497,7 +498,7 @@ class SavedAgentsTests(AgentCase):
                          (stored['id'], {MAX_OUTPUT: 1024}, 'Be full.'))
         tab.agent_choice.set_selected(0)
         pump_until(lambda: tab._agent is None and self.instructions(tab) == '' and tab._tools is None
-                   and not tab.thinking_switch.get_active() and tab.guards.values() == {}
+                   and tab.picker.input.thinking is None and tab.guards.values() == {}
                    and 'agent' not in self.settings(tab) and 'overrides' not in self.settings(tab)
                    and 'roles' not in self.settings(tab) and store_reads.settled(self.storage), timeout=WAIT)
         self.assertEqual(self.settings(tab).get('request'), None)

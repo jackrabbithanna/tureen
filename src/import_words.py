@@ -59,6 +59,17 @@ def verbosity_words(value: Any) -> str:
                                                                            _('Automatic'))
 
 
+def thinking_labels() -> list:
+    """`records.THINKING` in words, in its order, as the lists of Thinking offer them."""
+    return [_('Model default'), _('Off'), _('On'), _('Low'), _('Medium'), _('High'), _('Max')]
+
+
+def thinking_words(value: Any) -> str:
+    """An agent's Thinking (`thinking`) in words; Model default where it says so or says nothing."""
+    from .records import THINKING, chosen_thinking
+    return thinking_labels()[THINKING.index(chosen_thinking(value))]
+
+
 def kind_title(kind: str) -> str:
     """A kind of change, as the confirmation's group of them is titled."""
     return {'host': lambda: _('Hosts'), 'server': lambda: _('Servers'), 'folder': lambda: _('Granted Folders'),

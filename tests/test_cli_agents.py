@@ -142,7 +142,7 @@ class ListShowTests(Case):
         lines = out.splitlines()
         titles = {tool['name']: tool['title'] for tool in self.command_client.list_tools({'preset': 'agent'})['tools']}
         self.assertIn('Model: The model bound to the role orchestrator', lines)
-        self.assertIn('Thinking: Off', lines)
+        self.assertIn('Thinking: Model default', lines)
         self.assertFalse([line for line in lines if line.startswith('Skills')])
         self.assertIn(f"Tools: {', '.join(titles.values())} (Default)", lines)
         self.assertEqual(lines[lines.index('Allowed Models') + 1], '  None')
@@ -395,6 +395,29 @@ class RunTests(Case):
                                                                   'verbosity': 'low', 'skills': REVIEWER['skills'],
                              'memory': {'on': False}})
         self.assertEqual(request['settings']['limits.max_turns'], {'value': 5, 'layer': 'session'})
+
+    def test_an_agent_s_thinking_is_shown_in_words_and_sent_at_its_level_or_at_the_model_s_default(self):
+        for name, fields, words, asked, sent in (
+                ('Deep', {'thinking': 'high'}, 'High', 'high', 'high'), ('On', {'thinking': True}, 'On', True, True),
+                ('Off', {'thinking': False}, 'Off', False, False), ('Nothing', {}, 'Model default', 'default', None),
+                ('Said', {'thinking': 'default'}, 'Model default', 'default', None)):
+            with self.subTest(name):
+                self.put({'format': 1, 'name': name, 'target': LOCAL, **fields})
+                _status, out, _err = self.tureen('agents', 'show', name)
+                self.assertIn(f'Thinking: {words}', out.splitlines())
+                self.replies([piece('Done.'), done()])
+                status, _out, err = self.ask('--agent', name, 'Do it.')
+                self.assertEqual(status, statuses.OK, err)
+                self.assertEqual((self.request()['thinking'], self.calls[-1]['thinking']), (asked, sent))
+                self.assertEqual(presets.requested(self.session()['settings']).get('thinking'),
+                                 None if sent is None else asked)
+        # A level goes out in a file and comes in with one.
+        status, out, err = self.tureen('agents', 'export', 'Deep')
+        self.assertEqual((status, json.loads(out)['thinking']), (statuses.OK, 'high'), err)
+        path = self.written(changed(json.loads(out), name='Deep too'))
+        status, _out, err = self.tureen('agents', 'import', path)
+        self.assertEqual(status, statuses.OK, err)
+        self.assertEqual(self.engine.get_agent({'name': 'Deep too'})['document']['thinking'], 'high')
 
     def test_a_fast_agent_is_shown_so_and_its_run_and_session_ask_for_fast_and_its_file_is_refused(self):
         stored = self.put({'format': 1, 'name': 'Quick', 'target': LOCAL, 'speed': 'fast'})

@@ -591,6 +591,27 @@ class SpawnTests(SubagentCase):
         self.assertEqual(self.started(task['id']), [])
         self.assertWellFormed(task['id'])
 
+    def test_a_child_on_the_run_s_model_has_its_level_and_one_on_another_the_model_s_default(self):
+        # The run's model named by its request, then by the role orchestrator alone.
+        self.db.settings.bind_role('orchestrator', TARGET['hostId'], TARGET['model'])
+        for target in (TARGET, None):
+            with self.subTest(target=target):
+                self.asked.clear()
+                for task in ('Task A.', 'Task B.', 'Task C.'):
+                    self.child(task, answering(piece(calls=[call('kit_read', key=task)]), done()),
+                               answering(piece('Read.'), done()))
+                self.script += [answering(piece(calls=[
+                    spawn('Task A.', name='a'), spawn('Task B.', name='b', model={'host': 'b52e', 'name': 'two'}),
+                    spawn('Task C.', name='c', model={'host': 'a41d', 'name': 'two'})]), done()),
+                    *[answering(piece(calls=[wait(name, seconds=30)]), done()) for name in 'abc'],
+                    answering(piece('Done.'), done())]
+                task = self.sent(send_params('Do it.', target, tools=ON, thinking='high'))
+                task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+                self.assertEqual(task['status']['state'], rec.COMPLETED)
+                self.assertEqual({name: [request['thinking'] for request in asked] for name, asked in self.asked.items()},
+                                 {'Task A.': ['high', 'high'], 'Task B.': [None, None], 'Task C.': [None, None]})
+                self.assertEqual({request['thinking'] for request in self.calls}, {'high'})
+
     def test_a_child_s_model_named_near_is_the_one_its_host_lists_and_several_or_none_start_no_child(self):
         # WP-276: the parent names a model its host does not list.
         self.child('Task A.', answering(piece('A.'), done()))
@@ -2831,6 +2852,17 @@ class RecipeChildTests(RecipeChildCase):
         self.assertIn(f'{subagents.PARENT}\n\n{subagents.RECIPES}\n- Summarise: Sums a topic up.\n'
                       '  - topic (text; required): What to sum up', parent)
         self.assertWellFormed(task_id)
+
+    def test_a_recipe_s_sub_agent_does_not_think_whatever_the_run_s_level(self):
+        self.chosen = [self.keep(recipe_doc())['id']]
+        self.child('Sum up tides.', answering(piece('Tides rise twice a day.'), done()))
+        self.script += [answering(piece(calls=[spawn_recipe('Summarise', {'topic': 'tides'}, name='s')]), done()),
+                        answering(piece(calls=[wait('s', seconds=30)]), done()), answering(piece('Done.'), done())]
+        task = self.sent(send_params('Do it.', TARGET, tools=ON, agent_recipes=self.chosen, thinking='high'), 'tab')
+        task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual([request['thinking'] for request in self.asked['Sum up tides.']], [False])
+        self.assertEqual({request['thinking'] for request in self.calls}, {'high'})
 
     def test_the_recipes_are_named_in_the_record_s_order_the_same_in_every_request_and_none_that_cannot_run(self):
         second = self.keep(recipe_doc('Second', variables=[{'name': 'topic', 'type': 'choice', 'choices': ['a', 'b'],

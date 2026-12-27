@@ -3981,6 +3981,12 @@ msgstr "Modelden daha kısa veya daha kapsamlı yanıtlar ister. Otomatik, bunu 
 msgid "Reply Detail"
 msgstr "Yanıt Ayrıntısı"
 
+#. Translators: {0} is a choice of the list Thinking, such as High or Off.
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "This model does not offer {0} for Thinking. Thinking is Model default again."
+msgstr "Bu model Akıl yürütme için “{0}” sunmuyor. Akıl yürütme yeniden Model varsayılanı."
+
 #: src/widgets/chat_input.py
 msgid "This model takes no Reply Detail. It is Automatic again."
 msgstr "Bu model Yanıt Ayrıntısı almıyor. Yeniden Otomatik."
@@ -15372,6 +15378,11 @@ msgstr "{field}: bu dosya Tureen’in daha yeni bir sürümüyle yapılmış (s�
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field}: fast olmalı ya da Standart için boş bırakılmalıdır."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be true, false, default, low, medium, high or max."
+msgstr "{field}: true, false, default, low, medium, high veya max olmalı."
 
 #: src/agent/saved.py
 #, python-brace-format

@@ -20,7 +20,8 @@ def request_record(target: Optional[dict] = None, system: Optional[str] = None, 
     `orchestrator`'s; `system`, the editable part of the system prompt in place of the setting's; `tools`, the names
     of the tools switched on; `folder`, the working folder, which a run with the tools for files and commands needs,
     and `allowed_folders`, its further folders; `agent_recipes`, the ids of the saved prompt recipes its sub-agents may
-    run (WP-261); `skills`, whether it has skills and what is chosen for each (`skill_choice`, WP-303);
+    run (WP-261); `thinking`, one of `records.is_thinking`, `default` for the model's own whatever the session keeps;
+    `skills`, whether it has skills and what is chosen for each (`skill_choice`, WP-303);
     `load_skills`, the names of skills loaded for this run alone (WP-304), which no session keeps; `speed`, `fast`, or
     None, which is the session's and then Standard; `verbosity`, how full its replies are to be, or None, the session's
     and then Automatic; `memory`, `{"on": False}` for a run with no notes (`agent.notes`, WP-374). What it leaves out of these is the session's, else the default (no recipe, skills on, the setting's memory); the two

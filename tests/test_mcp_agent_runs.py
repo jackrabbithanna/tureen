@@ -580,6 +580,14 @@ class LineTests(Shared, QuestionTests, Case):
                          (['read', 'kit_read'], 'Be exact.', True, 'one'))
         self.refused(self.run_it(client, agent='Dear'), 'This model is not allowed')
 
+    def test_the_agent_s_level_of_thinking_reaches_the_host(self):
+        self.allow(self.agent(thinking='high'), self.agent('Plain'))
+        client = self.client()
+        for name, asked, sent in (('Reviewer', 'high', 'high'), ('Plain', 'default', None)):
+            self.script.append(answers('Done.'))
+            self.run_it(client, agent=name)
+            self.assertEqual((self.agents_runs()[0]['request']['thinking'], self.calls[-1]['thinking']), (asked, sent))
+
     def test_a_call_with_a_progress_token_is_told_what_the_agent_does_and_never_what_it_gives_a_tool(self):
         self.allow(self.agent())
         client = self.client()

@@ -9308,6 +9308,11 @@ msgstr ""
 
 #: src/agent/saved.py
 #, python-brace-format
+msgid "{field}: must be true, false, default, low, medium, high or max."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
 msgid "{field}: must be low, medium or high, or left out for Automatic."
 msgstr ""
 
@@ -11975,6 +11980,12 @@ msgstr ""
 
 #: src/cli/agents.py src/widgets/agent_list.py src/widgets/chat_input.ui
 msgid "Reply Detail"
+msgstr ""
+
+#. Translators: {0} is a choice of the list Thinking, such as High or Off.
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "This model does not offer {0} for Thinking. Thinking is Model default again."
 msgstr ""
 
 #: src/widgets/chat_input.py

@@ -6,13 +6,15 @@ What becomes of it differs: a command's run is a session's first, whose settings
 them in its request (`tightened`), which may only tighten."""
 from typing import Any, Callable, Iterable, Mapping, NamedTuple, Optional
 
+from ..records import chosen_thinking
+
 # The role a run with no target uses.
 ORCHESTRATOR = 'orchestrator'
 
 
 class Laid(NamedTuple):
     """What a saved agent gives a new run (`laid`): its model (`target`, `{hostId, model}`, None for none), its own
-    binding of the role orchestrator (`orchestrator`), its Thinking (`thinking`, None: the run's default), its
+    binding of the role orchestrator (`orchestrator`), its Thinking (`thinking`, None: the model's default), its
     speed (`speed`, `fast` or None for Standard), its Reply Detail (`verbosity`, None for Automatic), its instructions (`system`, None for none), the ids of the saved
     prompt recipes its sub-agents may run (`recipes`, sent only while the tools of sub-agents are on) and the names it
     gives that no saved prompt recipe has (`missing`, said only then), what it chooses of skills
@@ -22,7 +24,7 @@ class Laid(NamedTuple):
     adds `request`)."""
     target: Optional[dict]
     orchestrator: Optional[dict]
-    thinking: Optional[bool]
+    thinking: bool | str | None
     speed: Optional[str]
     verbosity: Optional[str]
     system: Optional[str]
@@ -74,7 +76,7 @@ def laid(found: Mapping, recipes: Callable[[], Iterable[Mapping]]) -> Laid:
     session['agent'] = {'id': found['id'], 'name': found['name'], 'updatedAt': found['updatedAt']}
     target = document.get('target')
     return Laid(dict(target) if isinstance(target, dict) else None, roles.get(ORCHESTRATOR),
-                document['thinking'] if isinstance(document.get('thinking'), bool) else None,
+                chosen_thinking(document.get('thinking')),
                 'fast' if document.get('speed') == 'fast' else None, document.get('verbosity'),
                 instructions(document.get('system')), chosen, missing,
                 document['skills'] if isinstance(document.get('skills'), dict) else None,

@@ -100,8 +100,7 @@ from ..engine.artifacts import read_whole
 from ..engine.connection import ConnectionClosed
 from ..image_generation import OPTIONS as IMAGE_OPTIONS
 from ..model_summary import amount
-from ..providers import thinking_values
-from ..records import WireOptions
+from ..records import MODEL_DEFAULT, WireOptions, chosen_thinking
 from .. import run_words, skill_choice
 from ..run_words import ours as _ours, spending, walk as _walk
 from ..sending import check_target
@@ -119,7 +118,7 @@ from .server_prompts import ServerPrompts
 from .skill_completion import SkillCompletion
 from .skills_page import SkillsPage
 from .approval_card import ApprovalRow, check_mark_words, tool_state
-from .chat_input import CHOICES, ChatInput
+from .chat_input import CHOICES, STAYS, ChatInput
 from .chat_view import ChatReplyRow, ChatUserRow, find_sent
 from .decision_answers import CARDS, answer_card
 from .model_target import TargetPicker
@@ -425,11 +424,11 @@ def _bound(roles):
 def _compared(fields, default):
     """A saved agent's fields (its document, or a tab's as `AgentTab.agent_fields` gives them) as they are compared
     for the mark: what each means, not how it is written. `default`, the names of the one default's tools, which no
-    `tools` means; Thinking off and none alike, Standard speed and Automatic detail as none, a recipe's name whatever its
+    `tools` means; Thinking at the model's default as none, and off as off, Standard speed and Automatic detail as none, a recipe's name whatever its
     case, a role left unbound as none."""
     tools = fields.get('tools')
     allowed = fields.get('allowedModels')
-    return (fields.get('target'), bool(fields.get('thinking')), fields.get('speed') == presets.FAST,
+    return (fields.get('target'), chosen_thinking(fields.get('thinking')), fields.get('speed') == presets.FAST,
             fields.get('verbosity'), _system_of(fields.get('system')),
             frozenset(tools if isinstance(tools, list) else default),
             frozenset(name.casefold() for name in fields.get('agentRecipes') or () if isinstance(name, str)),
@@ -468,15 +467,6 @@ def spending_words(reader):
     if unknown:
         lines.append(_('Some of what the run used has no known cost: its host did not say, and it lists no prices.'))
     return '\n'.join(lines)
-
-
-def thinks(details):
-    """Whether a model's details say its thinking can be switched on and off: they offer Off and some setting that
-    thinks. Not known (None), they do not."""
-    if details is None:
-        return False
-    values = thinking_values(details)
-    return any(value is False for value in values) and any(value not in (None, False) for value in values)
 
 
 def decide_result(fields, host_name=lambda host_id: None):
@@ -1215,9 +1205,7 @@ class AgentTab(Gtk.Box):
         self._draft_target = bool(draft and (draft.get('settings') or {}).get('target'))
         # The role orchestrator's binding the picker started from (`_read_orchestrator`), or None.
         self._role_target = None
-        # Thinking switched on or off for the session's runs; None until switched, when a run has it off.
-        self._thinking = None
-        self._showing_thinking = False
+        self._role_reading = False
         # Which of `CHOICES` the session's settings may hold, as last read or being written: a request at Standard speed
         # or Automatic detail names none, so a run waits for the write that takes the one held out of them
         # (`_run_waits`).
@@ -1363,35 +1351,31 @@ class AgentTab(Gtk.Box):
         # The agent's row: its host and model, Thinking beside the model, the model's prices and context, the menu.
         target = ((draft or {}).get('settings') or {}).get('target')
         self.picker = TargetPicker(context, self._target_changed, target if isinstance(target, dict) else None)
-        # Thinking, for a model that can think: off unless switched on.
-        self.thinking_row = Gtk.Box(spacing=6, visible=False)
-        self.thinking_row.append(Gtk.Label(label=_('Thinking'), xalign=0))
-        self.thinking_switch = Gtk.Switch(valign=Gtk.Align.CENTER)
-        self.thinking_switch.update_property([Gtk.AccessibleProperty.LABEL], [_('Thinking')])
-        self.thinking_switch.connect('notify::active', self._thinking_switched)
-        self.thinking_row.append(self.thinking_switch)
-        self.thinking_cell = Gtk.FlowBoxChild(child=self.thinking_row, focusable=False, visible=False)
+        # Thinking, right of the model: the composer's own list, for a model that offers more than its default. What is
+        # chosen is the composer's `thinking`, None for Model default.
         chosen = self.picker.input
-        model_cell = chosen.model_dropdown.get_parent().get_parent()  # the model's column, in its FlowBox cell
-        chosen.connection_box.insert(self.thinking_cell, model_cell.get_index() + 1)
-        # One line: each choice's label at its left, the model's prices and context beside them; the chat's thinking
-        # level, which the picker hides, takes no place in it.
+        self.thinking_row = chosen.thinking_dropdown.get_parent()
+        self.thinking_cell = self.thinking_row.get_parent()
+        self.thinking_cell.set_visible(False)
+        chosen.thinking_dropdown.update_property([Gtk.AccessibleProperty.LABEL], [_('Thinking')])
+        # One line: each choice's label at its left, the model's prices and context beside them.
         for column in (self.picker.panel.host_row, chosen.model_dropdown.get_parent()):
             column.set_orientation(Gtk.Orientation.HORIZONTAL)
             column.set_spacing(6)
             column.get_first_child().set_valign(Gtk.Align.CENTER)
         chosen.model_summary.set_valign(Gtk.Align.CENTER)
         chosen.model_summary.set_margin_bottom(0)
-        chosen.thinking_dropdown.get_parent().get_parent().set_visible(False)
         # The speed and Reply Detail after Thinking, each for a model that has it; a recipe's run is at Standard and
         # Automatic.
-        for box in (chosen.speed_box, chosen.verbosity_box):
+        for box in (self.thinking_row, chosen.speed_box, chosen.verbosity_box):
             box.set_orientation(Gtk.Orientation.HORIZONTAL)
             box.set_spacing(6)
             box.get_first_child().set_valign(Gtk.Align.CENTER)
         chosen.connection_box.set_max_children_per_line(6)
+        chosen.await_model(True)  # until the session's runs and the role orchestrator's binding are read (`_model_read`)
         if self.recipe is None:
             chosen.offer_choices()
+            chosen.keep_thinking()
         chosen.connect('choice-changed', self._choice_changed)
         self.agent_row = Gtk.Box(spacing=12)
         # The agent chosen (WP-272): the built-in ones, then each saved agent by name; after it the mark, shown
@@ -1626,8 +1610,8 @@ class AgentTab(Gtk.Box):
                         folder=self._folder, allowedFolders=list(self._allowed))
         if tools is None and self._kind == presets.CONDUCTOR:
             settings['preset'] = presets.CONDUCTOR
-        if self._thinking is not None:
-            settings['thinking'] = self._thinking
+        if self.picker.input.thinking is not None:
+            settings['thinking'] = self.picker.input.thinking
         settings.update(self.picker.input.choices())
         if self._agent_recipes is not None:
             settings['agentRecipes'] = list(self._agent_recipes)
@@ -1662,8 +1646,6 @@ class AgentTab(Gtk.Box):
                 self._read_default()
         if self.strategy.chat_id is None and 'tools' in settings:
             self._tools = presets.tool_names(settings.get('tools'))
-        if self.strategy.chat_id is None and isinstance(settings.get('thinking'), bool):
-            self._thinking = settings['thinking']
         if self.strategy.chat_id is None and 'agentRecipes' in settings:
             self._agent_recipes = presets.names(settings.get('agentRecipes'))
         if self.strategy.chat_id is None and skill_choice.reads(settings.get('skills')):
@@ -1681,8 +1663,9 @@ class AgentTab(Gtk.Box):
             self._set_system(_system_of(settings.get('system')))
         if self.strategy.chat_id is None and self.recipe is None and 'agent' in settings:
             self._agent = _agent_part(settings.get('agent'))
-        if self.strategy.chat_id is None and any(name in settings for name in CHOICES):
-            self.picker.input.load_choices(settings.get('speed'), settings.get('verbosity'))
+        if self.strategy.chat_id is None and any(name in settings for name in (*CHOICES, 'thinking')):
+            self.picker.input.load_choices(settings.get('speed'), settings.get('verbosity'),
+                                           chosen_thinking(settings.get('thinking')))
         self._restore_comments(settings)
         self.draft.restored(draft)
 
@@ -1778,6 +1761,11 @@ class AgentTab(Gtk.Box):
         params = {'profile': AGENT_PROFILE, **({'contextId': session} if session else {})}
 
         def read(result, error):
+            self._role_reading = False
+            take(result, error)
+            self._model_read()
+
+        def take(result, error):
             if error is not None or result is None or self._disposed or self._draft_target or self.draft.dirty:
                 return
             reader = self._newest()
@@ -1792,7 +1780,15 @@ class AgentTab(Gtk.Box):
             self.draft.restoring = restoring
             self._role_target = value
             self._changed()
+        self._role_reading = True
         self._call(lambda: self.engine.list_roles(params), read)
+
+    def _model_read(self):
+        """Once the session's runs and the role's binding are read, either of which may name the model the picker is to
+        start from: a choice the model does not have goes back from here on, and not before, for a model that only
+        stood in its place."""
+        if not self._disposed and not self.closing:
+            self.picker.input.await_model(self.loading or self._role_reading)
 
     def _target_changed(self, *args):
         if not hasattr(self, 'split'):
@@ -1841,8 +1837,6 @@ class AgentTab(Gtk.Box):
                 self._set_system(_system_of(tools.system))
                 if self.recipe is None:
                     self._agent = _agent_part(tools.agent)
-                if isinstance(tools.thinking, bool):
-                    self._thinking = tools.thinking
                 # Whose default its stored tools are while they name none: Conductor's where its settings name it (a
                 # session from before), else the one default; a recipe's run is given its folders as it is sent.
                 kind = presets.CONDUCTOR if tools.preset == presets.CONDUCTOR else presets.AGENT
@@ -1857,7 +1851,8 @@ class AgentTab(Gtk.Box):
             if tools is not None:
                 # After all the above and before a write held for this read: each writes the session's request whole.
                 self._choices_held = {name for name in CHOICES if getattr(tools, name)}
-                self.picker.input.load_choices(tools.speed, tools.verbosity)
+                self.picker.input.load_choices(tools.speed, tools.verbosity,
+                                               STAYS if tools.thinking is None else chosen_thinking(tools.thinking))
             self._tools_listed()
             self._read_agents()
             self._changed()
@@ -2162,17 +2157,8 @@ class AgentTab(Gtk.Box):
         if self.completion is not None:
             self.completion.refresh()
 
-    def _thinking_switched(self, *args):
-        if self._showing_thinking:
-            return
-        self._thinking = self.thinking_switch.get_active()
-        self.draft.changed()
-        if self.strategy.chat_id:
-            self._write_request()
-        self._changed()
-
     def _choice_changed(self, *args):
-        """The person chose a speed or a Reply Detail, or the model chosen does not have it: kept as every choice of the
+        """The person chose Thinking, a speed or a Reply Detail, or the model chosen does not have it: kept as every choice of the
         tab is."""
         if not hasattr(self, 'split'):
             return
@@ -2182,13 +2168,13 @@ class AgentTab(Gtk.Box):
         self._changed()
 
     def _request_part(self):
-        """What the session's settings keep for its next run (`request`): the tools switched on and thinking, each
-        once chosen, Fast and Reply Detail where they are chosen, the instructions given, the folders chosen, what is
+        """What the session's settings keep for its next run (`request`): the tools switched on, once chosen, Thinking
+        where it is not at Model default, Fast and Reply Detail where they are chosen, the instructions given, the folders chosen, what is
         chosen of skills and Memory switched off; None when there is none of these. No preset is kept: Conductor's default of a session from
         before is kept as its names (`tool_names`)."""
-        tools, choices = self.tool_names(), self.picker.input.choices()
+        tools, choices, thinking = self.tool_names(), self.picker.input.choices(), self.picker.input.thinking
         recipes = self.agent_recipes(stored=True)
-        if (tools is None and self._thinking is None and not choices and not self._folder
+        if (tools is None and thinking is None and not choices and not self._folder
                 and not self._allowed and not recipes and self._system is None and self._skill_choice is None
                 and self._memory is None):
             return None
@@ -2201,8 +2187,8 @@ class AgentTab(Gtk.Box):
             part['skills'] = self._skill_choice
         if self._memory is not None:
             part['memory'] = self._memory
-        if self._thinking is not None:
-            part['thinking'] = self._thinking
+        if thinking is not None:
+            part['thinking'] = thinking
         part.update(choices)
         if self._system is not None:
             part['system'] = self._system
@@ -2467,7 +2453,6 @@ class AgentTab(Gtk.Box):
                 self._draft_target = True
                 self.picker.select(value)
                 self._role_target = value if kind == 'role' else None
-        self._thinking = document['thinking'] if isinstance(document.get('thinking'), bool) else None
         self._set_system(_system_of(document.get('system')))
         if self._kind != presets.AGENT:
             self._kind = presets.AGENT
@@ -2503,7 +2488,8 @@ class AgentTab(Gtk.Box):
         self.guards.replace({'roles': _bound(document.get('roles')), 'allowedModels': document.get('allowedModels'),
                              'overrides': document.get('settings')},
                             {'agent': self._agent} if session else None, replaced if session else None)
-        self.picker.input.load_choices(document.get('speed'), document.get('verbosity'))
+        self.picker.input.load_choices(document.get('speed'), document.get('verbosity'),
+                                       chosen_thinking(document.get('thinking')))
         self.draft.changed()
         self._show_agents()
         self._read_agents()  # the agent as stored now: another client may have put it since it was read
@@ -2516,7 +2502,7 @@ class AgentTab(Gtk.Box):
 
     def agent_fields(self):
         """The tab as a saved agent's document holds it (answer 12), each field only where the tab holds one: the
-        model a run would be sent, Thinking once chosen, Fast and Reply Detail where they are chosen, the instructions
+        model a run would be sent, Thinking where it is not at Model default, Fast and Reply Detail where they are chosen, the instructions
         given, the tools named, the recipes chosen for its sub-agents by name, what is chosen of skills, the session's
         own roles, allowed models and overrides. Not the folders, not the task. None while the tools, or a chosen
         recipe's name, are not known."""
@@ -2526,8 +2512,8 @@ class AgentTab(Gtk.Box):
         value = self.picker.value()
         if value.get('host_id') and value.get('model') and value != self._role_target:
             fields['target'] = {'hostId': value['host_id'], 'model': value['model']}
-        if self._thinking is not None:
-            fields['thinking'] = self._thinking
+        if self.picker.input.thinking is not None:
+            fields['thinking'] = self.picker.input.thinking
         fields.update(self.picker.input.choices())
         if self._system is not None:
             fields['system'] = self._system
@@ -2841,9 +2827,13 @@ class AgentTab(Gtk.Box):
                 carried['request'] = self._request_part()
             if self._agent is not None:
                 carried['agent'] = dict(self._agent)
-        # Thinking as switched, for a model that can think; else the run's default (off) or the session's. The
-        # instructions as given, none leaving them to the session's and then to the setting.
-        thinking = self.thinking_switch.get_active() if self.thinking_row.get_visible() else None
+        # Thinking as its list shows it, Model default by name too: the session's settings may still hold another while
+        # the write of them is on its way. Nothing where the list is not shown.
+        thinking = None
+        if self.thinking_row.get_visible():
+            chosen = self.picker.input.thinking
+            thinking = MODEL_DEFAULT if chosen is None else chosen
+        # The instructions as given, none leaving them to the session's and then to the setting.
         system = self._system
         # What is chosen of skills as the page shows it, nothing too: a session keeps its choice by a write of its own,
         # which may be on its way as the run is sent. A new one is made with it (`carried`).
@@ -3312,6 +3302,7 @@ class AgentTab(Gtk.Box):
             restoring, self.draft.restoring = self.draft.restoring, True
             self.picker.select({'host_id': target.get('hostId'), 'model': target.get('model')})
             self.draft.restoring = restoring
+        self._model_read()
         if self._found:
             uid, self._found = self._found, None
             self.show_message(uid)
@@ -3925,7 +3916,9 @@ class AgentTab(Gtk.Box):
         said = spending_words(reader) if reader is not None else ''
         self.spending.set_text(said)
         self.spending.set_visible(bool(said))
-        self._show_thinking()
+        for dropdown in (self.picker.input.thinking_dropdown, self.picker.input.speed_dropdown,
+                         self.picker.input.verbosity_dropdown):
+            dropdown.set_sensitive(not sending)
         self._show_agent()
         self.compact_undo.redraw()
         self.emit('request-changed')
@@ -3993,18 +3986,6 @@ class AgentTab(Gtk.Box):
             count = len(self._offered())
             words.append(ngettext('{0} tool', '{0} tools', count).format(count))
         return ' · '.join(word for word in words if word)
-
-    def _show_thinking(self):
-        """The Thinking switch, shown for a model whose details say it can think, as switched (off until then)."""
-        shown = thinks(self.picker.input.selected_details())
-        self.thinking_row.set_visible(shown)
-        self.thinking_cell.set_visible(shown)
-        showing, self._showing_thinking = self._showing_thinking, True
-        self.thinking_switch.set_active(bool(self._thinking))
-        self._showing_thinking = showing
-        self.thinking_switch.set_sensitive(self.sending is None)
-        for dropdown in (self.picker.input.speed_dropdown, self.picker.input.verbosity_dropdown):
-            dropdown.set_sensitive(self.sending is None)
 
     def show_message(self, uid):
         """Bring a search hit, by its message's id, into view, once the page holding it is in."""

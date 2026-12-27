@@ -17,6 +17,7 @@ from src.engine import events as ev
 from src.engine import records as rec
 from src.providers import LOCAL_SERVER, OllamaProvider, thinking_values
 from src.settings_registry import DEFAULT_AUTO_OUTPUT_MOST, MAX_OUTPUT
+from src.records import MODEL_DEFAULT
 from test_agent_loop import AgentCase
 from test_chat_run import REPLAYED, answering, bare, broken, call, done, piece
 
@@ -190,7 +191,13 @@ class PureTests(unittest.TestCase):
                                     ({'thinking_levels': [False, 'low']}, False, False),
                                     ({'details': {'family': 'gpt-oss'}}, False, None),
                                     ({'capabilities': ['completion']}, False, None),
-                                    (None, False, None), ({'capabilities': CAPABLE}, None, None)):
+                                    (None, False, None), ({'capabilities': CAPABLE}, None, None),
+                                    ({'capabilities': CAPABLE}, 'default', None), (None, 'default', None),
+                                    ({'thinking_levels': ['low', 'high']}, 'default', None),
+                                    *[({'capabilities': CAPABLE}, level, level) for level in ('low', 'medium', 'high', 'max')],
+                                    ({'thinking_levels': ['low', 'high']}, 'max', None),
+                                    ({'thinking_levels': ['low', 'high']}, True, None),
+                                    ({'capabilities': CAPABLE}, 'huge', None)):
             with self.subTest(details=details, wish=wish):
                 self.assertIs(loop.sent_thinking(wish, details), sent)
         self.assertEqual(thinking_values({'capabilities': ['completion']}), [None])
@@ -503,10 +510,10 @@ class RequestTests(CostCase):
         self.assertEqual((closing['code'], closing['message']), ('length', loop.reasoning_cut_off(300, False)))
         self.assertIn('of 300 tokens', closing['message'])
 
-    def test_thinking_is_off_unless_the_request_or_the_session_switches_it_on(self):
+    def test_thinking_is_the_model_s_default_unless_the_request_or_the_session_says(self):
         first = self.agent('small', [piece('Done.'), done()])
-        self.assertIs(self.calls[-1]['thinking'], False)
-        self.assertIs(self.db.runs.get_run(first['id'])['request']['thinking'], False)
+        self.assertIsNone(self.calls[-1]['thinking'])
+        self.assertEqual(self.db.runs.get_run(first['id'])['request']['thinking'], MODEL_DEFAULT)
         self.agent('small', [piece('Done.'), done()], thinking=True)
         self.assertIs(self.calls[-1]['thinking'], True)
         # The session's choice is its next runs', a request's own choice first.
@@ -518,6 +525,18 @@ class RequestTests(CostCase):
         self.assertIs(self.db.runs.get_run(task['id'])['request']['thinking'], True)
         self.agent('small', [piece('Done.'), done()], context_id=context_id, thinking=False)
         self.assertIs(self.calls[-1]['thinking'], False)
+        # Model default by name, whatever the session holds.
+        self.engine.update_session({'contextId': context_id, 'settingsChange': {
+            'request': {'kind': 'agent', 'thinking': 'high'}}})
+        self.agent('small', [piece('Done.'), done()], context_id=context_id)
+        self.assertEqual(self.calls[-1]['thinking'], 'high')
+        self.agent('small', [piece('Done.'), done()], context_id=context_id, thinking=MODEL_DEFAULT)
+        self.assertIsNone(self.calls[-1]['thinking'])
+        # What does not read in the session's settings is nothing said.
+        self.engine.update_session({'contextId': context_id, 'settingsChange': {
+            'request': {'kind': 'agent', 'thinking': 'huge'}}})
+        task = self.agent('small', [piece('Done.'), done()], context_id=context_id)
+        self.assertEqual(self.db.runs.get_run(task['id'])['request']['thinking'], MODEL_DEFAULT)
         # A model that does not think is sent nothing of it.
         self.extra['small'] = {'capabilities': ['completion', 'tools']}
         self.agent('small', [piece('Done.'), done()], thinking=True)

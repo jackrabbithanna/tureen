@@ -4006,6 +4006,12 @@ msgstr "Huiomba modeli majibu mafupi zaidi au kamili zaidi. Kiotomatiki huiachia
 msgid "Reply Detail"
 msgstr "Undani wa Majibu"
 
+#. Translators: {0} is a choice of the list Thinking, such as High or Off.
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "This model does not offer {0} for Thinking. Thinking is Model default again."
+msgstr "Modeli hii haitoi “{0}” kwa Ufikiri. Ufikiri ni Chaguomsingi la modeli tena."
+
 #: src/widgets/chat_input.py
 msgid "This model takes no Reply Detail. It is Automatic again."
 msgstr "Modeli hii haikubali Undani wa Majibu. Ni Kiotomatiki tena."
@@ -15411,6 +15417,11 @@ msgstr "{field}: faili hili lilitengenezwa na toleo jipya zaidi la Tureen (toleo
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field}: lazima iwe fast, au iachwe kwa Kawaida."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be true, false, default, low, medium, high or max."
+msgstr "{field}: lazima iwe true, false, default, low, medium, high au max."
 
 #: src/agent/saved.py
 #, python-brace-format

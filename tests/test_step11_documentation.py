@@ -23,6 +23,7 @@ from src.agent import context as contexts
 from src.agent import recipe, saved
 from src.cli import main as cli
 from src.cli import run as cli_run
+from src.import_words import thinking_labels
 from src.providers import openai_platform
 from src.settings_policy import CHAT_TOOL_ROUNDS, MAX_TOOL_CALLS, MAX_TURNS
 from src.settings_registry import (CHAT_AUTOCOMPACT, DEFAULT_ASSUMED_CONTEXT, LIMIT_KEYS, MAX_RESULT, RESULT_SHARE,
@@ -236,6 +237,14 @@ class SourceTests(unittest.TestCase):
         # A saved agent holds no folder and no task, as the page says.
         self.assertIn('It holds no folder and no task.', said)
         self.assertFalse({'folder', 'allowedFolders', 'task', 'prompt', 'preset'} & set(saved.FIELDS))
+
+    def test_thinking_s_choices_are_the_list_s_and_a_lost_one_goes_back(self):
+        said = section('agents.md', 'Thinking')
+        listed = said.split('of these:')[1].split('The list is not shown')[0]
+        self.assertEqual(re.findall(r'\*\*([^*]+)\*\*', listed), thinking_labels())
+        self.assertIn('sets the choice back to **Model default**, and says so', said)
+        self.assertIn('a-reply-cut-off-at-its-length-limit', anchors(DOCS / 'agents.md'))
+        self.assertIn('No option of `run` sets a level', section('command-line.md', 'run'))
 
     def test_the_desktop_s_actions_the_pages_list_are_the_desktop_file_s(self):
         actions = desktop_actions()

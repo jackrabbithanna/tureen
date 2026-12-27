@@ -8,11 +8,11 @@ import threading
 
 from .. import attached_text, image_files, pdf_text, sent_files
 from ..context import estimate_tokens
+from ..import_words import thinking_labels
 from ..model_summary import ceiling_of, prices, summary_parts
 from ..providers import RequestCancelled, generates, supports, takes_fast, takes_verbosity, thinking_values
 from ..notifications import plain
-from ..providers.base import THINKING
-from ..records import FAST, VERBOSITIES
+from ..records import FAST, THINKING, VERBOSITIES
 from ..sending import is_document, is_image
 from .search import searchable
 from . import feedback
@@ -23,6 +23,8 @@ from .composer import Composer  # noqa: F401 - registers the type chat_input.ui 
 CHOICES = ('speed', 'verbosity')
 SPEEDS = (None, FAST)
 DETAILS = (None, *VERBOSITIES)
+# `load_choices` says nothing of Thinking.
+STAYS = object()
 
 
 # One PDF's text is taken out at a time, whatever the composers hold.
@@ -45,8 +47,8 @@ class ChatInput(Gtk.Box):
                     'attachments-ready': (GObject.SignalFlags.RUN_FIRST, None, ()),
                     # Images began to be read (`pending_imports` raised); `attachments-ready` once they are in.
                     'attachments-pending': (GObject.SignalFlags.RUN_FIRST, None, ()),
-                    # The speed or Reply Detail was chosen, or went back with a model that does not have it; not one
-                    # loaded.
+                    # The speed or Reply Detail was chosen, or Thinking where it is kept (`keep_thinking`), or went back
+                    # with a model that does not have it; not one loaded.
                     'choice-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
 
     connection_box = Gtk.Template.Child()
@@ -109,6 +111,12 @@ class ChatInput(Gtk.Box):
         self.speed: Optional[str] = None
         self.verbosity: Optional[str] = None
         self._offers_choices = self._showing_choices = False
+        # An agent's Thinking (`keep_thinking`), one of `THINKING`: None for Model default.
+        self.thinking: bool | str | None = None
+        self._keeps_thinking = self._setting_thinking = False
+        # Set while the model selected is not yet the one the choices were kept with: none goes back meanwhile
+        # (`await_model`).
+        self._awaits_model = False
         self._chosen_on: Dict[str, tuple] = {}
         self.image_support = None
         # Set where another widget chooses the model: why images cannot be attached, or '' where they can.
@@ -167,18 +175,21 @@ class ChatInput(Gtk.Box):
 
     def _thinking_changed(self, *args):
         self._desired_thinking = self.get_thinking_value()
+        if self._keeps_thinking and not self._setting_thinking:
+            self.thinking = self._desired_thinking
+            self._show_choices()
+            self.emit('choice-changed')
 
     def reset_thinking_options(self):
         """Offer every thinking level, as before a model's details are known."""
         self._set_thinking_options(None)
 
     def _set_thinking_options(self, details):
-        named = dict(zip(THINKING, [_('Model default'), _('Off'), _('On'), _('Low'), _('Medium'), _('High'),
-                                    _('Max')]))
+        named = dict(zip(THINKING, thinking_labels()))
         values = thinking_values(details)
         labels = [named[value] for value in values]
         self._setting_thinking = True
-        desired = self._desired_thinking
+        desired = self.thinking if self._keeps_thinking else self._desired_thinking
         self._thinking_values = values
         self.thinking_dropdown.set_model(Gtk.StringList.new(labels))
         self.thinking_dropdown.set_selected(values.index(desired) if desired in values else 0)
@@ -202,6 +213,20 @@ class ChatInput(Gtk.Box):
         if value in self._thinking_values:
             self.thinking_dropdown.set_selected(self._thinking_values.index(value))
 
+    def keep_thinking(self):
+        """Offer Thinking here as the speed is offered, an agent's composer alone: for a model whose details are known and
+        offer more than its default, what is chosen kept (`thinking`) while a list or details are on their way, and set
+        back, and said, with a model that does not offer it."""
+        self._keeps_thinking = True
+        self.thinking_dropdown.get_parent().get_parent().set_focusable(False)
+        self._show_choices()
+
+    def await_model(self, waits):
+        """While `waits`, the model selected is not the one the choices were kept with, which is still being read: none
+        goes back for lack of it."""
+        self._awaits_model = waits
+        self._show_choices()
+
     def offer_choices(self):
         """Offer the choice of a speed and of Reply Detail here, each for a model that has it: a chat's and an agent's
         composer, no other."""
@@ -219,11 +244,13 @@ class ChatInput(Gtk.Box):
         """`{'speed': …, 'verbosity': …}`, each only where one is chosen, as a draft and a session keep them."""
         return {name: getattr(self, name) for name in CHOICES if getattr(self, name)}
 
-    def load_choices(self, speed, verbosity):
+    def load_choices(self, speed, verbosity, thinking=STAYS):
         """Show what something kept holds: Fast, or for anything else Standard; a Reply Detail, or for anything else
-        Automatic."""
+        Automatic; and an agent's Thinking, one of `THINKING`, where it is given."""
         self.speed = speed if speed in SPEEDS else None
         self.verbosity = verbosity if verbosity in DETAILS else None
+        if thinking is not STAYS:
+            self.thinking = thinking
         self._chosen_on.clear()
         self._show_choices()
 
@@ -236,13 +263,14 @@ class ChatInput(Gtk.Box):
         self.emit('choice-changed')
 
     def _show_choices(self):
-        """Each choice shown for a model that has it, else hidden. One made goes back to Standard, or to Automatic,
-        which is said, once the model is known not to have it, or is another than the one it was shown for and its host
-        does not say; while a list or a model's details are on their way, it waits for them."""
+        """Each choice shown for a model that has it, else hidden. One made goes back to Standard, to Automatic, or to
+        Model default, which is said, once the model is known not to have it, or is another than the one it was shown
+        for and its host does not say; while a list or a model's details are on their way, it waits for them."""
         model = self.get_selected_model()
         here = (self._host_identity, model)
-        ready = model and not self.capabilities_loading and not self.pending_model_selection
-        lost = []
+        ready = (model and not self.capabilities_loading and not self.pending_model_selection
+                 and not self._awaits_model)
+        lost = {}
         for name, has, values, dropdown, parts in (
                 ('speed', takes_fast, SPEEDS, self.speed_dropdown, (self.speed_box, self.speed_cell)),
                 ('verbosity', takes_verbosity, DETAILS, self.verbosity_dropdown,
@@ -252,7 +280,7 @@ class ChatInput(Gtk.Box):
                 self._chosen_on[name] = here
             elif getattr(self, name) and ready and (self.model_details is not None
                                                     or self._chosen_on.get(name, here) != here):
-                lost.append(name)
+                lost[name] = getattr(self, name)
                 setattr(self, name, None)
                 self._chosen_on.pop(name, None)
             for part in parts:
@@ -260,17 +288,37 @@ class ChatInput(Gtk.Box):
             self._showing_choices = True
             dropdown.set_selected(values.index(getattr(self, name)))
             self._showing_choices = False
+        if self._keeps_thinking:
+            values = self._thinking_values
+            offered = self.model_details is not None and len(values) > 1
+            if self.thinking is not None and self.model_details is not None and self.thinking in values:
+                self._chosen_on['thinking'] = here
+            elif self.thinking is not None and ready and (self.model_details is not None
+                                                          or self._chosen_on.get('thinking', here) != here):
+                lost['thinking'] = self.thinking
+                self.thinking = None
+                self._chosen_on.pop('thinking', None)
+            for part in (self.thinking_dropdown.get_parent(), self.thinking_dropdown.get_parent().get_parent()):
+                part.set_visible(offered)
+            self._setting_thinking = True
+            self.thinking_dropdown.set_selected(values.index(self.thinking) if self.thinking in values else 0)
+            self._setting_thinking = False
         if lost:
             # In one telling, a toast waiting for the one before it; from a choice itself, which stands in the window
             # where the composer may not (`detach_choices`, `ModelTarget`).
-            if len(lost) == 2:
-                words = _('This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is '
-                          'Automatic again.')
-            elif lost == ['speed']:
-                words = _('This model has no Fast speed. Speed is Standard again.')
-            else:
-                words = _('This model takes no Reply Detail. It is Automatic again.')
-            feedback.toast(self.speed_box, words)
+            said = []
+            if 'speed' in lost and 'verbosity' in lost:
+                said.append(_('This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is '
+                              'Automatic again.'))
+            elif 'speed' in lost:
+                said.append(_('This model has no Fast speed. Speed is Standard again.'))
+            elif 'verbosity' in lost:
+                said.append(_('This model takes no Reply Detail. It is Automatic again.'))
+            if 'thinking' in lost:
+                # Translators: {0} is a choice of the list Thinking, such as High or Off.
+                said.append(_('This model does not offer {0} for Thinking. Thinking is Model default again.').format(
+                    thinking_labels()[THINKING.index(lost['thinking'])]))
+            feedback.toast(self.speed_box, ' '.join(said))
             self.emit('choice-changed')
 
     def set_running(self, running):

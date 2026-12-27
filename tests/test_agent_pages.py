@@ -166,24 +166,24 @@ class AgentPagesTests(AgentCase):
         pump_until(lambda: all(row.get_visible() for row in tab.switches.switches.values()), timeout=WAIT)
         # The menu, the search, Thinking, the group's switch and a further folder's remove button have names a screen
         # reader says.
-        for widget in (tab.menu_button, tab.tool_search, files, tab.thinking_switch):
+        for widget in (tab.menu_button, tab.tool_search, files, tab.picker.input.thinking_dropdown):
             self.assertTrue(Gtk.test_accessible_has_property(widget, Gtk.AccessibleProperty.LABEL), widget)
 
     def test_thinking_sits_right_of_the_model_in_the_agent_s_row_and_run_at_the_task_s_right(self):
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
-        model = tab.picker.input.model_dropdown
-        pump_until(lambda: tab.thinking_switch.get_mapped() and tab.thinking_switch.get_width() > 0
+        model, thinking = tab.picker.input.model_dropdown, tab.picker.input.thinking_dropdown
+        pump_until(lambda: thinking.get_mapped() and thinking.get_width() > 0
                    and model.get_width() > 0, timeout=WAIT)
-        self.assertTrue(tab.thinking_switch.is_ancestor(tab.agent_row) and model.is_ancestor(tab.agent_row))
+        self.assertTrue(thinking.is_ancestor(tab.agent_row) and model.is_ancestor(tab.agent_row))
         self.assertIs(tab.thinking_cell.get_parent(), model.get_parent().get_parent().get_parent())
-        found, switch = tab.thinking_switch.compute_bounds(tab.agent_row)
+        found, listed = thinking.compute_bounds(tab.agent_row)
         found_model, dropped = model.compute_bounds(tab.agent_row)
         self.assertTrue(found and found_model)
-        self.assertGreater(switch.get_x(), dropped.get_x() + dropped.get_width() - 1,
-                           (switch.get_x(), switch.get_width(), dropped.get_x(), dropped.get_width()))
-        self.assertLess(switch.get_y(), dropped.get_y() + dropped.get_height())
-        self.assertGreater(switch.get_y() + switch.get_height(), dropped.get_y())
+        self.assertGreater(listed.get_x(), dropped.get_x() + dropped.get_width() - 1,
+                           (listed.get_x(), listed.get_width(), dropped.get_x(), dropped.get_width()))
+        self.assertLess(listed.get_y(), dropped.get_y() + dropped.get_height())
+        self.assertGreater(listed.get_y() + listed.get_height(), dropped.get_y())
         self.assertTrue(tab.menu_button.is_ancestor(tab.agent_row))
         # Run, and Stop in its place, in the task's row at its right.
         self.assertIs(tab.run_button.get_parent(), tab.chat_input.entry.get_parent())
@@ -372,7 +372,8 @@ class AgentPagesTests(AgentCase):
         tab.chat_input.entry.restore_draft('Not sent yet.')
         tab.draft.changed()
         self.use(tab, 'kit_read')
-        tab.thinking_switch.set_active(True)
+        thinking = tab.picker.input.thinking_dropdown
+        thinking.set_selected(strings(thinking).index(_('On')))
         self.show_page(tab, 'folders')
         picker = tab.folders
         pump_until(lambda: len(strings(picker.working_choice)) == 3, timeout=WAIT)
@@ -413,7 +414,7 @@ class AgentPagesTests(AgentCase):
         def shown(again):
             """Every value as chosen above, shown in `again`."""
             return (again.switches.switches['kit_read'].get_active() and again.switches.files_switch.get_active()
-                    and again.thinking_switch.get_active() and again.folders.working == self.work
+                    and again.picker.input.thinking is True and again.folders.working == self.work
                     and again.folders.further == [self.other] and again.agent_switches.on()
                     and again.agent_switches.recipe_ids() == [recipe['id']]
                     and again.guards.own_overrides == chosen

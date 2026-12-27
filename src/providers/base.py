@@ -9,7 +9,8 @@ from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
 from ..image_generation import image_parameters
-from ..records import FAST, VERBOSITIES, ceiling_refused, is_ceiling, keep_nothing_title, no_training_title
+from ..records import (FAST, THINKING, VERBOSITIES, ceiling_refused, is_ceiling, keep_nothing_title,
+                       no_training_title)
 from .transport import ProviderError, RequestCancelled, Transport
 
 
@@ -266,13 +267,9 @@ def supports(details, name):
     return name in listed if isinstance(listed, list) else None
 
 
-# Every thinking setting, in the order offered: the model's default, off, on, then the levels.
-THINKING = (None, False, True, 'low', 'medium', 'high', 'max')
-
-
 # model-updates: ollama-no-off
 def thinking_values(details):
-    """The thinking settings a model's details offer, in `THINKING`'s order, the model's default (None) always
+    """The thinking settings a model's details offer, in `records.THINKING`'s order, the model's default (None) always
     among them: those its `thinking_levels` list; for gpt-oss, which cannot be turned off, its levels; none but the
     default for a model whose details say it does not think; and every one where its details say nothing, or are
     not known (None)."""

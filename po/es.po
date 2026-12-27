@@ -4017,6 +4017,12 @@ msgstr "Pide al modelo respuestas más cortas o más completas. Automático lo d
 msgid "Reply Detail"
 msgstr "Detalle de la respuesta"
 
+#. Translators: {0} is a choice of the list Thinking, such as High or Off.
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "This model does not offer {0} for Thinking. Thinking is Model default again."
+msgstr "Este modelo no ofrece «{0}» para Razonamiento. Razonamiento vuelve a ser Valor predeterminado del modelo."
+
 #: src/widgets/chat_input.py
 msgid "This model takes no Reply Detail. It is Automatic again."
 msgstr "Este modelo no admite Detalle de la respuesta. Vuelve a ser Automático."
@@ -15424,6 +15430,11 @@ msgstr "{field}: este archivo se hizo con una versión más reciente de Tureen (
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field}: debe ser fast, u omitirse para Estándar."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be true, false, default, low, medium, high or max."
+msgstr "{field}: debe ser true, false, default, low, medium, high o max."
 
 #: src/agent/saved.py
 #, python-brace-format

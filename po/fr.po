@@ -4032,6 +4032,12 @@ msgstr "Demande au modèle des réponses plus courtes ou plus complètes. Automa
 msgid "Reply Detail"
 msgstr "Détail des réponses"
 
+#. Translators: {0} is a choice of the list Thinking, such as High or Off.
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "This model does not offer {0} for Thinking. Thinking is Model default again."
+msgstr "Ce modèle ne propose pas « {0} » pour Réflexion. Réflexion est de nouveau Valeur par défaut du modèle."
+
 #: src/widgets/chat_input.py
 msgid "This model takes no Reply Detail. It is Automatic again."
 msgstr "Ce modèle n’accepte pas le Détail des réponses. Il est de nouveau Automatique."
@@ -15458,6 +15464,11 @@ msgstr "{field} : ce fichier a été créé par une version plus récente de Tur
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field} : doit être fast, ou être omis pour Standard."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be true, false, default, low, medium, high or max."
+msgstr "{field} : doit être true, false, default, low, medium, high ou max."
 
 #: src/agent/saved.py
 #, python-brace-format

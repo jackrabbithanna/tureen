@@ -3881,6 +3881,12 @@ msgstr "모델에 더 짧거나 더 자세한 응답을 요청합니다. 자동�
 msgid "Reply Detail"
 msgstr "응답 상세도"
 
+#. Translators: {0} is a choice of the list Thinking, such as High or Off.
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "This model does not offer {0} for Thinking. Thinking is Model default again."
+msgstr "이 모델은 추론에 ‘{0}’을(를) 제공하지 않습니다. 추론이 다시 모델 기본값으로 바뀌었습니다."
+
 #: src/widgets/chat_input.py
 msgid "This model takes no Reply Detail. It is Automatic again."
 msgstr "이 모델은 응답 상세도를 지원하지 않습니다. 다시 자동으로 바뀌었습니다."
@@ -15152,6 +15158,11 @@ msgstr "{field}: 이 파일은 더 새로운 버전의 Tureen으로 만들어졌
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field}: fast이거나, 표준이면 생략해야 합니다."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be true, false, default, low, medium, high or max."
+msgstr "{field}: true, false, default, low, medium, high, max 중 하나여야 합니다."
 
 #: src/agent/saved.py
 #, python-brace-format

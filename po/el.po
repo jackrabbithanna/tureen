@@ -4023,6 +4023,12 @@ msgstr "Ζητά από το μοντέλο συντομότερες ή πληρ
 msgid "Reply Detail"
 msgstr "Λεπτομέρεια απάντησης"
 
+#. Translators: {0} is a choice of the list Thinking, such as High or Off.
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "This model does not offer {0} for Thinking. Thinking is Model default again."
+msgstr "Αυτό το μοντέλο δεν προσφέρει «{0}» για τον Συλλογισμό. Ο Συλλογισμός είναι πάλι Προεπιλογή μοντέλου."
+
 #: src/widgets/chat_input.py
 msgid "This model takes no Reply Detail. It is Automatic again."
 msgstr "Αυτό το μοντέλο δεν δέχεται Λεπτομέρεια απάντησης. Είναι πάλι Αυτόματα."
@@ -15449,6 +15455,11 @@ msgstr "{field}: αυτό το αρχείο φτιάχτηκε από νεότε
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field}: πρέπει να είναι fast ή να παραλείπεται για Κανονική."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be true, false, default, low, medium, high or max."
+msgstr "{field}: πρέπει να είναι true, false, default, low, medium, high ή max."
 
 #: src/agent/saved.py
 #, python-brace-format

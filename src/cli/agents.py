@@ -129,7 +129,7 @@ def shown(document: dict, service) -> list:
     """A saved agent in words: its name, description, model, Thinking, Speed, Reply Detail, tools by title (the
     default's where it names none), the recipes its sub-agents may run, what it chooses of skills, its roles, allowed models and settings,
     and its instructions."""
-    from ..import_words import value_words, verbosity_words
+    from ..import_words import thinking_words, value_words, verbosity_words
     from ..settings_registry import default_registry
     from .recipe import Words, block
     words = Words(service, folder=True)
@@ -139,7 +139,7 @@ def shown(document: dict, service) -> list:
     target = document.get('target')
     made.append(_('{0}: {1}').format(_('Model'), words.model(target) if isinstance(target, dict)
                                      else _('The model bound to the role {0}').format(ORCHESTRATOR)))
-    made.append(_('{0}: {1}').format(_('Thinking'), _('On') if document.get('thinking') is True else _('Off')))
+    made.append(_('{0}: {1}').format(_('Thinking'), thinking_words(document.get('thinking'))))
     made.append(_('{0}: {1}').format(_('Speed'), _('Fast') if document.get('speed') == 'fast' else _('Standard')))
     made.append(_('{0}: {1}').format(_('Reply Detail'), verbosity_words(document.get('verbosity'))))
     names = tool_names(document.get('tools'))
@@ -333,7 +333,7 @@ def missing_words(missing: list) -> str:
         names=', '.join(visible_line(name) for name in missing))
 
 
-def request_part(tools: Optional[list], system: Optional[str], thinking: Optional[bool],
+def request_part(tools: Optional[list], system: Optional[str], thinking: bool | str | None,
                  recipes: Optional[list], skills: Optional[dict] = None, speed: Optional[str] = None,
                  verbosity: Optional[str] = None, memory: Optional[dict] = None) -> Optional[dict]:
     """The new session's part `request` for a run of a saved agent: what the run is sent, as a tab's new session keeps

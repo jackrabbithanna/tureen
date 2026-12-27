@@ -23,7 +23,7 @@ from gi.repository import Adw, Gio, GLib, Gtk, Pango
 from ..agent.presets import AGENT, FAST
 from ..agent.recipe import ORCHESTRATOR
 from ..engine.errors import EngineError
-from ..import_words import not_on_words, skills_words, value_words, verbosity_words
+from ..import_words import not_on_words, skills_words, thinking_words, value_words, verbosity_words
 from ..settings_registry import default_registry
 from .recipe_dialogs import RecipeDialog, short
 from .recipe_form import Listed, PresetTitles, models_words, plain_row, tools_words
@@ -260,7 +260,7 @@ def agent_rows(document: dict, directory, default: Optional[list]) -> list:
     target = document.get('target')
     rows.append(plain_row(_('Model'), models_words([target], directory) if isinstance(target, dict)
                           else _('The model bound to the role {0}').format(ORCHESTRATOR)))
-    rows.append(plain_row(_('Thinking'), _('On') if document.get('thinking') is True else _('Off')))
+    rows.append(plain_row(_('Thinking'), thinking_words(document.get('thinking'))))
     rows.append(plain_row(_('Speed'), _('Fast') if document.get('speed') == FAST else _('Standard')))
     rows.append(plain_row(_('Reply Detail'), verbosity_words(document.get('verbosity'))))
     named = document.get('tools')

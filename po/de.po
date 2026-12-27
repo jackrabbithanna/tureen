@@ -4039,6 +4039,12 @@ msgstr "Bittet das Modell um kürzere oder ausführlichere Antworten. Automatisc
 msgid "Reply Detail"
 msgstr "Ausführlichkeit"
 
+#. Translators: {0} is a choice of the list Thinking, such as High or Off.
+#: src/widgets/chat_input.py
+#, python-brace-format
+msgid "This model does not offer {0} for Thinking. Thinking is Model default again."
+msgstr "Dieses Modell bietet „{0}“ für Denken nicht an. Denken ist wieder Modellstandard."
+
 #: src/widgets/chat_input.py
 msgid "This model takes no Reply Detail. It is Automatic again."
 msgstr "Dieses Modell kennt keine Ausführlichkeit. Sie ist wieder Automatisch."
@@ -15457,6 +15463,11 @@ msgstr "{field}: Diese Datei wurde mit einer neueren Version von Tureen erstellt
 #, python-brace-format
 msgid "{field}: must be fast, or left out for Standard."
 msgstr "{field}: Muss fast sein oder für Standard weggelassen werden."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be true, false, default, low, medium, high or max."
+msgstr "{field}: Muss true, false, default, low, medium, high oder max sein."
 
 #: src/agent/saved.py
 #, python-brace-format

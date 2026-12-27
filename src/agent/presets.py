@@ -15,7 +15,7 @@ a draft that names it and no tools, and for a run kept before its tools were rec
 default.
 
 What a session records for its next run is in its settings' `request`, in the request record's fields for kind `agent`:
-`tools` (the names switched on), `system`, `thinking`, `speed` (Fast, where it is asked for), `verbosity` (Reply
+`tools` (the names switched on), `system`, `thinking` (`records.is_thinking`), `speed` (Fast, where it is asked for), `verbosity` (Reply
 Detail, where one is), its folders: `folder`, the working folder, and `allowedFolders`, the further ones,
 `agentRecipes`, the ids of the saved prompt recipes its runs' sub-agents may run, and `skills`, what is chosen of skills
 (`skill_choice`), and `memory`, `{"on": false}` for runs with no notes (`agent.notes`). A run records what it uses in its own record, fixed as it starts (`loop.AgentKind.fill`). Pure and
@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from .. import flatpak
+from ..records import is_thinking
 from ..settings_registry import AGENT_PROMPT
 from ..skill_choice import reads as reads_skills
 from ..skill_choice import reads_memory
@@ -249,7 +250,7 @@ def requested(settings: Any) -> dict:
         found['tools'] = tools
     if isinstance(request.get('system'), str):
         found['system'] = request['system']
-    if isinstance(request.get('thinking'), (bool, str)):
+    if is_thinking(request.get('thinking')):
         found['thinking'] = request['thinking']
     if request.get('speed') == FAST:
         found['speed'] = FAST

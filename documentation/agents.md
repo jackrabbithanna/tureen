@@ -59,7 +59,7 @@ An agent's run also has tools of its own, which work on the run itself rather th
 
 The tab is split in two by a handle you can drag: the run above, and below it what the run is given, each with half of the height to begin with. The lower half holds, from the top:
 
-1. **The agent's row:** the button that folds the lower half, **Toggle Bottom Panel** (see [Folding the lower half](#folding-the-lower-half)); the agent the tab took its settings from, **Agent** unless you chose **Small Model** or a [saved agent](#saved-agents); the orchestrator's **Server** and **Model**, which must be a model that can call tools, unless every tool is switched off; **Thinking**, at their right, for a model whose thinking can be switched off, off unless you switch it on; **Speed**, after it, for a model that has a fast one (see [Speed](#speed)); **Reply Detail**, after that, for a model that takes it (see [Reply detail](#reply-detail)); the model's prices and context; and **More Actions**, a menu of **Save as Agent…**, **Discard Draft**, **Compact…** (see [Compact](#compact)), **Save Run as Recipe…**, **Save Task as Recipe…**, **Show Changes**, while a run works that has changed files (see [What a run changed](os-agent.md#what-a-run-changed)), and, while the newest run has changes of files to put back, **Revert All…**.
+1. **The agent's row:** the button that folds the lower half, **Toggle Bottom Panel** (see [Folding the lower half](#folding-the-lower-half)); the agent the tab took its settings from, **Agent** unless you chose **Small Model** or a [saved agent](#saved-agents); the orchestrator's **Server** and **Model**, which must be a model that can call tools, unless every tool is switched off; **Thinking**, at their right, for a model that offers a choice of it, at **Model default** unless you choose otherwise (see [Thinking](#thinking)); **Speed**, after it, for a model that has a fast one (see [Speed](#speed)); **Reply Detail**, after that, for a model that takes it (see [Reply detail](#reply-detail)); the model's prices and context; and **More Actions**, a menu of **Save as Agent…**, **Discard Draft**, **Compact…** (see [Compact](#compact)), **Save Run as Recipe…**, **Save Task as Recipe…**, **Show Changes**, while a run works that has changed files (see [What a run changed](os-agent.md#what-a-run-changed)), and, while the newest run has changes of files to put back, **Revert All…**.
 2. **The task,** **Describe the task for the orchestrator.**, with **Run** at its right. Click **Run**, or press Enter in the task. While a run is sent or works, **Stop** is in its place. While **Run** is off, a line under the task says why and how to go on.
 3. **The pages** of what the run is given, under a switcher. Each fills what is left of the lower half and scrolls alone, and nothing on them opens or closes.
 
@@ -271,6 +271,8 @@ At the turn or call limit, or when the budget is spent, the run asks on a **Limi
 
 `tureen run --max-minutes N` lowers it for one run (see [Command line](command-line.md#run)), and a [recipe](recipes.md#what-a-recipe-may-change) may lower it for its runs.
 
+### A reply cut off at its length limit
+
 A reply cut off at its length limit while the model was writing a tool call has no call run, and the model is told so; cut off a second time, the run fails.
 
 After a reply that is only reasoning, cut off at its length limit before the model answered or called a tool, the model is told the same way, and asked to reason briefly, then answer or call a tool. A second such reply in a row fails the run, and the turn and the run say why, for example **The model’s reply was cut off at its length limit of 8192 tokens while it was still reasoning, even when told so. Raise Maximum reply length, or turn thinking off for this model.** The number is the cap that was sent; where none was sent, the words say the host cut it off. Where the reasoning held tool calls written as text, the words add that Tureen does not run them: nothing written in a model's reasoning is ever run. `tureen run` prints the same words and ends with status 1.
@@ -377,6 +379,23 @@ A run that repeats itself is stopped, completed, with its last reply as its answ
 
 A message you send to the run starts the count again.
 
+## Thinking
+
+Where the orchestrator's model offers a choice of how much it thinks, the agent's row shows **Thinking**, the list a [chat](chats.md) has. It offers what the model takes, of these:
+
+- **Model default**, which a new session begins with: nothing is asked of the model, and it thinks as much as it does by itself, which for many models is not nothing;
+- **Off**, for a model whose thinking can be turned off;
+- **On**, for a model that can be asked to think without a level;
+- **Low**, **Medium**, **High** and **Max**, for a model that takes levels, those it takes.
+
+The list is not shown for a model that offers no choice, or while Tureen does not know what the model offers. The session keeps the choice, and a [saved agent](#saved-agents) may hold it, one imported from a file too.
+
+- **It costs time and tokens.** Thinking takes time, and tokens the host charges for. A run that thinks more may also more often meet the limit on a reply that is only reasoning: see [A reply cut off at its length limit](#a-reply-cut-off-at-its-length-limit). Choose **Off** or a lower level where the task does not need it.
+- **A run keeps the level it began with,** and every request of its orchestrator asks for it. A change reaches the next run.
+- **A sub-agent on the run's own model has the run's level.** One on another model thinks as that model does by default.
+- **A [recipe](recipes.md)'s run has thinking off,** also as a sub-agent, and so have the summaries [Compact](#compact) writes.
+- **A change to a model that does not offer the level** sets the choice back to **Model default**, and says so.
+
 ## Speed
 
 Where the orchestrator's model has a fast speed, on some models of **OpenAI** and **Anthropic** hosts, the agent's row shows **Speed**: **Standard**, which a new session begins with, or **Fast**, which answers sooner at about twice the price. The session keeps the choice, and a [saved agent](#saved-agents) may hold it.
@@ -410,7 +429,7 @@ A *sub-agent* is another agent of the same run, which the orchestrator starts it
 | **Close a Sub-agent** | `close_agent` | Stops a sub-agent and ends it for good: nothing more is sent to it |
 | **List Sub-agents** | `list_agents` | Lists the run's sub-agents with each one's state and turns |
 
-- **What it begins with.** A sub-agent sees nothing of the run but its task. Its model is the orchestrator's, unless the call names a role or a model the run may use; its tools are the orchestrator's that are switched on, or fewer that the call names. It works in the same folders, under the same approval settings, rules, folder trust levels and sandbox. The orchestrator may give it its first steps with its task (`plan`), and the session's plan document to read (`plan_document`), which it cannot change (see [Sub-agents' plans](planning.md#sub-agents-plans)).
+- **What it begins with.** A sub-agent sees nothing of the run but its task. Its model is the orchestrator's, unless the call names a role or a model the run may use; on the run's own model it has the run's [Thinking](#thinking), on another that model's default; its tools are the orchestrator's that are switched on, or fewer that the call names. It works in the same folders, under the same approval settings, rules, folder trust levels and sandbox. The orchestrator may give it its first steps with its task (`plan`), and the session's plan document to read (`plan_document`), which it cannot change (see [Sub-agents' plans](planning.md#sub-agents-plans)).
 - **On a paid host,** starting a sub-agent, or sending one more to do, is asked about as a call to a paid host is, by **Paid hosts**, also where its model is the orchestrator's own.
 - **Its answer** is its last reply that said something. It is kept under a handle, such as `text#3`, and given to the orchestrator, cut to fit where it is long; the handle passes it on whole to another call.
 - **What it cannot do.** A sub-agent cannot start sub-agents of its own: it is never offered these tools. You cannot write to it: what you send the run goes to the orchestrator.
@@ -469,7 +488,7 @@ Refusals, **Never Allow** rules, the allowed models and the limits always hold.
 A *saved agent* is a name, a few words of description, and what a tab is set to, kept to be chosen again in a new tab. It holds:
 
 - the orchestrator's **Model**, or none, where the tab used the model bound to the role `orchestrator`;
-- **Thinking**, where it was switched, **Speed**, where it is **Fast**, and **Reply Detail**, where it is not **Automatic**;
+- **Thinking**, where it is not **Model default**, **Speed**, where it is **Fast**, and **Reply Detail**, where it is not **Automatic**;
 - the **Instructions**, where the tab has its own;
 - **Memory**, where it is switched off (see [Memory](#memory));
 - the tools on the **Tools** page, and **Plan tool** and **Sub-agents**, where they differ from a new tab's;

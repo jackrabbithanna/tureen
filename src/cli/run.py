@@ -359,7 +359,7 @@ def run_agent(arguments, service) -> int:
 
 def start(service, chosen, prompt: str, target: Optional[dict] = None, system: Optional[str] = None,
           tools: Optional[list] = None, overrides: Optional[dict] = None, titles: Optional[dict] = None,
-          where: Optional[folders.Chosen] = None, grants: Optional[list] = None, thinking: Optional[bool] = None,
+          where: Optional[folders.Chosen] = None, grants: Optional[list] = None, thinking: bool | str | None = None,
           agent_recipes: Optional[list] = None, session_settings: Optional[dict] = None,
           skills: Optional[dict] = None, load_skills: Optional[list] = None, speed: Optional[str] = None,
           verbosity: Optional[str] = None, memory: Optional[dict] = None) -> int:
@@ -370,7 +370,7 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
     `where`, the folders of `--folder` and `--allow-folder`: with a working folder the run works there with the tools
     for files and commands, `grants` the folders granted on the terminal for this run alone (the request's
     `runGrants`); a refusal of one as the home folder asks the second question (`folders.confirm_home`) and sends the
-    run again. A saved agent's run (`--agent`) gives its Thinking (`thinking`, None for the run's default), its speed
+    run again. A saved agent's run (`--agent`) gives its Thinking (`thinking`, None for the model's default), its speed
     (`speed`, `fast` or None for Standard), its Reply Detail (`verbosity`, None for Automatic), the ids of the recipes its sub-agents may run (`agent_recipes`), and the new session's own settings (`session_settings`, the
     starting message's `sessionSettings`). `skills`, what is chosen of skills, None for nothing; `load_skills`,
     the names of those loaded for this run alone; `memory`, a saved agent's member of that name, None for the setting's."""

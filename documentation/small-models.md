@@ -74,7 +74,7 @@ And these settings, which become the session's own, on the tab's **Limits** and 
 
 Besides these:
 
-- **Thinking** is on, where the model has it. It made the largest difference of all: the question in two parts was answered rightly in 5 runs of 5 with it, and in 2 of 4 without, for about a thousand more tokens of reply and three to four times the seconds.
+- **Thinking** is on, where the model has it, where any other new agent leaves it at **Model default**. It made the largest difference of all: the question in two parts was answered rightly in 5 runs of 5 with it, and in 2 of 4 without, for about a thousand more tokens of reply and three to four times the seconds.
 - **Skills** are off: they cost 470 tokens and three more tools.
 - **Memory** is off: its three tools are about 340 tokens, and the [notes](agents.md#memory) sent with every request up to 4 KiB, about 1,000 more.
 - **[Your Instructions](agents.md#your-instructions)** are sent to it as to every agent, in every request: 500 bytes of them about 180 tokens with the line that introduces them, and the most they can be, 8 KiB, about 2,100, a quarter of a context of 8,192. Keep them short if you use small models.
@@ -145,7 +145,7 @@ The agent a new tab starts with has all but the last, and they made its first re
 
 What helps:
 
-- **Thinking** on, where the model has it.
+- **Thinking** on, where the model has it: **Model default** may be no thinking.
 - **A task in one part.** Ask two questions in two messages.
 - **Naming the file,** where you know it.
 - **Checking the answer,** and the changes, before you rely on them.

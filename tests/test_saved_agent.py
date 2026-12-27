@@ -127,6 +127,18 @@ class CheckTests(Fixture):
             with self.subTest(skills=str(given)[:60]):
                 self.refused(changed(AGENT, skills=given), field, words)
 
+    def test_its_thinking_is_true_false_a_level_or_the_model_s_default(self):
+        for given in (True, False, 'default', 'low', 'medium', 'high', 'max'):
+            for imported in (False, True):
+                with self.subTest(thinking=given, imported=imported):
+                    self.assertEqual(self.found(changed(AGENT, thinking=given), imported), [])
+        for given in ('huge', 'High', '', 1, 0, ['high']):
+            with self.subTest(thinking=given):
+                self.refused(changed(AGENT, thinking=given), 'thinking',
+                             'must be true, false, default, low, medium, high or max.')
+        found = self.found({**AGENT, 'thinking': None})
+        self.assertEqual([item['field'] for item in found], ['thinking'])
+
     def test_the_name_is_one_line_of_text_and_the_words_text(self):
         self.refused(changed(AGENT, name=None), 'name', 'needed')
         self.refused(changed(AGENT, name=' '), 'name', 'empty')
@@ -134,7 +146,6 @@ class CheckTests(Fixture):
         self.refused(changed(AGENT, name='x' * 101), 'name', 'at most 100 characters')
         self.refused(changed(AGENT, description=['words']), 'description', 'text')
         self.refused(changed(AGENT, system=5), 'system', 'text')
-        self.refused(changed(AGENT, thinking='high'), 'thinking', 'true or false')
         self.refused(changed(AGENT, system='Be\u202e exact.'), 'system', 'hidden character, U+202E')
         # Null is not text: a request's `system` is text, and a description is text or absent.
         for field in ('system', 'description'):
