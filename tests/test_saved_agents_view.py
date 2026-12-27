@@ -242,7 +242,7 @@ class SavedAgentsTests(AgentCase):
         """Whether the tab has Small Model's tools and Thinking, no skills, and its limits as the session's own."""
         held = saved.SMALL
         return (tab._agent is not None and tab._agent['id'] == saved.SMALL_ID and self.chosen(tab) == BUILT_IN[1]
-                and set(tab.tool_names() or ()) == set(held['tools']) and tab._thinking is True
+                and set(tab.tool_names() or ()) == set(held['tools']) and tab.picker.input.thinking is True
                 and self.instructions(tab) == held['system'] and tab._skill_choice == {'on': False}
                 and tab.guards.values() == {'overrides': held['settings']})
 
