@@ -148,6 +148,16 @@ class ApprovalCardTests(unittest.TestCase):
                                                              _('Host: {0}').format('Cloud')])
         self.assertFalse(any(button.get_sensitive() for button in card.buttons[:-1]), 'not ready: not pressable')
 
+    def test_the_start_of_a_sub_agent_says_its_thinking_beside_its_model(self):
+        card = self.card()
+        for kept, words in ((False, 'Thinking: Off'), ('high', 'Thinking: High'), ('default', 'Thinking: Model default')):
+            with self.subTest(kept=kept):
+                asked = approval(risk='paid', message='Allow Start a Sub-agent to use m on Cloud?', metadata={
+                    'asker': 'executor', 'tool': 'spawn_agent', 'alwaysAsk': False, 'site': None, 'hostId': 'h-1',
+                    'model': 'm', 'thinking': kept})
+                card.draw(asked, {'name': 'spawn_agent', 'arguments': '{"task": "Go."}'}, {'host': 'Cloud'})
+                self.assertEqual(card.facts.get_text().split('\n')[1:], ['Model: m', words, 'Host: Cloud'])
+
     def test_a_model_named_otherwise_shows_the_name_given_as_a_line_of_its_own(self):
         # WP-276: the question names the model it will ask; its note says the name the call gave.
         card = self.card()

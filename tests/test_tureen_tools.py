@@ -252,6 +252,18 @@ class ListModelsTests(TureenCase):
                           'No models are allowed for this run. The user allows the models outside clients may use in '
                           'Tureen’s Preferences, on the MCP Clients page.'))
 
+    def test_a_chat_model_says_the_thinking_it_takes_where_its_details_are_held(self):
+        held = {'both': {'thinking_levels': [False, True]}, 'levels': {'thinking_levels': ['low', 'medium', 'high', 'max']},
+                'none': {'capabilities': ['completion', 'tools']}, 'silent': {'context_length': 8192},
+                'thinks': {'capabilities': ['completion', 'thinking']}}
+        with patch.object(self.runtime.context.services.catalog, 'cached_details',
+                          side_effect=lambda _connection, name: held.get(name)):
+            found = self.listed({'host': 'Local'}, entries=[{'name': name} for name in (*held, 'unheld')])
+        self.assertEqual({model['name']: model.get('thinking', 'left out') for model in flat(found)},
+                         {'both': ['off', 'on'], 'levels': ['low', 'medium', 'high', 'max'], 'none': 'left out',
+                          'silent': 'left out', 'thinks': ['off', 'on', 'low', 'medium', 'high', 'max'],
+                          'unheld': 'left out'})
+
     def test_the_result_holds_no_address_key_or_secret(self):
         result = json.dumps(self.listed(profile='cli'))
         for word in ('127.0.0.1', 'http', 'hostname', 'credential', 'key', EMBED_HOST):

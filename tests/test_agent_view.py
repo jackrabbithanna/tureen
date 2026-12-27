@@ -3205,6 +3205,32 @@ class PutInTests(AgentCase):
         self.written(self.new_tab(window, before), 'Say Here.')
         self.assertEqual(self.said(), [])
 
+    def test_two_sub_agents_of_a_live_run_are_headed_by_their_model_and_the_thinking_chosen(self):
+        from test_agent_subagents import spawn, wait
+        parent = iter([calls(spawn('Look here.', name='scout', thinking='off'),
+                             spawn('Look there.', name='sage', thinking='high')),
+                       calls(wait('scout', seconds=30)), calls(wait('sage', seconds=30))])
+        sent = []
+
+        def chat(**kwargs):
+            if 'spawn_agent' in [tool['function']['name'] for tool in kwargs.get('tools') or ()]:
+                return next(parent, answer('All done.'))(**kwargs)
+            sent.append(kwargs['thinking'])
+            return answer('Found it.')(**kwargs)
+        window, _first = self.window()
+        tab = self.conductor(window)
+        tab.agent_switches.switch.set_active(True)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Look for it.', tools=('kit_store',))
+        self.assertEqual(self.reach(tab, rec.COMPLETED)['status']['state'], rec.COMPLETED)
+        self.settled(tab)
+        self.assertCountEqual(sent, [False, 'high'])
+        headings = {row.fields.get('name'): row for row in self.rows(tab, tl.SUBAGENT)}
+        for name, words in (('scout', 'scout · test · Thinking: Off'), ('sage', 'sage · test · Thinking: High')):
+            shown = self.widget(tab, headings[name])
+            pump_until(lambda shown=shown, words=words: words in [label.get_text() for label in find(shown, Gtk.Label)],
+                       timeout=WAIT)
+
     def test_a_sub_agent_s_call_names_the_session_s_artifacts_and_its_answer_is_one(self):
         from test_agent_subagents import spawn, wait
         host = {'host': self.storage.get_all_hosts()[0]['name'], 'name': 'test'}

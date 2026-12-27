@@ -44,6 +44,16 @@ def chosen_thinking(value):
     return value if is_thinking(value) and value != MODEL_DEFAULT else None
 
 
+# What a model calls each of `THINKING` by, in its order, in a tool's argument and answer, to how an agent keeps it.
+THINKING_NAMES = {MODEL_DEFAULT: MODEL_DEFAULT, 'off': False, 'on': True,
+                  **{level: level for level in THINKING if isinstance(level, str)}}
+
+
+def named_thinking(values):
+    """The names (`THINKING_NAMES`) of the settings `values` of `THINKING`, in its order."""
+    return [name for name, value in THINKING_NAMES.items() if chosen_thinking(value) in values]
+
+
 def keep_nothing_title():
     """A gateway's host's first switch (`hosts.keep_nothing`), as the host editor names it."""
     return _('Only Providers That Keep Nothing')

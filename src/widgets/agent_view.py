@@ -99,6 +99,7 @@ from ..engine import records as rec
 from ..engine.artifacts import read_whole
 from ..engine.connection import ConnectionClosed
 from ..image_generation import OPTIONS as IMAGE_OPTIONS
+from ..import_words import thinking_line
 from ..model_summary import amount
 from ..records import MODEL_DEFAULT, WireOptions, chosen_thinking
 from .. import run_words, skill_choice
@@ -588,8 +589,10 @@ ROW_WIDGETS: dict = {tl.USER: ChatUserRow, tl.ASSISTANT: ChatReplyRow, tl.STEP: 
 
 
 def agent_heading(agent) -> str:
-    """A sub-agent's heading: its name, and its recipe's beside it."""
-    return ' · '.join(part for part in (agent.name, agent.recipe) if part)
+    """A sub-agent's heading: its name, its recipe's beside it, its model and its thinking, which a record from before it
+    was kept does not say."""
+    thinking = thinking_line(agent.thinking) if agent.thinking is not None else ''
+    return ' · '.join(part for part in (agent.name, agent.recipe, agent.target.get('model'), thinking) if part)
 
 
 def _the_runs(item) -> bool:
@@ -684,8 +687,8 @@ def turn_note(step):
 
 
 class AgentsList(Gtk.Box):
-    """A run's sub-agents the model started (WP-262), as a list under the run: each one's name (and its recipe's),
-    its state and turns, and Stop while it works under a live run (`run_words.agents`: under one that ended none
+    """A run's sub-agents the model started (WP-262), as a list under the run: each one's heading
+    (`agent_heading`), its state and turns, and Stop while it works under a live run (`run_words.agents`: under one that ended none
     works), which calls `stop(task_id, agent_id, failed)`; `failed()`, called where the stop could not be asked,
     gives the button back. Hidden for a run with none. `show(reader)` draws a run, the newest the owner shows."""
 

@@ -36,8 +36,10 @@ DEFAULT_AGENT_PROMPT = (
     'fails or is refused, read why, then try another way or tell the user. To use a model the user names, find its '
     'exact name first where you do not know it: call list_models with host and query, a word of the name. If a model '
     'the user named cannot be used, use the likeliest other and go on without asking, and say in your answer which '
-    'model you used and why. When the task is done, or you cannot go further, answer the user plainly: what you did, '
-    'what you found, and anything left to do.')
+    'model you used and why. When you start a sub-agent you may choose its model and how much it thinks: a cheaper '
+    'model or less thinking for a simple search, a stronger model or more thinking for hard reasoning. Leave both out '
+    'where nothing speaks for a choice. When the task is done, or you cannot go further, answer the user plainly: what '
+    'you did, what you found, and anything left to do.')
 # The person's own instructions for every agent (step 17, WP-373), sent beside each agent's own, and the most of them in
 # bytes of UTF-8. Read from a run's settings as it begins (`agent.own_instructions`).
 OWN_INSTRUCTIONS = 'agent.own_instructions'

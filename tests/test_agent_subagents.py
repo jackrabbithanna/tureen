@@ -1768,6 +1768,123 @@ class Asks(KitTool):
         return question
 
 
+class ThinkingTests(SubagentCase):
+    """How much a sub-agent thinks, chosen as it is started (WP-381)."""
+    LEVELS = [None, 'low', 'medium', 'high', 'max']
+
+    def know(self, **levels):
+        """What the hosts say of `one` and `two`: the thinking each takes, or None for a model nothing is known of."""
+        def listing(connection, cancel=None, refresh=False):
+            return [(name, None if levels.get(name, []) is None else
+                     {'capabilities': ['completion', 'tools', 'thinking'],
+                      **({'thinking_levels': levels[name]} if name in levels else {})}) for name in CHAT_LISTED]
+        catalog = self.runtime.context.services.catalog
+        catalog.models.side_effect = listing
+
+    def begun(self, *replies, thinking='low'):
+        self.script += [answering(*chunks) for chunks in replies]
+        task = self.sent(send_params('Do it.', TARGET, tools=ON, thinking=thinking))
+        return self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)
+
+    def sent_thinking(self):
+        return {name: [request['thinking'] for request in asked] for name, asked in self.asked.items()}
+
+    def kept(self, task_id):
+        return {event['name']: event['metadata'][ev.TUREEN][subagents.KEY]['thinking']
+                for event in self.started(task_id)}
+
+    def test_two_children_on_two_models_each_think_at_the_level_named_in_every_request(self):
+        self.know(one=self.LEVELS, two=[False, True])
+        for task in ('Task A.', 'Task B.'):
+            self.child(task, answering(piece(calls=[call('kit_read', key=task)]), done()),
+                       answering(piece('Read.'), done()))
+        two = {'host': 'b52e', 'name': 'two'}
+        task = self.begun([piece(calls=[spawn('Task A.', name='a', thinking='high'),
+                                        spawn('Task B.', name='b', model=two, thinking='off')]), done()],
+                          [piece(calls=[wait('a', seconds=30)]), done()], [piece(calls=[wait('b', seconds=30)]), done()],
+                          [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        # Higher than the person chose for the agent, whose own requests keep theirs.
+        self.assertEqual(self.sent_thinking(), {'Task A.': ['high', 'high'], 'Task B.': [False, False]})
+        self.assertEqual([request['thinking'] for request in self.calls], ['low'] * 4)
+        self.assertEqual(self.kept(task['id']), {'a': 'high', 'b': False})
+        self.assertWellFormed(task['id'])
+
+    def test_the_default_named_on_the_parent_s_model_is_sent_as_no_level(self):
+        self.know(one=self.LEVELS, two=None)
+        self.child('Task A.', answering(piece('A.'), done()))
+        self.child('Task B.', answering(piece('B.'), done()))
+        two = {'host': 'b52e', 'name': 'two'}
+        with patch.object(self.runtime.context.services.catalog, 'details', return_value=None):
+            task = self.begun([piece(calls=[spawn('Task A.', name='a', thinking='default'),
+                                            spawn('Task B.', name='b', model=two, thinking='default'),
+                                            spawn('Task C.', name='c', model=two, thinking='low')]), done()],
+                              [piece(calls=[wait('a', seconds=30)]), done()],
+                              [piece(calls=[wait('b', seconds=30)]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        # A model nothing is known of takes its default alone.
+        self.assertEqual(self.sent_thinking(), {'Task A.': [None], 'Task B.': [None]})
+        self.assertEqual(self.kept(task['id']), {'a': 'default', 'b': 'default'})
+        self.assertEqual(self.results_of(task['id'], subagents.SPAWN)[2],
+                         'What thinking two on OpenRouter takes is not known, so low cannot be checked: leave thinking '
+                         'out.')
+
+    def test_a_level_the_model_lacks_is_refused_with_those_it_takes_and_nothing_is_asked_or_started(self):
+        self.db.settings.set_paid('b52e', True)
+        self.know(one=self.LEVELS, two=[False, True])
+        # The second names its model near: what is checked is the model found.
+        with provider_patch('list_models', return_value=[{'name': name} for name in CHAT_LISTED]):
+            task = self.begun([piece(calls=[
+                spawn('Task A.', model={'host': 'b52e', 'name': 'two'}, thinking='high'),
+                spawn('Task B.', model={'host': 'b52e', 'name': 'TW'}, thinking='high'),
+                spawn('Task C.', thinking='off')]), done()], [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.results_of(task['id'], subagents.SPAWN), [
+            'two on OpenRouter does not take thinking high. It takes default, off and on.',
+            'two on OpenRouter (you named TW) does not take thinking high. It takes default, off and on.',
+            'one on Local does not take thinking off. It takes default, low, medium, high and max.'])
+        self.assertEqual((self.started(task['id']), self.asked), ([], {}))
+        self.assertWellFormed(task['id'])
+
+    def test_the_question_of_a_start_on_a_paid_host_has_the_level_the_child_will_have(self):
+        self.db.settings.set_paid('b52e', True)
+        self.child('Task A.', answering(piece('A.'), done()))
+        self.child('Task B.', answering(piece('B.'), done()))
+        two = {'host': 'b52e', 'name': 'two'}
+        task = self.begun([piece(calls=[spawn('Task A.', name='a', model=two, thinking='off'),
+                                        spawn('Task B.', name='b', model=two)]), done()],
+                          [piece(calls=[wait('a', seconds=30)]), done()], [piece(calls=[wait('b', seconds=30)]), done()],
+                          [piece('Done.'), done()])
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        items = self.closing(task['id'])['outcome']['interrupts']
+        self.assertEqual([(item['metadata'][ev.TUREEN]['model'], item['metadata'][ev.TUREEN]['thinking'])
+                          for item in items], [('two', False), ('two', 'default')])
+        entries = [ev.resume_entry(item['id'], payload={'optionId': 'allow_once'}) for item in items]
+        self.engine.send(test_engine.answer(task['id'], entries, int(self.task(task['id'])['generation'])))
+        task = self.reach(task['id'], *rec.TERMINAL)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.sent_thinking(), {'Task A.': [False], 'Task B.': [None]})
+
+    def test_a_child_keeps_its_level_after_a_question_a_new_engine_and_more_sent(self):
+        self.child('Task A.', answering(piece(calls=[WRITE]), done()), answering(piece('A wrote.'), done()),
+                   answering(piece('More done.'), done()))
+        task = self.begun([piece(calls=[spawn('Task A.', name='a', thinking='high')]), done()],
+                          [piece(calls=[wait('a', seconds=30)]), done()])
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        self.restart()
+        self.script += [answering(*chunks) for chunks in (
+            [piece(calls=[wait('a', seconds=30)]), done()], [piece(calls=[send('a', 'And more.')]), done()],
+            [piece(calls=[wait('a', seconds=30)]), done()], [piece('Done.'), done()])]
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.sent_thinking(), {'Task A.': ['high'] * 3})
+        self.assertEqual({request['thinking'] for request in self.calls}, {'low'})
+        # One started before its level was kept has what it had: its parent's on the run's own model, else the default.
+        hub = self.hubs[-1]
+        self.assertEqual([hub._record({'target': target})['thinking'] for target in (
+            TARGET, {'hostId': 'b52e', 'model': 'two'})], ['low', 'default'])
+
+
 class QuestionCase(SubagentCase):
     """The questions of a run's agents (WP-259): asked as the run's, naming who asks, the stretch ending for all."""
 
@@ -2901,6 +3018,7 @@ class RecipeChildTests(RecipeChildCase):
                                      {'function': {'name': subagents.SPAWN, 'arguments': {'name': 'n'}}},
                                      spawn_recipe('Summarise', {'topic': 'x'}, tools=['kit_read']),
                                      spawn_recipe('Summarise', {'topic': 'x'}, role='orchestrator'),
+                                     spawn_recipe('Summarise', {'topic': 'x'}, thinking='default'),
                                      spawn_recipe('Summarise', {'topic': 3}),
                                      spawn_recipe('Summarise'),
                                      spawn('A task.', variables={'topic': 'x'})]), done()],
@@ -2909,6 +3027,7 @@ class RecipeChildTests(RecipeChildCase):
             'Give spawn_agent a task or a recipe, not both.', 'Give spawn_agent a task, or a recipe by its name.',
             'tools is not given with a recipe: the recipe says its own.',
             'role is not given with a recipe: the recipe says its own.',
+            'thinking is not given with a recipe: its run has thinking off.',
             'variables.topic: this does not fit the type text.', 'variables.topic: this variable needs a value.',
             'variables go with a recipe, not with a task.'])
         self.assertEqual(self.started(task['id']), [])

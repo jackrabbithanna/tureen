@@ -23,8 +23,10 @@ def agent_id(task_id, name):
     return f'{task_id}-{name}'
 
 
-def _record(name, number, recipe=None):
+def _record(name, number, recipe=None, thinking=None):
     record = {'name': name, 'number': number, 'target': CHILD_TARGET, 'tools': ['kit_read', 'kit_write']}
+    if name in (thinking or {}):
+        record['thinking'] = thinking[name]
     if recipe is not None:
         record['recipe'] = {'id': 'recipe-1', 'name': recipe, 'updatedAt': 1.0}
     return ev.tureen_metadata(agent=record)
@@ -70,8 +72,9 @@ LIMIT_OPTIONS = [{'optionId': 'raise', 'name': 'Allow More', 'kind': 'allow_once
                  {'optionId': 'finish', 'name': 'Finish Here', 'kind': 'reject_once'}]
 
 
-def events(task_id, session_id, carried=False, recipe=None, question='a'):
-    """The run's events; with `recipe`, b runs the saved recipe of that name. `question` is who asks as the first
+def events(task_id, session_id, carried=False, recipe=None, question='a', thinking=None):
+    """The run's events; with `recipe`, b runs the saved recipe of that name; `thinking` is what an agent's record
+    keeps of it by its name, one not in it as before it was kept (WP-381). `question` is who asks as the first
     stretch ends: a (`a`), a and b each (`ab`: b asks to write too), or nobody but the run, at its limit of tool
     calls with a's call waiting (`limit`); only a's question is carried on."""
     log = _Writer(task_id, session_id)
@@ -83,7 +86,7 @@ def events(task_id, session_id, carried=False, recipe=None, question='a'):
         log.call(f'{t}-spawn-{name}', 'spawn_agent', f'{{"task": "Task {name.upper()}.", "name": "{name}"}}', f'{t}-p1')
     for number, name in enumerate(NAMES, 1):
         log.add(ev.subagent_started(agent_id(t, name), name, parent_tool_call_id=f'{t}-spawn-{name}',
-                                    metadata=_record(name, number, recipe if name == 'b' else None)))
+                                    metadata=_record(name, number, recipe if name == 'b' else None, thinking)))
         log.text(f'{t}-task-{name}', f'Task {name.upper()}.', role='user', owner=agent_id(t, name))
         log.result(f'{t}-spawn-{name}', f'{{"agent": "{agent_id(t, name)}", "name": "{name}"}}')
     log.step('turn 1', finished=True)
@@ -122,7 +125,8 @@ def events(task_id, session_id, carried=False, recipe=None, question='a'):
     log.start(resume=[ev.resume_entry(f'{t}-i', payload={'optionId': 'allow_once'})])
     for name in ('a', 'b'):
         log.add(ev.subagent_started(agent_id(t, name), name, parent_tool_call_id=f'{t}-spawn-{name}',
-                                    metadata=_record(name, NAMES.index(name) + 1, recipe if name == 'b' else None)))
+                                    metadata=_record(name, NAMES.index(name) + 1, recipe if name == 'b' else None,
+                                                     thinking)))
     log.text(f'{t}-told-c', TOLD_C, role='user', metadata=ev.tureen_metadata(agentEnded=c))
     log.step('turn 1', a).result(f'{t}-write', 'kit_write ran', a).step('turn 1', a, finished=True)
     log.step('turn 3').text(f'{t}-p3', '').call(f'{t}-wait-2', 'wait_agent', '{"seconds": 600}', f'{t}-p3')
@@ -137,14 +141,15 @@ def events(task_id, session_id, carried=False, recipe=None, question='a'):
     return log.made
 
 
-def rows(task_id, session_id, carried=False, recipe=None, question='a'):
+def rows(task_id, session_id, carried=False, recipe=None, question='a', thinking=None):
     """`events` as a run's stored rows, numbered as written."""
     return [{'sequence': number, 'type': event['type'], 'event': event, 'content': content}
-            for number, (event, content) in enumerate(events(task_id, session_id, carried, recipe, question), 1)]
+            for number, (event, content) in enumerate(
+                events(task_id, session_id, carried, recipe, question, thinking), 1)]
 
 
-def run(task_id, session_id, carried=False, state=None, recipe=None, question='a'):
+def run(task_id, session_id, carried=False, state=None, recipe=None, question='a', thinking=None):
     """The run as `sessions/read` gives it."""
     from src.engine import records as rec
     return {'id': task_id, 'state': state or (rec.COMPLETED if carried else rec.AUTH_REQUIRED),
-            'events': rows(task_id, session_id, carried, recipe, question)}
+            'events': rows(task_id, session_id, carried, recipe, question, thinking)}

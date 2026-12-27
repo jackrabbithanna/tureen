@@ -119,7 +119,7 @@ What each definition added to a request, measured as said at the top of this pag
 | `list_models` | 258 | `fetch_url` | 184 | `close_agent` | 84 |
 | `read_result` | 248 | `send_input` | 177 | `list_agents` | 43 |
 
-The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` too (see [The plan document](planning.md#the-plan-document)), which came after these measurements and is not in them. `spawn_agent` has grown by 114 characters since it was measured, about 30 tokens, and `read` by about 200 characters, for the pages of a PDF, about 50 tokens; `search_collection` by about 120 characters, about 30 tokens.
+The five tools of sub-agents are switched together, and cost 1,156 tokens together. The plan's switch turns on `write_plan` too (see [The plan document](planning.md#the-plan-document)), which came after these measurements and is not in them. `spawn_agent` has grown by 380 characters since it was measured, about 95 tokens, and `read` by about 200 characters, for the pages of a PDF, about 50 tokens; `search_collection` by about 120 characters, about 30 tokens.
 
 Tools that came after these measurements are not in the table. What follows is reckoned from the length of each definition, at four bytes a token, as Tureen reckons a request before it is sent; a model's own count may differ.
 
@@ -134,7 +134,7 @@ Tools that came after these measurements are not in the table. What follows is r
 | **Forget Note** (`forget`) | 285 | 72 |
 | **Read Resource** (`read_resource`), only while a server has **Resources and Prompts** on | 1,030 | 258 |
 
-The agent a new tab starts with has all but the last, and they made its first request about 1,300 tokens longer, `search_collection`'s growth included. What you or your agents wrote comes on top: the [notes](agents.md#memory) a run is sent, about 1,000 tokens at most and about 190 for six short ones, and [Your Instructions](agents.md#your-instructions), about 2,100 at most. Reckoned the same way, all its tools take about 8,550 tokens in a working folder and 5,850 with none, and the instructions it starts with about 1,350 and 950, Tureen's own three skills named among them. **Small Model** has none of the tools in this list.
+The agent a new tab starts with has all but the last, and they made its first request about 1,300 tokens longer, `search_collection`'s growth included. What you or your agents wrote comes on top: the [notes](agents.md#memory) a run is sent, about 1,000 tokens at most and about 190 for six short ones, and [Your Instructions](agents.md#your-instructions), about 2,100 at most. Reckoned the same way, all its tools take about 8,600 tokens in a working folder and 5,900 with none, and the instructions it starts with about 1,400 and 1,000, Tureen's own three skills named among them. **Small Model** has none of the tools in this list.
 
 ## What a small model does badly, whatever is set
 

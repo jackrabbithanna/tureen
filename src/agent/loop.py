@@ -1539,19 +1539,24 @@ class AgentKind(RunKind):
     def _target_calls_tools(self, context, target) -> bool:
         """Whether the model `target` may call tools, as far as is known before it is checked (`_checked_target`, whose
         failure is the one that is said): its details are the catalog's, which that check then has kept."""
-        host = self.app.storage.get_host(target['hostId'])
-        if not host:
-            return True
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
         try:
-            connection, catalog = self.app.connection(host), self.app.services.catalog
-            details = dict(catalog.models(connection, cancel)).get(target['model'])
-            if details is None:
-                details = catalog.details(connection, target['model'], cancel)
+            found = self.details_of(target['hostId'], target['model'], cancel)
         except (ValueError, ProviderError):
             return True
-        return _calls_tools(connection, details)
+        return found is None or _calls_tools(*found)
+
+    def details_of(self, host_id, model, cancel) -> Optional[tuple]:
+        """(connection, details) of a model, its details as the catalog holds them, else asked of its host, as
+        `chat_run.check_target` has them: off the main loop, until `cancel` is set. None for a host there is not;
+        ValueError or ProviderError where they cannot be had."""
+        host = self.app.storage.get_host(host_id)
+        if not host:
+            return None
+        connection, catalog = self.app.connection(host), self.app.services.catalog
+        details = dict(catalog.models(connection, cancel)).get(model)
+        return connection, catalog.details(connection, model, cancel) if details is None else details
 
     def _instructions(self, context) -> Optional[Ask]:
         """For a run with the OS tools, the decision on its project's instructions file, before its first request

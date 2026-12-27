@@ -70,6 +70,11 @@ def thinking_words(value: Any) -> str:
     return thinking_labels()[THINKING.index(chosen_thinking(value))]
 
 
+def thinking_line(value: Any) -> str:
+    """An agent's Thinking with its name, as a sub-agent's heading and the question of its start say it."""
+    return _('{0}: {1}').format(_('Thinking'), thinking_words(value))
+
+
 def kind_title(kind: str) -> str:
     """A kind of change, as the confirmation's group of them is titled."""
     return {'host': lambda: _('Hosts'), 'server': lambda: _('Servers'), 'folder': lambda: _('Granted Folders'),

@@ -1038,7 +1038,7 @@ class SubagentRow(RowWidget):
     (`server_start`) is said as one, with the time it may take and, while it runs, Cancel, which the timeline's
     `stop-subagent` signal carries. An outside server's question put to nobody (`server_asked`) is said as the
     server's, with its words (cleaned, as outside text) and how it was answered. The owner's `labels` may say its
-    `heading` (a sub-agent's name), its `state`, a `line` under it (its turns), and `stop`: Stop shown while it
+    `heading` (a sub-agent's name and model), its `state`, a `line` under it (its turns), and `stop`: Stop shown while it
     works, carried by the same signal."""
     KIND = SUBAGENT
 

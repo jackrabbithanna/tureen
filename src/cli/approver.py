@@ -766,6 +766,9 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
             items.append((INDENT, _('Address: {0}').format(one_line(facts['site']))))
         if facts.get('model'):
             items.append((INDENT, _('Model: {0}').format(one_line(facts['model']))))
+        if facts.get('thinking') is not None:  # `spawn_agent`: how much the sub-agent will think
+            from ..import_words import thinking_line
+            items.append((INDENT, thinking_line(facts['thinking'])))
         if facts.get('hostId'):
             items.append((INDENT, _('Host: {0}').format(one_line(facts['hostId']))))
         if facts.get('alwaysAsk'):

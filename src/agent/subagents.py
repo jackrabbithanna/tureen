@@ -166,6 +166,14 @@ whole plan instead where steps are not completed (`plan.list`, the steps as writ
 result must be cut to fit, to its steps not completed, the first that fit, with how many were left out (`leftOut`).
 `list_agents` gives the count alone.
 
+**A sub-agent's thinking** (step 18, WP-381). `spawn_agent` takes `thinking`, one of `records.THINKING_NAMES`, refused in
+words with a recipe, whose run has thinking off, and where the call's model does not take it by its details
+(`providers.thinking_values`), before anything is asked; those details are the catalog's, else asked of the host before
+the call is checked, out of the lock the run's agents share (`SpawnAgent.before_check`). `default` is taken by every
+model. What the call settles (`Agents.thinking`: what it names, else the parent's on the run's own model and the model's
+default on another) is kept in the child's record (`thinking`), so that every stretch of the child has the level it began
+with, and is said by the question of a start that is asked about and by the sub-agent's heading.
+
 **A sub-agent's skills** (step 13, WP-303). A child of a run that has a list of skills is sent the list, and has the
 tools that load and read them beside its own (`agent.loop.AgentKind._with_skills`), whatever its spawn's `tools` names;
 a recipe run as a sub-agent has neither, and where it names skills the spawn's result says so (`SKILLS_NOTE`).
@@ -195,15 +203,16 @@ from ..chat_run import INTERRUPTED, STOPPED as STOPPED_REPLY
 from ..engine import events as ev
 from ..engine import records as rec
 from ..engine.run import Ask, Cancel, Fail, Finish, Paused, Stopped
-from ..records import MODEL_DEFAULT
+from ..providers import ProviderError, thinking_values
+from ..records import MODEL_DEFAULT, THINKING_NAMES, named_thinking
 from ..settings_policy import AGENTS_AT_ONCE
 from ..skill_choice import ALWAYS, NAME_MOST
 from ..structured import parse_json
 from ..tools import handles, policy, running
 from ..tools.os import Read
-from ..tools.tureen import MODEL, SHOWN, _AsksAModel, cannot_send
-from ..tools.types import (FORGET, NOTIFY, PAID, READ, READ_RESULT, REMEMBER, ROLE, WAITING, Risk, Tool, ToolContext,
-                           ToolError, ToolResult, how_to_read, result_bytes)
+from ..tools.tureen import MODEL, SHOWN, _AsksAModel, _joined, _who, cannot_send
+from ..tools.types import (FORGET, NOTIFY, PAID, READ, READ_RESULT, REMEMBER, ROLE, WAITING, Preview, Risk, Tool,
+                           ToolContext, ToolError, ToolResult, how_to_read, result_bytes)
 from . import owner as owners
 from . import plan as plans
 from . import presets
@@ -288,6 +297,14 @@ SKILLS_NONE = 'This run has no skills: leave skills out.'
 SKILLS_TWICE = 'skills names {name} twice: name each skill once.'
 SKILLS_UNKNOWN = 'There is no skill named {name} in this run\'s list, so a sub-agent cannot be given it.'
 SKILLS_NOTE = 'The recipe names skills, which a recipe run as a sub-agent is not offered.'
+# Why a spawn's `thinking` is refused (WP-381), no child started: `who` is the model and its host (`tureen._who`). Words a
+# model reads, in English.
+THINKING_RECIPE = 'thinking is not given with a recipe: its run has thinking off.'
+THINKING_LACKS = '{who} does not take thinking {name}. It takes {takes}.'
+THINKING_UNKNOWN = 'What thinking {who} takes is not known, so {name} cannot be checked: leave thinking out.'
+# The mark in `ToolContext.shared` of the details of a model a spawn's `thinking` is checked against, by (`DETAILS`, host
+# id, model): what the catalog or the host gave this round, None where nothing was had.
+DETAILS = 'tureen.spawn.details'
 # The most skills a spawn gives a child loaded, and the most characters of the list's names a refusal says.
 MOST_SKILLS, SKILLS_SAID = 8, 1000
 # What a parent offered recipes is told of them, after its words, each recipe on its lines below (proposed by the lead
@@ -299,7 +316,7 @@ RECIPES = ('Recipes: in place of a task, spawn_agent can start a sub-agent that 
 # What a child's record never has of its parent's as it stands: a preset a run of before kept, what the run chooses of
 # skills, the skills loaded for the run's first agent by name (WP-304), its speed: a sub-agent runs at Standard; and whom
 # the run was started for (WP-360), which is the whole run's, its sub-agents' questions said under it.
-# Its Reply Detail a child has, and on its parent's model its thinking (`Agents._record`).
+# Its Reply Detail a child has; its thinking is what its spawn settled (`Agents.thinking`).
 OWN = ('preset', 'skills', 'loadSkills', 'speed', 'startedFor')
 # What a run's record keeps of its folders: a recipe that works in no folder, run as a sub-agent, is given none
 # (`agent.player`).
@@ -327,6 +344,9 @@ SPAWN_INPUT: dict = {
         'name': {'type': 'string', 'minLength': 1, 'maxLength': 64,
                  'description': 'A name for it, free in this run; agent-N by default.'},
         'role': ROLE, 'model': MODEL,
+        'thinking': {'type': 'string', 'enum': list(THINKING_NAMES),
+                     'description': 'With task: how much it thinks, one its model takes, as list_models says. By '
+                                    'default as much as you on your model, and the model\'s default on another.'},
         'tools': {'type': 'array', 'items': {'type': 'string', 'minLength': 1},
                   'description': 'Some of your tools by name, the only ones it may use; all of yours by default.'},
         # Held to the bounds of `update_plan` by its own check (`plan.from_texts`), whose words say which.
@@ -424,8 +444,9 @@ def _failed_words(message: Optional[str], metadata: Optional[dict], record: Opti
 
 class SpawnAgent(_AsksAModel):
     """`spawn_agent`: the placeholder with no `Agents`, the live tool with one. Its model is the caller's, the
-    parent's, unless the call names a role or a model, checked as `generate_text`'s. `skills`: whether its definition
-    has that argument; a call may name it either way, and is answered in words."""
+    parent's, unless the call names a role or a model, checked as `generate_text`'s. The `thinking` it names is checked
+    against that model (`_thinks`). `skills`: whether its definition has that argument; a call may name it either way, and
+    is answered in words."""
     name = SPAWN
     description = ('Start a sub-agent: another agent of this run that works on its task while you go on, and sees '
                    'nothing of this conversation but its task. Its model is yours unless role or model names another; '
@@ -445,6 +466,48 @@ class SpawnAgent(_AsksAModel):
             self.input_schema = SPAWN_INPUT_NO_SKILLS
         self.title = _('Start a Sub-agent')
 
+    def before_check(self, args, ctx, cancel) -> None:
+        """The model's name as `_AsksAModel` has it; and, for a call that names a `thinking` to check, the details of its
+        model, as the loop gets those of a run's (`AgentKind.details_of`), once for a reply's calls of one model."""
+        super().before_check(args, ctx, cancel)
+        if self.agents is None or ctx.shared is None or 'recipe' in args or \
+                args.get('thinking', MODEL_DEFAULT) == MODEL_DEFAULT:
+            return
+        try:
+            host_id, model, _named = self._asked_model(args, ctx)
+        except ToolError:
+            return  # `risk` says so
+        key = (DETAILS, host_id, model)
+        if key not in ctx.shared:
+            try:
+                found = self.agents.kind.details_of(host_id, model, cancel)
+            except (ValueError, ProviderError):
+                found = None
+            ctx.shared[key] = found[1] if found is not None else None
+
+    def _asked_model(self, args, ctx: ToolContext) -> tuple:
+        """(host id, model, the name the call gave or None) of a spawn on a task: the role's or the model it names
+        (`target`), else the caller's."""
+        if 'model' in args or 'role' in args:
+            return self.target(args, ctx)
+        if ctx.caller is None:
+            raise ToolError('There is no model to start a sub-agent with. Name a role or a model.')
+        return ctx.caller.host_id, ctx.caller.model, None
+
+    def _thinks(self, name: str, host_id: str, model: str, named: Optional[str], ctx: ToolContext) -> None:
+        """ToolError, in words a model reads, where the model does not take the thinking `name`, or its details are not
+        known, by what `before_check` had of them. Its default every model takes."""
+        if name == MODEL_DEFAULT:
+            return
+        host = self.app.storage.get_host(host_id) or {}
+        who = _who(model, host.get('name'), named)
+        details = (ctx.shared or {}).get((DETAILS, host_id, model))
+        if details is None:
+            raise ToolError(THINKING_UNKNOWN.format(who=who, name=name))
+        takes = named_thinking(thinking_values(details))
+        if name not in takes:
+            raise ToolError(THINKING_LACKS.format(who=who, name=name, takes=_joined(takes)))
+
     def risk(self, args, ctx: ToolContext):
         if self.agents is None:
             raise ToolError(placeholder(self.name))
@@ -460,14 +523,16 @@ class SpawnAgent(_AsksAModel):
             raise ToolError('Give spawn_agent a task, or a recipe by its name.')
         if 'variables' in args:
             raise ToolError('variables go with a recipe, not with a task.')
-        named = None
-        if 'model' in args or 'role' in args:
-            host_id, model, named = self.target(args, ctx)
-        elif ctx.caller is not None:
-            host_id, model = ctx.caller.host_id, ctx.caller.model
-        else:
-            raise ToolError('There is no model to start a sub-agent with. Name a role or a model.')
+        host_id, model, named = self._asked_model(args, ctx)
+        if 'thinking' in args:
+            self._thinks(args['thinking'], host_id, model, named, ctx)
         return Risk(PAID if self.settings.is_paid(host_id) else READ, host_id=host_id, model=model, named=named)
+
+    def preview(self, args, ctx: ToolContext, risk: Risk) -> Optional[Preview]:
+        """For the question of a start that is asked about: how much the sub-agent will think, beside its model."""
+        if self.agents is None:
+            return None
+        return Preview({'thinking': self.agents.thinking(args, risk.host_id, risk.model)})
 
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         if self.agents is None:
@@ -1010,19 +1075,34 @@ class Agents:
             elif name == WAIT and given.get('state') == child.state and child.state in ENDINGS:
                 child.told = True
 
+    def thinking(self, args: dict, host_id: Any, model: Any) -> Any:
+        """What a `spawn_agent` call on the model checked settles of its child's thinking, as its record keeps it
+        (`records.is_thinking`): a recipe's off; what the call names; else `_inherited`."""
+        if 'recipe' in args:
+            return False
+        return THINKING_NAMES[args['thinking']] if 'thinking' in args else self._inherited(host_id, model)
+
+    def _inherited(self, host_id: Any, model: Any) -> Any:
+        """The thinking of a child nothing was named for: the parent's as it stands on the run's own model (its
+        request's, else the role orchestrator's as the run resolves it), else the model's default, since a level is one
+        model's."""
+        asked = self.context.request
+        own = asked['target'] if 'target' in asked else self.kind._orchestrator(self.context)
+        if not isinstance(own, dict) or (own['hostId'], own['model']) != (host_id, model):
+            return MODEL_DEFAULT
+        return asked.get('thinking', MODEL_DEFAULT)
+
     def _record(self, ours: dict) -> dict:
         """A child's record: the parent's (but `OWN`), with
         the child's target and tools, the skills its spawn named, as ones always loaded (`skill_choice`), and the version
-        of the plan document it is given (`planDocument`); its thinking the parent's as it stands where it runs on the
-        run's own model, else its model's default, since a level is one model's; a recipe's
+        of the plan document it is given (`planDocument`); its thinking what its spawn settled (`thinking`), for one
+        started before that was kept worked out as then (`_inherited`); a recipe's
         as `_recipe_record` makes it. A child works in its parent's folders, where the parent has one."""
         made = {**{key: value for key, value in self.context.request.items() if key not in OWN},
                 'target': ours.get('target'), 'tools': list(ours.get('tools') or ())}
-        # The run's own model: its request's, else the role orchestrator's as the run resolves it.
-        asked, target = self.context.request, ours.get('target') or {}
-        own = asked['target'] if 'target' in asked else self.kind._orchestrator(self.context)
-        if not isinstance(own, dict) or (own['hostId'], own['model']) != (target.get('hostId'), target.get('model')):
-            made['thinking'] = MODEL_DEFAULT
+        target = ours.get('target') or {}
+        made['thinking'] = ours['thinking'] if 'thinking' in ours else self._inherited(target.get('hostId'),
+                                                                                        target.get('model'))
         if ours.get('skills'):
             made['skills'] = {'choices': dict.fromkeys(ours['skills'], ALWAYS)}
         if ours.get('planDocument') is not None:
@@ -1162,12 +1242,15 @@ class Agents:
     def recipe(self, args: dict, ctx: ToolContext) -> _Prepared:
         """The recipe a `spawn_agent` call names (`recipe`, `variables`), worked out for this run (`_Prepared`):
         ToolError, in words a model reads, for a task given too, a role, model or tools given (the recipe says its
-        own), a recipe the run does not offer, one that cannot run here (`_shaped`), and values that do not fit."""
+        own) or thinking (its run's is off), a recipe the run does not offer, one that cannot run here (`_shaped`), and
+        values that do not fit."""
         if 'task' in args:
             raise ToolError('Give spawn_agent a task or a recipe, not both.')
         for key in ('role', 'model', 'tools'):
             if key in args:
                 raise ToolError(f'{key} is not given with a recipe: the recipe says its own.')
+        if 'thinking' in args:
+            raise ToolError(THINKING_RECIPE)
         wanted = str(args['recipe'])
         rows = self._chosen()
         # The exact name first; else one that matches without case, where it is the only one.
@@ -1265,6 +1348,7 @@ class Agents:
                 names.append(plans.NAME)  # a child keeps a plan of its own whenever the run has it on (WP-265)
             if READ_RESULT in self.parent_tools and READ_RESULT not in names:
                 names.append(READ_RESULT)  # and reads a stored result where its parent can (WP-277)
+        thinking = self.thinking(args, host['id'], model)
         with self.lock:
             working = self._working()
             if working >= self.most():
@@ -1281,7 +1365,8 @@ class Agents:
                 name = f'agent-{free}'
             child_id = str(uuid.uuid4())
             target = rec.target(host['id'], model, host.get('name'), host.get('hostname'))
-            ours = {'name': name, 'number': number, 'target': target, 'tools': names, **kept,
+            ours = {'name': name, 'number': number, 'target': target, 'tools': names,
+                    'thinking': thinking, **kept,
                     **({'planDocument': version} if version is not None else {}),
                     **({'skills': skills} if skills else {})}
             # What the call named its model by, where it was not the model itself, for a failure's words
@@ -2130,4 +2215,5 @@ __all__ = ['Agents', 'Asking', 'CHILD', 'CHILD_FOLDERS', 'CLOSE', 'Child', 'Clos
            'DOCUMENT_NONE', 'DOCUMENT_OFF', 'DOCUMENT_RECIPE', 'KEY', 'LIST', 'ListAgents', 'NAMES', 'PARENT',
            'PARENT_FOLDERS', 'PARENT_PLAN', 'PLAN_CUT', 'PLAN_LEFT',
            'PLAN_OFF', 'PLAN_RECIPE', 'Parent', 'RECIPES', 'RUN_LIMITS', 'SEND', 'SPAWN', 'STOPPED_WORDS', 'SendInput',
-           'SpawnAgent', 'Suspend', 'TOLD', 'WAIT', 'WaitAgent', 'agent_tools', 'delegates', 'placeholder', 'words']
+           'SpawnAgent', 'Suspend', 'THINKING_LACKS', 'THINKING_RECIPE', 'THINKING_UNKNOWN', 'TOLD', 'WAIT',
+           'WaitAgent', 'agent_tools', 'delegates', 'placeholder', 'words']

@@ -40,10 +40,10 @@ the next step.
 - A folder's files are inside it: call ls on the folder, then read the files you need.
 - Do not stop while a part of the question is unanswered. When you have read the answer to every part, answer the user \
 in plain text."""
-# The default agent's instructions in the scripted run below, as the commit before WP-329 (`a13232b`) sent them: their
+# The default agent's instructions in the scripted run below, with what WP-381 added on when to choose for a sub-agent: their
 # length and SHA-256, the folder's path written WORK. A change of those instructions on purpose changes these.
-IN_FOLDER = (3436, '4ee76196047cc50e0eb494dbf4696bfefdc5ea457d35322c85915de5d337ccdc')
-IN_NONE = (1927, '37e144a87a12506f62dfad0aa6b6748c5c9670d30c8fd39c474a75e97e4c8be8')
+IN_FOLDER = (3670, '28373a6840c986131fa646541e3d7ef20b1e509a678a856d2f288a6a7664bee2')
+IN_NONE = (2161, '39e59e9f241bc420dc1883f1d1b22386b40a7d9b5ade95925bf4d7131557c633')
 
 
 def german(text):

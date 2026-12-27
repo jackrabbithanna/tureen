@@ -1346,6 +1346,12 @@ class TerminalTests(unittest.TestCase):
         self.assertIn('  From outside Tureen: the server files, its tool change\ufffd[2J', lines)
         self.assertIn('outside server files', lines[0])
 
+    def test_the_start_of_a_sub_agent_says_its_thinking_after_its_model(self):
+        made = interrupt(policy.TERMINAL_OPTIONS, tool='spawn_agent', risk='paid', model='m', hostId='h-1', thinking=False)
+        lines = approver.question_lines(made, {'name': 'spawn_agent', 'arguments': '{}'}, width=200)
+        place = lines.index('  Model: m')
+        self.assertEqual(lines[place + 1:place + 3], ['  Thinking: Off', '  Host: h-1'])
+
     def test_the_name_a_call_gave_its_model_is_a_line_of_its_own_after_the_facts(self):
         # WP-276: a call that named its model otherwise asks about the model it will ask, with a note.
         note = ('The call named the model “Luna”. gpt-6-luna is the only model of OpenAI this run may use with '

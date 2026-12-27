@@ -55,8 +55,9 @@ from urllib.parse import urlsplit
 
 from ..knowledge import DEFAULT_RAG, NothingFound, passage
 from ..lanes import model_key
-from ..providers import ProviderError, RequestCancelled, supports
+from ..providers import ProviderError, RequestCancelled, supports, thinking_values
 from ..providers.transport import ANSWER, CONNECTION, PROTOCOL, STATUS, TIMEOUT
+from ..records import MODEL_DEFAULT, THINKING, named_thinking
 from . import handles as found_handles, shared, target as targets
 from .policy import OUTSIDE_COLLECTIONS, OUTSIDE_MODELS
 from .types import (CARRIED, CARRIED_SCHEMA, ORIGINS, ORIGINS_MOST, PAID, READ, READ_RESULT, ROLE, Risk,
@@ -546,12 +547,19 @@ class ListModels(Tool):
 
     @staticmethod
     def _takes(kind: str, catalog, connection, entry: dict) -> dict:
-        """What a model of `kind` takes, from its entry and the details the catalog holds; nothing is asked."""
+        """What a model of `kind` takes, from its entry and the details the catalog holds; nothing is asked. A chat model
+        whose details offer more thinking than its default has `thinking`, those `spawn_agent` may name beside it; one
+        whose details say nothing of thinking has none, though a chat's list then offers every one."""
         if kind == 'chat':
             details = catalog.cached_details(connection, entry['name'])
             capabilities = connection.model_capabilities(details)
             vision = supports(details, 'vision') if details is not None else supports(entry, 'vision')
-            return {'vision': vision, 'tools': capabilities.tools, 'structuredOutput': capabilities.structured_output}
+            takes = {'vision': vision, 'tools': capabilities.tools, 'structuredOutput': capabilities.structured_output}
+            values = thinking_values(details) if details is not None else []
+            said = len(values) < len(THINKING) or supports(details, 'thinking')
+            levels = named_thinking(values) if said else []
+            levels = [level for level in levels if level != MODEL_DEFAULT]
+            return {**takes, 'thinking': levels} if levels else takes
         if kind == 'decision':
             capabilities = connection.decision_capabilities(entry)
             types = [*QUESTION_TYPES, 'box'] if capabilities.decision_boxes else list(QUESTION_TYPES)

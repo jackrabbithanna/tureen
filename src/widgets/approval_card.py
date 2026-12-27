@@ -35,6 +35,7 @@ from gi.repository import GLib, Gtk, Pango
 
 from ..engine import events as ev
 from ..engine import reader as rd
+from ..import_words import thinking_line
 from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
 from ..run_words import adding_lines, boxes_of, note_lines
 from . import timeline as tl
@@ -153,7 +154,8 @@ def check_fact_words() -> str:
 def fact_lines(fields: dict, host: Optional[str] = None) -> List[str]:
     """What the executor kept of the call an approval asks about, a line each, in the terminal's words: that it is a
     recipe's check, what a yes covers in an Ask Before Writing folder (`rule_words.covers_folder`), its class of
-    risk, the outside server it comes from and its name there, the site it reaches, the model it asks and on which host (`host`, the host's name, else its id), the file
+    risk, the outside server it comes from and its name there, the site it reaches, the model it asks, a
+    sub-agent's thinking, and on which host (`host`, the host's name, else its id), the file
     or the folder of an OS tool's call, a command's time limit, and whether it is asked about every time. None for a
     limit."""
     if fields.get('reason') != ev.APPROVAL:
@@ -178,6 +180,8 @@ def fact_lines(fields: dict, host: Optional[str] = None) -> List[str]:
         lines.append(_('Address: {0}').format(plain(ours['site'])))
     if ours.get('model'):
         lines.append(_('Model: {0}').format(plain(ours['model'])))
+    if ours.get('thinking') is not None:  # `spawn_agent`: how much the sub-agent will think
+        lines.append(thinking_line(ours['thinking']))
     if ours.get('hostId'):
         lines.append(_('Host: {0}').format(plain(host or ours['hostId'])))
     if isinstance(ours.get('path'), str) and ours['path']:

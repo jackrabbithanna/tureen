@@ -465,8 +465,9 @@ def turns_of(items) -> int:
 
 class Agent(NamedTuple):
     """A sub-agent of a run: its id, name and recipe's name ('' for none), its state (`agent_state`), its turns, its
-    target (host and model) as its record keeps it, its items, the first where it was first announced, and the words
-    of its failure ('' for none): its state and its failure are its last item's."""
+    target (host and model) as its record keeps it, its items, the first where it was first announced, the words
+    of its failure ('' for none): its state and its failure are its last item's; and its thinking as its record keeps it
+    (`records.is_thinking`), None in a record from before it was kept."""
     id: str
     name: str
     recipe: str
@@ -475,6 +476,7 @@ class Agent(NamedTuple):
     target: dict
     items: list
     error: str = ''
+    thinking: Any = None
 
 
 # A run's states while it may still go on (`engine.reader`'s): new, working, waiting for an answer or paused.
@@ -515,7 +517,7 @@ def agents(run) -> list:
             state = STOPPED
         made.append(Agent(agent_id, str(last.get('name') or record.get('name') or agent_id),
                           str(recipe.get('name') or ''), state, turns_of(items), target, items,
-                          str(last.get('error') or '')))
+                          str(last.get('error') or ''), record.get('thinking')))
     return made
 
 
