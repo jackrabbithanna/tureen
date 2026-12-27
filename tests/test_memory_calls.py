@@ -4,6 +4,7 @@ note reads as it was shown; that windows alone are told; and that neither a comm
 either form of the protocol, reads or changes a note by any of them. No model is called: the chat's is scripted."""
 import json
 import unittest
+import uuid
 from unittest.mock import patch
 
 import test_mcp_agent_runs
@@ -195,9 +196,15 @@ class CallTests(Memory, NewAgentCase):
         heard = self.notices()
 
         def after(work) -> int:
-            heard.clear()
+            # The notices of a listener come in the order they were told, on a thread of their own: a fence told after
+            # the work parts what the work told from what comes later.
+            fence = {'method': own.SETTINGS_CHANGED, 'params': {'keys': [f'test.fence.{uuid.uuid4()}']}}
             work()
-            return heard.count(told)
+            self.engine._changed(fence['method'], fence['params'])
+            until(lambda: fence in heard)
+            count = heard[:heard.index(fence)].count(told)
+            del heard[:heard.index(fence) + 1]
+            return count
         self.assertEqual(after(lambda: self.add('One.')), 1)
         note, = self.call('notes/list')['notes']
         self.assertEqual(after(lambda: self.change(note, words='Two.')), 1)
