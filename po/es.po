@@ -14287,10 +14287,6 @@ msgid "Not reverted: the file could not be written."
 msgstr "No revertido: no se pudo escribir el archivo."
 
 #: src/widgets/reverting.py
-msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
-msgstr "Revertir no puede devolver lo que cambiaron los comandos, que no se registra, ni lo que cambió git; las carpetas que crearon las herramientas de archivos se quedan."
-
-#: src/widgets/reverting.py
 msgid "This change was reverted."
 msgstr "Este cambio se revirtió."
 
@@ -14421,10 +14417,6 @@ msgstr "La ejecución «{0}»."
 #, python-brace-format
 msgid "The run started {0}."
 msgstr "La ejecución iniciada el {0}."
-
-#: src/widgets/reverting.py
-msgid "The newest run of this session."
-msgstr "La ejecución más reciente de esta sesión."
 
 #: src/widgets/reverting.py
 #, python-brace-format
@@ -18677,3 +18669,332 @@ msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Las sesiones que ya la leyeron la conservan en su registro."
 msgstr[1] "Las sesiones que ya las leyeron las conservan en su registro."
+
+#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+msgid "Show Changes"
+msgstr "Mostrar cambios"
+
+#: src/cli/history.py
+msgid "List the files a session’s runs changed"
+msgstr "Enumerar los archivos que cambiaron las ejecuciones de una sesión"
+
+#: src/cli/history.py
+msgid "List the files the file tools changed in the newest run of a session that changed something, and those that commands or git changed. Nothing is put back: tureen revert does that."
+msgstr "Enumera los archivos que cambiaron las herramientas de archivos en la ejecución más reciente de una sesión que cambió algo, y los que cambiaron los comandos o git. No se revierte nada: eso lo hace tureen revert."
+
+#: src/cli/history.py
+msgid "The files of this run instead"
+msgstr "Los archivos de esta ejecución en su lugar"
+
+#: src/cli/history.py
+msgid "The files of the whole session"
+msgstr "Los archivos de toda la sesión"
+
+#: src/cli/history.py
+msgid "Print each file’s changes after the list"
+msgstr "Imprimir los cambios de cada archivo después de la lista"
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "This session has no run {0}."
+msgstr "Esta sesión no tiene ninguna ejecución {0}."
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "Run {run}, started {when}"
+msgstr "Ejecución {run}, iniciada {when}"
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This session has no changes of files."
+msgstr "Esta sesión no tiene cambios de archivos."
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This run has no changes of files."
+msgstr "Esta ejecución no tiene cambios de archivos."
+
+#: src/cli/revert.py
+msgid "Put back the files a run changed"
+msgstr "Revertir los archivos que cambió una ejecución"
+
+#: src/cli/revert.py
+msgid "Put back what the file tools changed in the newest run of a session that has changes left, once asked. What commands or git changed is not put back, and folders that were made stay. tureen history changes lists the files."
+msgstr "Revierte, tras preguntar, lo que cambiaron las herramientas de archivos en la ejecución más reciente de una sesión a la que le quedan cambios. Lo que cambiaron los comandos o git no se revierte, y las carpetas creadas se quedan. tureen history changes enumera los archivos."
+
+#: src/cli/revert.py
+msgid "SESSION"
+msgstr "SESIÓN"
+
+#: src/cli/revert.py
+msgid "Put back the changes of this run, as tureen history changes names it"
+msgstr "Revertir los cambios de esta ejecución, tal como la nombra tureen history changes"
+
+#: src/cli/revert.py
+msgid "Put back this file alone"
+msgstr "Revertir solo este archivo"
+
+#: src/cli/revert.py
+msgid "Put back without asking"
+msgstr "Revertir sin preguntar"
+
+#: src/cli/revert.py
+msgid "Also put back files that changed since, losing what changed since"
+msgstr "Revertir también los archivos que cambiaron desde entonces, perdiendo lo que cambió después"
+
+#: src/cli/revert.py
+msgid "A file is a path that is not empty."
+msgstr "Un archivo es una ruta que no está vacía."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "The run has no change of {0} to put back."
+msgstr "La ejecución no tiene ningún cambio de {0} que revertir."
+
+#: src/cli/revert.py
+msgid "This session has no change to put back."
+msgstr "Esta sesión no tiene ningún cambio que revertir."
+
+#: src/cli/revert.py
+msgid "This run has no change to put back."
+msgstr "Esta ejecución no tiene ningún cambio que revertir."
+
+#: src/cli/revert.py
+msgid "A run of this session is working or waiting for an answer. Its changes can be put back once it has ended."
+msgstr "Una ejecución de esta sesión está trabajando o esperando una respuesta. Sus cambios se podrán revertir cuando haya terminado."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it, and is left as it is. --anyway puts it back too."
+msgstr "{0} cambió después de que lo cambiara la ejecución, y se deja como está. --anyway también lo revierte."
+
+#: src/cli/revert.py
+msgid "Nothing was put back."
+msgstr "No se revirtió nada."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} file is put back as it was before the run."
+msgid_plural "{0} files are put back as they were before the run."
+msgstr[0] "{0} archivo vuelve a estar como antes de la ejecución."
+msgstr[1] "{0} archivos vuelven a estar como antes de la ejecución."
+
+#: src/cli/revert.py
+msgid "Put back?"
+msgstr "¿Revertir?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it."
+msgstr "{0} cambió después de que lo cambiara la ejecución."
+
+#: src/cli/revert.py
+msgid "Put back anyway, and lose what changed since?"
+msgstr "¿Revertir de todos modos y perder lo que cambió desde entonces?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} is left as it is."
+msgstr "{0} se deja como está."
+
+#: src/cli/revert.py
+msgid "There is nobody to ask: say --yes to put the changes back without asking."
+msgstr "No hay nadie a quien preguntar: use --yes para revertir los cambios sin preguntar."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "Put back: {0}"
+msgstr "Revertido: {0}"
+
+#: src/change_words.py
+msgid "Revert puts back what the file tools changed. It does not put back what commands or git changed, nor remove folders that were made."
+msgstr "Revertir devuelve lo que cambiaron las herramientas de archivos. No devuelve lo que cambiaron los comandos o git, ni elimina las carpetas creadas."
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed"
+msgid_plural "{n} files changed"
+msgstr[0] "{n} archivo cambiado"
+msgstr[1] "{n} archivos cambiados"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more by commands or git"
+msgid_plural "{n} more by commands or git"
+msgstr[0] "{n} más por comandos o git"
+msgstr[1] "{n} más por comandos o git"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed by commands or git"
+msgid_plural "{n} files changed by commands or git"
+msgstr[0] "{n} archivo cambiado por comandos o git"
+msgstr[1] "{n} archivos cambiados por comandos o git"
+
+#: src/change_words.py
+msgid "Made"
+msgstr "Creado"
+
+#: src/change_words.py
+msgid "Removed since"
+msgstr "Eliminado desde entonces"
+
+#: src/change_words.py
+msgid "What the file held before and what was written last are the same."
+msgstr "Lo que contenía el archivo antes y lo último que se escribió son iguales."
+
+#: src/change_words.py
+msgid "Not shown: not a text file"
+msgstr "No se muestra: no es un archivo de texto"
+
+#: src/change_words.py
+msgid "Not shown: larger than 1 MiB"
+msgstr "No se muestra: ocupa más de 1 MiB"
+
+#: src/change_words.py
+msgid "Not shown: it took too long to compare"
+msgstr "No se muestra: la comparación tardó demasiado"
+
+#: src/change_words.py
+msgid "Not shown: what it held is no longer kept"
+msgstr "No se muestra: lo que contenía ya no se conserva"
+
+#: src/change_words.py
+msgid "Not shown: the file may hold secrets"
+msgstr "No se muestra: el archivo puede contener secretos"
+
+#: src/change_words.py
+msgid "Not shown: the changes are too many to compare at once"
+msgstr "No se muestra: hay demasiados cambios para compararlos a la vez"
+
+#: src/change_words.py
+msgid "Changed by a command, by git or by something else"
+msgstr "Cambiado por un comando, por git o por otra cosa"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more"
+msgid_plural "{n} more"
+msgstr[0] "{n} más"
+msgstr[1] "{n} más"
+
+#: src/change_words.py
+msgid "The git repository could not be read, or not in time: what commands or git changed there is not known."
+msgstr "El repositorio git no se pudo leer, o no a tiempo: no se sabe qué cambiaron allí los comandos o git."
+
+#: src/change_words.py
+msgid "Commands ran in this session outside a git repository. What they changed is not followed."
+msgstr "En esta sesión se ejecutaron comandos fuera de un repositorio git. No se sigue lo que cambiaron."
+
+#: src/change_words.py
+msgid "Commands ran in this run. What they changed is not followed."
+msgstr "En esta ejecución se ejecutaron comandos. No se sigue lo que cambiaron."
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "… ({n} more character)"
+msgid_plural "… ({n} more characters)"
+msgstr[0] "… ({n} carácter más)"
+msgstr[1] "… ({n} caracteres más)"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Added: {line}"
+msgstr "Añadida: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Removed: {line}"
+msgstr "Eliminada: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Unchanged: {line}"
+msgstr "Sin cambios: {line}"
+
+#: src/widgets/changes_window.py
+msgid "No lines changed"
+msgstr "No cambió ninguna línea"
+
+#: src/widgets/changes_window.py
+msgid "This Run"
+msgstr "Esta ejecución"
+
+#: src/widgets/changes_window.py
+msgid "The Whole Session"
+msgstr "Toda la sesión"
+
+#: src/widgets/changes_window.py
+msgid "Changes of"
+msgstr "Cambios de"
+
+#: src/widgets/changes_window.py
+msgid "Previous Change (Alt+Up)"
+msgstr "Cambio anterior (Alt+Arriba)"
+
+#: src/widgets/changes_window.py
+msgid "Next Change (Alt+Down)"
+msgstr "Cambio siguiente (Alt+Abajo)"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "The changes could not be read: {0}"
+msgstr "No se pudieron leer los cambios: {0}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Changes · {title}"
+msgstr "Cambios · {title}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Change {n} of {count}"
+msgstr "Cambio {n} de {count}"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run {0}."
+msgstr "La ejecución {0}."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change the runs of this session made is put back."
+msgid_plural "{0} changes the runs of this session made are put back, the last first."
+msgstr[0] "Se revierte {0} cambio de las ejecuciones de esta sesión."
+msgstr[1] "Se revierten {0} cambios de las ejecuciones de esta sesión, el último primero."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Session?"
+msgstr "¿Revertir todos los cambios de esta sesión?"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: this run made it."
+msgstr "{0} se elimina: lo creó esta ejecución."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this run changed it."
+msgstr "{0} vuelve a estar como antes de que lo cambiara esta ejecución."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: a run of this session made it."
+msgstr "{0} se elimina: lo creó una ejecución de esta sesión."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this session changed it."
+msgstr "{0} vuelve a estar como antes de que lo cambiara esta sesión."
+
+#: src/widgets/reverting.py
+msgid "Revert This File?"
+msgstr "¿Revertir este archivo?"
+
+#: src/widgets/changes_window.py
+msgctxt "window"
+msgid "Changes"
+msgstr "Cambios"
+
+#: src/change_words.py
+msgctxt "file"
+msgid "Changed since"
+msgstr "Cambiado desde entonces"

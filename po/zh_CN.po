@@ -14009,10 +14009,6 @@ msgid "Not reverted: the file could not be written."
 msgstr "未还原：无法写入文件。"
 
 #: src/widgets/reverting.py
-msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
-msgstr "“还原”无法恢复命令所做的更改（这些不被跟踪），也无法恢复 git 所做的更改；文件工具创建的文件夹会保留。"
-
-#: src/widgets/reverting.py
 msgid "This change was reverted."
 msgstr "此更改已还原。"
 
@@ -14138,10 +14134,6 @@ msgstr "运行“{0}”。"
 #, python-brace-format
 msgid "The run started {0}."
 msgstr "开始于 {0} 的运行。"
-
-#: src/widgets/reverting.py
-msgid "The newest run of this session."
-msgstr "此会话最新的运行。"
 
 #: src/widgets/reverting.py
 #, python-brace-format
@@ -18351,3 +18343,325 @@ msgstr[0] "删除现有的全部 {count} 条笔记？"
 msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "已读取过的会话会在其记录中保留。"
+
+#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+msgid "Show Changes"
+msgstr "显示更改"
+
+#: src/cli/history.py
+msgid "List the files a session’s runs changed"
+msgstr "列出会话的运行所更改的文件"
+
+#: src/cli/history.py
+msgid "List the files the file tools changed in the newest run of a session that changed something, and those that commands or git changed. Nothing is put back: tureen revert does that."
+msgstr "列出会话中最近一次有更改的运行里，文件工具更改的文件，以及命令或 git 更改的文件。不会还原任何内容：还原请用 tureen revert。"
+
+#: src/cli/history.py
+msgid "The files of this run instead"
+msgstr "改为列出此运行的文件"
+
+#: src/cli/history.py
+msgid "The files of the whole session"
+msgstr "整个会话的文件"
+
+#: src/cli/history.py
+msgid "Print each file’s changes after the list"
+msgstr "在列表之后打印每个文件的更改"
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "This session has no run {0}."
+msgstr "此会话没有运行 {0}。"
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "Run {run}, started {when}"
+msgstr "运行 {run}，开始于 {when}"
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This session has no changes of files."
+msgstr "此会话没有文件更改。"
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This run has no changes of files."
+msgstr "此运行没有文件更改。"
+
+#: src/cli/revert.py
+msgid "Put back the files a run changed"
+msgstr "还原运行所更改的文件"
+
+#: src/cli/revert.py
+msgid "Put back what the file tools changed in the newest run of a session that has changes left, once asked. What commands or git changed is not put back, and folders that were made stay. tureen history changes lists the files."
+msgstr "询问后，还原会话中最近一次仍有更改的运行里文件工具所做的更改。命令或 git 所做的更改不会恢复，已创建的文件夹会保留。tureen history changes 会列出这些文件。"
+
+#: src/cli/revert.py
+msgid "SESSION"
+msgstr "会话"
+
+#: src/cli/revert.py
+msgid "Put back the changes of this run, as tureen history changes names it"
+msgstr "还原此运行的更改，运行标识由 tureen history changes 给出"
+
+#: src/cli/revert.py
+msgid "Put back this file alone"
+msgstr "仅还原此文件"
+
+#: src/cli/revert.py
+msgid "Put back without asking"
+msgstr "不询问直接还原"
+
+#: src/cli/revert.py
+msgid "Also put back files that changed since, losing what changed since"
+msgstr "同时还原之后又更改过的文件，并丢失之后的更改"
+
+#: src/cli/revert.py
+msgid "A file is a path that is not empty."
+msgstr "文件必须是非空路径。"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "The run has no change of {0} to put back."
+msgstr "该运行没有可还原的 {0} 的更改。"
+
+#: src/cli/revert.py
+msgid "This session has no change to put back."
+msgstr "此会话没有可还原的更改。"
+
+#: src/cli/revert.py
+msgid "This run has no change to put back."
+msgstr "此运行没有可还原的更改。"
+
+#: src/cli/revert.py
+msgid "A run of this session is working or waiting for an answer. Its changes can be put back once it has ended."
+msgstr "此会话有运行正在工作或等待回答。待其结束后即可还原更改。"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it, and is left as it is. --anyway puts it back too."
+msgstr "{0} 在运行更改之后又被更改，因此保持原样。使用 --anyway 可一并还原。"
+
+#: src/cli/revert.py
+msgid "Nothing was put back."
+msgstr "未还原任何内容。"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} file is put back as it was before the run."
+msgid_plural "{0} files are put back as they were before the run."
+msgstr[0] "{0} 个文件将恢复为运行之前的样子。"
+
+#: src/cli/revert.py
+msgid "Put back?"
+msgstr "要还原吗？"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it."
+msgstr "{0} 在运行更改之后又被更改。"
+
+#: src/cli/revert.py
+msgid "Put back anyway, and lose what changed since?"
+msgstr "仍然还原，并丢失之后的更改吗？"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} is left as it is."
+msgstr "{0} 保持原样。"
+
+#: src/cli/revert.py
+msgid "There is nobody to ask: say --yes to put the changes back without asking."
+msgstr "没有可询问的人：使用 --yes 可不询问直接还原更改。"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "Put back: {0}"
+msgstr "已还原：{0}"
+
+#: src/change_words.py
+msgid "Revert puts back what the file tools changed. It does not put back what commands or git changed, nor remove folders that were made."
+msgstr "“还原”会恢复文件工具所做的更改。它不会恢复命令或 git 所做的更改，也不会删除已创建的文件夹。"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed"
+msgid_plural "{n} files changed"
+msgstr[0] "更改了 {n} 个文件"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more by commands or git"
+msgid_plural "{n} more by commands or git"
+msgstr[0] "另有 {n} 个由命令或 git 更改"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed by commands or git"
+msgid_plural "{n} files changed by commands or git"
+msgstr[0] "命令或 git 更改了 {n} 个文件"
+
+#: src/change_words.py
+msgid "Made"
+msgstr "已创建"
+
+#: src/change_words.py
+msgid "Removed since"
+msgstr "之后已删除"
+
+#: src/change_words.py
+msgid "What the file held before and what was written last are the same."
+msgstr "文件之前的内容与最后写入的内容相同。"
+
+#: src/change_words.py
+msgid "Not shown: not a text file"
+msgstr "未显示：不是文本文件"
+
+#: src/change_words.py
+msgid "Not shown: larger than 1 MiB"
+msgstr "未显示：大于 1 MiB"
+
+#: src/change_words.py
+msgid "Not shown: it took too long to compare"
+msgstr "未显示：比较耗时过长"
+
+#: src/change_words.py
+msgid "Not shown: what it held is no longer kept"
+msgstr "未显示：之前的内容已不再保留"
+
+#: src/change_words.py
+msgid "Not shown: the file may hold secrets"
+msgstr "未显示：该文件可能包含机密"
+
+#: src/change_words.py
+msgid "Not shown: the changes are too many to compare at once"
+msgstr "未显示：更改过多，无法一次比较"
+
+#: src/change_words.py
+msgid "Changed by a command, by git or by something else"
+msgstr "由命令、git 或其他方式更改"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more"
+msgid_plural "{n} more"
+msgstr[0] "还有 {n} 个"
+
+#: src/change_words.py
+msgid "The git repository could not be read, or not in time: what commands or git changed there is not known."
+msgstr "无法读取 git 仓库，或未能及时读取：不清楚命令或 git 在其中更改了什么。"
+
+#: src/change_words.py
+msgid "Commands ran in this session outside a git repository. What they changed is not followed."
+msgstr "此会话在 git 仓库之外运行过命令。它们所做的更改不被跟踪。"
+
+#: src/change_words.py
+msgid "Commands ran in this run. What they changed is not followed."
+msgstr "此运行中执行过命令。它们所做的更改不被跟踪。"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "… ({n} more character)"
+msgid_plural "… ({n} more characters)"
+msgstr[0] "…（还有 {n} 个字符）"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Added: {line}"
+msgstr "添加：{line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Removed: {line}"
+msgstr "删除：{line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Unchanged: {line}"
+msgstr "未更改：{line}"
+
+#: src/widgets/changes_window.py
+msgid "No lines changed"
+msgstr "没有行被更改"
+
+#: src/widgets/changes_window.py
+msgid "This Run"
+msgstr "此运行"
+
+#: src/widgets/changes_window.py
+msgid "The Whole Session"
+msgstr "整个会话"
+
+#: src/widgets/changes_window.py
+msgid "Changes of"
+msgstr "更改来源"
+
+#: src/widgets/changes_window.py
+msgid "Previous Change (Alt+Up)"
+msgstr "上一处更改 (Alt+↑)"
+
+#: src/widgets/changes_window.py
+msgid "Next Change (Alt+Down)"
+msgstr "下一处更改 (Alt+↓)"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "The changes could not be read: {0}"
+msgstr "无法读取更改：{0}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Changes · {title}"
+msgstr "更改 · {title}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Change {n} of {count}"
+msgstr "第 {n} 处更改，共 {count} 处"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run {0}."
+msgstr "运行 {0}。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change the runs of this session made is put back."
+msgid_plural "{0} changes the runs of this session made are put back, the last first."
+msgstr[0] "此会话的运行所做的 {0} 处更改将被还原，从最后一处开始。"
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Session?"
+msgstr "还原此会话的所有更改？"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: this run made it."
+msgstr "{0} 将被删除：它由此运行创建。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this run changed it."
+msgstr "{0} 将恢复为此运行更改之前的样子。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: a run of this session made it."
+msgstr "{0} 将被删除：它由此会话的一次运行创建。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this session changed it."
+msgstr "{0} 将恢复为此会话更改之前的样子。"
+
+#: src/widgets/reverting.py
+msgid "Revert This File?"
+msgstr "还原此文件？"
+
+#: src/widgets/changes_window.py
+msgctxt "window"
+msgid "Changes"
+msgstr "更改"
+
+#: src/change_words.py
+msgctxt "file"
+msgid "Changed since"
+msgstr "之后已更改"

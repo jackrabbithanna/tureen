@@ -13,7 +13,9 @@ shares no bytes: what one call wrote and the next replaced is on the disk twice.
 **How long.** As long as the run's session: deleting the session removes the run's artifacts with their files, and the
 rows go with the run by cascade.
 
-**Putting back** (`revert`): one change, or every change of a run not yet put back, the last first. Putting back one
+**Putting back** (`revert`): one change, or every change of a run, or of a session, not yet put back, of every file or of
+one, the last first. A run's file that a later run changed too has changed since, as one anything else changed; a
+session's changes are put back over all its runs, so that there it has not. Putting back one
 change puts its file back to what it held before that change: the later changes of the same path in the run not put
 back yet are put back with it, the last first, and all are marked. A file is put back only while it holds what the last
 of those changes wrote (the sha256 kept); a file changed since by anything else (`changedSince`) is not put back unless
@@ -277,9 +279,12 @@ class FileChangeDatabase(Repository):
 
     def revert(self, change_id: Optional[int] = None, run_id: Optional[str] = None, force: bool = False,
                own: Iterable[str] = (), submit: Optional[Callable] = None,
-               forced: Optional[Iterable[int]] = None, workspace: Optional[str] = None) -> dict:
-        """Put back the change `change_id`, or every change of the run `run_id` not yet put back, the last first (see
-        the module). `own` are Tureen's own folders, the Flatpak's `workspace` not among them. KeyError for a change there is none of. The answer:
+               forced: Optional[Iterable[int]] = None, workspace: Optional[str] = None,
+               session_id: Optional[str] = None, path: Optional[str] = None, dry_run: bool = False) -> dict:
+        """Put back the change `change_id`, or every change of the run `run_id`, or of the session `session_id`, not yet
+        put back, those of the file `path` alone where it is given, the last first (see the module). `dry_run`: nothing
+        is put back, and `reverted` names those that would be, `changedSince` those whose files changed since. `own` are
+        Tureen's own folders, the Flatpak's `workspace` not among them. KeyError for a change there is none of. The answer:
         `reverted`, the ids put back; `changedSince`, the changes whose files changed since ({id, path}), none put
         back unless `force`; `refused`, the changes not put back ({id, path, reason}, `REASONS`). `submit(job)` runs
         the store's write of each change put back on the storage writer (in place when None): this runs on a thread
@@ -295,32 +300,36 @@ class FileChangeDatabase(Repository):
                 row for row in reversed(self.changes(run_id=found['run_id']))
                 if row['path'] == found['path'] and row['id'] >= found['id'] and row['reverted_at'] is None]
         else:
-            rows = [row for row in reversed(self.changes(run_id=run_id)) if row['reverted_at'] is None]
+            rows = [row for row in reversed(self.changes(run_id=run_id, session_id=session_id))
+                    if row['reverted_at'] is None and path in (None, row['path'])]
         own = tuple(own)
         answer: dict = {'reverted': [], 'changedSince': [], 'refused': []}
         expected: dict = {}  # a path: what it holds now, then what it will once the later changes are put back
         planned = []
         for row in rows:
-            path = row['path']
+            name = row['path']
             reason = (REVERTED if row['reverted_at'] is not None
                       else LOST if row['before_mode'] is not None and row['before_sha256'] is None
-                      else PROTECTED if protected(path, own, workspace) else None)
+                      else PROTECTED if protected(name, own, workspace) else None)
             if reason is None:
-                now = expected[path] if path in expected else state(path)
+                now = expected[name] if name in expected else state(name)
                 if now == _MOVED:
                     reason = MOVED
             if reason is not None:
                 answer['refused'].append(_named(row, reason))
                 continue
             planned.append((row, now))
-            expected[path] = row['before_sha256'] if row['before_mode'] is not None else None
+            expected[name] = row['before_sha256'] if row['before_mode'] is not None else None
         allowed = set(forced or ())
 
         def overwrites(row) -> bool:
             return force or row['id'] in allowed
         changed = [row for row, now in planned if now != row['after_sha256'] and not overwrites(row)]
-        if changed:
+        if changed or dry_run:
             answer['changedSince'] = [_named(row) for row in changed]
+            if dry_run:
+                since = {row['id'] for row in changed}
+                answer['reverted'] = [str(row['id']) for row, _now in planned if row['id'] not in since]
             return answer
         for row, now in planned:
             with files.held(row['path']):

@@ -263,13 +263,31 @@ The [sub-agents](agents.md#sub-agents) of a run with a working folder share its 
 
 ## Revert
 
-What `write` and `edit` changed can be put back, from the window. Each file step in the timeline has **Revert**, and a run's **Revert All** puts back every change of the newest run of the session, its sub-agents' among them, the last first. Each asks first, and a revert is off while a run of the session is working or waiting for an answer.
+What `write` and `edit` changed can be put back, from the window and from a terminal. Each file step in the timeline has **Revert**, and **Revert All…**, in a tab's **More Actions** and at the foot of a session's page in the Activity window, puts back every change of the newest run of the session, its sub-agents' among them, the last first. The [Changes window](#what-a-run-changed) puts back one file, any run or the whole session. Each asks first, and a revert is off while a run of the session is working or waiting for an answer.
 
 - Reverting one change also puts back the run's later changes of that file.
-- **A file changed since** by something else is not put back without asking: **Files Changed Since** names it, and **Revert Anyway** puts it back, losing what changed since.
+- **A file changed since** by something else, a later run of the session among it, is not put back without asking: **Files Changed Since** names it, and **Revert Anyway** puts it back, losing what changed since.
 - A file the run made is removed, if it still holds what was written.
 
-**What Revert cannot put back:** what commands changed, which is not tracked; what the git tool changed; and the folders the file tools made, which stay. There is no revert from the command line.
+**What Revert does not put back:** what commands or git changed, and folders that were made, which stay. In a git repository the files that commands or git changed are named (see [What a run changed](#what-a-run-changed)), and nothing of what they held is kept.
+
+**From a terminal,** `tureen revert` puts back a run's changes, once asked: see [revert](command-line.md#revert). A command an agent runs is refused it.
+
+## What a run changed
+
+Under each run that changed files, once it has ended, the timeline has a line of how many files and lines, such as **3 files changed, 12 lines added, 4 removed, 1 more by commands or git**, with **Show Changes**. A run that changed nothing has none. While a run works, or waits for an answer, **Show Changes** is in the tab's **More Actions**, or at the foot of the session's page in the Activity window, once a file has changed.
+
+**Show Changes** opens the **Changes** window beside the main one, one for each session:
+
+- **This Run** shows one run's changes, any run of the session that changed something, chosen by its first words and when it started. **The Whole Session** shows those of all its runs.
+- **The files,** each with its path from the working folder, **Made** or **Changed**, its lines added and removed, the agents that changed it where there are more than one, and **Changed since** or **Removed since** where it no longer holds what was written last.
+- **The file chosen** is one diff, from what the file held before its first change to what the last one wrote, however many edits lay between. **Previous Change** (Alt+Up) and **Next Change** (Alt+Down) go from one changed place to the next. Where no diff is shown, it says why: the file is not text, is larger than 1 MiB, took too long to compare, may hold secrets, or what it held is no longer kept.
+- **Changed by a command, by git or by something else** lists, by name alone, the other files that changed while the run worked, where its working folder is a git repository. Elsewhere, a run that ran commands says **Commands ran in this run. What they changed is not followed.**
+- **Revert…** puts back the file chosen, and **Revert All…** every change of the run or of the session shown.
+
+The window follows a run at work, and what is put back in another window or from a terminal.
+
+`tureen history changes` lists the same from a terminal: see [history](command-line.md#history).
 
 ## Outside MCP servers in a sandbox
 
@@ -350,7 +368,6 @@ On the **Folders** page of Preferences, under **Commands** and **Files**:
 
 - A terminal you type into, and a pseudo-terminal for a command: a command's input is a pipe.
 - Another name for the project's instructions file, one deeper in a folder, and instructions of your own for every project.
-- Revert from the command line, and **Revert All** for a run older than the newest.
 - Fetch, pull and push in the Flatpak, and stdio MCP servers there.
 - Landlock where commands are not contained, and commands over SSH.
 - Keeping your "no" to a folder Tureen suggests binding back: a suggestion stays listed until confirmed.

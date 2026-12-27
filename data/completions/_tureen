@@ -82,6 +82,7 @@ _tureen() {
         'models:list the models a command may use'
         'quick-ask:open quick ask, a small window to ask a model a question'
         'recipe:list, show, run, import and export recipes'
+        'revert:put back the files a run changed'
         'rules:list the remembered answers to approvals'
         'run:give a model a task to work on with Tureen'\''s tools'
         'search:search a collection for passages'
@@ -239,7 +240,7 @@ _tureen__decide() {
 }
 
 _tureen__history() {
-  _tureen_group history list show plan compact export
+  _tureen_group history list show plan changes compact export
 }
 
 _tureen__history_list() {
@@ -267,6 +268,17 @@ _tureen__history_plan() {
     '(--versions)--version=[show this version of the plan document]:number: ' \
     '(--version)--versions[list the versions of the plan document]' \
     '--json[print the result as JSON]' \
+    '1:session:_tureen_names sessions'
+}
+
+_tureen__history_changes() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '(--session)--run=[the files of this run]:run: ' \
+    '(--run)--session[the files of the whole session]' \
+    '(--json)--diff[print each file'\''s changes after the list]' \
+    '(--diff)--json[print the result as JSON]' \
     '1:session:_tureen_names sessions'
 }
 
@@ -406,6 +418,17 @@ _tureen__recipe_export() {
     '(-o --output)-o+[a new file, or a folder]:path:_files' \
     '(-o --output)--output=[a new file, or a folder]:path:_files' \
     '1:recipe:_tureen_names recipes'
+}
+
+_tureen__revert() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '--run=[put back the changes of this run]:run: ' \
+    '--file=[put back this file alone]:path:_files' \
+    '--yes[put back without asking]' \
+    '--anyway[also put back files that changed since]' \
+    '1:session:_tureen_names sessions'
 }
 
 _tureen__rules() {

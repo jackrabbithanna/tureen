@@ -35,6 +35,9 @@ those kept instead, newest first. A session with neither document nor steps says
 another kind is bad arguments, as one not found is. With `--json`, the first call's result with the second's `document`
 and `versions`.
 
+`history changes ID [--run ID | --session] [--diff | --json]` (WP-377, `cli.changes`) lists the files a run of the session,
+or the whole session, changed (`changes/diff`, a Read call).
+
 `history compact ID [--keep WORDS] [--rebuild] [--dry-run]` (WP-344) compacts a chat or an agent's session as the window's
 Compact… does (`sessions/compact`, a Write call): what the next request would hold and what else the dialog says first, from
 a look at it (`dryRun`), then the compact followed to its end as any run a command starts is (`runner.Runner.follow`: its
@@ -117,6 +120,18 @@ def add(commands):
                        help=_('List the versions kept of the plan document, newest first'))
     plan.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
     plan.set_defaults(run=show_plan)
+    changes = actions.add_parser('changes', help=_('List the files a session’s runs changed'),
+                                 description=_('List the files the file tools changed in the newest run of a session that '
+                                               'changed something, and those that commands or git changed. Nothing is put '
+                                               'back: tureen revert does that.'))
+    changes.add_argument('session', metavar=_('ID'), help=_('The session’s id, as tureen history list gives it'))
+    whose = changes.add_mutually_exclusive_group()
+    whose.add_argument('--run', dest='run_id', metavar=_('ID'), help=_('The files of this run instead'))
+    whose.add_argument('--session', dest='whole', action='store_true', help=_('The files of the whole session'))
+    form = changes.add_mutually_exclusive_group()
+    form.add_argument('--diff', action='store_true', help=_('Print each file’s changes after the list'))
+    form.add_argument('--json', action='store_true', help=_('Print the call’s result as JSON'))
+    changes.set_defaults(run=show_changes)
     compact = actions.add_parser('compact', help=_('Compact a chat or an agent’s session'),
                                  description=_('Replace the older part of a chat or of an agent’s session, in what the '
                                                'model is sent, by a summary the model writes. Nothing is removed from the '
@@ -678,6 +693,11 @@ def show_plan(arguments, service) -> int:
         for fitted in fit(line, width):
             output.answer(fitted)
     return statuses.OK
+
+
+def show_changes(arguments, service) -> int:
+    from . import changes
+    return changes.show(arguments, service)
 
 
 def version_rows(versions: list, approval: Optional[dict]) -> list:

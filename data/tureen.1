@@ -26,7 +26,8 @@ opens quick ask alone, a small window to ask a model a question.
 With a
 .IR COMMAND ,
 it does from a terminal or a script what the window does: it asks a model, makes a decision or an image, searches
-a collection, gives a model a task to work on with Tureen's tools, runs recipes, lists hosts, models, tools,
+a collection, gives a model a task to work on with Tureen's tools, puts back the files it changed, runs recipes, lists
+hosts, models, tools,
 sessions, settings, rules, notes, saved agents and skills, and exports and imports the settings and saved agents.
 .PP
 Every command is a client of Tureen's background service, the daemon that the window uses too.
@@ -276,6 +277,25 @@ the one approved, from a replaced turn, or one that cleared the document.
 Print the plan as the daemon gives it, with the document (that of
 .B \-\-version
 where one is given) and the versions kept.
+.SS "tureen history changes ID"
+List the files the file tools changed in the newest run of the session that changed something: for each whether it was
+made or changed, its lines added and removed, its path, and whether it changed since; then the totals, and the files that
+commands, git or something else changed in the run's git repository, by name.
+In a pipe a file is a line of cells parted by tabs.
+Nothing is put back.
+.TP
+.BI \-\-run " ID"
+The files of this run instead.
+.TP
+.B \-\-session
+The files of the whole session.
+.TP
+.B \-\-diff
+Print each file's changes after the list, or why they are not shown.
+A file that may hold secrets shows its name and its counts, and no line.
+.TP
+.B \-\-json
+Print the daemon's answer as it is.
 .SS "tureen history compact ID"
 Compact a chat or an agent's session: replace its older part, in what the model is sent, by a summary the model writes.
 Nothing is removed from the session.
@@ -561,6 +581,30 @@ to a new file, or to a folder under the recipe's name.
 .TP
 .BR \-o ", " \-\-output " \fIPATH\fR"
 A new file, or a folder.
+.SS "tureen revert SESSION"
+Put back what the file tools changed in the newest run of the session that has changes left, once asked on the terminal.
+What commands or git changed is not put back, and folders that were made stay.
+A file that changed after the run changed it is named and left as it is.
+While a run of the session works or waits for an answer nothing is put back.
+With no terminal to ask on and without
+.BR \-\-yes ,
+nothing is put back, and the status is 3.
+The status is 0 where everything asked was put back, else 1.
+A command started by Tureen's own agent is refused.
+.TP
+.BI \-\-run " ID"
+Put back the changes of this run, as
+.B "tureen history changes"
+names it.
+.TP
+.BI \-\-file " PATH"
+Put back this file alone.
+.TP
+.B \-\-yes
+Put back without asking.
+.TP
+.B \-\-anyway
+Also put back files that changed since, losing what changed since, which is asked about once more on a terminal.
 .SS "tureen rules list"
 List the answers to approvals Tureen keeps, made with Always Allow or Never Allow in the window: what each allows or
 refuses, whom it applies to, and when it was last used.

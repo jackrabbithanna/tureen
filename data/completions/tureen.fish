@@ -7,7 +7,7 @@
 
 # Whether the command line is at the command PATH (the command, and the command of a group: "collections add"),
 # with COUNT arguments typed after it: a number, or +N for N or more; any number when COUNT is not given. --file
-# takes a value but in `recipe run`, where it says that the argument is a file; --yes, but in `skills`.
+# takes a value but in `recipe run`, where it says that the argument is a file; --yes, but in `skills` and `revert`.
 function __tureen_at
     set -l words (commandline -opc)
     set -e words[1]
@@ -23,12 +23,12 @@ function __tureen_at
         if test "$word" = --file; and test "$path" = 'recipe run'
             continue
         end
-        if test "$word" = --yes; and test "$path[1]" = skills
+        if test "$word" = --yes; and contains -- "$path[1]" skills revert
             continue
         end
         switch $word
             case '--*=*'
-            case --agent --allow-folder --args --budget --context-size --continue --count --document --fallback --file --folder --format --from --host --image --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --schema --skill --sort --state --system --tool --tools --var --yes
+            case --agent --allow-folder --args --budget --context-size --continue --count --document --fallback --file --folder --format --from --host --image --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --run --schema --skill --sort --state --system --tool --tools --var --yes
                 set skip 1
             case '-*'
             case '*'
@@ -112,6 +112,7 @@ complete -c tureen -n '__tureen_at ""' -a memory -d 'List the notes agents keep 
 complete -c tureen -n '__tureen_at ""' -a models -d 'List the models a command may use'
 complete -c tureen -n '__tureen_at ""' -a quick-ask -d 'Open quick ask, a small window to ask a model a question'
 complete -c tureen -n '__tureen_at ""' -a recipe -d 'List, show, run, import and export recipes'
+complete -c tureen -n '__tureen_at ""' -a revert -d 'Put back the files a run changed'
 complete -c tureen -n '__tureen_at ""' -a rules -d 'List the remembered answers to approvals'
 complete -c tureen -n '__tureen_at ""' -a run -d 'Give a model a task to work on with Tureen’s tools'
 complete -c tureen -n '__tureen_at ""' -a search -d 'Search a collection for passages'
@@ -130,7 +131,7 @@ for command in chat decide image models 'recipe run' run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history compact' 'history export' hosts 'hosts list' 'hosts test' 'hosts account' image memory 'memory list' models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
+for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history changes' 'history compact' 'history export' hosts 'hosts list' 'hosts test' 'hosts account' image memory 'memory list' models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' revert rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
 
@@ -192,6 +193,7 @@ complete -c tureen -n '__tureen_at "decide"' -l role -x -a 'judge (__tureen_name
 complete -c tureen -n '__tureen_at "history"' -a list -d 'List the sessions, newest first'
 complete -c tureen -n '__tureen_at "history"' -a show -d 'Show a session'
 complete -c tureen -n '__tureen_at "history"' -a plan -d 'Show the plan of a session'
+complete -c tureen -n '__tureen_at "history"' -a changes -d 'List the files a session’s runs changed'
 complete -c tureen -n '__tureen_at "history"' -a compact -d 'Compact a chat or the session of an agent'
 complete -c tureen -n '__tureen_at "history"' -a export -d 'Write a session out as Markdown or JSON'
 complete -c tureen -n '__tureen_at "history list"' -l activity -d 'List what commands did'
@@ -204,6 +206,11 @@ complete -c tureen -n '__tureen_at "history plan"' -l version -x -d 'Show this v
 complete -c tureen -n '__tureen_at "history plan"' -l versions -d 'List the versions of the plan document'
 complete -c tureen -n '__tureen_at "history plan"' -l json -d 'Print the result as JSON'
 complete -c tureen -n '__tureen_at "history plan" 0' -a '(__tureen_names sessions)'
+complete -c tureen -n '__tureen_at "history changes"' -l run -x -d 'The files of this run'
+complete -c tureen -n '__tureen_at "history changes"' -l session -d 'The files of the whole session'
+complete -c tureen -n '__tureen_at "history changes"' -l diff -d 'Print each file’s changes after the list'
+complete -c tureen -n '__tureen_at "history changes"' -l json -d 'Print the result as JSON'
+complete -c tureen -n '__tureen_at "history changes" 0' -a '(__tureen_names sessions)'
 complete -c tureen -n '__tureen_at "history compact"' -l keep -x -d 'What the summary must not lose'
 complete -c tureen -n '__tureen_at "history compact"' -l rebuild -d 'Write the summary from the full history'
 complete -c tureen -n '__tureen_at "history compact"' -l dry-run -d 'Say what the next request would hold and compact nothing'
@@ -265,6 +272,13 @@ complete -c tureen -n '__tureen_at "recipe import"' -l json -d 'Print the result
 complete -c tureen -n '__tureen_at "recipe import" 0' -F
 complete -c tureen -n '__tureen_at "recipe export"' -s o -l output -r -F -d 'A new file, or a folder'
 complete -c tureen -n '__tureen_at "recipe export" 0' -a '(__tureen_names recipes)'
+
+# tureen revert
+complete -c tureen -n '__tureen_at "revert"' -l run -x -d 'Put back the changes of this run'
+complete -c tureen -n '__tureen_at "revert"' -l file -r -F -d 'Put back this file alone'
+complete -c tureen -n '__tureen_at "revert"' -l yes -d 'Put back without asking'
+complete -c tureen -n '__tureen_at "revert"' -l anyway -d 'Also put back files that changed since'
+complete -c tureen -n '__tureen_at "revert" 0' -a '(__tureen_names sessions)'
 
 # tureen rules
 complete -c tureen -n '__tureen_at "rules"' -a list -d 'List the rules'

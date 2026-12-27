@@ -22,7 +22,8 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen models` | Lists the models commands may use, by host |
 | `tureen hosts list`, `hosts test [NAME]`, `hosts account NAME` | Lists the hosts; asks whether they answer; shows what is left on a gateway's account |
 | `tureen tools list`, `tools call NAME` | Lists Tureen's tools, and the outside MCP servers' tools you accepted; calls one |
-| `tureen history list`, `show ID`, `plan ID`, `compact ID`, `export ID` | Lists, shows, [compacts](#history) and exports sessions, and prints an agent's plan |
+| `tureen history list`, `show ID`, `plan ID`, `changes ID`, `compact ID`, `export ID` | Lists, shows, [compacts](#history) and exports sessions, and prints an agent's plan and the files its runs changed |
+| `tureen revert SESSION` | Puts back the [files a run changed](#revert), once asked |
 | `tureen collections list`, `create`, `add`, `build`, `delete` | Manages the knowledge library's collections |
 | `tureen settings list`, `settings get KEY`, `settings export`, `settings import FILE` | Reads the settings; writes and reads [the settings file](settings-file.md) |
 | `tureen settings model --model NAME` | Reads a model's own settings, and sets its context size with `--context-size` and its fallback models with `--fallback` |
@@ -411,6 +412,8 @@ tureen history list
 tureen history list --activity --kind chat --limit 5
 tureen history show 3f0c9a2e-…
 tureen history plan 3f0c9a2e-…
+tureen history changes 3f0c9a2e-…
+tureen history changes 3f0c9a2e-… --session --diff
 tureen history compact 3f0c9a2e-…
 tureen history compact 3f0c9a2e-… --keep "The port numbers, and why the first plan was dropped"
 tureen history compact 3f0c9a2e-… --rebuild --dry-run
@@ -426,6 +429,10 @@ tureen history export 3f0c9a2e-… --format markdown -o notes/
   - `--version N` prints that version in the document's place, one of a turn replaced since too. A version the session does not keep ends with status 2: **This session keeps no version 9 of a plan document.**
   - `--versions` lists the versions kept instead, newest first: the number, when it was written, its size, and whether it is the **newest**, the one **approved**, **from a replaced turn**, or **cleared**, one that took the document away.
   - `--json` prints the plan as the daemon gives it, with `document`, the version printed with its text as it was written (null for none), and `versions`, those kept.
+- `history changes` lists the files the file tools changed in the newest run of a session that changed something: under a line with the run's id and when it started, a line a file, **Made** or **Changed**, its lines added and removed, and its path, with **Changed since** or **Removed since** where it no longer holds what was written last. Then the totals, and the files that commands, git or something else changed, by name (see [What a run changed](os-agent.md#what-a-run-changed)). It puts nothing back.
+  - `--run ID` lists that run's, and `--session` the whole session's.
+  - `--diff` prints each file's diff after the list, or why it is not shown. A file that may hold secrets shows its name and its counts, and no line.
+  - `--json` prints the daemon's answer as it is.
 - `history compact` compacts a chat or an agent's session, as **Compact…** does in the window: see [Compact in a chat](chats.md#compact) and [in an agent's session](agents.md#compact) for what is kept, what is lost and what it costs. It asks nothing before it sends the request for the summary. First it prints how much the next request would hold, whether pictures and PDFs are no longer sent, and which model writes where that is not the session's own; then, once the summary is written, how much it shortened. Ctrl+C stops it, and the session is as it was.
   - `--keep WORDS` says what the summary must not lose, in at most 2,000 characters.
   - `--rebuild` writes the summary from the full history and not from the earlier one, and first says about how many requests that takes. Without an earlier summary it is refused.
@@ -434,6 +441,23 @@ tureen history export 3f0c9a2e-… --format markdown -o notes/
   - With too little to compact it says so, **There is too little earlier work to compact.**, and ends with status 0. While a run of an agent's session works, that run makes the compact: the command says **A run is under way: the compact is made before its next request.** and ends with status 0 without waiting for it. A session that is neither a chat nor an agent's ends with status 2.
   - `--json` prints no figures first. Its one object is the daemon's answer, whose `state` is `started`, `waits` or `nothing` (or `ready`, with `--dry-run`), and once a summary was written its figures as `compact`, without its text.
 - `history export` writes a session as Markdown (without `--format`) or JSON, as the window exports it: to standard output, or with `-o` to a new file. A tool run's session cannot be exported; `history show --json` gives it whole.
+
+### revert
+
+```sh
+tureen revert 3f0c9a2e-…
+tureen revert 3f0c9a2e-… --run 81d2… --file ~/projects/site/index.html
+tureen revert 3f0c9a2e-… --yes
+```
+
+`tureen revert` puts back what the file tools changed in the newest run of a session that has changes left, as [Revert](os-agent.md#revert) does in the window. On a terminal it first says how many files are put back, which are left and why, and asks. It does not put back what commands or git changed, nor remove folders that were made.
+
+- `--run ID` puts back that run's changes, by the id `history changes` prints; `--file PATH` one file's alone.
+- `--yes` asks nothing. Without it and without a terminal, nothing is put back (status 3).
+- A file that changed since the run changed it, by a later run of the session too, is named and left as it is. With `--anyway` it is put back too, losing what changed since; a terminal asks about that once more. A file the run made is never removed once it has changed.
+- While a run of the session works or waits for an answer, nothing is put back (status 3).
+
+The status is 0 where everything asked was put back, and 1 where a file was left, you answered no, or there was nothing to put back.
 
 ### settings and rules
 
@@ -521,7 +545,7 @@ tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT")
 | Status | Meaning |
 | --- | --- |
 | 0 | Done |
-| 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a recipe's step failed, its answer did not fit its result or its check failed, a host did not answer (`hosts test`, `hosts account`), a file was not added or a document is not ready (`collections`), or you answered no (`skills add`, `update` and `remove`) |
+| 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a recipe's step failed, its answer did not fit its result or its check failed, a host did not answer (`hosts test`, `hosts account`), a file was not added or a document is not ready (`collections`), a file was not put back (`revert`), or you answered no (`skills add`, `update` and `remove`, and `revert`) |
 | 2 | Bad arguments, found by the command or by the daemon before a run started; or `skills add`, `update` or `remove` had nobody to ask |
 | 3 | Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because Tureen's agent started the command; or a skill was not installed, updated, removed or switched as asked, or a search or a check was refused (`skills`) |
 | 4 | A limit on the run was reached, such as the most turns of `run`; or the model of `run` or `recipe run` was stuck or its context full |
@@ -601,7 +625,7 @@ Two settings, under **Command Line** on the **General** page of Preferences, cha
 
 ## A command started by Tureen's agent
 
-A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `hosts account`, `history list`, `show` and `plan`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, and `skills list` and `show` work; `hosts test`, `hosts account` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3, as `memory list` does, which only reads: an agent finds the notes of its own folder with its own tool. The command says:
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `hosts account`, `history list`, `show`, `plan` and `changes`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, and `skills list` and `show` work; `hosts test`, `hosts account` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `revert`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3, as `memory list` does, which only reads: an agent finds the notes of its own folder with its own tool. The command says:
 
 ```text
 tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.

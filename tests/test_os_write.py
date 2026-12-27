@@ -1185,9 +1185,9 @@ class RevertTests(WriteCase):
         super().setUp()
         self.trusted()
 
-    def run_calls(self, *replies):
+    def run_calls(self, *replies, **kwargs):
         """One run whose replies are `replies`; its id."""
-        return self.run_script([[self.calling(list(calls)) for calls in replies]], self.record())
+        return self.run_script([[self.calling(list(calls)) for calls in replies]], self.record(), **kwargs)
 
     def test_a_change_is_put_back_and_all_of_a_run_s_go_last_first(self):
         self.write('kept.txt', 'one\n')
@@ -1253,6 +1253,40 @@ class RevertTests(WriteCase):
         with self.assertRaises(InvalidParamsError):
             self.engine.revert_changes({'id': change['id'], 'forced': 'all'})
 
+    def test_a_file_or_a_whole_session_is_put_back_and_a_dry_run_only_says_what_would_be(self):
+        self.write('a.txt', 'one\n')
+        self.write('b.txt', 'bee\n')
+        first = self.run_calls([edit('a.txt', 'one', 'two')], [edit('b.txt', 'bee', 'BEE')], [write('c.txt', 'new\n')])
+        session_id = self.db.runs.get_run(first)['session_id']
+        second = self.run_calls([edit('a.txt', 'two', 'three')], [write('c.txt', 'newer\n')], context_id=session_id)
+        a, b, c, a2, c2 = self.engine.list_changes({'contextId': session_id})['changes']
+        self.assertEqual({change['runId'] for change in (a2, c2)}, {second})
+        # An older run's file that a later run changed has changed since, for that run: it is not lost unasked.
+        self.assertEqual(self.engine.revert_changes({'runId': first, 'path': a['path']}),
+                         {'reverted': [], 'changedSince': [{'id': a['id'], 'path': a['path']}], 'refused': []})
+        self.assertEqual(self.read_file('a.txt'), b'three\n')
+        # One file of the older run, and nothing else.
+        self.assertEqual(self.engine.revert_changes({'runId': first, 'path': b['path'], 'dryRun': True})['reverted'],
+                         [b['id']])
+        self.assertEqual(self.read_file('b.txt'), b'BEE\n')
+        self.assertEqual(self.engine.revert_changes({'runId': first, 'path': b['path']})['reverted'], [b['id']])
+        self.assertEqual((self.read_file('a.txt'), self.read_file('b.txt')), (b'three\n', b'bee\n'))
+        # The whole session, over both runs: a file both changed is not changed since here.
+        looked = self.engine.revert_changes({'contextId': session_id, 'dryRun': True})
+        self.assertEqual(looked, {'reverted': [c2['id'], a2['id'], c['id'], a['id']], 'changedSince': [], 'refused': []})
+        self.write('c.txt', 'theirs\n')
+        looked = self.engine.revert_changes({'contextId': session_id, 'dryRun': True})
+        self.assertEqual((looked['reverted'], looked['changedSince']),
+                         ([a2['id'], c['id'], a['id']], [{'id': c2['id'], 'path': c2['path']}]))
+        self.assertFalse(any(change['reverted'] for change in self.engine.list_changes({'runId': second})['changes']))
+        self.write('c.txt', 'newer\n')
+        self.assertEqual(self.engine.revert_changes({'contextId': session_id})['reverted'],
+                         [c2['id'], a2['id'], c['id'], a['id']])
+        self.assertEqual((self.read_file('a.txt'), os.path.exists(os.path.join(self.work, 'c.txt'))), (b'one\n', False))
+        for params in ({'id': a['id'], 'path': a['path']}, {'path': a['path']}, {'runId': first, 'contextId': session_id}):
+            with self.assertRaises(InvalidParamsError):
+                self.engine.revert_changes(params)
+
     def test_putting_back_checks_the_path_again(self):
         self.write('a.txt', 'one\n')
         task_id = self.run_calls([edit('a.txt', 'one', 'two')], [edit('a.txt', 'two', 'three')])
@@ -1317,7 +1351,8 @@ class RevertTests(WriteCase):
 
 
 class RevertAccessTests(WriteCase):
-    """Over the socket alone: a command and a marked connection may list the changes and may not put one back."""
+    """Over the socket alone: a command and a marked connection may list the changes; the person's terminal may put them back
+    (`tureen revert`, step 17, WP-377), and a command an agent runs, or whatever else is marked, never."""
 
     def connect(self, marked, kind):
         folder = tempfile.mkdtemp(prefix='tc')
@@ -1331,22 +1366,26 @@ class RevertAccessTests(WriteCase):
         self.addCleanup(made.close)
         return made, checker
 
-    def test_a_command_and_a_marked_connection_may_list_and_may_not_revert(self):
+    def test_a_marked_connection_may_list_and_may_not_revert_and_the_person_s_command_may(self):
         self.trusted()
         self.write('a.txt', 'one\n')
         task_id = self.run_script([[self.calling([edit('a.txt', 'one', 'two')])]], self.record())
         change, = self.engine.list_changes({'runId': task_id})['changes']
-        for marked, kind, data in ((False, 'command', None), (True, 'command', {'reason': 'marked'}),
-                                   (True, 'window', {'reason': 'marked'})):
-            with self.subTest(marked=marked, kind=kind):
-                client, checker = self.connect(marked, kind)
+        for kind in ('command', 'window'):
+            with self.subTest(kind=kind):
+                client, checker = self.connect(True, kind)
                 self.assertEqual(client.list_changes({'runId': task_id})['changes'], [change])
-                for params in ({'id': change['id']}, {'runId': task_id, 'force': True}):
+                for params in ({'id': change['id']}, {'runId': task_id, 'force': True}, {'runId': task_id, 'dryRun': True},
+                               {'contextId': self.db.runs.get_run(task_id)['session_id'], 'path': change['path']}):
                     with self.assertRaises(ClientNotPermittedError) as raised:
                         client.revert_changes(params)
-                    self.assertEqual(raised.exception.data, data)
+                    self.assertEqual(raised.exception.data, {'reason': 'marked'})
                 checker.assertClean(self)
         self.assertEqual(self.read_file('a.txt'), b'two\n')
+        client, checker = self.connect(False, 'command')
+        self.assertEqual(client.revert_changes({'runId': task_id})['reverted'], [change['id']])
+        checker.assertClean(self)
+        self.assertEqual(self.read_file('a.txt'), b'one\n')
 
 
 class McpRevertTests(McpCase):

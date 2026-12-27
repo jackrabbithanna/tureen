@@ -14312,10 +14312,6 @@ msgid "Not reverted: the file could not be written."
 msgstr "Δεν επαναφέρθηκε: δεν ήταν δυνατή η εγγραφή του αρχείου."
 
 #: src/widgets/reverting.py
-msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
-msgstr "Η Επαναφορά δεν μπορεί να επαναφέρει ό,τι άλλαξαν οι εντολές, που δεν καταγράφεται, ούτε ό,τι άλλαξε το git· οι φάκελοι που δημιούργησαν τα εργαλεία αρχείων μένουν."
-
-#: src/widgets/reverting.py
 msgid "This change was reverted."
 msgstr "Αυτή η αλλαγή επαναφέρθηκε."
 
@@ -14446,10 +14442,6 @@ msgstr "Η εκτέλεση «{0}»."
 #, python-brace-format
 msgid "The run started {0}."
 msgstr "Η εκτέλεση που ξεκίνησε {0}."
-
-#: src/widgets/reverting.py
-msgid "The newest run of this session."
-msgstr "Η νεότερη εκτέλεση αυτής της συνεδρίας."
 
 #: src/widgets/reverting.py
 #, python-brace-format
@@ -18702,3 +18694,332 @@ msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Οι συνεδρίες που την έχουν ήδη διαβάσει την κρατούν στην εγγραφή τους."
 msgstr[1] "Οι συνεδρίες που τις έχουν ήδη διαβάσει τις κρατούν στην εγγραφή τους."
+
+#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+msgid "Show Changes"
+msgstr "Εμφάνιση αλλαγών"
+
+#: src/cli/history.py
+msgid "List the files a session’s runs changed"
+msgstr "Λίστα των αρχείων που άλλαξαν οι εκτελέσεις μιας συνεδρίας"
+
+#: src/cli/history.py
+msgid "List the files the file tools changed in the newest run of a session that changed something, and those that commands or git changed. Nothing is put back: tureen revert does that."
+msgstr "Εμφανίζει τα αρχεία που άλλαξαν τα εργαλεία αρχείων στη νεότερη εκτέλεση μιας συνεδρίας που άλλαξε κάτι, και όσα άλλαξαν οι εντολές ή το git. Τίποτα δεν επαναφέρεται: αυτό το κάνει το tureen revert."
+
+#: src/cli/history.py
+msgid "The files of this run instead"
+msgstr "Τα αρχεία αυτής της εκτέλεσης αντί γι’ αυτό"
+
+#: src/cli/history.py
+msgid "The files of the whole session"
+msgstr "Τα αρχεία όλης της συνεδρίας"
+
+#: src/cli/history.py
+msgid "Print each file’s changes after the list"
+msgstr "Εκτύπωση των αλλαγών κάθε αρχείου μετά τη λίστα"
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "This session has no run {0}."
+msgstr "Αυτή η συνεδρία δεν έχει εκτέλεση {0}."
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "Run {run}, started {when}"
+msgstr "Εκτέλεση {run}, άρχισε {when}"
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This session has no changes of files."
+msgstr "Αυτή η συνεδρία δεν έχει αλλαγές αρχείων."
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This run has no changes of files."
+msgstr "Αυτή η εκτέλεση δεν έχει αλλαγές αρχείων."
+
+#: src/cli/revert.py
+msgid "Put back the files a run changed"
+msgstr "Επαναφορά των αρχείων που άλλαξε μια εκτέλεση"
+
+#: src/cli/revert.py
+msgid "Put back what the file tools changed in the newest run of a session that has changes left, once asked. What commands or git changed is not put back, and folders that were made stay. tureen history changes lists the files."
+msgstr "Επαναφέρει, αφού ρωτήσει, όσα άλλαξαν τα εργαλεία αρχείων στη νεότερη εκτέλεση μιας συνεδρίας που έχει ακόμη αλλαγές. Όσα άλλαξαν οι εντολές ή το git δεν επαναφέρονται, και οι φάκελοι που δημιουργήθηκαν μένουν. Το tureen history changes εμφανίζει τα αρχεία."
+
+#: src/cli/revert.py
+msgid "SESSION"
+msgstr "ΣΥΝΕΔΡΙΑ"
+
+#: src/cli/revert.py
+msgid "Put back the changes of this run, as tureen history changes names it"
+msgstr "Επαναφορά των αλλαγών αυτής της εκτέλεσης, όπως την ονομάζει το tureen history changes"
+
+#: src/cli/revert.py
+msgid "Put back this file alone"
+msgstr "Επαναφορά μόνο αυτού του αρχείου"
+
+#: src/cli/revert.py
+msgid "Put back without asking"
+msgstr "Επαναφορά χωρίς ερώτηση"
+
+#: src/cli/revert.py
+msgid "Also put back files that changed since, losing what changed since"
+msgstr "Επαναφορά και των αρχείων που άλλαξαν από τότε, με απώλεια όσων άλλαξαν μετά"
+
+#: src/cli/revert.py
+msgid "A file is a path that is not empty."
+msgstr "Ένα αρχείο είναι μια διαδρομή που δεν είναι κενή."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "The run has no change of {0} to put back."
+msgstr "Η εκτέλεση δεν έχει αλλαγή του {0} για επαναφορά."
+
+#: src/cli/revert.py
+msgid "This session has no change to put back."
+msgstr "Αυτή η συνεδρία δεν έχει αλλαγή για επαναφορά."
+
+#: src/cli/revert.py
+msgid "This run has no change to put back."
+msgstr "Αυτή η εκτέλεση δεν έχει αλλαγή για επαναφορά."
+
+#: src/cli/revert.py
+msgid "A run of this session is working or waiting for an answer. Its changes can be put back once it has ended."
+msgstr "Μια εκτέλεση αυτής της συνεδρίας εργάζεται ή περιμένει απάντηση. Οι αλλαγές της μπορούν να επανέλθουν αφού τελειώσει."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it, and is left as it is. --anyway puts it back too."
+msgstr "Το {0} άλλαξε αφού το άλλαξε η εκτέλεση, και μένει όπως είναι. Το --anyway επαναφέρει κι αυτό."
+
+#: src/cli/revert.py
+msgid "Nothing was put back."
+msgstr "Τίποτα δεν επαναφέρθηκε."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} file is put back as it was before the run."
+msgid_plural "{0} files are put back as they were before the run."
+msgstr[0] "{0} αρχείο επανέρχεται όπως ήταν πριν από την εκτέλεση."
+msgstr[1] "{0} αρχεία επανέρχονται όπως ήταν πριν από την εκτέλεση."
+
+#: src/cli/revert.py
+msgid "Put back?"
+msgstr "Επαναφορά;"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it."
+msgstr "Το {0} άλλαξε αφού το άλλαξε η εκτέλεση."
+
+#: src/cli/revert.py
+msgid "Put back anyway, and lose what changed since?"
+msgstr "Επαναφορά παρ’ όλα αυτά, με απώλεια όσων άλλαξαν από τότε;"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} is left as it is."
+msgstr "Το {0} μένει όπως είναι."
+
+#: src/cli/revert.py
+msgid "There is nobody to ask: say --yes to put the changes back without asking."
+msgstr "Δεν υπάρχει κανείς να ερωτηθεί: δώστε --yes για επαναφορά των αλλαγών χωρίς ερώτηση."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "Put back: {0}"
+msgstr "Επαναφέρθηκε: {0}"
+
+#: src/change_words.py
+msgid "Revert puts back what the file tools changed. It does not put back what commands or git changed, nor remove folders that were made."
+msgstr "Η Επαναφορά επαναφέρει όσα άλλαξαν τα εργαλεία αρχείων. Δεν επαναφέρει όσα άλλαξαν οι εντολές ή το git, ούτε αφαιρεί φακέλους που δημιουργήθηκαν."
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed"
+msgid_plural "{n} files changed"
+msgstr[0] "{n} αρχείο άλλαξε"
+msgstr[1] "{n} αρχεία άλλαξαν"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more by commands or git"
+msgid_plural "{n} more by commands or git"
+msgstr[0] "{n} ακόμη από εντολές ή git"
+msgstr[1] "{n} ακόμη από εντολές ή git"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed by commands or git"
+msgid_plural "{n} files changed by commands or git"
+msgstr[0] "{n} αρχείο άλλαξε από εντολές ή git"
+msgstr[1] "{n} αρχεία άλλαξαν από εντολές ή git"
+
+#: src/change_words.py
+msgid "Made"
+msgstr "Δημιουργήθηκε"
+
+#: src/change_words.py
+msgid "Removed since"
+msgstr "Αφαιρέθηκε από τότε"
+
+#: src/change_words.py
+msgid "What the file held before and what was written last are the same."
+msgstr "Όσα περιείχε το αρχείο πριν και όσα γράφτηκαν τελευταία είναι ίδια."
+
+#: src/change_words.py
+msgid "Not shown: not a text file"
+msgstr "Δεν εμφανίζεται: δεν είναι αρχείο κειμένου"
+
+#: src/change_words.py
+msgid "Not shown: larger than 1 MiB"
+msgstr "Δεν εμφανίζεται: μεγαλύτερο από 1 MiB"
+
+#: src/change_words.py
+msgid "Not shown: it took too long to compare"
+msgstr "Δεν εμφανίζεται: η σύγκριση διήρκεσε πολύ"
+
+#: src/change_words.py
+msgid "Not shown: what it held is no longer kept"
+msgstr "Δεν εμφανίζεται: όσα περιείχε δεν φυλάσσονται πια"
+
+#: src/change_words.py
+msgid "Not shown: the file may hold secrets"
+msgstr "Δεν εμφανίζεται: το αρχείο ίσως περιέχει μυστικά"
+
+#: src/change_words.py
+msgid "Not shown: the changes are too many to compare at once"
+msgstr "Δεν εμφανίζεται: οι αλλαγές είναι πάρα πολλές για μία σύγκριση"
+
+#: src/change_words.py
+msgid "Changed by a command, by git or by something else"
+msgstr "Άλλαξαν από εντολή, από το git ή από κάτι άλλο"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more"
+msgid_plural "{n} more"
+msgstr[0] "{n} ακόμη"
+msgstr[1] "{n} ακόμη"
+
+#: src/change_words.py
+msgid "The git repository could not be read, or not in time: what commands or git changed there is not known."
+msgstr "Το αποθετήριο git δεν ήταν δυνατό να διαβαστεί, ή όχι εγκαίρως: δεν είναι γνωστό τι άλλαξαν εκεί οι εντολές ή το git."
+
+#: src/change_words.py
+msgid "Commands ran in this session outside a git repository. What they changed is not followed."
+msgstr "Σε αυτή τη συνεδρία εκτελέστηκαν εντολές έξω από αποθετήριο git. Όσα άλλαξαν δεν καταγράφονται."
+
+#: src/change_words.py
+msgid "Commands ran in this run. What they changed is not followed."
+msgstr "Σε αυτή την εκτέλεση εκτελέστηκαν εντολές. Όσα άλλαξαν δεν καταγράφονται."
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "… ({n} more character)"
+msgid_plural "… ({n} more characters)"
+msgstr[0] "… ({n} ακόμη χαρακτήρας)"
+msgstr[1] "… ({n} ακόμη χαρακτήρες)"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Added: {line}"
+msgstr "Προστέθηκε: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Removed: {line}"
+msgstr "Αφαιρέθηκε: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Unchanged: {line}"
+msgstr "Αμετάβλητη: {line}"
+
+#: src/widgets/changes_window.py
+msgid "No lines changed"
+msgstr "Δεν άλλαξε καμία γραμμή"
+
+#: src/widgets/changes_window.py
+msgid "This Run"
+msgstr "Αυτή η εκτέλεση"
+
+#: src/widgets/changes_window.py
+msgid "The Whole Session"
+msgstr "Όλη η συνεδρία"
+
+#: src/widgets/changes_window.py
+msgid "Changes of"
+msgstr "Αλλαγές από"
+
+#: src/widgets/changes_window.py
+msgid "Previous Change (Alt+Up)"
+msgstr "Προηγούμενη αλλαγή (Alt+Πάνω)"
+
+#: src/widgets/changes_window.py
+msgid "Next Change (Alt+Down)"
+msgstr "Επόμενη αλλαγή (Alt+Κάτω)"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "The changes could not be read: {0}"
+msgstr "Οι αλλαγές δεν ήταν δυνατό να διαβαστούν: {0}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Changes · {title}"
+msgstr "Αλλαγές · {title}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Change {n} of {count}"
+msgstr "Αλλαγή {n} από {count}"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run {0}."
+msgstr "Η εκτέλεση {0}."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change the runs of this session made is put back."
+msgid_plural "{0} changes the runs of this session made are put back, the last first."
+msgstr[0] "{0} αλλαγή των εκτελέσεων αυτής της συνεδρίας επανέρχεται."
+msgstr[1] "{0} αλλαγές των εκτελέσεων αυτής της συνεδρίας επανέρχονται, η τελευταία πρώτα."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Session?"
+msgstr "Επαναφορά όλων των αλλαγών αυτής της συνεδρίας;"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: this run made it."
+msgstr "Το {0} αφαιρείται: το δημιούργησε αυτή η εκτέλεση."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this run changed it."
+msgstr "Το {0} επανέρχεται όπως ήταν πριν το αλλάξει αυτή η εκτέλεση."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: a run of this session made it."
+msgstr "Το {0} αφαιρείται: το δημιούργησε μια εκτέλεση αυτής της συνεδρίας."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this session changed it."
+msgstr "Το {0} επανέρχεται όπως ήταν πριν το αλλάξει αυτή η συνεδρία."
+
+#: src/widgets/reverting.py
+msgid "Revert This File?"
+msgstr "Επαναφορά αυτού του αρχείου;"
+
+#: src/widgets/changes_window.py
+msgctxt "window"
+msgid "Changes"
+msgstr "Αλλαγές"
+
+#: src/change_words.py
+msgctxt "file"
+msgid "Changed since"
+msgstr "Άλλαξε από τότε"

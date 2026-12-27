@@ -124,6 +124,7 @@ from .chat_view import ChatReplyRow, ChatUserRow, find_sent
 from .decision_answers import CARDS, answer_card
 from .model_target import TargetPicker
 from . import feedback, reverting
+from .run_changes import RunChanges, changed_calls
 from .reverting import FILE_TOOLS, Reverting
 from .notes_read import GONE, THERE, Forgetting, NotesRead
 from .session_guards import ASKING, GuardPanel
@@ -756,9 +757,10 @@ class AgentRows:
     as the timeline's runs change.
 
     The session's plan document at full size is a window of its own (`plan_window.PlanWindow`, WP-332), one at a time,
-    opened by the timeline's `open-plan` and the tab's Plan page (`open_plan`). It is the owner's as the timeline is:
-    the owner calls `plan_moved()` as its runs or its answers move, `plan_rejoined()` once attached again, and
-    `close_plan()` as it ends. The person's comments on the document (`comments`, WP-333) are the agent tab's, which has a
+    opened by the timeline's `open-plan` and the tab's Plan page (`open_plan`); so are the files its runs changed
+    (`changes_window.ChangesWindow`, WP-377), opened by a run's line of them (`run_changes`, the timeline's `open-changes`) and
+    the owner's Show Changes (`open_changes`). They are the owner's as the timeline is: the owner calls `plan_moved()` as its
+    runs or its answers move, `rejoined()` once attached again, `close_windows()` as it ends, and `close()` for good. The person's comments on the document (`comments`, WP-333) are the agent tab's, which has a
     draft to keep them in and a composer; the Activity window's page has none, and its plan's window takes no comment."""
 
     def __init__(self, engine, directory, submit: Callable, opener: Optional[Callable] = None) -> None:
@@ -776,7 +778,11 @@ class AgentRows:
         self.further: set = set()
         # Putting back what the file tools changed; `changes_read()` the owner's, called once the list is read again.
         self.reverting = Reverting(engine, self.call, self._session_id, self._reverting_changed,
-                                   lambda: self.timeline)
+                                   lambda: self.timeline, directory)
+        # The line of the files each run changed, and the window that shows them (WP-377), while it is open.
+        self.run_changes = RunChanges(engine, self.call, lambda: self.timeline)
+        self.reverting.told = self._put_back
+        self.changes_window: Any = None
         # Forget beside a step that saved a note, and what a run was sent of them, opened from its head (WP-375).
         self.forgetting = Forgetting(engine, directory, self.call, self._relabel, lambda: self.timeline)
         self.notes_dialog: Any = None  # the notes a run was sent, shown last, for tests
@@ -812,8 +818,40 @@ class AgentRows:
 
     def _reverting_changed(self) -> None:
         self._relabel()
+        self._follow_changes()
         if self.changes_read is not None:
             self.changes_read()
+        if self.changes_window is not None:
+            self.changes_window.reverting_moved()
+
+    def _follow_changes(self) -> None:
+        """The line of the files each run that ended changed, read where it is not."""
+        session = self.timeline.session if self.timeline is not None else None
+        if session is not None:
+            self.run_changes.follow(session.ordered(), self.reverting.changes)
+
+    def _put_back(self, params: dict) -> None:
+        self.run_changes.put_back(params.get('runId'))
+        if self.changes_window is not None:
+            self.changes_window.put_back()
+
+    def show_changes_run(self) -> Optional[str]:
+        """The run at work, or that waits, once a file tool of it has changed something: what the owner's Show Changes opens,
+        for its line comes as it ends. None else."""
+        reader = newest(self.timeline)
+        return reader.task_id if reader is not None and not reverting.ended(reader) and changed_calls(reader) else None
+
+    def open_changes(self, run_id: Optional[str]) -> None:
+        """The changes' window at a run of the session: the one open, or a new one."""
+        session_id = self._session_id()
+        if self.timeline is None or session_id is None or run_id is None:
+            return
+        if self.changes_window is None:
+            from .changes_window import ChangesWindow
+            self.changes_window = ChangesWindow(self, session_id, run_id)
+        else:
+            self.changes_window.show_run(run_id)
+        self.changes_window.present()
 
     def make_timeline(self, **kwargs) -> tl.Timeline:
         """The timeline these rows are drawn on, with the tools' renderers (`decide` as the decision tab draws it)."""
@@ -823,6 +861,7 @@ class AgentRows:
         self.timeline = tl.Timeline(renderers=renderers, labels=self.labels, hide=self.hidden,
                                     row_widgets=ROW_WIDGETS, **kwargs)
         self.timeline.connect('open-plan', lambda _timeline, version: self.open_plan(version))
+        self.timeline.connect('open-changes', lambda _timeline, run_id: self.open_changes(run_id))
         self.timeline.connect('open-notes', lambda _timeline, fields: self.show_notes(fields))
         self.timeline.connect_after('answer', lambda *_args: self.plan_moved())  # once the owner has taken it
         return self.timeline
@@ -850,14 +889,27 @@ class AgentRows:
             self.comments.moved(self.timeline.session)
         if self.plan_window is not None:
             self.plan_window.moved()
+        if self.changes_window is not None:
+            self.changes_window.moved()
 
-    def plan_rejoined(self) -> None:
-        if self.plan_window is not None:
-            self.plan_window.rejoin()
+    def rejoined(self) -> None:
+        self.run_changes.again()
+        self.reverting.read()  # what was put back meanwhile was not told
+        for window in (self.plan_window, self.changes_window):
+            if window is not None:
+                window.rejoin()
 
-    def close_plan(self) -> None:
-        if self.plan_window is not None:
-            self.plan_window.close()
+    def close_windows(self) -> None:
+        for window in (self.plan_window, self.changes_window):
+            if window is not None:
+                window.close()
+
+    def close(self) -> None:
+        """The view is closed for good: nothing more is followed."""
+        self.close_windows()
+        self.forgetting.close()
+        self.reverting.close()
+        self.run_changes.close()
 
     def host_name(self, host_id):
         return (self.directory.host(host_id) or {}).get('name')
@@ -922,6 +974,7 @@ class AgentRows:
             if self.timeline is not None:
                 self.timeline.refilter()
         self.reverting.runs_changed(session.runs.values() if session is not None else ())
+        self._follow_changes()
         undone = run_words.undone(reader.root for reader in (session.ordered() if session is not None else ()))
         if undone != self.undone:
             self.undone = undone
@@ -1285,12 +1338,14 @@ class AgentTab(Gtk.Box):
         self.save_task_button = Gtk.Button(label=_('Save Task as Recipe…'), css_classes=['flat'])
         # The newest run's file changes put back, once asked (`reverting`); shown while it has some not put back.
         self.revert_all_button = Gtk.Button(label=_('Revert All…'), css_classes=['flat'], visible=False)
+        # What the run at work has changed so far (WP-377); once it has ended its line in the timeline offers it.
+        self.show_changes_button = Gtk.Button(label=_('Show Changes'), css_classes=['flat'], visible=False)
         self.actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.menu_button = Gtk.MenuButton(icon_name='view-more-symbolic', tooltip_text=_('More Actions'),
                                           valign=Gtk.Align.CENTER, popover=Gtk.Popover(child=self.actions))
         self.menu_button.update_property([Gtk.AccessibleProperty.LABEL], [_('More Actions')])
         for button in (self.save_agent_button, self.save_changes_button, self.discard_button, self.compact_button,
-                       self.save_run_button, self.save_task_button, self.revert_all_button):
+                       self.save_run_button, self.save_task_button, self.show_changes_button, self.revert_all_button):
             button.get_child().set_xalign(0)
             button.connect('clicked', lambda _button: self.menu_button.popdown())
             button.connect('notify::visible', lambda *_args: self._show_menu())
@@ -1302,6 +1357,8 @@ class AgentTab(Gtk.Box):
         self.save_run_button.connect('clicked', self.save_run)
         self.save_task_button.connect('clicked', self.save_task)
         self.revert_all_button.connect('clicked', lambda *args: self.rows.reverting.revert_all(self._newest()))
+        self.show_changes_button.connect('clicked',
+                                         lambda *_args: self.rows.open_changes(self.rows.show_changes_run()))
         self.rows.changes_read = self._changed
         # The agent's row: its host and model, Thinking beside the model, the model's prices and context, the menu.
         target = ((draft or {}).get('settings') or {}).get('target')
@@ -3830,6 +3887,7 @@ class AgentTab(Gtk.Box):
             why = self._compact_refused(reader, waiting, between)
             self.compact_button.set_sensitive(why is None and not sending and editing)
             self.compact_button.set_tooltip_text(why or None)
+        self.show_changes_button.set_visible(self.rows.show_changes_run() is not None)
         can, left = self.rows.reverting.run_state(reader)
         self.revert_all_button.set_visible(bool(left))
         self.revert_all_button.set_sensitive(can and not sending)
@@ -3877,7 +3935,7 @@ class AgentTab(Gtk.Box):
         """The menu, shown while one of its actions is and the lower half is open."""
         self.menu_button.set_visible(self.fold_button.get_active() and any(button.get_visible() for button in (
             self.save_agent_button, self.save_changes_button, self.discard_button, self.compact_button,
-            self.save_run_button, self.save_task_button, self.revert_all_button)))
+            self.save_run_button, self.save_task_button, self.show_changes_button, self.revert_all_button)))
 
     # The lower half folded to one line and opened again (WP-269).
 
@@ -3969,7 +4027,7 @@ class AgentTab(Gtk.Box):
         """Attached again after a lost connection: the runs cut off as they were followed are followed again."""
         if self._disposed or self.closing:
             return
-        self.rows.plan_rejoined()
+        self.rows.rejoined()
         if self._unanswered is not None:
             self._find_unanswered()
         else:
@@ -3987,7 +4045,7 @@ class AgentTab(Gtk.Box):
         """Stop work and close dialogs so the application can quit; a run working is the engine's, which carries
         it on (`keep_runs`) or stops it, as the other tabs'."""
         self._shutting_down = True
-        self.rows.close_plan()
+        self.rows.close_windows()
         self.draft.flush()
         self.picker.close()
         if self.sending is not None:
@@ -4047,7 +4105,7 @@ class AgentTab(Gtk.Box):
         self.guards.close()
         self.folders.close()
         self.answers.close()
-        self.rows.forgetting.close()
+        self.rows.close()
         if self.form is not None:
             self.form.close()
         self.split.forget()

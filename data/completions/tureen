@@ -7,18 +7,18 @@
 # Each name is inserted quoted as one word (printf %q).
 
 # The options that take a value, in every command that has them; but --file of `recipe run` takes none, nor does --yes of
-# `skills`.
-_tureen_valued='--agent --allow-folder --args --budget --context-size --continue --count --criteria --document --fallback --file --folder --format --from --host --image --keep --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --schema --skill --sort --state --system --tool --tools --var --version --yes'
+# `skills` or `revert`.
+_tureen_valued='--agent --allow-folder --args --budget --context-size --continue --count --criteria --document --fallback --file --folder --format --from --host --image --keep --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --run --schema --skill --sort --state --system --tool --tools --var --version --yes'
 # The commands that hold commands of their own.
 _tureen_groups='agents collections history hosts memory recipe rules settings skills tools'
 
 _tureen_actions()
 {
     case $1 in
-        '') echo 'agents chat collections decide history hosts image mcp memory models quick-ask recipe rules run search settings skills tools' ;;
+        '') echo 'agents chat collections decide history hosts image mcp memory models quick-ask recipe revert rules run search settings skills tools' ;;
         'agents') echo 'list show import export delete' ;;
         'collections') echo 'list create add build delete' ;;
-        'history') echo 'list show plan compact export' ;;
+        'history') echo 'list show plan changes compact export' ;;
         'hosts') echo 'list test account' ;;
         'memory') echo 'list' ;;
         'recipe') echo 'list show run import export' ;;
@@ -52,6 +52,7 @@ _tureen_options()
         'history list') echo '-h --help --activity --kind --limit --json' ;;
         'history show') echo '-h --help --json' ;;
         'history plan') echo '-h --help --version --versions --json' ;;
+        'history changes') echo '-h --help --run --session --diff --json' ;;
         'history compact') echo '-h --help --keep --rebuild --dry-run --undo --json' ;;
         'history export') echo '-h --help --format -o --output' ;;
         'hosts') echo '-h --help' ;;
@@ -70,6 +71,7 @@ _tureen_options()
         'recipe run') echo "-h --help --file --name --var --explain --folder --allow-folder $run" ;;
         'recipe import') echo '-h --help --dry-run --json' ;;
         'recipe export') echo '-h --help -o --output' ;;
+        'revert') echo '-h --help --run --file --yes --anyway' ;;
         'rules') echo '-h --help' ;;
         'rules list') echo '-h --help --json' ;;
         'run') echo "-h --help --agent --tools --system --max-turns --max-minutes --plan-first --no-skills --skill --folder --allow-folder --host --model --role $run" ;;
@@ -194,7 +196,7 @@ _tureen_argument()
         'search:0'|'collections add:0'|'collections build:0'|'collections delete:0') _tureen_names collections ;;
         'collections add:'*) _tureen_files '' ;;
         'tools call:0') _tureen_names tools ;;
-        'history show:0'|'history plan:0'|'history compact:0'|'history export:0') _tureen_names sessions ;;
+        'history show:0'|'history plan:0'|'history changes:0'|'history compact:0'|'history export:0'|'revert:0') _tureen_names sessions ;;
         'settings get:0') _tureen_names settings ;;
         'hosts test:0'|'hosts account:0') _tureen_names hosts ;;
         'recipe run:0') if [[ -n $as_file ]]; then _tureen_files ''; else _tureen_names recipes; fi ;;
@@ -223,7 +225,7 @@ _tureen()
         word=${COMP_WORDS[i]}
         if [[ $word == --file && $command${action:+ $action} == 'recipe run' ]]; then
             as_file=1
-        elif [[ $word == --yes && $command == skills ]]; then
+        elif [[ $word == --yes && ( $command == skills || $command == revert ) ]]; then
             :
         elif [[ $word == -* ]]; then
             if [[ " $_tureen_valued " == *" $word "* ]]; then
@@ -240,7 +242,7 @@ _tureen()
     done
     local path=$command${action:+ $action}
     [[ $option == --file && $path == 'recipe run' && $prev == --file ]] && option=''
-    [[ $option == --yes && $command == skills && $prev == --yes ]] && option=''
+    [[ $option == --yes && ( $command == skills || $command == revert ) && $prev == --yes ]] && option=''
     if [[ -n $option ]]; then
         _tureen_value "$path" "$option"
     elif [[ $cur == -* ]]; then

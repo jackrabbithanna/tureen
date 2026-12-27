@@ -14320,10 +14320,6 @@ msgid "Not reverted: the file could not be written."
 msgstr "Nicht zurückgesetzt: die Datei konnte nicht geschrieben werden."
 
 #: src/widgets/reverting.py
-msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
-msgstr "Zurücksetzen kann nicht wiederherstellen, was Befehle geändert haben, denn das wird nicht verfolgt, und auch nicht, was git geändert hat; Ordner, die die Dateiwerkzeuge angelegt haben, bleiben."
-
-#: src/widgets/reverting.py
 msgid "This change was reverted."
 msgstr "Diese Änderung wurde zurückgesetzt."
 
@@ -14454,10 +14450,6 @@ msgstr "Der Lauf „{0}“."
 #, python-brace-format
 msgid "The run started {0}."
 msgstr "Der Lauf, gestartet {0}."
-
-#: src/widgets/reverting.py
-msgid "The newest run of this session."
-msgstr "Der neueste Lauf dieser Sitzung."
 
 #: src/widgets/reverting.py
 #, python-brace-format
@@ -18710,3 +18702,332 @@ msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Sitzungen, die sie bereits gelesen haben, behalten sie in ihrer Aufzeichnung."
 msgstr[1] "Sitzungen, die sie bereits gelesen haben, behalten sie in ihrer Aufzeichnung."
+
+#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+msgid "Show Changes"
+msgstr "Änderungen zeigen"
+
+#: src/cli/history.py
+msgid "List the files a session’s runs changed"
+msgstr "Die Dateien auflisten, die die Läufe einer Sitzung geändert haben"
+
+#: src/cli/history.py
+msgid "List the files the file tools changed in the newest run of a session that changed something, and those that commands or git changed. Nothing is put back: tureen revert does that."
+msgstr "Die Dateien auflisten, die die Dateiwerkzeuge im neuesten Lauf einer Sitzung, der etwas geändert hat, geändert haben, und die, die Befehle oder git geändert haben. Nichts wird wiederhergestellt: Das tut tureen revert."
+
+#: src/cli/history.py
+msgid "The files of this run instead"
+msgstr "Stattdessen die Dateien dieses Laufs"
+
+#: src/cli/history.py
+msgid "The files of the whole session"
+msgstr "Die Dateien der ganzen Sitzung"
+
+#: src/cli/history.py
+msgid "Print each file’s changes after the list"
+msgstr "Nach der Liste die Änderungen jeder Datei ausgeben"
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "This session has no run {0}."
+msgstr "Diese Sitzung hat keinen Lauf {0}."
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "Run {run}, started {when}"
+msgstr "Lauf {run}, begonnen {when}"
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This session has no changes of files."
+msgstr "Diese Sitzung hat keine Dateiänderungen."
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This run has no changes of files."
+msgstr "Dieser Lauf hat keine Dateiänderungen."
+
+#: src/cli/revert.py
+msgid "Put back the files a run changed"
+msgstr "Die von einem Lauf geänderten Dateien wiederherstellen"
+
+#: src/cli/revert.py
+msgid "Put back what the file tools changed in the newest run of a session that has changes left, once asked. What commands or git changed is not put back, and folders that were made stay. tureen history changes lists the files."
+msgstr "Nach einer Rückfrage wiederherstellen, was die Dateiwerkzeuge im neuesten Lauf einer Sitzung geändert haben, der noch Änderungen hat. Was Befehle oder git geändert haben, wird nicht wiederhergestellt, und angelegte Ordner bleiben. tureen history changes listet die Dateien auf."
+
+#: src/cli/revert.py
+msgid "SESSION"
+msgstr "SITZUNG"
+
+#: src/cli/revert.py
+msgid "Put back the changes of this run, as tureen history changes names it"
+msgstr "Die Änderungen dieses Laufs zurücksetzen, wie tureen history changes ihn nennt"
+
+#: src/cli/revert.py
+msgid "Put back this file alone"
+msgstr "Nur diese Datei wiederherstellen"
+
+#: src/cli/revert.py
+msgid "Put back without asking"
+msgstr "Ohne Rückfrage wiederherstellen"
+
+#: src/cli/revert.py
+msgid "Also put back files that changed since, losing what changed since"
+msgstr "Auch Dateien wiederherstellen, die sich seitdem geändert haben; was sich seitdem geändert hat, geht verloren"
+
+#: src/cli/revert.py
+msgid "A file is a path that is not empty."
+msgstr "Eine Datei ist ein Pfad, der nicht leer ist."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "The run has no change of {0} to put back."
+msgstr "Der Lauf hat keine Änderung von {0}, die zurückgesetzt werden könnte."
+
+#: src/cli/revert.py
+msgid "This session has no change to put back."
+msgstr "Diese Sitzung hat keine Änderung, die zurückgesetzt werden könnte."
+
+#: src/cli/revert.py
+msgid "This run has no change to put back."
+msgstr "Dieser Lauf hat keine Änderung, die zurückgesetzt werden könnte."
+
+#: src/cli/revert.py
+msgid "A run of this session is working or waiting for an answer. Its changes can be put back once it has ended."
+msgstr "Ein Lauf dieser Sitzung arbeitet oder wartet auf eine Antwort. Ihre Änderungen können zurückgesetzt werden, sobald er beendet ist."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it, and is left as it is. --anyway puts it back too."
+msgstr "{0} wurde geändert, nachdem der Lauf die Datei geändert hatte, und bleibt, wie sie ist. --anyway stellt auch sie wieder her."
+
+#: src/cli/revert.py
+msgid "Nothing was put back."
+msgstr "Nichts wurde wiederhergestellt."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} file is put back as it was before the run."
+msgid_plural "{0} files are put back as they were before the run."
+msgstr[0] "{0} Datei wird wiederhergestellt, wie sie vor dem Lauf war."
+msgstr[1] "{0} Dateien werden wiederhergestellt, wie sie vor dem Lauf waren."
+
+#: src/cli/revert.py
+msgid "Put back?"
+msgstr "Wiederherstellen?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it."
+msgstr "{0} wurde geändert, nachdem der Lauf die Datei geändert hatte."
+
+#: src/cli/revert.py
+msgid "Put back anyway, and lose what changed since?"
+msgstr "Trotzdem wiederherstellen und verlieren, was sich seitdem geändert hat?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} is left as it is."
+msgstr "{0} bleibt, wie es ist."
+
+#: src/cli/revert.py
+msgid "There is nobody to ask: say --yes to put the changes back without asking."
+msgstr "Niemand kann gefragt werden: Mit --yes werden die Änderungen ohne Rückfrage zurückgesetzt."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "Put back: {0}"
+msgstr "Wiederhergestellt: {0}"
+
+#: src/change_words.py
+msgid "Revert puts back what the file tools changed. It does not put back what commands or git changed, nor remove folders that were made."
+msgstr "Zurücksetzen stellt wieder her, was die Dateiwerkzeuge geändert haben. Was Befehle oder git geändert haben, stellt es nicht wieder her, und angelegte Ordner entfernt es nicht."
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed"
+msgid_plural "{n} files changed"
+msgstr[0] "{n} Datei geändert"
+msgstr[1] "{n} Dateien geändert"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more by commands or git"
+msgid_plural "{n} more by commands or git"
+msgstr[0] "{n} weitere durch Befehle oder git"
+msgstr[1] "{n} weitere durch Befehle oder git"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed by commands or git"
+msgid_plural "{n} files changed by commands or git"
+msgstr[0] "{n} Datei durch Befehle oder git geändert"
+msgstr[1] "{n} Dateien durch Befehle oder git geändert"
+
+#: src/change_words.py
+msgid "Made"
+msgstr "Erstellt"
+
+#: src/change_words.py
+msgid "Removed since"
+msgstr "Seitdem entfernt"
+
+#: src/change_words.py
+msgid "What the file held before and what was written last are the same."
+msgstr "Was die Datei vorher enthielt und was zuletzt geschrieben wurde, ist dasselbe."
+
+#: src/change_words.py
+msgid "Not shown: not a text file"
+msgstr "Nicht gezeigt: keine Textdatei"
+
+#: src/change_words.py
+msgid "Not shown: larger than 1 MiB"
+msgstr "Nicht gezeigt: größer als 1 MiB"
+
+#: src/change_words.py
+msgid "Not shown: it took too long to compare"
+msgstr "Nicht gezeigt: Der Vergleich dauerte zu lange"
+
+#: src/change_words.py
+msgid "Not shown: what it held is no longer kept"
+msgstr "Nicht gezeigt: Was sie enthielt, ist nicht mehr aufbewahrt"
+
+#: src/change_words.py
+msgid "Not shown: the file may hold secrets"
+msgstr "Nicht gezeigt: Die Datei enthält vielleicht Geheimnisse"
+
+#: src/change_words.py
+msgid "Not shown: the changes are too many to compare at once"
+msgstr "Nicht gezeigt: Zu viele Änderungen, um sie auf einmal zu vergleichen"
+
+#: src/change_words.py
+msgid "Changed by a command, by git or by something else"
+msgstr "Geändert durch einen Befehl, durch git oder durch etwas anderes"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more"
+msgid_plural "{n} more"
+msgstr[0] "{n} weitere"
+msgstr[1] "{n} weitere"
+
+#: src/change_words.py
+msgid "The git repository could not be read, or not in time: what commands or git changed there is not known."
+msgstr "Das git-Repository konnte nicht oder nicht rechtzeitig gelesen werden: Was Befehle oder git dort geändert haben, ist nicht bekannt."
+
+#: src/change_words.py
+msgid "Commands ran in this session outside a git repository. What they changed is not followed."
+msgstr "In dieser Sitzung liefen Befehle außerhalb eines git-Repositorys. Was sie geändert haben, wird nicht verfolgt."
+
+#: src/change_words.py
+msgid "Commands ran in this run. What they changed is not followed."
+msgstr "In diesem Lauf liefen Befehle. Was sie geändert haben, wird nicht verfolgt."
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "… ({n} more character)"
+msgid_plural "… ({n} more characters)"
+msgstr[0] "… ({n} weiteres Zeichen)"
+msgstr[1] "… ({n} weitere Zeichen)"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Added: {line}"
+msgstr "Hinzugefügt: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Removed: {line}"
+msgstr "Entfernt: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Unchanged: {line}"
+msgstr "Unverändert: {line}"
+
+#: src/widgets/changes_window.py
+msgid "No lines changed"
+msgstr "Keine Zeilen geändert"
+
+#: src/widgets/changes_window.py
+msgid "This Run"
+msgstr "Dieser Lauf"
+
+#: src/widgets/changes_window.py
+msgid "The Whole Session"
+msgstr "Die ganze Sitzung"
+
+#: src/widgets/changes_window.py
+msgid "Changes of"
+msgstr "Änderungen von"
+
+#: src/widgets/changes_window.py
+msgid "Previous Change (Alt+Up)"
+msgstr "Vorherige Änderung (Alt+Aufwärts)"
+
+#: src/widgets/changes_window.py
+msgid "Next Change (Alt+Down)"
+msgstr "Nächste Änderung (Alt+Abwärts)"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "The changes could not be read: {0}"
+msgstr "Die Änderungen konnten nicht gelesen werden: {0}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Changes · {title}"
+msgstr "Änderungen · {title}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Change {n} of {count}"
+msgstr "Änderung {n} von {count}"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run {0}."
+msgstr "Der Lauf {0}."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change the runs of this session made is put back."
+msgid_plural "{0} changes the runs of this session made are put back, the last first."
+msgstr[0] "{0} Änderung der Läufe dieser Sitzung wird zurückgesetzt."
+msgstr[1] "{0} Änderungen der Läufe dieser Sitzung werden zurückgesetzt, die letzte zuerst."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Session?"
+msgstr "Alle Änderungen dieser Sitzung zurücksetzen?"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: this run made it."
+msgstr "{0} wird entfernt: Dieser Lauf hat die Datei erstellt."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this run changed it."
+msgstr "{0} wird wiederhergestellt, wie es war, bevor dieser Lauf es geändert hat."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: a run of this session made it."
+msgstr "{0} wird entfernt: Ein Lauf dieser Sitzung hat die Datei erstellt."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this session changed it."
+msgstr "{0} wird wiederhergestellt, wie es war, bevor diese Sitzung es geändert hat."
+
+#: src/widgets/reverting.py
+msgid "Revert This File?"
+msgstr "Diese Datei zurücksetzen?"
+
+#: src/widgets/changes_window.py
+msgctxt "window"
+msgid "Changes"
+msgstr "Änderungen"
+
+#: src/change_words.py
+msgctxt "file"
+msgid "Changed since"
+msgstr "Seitdem geändert"

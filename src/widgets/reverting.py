@@ -5,11 +5,15 @@ window's page of a command's session alike, both in the window's process.
 What may be put back is the engine's (`changes/list` by the session, `changes/revert`). A step's button is pressable
 only where its change can be put back (`canRevert`) and no run of the session works, waits for an answer or is
 pending: while one does, a later call could change the file again or a question about it is still open, and the
-tooltip says so. Each asks first (an `Adw.AlertDialog`), saying what Revert cannot put back: a command's changes, which
-are not tracked; what git changed; folders the file tools made. One change put back puts back the later changes of its
+tooltip says so. Each asks first (an `Adw.AlertDialog`), saying what Revert does not put back (`change_words.revert_words`):
+what commands or git changed, and folders that were made. One change put back puts back the later changes of its
 file in the run with it, and the question says how many there are. Revert All acts on the session's newest run: its
 question names the run (the first words of its prompt, and when it started), counts the changes that can be put back,
 and says in one line how many cannot and why.
+
+The changes' window (`changes_window`, WP-377) puts back through this too (`revert_shown`): one file's changes, or all of
+them, of any run of the session or of the whole session. What would be put back is asked of the engine first (`dryRun`), and
+the question names the run and counts it. A file that a later run changed has changed since, for the run shown.
 
 Where files changed since the run changed them, nothing is put back: their paths are said, and Revert Anyway or Cancel
 offered. Revert Anyway sends the ids of the changes shown (`forced`), so the engine puts back over those files alone;
@@ -23,15 +27,15 @@ and the list is read again, so a step put back says so (`reverted`). The list is
 once each time one of its runs ends or comes to wait for an answer (so that the steps before a question show their
 Revert, off), and after each revert: not for each change while a run works, when nothing may be put back.
 
-`changes/revert` is told to every connection (`notifications/changes/reverted`, the directory's `changes`), which this
-does not listen to yet: another view of the same session shows what it read until it reads the list again, at its next
-run's end or when it is opened again."""
+`changes/revert` is told to every connection (`notifications/changes/reverted`, the directory's `changes`): the list is
+read again for each notice of the session shown, whichever window or terminal put back, and `told` is given it."""
 from gettext import gettext as _, ngettext
 import logging
-from typing import Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from gi.repository import Adw
 
+from ..change_words import PUT_BACK, outcome_words, revert_words
 from ..engine import reader as rd
 from ..run_words import walk, when
 from . import timeline as tl
@@ -40,30 +44,10 @@ log = logging.getLogger(__name__)
 
 # The file tools whose changes are kept (`tools.os_write`).
 FILE_TOOLS = ('write', 'edit')
-# The reasons a change is not put back (`file_changes.REASONS`, `own.CHANGE_REASONS`), and the word for one put back.
-REVERTED, LOST, PROTECTED, MOVED, KEPT, FAILED = 'reverted', 'lost', 'protected', 'moved', 'kept', 'failed'
-PUT_BACK = 'putBack'
 # A run's states in which nothing of its session is put back: it works, or waits for an answer.
 LIVE = (rd.NEW, rd.WORKING, rd.WAITING, rd.PENDING)
 # The most characters of a run's prompt Revert All's question names it by.
 PROMPT_CHARS = 60
-
-
-def outcome_words(reason: str) -> str:
-    """How putting back one change went for its file, in words."""
-    return {PUT_BACK: _('Reverted: the file is as it was before this change.'),
-            REVERTED: _('Not reverted again: it was reverted already.'),
-            LOST: _('Not reverted: what the file held before was not kept.'),
-            PROTECTED: _('Not reverted: the file is in a protected place.'),
-            MOVED: _('Not reverted: its path now goes through a link.'),
-            KEPT: _('Not removed: the run made this file, and it has changed since, so it was kept.'),
-            FAILED: _('Not reverted: the file could not be written.')}.get(reason, tl.plain(reason))
-
-
-def cannot_words() -> str:
-    """What Revert cannot put back, as each question says it."""
-    return _('Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the '
-             'file tools made stay.')
 
 
 def taking_long_words() -> str:
@@ -86,6 +70,13 @@ def prompt_of(reader) -> str:
     return ''
 
 
+def run_named(run_id: str, prompt: str, started: str) -> str:
+    """A run, as a question names it: by the first words of its prompt and when it started, else by its id."""
+    return (_('The run “{0}”, started {1}.').format(prompt, started) if prompt and started else
+            _('The run “{0}”.').format(prompt) if prompt else
+            _('The run started {0}.').format(started) if started else _('The run {0}.').format(run_id))
+
+
 def timed_out(error) -> bool:
     """Whether a call failed only by outlasting its deadline (`engine.client.CallTimedOut`), its outcome unknown."""
     return type(error).__name__ == 'CallTimedOut' or isinstance(error, TimeoutError)
@@ -94,17 +85,24 @@ def timed_out(error) -> bool:
 class Reverting:
     """See the module. Made by a view's `AgentRows` with the window's `engine` and `call(work, then)` (an engine call
     on a worker, `then(result, error)` on the main loop); `session()` is the session shown, or None; `refresh()` draws
-    the rows and controls again; `parent()` is the widget the questions are shown over."""
+    the rows and controls again; `parent()` is the widget the questions are shown over; `directory` tells what was put back
+    elsewhere, from the first read of the list to `close`."""
 
-    def __init__(self, engine, call: Callable, session: Callable, refresh: Callable, parent: Callable) -> None:
+    def __init__(self, engine, call: Callable, session: Callable, refresh: Callable, parent: Callable,
+                 directory: Any = None) -> None:
         self.engine, self.call, self.session, self.refresh, self.parent = engine, call, session, refresh, parent
         self.changes: List[dict] = []  # the session's changes as `changes/list` gave them, in order
         self.read_for: Optional[str] = None  # the session they were read for
         self.outcomes: Dict[str, str] = {}  # how the last revert went, by change id
         self.busy = False  # a revert is being sent
+        self._looking = False  # the engine is asked what a revert would put back
         self.live = False  # a run of the session works, waits or is pending
         self.reads = 0  # how many times the list was asked for, for tests
         self.dialog: Optional[Adw.AlertDialog] = None  # the question shown now, for tests
+        self.told: Optional[Callable[[dict], None]] = None  # given each notice of the session's
+        self.closed = False
+        self._directory = directory
+        self._disconnect: Optional[Callable[[], None]] = None
         self._reading = self._again = False
         self._ended: Optional[set] = None  # the runs seen ended, for the session `_seen_for`
         self._seen_for: Optional[str] = None
@@ -133,8 +131,11 @@ class Reverting:
     def read(self) -> None:
         """Read the session's changes (`changes/list`), one read at a time, the last asked made last."""
         session = self.session()
-        if session is None:
+        if session is None or self.closed:
             return
+        if self._disconnect is None:
+            connect = getattr(self._directory, 'connect', None)
+            self._disconnect = connect('changes', self._noticed) if connect is not None else lambda: None
         if self._reading:
             self._again = True
             return
@@ -150,8 +151,24 @@ class Reverting:
             if self._again:
                 self._again = False
                 self.read()
-            self.refresh()
+            if not self.closed:
+                self.refresh()
         self.call(lambda: self.engine.list_changes({'contextId': session}), read)
+
+    def _noticed(self, params: dict) -> None:
+        """Files of a run were put back, by this view, another or a terminal; this view's own revert reads the list itself."""
+        if self.closed or params.get('contextId') != self.session():
+            return
+        if not self.busy:
+            self.read()
+        if self.told is not None:
+            self.told(params)
+
+    def close(self) -> None:
+        self.closed = True
+        if self._disconnect is not None:
+            self._disconnect()
+            self._disconnect = None
 
     def of_call(self, task_id: str, call_id: Optional[str]) -> List[dict]:
         """The changes a call made, in order."""
@@ -203,7 +220,9 @@ class Reverting:
 
     # Putting back.
 
-    def _question(self, heading: str, body: str, action: str, label: str, chosen: Callable) -> Adw.AlertDialog:
+    def _question(self, heading: str, body: str, action: str, label: str, chosen: Callable,
+                  over: Any = None) -> Adw.AlertDialog:
+        """Ask; over the widget `over`, or the view's own (`parent`)."""
         dialog = Adw.AlertDialog(heading=heading, body=body)
         dialog.add_response('cancel', _('Cancel'))
         dialog.add_response(action, label)
@@ -218,7 +237,7 @@ class Reverting:
                 chosen()
         dialog.connect('response', answered)
         self.dialog = dialog
-        parent = self.parent()
+        parent = over if over is not None else self.parent()
         dialog.present(parent.get_root() if parent is not None else None)
         return dialog
 
@@ -232,7 +251,7 @@ class Reverting:
             body.append(ngettext('{0} later change of this file in the run is put back with it.',
                                  '{0} later changes of this file in the run are put back with it.',
                                  later).format(later))
-        body.append(cannot_words())
+        body.append(revert_words())
         return self._question(_('Revert This Change?'), '\n\n'.join(body), 'revert', _('Revert'),
                               lambda: self._send({'id': change['id']}, [change['id'], *(
                                   each['id'] for each in self.later(change))]))
@@ -254,15 +273,20 @@ class Reverting:
         if not can:
             return None
         able = [change for change in left if change.get('canRevert')]
-        unable = len(left) - len(able)
+        return self._ask_run({'runId': reader.task_id}, run_named(reader.task_id, prompt_of(reader), started),
+                             able, len(left) - len(able), [change['id'] for change in left])
+
+    def _ask_run(self, scope: dict, named: str, able: List[dict], unable: int, ids: List[str],
+                 over: Any = None) -> Adw.AlertDialog:
+        """The question of Revert All on a run, which `named` says, or on the session ('')."""
         files = len({change.get('path') for change in able})
-        prompt = prompt_of(reader)
-        body = [_('The run “{0}”, started {1}.').format(prompt, started) if prompt and started else
-                _('The run “{0}”.').format(prompt) if prompt else
-                _('The run started {0}.').format(started) if started else _('The newest run of this session.'),
-                ngettext('{0} change it made is put back.', '{0} changes it made are put back, the last first.',
-                         len(able)).format(len(able)) + ' ' +
-                ngettext('{0} file is affected.', '{0} files are affected.', files).format(files)]
+        counted = (ngettext('{0} change it made is put back.', '{0} changes it made are put back, the last first.',
+                            len(able)) if named else
+                   ngettext('{0} change the runs of this session made is put back.',
+                            '{0} changes the runs of this session made are put back, the last first.', len(able)))
+        body = [named] if named else []
+        body.append(counted.format(len(able)) + ' ' +
+                    ngettext('{0} file is affected.', '{0} files are affected.', files).format(files))
         if unable:
             body.append(ngettext(
                 '{0} change cannot be put back: what its file held before was not kept, the file is in a protected '
@@ -270,11 +294,66 @@ class Reverting:
                 '{0} changes cannot be put back: what their files held before was not kept, the files are in a '
                 'protected place or behind a link, or the run made them and they have changed since.',
                 unable).format(unable))
-        body.append(cannot_words())
-        return self._question(_('Revert All Changes of This Run?'), '\n\n'.join(body), 'revert', _('Revert All'),
-                              lambda: self._send({'runId': reader.task_id}, [change['id'] for change in left]))
+        body.append(revert_words())
+        return self._question(_('Revert All Changes of This Run?') if named else _('Revert All Changes of This Session?'),
+                              '\n\n'.join(body), 'revert', _('Revert All'), lambda: self._send(scope, ids, over=over), over)
 
-    def _send(self, params: dict, ids: List[str], forced: Optional[List[str]] = None) -> None:
+    def revert_shown(self, scope: dict, entry: Optional[dict], reader: Any, over: Any) -> None:
+        """From the changes' window (`over`): put back a run's changes (`scope` `{runId}`) or the session's
+        (`{contextId}`), those of the file `entry` (of `changes/diff`) alone where it is given; asked first, once the
+        engine said what would be put back. `reader` is the run's, None where it is not read."""
+        if self.busy or self._looking or self._why_not() is not None:
+            return
+        self._looking = True
+        params = {**scope, **({'path': entry['path']} if entry is not None else {})}
+        run_id = scope.get('runId')
+
+        def ask():
+            looked = self.engine.revert_changes({**params, 'dryRun': True})
+            started = ''
+            if run_id is not None:
+                try:
+                    started = when(self.engine.get_task({'id': run_id, 'historyLength': 0}).get('createdAt'))
+                except Exception:
+                    log.debug('When run %s started could not be read', run_id, exc_info=True)
+            return looked, started
+
+        def asked(result, error):
+            self._looking = False
+            if self.closed or self.busy or self._why_not() is not None or getattr(over, 'closed', False):
+                return
+            if error is not None:
+                for change_id in (entry or {}).get('changes', {}).get('ids') or ():
+                    self.outcomes[change_id] = _('Not reverted: {0}').format(tl.plain(str(error)))
+                self.refresh()
+                return
+            looked, started = result
+            paths = {change['id']: change.get('path') for change in self.changes}
+            able = [*looked['changedSince'], *({'id': each, 'path': paths.get(each)} for each in looked['reverted'])]
+            ids = [*(each['id'] for each in able), *(each['id'] for each in looked['refused'])]
+            if not able:
+                self._answered(params, ids, looked)
+                self.read()
+                self.refresh()
+                return
+            named = run_named(run_id, prompt_of(reader) if reader is not None else '', started) if run_id else ''
+            if entry is None:
+                self._ask_run(params, named, able, len(looked['refused']), ids, over)
+            else:
+                self._ask_file(params, named, entry, ids, over)
+        self.call(ask, asked)
+
+    def _ask_file(self, params: dict, named: str, entry: dict, ids: List[str], over: Any) -> Adw.AlertDialog:
+        made = entry.get('state') == 'made'
+        words = ((_('{0} is removed: this run made it.') if made else
+                  _('{0} is put back as it was before this run changed it.')) if named else
+                 (_('{0} is removed: a run of this session made it.') if made else
+                  _('{0} is put back as it was before this session changed it.')))
+        body = [*([named] if named else []), words.format(tl.visible_line(entry['path'])), revert_words()]
+        return self._question(_('Revert This File?'), '\n\n'.join(body), 'revert', _('Revert'),
+                              lambda: self._send(params, ids, over=over), over)
+
+    def _send(self, params: dict, ids: List[str], forced: Optional[List[str]] = None, over: Any = None) -> None:
         self.busy = True
         self.refresh()
         sent = {**params, **({'forced': list(forced)} if forced else {})}
@@ -288,12 +367,13 @@ class Reverting:
                 for change_id in ids:
                     self.outcomes[change_id] = _('Not reverted: {0}').format(tl.plain(str(error)))
             else:
-                self._answered(params, ids, result, forced or [])
+                self._answered(params, ids, result, forced or [], over)
             self.read()
             self.refresh()
         self.call(lambda: self.engine.revert_changes(sent), done)
 
-    def _answered(self, params: dict, ids: List[str], answer: dict, forced: Optional[List[str]] = None) -> None:
+    def _answered(self, params: dict, ids: List[str], answer: dict, forced: Optional[List[str]] = None,
+                  over: Any = None) -> None:
         """How a revert went: each change put back, or not with its reason; where files changed since and nothing
         was put back, the question of Revert Anyway, which forces those changes alone (`forced`, with those forced
         before)."""
@@ -314,8 +394,8 @@ class Reverting:
                             'what changed since.', 'These files changed after the run changed them: {0}. Revert '
                             'Anyway puts them back and loses what changed since.', len(paths)).format(
                 ', '.join(paths))
-            self._question(_('Files Changed Since'), '\n\n'.join([body, cannot_words()]), 'force',
-                           _('Revert Anyway'), lambda: self._send(params, ids, forced=shown))
+            self._question(_('Files Changed Since'), '\n\n'.join([body, revert_words()]), 'force',
+                           _('Revert Anyway'), lambda: self._send(params, ids, forced=shown, over=over), over)
 
 
-__all__ = ['FILE_TOOLS', 'Reverting', 'cannot_words', 'ended', 'outcome_words', 'prompt_of', 'taking_long_words']
+__all__ = ['FILE_TOOLS', 'Reverting', 'ended', 'outcome_words', 'prompt_of', 'taking_long_words']

@@ -1,12 +1,12 @@
 """Tureen's own calls on what the file tools changed (step 7, WP-174), as the engine makes them in process: the list of
-a run's or a session's changes, what they come to a file at a time, and putting one back, or all of a run's
-(`file_changes`).
+a run's or a session's changes, what they come to a file at a time, and putting one back, or all of a run's or of a
+session's, of every file or of one (`file_changes`).
 
-Any client may list, and compare (step 17, WP-376); only a window that is not marked may put back (`calls.OWN_ACCESS`): no command and no MCP
-client. A change's path is a file's, as the daemon sees it. Putting back answers what it did: the changes put back,
-the files changed since (none put back then, unless `force`), and the changes it would not put back, each with its
-reason (`file_changes.REASONS`), and every connection is told which files were put back
-(`names.CHANGES_REVERTED`).
+Any client may list, and compare (step 17, WP-376); a window and the person's terminal may put back (`calls.OWN_ACCESS`),
+and no command an agent runs and no MCP client. A change's path is a file's, as the daemon sees it. Putting back
+answers what it did: the changes put back, the files changed since (none put back then, unless `force`), and the changes
+it would not put back, each with its reason (`file_changes.REASONS`), and every connection is told which files of which run
+were put back (`names.CHANGES_REVERTED`).
 
 **Comparing** (`changes/diff`): each file's changes not put back are one diff, from what the file held before the first
 of them to what the last wrote, whatever it holds now (`changedSince` says so where it holds something else). The lines
@@ -217,32 +217,36 @@ class ChangeCalls(own.Part):
         return answer
 
     def revert_changes(self, params: Any) -> dict:
-        """`changes/revert`: put back one change (`id`), or every change of a run not yet put back (`runId`), the last
-        first; with `force`, a file changed since too; with `forced`, the files of those changes alone. The files are
+        """`changes/revert`: put back one change (`id`), or every change of a run (`runId`) or of a session (`contextId`)
+        not yet put back, those of one file alone with `path`, the last first; with `dryRun`, say what would be and put
+        nothing back; with `force`, a file changed since too; with `forced`, the files of those changes alone. The files are
         put back on this thread, under each one's lock, and only what the store keeps of it on the writer
         (`FileChangeDatabase.revert`)."""
         params = own.params('changes/revert', self._in(params))
         store, own_paths, force = self.change_store, self._own_paths(), params.get('force') is True
+        dry = params.get('dryRun') is True
         forced = [int(each) for each in params.get('forced') or () if each.isascii() and each.isdigit()]
         if 'id' in params:
             change_id = _id(params['id'])
-            run_id = (store.get(change_id) or {}).get('run_id')
+            named = {'run_id': (store.get(change_id) or {}).get('run_id')}
             try:
                 answer = store.revert(change_id=change_id, force=force, own=own_paths, submit=self.write,
                                       workspace=self.folder_store.workspace(),
-                                      forced=forced)
+                                      forced=forced, dry_run=dry)
             except KeyError:
                 raise invalid(_('There is no such change.'), ('id',)) from None
         else:
-            run_id = params['runId']
-            answer = store.revert(run_id=run_id, force=force, own=own_paths, submit=self.write,
+            named = {'run_id': params['runId']} if 'runId' in params else {'session_id': params['contextId']}
+            answer = store.revert(**named, path=params.get('path'), force=force, own=own_paths, submit=self.write,
                                   workspace=self.folder_store.workspace(),
-                                  forced=forced)
-        if answer['reverted']:
+                                  forced=forced, dry_run=dry)
+        if answer['reverted'] and not dry:
             back = {str(each) for each in answer['reverted']}
-            rows = [row for row in store.changes(run_id=run_id) if str(row['id']) in back]
-            if rows:  # none where the session was deleted meanwhile
-                self._changed(own.CHANGES_REVERTED, {'contextId': rows[0]['session_id'], 'runId': run_id,
-                                                     'paths': list(dict.fromkeys(row['path'] for row in rows))})
+            told: dict = {}  # each run some of whose changes were put back: their files
+            for row in store.changes(**named):  # none where the session was deleted meanwhile
+                if str(row['id']) in back:
+                    told.setdefault((row['session_id'], row['run_id']), {})[row['path']] = None
+            for (session_id, run_id), files in told.items():
+                self._changed(own.CHANGES_REVERTED, {'contextId': session_id, 'runId': run_id, 'paths': list(files)})
         return self._out(answer)
 

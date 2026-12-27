@@ -1206,9 +1206,12 @@ DEFS.update({
     CHANGES_REVERTED: _object({'contextId': ID, 'runId': ID,
                                'paths': {'type': 'array', 'items': FOLDER_PATH, 'minItems': 1}}),
     # `force`: put back over every file changed since; `forced`: over those of these changes alone, which a person was
-    # shown as changed since (any other found changed since is answered so again, and nothing put back).
-    'changes/revert#params': {'oneOf': [_object({'id': ID}, {'force': FLAG, 'forced': CHANGE_IDS}),
-                                        _object({'runId': ID}, {'force': FLAG, 'forced': CHANGE_IDS})]},
+    # shown as changed since (any other found changed since is answered so again, and nothing put back). `path`: the
+    # changes of that file alone. `dryRun`: nothing is put back, and `reverted` names what would be.
+    'changes/revert#params': {'oneOf': [
+        _object({'id': ID}, {'force': FLAG, 'forced': CHANGE_IDS, 'dryRun': FLAG}),
+        _object({'runId': ID}, {'path': FOLDER_PATH, 'force': FLAG, 'forced': CHANGE_IDS, 'dryRun': FLAG}),
+        _object({'contextId': ID}, {'path': FOLDER_PATH, 'force': FLAG, 'forced': CHANGE_IDS, 'dryRun': FLAG})]},
     'changes/revert#result': _object({
         'reverted': {'type': 'array', 'items': ID},
         'changedSince': {'type': 'array', 'items': CHANGE_NAMED},

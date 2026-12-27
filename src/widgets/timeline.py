@@ -10,7 +10,8 @@ its parent sent it, WP-262) is a small note of its own kind (`RUN_WORDS`), never
 (an activity of the type `plan`, WP-265) is one row of its own kind (`PLAN`) at the head of its agent's work, after its
 first message (`_place_plans`), drawn again in place as the plan changes, and a plan cleared has none until one is
 written after it; a stretch that was
-stopped, failed or cut off ends with a row saying so, and a run the reader could not read with one more.
+stopped, failed or cut off ends with a row saying so, and a run the reader could not read with one more; and a run of
+which the owner says what files it changed (`set_changes`, WP-377) ends with a row of that (`CHANGES`).
 A long reply is one row, but a step or a subagent is never one giant row of everything in it.
 
 `Added` inserts a subtree's rows with one splice; `Changed` replaces a row's fields and emits the row's
@@ -53,7 +54,10 @@ For the owner (WP-33, WP-35):
   or ended, a tool call's state changed), for an owner's controls; and for a run whose following was cut off
   (its connection lost), which `followed(task_id)` no longer says is followed live; `plan-changed(task_id)` once
   for each run an agent's plan of was written or changed in a batch, for an owner that shows the plan elsewhere.
-  The timeline never calls the engine except to read and follow.
+  The timeline never calls the engine except to read and follow. `open-changes(task_id)`, from a run's line of the files
+  it changed.
+- `set_changes(task_id, words)`: the line of the files a run changed, its last row; '' takes it away. Kept for a run not
+  in yet, until its page is.
 - The rows of an approval's card, large and small, are `approval_card.py`'s, given as `row_widgets`.
 - `following`, `complete`, `rows()` (those shown), `row_widget(row_id)`, `go_to_end()`, `show_row(row_id)` (a
   search hit), and `stats` (timings and counts).
@@ -127,6 +131,7 @@ USER, ASSISTANT, REASONING, TOOL, STEP, SUBAGENT = 'user', 'assistant', 'reasoni
 INTERRUPT, NOTE, ENDING, FAULT = 'interrupt', 'note', 'ending', 'fault'
 RUN_WORDS = 'run-words'
 PLAN = 'plan'
+CHANGES = 'changes'
 _ROW_OF = {rd.REASONING: REASONING, rd.TOOL_CALL: TOOL, rd.STEP: STEP, rd.SUBAGENT: SUBAGENT,
            rd.INTERRUPT: INTERRUPT, rd.ACTIVITY: NOTE, rd.CUSTOM: NOTE}
 _GROUPS = (rd.STEP, rd.SUBAGENT)
@@ -158,8 +163,9 @@ class Row(GObject.Object):
 
 class _Node:
     """The timeline's copy of one reader item, enough to place rows: its own row, a row after it that another item
-    puts there (an agent's plan, under its first message), its children, a closing row."""
-    __slots__ = ('id', 'kind', 'parent', 'children', 'fields', 'row', 'after', 'tail', 'task_id', 'depth')
+    puts there (an agent's plan, under its first message), its children, a closing row, and a run's line of the files it
+    changed."""
+    __slots__ = ('id', 'kind', 'parent', 'children', 'fields', 'row', 'after', 'tail', 'foot', 'task_id', 'depth')
 
     def __init__(self, item_id: Optional[str], kind: Optional[str], parent: Optional['_Node'], fields: dict,
                  task_id: Optional[str] = None, depth: int = 0) -> None:
@@ -168,6 +174,7 @@ class _Node:
         self.row: Optional[Row] = None
         self.after: Optional[Row] = None
         self.tail: Optional[Row] = None
+        self.foot: Optional[Row] = None
         self.task_id, self.depth = task_id, depth
 
 
@@ -180,7 +187,7 @@ def _first(node) -> Optional[Row]:
         found = _first(child)
         if found is not None:
             return found
-    return node.tail
+    return node.tail or node.foot
 
 
 def _rows_of(node, out=None) -> list:
@@ -193,6 +200,8 @@ def _rows_of(node, out=None) -> list:
         _rows_of(child, out)
     if node.tail is not None:
         out.append(node.tail)
+    if node.foot is not None:
+        out.append(node.foot)
     return out
 
 
@@ -1499,8 +1508,32 @@ class EndingRow(RowWidget):
         self.show_refused(self.said().get('refused'))
 
 
+class ChangesRow(RowWidget):
+    """The last row of a run that changed files (WP-377): how many and by how many lines, in the owner's words
+    (`Timeline.set_changes`), and Show Changes, which asks the owner for the changes' window at the run (`open-changes`)."""
+    KIND = CHANGES
+
+    def __init__(self, timeline: 'Timeline') -> None:
+        super().__init__(timeline)
+        self.words = _label(css_classes=['dim-label'], hexpand=True)
+        self.show_button = Gtk.Button(label=_('Show Changes'), valign=Gtk.Align.CENTER)
+        self.show_button.connect('clicked', self._open)
+        line = Gtk.Box(spacing=12)
+        line.append(self.words)
+        line.append(self.show_button)
+        self.append(line)
+
+    def _open(self, _button: Gtk.Button) -> None:
+        timeline = self.timeline
+        if timeline is not None and self.row is not None:
+            timeline.emit('open-changes', self.row.task_id)
+
+    def draw(self, fields):
+        self.words.set_text(fields.get('words') or '')
+
+
 WIDGETS = {cls.KIND: cls for cls in (UserRow, AssistantRow, ReasoningRow, ToolRow, StepRow, SubagentRow,
-                                     InterruptRow, NoteRow, EndingRow, RunWordsRow, PlanRow)}
+                                     InterruptRow, NoteRow, EndingRow, RunWordsRow, PlanRow, ChangesRow)}
 WIDGETS[FAULT] = EndingRow
 
 
@@ -1611,6 +1644,7 @@ class Timeline(Gtk.Overlay):
         'stop-subagent': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
         'open-plan': (GObject.SignalFlags.RUN_LAST, None, (int,)),
         'open-notes': (GObject.SignalFlags.RUN_LAST, None, (object,)),
+        'open-changes': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'loaded': (GObject.SignalFlags.RUN_LAST, None, ()),
         'run-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'plan-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
@@ -1691,6 +1725,7 @@ class Timeline(Gtk.Overlay):
         self._plans_due: List[_Node] = []
         self._plans: Dict[str, tuple] = {}
         self._plans_touched: Dict[str, None] = {}
+        self._changes: Dict[str, str] = {}  # the line of the files each run changed, by its task id
         self._loader: Optional[_Loader] = None
         self._followers: Dict[str, Follower] = {}
         self._cut: Dict[str, None] = {}  # runs whose following the connection's loss cut off, to follow again
@@ -1960,8 +1995,9 @@ class Timeline(Gtk.Overlay):
                 row = _first(sibling)
                 if row is not None:
                     return self._position(row)
-            if node.tail is not None:
-                return self._position(node.tail)
+            last = node.tail or node.foot
+            if last is not None:
+                return self._position(last)
             parent = node.parent
             if parent is None:
                 break
@@ -2015,7 +2051,31 @@ class Timeline(Gtk.Overlay):
             self._mark_ended(node, 'fault')
         elif kind == rd.RUN and fields.get('state') == rd.REJECTED and not node.children:
             node.tail = Row(f'end:{node.id}', ENDING, task_id, _refused(fields), depth)
+        if kind == rd.RUN and self._changes.get(task_id or ''):
+            node.foot = self._changes_row(node)
         return node
+
+    def set_changes(self, task_id: str, words: str) -> None:
+        """The line of the files a run changed, its last row, drawn, changed or taken away ('')."""
+        if words == self._changes.get(task_id, ''):
+            return
+        self._changes[task_id] = words
+        node = self._nodes.get(f'run:{task_id}')
+        if node is None:
+            return
+        if node.foot is not None and words:
+            node.foot.update({'words': words})
+        elif node.foot is not None:
+            self.store.remove(self._position(node.foot))
+            node.foot = None
+        elif words:
+            place = node.parent.children.index(node) + 1 if node.parent is not None else 0
+            position = self._after(node.parent, place) if node.parent is not None else self.store.get_n_items()
+            node.foot = self._changes_row(node)
+            self.store.insert(position, node.foot)
+
+    def _changes_row(self, node: _Node) -> Row:
+        return Row(f'changes:{node.id}', CHANGES, node.task_id, {'words': self._changes[node.task_id or '']}, node.depth)
 
     def _reply_told(self, node: _Node) -> None:
         """Give the reply a call is reading (`reply_so_far`), as the activity `node` tells it now, to the call's row."""
@@ -2029,7 +2089,7 @@ class Timeline(Gtk.Overlay):
         in it will stay so, and draws as stopped. Rows of a stretch after this one are not told."""
         run = self._run_of(node) or node
         for row in _rows_of(run):
-            if row.kind not in (ENDING, FAULT) and row.fields.get('ended') != reason:
+            if row.kind not in (ENDING, FAULT, CHANGES) and row.fields.get('ended') != reason:
                 row.update({'ended': reason})
 
     def _unmark(self, node: _Node, reason: str) -> None:
@@ -2098,7 +2158,7 @@ class Timeline(Gtk.Overlay):
             if node.tail.fields != fields:
                 node.tail.update(fields)
             return
-        position = self._after(node, len(node.children))
+        position = self._after(node, len(node.children)) if node.foot is None else self._position(node.foot)
         node.tail = Row(f'{prefix}:{node.id}', kind, node.task_id, fields, node.depth)
         self.store.insert(position, node.tail)
 

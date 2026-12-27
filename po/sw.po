@@ -14274,10 +14274,6 @@ msgid "Not reverted: the file could not be written."
 msgstr "Haijarejeshwa: faili halikuweza kuandikwa."
 
 #: src/widgets/reverting.py
-msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
-msgstr "Rejesha haiwezi kurejesha kile ambacho amri zilibadilisha, ambacho hakifuatiliwi, wala kile ambacho git ilibadilisha; folda ambazo zana za faili ziliunda zinabaki."
-
-#: src/widgets/reverting.py
 msgid "This change was reverted."
 msgstr "Badiliko hili limerejeshwa."
 
@@ -14408,10 +14404,6 @@ msgstr "Uendeshaji “{0}”."
 #, python-brace-format
 msgid "The run started {0}."
 msgstr "Uendeshaji ulioanza {0}."
-
-#: src/widgets/reverting.py
-msgid "The newest run of this session."
-msgstr "Uendeshaji mpya zaidi wa kipindi hiki."
 
 #: src/widgets/reverting.py
 #, python-brace-format
@@ -18664,3 +18656,332 @@ msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Vipindi ambavyo tayari vimelisoma hulihifadhi katika rekodi yao."
 msgstr[1] "Vipindi ambavyo tayari vimeyasoma huyahifadhi katika rekodi yao."
+
+#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+msgid "Show Changes"
+msgstr "Onyesha Mabadiliko"
+
+#: src/cli/history.py
+msgid "List the files a session’s runs changed"
+msgstr "Orodhesha faili ambazo uendeshaji wa kipindi ulibadilisha"
+
+#: src/cli/history.py
+msgid "List the files the file tools changed in the newest run of a session that changed something, and those that commands or git changed. Nothing is put back: tureen revert does that."
+msgstr "Huorodhesha faili ambazo zana za faili zilibadilisha katika uendeshaji mpya zaidi wa kipindi uliobadilisha kitu, na zile ambazo amri au git ilibadilisha. Hakuna kinachorejeshwa: tureen revert hufanya hivyo."
+
+#: src/cli/history.py
+msgid "The files of this run instead"
+msgstr "Faili za uendeshaji huu badala yake"
+
+#: src/cli/history.py
+msgid "The files of the whole session"
+msgstr "Faili za kipindi chote"
+
+#: src/cli/history.py
+msgid "Print each file’s changes after the list"
+msgstr "Chapisha mabadiliko ya kila faili baada ya orodha"
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "This session has no run {0}."
+msgstr "Kipindi hiki hakina uendeshaji {0}."
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "Run {run}, started {when}"
+msgstr "Uendeshaji {run}, ulianza {when}"
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This session has no changes of files."
+msgstr "Kipindi hiki hakina mabadiliko ya faili."
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This run has no changes of files."
+msgstr "Uendeshaji huu hauna mabadiliko ya faili."
+
+#: src/cli/revert.py
+msgid "Put back the files a run changed"
+msgstr "Rejesha faili ambazo uendeshaji ulibadilisha"
+
+#: src/cli/revert.py
+msgid "Put back what the file tools changed in the newest run of a session that has changes left, once asked. What commands or git changed is not put back, and folders that were made stay. tureen history changes lists the files."
+msgstr "Hurejesha, baada ya kuuliza, kile ambacho zana za faili zilibadilisha katika uendeshaji mpya zaidi wa kipindi ambao bado una mabadiliko. Kile ambacho amri au git ilibadilisha hakirejeshwi, na folda zilizoundwa zinabaki. tureen history changes huorodhesha faili."
+
+#: src/cli/revert.py
+msgid "SESSION"
+msgstr "KIPINDI"
+
+#: src/cli/revert.py
+msgid "Put back the changes of this run, as tureen history changes names it"
+msgstr "Rejesha mabadiliko ya uendeshaji huu, kama tureen history changes inavyoutaja"
+
+#: src/cli/revert.py
+msgid "Put back this file alone"
+msgstr "Rejesha faili hii pekee"
+
+#: src/cli/revert.py
+msgid "Put back without asking"
+msgstr "Rejesha bila kuuliza"
+
+#: src/cli/revert.py
+msgid "Also put back files that changed since, losing what changed since"
+msgstr "Rejesha pia faili zilizobadilika tangu hapo, na kupoteza kilichobadilika tangu hapo"
+
+#: src/cli/revert.py
+msgid "A file is a path that is not empty."
+msgstr "Faili ni njia isiyo tupu."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "The run has no change of {0} to put back."
+msgstr "Uendeshaji hauna badiliko la {0} la kurejesha."
+
+#: src/cli/revert.py
+msgid "This session has no change to put back."
+msgstr "Kipindi hiki hakina badiliko la kurejesha."
+
+#: src/cli/revert.py
+msgid "This run has no change to put back."
+msgstr "Uendeshaji huu hauna badiliko la kurejesha."
+
+#: src/cli/revert.py
+msgid "A run of this session is working or waiting for an answer. Its changes can be put back once it has ended."
+msgstr "Uendeshaji wa kipindi hiki unafanya kazi au unasubiri jibu. Mabadiliko yake yanaweza kurejeshwa ukishaisha."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it, and is left as it is. --anyway puts it back too."
+msgstr "{0} ilibadilika baada ya uendeshaji kuibadilisha, na inaachwa ilivyo. --anyway huirejesha pia."
+
+#: src/cli/revert.py
+msgid "Nothing was put back."
+msgstr "Hakuna kilichorejeshwa."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} file is put back as it was before the run."
+msgid_plural "{0} files are put back as they were before the run."
+msgstr[0] "Faili {0} inarejeshwa kama ilivyokuwa kabla ya uendeshaji."
+msgstr[1] "Faili {0} zinarejeshwa kama zilivyokuwa kabla ya uendeshaji."
+
+#: src/cli/revert.py
+msgid "Put back?"
+msgstr "Rejesha?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it."
+msgstr "{0} ilibadilika baada ya uendeshaji kuibadilisha."
+
+#: src/cli/revert.py
+msgid "Put back anyway, and lose what changed since?"
+msgstr "Rejesha hata hivyo, na kupoteza kilichobadilika tangu hapo?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} is left as it is."
+msgstr "{0} inaachwa ilivyo."
+
+#: src/cli/revert.py
+msgid "There is nobody to ask: say --yes to put the changes back without asking."
+msgstr "Hakuna wa kuuliza: tumia --yes ili kurejesha mabadiliko bila kuuliza."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "Put back: {0}"
+msgstr "Imerejeshwa: {0}"
+
+#: src/change_words.py
+msgid "Revert puts back what the file tools changed. It does not put back what commands or git changed, nor remove folders that were made."
+msgstr "Rejesha hurejesha kile ambacho zana za faili zilibadilisha. Hairejeshi kile ambacho amri au git ilibadilisha, wala haiondoi folda zilizoundwa."
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed"
+msgid_plural "{n} files changed"
+msgstr[0] "Faili {n} imebadilishwa"
+msgstr[1] "Faili {n} zimebadilishwa"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more by commands or git"
+msgid_plural "{n} more by commands or git"
+msgstr[0] "{n} zaidi kwa amri au git"
+msgstr[1] "{n} zaidi kwa amri au git"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed by commands or git"
+msgid_plural "{n} files changed by commands or git"
+msgstr[0] "Faili {n} imebadilishwa na amri au git"
+msgstr[1] "Faili {n} zimebadilishwa na amri au git"
+
+#: src/change_words.py
+msgid "Made"
+msgstr "Imeundwa"
+
+#: src/change_words.py
+msgid "Removed since"
+msgstr "Imeondolewa tangu hapo"
+
+#: src/change_words.py
+msgid "What the file held before and what was written last are the same."
+msgstr "Kile ambacho faili ilikuwa nacho kabla na kilichoandikwa mwisho ni sawa."
+
+#: src/change_words.py
+msgid "Not shown: not a text file"
+msgstr "Haionyeshwi: si faili ya maandishi"
+
+#: src/change_words.py
+msgid "Not shown: larger than 1 MiB"
+msgstr "Haionyeshwi: ni kubwa kuliko MiB 1"
+
+#: src/change_words.py
+msgid "Not shown: it took too long to compare"
+msgstr "Haionyeshwi: ulinganisho ulichukua muda mrefu mno"
+
+#: src/change_words.py
+msgid "Not shown: what it held is no longer kept"
+msgstr "Haionyeshwi: kile ilichokuwa nacho hakihifadhiwi tena"
+
+#: src/change_words.py
+msgid "Not shown: the file may hold secrets"
+msgstr "Haionyeshwi: faili inaweza kuwa na siri"
+
+#: src/change_words.py
+msgid "Not shown: the changes are too many to compare at once"
+msgstr "Haionyeshwi: mabadiliko ni mengi mno kulinganishwa kwa mara moja"
+
+#: src/change_words.py
+msgid "Changed by a command, by git or by something else"
+msgstr "Zilizobadilishwa na amri, na git au na kitu kingine"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more"
+msgid_plural "{n} more"
+msgstr[0] "{n} zaidi"
+msgstr[1] "{n} zaidi"
+
+#: src/change_words.py
+msgid "The git repository could not be read, or not in time: what commands or git changed there is not known."
+msgstr "Hazina ya git haikuweza kusomwa, au si kwa wakati: haijulikani amri au git ilibadilisha nini humo."
+
+#: src/change_words.py
+msgid "Commands ran in this session outside a git repository. What they changed is not followed."
+msgstr "Amri ziliendeshwa katika kipindi hiki nje ya hazina ya git. Zilichobadilisha hakifuatiliwi."
+
+#: src/change_words.py
+msgid "Commands ran in this run. What they changed is not followed."
+msgstr "Amri ziliendeshwa katika uendeshaji huu. Zilichobadilisha hakifuatiliwi."
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "… ({n} more character)"
+msgid_plural "… ({n} more characters)"
+msgstr[0] "… (herufi {n} zaidi)"
+msgstr[1] "… (herufi {n} zaidi)"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Added: {line}"
+msgstr "Umeongezwa: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Removed: {line}"
+msgstr "Umeondolewa: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Unchanged: {line}"
+msgstr "Haujabadilika: {line}"
+
+#: src/widgets/changes_window.py
+msgid "No lines changed"
+msgstr "Hakuna mstari uliobadilika"
+
+#: src/widgets/changes_window.py
+msgid "This Run"
+msgstr "Uendeshaji Huu"
+
+#: src/widgets/changes_window.py
+msgid "The Whole Session"
+msgstr "Kipindi Chote"
+
+#: src/widgets/changes_window.py
+msgid "Changes of"
+msgstr "Mabadiliko ya"
+
+#: src/widgets/changes_window.py
+msgid "Previous Change (Alt+Up)"
+msgstr "Badiliko Lililotangulia (Alt+Juu)"
+
+#: src/widgets/changes_window.py
+msgid "Next Change (Alt+Down)"
+msgstr "Badiliko Linalofuata (Alt+Chini)"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "The changes could not be read: {0}"
+msgstr "Mabadiliko hayakuweza kusomwa: {0}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Changes · {title}"
+msgstr "Mabadiliko · {title}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Change {n} of {count}"
+msgstr "Badiliko {n} kati ya {count}"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run {0}."
+msgstr "Uendeshaji {0}."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change the runs of this session made is put back."
+msgid_plural "{0} changes the runs of this session made are put back, the last first."
+msgstr[0] "Badiliko {0} lililofanywa na uendeshaji wa kipindi hiki linarejeshwa."
+msgstr[1] "Mabadiliko {0} yaliyofanywa na uendeshaji wa kipindi hiki yanarejeshwa, la mwisho kwanza."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Session?"
+msgstr "Rejesha Mabadiliko Yote ya Kipindi Hiki?"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: this run made it."
+msgstr "{0} inaondolewa: uendeshaji huu uliiunda."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this run changed it."
+msgstr "{0} inarejeshwa kama ilivyokuwa kabla ya uendeshaji huu kuibadilisha."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: a run of this session made it."
+msgstr "{0} inaondolewa: uendeshaji wa kipindi hiki uliiunda."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this session changed it."
+msgstr "{0} inarejeshwa kama ilivyokuwa kabla ya kipindi hiki kuibadilisha."
+
+#: src/widgets/reverting.py
+msgid "Revert This File?"
+msgstr "Rejesha Faili Hii?"
+
+#: src/widgets/changes_window.py
+msgctxt "window"
+msgid "Changes"
+msgstr "Mabadiliko"
+
+#: src/change_words.py
+msgctxt "file"
+msgid "Changed since"
+msgstr "Imebadilika tangu hapo"

@@ -14026,10 +14026,6 @@ msgid "Not reverted: the file could not be written."
 msgstr "되돌리지 않음: 파일을 쓸 수 없었습니다."
 
 #: src/widgets/reverting.py
-msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
-msgstr "되돌리기는 추적되지 않는 명령의 변경도, git의 변경도 되돌릴 수 없습니다. 파일 도구가 만든 폴더는 남습니다."
-
-#: src/widgets/reverting.py
 msgid "This change was reverted."
 msgstr "이 변경은 되돌려졌습니다."
 
@@ -14155,10 +14151,6 @@ msgstr "실행 “{0}”."
 #, python-brace-format
 msgid "The run started {0}."
 msgstr "{0}에 시작된 실행."
-
-#: src/widgets/reverting.py
-msgid "The newest run of this session."
-msgstr "이 세션의 가장 최근 실행."
 
 #: src/widgets/reverting.py
 #, python-brace-format
@@ -18368,3 +18360,325 @@ msgstr[0] "메모 {count}개를 모두 삭제할까요?"
 msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "이미 읽은 세션의 기록에는 남습니다."
+
+#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+msgid "Show Changes"
+msgstr "변경 사항 표시"
+
+#: src/cli/history.py
+msgid "List the files a session’s runs changed"
+msgstr "세션의 실행이 바꾼 파일 나열"
+
+#: src/cli/history.py
+msgid "List the files the file tools changed in the newest run of a session that changed something, and those that commands or git changed. Nothing is put back: tureen revert does that."
+msgstr "무언가를 바꾼 세션의 가장 최근 실행에서 파일 도구가 바꾼 파일과 명령이나 git이 바꾼 파일을 나열합니다. 되돌리지는 않습니다. 되돌리기는 tureen revert가 합니다."
+
+#: src/cli/history.py
+msgid "The files of this run instead"
+msgstr "대신 이 실행의 파일"
+
+#: src/cli/history.py
+msgid "The files of the whole session"
+msgstr "세션 전체의 파일"
+
+#: src/cli/history.py
+msgid "Print each file’s changes after the list"
+msgstr "목록 뒤에 각 파일의 변경 내용 출력"
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "This session has no run {0}."
+msgstr "이 세션에는 실행 {0}이(가) 없습니다."
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "Run {run}, started {when}"
+msgstr "실행 {run}, 시작 {when}"
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This session has no changes of files."
+msgstr "이 세션에는 파일 변경이 없습니다."
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This run has no changes of files."
+msgstr "이 실행에는 파일 변경이 없습니다."
+
+#: src/cli/revert.py
+msgid "Put back the files a run changed"
+msgstr "실행이 바꾼 파일 되돌리기"
+
+#: src/cli/revert.py
+msgid "Put back what the file tools changed in the newest run of a session that has changes left, once asked. What commands or git changed is not put back, and folders that were made stay. tureen history changes lists the files."
+msgstr "변경이 남아 있는 세션의 가장 최근 실행에서 파일 도구가 바꾼 것을 물어본 뒤 되돌립니다. 명령이나 git이 바꾼 것은 되돌리지 않으며, 만들어진 폴더는 남습니다. 파일은 tureen history changes가 나열합니다."
+
+#: src/cli/revert.py
+msgid "SESSION"
+msgstr "세션"
+
+#: src/cli/revert.py
+msgid "Put back the changes of this run, as tureen history changes names it"
+msgstr "tureen history changes가 표시하는 이 실행의 변경 되돌리기"
+
+#: src/cli/revert.py
+msgid "Put back this file alone"
+msgstr "이 파일만 되돌리기"
+
+#: src/cli/revert.py
+msgid "Put back without asking"
+msgstr "묻지 않고 되돌리기"
+
+#: src/cli/revert.py
+msgid "Also put back files that changed since, losing what changed since"
+msgstr "그 후 바뀐 파일도 이후 변경을 잃으며 되돌리기"
+
+#: src/cli/revert.py
+msgid "A file is a path that is not empty."
+msgstr "파일은 비어 있지 않은 경로입니다."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "The run has no change of {0} to put back."
+msgstr "실행에 되돌릴 {0}의 변경이 없습니다."
+
+#: src/cli/revert.py
+msgid "This session has no change to put back."
+msgstr "이 세션에는 되돌릴 변경이 없습니다."
+
+#: src/cli/revert.py
+msgid "This run has no change to put back."
+msgstr "이 실행에는 되돌릴 변경이 없습니다."
+
+#: src/cli/revert.py
+msgid "A run of this session is working or waiting for an answer. Its changes can be put back once it has ended."
+msgstr "이 세션의 실행이 작동 중이거나 답을 기다리고 있습니다. 끝나면 변경을 되돌릴 수 있습니다."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it, and is left as it is. --anyway puts it back too."
+msgstr "{0}은(는) 실행이 바꾼 뒤에 바뀌어 그대로 둡니다. --anyway를 쓰면 이것도 되돌립니다."
+
+#: src/cli/revert.py
+msgid "Nothing was put back."
+msgstr "아무것도 되돌리지 않았습니다."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} file is put back as it was before the run."
+msgid_plural "{0} files are put back as they were before the run."
+msgstr[0] "파일 {0}개가 실행 전 상태로 돌아갑니다."
+
+#: src/cli/revert.py
+msgid "Put back?"
+msgstr "되돌릴까요?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it."
+msgstr "{0}은(는) 실행이 바꾼 뒤에 바뀌었습니다."
+
+#: src/cli/revert.py
+msgid "Put back anyway, and lose what changed since?"
+msgstr "그래도 되돌리고 그 후 바뀐 것을 잃을까요?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} is left as it is."
+msgstr "{0}은(는) 그대로 둡니다."
+
+#: src/cli/revert.py
+msgid "There is nobody to ask: say --yes to put the changes back without asking."
+msgstr "물어볼 사람이 없습니다. 묻지 않고 변경을 되돌리려면 --yes를 쓰세요."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "Put back: {0}"
+msgstr "되돌림: {0}"
+
+#: src/change_words.py
+msgid "Revert puts back what the file tools changed. It does not put back what commands or git changed, nor remove folders that were made."
+msgstr "되돌리기는 파일 도구가 바꾼 것을 되돌립니다. 명령이나 git이 바꾼 것은 되돌리지 않으며, 만들어진 폴더도 제거하지 않습니다."
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed"
+msgid_plural "{n} files changed"
+msgstr[0] "파일 {n}개 변경됨"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more by commands or git"
+msgid_plural "{n} more by commands or git"
+msgstr[0] "명령이나 git으로 {n}개 더"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed by commands or git"
+msgid_plural "{n} files changed by commands or git"
+msgstr[0] "명령이나 git으로 파일 {n}개 변경됨"
+
+#: src/change_words.py
+msgid "Made"
+msgstr "생성됨"
+
+#: src/change_words.py
+msgid "Removed since"
+msgstr "이후 제거됨"
+
+#: src/change_words.py
+msgid "What the file held before and what was written last are the same."
+msgstr "파일의 이전 내용과 마지막에 쓴 내용이 같습니다."
+
+#: src/change_words.py
+msgid "Not shown: not a text file"
+msgstr "표시 안 함: 텍스트 파일이 아님"
+
+#: src/change_words.py
+msgid "Not shown: larger than 1 MiB"
+msgstr "표시 안 함: 1 MiB보다 큼"
+
+#: src/change_words.py
+msgid "Not shown: it took too long to compare"
+msgstr "표시 안 함: 비교에 시간이 너무 오래 걸림"
+
+#: src/change_words.py
+msgid "Not shown: what it held is no longer kept"
+msgstr "표시 안 함: 이전 내용이 더 이상 보관되지 않음"
+
+#: src/change_words.py
+msgid "Not shown: the file may hold secrets"
+msgstr "표시 안 함: 파일에 비밀이 있을 수 있음"
+
+#: src/change_words.py
+msgid "Not shown: the changes are too many to compare at once"
+msgstr "표시 안 함: 변경이 너무 많아 한 번에 비교할 수 없음"
+
+#: src/change_words.py
+msgid "Changed by a command, by git or by something else"
+msgstr "명령, git 또는 다른 것이 바꾼 파일"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more"
+msgid_plural "{n} more"
+msgstr[0] "{n}개 더"
+
+#: src/change_words.py
+msgid "The git repository could not be read, or not in time: what commands or git changed there is not known."
+msgstr "git 저장소를 읽을 수 없었거나 제때 읽지 못했습니다. 명령이나 git이 그곳에서 무엇을 바꿨는지 알 수 없습니다."
+
+#: src/change_words.py
+msgid "Commands ran in this session outside a git repository. What they changed is not followed."
+msgstr "이 세션에서 git 저장소 밖에서 명령이 실행되었습니다. 명령이 바꾼 것은 추적되지 않습니다."
+
+#: src/change_words.py
+msgid "Commands ran in this run. What they changed is not followed."
+msgstr "이 실행에서 명령이 실행되었습니다. 명령이 바꾼 것은 추적되지 않습니다."
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "… ({n} more character)"
+msgid_plural "… ({n} more characters)"
+msgstr[0] "… ({n}자 더)"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Added: {line}"
+msgstr "추가: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Removed: {line}"
+msgstr "제거: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Unchanged: {line}"
+msgstr "그대로: {line}"
+
+#: src/widgets/changes_window.py
+msgid "No lines changed"
+msgstr "바뀐 줄 없음"
+
+#: src/widgets/changes_window.py
+msgid "This Run"
+msgstr "이 실행"
+
+#: src/widgets/changes_window.py
+msgid "The Whole Session"
+msgstr "세션 전체"
+
+#: src/widgets/changes_window.py
+msgid "Changes of"
+msgstr "변경 대상"
+
+#: src/widgets/changes_window.py
+msgid "Previous Change (Alt+Up)"
+msgstr "이전 변경 (Alt+위)"
+
+#: src/widgets/changes_window.py
+msgid "Next Change (Alt+Down)"
+msgstr "다음 변경 (Alt+아래)"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "The changes could not be read: {0}"
+msgstr "변경 사항을 읽을 수 없습니다: {0}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Changes · {title}"
+msgstr "변경 사항 · {title}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Change {n} of {count}"
+msgstr "변경 {n}/{count}"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run {0}."
+msgstr "실행 {0}."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change the runs of this session made is put back."
+msgid_plural "{0} changes the runs of this session made are put back, the last first."
+msgstr[0] "이 세션의 실행이 만든 변경 {0}개를 마지막 것부터 되돌립니다."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Session?"
+msgstr "이 세션의 모든 변경을 되돌릴까요?"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: this run made it."
+msgstr "{0}이(가) 제거됩니다. 이 실행이 만들었습니다."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this run changed it."
+msgstr "{0}이(가) 이 실행이 바꾸기 전 상태로 돌아갑니다."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: a run of this session made it."
+msgstr "{0}이(가) 제거됩니다. 이 세션의 실행이 만들었습니다."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this session changed it."
+msgstr "{0}이(가) 이 세션이 바꾸기 전 상태로 돌아갑니다."
+
+#: src/widgets/reverting.py
+msgid "Revert This File?"
+msgstr "이 파일을 되돌릴까요?"
+
+#: src/widgets/changes_window.py
+msgctxt "window"
+msgid "Changes"
+msgstr "변경 사항"
+
+#: src/change_words.py
+msgctxt "file"
+msgid "Changed since"
+msgstr "이후 변경됨"

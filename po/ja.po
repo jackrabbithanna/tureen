@@ -14023,10 +14023,6 @@ msgid "Not reverted: the file could not be written."
 msgstr "元に戻していません: ファイルを書き込めませんでした。"
 
 #: src/widgets/reverting.py
-msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
-msgstr "「元に戻す」は、追跡されないコマンドによる変更も、git による変更も戻せません。ファイルツールが作成したフォルダーは残ります。"
-
-#: src/widgets/reverting.py
 msgid "This change was reverted."
 msgstr "この変更は元に戻されました。"
 
@@ -14152,10 +14148,6 @@ msgstr "実行「{0}」。"
 #, python-brace-format
 msgid "The run started {0}."
 msgstr "{0} に開始した実行。"
-
-#: src/widgets/reverting.py
-msgid "The newest run of this session."
-msgstr "このセッションの最新の実行。"
 
 #: src/widgets/reverting.py
 #, python-brace-format
@@ -18365,3 +18357,325 @@ msgstr[0] "{count} 件のメモをすべて削除しますか?"
 msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "すでに読んだセッションの記録には残ります。"
+
+#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+msgid "Show Changes"
+msgstr "変更を表示"
+
+#: src/cli/history.py
+msgid "List the files a session’s runs changed"
+msgstr "セッションの実行が変更したファイルを一覧表示する"
+
+#: src/cli/history.py
+msgid "List the files the file tools changed in the newest run of a session that changed something, and those that commands or git changed. Nothing is put back: tureen revert does that."
+msgstr "何かを変更したセッションの最新の実行で、ファイルツールが変更したファイルと、コマンドや git が変更したファイルを一覧表示します。元には戻しません。元に戻すのは tureen revert です。"
+
+#: src/cli/history.py
+msgid "The files of this run instead"
+msgstr "代わりにこの実行のファイル"
+
+#: src/cli/history.py
+msgid "The files of the whole session"
+msgstr "セッション全体のファイル"
+
+#: src/cli/history.py
+msgid "Print each file’s changes after the list"
+msgstr "一覧の後に各ファイルの変更内容を表示する"
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "This session has no run {0}."
+msgstr "このセッションに実行 {0} はありません。"
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "Run {run}, started {when}"
+msgstr "実行 {run}、開始 {when}"
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This session has no changes of files."
+msgstr "このセッションにファイルの変更はありません。"
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This run has no changes of files."
+msgstr "この実行にファイルの変更はありません。"
+
+#: src/cli/revert.py
+msgid "Put back the files a run changed"
+msgstr "実行が変更したファイルを元に戻す"
+
+#: src/cli/revert.py
+msgid "Put back what the file tools changed in the newest run of a session that has changes left, once asked. What commands or git changed is not put back, and folders that were made stay. tureen history changes lists the files."
+msgstr "変更が残っているセッションの最新の実行でファイルツールが変更したものを、確認してから元に戻します。コマンドや git による変更は戻らず、作成されたフォルダーは残ります。ファイルは tureen history changes で一覧表示します。"
+
+#: src/cli/revert.py
+msgid "SESSION"
+msgstr "セッション"
+
+#: src/cli/revert.py
+msgid "Put back the changes of this run, as tureen history changes names it"
+msgstr "tureen history changes が示す ID のこの実行の変更を元に戻す"
+
+#: src/cli/revert.py
+msgid "Put back this file alone"
+msgstr "このファイルだけを元に戻す"
+
+#: src/cli/revert.py
+msgid "Put back without asking"
+msgstr "確認せずに元に戻す"
+
+#: src/cli/revert.py
+msgid "Also put back files that changed since, losing what changed since"
+msgstr "その後変更されたファイルも、その後の変更を失って元に戻す"
+
+#: src/cli/revert.py
+msgid "A file is a path that is not empty."
+msgstr "ファイルは空でないパスです。"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "The run has no change of {0} to put back."
+msgstr "この実行には、元に戻す {0} の変更がありません。"
+
+#: src/cli/revert.py
+msgid "This session has no change to put back."
+msgstr "このセッションには元に戻す変更がありません。"
+
+#: src/cli/revert.py
+msgid "This run has no change to put back."
+msgstr "この実行には元に戻す変更がありません。"
+
+#: src/cli/revert.py
+msgid "A run of this session is working or waiting for an answer. Its changes can be put back once it has ended."
+msgstr "このセッションの実行が動作中か、回答を待っています。終了すると変更を元に戻せます。"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it, and is left as it is. --anyway puts it back too."
+msgstr "{0} は実行が変更した後に変更されたため、そのままにします。--anyway を付けるとこれも元に戻します。"
+
+#: src/cli/revert.py
+msgid "Nothing was put back."
+msgstr "何も元に戻しませんでした。"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} file is put back as it was before the run."
+msgid_plural "{0} files are put back as they were before the run."
+msgstr[0] "{0} 個のファイルが実行前の状態に戻ります。"
+
+#: src/cli/revert.py
+msgid "Put back?"
+msgstr "元に戻しますか?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it."
+msgstr "{0} は実行が変更した後に変更されました。"
+
+#: src/cli/revert.py
+msgid "Put back anyway, and lose what changed since?"
+msgstr "それでも元に戻し、その後の変更を失いますか?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} is left as it is."
+msgstr "{0} はそのままにします。"
+
+#: src/cli/revert.py
+msgid "There is nobody to ask: say --yes to put the changes back without asking."
+msgstr "確認する相手がいません。確認せずに変更を元に戻すには --yes を付けてください。"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "Put back: {0}"
+msgstr "元に戻しました: {0}"
+
+#: src/change_words.py
+msgid "Revert puts back what the file tools changed. It does not put back what commands or git changed, nor remove folders that were made."
+msgstr "「元に戻す」は、ファイルツールが変更したものを戻します。コマンドや git による変更は戻さず、作成されたフォルダーも削除しません。"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed"
+msgid_plural "{n} files changed"
+msgstr[0] "{n} 個のファイルを変更"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more by commands or git"
+msgid_plural "{n} more by commands or git"
+msgstr[0] "ほかにコマンドや git により {n} 個"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed by commands or git"
+msgid_plural "{n} files changed by commands or git"
+msgstr[0] "コマンドや git により {n} 個のファイルを変更"
+
+#: src/change_words.py
+msgid "Made"
+msgstr "作成"
+
+#: src/change_words.py
+msgid "Removed since"
+msgstr "その後削除されました"
+
+#: src/change_words.py
+msgid "What the file held before and what was written last are the same."
+msgstr "以前のファイルの内容と、最後に書き込まれた内容は同じです。"
+
+#: src/change_words.py
+msgid "Not shown: not a text file"
+msgstr "表示なし: テキストファイルではありません"
+
+#: src/change_words.py
+msgid "Not shown: larger than 1 MiB"
+msgstr "表示なし: 1 MiB を超えています"
+
+#: src/change_words.py
+msgid "Not shown: it took too long to compare"
+msgstr "表示なし: 比較に時間がかかりすぎました"
+
+#: src/change_words.py
+msgid "Not shown: what it held is no longer kept"
+msgstr "表示なし: 以前の内容はもう保存されていません"
+
+#: src/change_words.py
+msgid "Not shown: the file may hold secrets"
+msgstr "表示なし: ファイルに秘密が含まれる可能性があります"
+
+#: src/change_words.py
+msgid "Not shown: the changes are too many to compare at once"
+msgstr "表示なし: 変更が多すぎて一度に比較できません"
+
+#: src/change_words.py
+msgid "Changed by a command, by git or by something else"
+msgstr "コマンド、git、またはその他による変更"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more"
+msgid_plural "{n} more"
+msgstr[0] "ほか {n} 個"
+
+#: src/change_words.py
+msgid "The git repository could not be read, or not in time: what commands or git changed there is not known."
+msgstr "git リポジトリを読み取れなかったか、時間内に読み取れませんでした。そこでコマンドや git が何を変更したかは不明です。"
+
+#: src/change_words.py
+msgid "Commands ran in this session outside a git repository. What they changed is not followed."
+msgstr "このセッションでは git リポジトリの外でコマンドが実行されました。その変更は追跡されません。"
+
+#: src/change_words.py
+msgid "Commands ran in this run. What they changed is not followed."
+msgstr "この実行ではコマンドが実行されました。その変更は追跡されません。"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "… ({n} more character)"
+msgid_plural "… ({n} more characters)"
+msgstr[0] "… (あと {n} 文字)"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Added: {line}"
+msgstr "追加: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Removed: {line}"
+msgstr "削除: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Unchanged: {line}"
+msgstr "変更なし: {line}"
+
+#: src/widgets/changes_window.py
+msgid "No lines changed"
+msgstr "変更された行なし"
+
+#: src/widgets/changes_window.py
+msgid "This Run"
+msgstr "この実行"
+
+#: src/widgets/changes_window.py
+msgid "The Whole Session"
+msgstr "セッション全体"
+
+#: src/widgets/changes_window.py
+msgid "Changes of"
+msgstr "変更の対象"
+
+#: src/widgets/changes_window.py
+msgid "Previous Change (Alt+Up)"
+msgstr "前の変更 (Alt+↑)"
+
+#: src/widgets/changes_window.py
+msgid "Next Change (Alt+Down)"
+msgstr "次の変更 (Alt+↓)"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "The changes could not be read: {0}"
+msgstr "変更を読み取れませんでした: {0}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Changes · {title}"
+msgstr "変更 · {title}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Change {n} of {count}"
+msgstr "変更 {n}/{count}"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run {0}."
+msgstr "実行「{0}」。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change the runs of this session made is put back."
+msgid_plural "{0} changes the runs of this session made are put back, the last first."
+msgstr[0] "このセッションの実行による {0} 件の変更を、最後のものから順に元に戻します。"
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Session?"
+msgstr "このセッションの変更をすべて元に戻しますか?"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: this run made it."
+msgstr "{0} は削除されます。この実行が作成しました。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this run changed it."
+msgstr "{0} はこの実行が変更する前の状態に戻ります。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: a run of this session made it."
+msgstr "{0} は削除されます。このセッションの実行が作成しました。"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this session changed it."
+msgstr "{0} はこのセッションが変更する前の状態に戻ります。"
+
+#: src/widgets/reverting.py
+msgid "Revert This File?"
+msgstr "このファイルを元に戻しますか?"
+
+#: src/widgets/changes_window.py
+msgctxt "window"
+msgid "Changes"
+msgstr "変更"
+
+#: src/change_words.py
+msgctxt "file"
+msgid "Changed since"
+msgstr "その後変更されました"

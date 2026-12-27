@@ -213,8 +213,9 @@ OWN_ACCESS = {
     # The folders granted to the agent: anyone may read the list; only the window may change it.
     'folders/list': READ, 'folders/add': WINDOW, 'folders/update': WINDOW, 'folders/remove': WINDOW,
     'workspace/files': WINDOW, 'workspace/export': WINDOW,
-    # What the file tools changed: anyone may read the list; only the window may put a change back.
-    'changes/list': READ, 'changes/diff': READ, 'changes/revert': WINDOW,
+    # What the file tools changed: anyone may read it; the window and the person's terminal (`tureen revert`, WP-377) may
+    # put a change back, and a command an agent runs never.
+    'changes/list': READ, 'changes/diff': READ, 'changes/revert': WRITE,
     # The notes agents keep between sessions: the person's alone (step 17, WP-375). The list writes nothing, and is WRITE so
     # that a marked connection is refused it: `tureen memory list` reads it from the person's terminal, and a command an
     # agent runs may not, for an agent reads the notes of its own folder, by its own tool.

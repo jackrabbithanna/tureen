@@ -221,6 +221,11 @@ class SessionPage(Adw.NavigationPage):
         self.revert_all_button = Gtk.Button(label=_('Revert All…'), visible=False)
         self.revert_all_button.connect('clicked', lambda *args: self.rows.reverting.revert_all(newest(self.timeline)))
         self.rows.changes_read = self._refresh
+        # What the run at work has changed so far, as the Agents tab offers it; its line comes as it ends (WP-377).
+        self.show_changes_button = Gtk.Button(label=_('Show Changes'), visible=False)
+        self.show_changes_button.connect('clicked',
+                                         lambda *_args: self.rows.open_changes(self.rows.show_changes_run()))
+        actions.append(self.show_changes_button)
         actions.append(self.revert_all_button)
         self.keep_button = Gtk.Button(label=_('Keep in History'), visible=False)
         self.keep_button.connect('clicked', lambda *args: self.keep())
@@ -323,6 +328,7 @@ class SessionPage(Adw.NavigationPage):
             return
         self.timeline.relabel()
         self.rows.plan_moved()
+        self.show_changes_button.set_visible(self.rows.show_changes_run() is not None)
         can, left = self.rows.reverting.run_state(newest(self.timeline))
         self.revert_all_button.set_visible(bool(left))
         self.revert_all_button.set_sensitive(can)
@@ -366,15 +372,14 @@ class SessionPage(Adw.NavigationPage):
 
     def rejoin(self):
         if not self.closed:
-            self.rows.plan_rejoined()
+            self.rows.rejoined()
             self.timeline.rejoin()
 
     def close(self):
         if self.closed:
             return
         self.closed = True
-        self.rows.close_plan()
-        self.rows.forgetting.close()
+        self.rows.close()
         self.timeline.close()
         self.answers.close()
 

@@ -14319,10 +14319,6 @@ msgid "Not reverted: the file could not be written."
 msgstr "Не скасовано: не вдалося записати файл."
 
 #: src/widgets/reverting.py
-msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
-msgstr "Скасування не може повернути те, що змінили команди, бо це не відстежується, ані те, що змінив git; теки, створені файловими інструментами, залишаються."
-
-#: src/widgets/reverting.py
 msgid "This change was reverted."
 msgstr "Цю зміну скасовано."
 
@@ -14458,10 +14454,6 @@ msgstr "Запуск «{0}»."
 #, python-brace-format
 msgid "The run started {0}."
 msgstr "Запуск, розпочатий {0}."
-
-#: src/widgets/reverting.py
-msgid "The newest run of this session."
-msgstr "Найновіший запуск цього сеансу."
 
 #: src/widgets/reverting.py
 #, python-brace-format
@@ -18757,3 +18749,339 @@ msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Сеанси, які вже її прочитали, зберігають її у своєму записі."
 msgstr[1] "Сеанси, які вже їх прочитали, зберігають їх у своєму записі."
 msgstr[2] "Сеанси, які вже їх прочитали, зберігають їх у своєму записі."
+
+#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+msgid "Show Changes"
+msgstr "Показати зміни"
+
+#: src/cli/history.py
+msgid "List the files a session’s runs changed"
+msgstr "Перелічити файли, які змінили запуски сеансу"
+
+#: src/cli/history.py
+msgid "List the files the file tools changed in the newest run of a session that changed something, and those that commands or git changed. Nothing is put back: tureen revert does that."
+msgstr "Перелічує файли, які файлові інструменти змінили в найновішому запуску сеансу, що щось змінив, а також ті, які змінили команди або git. Нічого не скасовується: це робить tureen revert."
+
+#: src/cli/history.py
+msgid "The files of this run instead"
+msgstr "Натомість файли цього запуску"
+
+#: src/cli/history.py
+msgid "The files of the whole session"
+msgstr "Файли всього сеансу"
+
+#: src/cli/history.py
+msgid "Print each file’s changes after the list"
+msgstr "Вивести зміни кожного файлу після списку"
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "This session has no run {0}."
+msgstr "У цьому сеансі немає запуску {0}."
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "Run {run}, started {when}"
+msgstr "Запуск {run}, розпочато {when}"
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This session has no changes of files."
+msgstr "У цьому сеансі немає змін файлів."
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This run has no changes of files."
+msgstr "У цьому запуску немає змін файлів."
+
+#: src/cli/revert.py
+msgid "Put back the files a run changed"
+msgstr "Скасувати зміни файлів, зроблені запуском"
+
+#: src/cli/revert.py
+msgid "Put back what the file tools changed in the newest run of a session that has changes left, once asked. What commands or git changed is not put back, and folders that were made stay. tureen history changes lists the files."
+msgstr "Скасовує, спершу запитавши, те, що файлові інструменти змінили в найновішому запуску сеансу, у якому ще є зміни. Змінене командами або git не повертається, а створені теки залишаються. Файли перелічує tureen history changes."
+
+#: src/cli/revert.py
+msgid "SESSION"
+msgstr "СЕАНС"
+
+#: src/cli/revert.py
+msgid "Put back the changes of this run, as tureen history changes names it"
+msgstr "Скасувати зміни цього запуску, як його називає tureen history changes"
+
+#: src/cli/revert.py
+msgid "Put back this file alone"
+msgstr "Скасувати зміни лише цього файлу"
+
+#: src/cli/revert.py
+msgid "Put back without asking"
+msgstr "Скасувати без запитання"
+
+#: src/cli/revert.py
+msgid "Also put back files that changed since, losing what changed since"
+msgstr "Скасувати зміни й тих файлів, що змінилися відтоді, утративши пізніші зміни"
+
+#: src/cli/revert.py
+msgid "A file is a path that is not empty."
+msgstr "Файл — це непорожній шлях."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "The run has no change of {0} to put back."
+msgstr "Запуск не має змін {0}, які можна скасувати."
+
+#: src/cli/revert.py
+msgid "This session has no change to put back."
+msgstr "У цьому сеансі немає змін, які можна скасувати."
+
+#: src/cli/revert.py
+msgid "This run has no change to put back."
+msgstr "У цьому запуску немає змін, які можна скасувати."
+
+#: src/cli/revert.py
+msgid "A run of this session is working or waiting for an answer. Its changes can be put back once it has ended."
+msgstr "Запуск цього сеансу працює або чекає на відповідь. Зміни можна буде скасувати, коли він завершиться."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it, and is left as it is. --anyway puts it back too."
+msgstr "{0} змінено після того, як його змінив запуск, тож файл залишено як є. --anyway скасує і це."
+
+#: src/cli/revert.py
+msgid "Nothing was put back."
+msgstr "Нічого не скасовано."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} file is put back as it was before the run."
+msgid_plural "{0} files are put back as they were before the run."
+msgstr[0] "{0} файл повертається до стану перед запуском."
+msgstr[1] "{0} файли повертаються до стану перед запуском."
+msgstr[2] "{0} файлів повертаються до стану перед запуском."
+
+#: src/cli/revert.py
+msgid "Put back?"
+msgstr "Скасувати?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it."
+msgstr "{0} змінено після того, як його змінив запуск."
+
+#: src/cli/revert.py
+msgid "Put back anyway, and lose what changed since?"
+msgstr "Усе одно скасувати й утратити те, що змінилося відтоді?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} is left as it is."
+msgstr "{0} залишено як є."
+
+#: src/cli/revert.py
+msgid "There is nobody to ask: say --yes to put the changes back without asking."
+msgstr "Немає кого запитати: додайте --yes, щоб скасувати зміни без запитання."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "Put back: {0}"
+msgstr "Скасовано зміни: {0}"
+
+#: src/change_words.py
+msgid "Revert puts back what the file tools changed. It does not put back what commands or git changed, nor remove folders that were made."
+msgstr "Скасування повертає те, що змінили файлові інструменти. Воно не повертає те, що змінили команди або git, і не вилучає створені теки."
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed"
+msgid_plural "{n} files changed"
+msgstr[0] "{n} файл змінено"
+msgstr[1] "{n} файли змінено"
+msgstr[2] "{n} файлів змінено"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more by commands or git"
+msgid_plural "{n} more by commands or git"
+msgstr[0] "ще {n} командами або git"
+msgstr[1] "ще {n} командами або git"
+msgstr[2] "ще {n} командами або git"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed by commands or git"
+msgid_plural "{n} files changed by commands or git"
+msgstr[0] "{n} файл змінено командами або git"
+msgstr[1] "{n} файли змінено командами або git"
+msgstr[2] "{n} файлів змінено командами або git"
+
+#: src/change_words.py
+msgid "Made"
+msgstr "Створено"
+
+#: src/change_words.py
+msgid "Removed since"
+msgstr "Вилучено відтоді"
+
+#: src/change_words.py
+msgid "What the file held before and what was written last are the same."
+msgstr "Те, що файл містив раніше, і те, що записано останнім, однакове."
+
+#: src/change_words.py
+msgid "Not shown: not a text file"
+msgstr "Не показано: не текстовий файл"
+
+#: src/change_words.py
+msgid "Not shown: larger than 1 MiB"
+msgstr "Не показано: понад 1 МіБ"
+
+#: src/change_words.py
+msgid "Not shown: it took too long to compare"
+msgstr "Не показано: порівняння тривало надто довго"
+
+#: src/change_words.py
+msgid "Not shown: what it held is no longer kept"
+msgstr "Не показано: те, що він містив, більше не зберігається"
+
+#: src/change_words.py
+msgid "Not shown: the file may hold secrets"
+msgstr "Не показано: файл може містити секрети"
+
+#: src/change_words.py
+msgid "Not shown: the changes are too many to compare at once"
+msgstr "Не показано: забагато змін для одного порівняння"
+
+#: src/change_words.py
+msgid "Changed by a command, by git or by something else"
+msgstr "Змінено командою, git або чимось іншим"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more"
+msgid_plural "{n} more"
+msgstr[0] "Ще {n}"
+msgstr[1] "Ще {n}"
+msgstr[2] "Ще {n}"
+
+#: src/change_words.py
+msgid "The git repository could not be read, or not in time: what commands or git changed there is not known."
+msgstr "Репозиторій git не вдалося прочитати або не вдалося вчасно: невідомо, що там змінили команди або git."
+
+#: src/change_words.py
+msgid "Commands ran in this session outside a git repository. What they changed is not followed."
+msgstr "У цьому сеансі команди виконувалися поза репозиторієм git. Змінене ними не відстежується."
+
+#: src/change_words.py
+msgid "Commands ran in this run. What they changed is not followed."
+msgstr "У цьому запуску виконувалися команди. Змінене ними не відстежується."
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "… ({n} more character)"
+msgid_plural "… ({n} more characters)"
+msgstr[0] "… (ще {n} символ)"
+msgstr[1] "… (ще {n} символи)"
+msgstr[2] "… (ще {n} символів)"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Added: {line}"
+msgstr "Додано: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Removed: {line}"
+msgstr "Вилучено: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Unchanged: {line}"
+msgstr "Без змін: {line}"
+
+#: src/widgets/changes_window.py
+msgid "No lines changed"
+msgstr "Жодного рядка не змінено"
+
+#: src/widgets/changes_window.py
+msgid "This Run"
+msgstr "Цей запуск"
+
+#: src/widgets/changes_window.py
+msgid "The Whole Session"
+msgstr "Увесь сеанс"
+
+#: src/widgets/changes_window.py
+msgid "Changes of"
+msgstr "Чиї зміни"
+
+#: src/widgets/changes_window.py
+msgid "Previous Change (Alt+Up)"
+msgstr "Попередня зміна (Alt+Вгору)"
+
+#: src/widgets/changes_window.py
+msgid "Next Change (Alt+Down)"
+msgstr "Наступна зміна (Alt+Вниз)"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "The changes could not be read: {0}"
+msgstr "Не вдалося прочитати зміни: {0}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Changes · {title}"
+msgstr "Зміни · {title}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Change {n} of {count}"
+msgstr "Зміна {n} з {count}"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run {0}."
+msgstr "Запуск {0}."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change the runs of this session made is put back."
+msgid_plural "{0} changes the runs of this session made are put back, the last first."
+msgstr[0] "Скасовується {0} зміна, зроблена запусками цього сеансу."
+msgstr[1] "Скасовуються {0} зміни, зроблені запусками цього сеансу, починаючи з останньої."
+msgstr[2] "Скасовуються {0} змін, зроблених запусками цього сеансу, починаючи з останньої."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Session?"
+msgstr "Скасувати всі зміни цього сеансу?"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: this run made it."
+msgstr "{0} вилучається: його створив цей запуск."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this run changed it."
+msgstr "{0} повертається до стану перед тим, як його змінив цей запуск."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: a run of this session made it."
+msgstr "{0} вилучається: його створив запуск цього сеансу."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this session changed it."
+msgstr "{0} повертається до стану перед тим, як його змінив цей сеанс."
+
+#: src/widgets/reverting.py
+msgid "Revert This File?"
+msgstr "Скасувати зміни цього файлу?"
+
+#: src/widgets/changes_window.py
+msgctxt "window"
+msgid "Changes"
+msgstr "Зміни"
+
+#: src/change_words.py
+msgctxt "file"
+msgid "Changed since"
+msgstr "Змінено відтоді"

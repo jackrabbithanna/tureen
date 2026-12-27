@@ -147,6 +147,7 @@ WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
           'indexes/delete', 'recipes/put', 'recipes/delete', 'recipes/import', 'settings/import', 'agents/delete',
           'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview',
           'skills/install', 'skills/discard', 'skillsmp/search', 'modelSettings/set',
+          'changes/revert',  # the window's and the person's terminal's (`tureen revert`, WP-377)
           'notes/list'}  # the list writes nothing, and is the person's: no command an agent runs is given it
 WINDOW_CALLS = {'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'notices/answer', 'storage/retry',
@@ -154,7 +155,7 @@ WINDOW_CALLS = {'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', '
                 'servers/log', 'servers/resources', 'servers/readResource', 'servers/prompts',
                 'servers/getPrompt', 'servers/completePrompt', 'servers/signIn', 'servers/giveUpSignIn',
                 'servers/signOut',
-                'folders/add', 'folders/update', 'folders/remove', 'changes/revert',
+                'folders/add', 'folders/update', 'folders/remove',
                 'notes/add', 'notes/change', 'notes/forget', 'notes/forgetAll',
                 'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
                 'agents/forClients',

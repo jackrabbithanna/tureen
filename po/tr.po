@@ -14235,10 +14235,6 @@ msgid "Not reverted: the file could not be written."
 msgstr "Geri alınmadı: dosya yazılamadı."
 
 #: src/widgets/reverting.py
-msgid "Revert cannot put back what commands changed, which is not tracked, nor what git changed; folders the file tools made stay."
-msgstr "Geri al, komutların değiştirdiklerini (bunlar izlenmez) ya da git’in değiştirdiklerini geri getiremez; dosya araçlarının oluşturduğu klasörler kalır."
-
-#: src/widgets/reverting.py
 msgid "This change was reverted."
 msgstr "Bu değişiklik geri alındı."
 
@@ -14369,10 +14365,6 @@ msgstr "“{0}” çalıştırması."
 #, python-brace-format
 msgid "The run started {0}."
 msgstr "{0} başlayan çalıştırma."
-
-#: src/widgets/reverting.py
-msgid "The newest run of this session."
-msgstr "Bu oturumun en yeni çalıştırması."
 
 #: src/widgets/reverting.py
 #, python-brace-format
@@ -18625,3 +18617,332 @@ msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Onu zaten okumuş olan oturumlar kaydında tutar."
 msgstr[1] "Onları zaten okumuş olan oturumlar kaydında tutar."
+
+#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+msgid "Show Changes"
+msgstr "Değişiklikleri Göster"
+
+#: src/cli/history.py
+msgid "List the files a session’s runs changed"
+msgstr "Bir oturumun çalıştırmalarının değiştirdiği dosyaları listele"
+
+#: src/cli/history.py
+msgid "List the files the file tools changed in the newest run of a session that changed something, and those that commands or git changed. Nothing is put back: tureen revert does that."
+msgstr "Bir oturumun bir şey değiştiren en yeni çalıştırmasında dosya araçlarının değiştirdiği dosyaları ve komutların ya da git’in değiştirdiklerini listeler. Hiçbir şey geri alınmaz: bunu tureen revert yapar."
+
+#: src/cli/history.py
+msgid "The files of this run instead"
+msgstr "Bunun yerine bu çalıştırmanın dosyaları"
+
+#: src/cli/history.py
+msgid "The files of the whole session"
+msgstr "Tüm oturumun dosyaları"
+
+#: src/cli/history.py
+msgid "Print each file’s changes after the list"
+msgstr "Listeden sonra her dosyanın değişikliklerini yazdır"
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "This session has no run {0}."
+msgstr "Bu oturumun {0} adlı bir çalıştırması yok."
+
+#: src/cli/changes.py
+#, python-brace-format
+msgid "Run {run}, started {when}"
+msgstr "Çalıştırma {run}, başlangıç {when}"
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This session has no changes of files."
+msgstr "Bu oturumda dosya değişikliği yok."
+
+#: src/cli/changes.py src/widgets/changes_window.py
+msgid "This run has no changes of files."
+msgstr "Bu çalıştırmada dosya değişikliği yok."
+
+#: src/cli/revert.py
+msgid "Put back the files a run changed"
+msgstr "Bir çalıştırmanın değiştirdiği dosyaları geri al"
+
+#: src/cli/revert.py
+msgid "Put back what the file tools changed in the newest run of a session that has changes left, once asked. What commands or git changed is not put back, and folders that were made stay. tureen history changes lists the files."
+msgstr "Bir oturumun geri alınabilecek değişikliği kalan en yeni çalıştırmasında dosya araçlarının değiştirdiklerini, sorduktan sonra geri alır. Komutların ya da git’in değiştirdikleri geri getirilmez ve oluşturulan klasörler kalır. Dosyaları tureen history changes listeler."
+
+#: src/cli/revert.py
+msgid "SESSION"
+msgstr "OTURUM"
+
+#: src/cli/revert.py
+msgid "Put back the changes of this run, as tureen history changes names it"
+msgstr "tureen history changes komutunun verdiği adla bu çalıştırmanın değişikliklerini geri al"
+
+#: src/cli/revert.py
+msgid "Put back this file alone"
+msgstr "Yalnızca bu dosyayı geri al"
+
+#: src/cli/revert.py
+msgid "Put back without asking"
+msgstr "Sormadan geri al"
+
+#: src/cli/revert.py
+msgid "Also put back files that changed since, losing what changed since"
+msgstr "O zamandan beri değişen dosyaları da, sonradan değişenleri kaybederek geri al"
+
+#: src/cli/revert.py
+msgid "A file is a path that is not empty."
+msgstr "Dosya, boş olmayan bir yoldur."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "The run has no change of {0} to put back."
+msgstr "Çalıştırmanın {0} için geri alınacak değişikliği yok."
+
+#: src/cli/revert.py
+msgid "This session has no change to put back."
+msgstr "Bu oturumda geri alınacak değişiklik yok."
+
+#: src/cli/revert.py
+msgid "This run has no change to put back."
+msgstr "Bu çalıştırmada geri alınacak değişiklik yok."
+
+#: src/cli/revert.py
+msgid "A run of this session is working or waiting for an answer. Its changes can be put back once it has ended."
+msgstr "Bu oturumun bir çalıştırması çalışıyor ya da yanıt bekliyor. Değişiklikleri, o bittikten sonra geri alınabilir."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it, and is left as it is. --anyway puts it back too."
+msgstr "{0}, çalıştırma değiştirdikten sonra değişti ve olduğu gibi bırakıldı. --anyway onu da geri alır."
+
+#: src/cli/revert.py
+msgid "Nothing was put back."
+msgstr "Hiçbir şey geri alınmadı."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} file is put back as it was before the run."
+msgid_plural "{0} files are put back as they were before the run."
+msgstr[0] "{0} dosya çalıştırmadan önceki hâline getirilir."
+msgstr[1] "{0} dosya çalıştırmadan önceki hâline getirilir."
+
+#: src/cli/revert.py
+msgid "Put back?"
+msgstr "Geri alınsın mı?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} changed after the run changed it."
+msgstr "{0}, çalıştırma değiştirdikten sonra değişti."
+
+#: src/cli/revert.py
+msgid "Put back anyway, and lose what changed since?"
+msgstr "Yine de geri alınsın ve o zamandan beri değişenler kaybedilsin mi?"
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "{0} is left as it is."
+msgstr "{0} olduğu gibi bırakıldı."
+
+#: src/cli/revert.py
+msgid "There is nobody to ask: say --yes to put the changes back without asking."
+msgstr "Soracak kimse yok: değişiklikleri sormadan geri almak için --yes kullanın."
+
+#: src/cli/revert.py
+#, python-brace-format
+msgid "Put back: {0}"
+msgstr "Geri alındı: {0}"
+
+#: src/change_words.py
+msgid "Revert puts back what the file tools changed. It does not put back what commands or git changed, nor remove folders that were made."
+msgstr "Geri al, dosya araçlarının değiştirdiklerini geri getirir. Komutların ya da git’in değiştirdiklerini geri getirmez, oluşturulan klasörleri de kaldırmaz."
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed"
+msgid_plural "{n} files changed"
+msgstr[0] "{n} dosya değişti"
+msgstr[1] "{n} dosya değişti"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more by commands or git"
+msgid_plural "{n} more by commands or git"
+msgstr[0] "komutlar ya da git ile {n} tane daha"
+msgstr[1] "komutlar ya da git ile {n} tane daha"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} file changed by commands or git"
+msgid_plural "{n} files changed by commands or git"
+msgstr[0] "Komutlar ya da git {n} dosya değiştirdi"
+msgstr[1] "Komutlar ya da git {n} dosya değiştirdi"
+
+#: src/change_words.py
+msgid "Made"
+msgstr "Oluşturuldu"
+
+#: src/change_words.py
+msgid "Removed since"
+msgstr "O zamandan beri kaldırıldı"
+
+#: src/change_words.py
+msgid "What the file held before and what was written last are the same."
+msgstr "Dosyanın önceki içeriği ile son yazılan aynı."
+
+#: src/change_words.py
+msgid "Not shown: not a text file"
+msgstr "Gösterilmiyor: metin dosyası değil"
+
+#: src/change_words.py
+msgid "Not shown: larger than 1 MiB"
+msgstr "Gösterilmiyor: 1 MiB’den büyük"
+
+#: src/change_words.py
+msgid "Not shown: it took too long to compare"
+msgstr "Gösterilmiyor: karşılaştırma çok uzun sürdü"
+
+#: src/change_words.py
+msgid "Not shown: what it held is no longer kept"
+msgstr "Gösterilmiyor: önceki içeriği artık saklanmıyor"
+
+#: src/change_words.py
+msgid "Not shown: the file may hold secrets"
+msgstr "Gösterilmiyor: dosya gizli bilgiler içeriyor olabilir"
+
+#: src/change_words.py
+msgid "Not shown: the changes are too many to compare at once"
+msgstr "Gösterilmiyor: bir kerede karşılaştırılamayacak kadar çok değişiklik var"
+
+#: src/change_words.py
+msgid "Changed by a command, by git or by something else"
+msgstr "Bir komutun, git’in ya da başka bir şeyin değiştirdikleri"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "{n} more"
+msgid_plural "{n} more"
+msgstr[0] "{n} tane daha"
+msgstr[1] "{n} tane daha"
+
+#: src/change_words.py
+msgid "The git repository could not be read, or not in time: what commands or git changed there is not known."
+msgstr "Git deposu okunamadı ya da zamanında okunamadı: komutların ya da git’in orada ne değiştirdiği bilinmiyor."
+
+#: src/change_words.py
+msgid "Commands ran in this session outside a git repository. What they changed is not followed."
+msgstr "Bu oturumda bir git deposunun dışında komutlar çalıştı. Neyi değiştirdikleri izlenmez."
+
+#: src/change_words.py
+msgid "Commands ran in this run. What they changed is not followed."
+msgstr "Bu çalıştırmada komutlar çalıştı. Neyi değiştirdikleri izlenmez."
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "… ({n} more character)"
+msgid_plural "… ({n} more characters)"
+msgstr[0] "… ({n} karakter daha)"
+msgstr[1] "… ({n} karakter daha)"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Added: {line}"
+msgstr "Eklendi: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Removed: {line}"
+msgstr "Kaldırıldı: {line}"
+
+#: src/widgets/json_view.py
+#, python-brace-format
+msgid "Unchanged: {line}"
+msgstr "Değişmedi: {line}"
+
+#: src/widgets/changes_window.py
+msgid "No lines changed"
+msgstr "Hiçbir satır değişmedi"
+
+#: src/widgets/changes_window.py
+msgid "This Run"
+msgstr "Bu Çalıştırma"
+
+#: src/widgets/changes_window.py
+msgid "The Whole Session"
+msgstr "Tüm Oturum"
+
+#: src/widgets/changes_window.py
+msgid "Changes of"
+msgstr "Değişikliklerin sahibi"
+
+#: src/widgets/changes_window.py
+msgid "Previous Change (Alt+Up)"
+msgstr "Önceki Değişiklik (Alt+Yukarı)"
+
+#: src/widgets/changes_window.py
+msgid "Next Change (Alt+Down)"
+msgstr "Sonraki Değişiklik (Alt+Aşağı)"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "The changes could not be read: {0}"
+msgstr "Değişiklikler okunamadı: {0}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Changes · {title}"
+msgstr "Değişiklikler · {title}"
+
+#: src/widgets/changes_window.py
+#, python-brace-format
+msgid "Change {n} of {count}"
+msgstr "Değişiklik {n} / {count}"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "The run {0}."
+msgstr "{0} çalıştırması."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} change the runs of this session made is put back."
+msgid_plural "{0} changes the runs of this session made are put back, the last first."
+msgstr[0] "Bu oturumun çalıştırmalarının yaptığı {0} değişiklik geri alınır."
+msgstr[1] "Bu oturumun çalıştırmalarının yaptığı {0} değişiklik, sonuncusu önce olmak üzere geri alınır."
+
+#: src/widgets/reverting.py
+msgid "Revert All Changes of This Session?"
+msgstr "Bu Oturumun Tüm Değişiklikleri Geri Alınsın mı?"
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: this run made it."
+msgstr "{0} kaldırılır: onu bu çalıştırma oluşturdu."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this run changed it."
+msgstr "{0} bu çalıştırma değiştirmeden önceki hâline getirilir."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is removed: a run of this session made it."
+msgstr "{0} kaldırılır: onu bu oturumun bir çalıştırması oluşturdu."
+
+#: src/widgets/reverting.py
+#, python-brace-format
+msgid "{0} is put back as it was before this session changed it."
+msgstr "{0} bu oturum değiştirmeden önceki hâline getirilir."
+
+#: src/widgets/reverting.py
+msgid "Revert This File?"
+msgstr "Bu Dosya Geri Alınsın mı?"
+
+#: src/widgets/changes_window.py
+msgctxt "window"
+msgid "Changes"
+msgstr "Değişiklikler"
+
+#: src/change_words.py
+msgctxt "file"
+msgid "Changed since"
+msgstr "O zamandan beri değişti"
