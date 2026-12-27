@@ -143,12 +143,22 @@ class AgentCase(ToolCase):
 
     def conductor(self, window):
         """A new agent tab run as a Conductor's was (WP-268): no folder, its file tools and the tools of sub-agents
-        switched off, so that a run is sent Tureen's own tools and the plan, named, and no preset (WP-270)."""
+        switched off, so that a run is sent Tureen's own tools and the plan, named, and no preset (WP-270); since step 17
+        also the tools an agent has with no folder, those that keep in a collection and the message to the person, which
+        `without_later` switches off for a test that counts on the size of a request."""
         tab = self.opened(window.new_agent_tab())
         tab.switches.files_switch.set_active(False)
         tab.agent_switches.switch.set_active(False)
         pump_until(lambda: tab.folder_chosen() and not tab.switches.files_on(), timeout=WAIT)
         return tab
+
+    def without_later(self, tab):
+        """Switch off the tools step 17 gave an agent with no folder, so that a request is the size it was."""
+        for name in ('read_resource', 'create_collection', 'add_to_collection', 'notify'):
+            switch = tab.switches.switches.get(name)
+            if switch is not None:
+                switch.set_active(False)
+        pump_until(lambda: not {'create_collection', 'add_to_collection', 'notify'} & set(tab._offered()), timeout=WAIT)
 
     def old_conductor(self, window):
         """A Conductor's session from before one kind of agent (WP-268): run once, its settings then naming no
@@ -2139,6 +2149,7 @@ class CostViewTests(AgentCase):
             return [step for step in steps if step.refused is not None and step.refused.get_visible()]
         window, _first = self.window()
         tab = self.conductor(window)
+        self.without_later(tab)  # the sizes below were set for Tureen's own tools and the plan
         self.begin(tab, 'Read them.', reading('a', 200), reading('b', 200), refusing, answer('Goal: read a and b.'),
                    answer('Both read.'), tools=('kit_read',))
         self.reach(tab, rec.COMPLETED)
