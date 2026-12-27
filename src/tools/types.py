@@ -211,8 +211,10 @@ READ_RESOURCE = 'read_resource'
 RESOURCE_RULE = 'tureen:read_resource'
 # The two that keep something in the library (`tools.collections`, WP-370).
 CREATE_COLLECTION, ADD_TO_COLLECTION = 'create_collection', 'add_to_collection'
+# The one that sends the person a desktop notification (`tools.notify`, WP-372).
+NOTIFY = 'notify'
 # Tureen's own tools that no outside MCP client's run has, an agent's that one started among them, whatever its record names.
-NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION)
+NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY)
 # Where each resource `read_resource` stored came from, by its handle, in the result's `facts`: `{handle: {server, address}}`,
 # both as a person is shown them.
 STORED_FROM = 'storedFrom'

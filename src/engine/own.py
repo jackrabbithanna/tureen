@@ -26,7 +26,7 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    AGENTS_CHANGED, IMPORT_WAITING, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
+                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
                     SETTINGS_CHANGED, SKILLS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
@@ -1186,6 +1186,11 @@ DEFS.update({
     'storage/retry#params': _object({}),
     'storage/retry#result': _object({'retried': FLAG, 'written': FLAG}, {'message': TEXT}),
     STORAGE_FAILED: _object({'message': TEXT}),
+    # An agent's message to the person (`engine.messages`, WP-372), and what the window that heard it did with it: `sent`,
+    # `inView` (the person is looking at the session, so nothing was sent), or `none` (it has no way to send one).
+    MESSAGE: _object({'noticeId': ID, 'title': TEXT, 'body': TEXT, 'contextId': ID}),
+    'notices/answer#params': _object({'noticeId': ID, 'outcome': {'enum': ['sent', 'inView', 'none']}}),
+    'notices/answer#result': _object({'taken': FLAG}),
 })
 
 # The daemon's own call, served by the daemon and not the engine (`daemon.Daemon`): an older daemon asked by a window
@@ -1281,7 +1286,8 @@ CALLS = {
     'folders/list': 'list_folders', 'folders/add': 'add_folder', 'folders/update': 'update_folder',
     'folders/remove': 'remove_folder', 'workspace/files': 'workspace_files', 'workspace/export': 'export_workspace',
     'changes/list': 'list_changes', 'changes/revert': 'revert_changes',
-    'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'storage/retry': 'retry_storage'}
+    'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'notices/answer': 'answer_notice',
+    'storage/retry': 'retry_storage'}
 # The calls that carry a key or a secret value inwards, and those of a sign-in: a refusal of their params never quotes what
 # was sent.
 SECRET = {'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'servers/signIn',

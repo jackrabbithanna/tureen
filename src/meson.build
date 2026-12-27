@@ -307,6 +307,7 @@ tureen_engine_sources = [
   'engine/changes.py',
   'engine/tools.py',
   'engine/upkeep.py',
+  'engine/messages.py',
   'engine/wire.py',
 ]
 
@@ -351,6 +352,7 @@ install_data(tureen_cli_sources, install_dir: moduledir / 'cli')
 tureen_tools_sources = [
   'tools/__init__.py',
   'tools/collections.py',
+  'tools/notify.py',
   'tools/commands.py',
   'tools/contain.py',
   'tools/executor.py',

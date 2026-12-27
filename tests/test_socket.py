@@ -57,7 +57,7 @@ NOT_CALLS = {'register', 'kind', 'start', 'stop', 'idle', 'stopped', 'write', 's
              'later', 'arm', 'deleted', 'on_host', 'start_job', 'find_job', 'delete_unkept', 'kept', 'holder',
              'let_go', 'unkept_ended', 'start_sweeping', 'sweep_activity', 'starter_here', 'may_answer',
              'reachable', 'held_by_questions', 'artifact_held', 'window_reachable', 'answer_as_client',
-             'server_moved', 'keep_server_tools', 'look_at_made', 'install_made', 'compact'}
+             'server_moved', 'keep_server_tools', 'look_at_made', 'install_made', 'compact', 'tell_person'}
 WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessions/delete', 'SendStreamingMessage',
           'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig', 'sessions/update',
           'sessions/clearPlanDocument', 'sessions/compact', 'sessions/undoCompact',
@@ -66,7 +66,7 @@ WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessi
           'jobs/cancel', 'settings/set', 'settings/clear', 'rules/delete', 'collections/create', 'collections/update',
           'collections/build', 'collections/remove', 'collections/delete', 'documents/update', 'documents/delete',
           'documents/extract', 'documents/fetch', 'documents/discard', 'documents/import', 'documents/saveWeb',
-          'indexes/create', 'indexes/build', 'indexes/delete', 'notices/get', 'notices/settle', 'storage/retry',
+          'indexes/create', 'indexes/build', 'indexes/delete', 'notices/get', 'notices/settle', 'notices/answer', 'storage/retry',
           'roles/set', 'roles/clear', 'allowedModels/set', 'recipes/put', 'recipes/delete', 'recipes/import',
           'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
           'servers/log', 'servers/resources', 'servers/readResource', 'servers/prompts',

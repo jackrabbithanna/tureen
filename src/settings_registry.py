@@ -86,10 +86,11 @@ INSTRUCTIONS_KIB = 'agent.instructions_kib'
 DEFAULT_INSTRUCTIONS_KIB = 32
 # The desktop's notifications (step 4, WP-109), read by the window and by the daemon (`notifications`): a run that
 # waits for an answer nobody sees; an agent's run that finished, or any run that finished with no window; a chat,
-# decision or image reply that finished.
+# decision or image reply that finished; and whether an agent may send one of its own (`tools.notify`, step 17, WP-372).
 NOTIFY_APPROVAL = 'notify.approval'
 NOTIFY_RUN_FINISHED = 'notify.run_finished'
 NOTIFY_REPLY_FINISHED = 'notify.reply_finished'
+NOTIFY_AGENT_MESSAGE = 'notify.agent_message'
 # The desktop search (step 8, WP-203), read by the search provider's reader from the global row alone
 # (`search_reader`, whose names these are: it loads nothing of the settings): whether the Activities overview is
 # answered at all, and whether by what the user and the model wrote as well as by titles. Off, both, to start with.
@@ -204,6 +205,10 @@ DESCRIPTORS = (
                label=lambda: _('A reply finished'),
                help=lambda: _('Notify when a chat, decision or image reply that took a while finishes while Tureen '
                               'is in the background.'),
+               group=NOTIFICATIONS, shown=True, imports='apply'),
+    Descriptor(NOTIFY_AGENT_MESSAGE, 'switch', True,
+               label=lambda: _('An agent sends a message'),
+               help=lambda: _('Let an agent tell you something in the middle of its work, with a desktop notification.'),
                group=NOTIFICATIONS, shown=True, imports='apply'),
     Descriptor(SEARCH_ENABLED, 'switch', False,
                label=lambda: _('Show sessions in desktop search'),

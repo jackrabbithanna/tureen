@@ -18418,3 +18418,29 @@ msgstr "Дозволити агенту додати «{title}» до колек
 #, python-brace-format
 msgid "The text is sent to {host} to be prepared for searching."
 msgstr "Текст надсилається на {host} для підготовки до пошуку."
+
+#: src/settings_registry.py
+msgid "An agent sends a message"
+msgstr "Агент надсилає повідомлення"
+
+#: src/settings_registry.py
+msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
+msgstr "Дозволити агенту повідомити вам щось посеред роботи за допомогою сповіщення на робочому столі."
+
+#: src/tools/notify.py
+msgid "Send Notification"
+msgstr "Надіслати сповіщення"
+
+#: src/notifications.py
+msgid "An Agent"
+msgstr "Агент"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "Message from {agent}"
+msgstr "Повідомлення від {agent}"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{agent}: {title}"
+msgstr "{agent}: {title}"

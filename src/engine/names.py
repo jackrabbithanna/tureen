@@ -77,10 +77,13 @@ STORAGE_FAILED = 'notifications/storage/failed'
 # them (`{importId, filename, waiting}`, the count: `settings/imports` gives them), as a command's import may (step 9,
 # WP-228). A connection of another kind is not told.
 IMPORT_WAITING = 'notifications/settings/import_waiting'
+# Told to a window's connections alone when an agent sends the person a message (`{noticeId, title, body, contextId}`,
+# step 17, WP-372): the window sends it as a desktop notification, or not, and says which with `notices/answer`.
+MESSAGE = 'notifications/agents/message'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
 CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
            RECIPES_CHANGED, AGENTS_CHANGED, SERVERS_CHANGED, TOOLS_CHANGED, STORAGE_FAILED, FOLDERS_CHANGED,
-           IMPORT_WAITING, SKILLS_CHANGED)
+           IMPORT_WAITING, SKILLS_CHANGED, MESSAGE)
 
 # How long a client waits for `sessions/deleteAll`: each session's working runs are given the time one session's
 # delete gives them (the engine's STOP_SECONDS each); a session with none is deleted in a few milliseconds.

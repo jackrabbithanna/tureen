@@ -33,8 +33,9 @@ from .tools import running
 from .tools import tureen as tureen_tools
 from .tools import documents as library_tools
 from .tools import web as web_tools
-from .tools.registry import AGENTS, COLLECTIONS, SERVERS
+from .tools.registry import AGENTS, COLLECTIONS, NOTICES, SERVERS
 from .tools.collections import collection_tools
+from .tools.notify import notify_tools
 from .tools.resources import resource_tools
 from .engine import records as rec
 from .engine.engine import Engine
@@ -138,6 +139,8 @@ class Runtime:
         self._context.tools.register(SERVERS, resource_tools(context.outside_tools, db.runs))
         # The tools that keep something in the library (WP-370), listed for an agent's run and a recipe's.
         self._context.tools.register(COLLECTIONS, collection_tools(context))
+        # The tool that sends the person a desktop notification (WP-372), the same but for a sub-agent.
+        self._context.tools.register(NOTICES, notify_tools(context, db.settings, db.runs))
         # And the outside MCP servers' tools the user accepted, from the lists kept: no server is started.
         self._context.outside_tools.register_all()
         kinds = [kind if isinstance(kind, RunKind) else kind(self._context) for kind in self.kinds]

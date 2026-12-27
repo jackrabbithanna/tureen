@@ -74,6 +74,7 @@ from .skill_updates import SkillUpdateCalls
 from .skillsmp import SkillsMPCalls
 from .skills import SkillCalls
 from .tools import ToolCalls
+from .messages import MessageCalls
 from .upkeep import UpkeepCalls
 
 log = logging.getLogger(__name__)
@@ -1199,14 +1200,14 @@ class _Timers:
 
 class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
              SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, SkillCalls, SkillImportCalls, SkillUpdateCalls,
-             SkillMakingCalls, SkillsMPCalls, ServerCalls, FolderCalls, ChangeCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, UpkeepCalls):
+             SkillMakingCalls, SkillsMPCalls, ServerCalls, FolderCalls, ChangeCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, MessageCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, saved agents,
     skills, outside MCP servers, granted folders, file changes, tools, the knowledge library and the store itself are
     its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`,
     `recipes`, `agents`, `skills`, `skill_imports`, `skill_updates`, `skill_making`, `skillsmp`, `servers`, `folders`, `changes`, `tools`,
-    `library`, `imports`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
+    `library`, `imports`, `messages`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
 
@@ -1249,6 +1250,9 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         # daemon's: a notification service there, and `notify.approval` on), before anything is asked
         # (`window_reachable`). None for an engine with no daemon around it.
         self.teller: Optional[Callable[[], bool]] = None
+        # Sends an agent's message to the person from the daemon (`engine.messages`, WP-372), given its notice
+        # (`notifications.Notice`): True when a service took it. None for an engine with no daemon around it.
+        self.messenger: Optional[Callable[[Any], bool]] = None
         # The version of Tureen the daemon around it is, written in the settings file it exports (`settings/export`).
         # None for an engine with no daemon around it.
         self.version: Optional[str] = None
@@ -1276,6 +1280,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         self._init_skill_updates()
         self._init_skillsmp()
         self._init_servers()
+        self._init_messages()
         self._init_upkeep()
         if context is not None:
             storage.hosts_changed = self._hosts_changed

@@ -54,9 +54,9 @@ class ToolSetTests(SessionCase):
         record = self.kept(first['id'])
         self.assertNotIn('preset', record)
         # `read_resource` is of the default (WP-366), though a request holds it only while a server offers resources;
-        # and so are the two that keep something in the library (WP-370).
+        # and so are the two that keep something in the library (WP-370) and the one that sends a notification (WP-372).
         names = self.runtime.context.tools.names
-        self.assertEqual(record['tools'], [*names('tureen'), *names('servers'), *names('collections'), *self.kit])
+        self.assertEqual(record['tools'], [*names('tureen'), *names('servers'), *names('collections'), *names('notices'), *self.kit])
         self.assertNotIn('system', record)
         self.assertEqual(self.listed(contextId=context_id), record['tools'])
         self.settle(context_id, tools=TWO)

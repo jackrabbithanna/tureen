@@ -18291,3 +18291,29 @@ msgstr "Ajan, kitaplığınızdaki “{collection}” koleksiyonuna “{title}�
 #, python-brace-format
 msgid "The text is sent to {host} to be prepared for searching."
 msgstr "Metin, aramaya hazırlanmak üzere {host} ana makinesine gönderilir."
+
+#: src/settings_registry.py
+msgid "An agent sends a message"
+msgstr "Bir ajan ileti gönderir"
+
+#: src/settings_registry.py
+msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
+msgstr "Bir ajanın işinin ortasında size bir masaüstü bildirimiyle bir şey söylemesine izin verin."
+
+#: src/tools/notify.py
+msgid "Send Notification"
+msgstr "Bildirim Gönder"
+
+#: src/notifications.py
+msgid "An Agent"
+msgstr "Bir Ajan"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "Message from {agent}"
+msgstr "{agent} iletisi"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{agent}: {title}"
+msgstr "{agent}: {title}"

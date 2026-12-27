@@ -519,7 +519,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'under Keyboard → View and Customize Shortcuts → Custom Shortcuts, with '
                                           'this command:', 'Quick ask shortcut',
                                           'A run waits for an answer', 'A run finished',
-                                          'A reply finished', 'Show sessions in desktop search', 'Include message text',
+                                          'A reply finished', 'An agent sends a message', 'Show sessions in desktop search', 'Include message text',
                                           'Record commands', 'Keep activity for (days)',
                                           # The settings file (WP-229): its export, its import, and the imports
                                           # that wait, a row hidden while none does.
@@ -761,7 +761,8 @@ class ToolsPageTests(PageCase):
         # activity's on the General page.
         self.assertEqual(list(self.dialog.setting_rows),
                          [settings_registry.NOTIFY_APPROVAL, settings_registry.NOTIFY_RUN_FINISHED,
-                          settings_registry.NOTIFY_REPLY_FINISHED, settings_registry.SEARCH_ENABLED,
+                          settings_registry.NOTIFY_REPLY_FINISHED, settings_registry.NOTIFY_AGENT_MESSAGE,
+                          settings_registry.SEARCH_ENABLED,
                           settings_registry.SEARCH_MESSAGE_TEXT, settings_registry.RECORD_COMMANDS,
                           settings_registry.KEEP_DAYS]
                          + [key for key in shown if key.startswith('approval.')]
@@ -1170,8 +1171,8 @@ class ToolsPageTests(PageCase):
 
     def test_the_notifications_switches_are_on_the_general_page_and_write_what_is_read(self):
         keys = (settings_registry.NOTIFY_APPROVAL, settings_registry.NOTIFY_RUN_FINISHED,
-                settings_registry.NOTIFY_REPLY_FINISHED)
-        for key, default in zip(keys, (True, True, False)):
+                settings_registry.NOTIFY_REPLY_FINISHED, settings_registry.NOTIFY_AGENT_MESSAGE)
+        for key, default in zip(keys, (True, True, False, True)):
             with self.subTest(key=key):
                 descriptor = self.settings.registry.get(key)
                 self.assertEqual((descriptor.group.id, descriptor.group.page.id), ('notifications', 'general'))

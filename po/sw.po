@@ -18330,3 +18330,29 @@ msgstr "Ruhusu wakala aongeze “{title}” kwenye mkusanyiko “{collection}”
 #, python-brace-format
 msgid "The text is sent to {host} to be prepared for searching."
 msgstr "Matini hutumwa kwa {host} ili yaandaliwe kwa utafutaji."
+
+#: src/settings_registry.py
+msgid "An agent sends a message"
+msgstr "Wakala anatuma ujumbe"
+
+#: src/settings_registry.py
+msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
+msgstr "Ruhusu wakala akuambie jambo katikati ya kazi yake, kwa arifa ya eneokazi."
+
+#: src/tools/notify.py
+msgid "Send Notification"
+msgstr "Tuma Arifa"
+
+#: src/notifications.py
+msgid "An Agent"
+msgstr "Wakala"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "Message from {agent}"
+msgstr "Ujumbe kutoka kwa {agent}"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{agent}: {title}"
+msgstr "{agent}: {title}"

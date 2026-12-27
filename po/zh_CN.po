@@ -18022,3 +18022,29 @@ msgstr "允许智能体将“{title}”添加到您知识库的集合“{collect
 #, python-brace-format
 msgid "The text is sent to {host} to be prepared for searching."
 msgstr "文本会发送到 {host}，以便为搜索做准备。"
+
+#: src/settings_registry.py
+msgid "An agent sends a message"
+msgstr "智能体发送消息"
+
+#: src/settings_registry.py
+msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
+msgstr "允许智能体在工作途中通过桌面通知告诉您一些事情。"
+
+#: src/tools/notify.py
+msgid "Send Notification"
+msgstr "发送通知"
+
+#: src/notifications.py
+msgid "An Agent"
+msgstr "智能体"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "Message from {agent}"
+msgstr "来自 {agent} 的消息"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{agent}: {title}"
+msgstr "{agent}：{title}"

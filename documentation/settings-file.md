@@ -86,7 +86,7 @@ tureen settings import ~/tureen-settings.json
 
 The file is checked whole first (see [What is refused](#what-is-refused)). A file that fails changes nothing, and the window says why in **Settings File Not Imported**, naming the field.
 
-**Applied at once:** only the three notification switches, **A run waits for an answer** (`notify.approval`), **A run finished** (`notify.run_finished`) and **A reply finished** (`notify.reply_finished`), where the file's value differs from yours. They widen nothing a model or a program may do.
+**Applied at once:** only the four notification switches, **A run waits for an answer** (`notify.approval`), **A run finished** (`notify.run_finished`), **A reply finished** (`notify.reply_finished`) and **An agent sends a message** (`notify.agent_message`), where the file's value differs from yours. They widen nothing a model or a program may do.
 
 **Everything else waits for confirmation:** every other setting, whichever way it goes, and every host, server, folder, rule, allowed model and role the file would add or change. Something the file names exactly as it is here is no change, and is not listed.
 

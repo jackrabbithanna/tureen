@@ -1,5 +1,5 @@
-"""Desktop notifications (step 4, WP-109): what each says, and how the daemon sends its own. Headless: Gio's D-Bus and
-no toolkit.
+"""Desktop notifications (step 4, WP-109; an agent's own message, step 17, WP-372): what each says, and how the daemon
+sends its own. Headless: Gio's D-Bus and no toolkit.
 
 Who sends: the window while one is attached, through its application (`window_notices`); the daemon only when none
 is (`Notices`), as it asks whether somebody can be told of a question (`Daemon.notify_waiting`) and as runs finish with
@@ -113,6 +113,10 @@ def finished_id(task_id: str) -> str:
     return f'finished-{task_id}'
 
 
+def message_id(task_id: str, number: int) -> str:
+    return f'message-{task_id}-{number}'
+
+
 def waiting_question(engine, task_id: str) -> Optional[Question]:
     """The question run `task_id` waits on now, or None: not waiting, or waiting with no expiry (a pause)."""
     row = engine.get_run({'taskId': task_id})
@@ -144,8 +148,7 @@ def question_notice(question: Question) -> Notice:
     title = _('A Run Waits for an Answer')
     if question.started_for is not None:
         client, agent = (_short(name) for name in question.started_for)
-        # Translators: a notification's title; {client} is the MCP client that started the agent {agent}.
-        title = _('{client}: {agent} asks').format(client=client, agent=agent)
+        title = _asks_words(client, agent)
     return Notice(question_id(question.task_id, question.closing), title,
                   _short(question.words) or _('Open Tureen to answer it.'), question.session_id, button=True)
 
@@ -176,6 +179,32 @@ def finished_notice(row: dict, title: Any, alone: bool = False) -> Optional[Noti
     else:
         heading = _('Reply Failed') if failed else _('Reply Finished')
     return Notice(finished_id(row['id']), heading, _short(title), row['session_id'])
+
+
+def _asks_words(client: str, agent: str) -> str:
+    # Translators: a notification's title; {client} is the MCP client that started the agent {agent}.
+    return _('{client}: {agent} asks').format(client=client, agent=agent)
+
+
+def _like_a_question(title: str) -> bool:
+    """Whether a message's title could be that of a question an MCP client's agent asks, whatever the two are called."""
+    before, between, after = _asks_words('\0', '\0').split('\0')
+    return title.startswith(before) and between in title and title.endswith(after)
+
+
+def message_notice(task_id: str, number: int, session_id: str, agent: Any, message: Any, title: Any = None) -> Notice:
+    """The notice of a message an agent sends in the middle of its run (`tools.notify`, WP-372), the run's `number`th.
+    `agent` is the saved agent's name, or its session's title. Its title is Tureen's own form, in which the model's words only
+    follow the agent's name; where they would make it read as a question's, they are left out. Its id is its own, so nothing
+    of the run's withdraws it."""
+    named, given = _short(agent) or _('An Agent'), _short(title)
+    # Translators: a notification's title; {agent} is the name of the agent that sends it.
+    heading = _('Message from {agent}').format(agent=named)
+    if given:
+        # Translators: a notification's title; {agent} is the name of the agent that sends it, {title} its own words.
+        said = _('{agent}: {title}').format(agent=named, title=given)
+        heading = heading if _like_a_question(said) else said
+    return Notice(message_id(task_id, number), heading, _short(message), session_id, button=True)
 
 
 def _switched_on(engine, key: str) -> bool:
@@ -548,6 +577,10 @@ class Notices:
         on the bus (`Sender.has_service`), and `notify.approval` on. What an outside client's call has somebody to ask
         by with no window attached (`Engine.teller`)."""
         return bool(self.sender.run(self._can_tell))
+
+    def message(self, notice: Notice) -> bool:
+        """Send an agent's message to the person (`Engine.messenger`): whether a service took it. It is never withdrawn."""
+        return bool(self.sender.run(self.sender.add, notice))
 
     def _can_tell(self) -> bool:
         return _switched_on(self.engine, NOTIFY_APPROVAL) and self.sender.has_service()

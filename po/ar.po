@@ -18625,3 +18625,29 @@ msgstr "هل تسمح للوكيل بإضافة «{title}» إلى المجمو�
 #, python-brace-format
 msgid "The text is sent to {host} to be prepared for searching."
 msgstr "يُرسل النص إلى {host} لتجهيزه للبحث."
+
+#: src/settings_registry.py
+msgid "An agent sends a message"
+msgstr "وكيل يرسل رسالة"
+
+#: src/settings_registry.py
+msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
+msgstr "السماح لوكيل بأن يخبرك بشيء أثناء عمله، بإشعار على سطح المكتب."
+
+#: src/tools/notify.py
+msgid "Send Notification"
+msgstr "إرسال إشعار"
+
+#: src/notifications.py
+msgid "An Agent"
+msgstr "وكيل"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "Message from {agent}"
+msgstr "رسالة من {agent}"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{agent}: {title}"
+msgstr "{agent}: ‏{title}"

@@ -18368,3 +18368,29 @@ msgstr "Να επιτραπεί στον πράκτορα να προσθέσε�
 #, python-brace-format
 msgid "The text is sent to {host} to be prepared for searching."
 msgstr "Το κείμενο στέλνεται στο {host} για να προετοιμαστεί για αναζήτηση."
+
+#: src/settings_registry.py
+msgid "An agent sends a message"
+msgstr "Ένας πράκτορας στέλνει μήνυμα"
+
+#: src/settings_registry.py
+msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
+msgstr "Να μπορεί ένας πράκτορας να σας λέει κάτι στη μέση της εργασίας του, με μια ειδοποίηση στην επιφάνεια εργασίας."
+
+#: src/tools/notify.py
+msgid "Send Notification"
+msgstr "Αποστολή ειδοποίησης"
+
+#: src/notifications.py
+msgid "An Agent"
+msgstr "Ένας πράκτορας"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "Message from {agent}"
+msgstr "Μήνυμα από: {agent}"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{agent}: {title}"
+msgstr "{agent}: {title}"

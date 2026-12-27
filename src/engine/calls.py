@@ -223,7 +223,7 @@ OWN_ACCESS = {
     'documents/import': WRITE, 'documents/saveWeb': WRITE, 'documents/discard': WRITE,
     'indexes/list': READ, 'indexes/create': WRITE, 'indexes/build': WRITE, 'indexes/delete': WRITE,
     'indexes/chunks': READ, 'indexes/chunkIds': READ, 'indexes/vector': READ, 'indexes/check': READ,
-    'notices/get': WINDOW, 'notices/settle': WINDOW, 'storage/retry': WINDOW}
+    'notices/get': WINDOW, 'notices/settle': WINDOW, 'notices/answer': WINDOW, 'storage/retry': WINDOW}
 
 
 def _own(engine, name) -> Callable:
@@ -291,10 +291,10 @@ def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
 
 def _change(caller: Caller, notify, item: dict):
     """A change told to a connection: a write the store could not make only to one that may write; an import's
-    changes that wait only to a window, whose alone they are to confirm."""
+    changes that wait only to a window, whose alone they are to confirm, and so an agent's message to the person."""
     if item['method'] == own.STORAGE_FAILED and caller.marked:
         return
-    if item['method'] == own.IMPORT_WAITING and caller.kind != 'window':
+    if item['method'] in (own.IMPORT_WAITING, own.MESSAGE) and caller.kind != 'window':
         return
     notify(item['method'], item['params'])
 

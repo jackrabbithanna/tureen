@@ -220,6 +220,14 @@ class ToolResultTests(unittest.TestCase):
         plain = self.render(answered('generate_text', 'Once.', host='h1', model='one'))
         self.assertIn('Local · one', labels(plain))
 
+    def test_a_message_is_shown_as_text_with_what_became_of_it(self):
+        fields = answered('notify', 'The notification was sent.')
+        for arguments, shown in (({'message': HOSTILE, 'title': 'Tests\u202e'}, ['Tests\ufffd', HOSTILE]),
+                                 ({'message': 'Only this.'}, ['Only this.']), ({'message': 7}, []), ([], [])):
+            with self.subTest(arguments=arguments):
+                self.assertEqual(labels(self.render({**fields, 'arguments': json.dumps(arguments)})),
+                                 [*shown, 'The notification was sent.'])
+
     def test_an_image_is_shown_at_most_its_side_and_a_small_one_at_its_own_size(self):
         large = Gdk.MemoryTexture.new(1200, 600, Gdk.MemoryFormat.R8G8B8A8, GLib.Bytes.new(bytes(1200 * 600 * 4)),
                                       1200 * 4).save_to_png_bytes().get_data()

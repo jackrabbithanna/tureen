@@ -599,6 +599,7 @@ class Daemon:
                                                  alone=lambda: life.attached == 0).start()
             runtime.engine.notifier = self.notify_waiting
             runtime.engine.teller = self.can_notify
+            runtime.engine.messenger = self.notices.message
             runtime.engine.version = self.version
             service = EngineService(runtime.engine, f'unix:{self.path}', self.version)
             folder = attach.folder_identity(self.data)

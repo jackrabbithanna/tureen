@@ -280,6 +280,19 @@ def page_result(fields, host_name=lambda host_id: None):
                 if handle else None)
 
 
+def message_result(fields, host_name=lambda host_id: None):
+    """What `notify` told the person (`tools.notify`, WP-372): the call's own title and message, as text, whether or not a
+    notification was sent, then the words the model read, which say it."""
+    try:
+        given = json.loads(fields.get('arguments') or '{}')
+    except ValueError:
+        given = None
+    given = given if isinstance(given, dict) else {}
+    title, message = (plain(given[key]).strip() if isinstance(given.get(key), str) else '' for key in ('title', 'message'))
+    return _box(tl._label(label=title, css_classes=['heading']) if title else None, tl._text(message) if message else None,
+                text_result(fields, host_name))
+
+
 def document_result(fields, read, submit, host_name=lambda host_id: None):
     """What `read_document` gave (`tools.documents`): a document's title, the pages it covers, its web address as text,
     and the text alone, without the words around it a model reads; an image document's title, image and caption; or a
@@ -562,6 +575,8 @@ def tool_renderers(read, submit, host_name=lambda host_id: None):
         return image_result(fields, read, submit, host_name)
     def text(fields):
         return text_result(fields, host_name)
+    def message(fields):
+        return message_result(fields, host_name)
     def document(fields):
         return document_result(fields, read, submit, host_name)
     def resource(fields):  # an image as one, and any other as the words the model read
@@ -575,7 +590,7 @@ def tool_renderers(read, submit, host_name=lambda host_id: None):
         return ran_result(fields, read, submit, host_name)
     return {'view_image': images, 'generate_image': images, 'search_collection': passages_result,
             'read_document': document, 'read_resource': resource,
-            'create_collection': text, 'add_to_collection': text,
+            'create_collection': text, 'add_to_collection': text, 'notify': message,
             'fetch_url': page_result, 'web_search': search_result, 'generate_text': text, 'decide': text, 'list_models': text,
             'write': changed, 'edit': changed, 'shell': ran, 'git': ran, 'command': command_result,
             **dict.fromkeys(SKILL_TOOLS, skill_result)}

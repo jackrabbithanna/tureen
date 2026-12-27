@@ -1137,6 +1137,16 @@ class RunDatabase(Repository):
                                 url)).fetchone()
         return (row['tool'], json.loads(row['ours'])) if row is not None else None
 
+    def facts_of(self, run_id, key) -> list:
+        """What the results of a run's calls keep under `key` among their facts, in order (`ToolResult.facts`)."""
+        where = f'$.metadata."{events.TUREEN}".facts.{key}'
+        with self._get_conn() as conn:
+            rows = conn.execute('''SELECT json_extract(e.event, ?) AS kept FROM runs r JOIN run_events e
+                ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+                WHERE r.id=? AND e.type=? AND json_extract(e.event, ?) IS NOT NULL ORDER BY e.sequence''',
+                                (where, run_id, events.TOOL_CALL_RESULT, where)).fetchall()
+        return [row['kept'] for row in rows]
+
     def get_run(self, run_id):
         with self._get_conn() as conn:
             return self._read_run(conn, run_id)

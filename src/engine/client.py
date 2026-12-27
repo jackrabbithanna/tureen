@@ -158,7 +158,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On the knowledge library.
             'list_collections', 'get_collection', 'create_collection', 'update_collection', 'build_collection', 'remove_from_collection', 'delete_collection', 'search_collections', 'cancel_search', 'check_sources', 'list_documents', 'get_document', 'update_document', 'delete_document', 'document_media', 'extract_document', 'fetch_document', 'read_preview', 'import_document', 'save_web_document', 'discard_preview', 'list_indexes', 'create_index', 'build_index', 'delete_index', 'list_chunks', 'chunk_ids', 'read_vector', 'check_indexes',
             # On the store itself.
-            'get_notices', 'settle_notices', 'retry_storage')
+            'get_notices', 'settle_notices', 'answer_notice', 'retry_storage')
 NOT_MIRRORED = {
     'start': 'The daemon starts its engine; a client is ready once it is made.',
     'stop': "The daemon stops its engine; a client lets go of its connection with `close`, its subscriptions "
@@ -202,6 +202,9 @@ NOT_MIRRORED = {
     'reachable': "The engine's own, as a question is asked and a connection closes: whether somebody can be told.",
     'notifier': "The daemon's: who tells a person that a run waits, with nobody attached.",
     'teller': "The daemon's: whether a person could be told by a notification now, before anything is asked.",
+    'messenger': "The daemon's: sends an agent's message to the person as a notification, with no window attached.",
+    'tell_person': "The `notify` tool's, in the daemon: a client's window hears of the message and answers it with "
+                   "`answer_notice`.",
     'version': "The daemon's version, written in the settings file it exports; a client is told it by `initialize`.",
     'containment': "The daemon's start-up check of the commands' mode; a client reads it in `folders/list`.",
     'server_containment': "The daemon's start-up check of whether stdio MCP servers can run in a sandbox; a client "
@@ -765,6 +768,9 @@ class EngineClient:
 
     def settle_notices(self, params: Any = None, timeout: Optional[float] = None) -> dict:
         return self._call('notices/settle', params or {}, timeout)
+
+    def answer_notice(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('notices/answer', params, timeout)
 
     def retry_storage(self, params: Any = None, timeout: Optional[float] = None) -> dict:
         return self._call('storage/retry', params or {}, timeout)

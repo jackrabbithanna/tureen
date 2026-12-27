@@ -18272,3 +18272,29 @@ msgstr "एजेंट को आपके पुस्तकालय के �
 #, python-brace-format
 msgid "The text is sent to {host} to be prepared for searching."
 msgstr "पाठ खोज के लिए तैयार होने हेतु {host} को भेजा जाता है।"
+
+#: src/settings_registry.py
+msgid "An agent sends a message"
+msgstr "कोई एजेंट संदेश भेजता है"
+
+#: src/settings_registry.py
+msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
+msgstr "किसी एजेंट को अपने काम के बीच में डेस्कटॉप सूचना से आपको कुछ बताने दें।"
+
+#: src/tools/notify.py
+msgid "Send Notification"
+msgstr "सूचना भेजें"
+
+#: src/notifications.py
+msgid "An Agent"
+msgstr "एक एजेंट"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "Message from {agent}"
+msgstr "{agent} का संदेश"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{agent}: {title}"
+msgstr "{agent}: {title}"

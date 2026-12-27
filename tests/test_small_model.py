@@ -274,12 +274,13 @@ class CostTests(NewAgentCase):
         text = PAGE.read_text(encoding='utf-8')
         named = set(re.findall(r'\| `(\w+)` \| \d+', text))
         # Commands and git, which the measured build did not offer, are not in the table, nor are `read_document` and the
-        # two that keep something in the library, which came after it (WP-362, WP-370).
+        # two that keep something in the library and the one that sends a notification, which came after it (WP-362, WP-370, WP-372).
         registry = self.runtime.context.tools
         self.assertEqual({*registry.names('tureen'), *registry.names('os'), *presets.OWN_TOOLS}
                          - {'shell', 'command', 'git', 'read_document'}, named)
         self.assertIn('**Read Document** (`read_document`)', text)
         self.assertIn('**Create Collection** (`create_collection`) and **Add to Collection** (`add_to_collection`)', text)
+        self.assertIn('**Send Notification** (`notify`)', text)
         for title, name in re.findall(r'\*\*([^*|]+)\*\* \(`(\w+)`\)', text):
             if name in listed and name != 'shell':
                 self.assertEqual(title, listed[name])

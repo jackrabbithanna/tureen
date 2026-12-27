@@ -22,11 +22,13 @@ An agent's run can use Tureen's own tools:
 | **Read Document** | `read_document` | Reads a document of a knowledge collection, a page at a time, or lists a collection's documents |
 | **Create Collection** | `create_collection` | Makes an empty knowledge collection |
 | **Add to Collection** | `add_to_collection` | Keeps a text in a knowledge collection: the agent's own, a stored result such as a fetched page, or a text file or PDF |
+| **Send Notification** | `notify` | Sends you a desktop notification in the middle of the work |
 | **Fetch Web Page** | `fetch_url` | Reads a web page |
 | **Web search by the host** | `web_search` | Lets the model's host search the web as the model answers, on OpenAI, Anthropic and Google Gemini hosts |
 
 - **List Models** takes the kind, chat unless the call names decision, image or collections; `host`, one host's models, by its name; `query`, words each of which must be in a model's name, whatever their case; and `limit`, the first so many, at most 500. Its answer is grouped by host, with how many of each host's models met the call, and each model with the roles bound to it and what it takes. Where they are too many to fit what the model reads of one result (see [Limits](#limits)), it lists as many as fit where the call gives `limit`; where it gives none, each host's count and the models bound to roles instead. Either way it says how to narrow it: give `host`, or `query` with a word of the name. Collections are listed the same way, by `query` and `limit`, with no host.
 - **Create Collection** and **Add to Collection** ask you every time, whatever **Writing files** in Preferences or a rule says, because a text saved once is found by later searches in other sessions, long after the run. **Allow for This Run** covers more texts into the same collection; a new collection, and a file outside the run's folders or one that may hold secrets, are asked about one at a time. If preparing a text for searching fails, or you stop the run, the text is taken out again; nothing already in the library is ever replaced, renamed or removed. A saved document's page in the Knowledge Library says where the text came from, and **Open Session** opens the session it was saved in.
+- **Send Notification** is for “Tell me when the tests pass, then carry on.” It does not ask, and it counts toward **Maximum tool calls**. Its title is the agent's name and the agent's own words for it, or **Message from** and the name; a tab with no saved agent goes by its session's title. **Open** shows the session, and the message stays in the session too, in the call's card. At most one is sent in 30 seconds and ten in a run, and none while you have the session in view; the agent is told which, and goes on. It learns whether the notification was sent, never whether you read it. Only the agent you started has it: no sub-agent, no chat, and no agent an outside client started. Switch it off for every agent with **An agent sends a message** (see [Notifications](#notifications)).
 - **Read Stored Result** reads what a tool kept under a handle: a page at a time from a character, or one part of a kept JSON by a path such as `hits[3]`. A result too large for the model to read whole is kept so, and its note tells the model how to read on. An image is looked at with **View Image**. It is on in a new session, and a sub-agent has it where the orchestrator does. A session that kept its own list of tools, or a saved agent whose tools differ from a new tab's, from before Tureen had it, does not gain it by itself: it is off there until you switch it on, on the **Tools** page. While it is off, a note tells the model to put a kept result into a later call's text, as `{{text#1}}`.
 
 It can also use the tools of outside MCP servers you added in Preferences, chosen for each session: see [Outside MCP servers](mcp-client.md). Their calls are asked about by each server's trust level. A run with a working folder also has the tools that list, search, read, write and edit files, run commands and use git, in the folders you grant it: see [Files, commands and git](os-agent.md). What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
@@ -483,13 +485,14 @@ The Agents sidebar lists the section's sessions under **Saved Agent Runs**, with
 
 ## Notifications
 
-Tureen tells the desktop when something needs you or has finished. Three switches under **Notifications** on the **General** page of Preferences control them:
+Tureen tells the desktop when something needs you or has finished. Four switches under **Notifications** on the **General** page of Preferences control them:
 
 | Switch | Default | When |
 | --- | --- | --- |
 | **A run waits for an answer** (`notify.approval`) | On | A question whose tab is not the one shown, or whose window is not focused, or asked with no window open. Switched off, a question nobody can see is closed unanswered at once |
 | **A run finished** (`notify.run_finished`) | On | An agent's run that worked ten seconds or more and ended while the window was not focused, and any run that ended after the window was closed |
 | **A reply finished** (`notify.reply_finished`) | Off | The same for a chat, decision or image reply |
+| **An agent sends a message** (`notify.agent_message`) | On | An agent tells you something in the middle of its work, with **Send Notification** (see [Tools](#tools)). Switched off, no agent has the tool |
 
 A question's notification, **A Run Waits for an Answer**, goes away once the question is answered or closed. Every notification has one action, **Open**, which shows the session in Tureen. Nothing is approved from a notification: the question is answered on its card.
 

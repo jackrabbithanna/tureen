@@ -18376,3 +18376,29 @@ msgstr "Dem Agenten erlauben, „{title}“ zur Sammlung „{collection}“ in I
 #, python-brace-format
 msgid "The text is sent to {host} to be prepared for searching."
 msgstr "Der Text wird an {host} gesendet, um ihn für die Suche vorzubereiten."
+
+#: src/settings_registry.py
+msgid "An agent sends a message"
+msgstr "Ein Agent sendet eine Nachricht"
+
+#: src/settings_registry.py
+msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
+msgstr "Einem Agenten erlauben, Ihnen mitten in seiner Arbeit etwas mitzuteilen, mit einer Desktop-Benachrichtigung."
+
+#: src/tools/notify.py
+msgid "Send Notification"
+msgstr "Benachrichtigung senden"
+
+#: src/notifications.py
+msgid "An Agent"
+msgstr "Ein Agent"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "Message from {agent}"
+msgstr "Nachricht von {agent}"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{agent}: {title}"
+msgstr "{agent}: {title}"

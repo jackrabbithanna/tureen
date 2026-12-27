@@ -201,7 +201,7 @@ from ..structured import parse_json
 from ..tools import handles, policy, running
 from ..tools.os import Read
 from ..tools.tureen import MODEL, SHOWN, _AsksAModel, cannot_send
-from ..tools.types import (PAID, READ, READ_RESULT, ROLE, WAITING, Risk, Tool, ToolContext, ToolError, ToolResult,
+from ..tools.types import (NOTIFY, PAID, READ, READ_RESULT, ROLE, WAITING, Risk, Tool, ToolContext, ToolError, ToolResult,
                           how_to_read, result_bytes)
 from . import owner as owners
 from . import plan as plans
@@ -870,9 +870,10 @@ class Agents:
     def offered(self, names) -> None:
         """The parent's tools switched on in this stretch: what a child's `tools` may name, but these five and the
         agent's question to the person (`presets.ASK`, WP-290), the plan document's tool (`presets.WRITE_PLAN`, WP-330) and
-        the skill it writes (`presets.ASKED_FOR`, WP-312), which a sub-agent never has."""
+        the skill it writes (`presets.ASKED_FOR`, WP-312) and its notification (`tools.notify`, WP-372), which a
+        sub-agent never has."""
         self.parent_tools = [name for name in names if name not in (
-            *NAMES, presets.ASK, presets.WRITE_PLAN, *presets.ASKED_FOR)]
+            *NAMES, presets.ASK, presets.WRITE_PLAN, *presets.ASKED_FOR, NOTIFY)]
 
     # What the log holds.
 

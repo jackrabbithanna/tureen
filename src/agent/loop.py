@@ -195,8 +195,8 @@ from ..providers import (REFUSAL, ProviderError, RequestCancelled, carried_for, 
                          thinking_values)
 from ..records import WireOptions
 from ..settings_policy import MAX_MINUTES
-from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, LIST_SHARE, MAX_OUTPUT, MAX_RESULT, RESULT_SHARE,
-                                 switched)
+from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, LIST_SHARE, MAX_OUTPUT, MAX_RESULT, NOTIFY_AGENT_MESSAGE,
+                                 RESULT_SHARE, switched)
 from ..settings_store import ORCHESTRATOR, PLANNER
 from ..skills import offered
 from ..tools import contain, finding, paths, starting
@@ -204,7 +204,7 @@ from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import can_ask, client_agent, outside_off, released, spent_by
 from ..tools.policy import EDIT_TOOL
-from ..tools.types import NEVER_OUTSIDE, READ_RESOURCE, READ_RESULT, ROLE, Caller, ToolContext, how_to_read
+from ..tools.types import NEVER_OUTSIDE, NOTIFY, READ_RESOURCE, READ_RESULT, ROLE, Caller, ToolContext, how_to_read
 from . import ask_user as asks
 from . import create_skill
 from . import blocks, by_name
@@ -1182,16 +1182,20 @@ class AgentKind(RunKind):
         folder, and `shell` there only where commands can run. A name no longer registered or not listed is left out,
         and a call to it is settled as unknown. The plan's one switch, `update_plan`, brings `write_plan` with it
         (`presets.with_document`, WP-330). `read_resource` is left out, neither offered nor known, in a run with no server
-        whose resources are switched on, so that such a run pays nothing for it; and it and the tools that keep something in
-        the library (`NEVER_OUTSIDE`) in one of an outside client's (`profile`), whatever its record names (WP-366, WP-370)."""
+        whose resources are switched on, so that such a run pays nothing for it, and `notify` while its switch is off
+        (WP-372); and those two and the tools that keep something in the library (`NEVER_OUTSIDE`) in one of an outside client's
+        (`profile`), whatever its record names (WP-366, WP-370)."""
         registry = self.app.tools
         mode = self._mode()
         registered = presets.listed(registry, presets.has_shell(mode), mode, agents=self.offers_agents,
                                     folder=presets.works_in_folders(record))
         if profile == 'mcp':
             registered = [name for name in registered if name not in NEVER_OUTSIDE]
-        elif READ_RESOURCE in registered and not self._reads_resources():
-            registered.remove(READ_RESOURCE)
+        else:
+            if READ_RESOURCE in registered and not self._reads_resources():
+                registered.remove(READ_RESOURCE)
+            if NOTIFY in registered and not self.settings.resolve_global(NOTIFY_AGENT_MESSAGE, 'agent').value:
+                registered.remove(NOTIFY)
         on = [name for name in presets.with_document(presets.run_tools(record, registry)) if name in registered]
         return registry.tool_set(on, off=[name for name in registered if name not in on])
 
@@ -1503,9 +1507,9 @@ class AgentKind(RunKind):
         agents = getattr(context, 'agents', None)
         agents = agents if isinstance(agents, subagents.Agents) else None  # the run's agents, as parent or child
         if owner is not None:
-            # No children of children, no question of a sub-agent's (WP-290) and no skill it writes (WP-312), whatever its
-            # record names.
-            tools = tools.without((*subagents.NAMES, asks.NAME, *presets.ASKED_FOR))
+            # No children of children, no question of a sub-agent's (WP-290), no skill it writes (WP-312) and no
+            # notification it sends (WP-372), whatever its record names.
+            tools = tools.without((*subagents.NAMES, asks.NAME, *presets.ASKED_FOR, NOTIFY))
         else:
             # The skill it writes (WP-312), where the run has it on, is offered skills and asks a model that calls tools.
             if create_skill.NAME in tools and not tools.is_off(create_skill.NAME) and not (

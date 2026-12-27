@@ -19801,3 +19801,29 @@ msgstr ""
 #, python-brace-format
 msgid "The text is sent to {host} to be prepared for searching."
 msgstr ""
+
+#: src/settings_registry.py
+msgid "An agent sends a message"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
+msgstr ""
+
+#: src/tools/notify.py
+msgid "Send Notification"
+msgstr ""
+
+#: src/notifications.py
+msgid "An Agent"
+msgstr ""
+
+#: src/notifications.py
+#, python-brace-format
+msgid "Message from {agent}"
+msgstr ""
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{agent}: {title}"
+msgstr ""

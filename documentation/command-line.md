@@ -559,13 +559,14 @@ On a terminal, `--ask-window` changes nothing of the question on the terminal; a
 
 **Who may answer.** A question of a run is answered only by Tureen's window or by the command that started the run. Another command, or another program on the socket, is refused, and the question stays open. After the background service restarts, only the window may answer.
 
-**Notifications.** Three switches under **Notifications** on the **General** page of Preferences say what Tureen tells the desktop of. Each notification only opens Tureen at its session; none answers a question or starts anything.
+**Notifications.** Four switches under **Notifications** on the **General** page of Preferences say what Tureen tells the desktop of. Each notification only opens Tureen at its session; none answers a question or starts anything.
 
 - **A run waits for an answer** (`notify.approval`, on): a question whose tab is not in view, or whose window is not focused, or asked with no window open. Off, a question nobody can see is closed unanswered at once.
 - **A run finished** (`notify.run_finished`, on): an agent's run that worked ten seconds or more and finished while the window was not focused, and a run of the window's that finished after the window was closed.
 - **A reply finished** (`notify.reply_finished`, off): the same for a chat, decision or image reply.
+- **An agent sends a message** (`notify.agent_message`, on): what an agent tells you in the middle of its work, with its tool `notify`. Off, no agent has the tool.
 
-A command's own runs are never told of, except a question asked with `--ask-window`.
+A command's own runs are never told of, except a question asked with `--ask-window` and what its agent sends with `notify`.
 
 ## Files in and out
 

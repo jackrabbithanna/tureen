@@ -6,6 +6,7 @@ bus. The daemon's own notices are in test_daemon.py and test_notifications.py. N
 from gettext import gettext as _
 import os
 import threading
+import time
 import uuid
 from unittest.mock import patch
 
@@ -14,13 +15,15 @@ from gi.repository import Gio, GLib
 import notify_service
 import test_ui
 from src import window_notices
+from src.engine import messages
 from src.engine import reader as rd
 from src.engine import records as rec
 from src.main import TureenApplication
 from src.settings_registry import NOTIFY_APPROVAL, NOTIFY_REPLY_FINISHED, NOTIFY_RUN_FINISHED
+from src.tools import notify
 from src.window import TureenWindow
 from test_agent_view import AgentCase, made
-from test_chat_view import answer, calls
+from test_chat_view import answer, calls, texts
 from test_ui import pump_until
 
 WAIT = 15
@@ -231,6 +234,79 @@ class WindowNoticeTests(AgentCase):
             self.handled(window, next(task['id'] for task in self.tasks(chat) if task['id'] != first))
         notice, = self.shown
         self.assertEqual((notice.title, notice.session_id), (_('Reply Finished'), chat.strategy.chat_id))
+
+    def messages(self, window):
+        """The window's notices kept in `self.shown` as sent: the application of these tests may have no bus."""
+        self.stack.enter_context(patch.object(window.notices, 'show', lambda notice: self.shown.append(notice) or True))
+
+    def given(self, tab):
+        """What the agent of the tab's newest run was told of its message."""
+        return self.chat.call_args.kwargs['messages'][-1]['content']
+
+    def test_a_message_of_an_agent_whose_tab_is_not_shown_is_sent_opens_its_session_and_stays(self):
+        window, first = self.window()
+        self.messages(window)
+        tab = self.conductor(window)
+        gate = threading.Event()
+
+        def later(**kwargs):
+            gate.wait(WAIT)
+            yield from calls(made('notify', title='Tests', message='The tests pass.'))(**kwargs)
+        self.begin(tab, 'Run the tests.', later, answer('Carried on.'), tools=('notify',))
+        window.select_tab(first)
+        with patch.object(window_notices, 'FINISHED_SECONDS', 0.0):
+            self.newest(tab)
+            self.active = False  # the run's end is told of too
+            self.working(window, self.newest(tab), gate)
+            task = self.reach(tab, rec.COMPLETED)
+            self.settled(tab)
+            self.handled(window, self.newest(tab))
+        message, finished = self.shown
+        self.assertEqual((message.id, message.title, message.body, message.session_id, message.button),
+                         (f"message-{task['id']}-1", _('{agent}: {title}').format(agent='Run the tests.', title='Tests'),
+                          'The tests pass.', tab.strategy.chat_id, True))
+        self.assertEqual((finished.id, self.withdrawn), (f"finished-{task['id']}", []))
+        self.assertEqual(self.given(tab), notify.WAS_SENT)
+        # Open, as the notice activates it, shows the session, whose card says what the notification said.
+        self.assertIsInstance(window_notices.as_gio(message), Gio.Notification)
+        self.app.activate_action('open-session', GLib.Variant('s', message.session_id))
+        pump_until(lambda: self.selected(window) is tab, timeout=WAIT)
+        card = self.card(tab, 'notify')
+        pump_until(lambda: {'Tests', 'The tests pass.', notify.WAS_SENT} <= set(texts(card)), timeout=WAIT)
+        window.notices.close()
+        self.assertEqual(self.withdrawn, [])
+
+    def test_a_message_of_the_session_in_view_is_not_sent_and_the_agent_is_told_so(self):
+        window, _first = self.window()
+        self.messages(window)
+        tab = self.conductor(window)
+        self.begin(tab, 'Run the tests.', calls(made('notify', message='The tests pass.')), answer('Carried on.'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual((self.shown, self.given(tab)), ([], notify.IN_VIEW))
+        # The same session, the window not focused: sent.
+        self.active = False
+        self.again(tab, 'Once more.', calls(made('notify', message='They pass again.')), answer('Carried on.'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        notice, = self.shown
+        self.assertEqual((notice.body, self.given(tab)), ('They pass again.', notify.WAS_SENT))
+
+    def test_a_window_that_can_send_none_or_listens_no_more_says_so_at_once(self):
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.active = False
+        said = []
+        for number in range(2):  # no application to send it through; then its notices closed, as a quick ask alone has none
+            started = time.monotonic()
+            with patch.object(window.notices, 'show', lambda notice: False):
+                run = self.begin if not number else self.again
+                run(tab, f'Run {number}.', calls(made('notify', message='The tests pass.')), answer('Carried on.'))
+                self.reach(tab, rec.COMPLETED)
+                self.settled(tab)
+            said.append((self.given(tab), time.monotonic() - started < messages.TELL_SECONDS))
+            window.notices.close()
+        self.assertEqual(said, [(notify.NO_SERVICE, True)] * 2)  # and this engine has no daemon to send it
 
     def test_the_applications_notice_reaches_the_portal_and_its_open_shows_the_session(self):
         address = os.environ.get('DBUS_SESSION_BUS_ADDRESS', '')

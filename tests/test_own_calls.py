@@ -132,7 +132,8 @@ SOME = {
     'indexes/create': {'documentId': 'x', 'host': 'not a url', 'model': 'm', 'digest': 'd'},
     'indexes/build': {'id': 'x'}, 'indexes/delete': {'id': 'x'}, 'indexes/chunks': {'indexId': 'x'},
     'indexes/chunkIds': {'indexId': 'x'}, 'indexes/vector': {'chunkId': 'x'}, 'indexes/check': {'ids': ['x']},
-    'notices/get': {}, 'notices/settle': {}, 'storage/retry': {}}
+    'notices/get': {}, 'notices/settle': {}, 'notices/answer': {'noticeId': 'x', 'outcome': 'none'},
+    'storage/retry': {}}
 
 # The classes of the calls: these write (export too: it stores its text), and this one is the window's alone.
 WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
@@ -144,7 +145,7 @@ WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
           'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview',
           'skills/install', 'skills/discard', 'skillsmp/search', 'modelSettings/set'}
 WINDOW_CALLS = {'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
-                'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'storage/retry',
+                'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'notices/answer', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
                 'servers/log', 'servers/resources', 'servers/readResource', 'servers/prompts',
                 'servers/getPrompt', 'servers/completePrompt', 'servers/signIn', 'servers/giveUpSignIn',

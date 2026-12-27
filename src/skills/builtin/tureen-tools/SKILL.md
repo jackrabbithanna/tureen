@@ -21,6 +21,7 @@ You may have some of these tools and not others. Use only those among your tools
 | Keep a page, a file or your own text for later sessions to find | `add_to_collection` |
 | Make a new collection to keep things in | `create_collection` |
 | Read a web page or a PDF at an address | `fetch_url` |
+| Tell the person something before you are done | `notify` |
 | Read on in a result that was too large | `read_result` |
 | Find a tool of an outside server that is not listed | `find_tools` |
 

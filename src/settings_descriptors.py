@@ -92,7 +92,7 @@ GENERAL = Page('general', lambda: _('General'), 'preferences-system-symbolic')
 # What commands leave behind (`activity.*`): kept apart from the history, and removed after a time.
 ACTIVITY = Group('activity', GENERAL, lambda: _('Command Line'),
                  lambda: _('What commands run from a terminal do is kept apart from the history.'))
-# What the desktop is told (`notify.*`, step 4, WP-109): a run that waits for an answer, and runs and replies that end.
+# What the desktop is told (`notify.*`, step 4, WP-109): a run that waits for an answer, runs and replies that end, and what an agent sends.
 NOTIFICATIONS = Group('notifications', GENERAL, lambda: _('Notifications'))
 
 

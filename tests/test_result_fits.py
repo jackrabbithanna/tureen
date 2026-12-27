@@ -32,7 +32,7 @@ from src.engine import records as rec
 from src.mcp.client import Listed
 from src.tools import Caller, ToolContext, ToolRegistry, ToolResult
 from src.tools import executor as executor_module
-from src.tools import finding
+from src.tools import finding, notify
 from src.tools import os as os_tools
 from src.tools import git as git_tools
 from src.tools import os_shell, runner, web
@@ -535,6 +535,7 @@ TABLE = {
     'git': ('FileRows', 'an output of 1 MB, git scripted: the runner\'s words as the git tool gives them'),
     'update_plan': ('AgentRows', 'its one sentence (`plan.UPDATED`): a plan is not given back'),
     'write_plan': ('AgentRows', 'its one sentence (`plan_document.KEPT`): the document is not given back'),
+    'notify': ('AgentRows', 'the longest of its five sentences (WP-372): the message is not given back'),
     'ask_user': ('AgentRows', 'four questions at their longest, each answered in words at their longest (WP-290)'),
     'create_skill': ('AgentRows', 'what the check noted of a skill, 50 findings at their longest (WP-312)'),
     'spawn_agent': ('AgentRows', 'its id and name, and the note on a recipe\'s skills, the most it gives'),
@@ -1071,6 +1072,11 @@ class AgentRows(Rows):
     def test_update_plan(self):
         stand = Stand('update_plan', lambda args, ctx: ToolResult(summary=plans.UPDATED))
         self.both('update_plan', [], [call('update_plan')], plans.UPDATED, stands=[stand], reader=False)
+
+    def test_notify(self):
+        said = max((notify.WAS_SENT, notify.TOO_SOON, notify.TOO_MANY, notify.IN_VIEW, notify.NO_SERVICE), key=len)
+        stand = Stand('notify', lambda args, ctx: ToolResult(summary=said))
+        self.both('notify', [], [call('notify')], said, stands=[stand], reader=False)
 
     def test_ask_user(self):
         option = {'label': 'o' * asks.LABEL_CHARS, 'description': 'd' * asks.DESCRIPTION_CHARS}

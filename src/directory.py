@@ -32,6 +32,7 @@ do not change while the engine runs; outside servers' do, and `notifications/too
 that setting read them again. A list that could not be read is None, and is read again on a worker when a view asks
 (`reload_tools`) and after attaching again; the views are told (`connect('tools', ...)`) once it is in place."""
 import base64
+import logging
 import threading
 import time
 import uuid
@@ -51,9 +52,11 @@ from .providers import Capabilities, ProviderError, RequestCancelled, keeps_key
 from .settings_registry import MCP_MAX_TOOLS, default_registry
 from .lanes import host_key, model_key
 
+log = logging.getLogger(__name__)
+
 # Notices a view may follow by name, and what its callback is given.
 SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
-           'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings')
+           'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings', 'messages')
 # The profiles whose allowed models the `roles` notice names once attached again (`settings_descriptors.PROFILES`).
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The `jobs` notice given once attached again (`restart`).
@@ -447,7 +450,9 @@ class Directory:
         `folders` with nothing, when the granted folders changed (`notifications/folders/list_changed`, from any
         window or client, and once attached again), `imports` with `notifications/settings/import_waiting`'s
         `{importId, filename, waiting}`, when an import of the settings file leaves changes waiting for a window,
-        `skills` with nothing, when a skill outside a project was switched or its scripts let run or not.
+        `skills` with nothing, when a skill outside a project was switched or its scripts let run or not,
+        `messages` with `notifications/agents/message`'s `{noticeId, title, body, contextId}`, an agent's message to the
+        person, which whoever listens must answer (`answer_notice`); with nobody listening it is answered here.
         `model_settings` with a host's id and a model, when this window changed the model's own settings
         (`model_settings_changed`): the engine sends no notice of those.
         Once attached again, `settings`, `rules`, `roles`, `servers`, `folders` and `skills` are told as if everything they
@@ -503,9 +508,26 @@ class Directory:
             self._emit('http', params)
         elif method == own.IMPORT_WAITING:
             self._emit('imports', params)  # an import's changes that wait for a window (step 9, WP-229)
+        elif method == own.MESSAGE:
+            if self._listeners['messages']:
+                self._emit('messages', params)
+            else:  # a quick ask alone, or a window that closes: the daemon sends it in its turn
+                self.answer_notice(params['noticeId'], 'none')
         else:
             self._emit('jobs', params)
         return False
+
+    def answer_notice(self, notice_id: str, outcome: str):
+        """Tell the engine what became of an agent's message (`notices/answer`), on a worker."""
+        def work():
+            try:
+                self.engine.answer_notice({'noticeId': notice_id, 'outcome': outcome})
+            except Exception:
+                log.debug('What became of an agent\'s message could not be told', exc_info=True)
+        try:
+            self.services.control.submit(work)
+        except RuntimeError:
+            pass  # the workers are shut down: the engine sees the connection close
 
     # Reading.
 
