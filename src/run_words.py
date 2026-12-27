@@ -807,6 +807,21 @@ def create_skill_title() -> str:
     return _('Create a Skill')
 
 
+def host_search_title() -> str:
+    """The title of the search a model's host runs (`tools.host_search`)."""
+    return _('Web search by the host')
+
+
+def search_gone_by_words(metadata: Any) -> Optional[str]:
+    """What a chat's turn says under the host's search where it went by the answer an earlier turn was given
+    (`Executor.permit`), from its result's metadata under Tureen's key; None where the turn asked, or had no need to."""
+    if not isinstance(metadata, dict) or not metadata.get('goneBy'):
+        return None
+    if not str(metadata.get('answer')).startswith('reject'):
+        return _('Allowed earlier in this chat, so it was not asked again.')
+    return _('Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked.')
+
+
 def written_skill(metadata: Any) -> Optional[dict]:
     """What an approval's metadata under Tureen's key keeps of the skill an agent wrote; None for another question."""
     found = metadata.get(CREATE_SKILL_KEY) if isinstance(metadata, dict) else None

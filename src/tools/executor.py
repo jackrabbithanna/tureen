@@ -64,11 +64,11 @@ How a reply's calls are settled, each step read from the run's log and from noth
    are never the executor's. The answers that do not allow are applied first, in call order, whatever else is true
    of the round (a limit reached included): a no (`reject_once`, `reject_always`) refuses its call, with the
    person's message when one was given; an abandoned interrupt (expired, or walked away) refuses it as unanswered,
-   and `round.unanswered` is set. Then the calls in call order: an allowing answer has its call checked again, since
-   rules and lists are read live: a refusal now stands; an `Allow` runs it; an `Ask` runs it only if the call is
-   still the call that was asked about (the same class, always-ask mark, site, host and model, worked out again from
-   its logged arguments), and asks again if not. A `Limit` now (the cost budget passed while the call waited) makes
-   the call wait on the limit, and its answer is lost: once the limit is raised, the call is settled as a new
+   and `round.unanswered` is set, but for the permit of a model's host's search (below). Then the calls in call
+   order: an allowing answer has its call checked again, since rules and lists are read live: a refusal now stands; an
+   `Allow` runs it; an `Ask` runs it only if the call is still the call that was asked about (the same
+   class, always-ask mark, site, host and model, worked out again from its logged arguments), and asks again if not. A
+   `Limit` now (the cost budget passed while the call waited) makes the call wait on the limit, and its answer is lost: once the limit is raised, the call is settled as a new
    reply's call is, and asked again where the policy asks; it never runs on an answer that would not otherwise
    cover it. "Always" writes its rule (on the storage writer, before the call runs), "never" its `deny` rule, each
    only for a call still the one asked about; an "always" never replaces a deny, a "never" does replace an allow; a
@@ -126,7 +126,11 @@ lookups a run makes are bounded by the limit.
 
 A model's host's own tool (`tools.host_search`, WP-254), which the host runs as the model answers. Its calls are never
 run: a call of it from a model, a client or a command ends invalid (`HOSTED`). The run asks once whether the host may
-run it (`permit`): one call of it Tureen writes, checked and asked about as any call of its class, never counted.
+run it (`permit`): one call of it Tureen writes, checked and asked about as any call of its class, never counted. A
+permit nobody answered is refused as unanswered and leaves the round answered: the run goes on without the search. A
+chat's turn may go by what a person answered in an earlier one (`permit`'s `earlier`): where the policy would ask, the
+permit is written answered the same way with nothing asked, its result naming that turn's run (`goneBy`); what the policy
+allows or refuses without asking stands before it.
 Each search the host made is written after the reply as a call with its result (`host_calls`), marked `hosted`,
 and counts toward `limits.max_tool_calls` as a call allowed does; `calls_left` says what is left for the next request.
 
@@ -556,7 +560,7 @@ class Settled:
     """How one call ended. `content` is what the model reads; `metadata` is what the result's metadata holds under
     Tureen's key; `result` is the tool's own, when it ran in this stretch and returned one; `message_id` the
     result's id in the log. `call_id` is the call's id in the log; `model_id` the model's own id for it, None when it
-    gave none."""
+    gave none. `permit`: the call was the permit of a tool a model's host runs (`Written.permit`)."""
     call_id: str
     name: str
     ending: str
@@ -565,6 +569,7 @@ class Settled:
     result: Optional[ToolResult] = None
     message_id: str = ''
     model_id: Optional[str] = None
+    permit: bool = False
 
     @property
     def code(self) -> Optional[str]:
@@ -578,7 +583,7 @@ class Round:
     kind returns from `run` to end the stretch and wait (`context.ask(...)`). `limit`: None, or the limit the run
     reached and nobody raised (`{'key', 'value'}`), at which the kind finishes the run. `unanswered`: an approval
     of the round was left unanswered (it expired, or the person walked away), which a kind may take as nobody being
-    there."""
+    there; never for a permit (`Executor.permit`), without which the run goes on."""
     settled: list = field(default_factory=list)
     waiting: list = field(default_factory=list)
     ask: Any = None
@@ -626,6 +631,8 @@ class _Call:
     began: Optional[float] = None  # when its tool first ran, for how long it took
     source: Optional[str] = None  # the source its tool was registered under (`ToolSet.source`)
     own: Optional[ToolContext] = None  # the context its tool ran with: what the note on its result goes by
+    earlier: Optional[tuple] = None  # a permit's: (the option a person chose in an earlier turn, that turn's run)
+    gone_by: Optional[str] = None  # that run, once the call went by its answer in place of asking
 
 
 @dataclass
@@ -778,6 +785,19 @@ def _small_parts(parts: Any) -> Optional[list]:
     except (TypeError, ValueError, RecursionError):
         return None
     return kept if kept and len(text.encode('utf-8')) <= LOG_BYTES else None
+
+
+def _permit_result(rows: Iterable[dict], name: str) -> Optional[dict]:
+    """Tureen's metadata of the result of a run's permit for the host's tool `name` (`Executor.permit`), from its log;
+    None where no permit has a result."""
+    found = None
+    for row in rows:
+        event = row['event']
+        if row['type'] == ev.TOOL_CALL_START and _ours(event).get('permit') is True and event['toolCallName'] == name:
+            found = event['toolCallId']
+        elif found is not None and row['type'] == ev.TOOL_CALL_RESULT and event['toolCallId'] == found:
+            return _ours(event)
+    return None
 
 
 def _number(value: Any) -> bool:
@@ -1498,14 +1518,16 @@ class Executor:
 
     # A model's host's own tool (`tools.host_search`, WP-254).
 
-    def permit(self, context, tools: ToolSet, name: str, caller: Optional[Caller] = None) -> Round:
+    def permit(self, context, tools: ToolSet, name: str, caller: Optional[Caller] = None,
+               earlier: Optional[tuple] = None) -> Round:
         """Ask, once for the run, whether the model's host may run its tool `name` (one of `tools`, on): one call of it
         Tureen makes, with no parent and no arguments (`write_calls(permit=True)`), checked, asked about and settled
         as any call of its class, never counted. Its result in the log says the answer (`permitted`). Where another
         agent of the run asks it already (its permit written, with no result), nothing is written and nothing asked
         (an empty `Round`) once its result is written or the stretch ends: looked at and written under the lock of the
         run's agents (`agent.owner.Held`), so two agents never ask it at once, and one does not go on without the
-        answer another agent's question was given."""
+        answer another agent's question was given. `earlier`, (the option a person chose, the id of the run it was chosen
+        in), of the chat's turn before, stands in for the question where the policy would ask one."""
         holding = owners.held(context)
         with holding.lock if holding is not None else contextlib.nullcontext():
             state = self._permit_of(context, name) if holding is not None else _PERMIT_NONE
@@ -1528,7 +1550,8 @@ class Executor:
                 return Round()
             written = self.write_calls(context, [{'function': {'name': name, 'arguments': {}}}], tools=tools,
                                        permit=True)
-            return self.settle(context, tools, written, caller=caller)
+            calls = [_Call(one, earlier=earlier) for one in written]
+            return self._settle(context, tools, calls, self._read(context), caller=caller)
 
     def _permit_of(self, context, name: str) -> str:
         """The state of the run's permit for the host's tool `name`, read in one pass of the log: none written
@@ -1545,14 +1568,14 @@ class Executor:
     def permitted(self, context, name: str) -> Optional[bool]:
         """Whether the run's permit for the host's tool `name` let it run (`permit`): True where its result ended
         `ok`, False where it ended otherwise, None where no permit has a result yet (none asked, or one waiting)."""
-        found = None
-        for row in self._rows(context):
-            if row['type'] == ev.TOOL_CALL_START and _ours(row['event']).get('permit') is True \
-                    and row['event']['toolCallName'] == name:
-                found = row['event']['toolCallId']
-            elif found is not None and row['type'] == ev.TOOL_CALL_RESULT and row['event']['toolCallId'] == found:
-                return _ours(row['event']).get('ending') == ev.ENDED_OK
-        return None
+        found = _permit_result(self._rows(context), name)
+        return None if found is None else found.get('ending') == ev.ENDED_OK
+
+    def permit_answer(self, run_id: str, name: str) -> Optional[str]:
+        """The option a person chose about the permit of the host's tool `name` in the run `run_id`, or that it went by
+        (`goneBy`); None where it has none, was let or refused without asking, or was left unanswered."""
+        option = (_permit_result(self.runs.read_events(run_id), name) or {}).get('answer')
+        return option if option in policy.OPTION_KINDS else None
 
     def call_limit(self, context) -> Optional[int]:
         """The run's Maximum tool calls setting (`limits.max_tool_calls`), as set, nothing raised; None where the run
@@ -1944,6 +1967,15 @@ class Executor:
                         call.settled = self._over(call, verdict.key)
                     else:
                         call.waits = _LIMIT
+                elif asked is None and call.earlier is not None:
+                    # A permit that would be asked about goes by what a person answered in the chat's turn before.
+                    call.answer, call.gone_by = call.earlier
+                    if call.answer in policy.ALLOWING:
+                        call.pending = (policy.Allow(policy.BY_ANSWER), counted, answers)
+                    else:
+                        call.settled = self._ended(
+                            call, ev.ENDED_REFUSED, f'The user did not allow {call.written.name} earlier in this chat, '
+                                                    'so it was not run.', code=REJECTED)
                 elif asked is not None and self._shown(call, asked.facts):
                     call.pending = (verdict, counted, answers)
                 else:
@@ -1990,7 +2022,8 @@ class Executor:
                           for item in interrupts]
         return Round([call.settled for call in calls if call.settled is not None],
                      [call.written for call in waiting], context.ask(interrupts) if interrupts else None, limit,
-                     any(call.unanswered or (call.asked is not None and call.asked.option is None) for call in calls))
+                     any(call.unanswered or (call.asked is not None and call.asked.option is None) for call in calls
+                         if not call.written.permit))
 
     def _before_checks(self, context, calls: list, tools: ToolSet, tool_context: ToolContext,
                        lookup: handles.Lookup) -> None:
@@ -2324,8 +2357,12 @@ class Executor:
                                                       'sent to it.').format(
                     clean(caller.model), clean(self._host_name(caller.host_id)))})
         elif call.tool.by_host and caller is not None:
-            message = _('Allow {0} to search the web as the model answers, in this run? The host charges for each '
-                        'search beside the tokens.').format(clean(self._host_name(caller.host_id)))
+            # A chat's answer holds for the turns after it too (`permit`).
+            words = (_('Allow {0} to search the web as the model answers, in this chat? The host charges for each '
+                       'search beside the tokens.') if context.kind == 'chat'
+                     else _('Allow {0} to search the web as the model answers, in this run? The host charges for each '
+                            'search beside the tokens.'))
+            message = words.format(clean(self._host_name(caller.host_id)))
         elif verdict.site and verdict.always_ask:
             message = _('Allow {0} to reach {1}? This address is on this computer or your local network.').format(
                 title, verdict.site)
@@ -2701,6 +2738,8 @@ class Executor:
             ours['allowedBy'] = call.allowed_by
         if call.answer is not None:
             ours['answer'] = call.answer
+        if call.gone_by is not None:
+            ours['goneBy'] = call.gone_by
         if call.risk is not None:
             ours['risk'] = call.risk.risk_class
             if call.risk.site is not None:
@@ -2708,7 +2747,7 @@ class Executor:
             if (call.risk.always_ask or call.risk.keeps is not None) and ending == ev.ENDED_REFUSED:
                 ours['alwaysAsk'] = True  # asked every time: no `--yes` and no rule would have let it run
         return Settled(call.written.call_id, call.written.name, ending, words, ours, result,
-                       model_id=call.written.model_id)
+                       model_id=call.written.model_id, permit=call.written.permit)
 
     # Running the allowed ones, and answering every call in order.
 
@@ -3140,7 +3179,7 @@ class Executor:
         content = event.get('content')
         return Settled(written.call_id, written.name, ours.get('ending', ''),
                        content if isinstance(content, str) else json.dumps(content, ensure_ascii=False), dict(ours),
-                       message_id=event.get('messageId', ''), model_id=written.model_id)
+                       message_id=event.get('messageId', ''), model_id=written.model_id, permit=written.permit)
 
     @staticmethod
     def _result_bytes(context, caller: Optional[Caller]) -> Optional[int]:

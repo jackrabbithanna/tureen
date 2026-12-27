@@ -15737,6 +15737,11 @@ msgstr "ホストによるウェブ検索"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr "このチャットで、モデルの回答中に {0} がウェブを検索することを許可しますか？ホストはトークンとは別に検索ごとに料金を請求します。"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr "この実行で、モデルの回答中に {0} がウェブを検索することを許可しますか？ホストはトークンとは別に検索ごとに料金を請求します。"
 
@@ -16957,6 +16962,14 @@ msgstr "それぞれにチェックを入れていない限り、新しいスキ
 #: src/widgets/skill_import.py
 msgid "Review"
 msgstr "確認"
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr "このチャットで以前に許可されたため、再度の確認はありませんでした。"
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
+msgstr "このチャットで以前に許可されなかったため、再度の確認はありませんでした。確認を受けるには、検索をオフにしてからオンにしてください。"
 
 #: src/run_words.py
 msgid "Create a Skill"

@@ -1008,8 +1008,10 @@ class RecipeViewTests(AgentCase):
         self.assertTrue(set(presets.OWN_TOOLS) <= set(tab._offered()))
         # Nor are the tools of an agent's notes (WP-374).
         self.assertTrue(set(presets.MEMORY_TOOLS) <= set(tab._offered()))
+        # Nor is the host's search, on by the agent's default alone (WP-379).
+        self.assertIn(presets.SEARCH, tab._offered())
         self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered()
-                                          if name not in presets.OWN_TOOLS and name not in presets.MEMORY_TOOLS))
+                                          if name not in (*presets.OWN_TOOLS, *presets.MEMORY_TOOLS, presets.SEARCH)))
         self.assertNotIn(titles[presets.PLAN], shown)
         self.assertIn('Read File', shown)
         self.click(dialog.action_button)

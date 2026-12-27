@@ -15948,6 +15948,11 @@ msgstr "होस्ट द्वारा वेब खोज"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr "क्या {0} को इस चैट में, मॉडल के उत्तर देते समय वेब पर खोजने की अनुमति दें? होस्ट टोकन के अलावा हर खोज का शुल्क लेता है।"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr "क्या {0} को इस रन में, मॉडल के उत्तर देते समय वेब पर खोजने की अनुमति दें? होस्ट टोकन के अलावा हर खोज का शुल्क लेता है।"
 
@@ -17180,6 +17185,14 @@ msgstr "जब तक आपने उसके बॉक्स पर निश
 #: src/widgets/skill_import.py
 msgid "Review"
 msgstr "समीक्षा"
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr "इस चैट में पहले अनुमति दी गई थी, इसलिए फिर से नहीं पूछा गया।"
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
+msgstr "इस चैट में पहले अनुमति नहीं दी गई थी, इसलिए फिर से नहीं पूछा गया। पूछे जाने के लिए खोज को बंद करके फिर चालू करें।"
 
 #: src/run_words.py
 msgid "Create a Skill"

@@ -327,7 +327,7 @@ class _PromptLoop(AgentKind):
             return context.fail(_('A call to {0} needed an answer and nobody could give one, and the recipe says to '
                                   'fail then.').format((tool.title if tool is not None else '') or name),
                                 names.NOBODY, usage=spent.usage(), metadata=spent.metadata())
-        unanswered = [settled for settled in made.settled if settled.code == names.UNANSWERED]
+        unanswered = [settled for settled in made.settled if settled.code == names.UNANSWERED and not settled.permit]
         if ending is not None and ending.get('limit') is None and all(unattended(context, one) for one in unanswered):
             return None  # refused, as an approval closed for want of anybody: the model reads it and goes on
         return ending

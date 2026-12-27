@@ -104,6 +104,11 @@ class ChatEditor(Gtk.Box):
         if hasattr(self, '_summary'):
             self._summary()
 
+    def start_tools(self):
+        """A new chat's: what it has on to begin with (`OptionsPanel.start_tools`), no edit of the person's."""
+        self.options_panel.start_tools()
+        self._summary()
+
     def _summarize_options(self):
         # The composer is shared with other views, which keep thinking beside the model. Here it stands above
         # the options, in sight without opening them, the speed and Reply Detail at its right for a model that has them.
@@ -305,9 +310,9 @@ class ChatEditor(Gtk.Box):
         self.on_host_changed()
 
     def _tool_capabilities_changed(self, *args):
-        self.show_limits()
         self.options_panel.tool_support = self.chat_input.tool_support
         self.options_panel.tools_loading = self.chat_input.capabilities_loading
+        self.show_limits()  # and says how many tools a turn is sent with, by what the model takes
         self.options_panel.update_tools_notice()
 
     # Closing.

@@ -17445,6 +17445,11 @@ msgstr ""
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr ""
 
@@ -18688,6 +18693,14 @@ msgstr ""
 
 #: src/widgets/skill_import.py
 msgid "Review"
+msgstr ""
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr ""
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
 msgstr ""
 
 #: src/run_words.py

@@ -280,7 +280,8 @@ class Approver(Protocol):
     bound does not apply while it waits: nothing is being stopped then.
 
     It returns the AG-UI resume entries (`events.resume_entry`), one for each interrupt, or None to walk away, which
-    answers each `cancelled` (the run then fails `unanswered`). Once `asked.over` is set, what it returns is dropped.
+    answers each `cancelled` (the run then ends `unanswered`; after the one question whether the model's host may search
+    the web it goes on without). Once `asked.over` is set, what it returns is dropped.
     When another change came first and the question still stands, it is called again with the new generation.
 
     An approver that changes its terminal's modes may also have `restore()`, which puts them back: the runner calls it

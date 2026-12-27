@@ -15967,6 +15967,11 @@ msgstr "Sunucunun web araması"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr "Bu sohbette, model yanıt verirken {0} web’de arama yapabilsin mi? Sunucu her arama için jetonlardan ayrı ücret alır."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr "Bu çalıştırmada, model yanıt verirken {0} web’de arama yapabilsin mi? Sunucu her arama için jetonlardan ayrı ücret alır."
 
@@ -17199,6 +17204,14 @@ msgstr "Kutusunu işaretlemediyseniz yeni bir beceri için betiklere izin verilm
 #: src/widgets/skill_import.py
 msgid "Review"
 msgstr "İnceleme"
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr "Bu sohbette daha önce izin verildi, bu yüzden yeniden sorulmadı."
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
+msgstr "Bu sohbette daha önce izin verilmedi, bu yüzden yeniden sorulmadı. Sorulması için aramayı kapatıp açın."
 
 #: src/run_words.py
 msgid "Create a Skill"

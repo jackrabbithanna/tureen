@@ -1167,6 +1167,15 @@ class RunDatabase(Repository):
         with self._get_conn() as conn:
             return self._read_run(conn, run_id)
 
+    def turn_before(self, session_id, run_id, kind):
+        """The session's newest run of `kind` before `run_id`, one another has taken the place of since among them, but
+        none that was refused as it was sent; None where there is none."""
+        with self._get_conn() as conn:
+            row = conn.execute(f"""SELECT {RUN_COLUMNS} FROM runs WHERE session_id=? AND kind=?
+                AND state<>'TASK_STATE_REJECTED' AND ordinal<(SELECT ordinal FROM runs WHERE id=?)
+                ORDER BY ordinal DESC LIMIT 1""", (session_id, kind, run_id)).fetchone()
+        return None if row is None else _run(row)
+
     def read_events(self, run_id, after=0, limit=None):
         """The run's stored events after a sequence, in order; the first `limit` of them, or all when None."""
         with self._get_conn() as conn:

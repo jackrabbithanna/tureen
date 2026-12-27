@@ -42,6 +42,7 @@ from src import window as window_module
 from src.widgets import chat_view
 from src.widgets import timeline as tl
 from src.widgets.chat_view import ChatEndingRow, ChatReplyRow, ChatTab, ChatUserRow, SearchQuestionRow
+from src.widgets.options_panel import OptionsPanel
 from src.widgets.source_views import SourcesView
 from src.window import TureenWindow
 from test_ui import pump_until
@@ -174,9 +175,15 @@ def texts(widget):
 
 
 class ViewCase(unittest.TestCase):
-    """A window over a real engine, the hosts' model lists and chat replaced."""
+    """A window over a real engine, the hosts' model lists and chat replaced. A new chat has no tool on, but where
+    `STARTED` says it starts as the application's does, with the web on (WP-379)."""
+    STARTED = False
+
     def setUp(self):
         test_ui.UITests.setUp(self)
+        start = OptionsPanel.start_tools
+        self.stack.enter_context(patch.object(OptionsPanel, 'start_tools',
+                                              lambda panel: start(panel) if self.STARTED else None))
         # The model thinks, takes tools and reads images.
         self.stack.enter_context(provider_patch('show_model', return_value={
             'capabilities': ['completion', 'thinking', 'tools', 'vision']}))
@@ -4812,8 +4819,8 @@ def searching(**kwargs):
 
 
 class HostSearchViewTests(ToolCase):
-    """The chat's switch of the host's search (WP-254): shown only for a model whose host can search, off to begin
-    with, asked about once for the turn as Network access says; what the host found shown with the reply as links,
+    """The chat's switch of the host's search (WP-254): shown only for a model whose host can search, off here to
+    begin with (`ViewCase.STARTED`), asked about once as Network access says; what the host found shown with the reply as links,
     sources then Google's suggestions, and again when the chat is opened again."""
 
     def setUp(self):
@@ -4872,6 +4879,154 @@ class HostSearchViewTests(ToolCase):
             self.settled(tab)
             self.reply(tab, 'An answer')
             self.assertFalse(self.chat.call_args.kwargs.get('tools'))
+
+
+class StartedChatTests(ToolCase):
+    """A new chat with the web on (WP-379): the host's search and Fetch Web Page, the start's and no edit; asked about once
+    for the chat; what a model that takes no tools is sent; what a draft, a chat reopened and a switch by hand change."""
+    STARTED = True
+    BOTH = ['fetch_url', 'web_search']
+
+    def setUp(self):
+        able = patch.object(OllamaProvider, 'capabilities',
+                            dataclasses.replace(OllamaProvider.capabilities, web_search=True))
+        able.start()
+        self.addCleanup(able.stop)
+        super().setUp()
+
+    def record(self, tab):
+        return self.stored(tab.session_id)[-1]['fields']['request']
+
+    def permit(self, tab):
+        """The card of the newest turn's permit, settled."""
+        pump_until(lambda: self.cards(tab, 'web_search') and self.cards(tab, 'web_search')[-1].row.fields.get('ending'),
+                   timeout=WAIT)
+        return self.cards(tab, 'web_search')[-1]
+
+    def begun(self, tab, option):
+        """The chat's first turn, its question answered with the button `option`."""
+        self.chat.side_effect = answer('First.')
+        self.send(tab, 'One')
+        self.waiting(tab)
+        self.click(self.button(self.card(tab, 'web_search'), option))
+        self.settled(tab)
+
+    def test_both_are_on_and_the_tab_is_no_draft_until_the_person_edits_it(self):
+        window, tab = self.window()
+        panel = tab.options_panel
+        pump_until(lambda: panel.web_search_list.get_visible(), timeout=WAIT)
+        self.assertTrue(panel.web_search_row.get_active() and panel._tool_switches['fetch_url'].get_active())
+        self.assertEqual(panel.tool_names(), self.BOTH)
+        self.assertEqual(tab.advanced.get_label(), _('Options') + ': ' + _('{0} Tools').format(2))
+        self.assertEqual((tab.draft.revision, tab.draft.dirty), (0, False))
+        # Written in, it is a draft and holds them; switched off there, they stay off in the draft reopened.
+        panel.web_search_row.set_active(False)
+        panel._tool_switches['fetch_url'].set_active(False)
+        self.type(tab, 'Unsent')
+        draft_id = tab.draft.id
+        self.close_tab(tab)
+        pump_until(lambda: draft_id in window.draft_rows, timeout=WAIT)
+        window.activate_action('win.draft_open', GLib.Variant('s', draft_id))
+        pump_until(lambda: any(t.draft.id == draft_id for t in window.tabs()), timeout=WAIT)
+        opened = next(t for t in window.tabs() if t.draft.id == draft_id)
+        self.tabs.append(opened)
+        test_ui.wait_for_model(opened)
+        self.assertEqual(opened.options_panel.tool_names(), [])
+        self.assertFalse(opened.options_panel.web_search_row.get_active())
+
+    def test_asked_at_the_first_message_and_not_at_the_second_which_says_so_and_again_once_switched(self):
+        _window, tab = self.window()
+        self.begun(tab, _('Allow Once'))
+        self.assertEqual((self.record(tab)['toolNames'], 'askSearch' in self.record(tab)), (self.BOTH, False))
+        self.assertIn({'type': 'web_search', 'max_uses': 5, 'left': 100}, self.chat.call_args.kwargs['tools'])
+        self.chat.side_effect = answer('Second.')
+        self.send(tab, 'Two')
+        self.settled(tab)
+        self.reply(tab, 'Second.')
+        words = 'Allowed earlier in this chat, so it was not asked again.'
+        card = self.permit(tab)
+        pump_until(lambda: words in self.notes(tab).get(card.row.id, ''), timeout=WAIT)
+        self.assertEqual(list(self.notes(tab).values()).count(words), 1)
+        self.assertEqual(self.labels(card), [])
+        # Off and on by hand: the next turn says so and asks; the one after it does not say so.
+        row = tab.options_panel.web_search_row
+        row.set_active(False)
+        row.set_active(True)
+        self.chat.side_effect = answer('Third.')
+        self.send(tab, 'Three')
+        self.waiting(tab)
+        self.assertIs(self.record(tab)['askSearch'], True)
+        self.assertEqual(tab.options_panel.search_switched, 0)
+        self.click(self.button(self.cards(tab, 'web_search')[-1], _('No')))
+        self.settled(tab)
+        self.chat.side_effect = answer('Fourth.')
+        self.send(tab, 'Four')
+        self.settled(tab)
+        self.assertNotIn('askSearch', self.record(tab))
+        self.assertFalse([tool for tool in self.chat.call_args.kwargs['tools'] if tool['type'] == 'web_search'])
+        card = self.permit(tab)
+        pump_until(lambda: self.notes(tab).get(card.row.id, '').startswith('Not allowed earlier in this chat'), timeout=WAIT)
+
+    def test_switched_by_hand_is_kept_with_the_draft(self):
+        window, tab = self.window()
+        row = tab.options_panel.web_search_row
+        row.set_active(False)
+        row.set_active(True)
+        self.type(tab, 'Unsent')
+        panel = tab.read_draft()['settings']['panel']
+        self.assertEqual((panel['search_switched'], sorted(panel['tool_names'])), (True, self.BOTH))
+        self.assertEqual(panel['started'], ['fetch_url'])
+        tab.draft.restoring = True
+        tab.editor.restore_draft(tab.read_draft())
+        tab.draft.restoring = False
+        self.assertEqual((tab.options_panel.search_switched, tab.options_panel.started), (1, {'fetch_url'}))
+
+    def test_a_model_said_to_take_no_tools_is_sent_neither_and_one_switched_by_hand_is(self):
+        self.stack.enter_context(provider_patch('show_model', return_value={'capabilities': ['completion']}))
+        _window, tab = self.window()
+        panel = tab.options_panel
+        pump_until(lambda: panel.tool_support is False, timeout=WAIT)
+        self.assertEqual((panel.tool_names(), panel.tools_notice.get_visible(), tab.advanced.get_label()),
+                         ([], False, _('Options')))
+        self.chat.side_effect = answer('Plain.')
+        self.send(tab, 'Hi')
+        self.settled(tab)
+        self.reply(tab, 'Plain.')
+        self.assertEqual(tab.error, '')
+        self.assertNotIn('toolNames', self.record(tab))
+        self.assertFalse(self.chat.call_args.kwargs.get('tools'))
+        self.assertEqual(self.cards(tab), [])
+        # The person's own choice is sent, as any tool switched on is.
+        self.switch(tab, 'kit_read')
+        self.chat.side_effect = answer('With one.')
+        self.send(tab, 'Read')
+        self.settled(tab)
+        self.assertEqual(self.record(tab)['toolNames'], ['kit_read'])
+
+    def test_a_host_that_cannot_search_is_sent_the_page_tool_alone_and_nothing_is_asked(self):
+        with patch.object(OllamaProvider, 'capabilities',
+                          dataclasses.replace(OllamaProvider.capabilities, web_search=False)):
+            _window, tab = self.window()
+            self.send(tab, 'Hi')
+            self.settled(tab)
+            self.reply(tab, 'An answer')
+            self.assertEqual(self.record(tab)['toolNames'], ['fetch_url'])
+            self.assertEqual([tool['function']['name'] for tool in self.chat.call_args.kwargs['tools']], ['fetch_url'])
+            self.assertEqual(self.cards(tab), [])
+
+    def test_a_chat_reopened_has_what_its_last_turn_had(self):
+        window, tab = self.window()
+        tab.options_panel.web_search_row.set_active(False)
+        tab.options_panel._tool_switches['fetch_url'].set_active(False)
+        self.chat.side_effect = answer('Plain.')
+        self.send(tab, 'No tools')
+        self.settled(tab)
+        session = tab.session_id
+        self.close_tab(tab)
+        again = self.reopen(window, session)
+        self.settled(again)
+        self.assertEqual(again.options_panel.tool_names(), [])
+        self.assertFalse(again.options_panel.web_search_row.get_active())
 
 
 class OpenAIViewCase(ToolCase):

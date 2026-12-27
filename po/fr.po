@@ -16053,6 +16053,11 @@ msgstr "Recherche web par l’hôte"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr "Autoriser {0} à chercher sur le web pendant que le modèle répond, dans cette discussion ? L’hôte facture chaque recherche en plus des jetons."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr "Autoriser {0} à chercher sur le web pendant que le modèle répond, dans cette exécution ? L’hôte facture chaque recherche en plus des jetons."
 
@@ -17285,6 +17290,14 @@ msgstr "Les scripts ne sont pas autorisés pour une nouvelle, sauf si vous avez 
 #: src/widgets/skill_import.py
 msgid "Review"
 msgstr "Examen"
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr "Autorisé plus tôt dans cette discussion, la question n’a donc pas été reposée."
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
+msgstr "Refusé plus tôt dans cette discussion, la question n’a donc pas été reposée. Désactivez puis réactivez la recherche pour que la question soit posée."
 
 #: src/run_words.py
 msgid "Create a Skill"

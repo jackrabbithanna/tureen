@@ -746,6 +746,7 @@ class HostTests(unittest.TestCase):
         pump_until(lambda: tab.chat_input.get_selected_model() and not tab.chat_input._models_loading)
         tab.chat_input.select_model('test')
         wait_for_model(tab)
+        tab.options_panel.set_tool_names([])  # without what a new chat starts with (WP-379)
         return tab
 
     def send(self, tab, text):

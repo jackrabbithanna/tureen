@@ -1783,7 +1783,7 @@ class AgentKind(RunKind):
                 stretch.tools = finding.offering(stretch.tools, history, owner)
             # The host's search, where the session has it on, the model can, calls are left and the run's permit let
             # it: asked once for the run, by whichever agent needs it first, before the first request that would
-            # offer it (`chat_run.search_offered`).
+            # offer it (`chat_run.search_offered`); left unanswered, the run goes on without it.
             entry, ask = search_offered(app, context, stretch.connection, stretch.details, stretch.tools,
                                         stretch.caller)
             if ask is not None:

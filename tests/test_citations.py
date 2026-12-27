@@ -444,7 +444,7 @@ class ChatTests(ClaudeHost, LoopCase):
 class AgentTests(ClaudeHost, AgentCase):
     def test_an_agent_s_reply_keeps_what_it_cites_of_its_message_s_file(self):
         self.server.replies = [(200, reply(('Grey', page(1, 2)), ('.',)))]
-        params = agent_params('Read it.', rec.target(self.HOST, HAIKU))
+        params = agent_params('Read it.', rec.target(self.HOST, HAIKU), tools=['kit_read'])
         params['message']['parts'].append(rec.raw_part(TWO_PAGES, 'application/pdf', NAME))
         task = self.sent(params)
         task = self.reach(task['id'], *rec.TERMINAL, *rec.WAITING)

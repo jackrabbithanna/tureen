@@ -216,10 +216,11 @@ def _editor_of(view, wire):
     return made or None
 
 
-def request_record(settings, supersedes=None, tool_names=None):
+def request_record(settings, supersedes=None, tool_names=None, ask_search=False):
     """The request record of a chat turn: its target and what `settings` (a RequestSettings, its tools in
     OpenAI's form) sends, the sources it searches (`query` the override), the panel's state as `editor`, the
-    messages it replaces, and `tool_names`, Tureen's tools switched on (`toolNames`; the playground's are `tools`)."""
+    messages it replaces, and `tool_names`, Tureen's tools switched on (`toolNames`; the playground's are `tools`), with
+    `ask_search` where the person switched the host's search on since the turn before (`askSearch`, kept while it is on)."""
     wire, view, target = settings.wire, settings.view, settings.target
     knowledge = None
     if view.knowledge.get('enabled'):
@@ -232,7 +233,8 @@ def request_record(settings, supersedes=None, tool_names=None):
         tools=agui_tools(wire.tools) or None, knowledge=knowledge, keep_alive=wire.keep_alive,
         logprobs=True if wire.logprobs else None, top_logprobs=wire.top_logprobs if wire.logprobs else None,
         speed=wire.speed, verbosity=wire.verbosity, editor=_editor_of(view, wire), supersedes=list(supersedes) if supersedes else None,
-        tool_names=list(tool_names) if tool_names else None)
+        tool_names=list(tool_names) if tool_names else None,
+        ask_search=True if ask_search and host_search.NAME in (tool_names or ()) else None)
 
 
 def tool_names_of(record):
@@ -295,11 +297,11 @@ def request_message(prompt, attachments=(), context_id=None, message_id=None, dr
 
 
 def send_params(settings, prompt, attachments=(), context_id=None, draft=None, supersedes=None, tool_names=None,
-                quick=False, names=None):
+                quick=False, names=None, ask_search=False):
     """`SendMessage` params that start a turn in the session `context_id`, or in a new one; `tool_names` are the
-    tools of Tureen's the turn's model may call, `names` the attachments' files' (`request_message`). With `quick`, the new session is a quick ask's (`quick`), which no
+    tools of Tureen's the turn's model may call, `ask_search` is `request_record`'s, `names` the attachments' files' (`request_message`). With `quick`, the new session is a quick ask's (`quick`), which no
     list shows; a later turn in it needs no mark."""
-    record = request_record(settings, supersedes, tool_names)
+    record = request_record(settings, supersedes, tool_names, ask_search)
     if quick:
         record['quick'] = True
     return rec.send_params(request_message(prompt, attachments, context_id, draft=draft, names=names), record)
@@ -366,21 +368,22 @@ def names_of(tree):
     return {**citations.file_names(asked.get('parts')), **attached_text.served_of(asked.get('parts'), ev.TUREEN)}
 
 
-def regenerate_params(settings, turns, context_id, tool_names=None):
+def regenerate_params(settings, turns, context_id, tool_names=None, ask_search=False):
     """A new run asking the first of `turns` (the trees of the current runs from that one on, every one of
     them) again: it repeats the prompt and its attachments and replaces their messages (a chat's Run Again).
     Tureen's tools are those `tool_names` names, else the first turn's."""
     prompt, attachments, _uids = turn_of(turns[0])
-    return edit_params(settings, turns, prompt, attachments, context_id, tool_names, names_of(turns[0]))
+    return edit_params(settings, turns, prompt, attachments, context_id, tool_names, names_of(turns[0]), ask_search)
 
 
-def edit_params(settings, turns, prompt, attachments, context_id, tool_names=None, names=None):
+def edit_params(settings, turns, prompt, attachments, context_id, tool_names=None, names=None, ask_search=False):
     """A new run asking `prompt` with `attachments` (`names`, their files') in place of the first of `turns` and all after it (a chat's
     Edit). Tureen's tools switched on are those `tool_names` names, else those the first of `turns` had."""
     supersedes = [uid for tree in turns for uid in turn_of(tree)[2]]
     if tool_names is None:
         tool_names = tool_names_of(turns[0]['fields'].get('request') or {})
-    return send_params(settings, prompt, attachments, context_id, supersedes=supersedes, tool_names=tool_names, names=names)
+    return send_params(settings, prompt, attachments, context_id, supersedes=supersedes, tool_names=tool_names, names=names,
+                       ask_search=ask_search)
 
 
 def whole_tail(named, turns):
@@ -1900,12 +1903,13 @@ def write_searches(app, context, reply, done):
         app.executor.host_calls(context, host_search.NAME, searches, parent=reply.message.id)
 
 
-def search_offered(app, context, connection, details, tools, caller):
+def search_offered(app, context, connection, details, tools, caller, earlier=lambda: None):
     """(the entry of the host's search among the next request's tools or None, the outcome that ends the stretch to
     ask or None). Offered where the run's tools have it on (`ToolSet.hosted`), the model says its host can search,
     calls are left under `limits.max_tool_calls`, and the run's permit let it: asked for once, before the first
-    request that would offer it (`Executor.permit`), as Network access says. Its `max_uses` is one number for the
-    run (`host_search.entry`), what is left beside it, never sent."""
+    request that would offer it (`Executor.permit`), as Network access says; `earlier` gives what a person answered
+    before the run that stands in for the question, a chat's alone (`ChatKind._answered_before`). A permit nobody answered
+    lets nothing. Its `max_uses` is one number for the run (`host_search.entry`), what is left beside it, never sent."""
     if host_search.NAME not in tools.hosted() or not connection.model_capabilities(details).web_search:
         return None, None
     left = app.executor.calls_left(context)
@@ -1913,7 +1917,7 @@ def search_offered(app, context, connection, details, tools, caller):
         return None, None
     allowed = app.executor.permitted(context, host_search.NAME)
     if allowed is None:
-        made = app.executor.permit(context, tools, host_search.NAME, caller)
+        made = app.executor.permit(context, tools, host_search.NAME, caller, earlier())
         if made.ask is not None:
             return None, made.ask
         allowed = app.executor.permitted(context, host_search.NAME)
@@ -2010,12 +2014,13 @@ def round_end(context, made, spent, spent_by):
     """(the ask, the ending) of the executor's round `made`, what its tools spent added to the stretch's first: the
     outcome that ends the stretch to ask, or None; and, when the run ends here, the figures its close names (an
     approval of the round nobody answered, in this stretch or an earlier one of it: `unanswered`; a limit nobody
-    raised: `limit`; and a `note` for a person), or None for the model to be asked again."""
+    raised: `limit`; and a `note` for a person), or None for the model to be asked again, as it is after a permit of the
+    host's search nobody answered (`Settled.permit`)."""
     spent.ran(spent_by(made))
     context.spent(spent.usage(), spent.metadata())
     if made.ask is not None:
         return made.ask, None
-    unanswered = made.unanswered or any(settled.code == UNANSWERED for settled in made.settled)
+    unanswered = made.unanswered or any(settled.code == UNANSWERED and not settled.permit for settled in made.settled)
     if not unanswered and made.limit is None:
         return None, None
     note = _('Limit reached') if made.limit is not None else _('Stopped: a question about a tool call was not answered.')
@@ -2057,6 +2062,9 @@ class ChatKind(RunKind):
     waiting (`Executor.resume`): a question asked again ends the stretch again; an approval nobody answered ends
     the turn (`unanswered` on the closing); a limit nobody raised completes it with the limit named (`limit`).
     What the tools of a stretch spent is added to the stretch's figures before it ends, as the model's own.
+
+    The host's search is asked about once for the chat: a turn that would ask goes by what a person answered in the turn
+    before it on the same host (`_answered_before`).
 
     A reply with reasoning and nothing else is asked again once, then reported as a failure; an empty reply whose
     host counted output tokens is a failure that names the host.
@@ -2256,7 +2264,8 @@ class ChatKind(RunKind):
                 # What the model found so far is offered from here on, and counted in the request's estimate.
                 tools = finding.offering(tools, context.history())
             # The host's search where the switch is on, the model can and the run's permit let it (asked once).
-            entry, ask = search_offered(app, context, connection, details, tools, caller)
+            entry, ask = search_offered(app, context, connection, details, tools, caller,
+                                        lambda: self._answered_before(context))
             if ask is not None:
                 return ask
             sending = dataclasses.replace(sending, tools=[*([entry] if entry else []), *(wire.tools or []),
@@ -2298,6 +2307,20 @@ class ChatKind(RunKind):
                 log.exception('Chat %s: the answer could not be written', context.task_id)
                 return context.fail(str(exc) or _('Error occurred.'))
             said = sent_messages(context.context_details(), context.task_id, joined)[0]
+
+    def _answered_before(self, context):
+        """(the option a person chose about the host's search, the turn's run) of the chat's turn before this one, one
+        sent and since replaced among them, where it was of the same host: its own question's or the one it went by, so that
+        one answer covers every turn that follows. None, and the turn asks anew: the chat's first; after a turn of another
+        host, one with the search off, or one nobody answered; and where the person switched the search on since
+        (`askSearch`)."""
+        if context.request.get('askSearch'):
+            return None
+        before = self.app.executor.runs.turn_before(context.context_id, context.task_id, self.name)
+        if before is None or before['request']['target']['hostId'] != context.request['target']['hostId']:
+            return None
+        option = self.app.executor.permit_answer(before['id'], host_search.NAME)
+        return None if option is None else (option, before['id'])
 
     def count_request(self, record, prompt, files, details, values, reading, cancel):
         """(the connection, a function that has the request counted, given a cancellable) of the request a turn of `record`

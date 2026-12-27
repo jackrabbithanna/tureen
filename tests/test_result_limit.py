@@ -632,7 +632,7 @@ class OpenAIHostTests(test_agent_cost.CostCase):
                 details = openai_platform.describe({'id': model})
                 self.assertEqual((details['context_length'], details['max_completion_tokens']), (context, most))
                 task = self.run_agent([piece(calls=[call('kit_read', key='a')]), done()], [piece('Done.'), done()],
-                                      target=rec.target(self.HOST, model))
+                                      target=rec.target(self.HOST, model), tools=['kit_read'])
                 self.assertEqual(task['status']['state'], rec.COMPLETED)
                 self.assertTrue(all(host == openai_platform.URL for host in self.hosts[-2:]), self.hosts)
                 # The ceiling: 32,768 tokens, 128 KiB, the model's context known.

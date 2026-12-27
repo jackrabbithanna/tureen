@@ -16052,6 +16052,11 @@ msgstr "Websuche durch den Host"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr "{0} erlauben, während der Antwort des Modells im Web zu suchen, in diesem Chat? Der Host berechnet jede Suche zusätzlich zu den Tokens."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr "{0} erlauben, während der Antwort des Modells im Web zu suchen, in diesem Lauf? Der Host berechnet jede Suche zusätzlich zu den Tokens."
 
@@ -17284,6 +17289,14 @@ msgstr "Skripte sind für einen neuen nicht erlaubt, außer Sie haben sein Käst
 #: src/widgets/skill_import.py
 msgid "Review"
 msgstr "Durchsicht"
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr "In diesem Chat bereits erlaubt, daher wurde nicht erneut gefragt."
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
+msgstr "In diesem Chat bereits abgelehnt, daher wurde nicht erneut gefragt. Schalten Sie die Suche aus und wieder ein, um gefragt zu werden."
 
 #: src/run_words.py
 msgid "Create a Skill"

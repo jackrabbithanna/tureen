@@ -16201,6 +16201,11 @@ msgstr "البحث في الويب عبر المضيف"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr "هل تسمح لـ {0} بالبحث في الويب أثناء إجابة النموذج، في هذه الدردشة؟ يتقاضى المضيف رسومًا عن كل بحث إلى جانب الرموز."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr "هل تسمح لـ {0} بالبحث في الويب أثناء إجابة النموذج، في هذا التشغيل؟ يتقاضى المضيف رسومًا عن كل بحث إلى جانب الرموز."
 
@@ -17481,6 +17486,14 @@ msgstr "لا يُسمح بالنصوص البرمجية لأي مهارة جدي
 #: src/widgets/skill_import.py
 msgid "Review"
 msgstr "مراجعة"
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr "سُمح بذلك سابقًا في هذه الدردشة، لذا لم يُطرح السؤال مجددًا."
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
+msgstr "لم يُسمح بذلك سابقًا في هذه الدردشة، لذا لم يُطرح السؤال مجددًا. أوقف البحث ثم شغّله ليُطرح السؤال."
 
 #: src/run_words.py
 msgid "Create a Skill"

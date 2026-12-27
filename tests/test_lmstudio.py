@@ -137,6 +137,7 @@ class HostFixture(Loopback):
         pump_until(lambda: tab.chat_input.get_selected_model() and not tab.chat_input._models_loading)
         tab.chat_input.select_model(model)
         wait_for_model(tab, model)
+        tab.options_panel.set_tool_names([])  # without what a new chat starts with (WP-379)
         return tab
 
     def select(self, tab, model):

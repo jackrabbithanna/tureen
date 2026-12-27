@@ -15740,6 +15740,11 @@ msgstr "호스트의 웹 검색"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr "이 채팅에서 모델이 답하는 동안 {0}이(가) 웹을 검색하도록 허용할까요? 호스트는 토큰과 별도로 검색마다 요금을 부과합니다."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr "이번 실행에서 모델이 답하는 동안 {0}이(가) 웹을 검색하도록 허용할까요? 호스트는 토큰과 별도로 검색마다 요금을 부과합니다."
 
@@ -16960,6 +16965,14 @@ msgstr "해당 상자를 선택하지 않았다면 새 스킬의 스크립트는
 #: src/widgets/skill_import.py
 msgid "Review"
 msgstr "검토"
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr "이 채팅에서 앞서 허용했으므로 다시 묻지 않았습니다."
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
+msgstr "이 채팅에서 앞서 허용하지 않았으므로 다시 묻지 않았습니다. 다시 물어보게 하려면 검색을 껐다가 켜세요."
 
 #: src/run_words.py
 msgid "Create a Skill"

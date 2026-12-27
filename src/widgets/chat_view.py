@@ -71,6 +71,7 @@ from ..settings_registry import ASSUMED_CONTEXT, CHAT_AUTOCOMPACT, DEFAULT_NEAR_
 from ..structured import InvalidSchema
 from ..tab import ChatEditor
 from ..tool_calling import InvalidTools
+from ..tools import host_search
 from . import feedback
 from . import timeline as tl
 from .answering import Answering, compacting, newest
@@ -810,6 +811,8 @@ class ChatTab(Gtk.Box):
         self.editor.count_button.connect('clicked', self.count_exactly)
         if draft:
             self.restore_draft(draft)
+        elif chat and not saved:
+            self.editor.start_tools()  # the web on (WP-379); the draft hears nothing of it
         if saved:
             self.timeline.set_visible(True)
             self._open_timeline(saved['id'])
@@ -1096,6 +1099,10 @@ class ChatTab(Gtk.Box):
         if self._estimate_source:
             GLib.source_remove(self._estimate_source)
         tool_names = held.tool_names if held is not None else self.options_panel.tool_names() if chat else []
+        names_sent = replacing.tool_names if replacing is not None and replacing.kind == 'again' else tool_names
+        # The host's search switched on by hand since the last turn: this one asks about it again, and says so.
+        switched = held.switched if held is not None else self.options_panel.search_switched if chat else 0
+        switched = sending.switched = switched if host_search.NAME in names_sent else 0
         pages = held.pages if held is not None else self.chat_input.document_pages()
         files = held.files if held is not None else self.chat_input.document_names()
         wire = held.wire if held is not None else self._with_tureens(settings.wire)
@@ -1117,14 +1124,15 @@ class ChatTab(Gtk.Box):
                     return
                 if replacing is not None and replacing.kind == 'again':
                     params = chat_run.regenerate_params(settings, replacing.trees, context,
-                                                        tool_names=replacing.tool_names)
+                                                        tool_names=replacing.tool_names, ask_search=bool(switched))
                 elif replacing is not None:
                     params = chat_run.edit_params(settings, replacing.trees, prompt, attached, context,
-                                                  tool_names=tool_names, names=names)
+                                                  tool_names=tool_names, names=names, ask_search=bool(switched))
                 elif chat:
                     # The run consumes the draft it was written in, in the transaction that stores it.
                     params = chat_run.send_params(settings, prompt, attached, context, draft=(draft_id, revision),
-                                                  tool_names=tool_names or None, names=names)
+                                                  tool_names=tool_names or None, names=names,
+                                                  ask_search=bool(switched))
                 else:
                     params = generate_run.send_params(settings, prompt, attached, context)
                 sent.params = params
@@ -1156,7 +1164,8 @@ class ChatTab(Gtk.Box):
             self._stopping = False
             if sent.unanswered is not None:
                 self._unanswered = SimpleNamespace(params=sent.unanswered, prompt=sent.prompt, draft_id=draft_id,
-                                                   revision=revision, replacing=sending.replacing)
+                                                   revision=revision, replacing=sending.replacing,
+                                                   switched=sending.switched)
                 self.error = _('The connection was lost as this was sent. Once Tureen has reconnected, this tab '
                                'shows whether it was received.')
                 if not self.engine.stopped:
@@ -1167,11 +1176,15 @@ class ChatTab(Gtk.Box):
             return False
         refused = task['status']['state'] == rec.REJECTED
         replacing = sending.replacing
+        if sending.switched and not refused:
+            self.options_panel.search_told(sending.switched)
         if replacing is not None:
             # Run Again consumed no draft and left the composer as it was. An edit taken: the draft held aside comes
             # back to the composer, as it is still saved; refused, the edit stays there to be changed or cancelled.
             if replacing.kind == 'edit' and not refused and self._edit is replacing.edit:
                 self._end_edit()
+            if sending.switched and not refused:
+                self.draft.changed()  # the draft kept says it no longer
         elif not refused and self.draft.revision == revision:
             self.draft.consumed()  # the run consumed it; the composer is emptied as a sent turn leaves it
             self.draft.restoring = True
@@ -1461,7 +1474,8 @@ class ChatTab(Gtk.Box):
                 **({'keepAlive': settings.wire.keep_alive} if settings.wire.keep_alive not in (None, '') else {})}
         held = SimpleNamespace(prompt=prompt, settings=settings, images=images, revision=self.draft.revision, wire=wire,
                                pages=pages, files=self.chat_input.document_names(),
-                               tool_names=self.options_panel.tool_names(), turn=self._turn)
+                               tool_names=self.options_panel.tool_names(),
+                               switched=self.options_panel.search_switched, turn=self._turn)
         engine, session = self.engine, self.session_id
         sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), replacing=None)
         self.error = ''
@@ -1921,8 +1935,10 @@ class ChatTab(Gtk.Box):
         state = reader.root.fields.get('state')
         came = _ours(row.fields).get('outside')
         # An outside server's tool says so, by its server, as the record kept it.
+        # A permit of the host's search that went by the answer of the turn before (`goneBy`) says so: nothing was asked.
         note = '\n'.join(filter(None, (_('From outside Tureen: the server {0}, its tool {1}').format(
             came.get('server') or '', came.get('tool') or '') if isinstance(came, dict) else None,
+            run_words.search_gone_by_words(_ours(row.fields)),
             self._note_of(row))))
         said = {'title': tool['title'] if tool else row.fields.get('name'),
                 'working': state in (rd.NEW, rd.WORKING) and not reader.root.fields.get('truncated')
@@ -2803,8 +2819,8 @@ class ChatTab(Gtk.Box):
         # What attaching again read (the hosts, the panel) may have touched the draft: the composer is emptied
         # as a sent turn leaves it while it still holds what was sent.
         unchanged = self.chat_input.entry.read_draft() == lost.prompt
-        return self._sent(SimpleNamespace(cancel=Gio.Cancellable(), replacing=lost.replacing), sent, lost.draft_id,
-                          self.draft.revision if unchanged else lost.revision)
+        return self._sent(SimpleNamespace(cancel=Gio.Cancellable(), replacing=lost.replacing, switched=lost.switched),
+                          sent, lost.draft_id, self.draft.revision if unchanged else lost.revision)
 
     def prepare_shutdown(self, keep_runs=False):
         """Stop work and close dialogs so the application can quit. A run working is the engine's: it carries on

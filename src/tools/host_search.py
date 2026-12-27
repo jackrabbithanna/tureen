@@ -6,12 +6,14 @@ It is no tool Tureen runs. The host searches as the model answers, where the mod
 search as an entry of its tools (`entry`, `providers.WEB_SEARCH`): an agent's run whose session has the tool on, a
 chat whose switch is on (the tool among the turn's `toolNames`). Its definition is never offered as a function
 (`Tool.by_host`), nor listed for or called by a client of Tureen's MCP server, nor listed where nothing names its
-source (`registry.NAMED_ONLY`): only an agent's run's sources name it (`agent.presets`), and no default has it on.
+source (`registry.NAMED_ONLY`): an agent's run's sources name it (`agent.presets`), whose default has it on, and a
+recipe's, whose default has not; a new chat starts with it on (`widgets.options_panel`, WP-379).
 
 Asked once for a run: before the first request that would offer it, Tureen writes one call of it of its own (a
 permit, `Executor.permit`), which the policy checks as any call of the network class and asks about as Network
-access says; the permit's result says whether the run's requests offer the search. No one search can be stopped to
-ask. Each search the host made is written after the fact, as a call with its result (`Executor.host_calls`): the
+access says; the permit's result says whether the run's requests offer the search. Left unanswered, it is refused so and
+the run goes on without the search (WP-379). In a chat, a turn that would ask goes by what a person answered in the turn
+before it on the same host, a yes or a no (`chat_run.ChatKind`). No one search can be stopped to ask. Each search the host made is written after the fact, as a call with its result (`Executor.host_calls`): the
 query its argument, what it found its result, marked as text from outside, counted against Maximum tool calls; when
 that count is spent the search is not offered in the next request. Where the host takes a limit of searches
 (Anthropic's `max_uses`), it is one number for the whole run (`entry`; the settings it is made from are read from the
@@ -81,8 +83,7 @@ def host_tools() -> list:
 
 
 def listing() -> dict:
-    """The search as an agent's view lists it for a switch of its own (`tools/list` never lists it: it is no
-    function), off until the session turns it on."""
+    """The search as an agent's view lists it for a switch of its own, in a person's words."""
     return {'name': NAME, 'title': _('Web search by the host'),
             'description': _('The host runs each search and charges for it beside the tokens.')}
 

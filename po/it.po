@@ -16015,6 +16015,11 @@ msgstr "Ricerca web dell’host"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr "Consentire a {0} di cercare sul web mentre il modello risponde, in questa chat? L’host addebita ogni ricerca oltre ai token."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr "Consentire a {0} di cercare sul web mentre il modello risponde, in questa esecuzione? L’host addebita ogni ricerca oltre ai token."
 
@@ -17247,6 +17252,14 @@ msgstr "Gli script non sono consentiti per una nuova, a meno che tu non abbia se
 #: src/widgets/skill_import.py
 msgid "Review"
 msgstr "Revisione"
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr "Consentito in precedenza in questa chat, quindi non è stato chiesto di nuovo."
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
+msgstr "Non consentito in precedenza in questa chat, quindi non è stato chiesto di nuovo. Disattiva e riattiva la ricerca perché venga chiesto."
 
 #: src/run_words.py
 msgid "Create a Skill"

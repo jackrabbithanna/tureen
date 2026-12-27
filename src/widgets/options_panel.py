@@ -12,6 +12,8 @@ from ..tool_calling import parse_tools, InvalidTools
 from .search import searchable
 from .composer import Composer
 
+# What a new chat starts with on (WP-379): the host's search and Tureen's tool that fetches a page.
+START_TOOLS = ('fetch_url', WEB_SEARCH)
 # The field of each sampling option, and the capability that some fields need.
 OPTION_FIELDS = {'seed': 'seed_entry', 'temperature': 'temperature_entry', 'top_k': 'top_k_entry',
                  'top_p': 'top_p_entry', 'min_p': 'min_p_entry', 'num_ctx': 'num_ctx_entry',
@@ -57,8 +59,14 @@ class OptionsPanel(Gtk.Box):
         # switched on, in the order chosen. A name the list does not have is dropped once the list is read.
         # A chat's: an outside tool its server does not mark read-only is listed and cannot be turned on.
         self.tool_switches = ToolSwitches(self.tureen_tools_list, self._tool_switched, chat=True)
-        # The host's search (WP-254): a switch of its own, off to begin with, shown for a model whose host can search
-        # alone; on, the turn's tools name it (`tools.host_search`), and the run asks once as Network access says.
+        # Those a new chat started with (`start_tools`) and nobody has touched since: a model reported to take no tools is
+        # not sent them. One switched by hand is the person's.
+        self.started: set = set()
+        # Whether the person switched the host's search on since the chat's last turn was sent (a count of the times, 0 for
+        # none): the next turn then asks about it again (`search_told`).
+        self.search_switched = 0
+        # The host's search (WP-254): a switch of its own, on in a new chat, shown for a model whose host can search
+        # alone; on, the turn's tools name it (`tools.host_search`), and the chat asks once as Network access says.
         self.web_search_row = Adw.SwitchRow(title=_('Let the host search the web'),
                                             subtitle=_('The host runs each search and charges for it beside the '
                                                        'tokens.'))
@@ -66,7 +74,7 @@ class OptionsPanel(Gtk.Box):
                                            visible=False)
         self.web_search_list.append(self.web_search_row)
         self.tools_box.insert_child_after(self.web_search_list, self.tureen_tools_list)
-        self.web_search_row.connect('notify::active', lambda *args: self._tool_switched())
+        self.web_search_row.connect('notify::active', self._search_switched)
         self.output_modes = ['text', 'json', 'schema']
         self.keep_alive_values = [None, 0, 300, 1800, -1, 'custom']
         self.output_dropdown.set_model(Gtk.StringList.new([_('Text'), _('JSON'), _('JSON Schema')]))
@@ -153,8 +161,10 @@ class OptionsPanel(Gtk.Box):
             held['keep_alive'] = self.keep_alive_entry.get_text().strip() if value == 'custom' else value
         if self.tools_available and not limits.tools and self.tools_check.get_active():
             held['tools_enabled'] = True
-        if self.tools_available and not limits.tools and self._tool_names:
-            held['tool_names'] = list(self._tool_names)
+        # Not what the chat started with: nobody chose it.
+        chosen = [name for name in self._tool_names if name not in self.started]
+        if self.tools_available and not limits.tools and chosen:
+            held['tool_names'] = chosen
         # Zero is a retention time; the rest are the defaults of an untouched panel.
         return {key: value for key, value in held.items() if value not in ('', None, 'text')}
 
@@ -163,7 +173,9 @@ class OptionsPanel(Gtk.Box):
             output=self.output_dropdown.get_selected(), retention=self.keep_alive_dropdown.get_selected(),
             stats=self.stats_check.get_active(), logprobs=self.logprobs_check.get_active(),
             tools=self.tools_check.get_active(), tools_text=self.tools_text, schema_text=self.schema_text,
-            tool_names=list(self._tool_names))
+            tool_names=[*self._tool_names, *([WEB_SEARCH] if self.web_search_row.get_active() else [])],
+            **({'started': sorted(self.started)} if self.started else {}),
+            **({'search_switched': True} if self.search_switched else {}))
 
     def restore_draft(self, settings):
         self._restoring_options = True
@@ -177,7 +189,10 @@ class OptionsPanel(Gtk.Box):
                 widget.set_selected(settings.get(key, 0))
             for key, widget in [('stats', self.stats_check), ('logprobs', self.logprobs_check), ('tools', self.tools_check)]:
                 widget.set_active(settings.get(key, key == 'stats'))
-            self.set_tool_names(settings.get('tool_names') or [])
+            names = settings.get('tool_names') or []
+            self.set_tool_names(names)
+            self.started = {name for name in settings.get('started') or () if name in names}
+            self.search_switched = int(settings.get('search_switched') is True)
         finally:
             self._restoring_options = False
 
@@ -400,6 +415,7 @@ class OptionsPanel(Gtk.Box):
         """Switch on Tureen's tools `names` and no other: a draft's, or a turn's as it was sent. Before the list is
         read they are kept as given. The host's search among them is its own switch's."""
         names = list(names or ())
+        self.started, self.search_switched = set(), 0
         restoring, self._restoring_options = self._restoring_options, True
         try:
             self.web_search_row.set_active(WEB_SEARCH in names)
@@ -407,16 +423,39 @@ class OptionsPanel(Gtk.Box):
             self._restoring_options = restoring
         self.tool_switches.set_names([name for name in names if name != WEB_SEARCH])
 
+    def start_tools(self):
+        """What a new chat has on (`START_TOOLS`): the start's, no choice of the person's."""
+        self.set_tool_names(START_TOOLS)
+        self.started = set(START_TOOLS)
+
     def _tool_switched(self):
         if not self._restoring_options:
+            on = {*self._tool_names, *([WEB_SEARCH] if self.web_search_row.get_active() else [])}
+            self.started &= on  # one switched off is the person's, on again too
             self.emit('tools-options-changed')
+
+    def _search_switched(self, *_args):
+        if not self._restoring_options and self.web_search_row.get_active():
+            self.search_switched += 1
+        self._tool_switched()
+
+    def search_told(self, switched):
+        """A turn sent said the search was switched on by hand, as `search_switched` counted then: not said again, unless
+        it was switched since."""
+        if self.search_switched == switched:
+            self.search_switched = 0
 
     def tool_names(self):
         """The names of Tureen's tools a turn is sent with: those switched on, in the list's order, then the host's
-        search where its switch is on and the model can (`searches`); none where the host or model cannot call tools."""
+        search where its switch is on and the model can (`searches`); none where the host or model cannot call tools, nor what
+        the chat started with (`started`), untouched, where the model is reported to take none."""
         if not self.tools_available or not self.capabilities.tools:
             return []
-        return [*self.tool_switches.on(), *([WEB_SEARCH] if self.searches() else [])]
+        on = self.tool_switches.on()
+        if self.tool_list is None:
+            on = [name for name in self._tool_names if name in self.started]  # Tureen has them, listed yet or not
+        names = [*on, *([WEB_SEARCH] if self.searches() else [])]
+        return [name for name in names if name not in self.started] if self.tool_support is False else names
 
     def searches(self):
         """Whether the host's search is switched on, for a model whose host can search."""
@@ -424,8 +463,9 @@ class OptionsPanel(Gtk.Box):
 
     def tools_unread(self):
         """Whether Tureen's tools are switched on (by a draft, or a turn reopened) while their list is not read:
-        a turn sent now would go without them."""
-        return self.tool_switches.unread() and self.tools_available and self.capabilities.tools
+        a turn sent now would go without them. What a new chat starts with is sent all the same (`tool_names`)."""
+        return (self.tool_switches.unread() and self.tools_available and self.capabilities.tools
+                and any(name not in self.started for name in self._tool_names))
 
     def tool_definitions(self):
         """The tools a turn is sent with, as a model is offered them: for the context estimate."""

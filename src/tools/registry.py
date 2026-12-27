@@ -265,8 +265,11 @@ class ToolSet:
     def wire_tools(self) -> list:
         return [_wire(self._tools[name]) for name in self.offered()]
 
-    def mcp_tools(self) -> list:
-        return [_mcp(self._tools[name]) for name in self.offered()]
+    def mcp_tools(self, hosted: bool = False) -> list:
+        """The definitions offered, in MCP's shape; with `hosted`, those a model's host runs in their place among them
+        (`tools/list` of a default or a session, which says what is on)."""
+        found = {*self.offered(), *(self.hosted() if hosted else ())}
+        return [_mcp(self._tools[name]) for name in self.names() if name in found]
 
     def check_arguments(self, name: str, arguments: Any) -> tuple[Optional[dict], Optional[str]]:
         """As `check_arguments` for the tool `name`; a name outside the set is an error."""

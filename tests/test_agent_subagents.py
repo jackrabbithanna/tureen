@@ -2970,6 +2970,19 @@ class RecipeChildTests(RecipeChildCase):
                       '  - topic (text; required): What to sum up', parent)
         self.assertWellFormed(task_id)
 
+    def test_a_recipe_has_the_host_s_search_of_the_run_only_where_it_names_it(self):
+        """WP-379: on by default for an agent and for no recipe, so one that names no tools has the run's but that."""
+        self.chosen = [self.keep(recipe_doc())['id'],
+                       self.keep(recipe_doc('Searching', 'Look up {{topic}}.', tools=['kit_read', 'web_search']))['id']]
+        self.child('Sum up tides.', answering(piece('Tides rise twice a day.'), done()))
+        self.child('Look up tides.', answering(piece('Tides rise.'), done()))
+        task = self.go([piece(calls=[spawn_recipe('Summarise', {'topic': 'tides'}, name='s'),
+                                     spawn_recipe('Searching', {'topic': 'tides'}, name='l')]), done()],
+                       [piece(calls=[wait('s', 'l', seconds=30)]), done()], [piece('Done.'), done()],
+                       tools=[*ON, 'web_search'])
+        self.assertEqual(self.ours_of(task['id'], 's')['tools'], ['kit_read', 'kit_write'])
+        self.assertEqual(self.ours_of(task['id'], 'l')['tools'], ['kit_read', 'web_search'])
+
     def test_a_recipe_s_sub_agent_does_not_think_whatever_the_run_s_level(self):
         self.chosen = [self.keep(recipe_doc())['id']]
         self.child('Sum up tides.', answering(piece('Tides rise twice a day.'), done()))

@@ -16044,6 +16044,11 @@ msgstr "Αναζήτηση στο διαδίκτυο από τον διακομ�
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr "Να επιτραπεί στο {0} να αναζητά στο διαδίκτυο καθώς απαντά το μοντέλο, σε αυτή τη συνομιλία; Ο διακομιστής χρεώνει κάθε αναζήτηση επιπλέον των tokens."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr "Να επιτραπεί στο {0} να αναζητά στο διαδίκτυο καθώς απαντά το μοντέλο, σε αυτήν την εκτέλεση; Ο διακομιστής χρεώνει κάθε αναζήτηση επιπλέον των tokens."
 
@@ -17276,6 +17281,14 @@ msgstr "Τα σενάρια δεν επιτρέπονται για μια νέα
 #: src/widgets/skill_import.py
 msgid "Review"
 msgstr "Επισκόπηση"
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr "Επιτράπηκε νωρίτερα σε αυτή τη συνομιλία, οπότε δεν ρωτήθηκε ξανά."
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
+msgstr "Δεν επιτράπηκε νωρίτερα σε αυτή τη συνομιλία, οπότε δεν ρωτήθηκε ξανά. Απενεργοποιήστε και ενεργοποιήστε την αναζήτηση για να ερωτηθείτε."
 
 #: src/run_words.py
 msgid "Create a Skill"

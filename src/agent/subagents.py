@@ -1198,7 +1198,9 @@ class Agents:
         mode = self.kind._mode()
         listed = set(presets.listed(self.kind.app.tools, presets.has_shell(mode), mode,
                                     folder=recipes.works_in_folder(document)))
-        tools = [tool for tool in (own if isinstance(own, list) else self.parent_tools) if tool in listed]
+        # One that names none has the agent's, but the search a model's host runs, which a recipe has where it names it.
+        tools = [tool for tool in (own if isinstance(own, list) else
+                                   [name for name in self.parent_tools if name != presets.SEARCH]) if tool in listed]
         looking = owners.Owned(self.context)
         layer = recipes.layer(document)
         # The run's context as the executor reads it, its request with the recipe's layer (roles, allowed models).

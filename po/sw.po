@@ -16006,6 +16006,11 @@ msgstr "Utafutaji wa wavuti na seva"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr "Ruhusu {0} kutafuta kwenye wavuti modeli inapojibu, katika gumzo hili? Seva hutoza kila utafutaji pamoja na tokeni."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr "Ruhusu {0} kutafuta kwenye wavuti modeli inapojibu, katika uendeshaji huu? Seva hutoza kila utafutaji pamoja na tokeni."
 
@@ -17238,6 +17243,14 @@ msgstr "Hati haziruhusiwi kwa ujuzi mpya isipokuwa umeweka alama kwenye kisanduk
 #: src/widgets/skill_import.py
 msgid "Review"
 msgstr "Mapitio"
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr "Iliruhusiwa awali katika gumzo hili, kwa hivyo haikuulizwa tena."
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
+msgstr "Haikuruhusiwa awali katika gumzo hili, kwa hivyo haikuulizwa tena. Zima kisha uwashe utafutaji ili uulizwe."
 
 #: src/run_words.py
 msgid "Create a Skill"

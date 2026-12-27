@@ -141,8 +141,8 @@ def tools_of(given: Optional[str], listed: list, output, files: tuple = ()) -> t
     """(`ok`, the tools `--tools` names): None for the default when it is not given, every tool listed for
     `ALL`, none for `NONE`, else the names parted by commas, each once; (False, None) once what is wrong has been said
     (an empty name, a tool for files and commands, `files`, in a run with no working folder, a name no tool listed
-    has, nor one an agent has only where it is named, `presets.ASKED_FOR`)."""
-    from ..agent.presets import ASKED_FOR
+    has, nor one an agent has only where it is named, `presets.ASKED_FOR`, nor the search a model's host runs)."""
+    from ..agent.presets import ASKED_FOR, SEARCH
     if given is None:
         return True, None
     if not given.strip():
@@ -160,7 +160,7 @@ def tools_of(given: Optional[str], listed: list, output, files: tuple = ()) -> t
         if name in files:
             output.say(file_tool_words())
             return False, None
-        if name not in listed and name not in ASKED_FOR:
+        if name not in listed and name not in (*ASKED_FOR, SEARCH):
             output.say(_('There is no tool named {0}. tureen tools list gives the tools.').format(name))
             return False, None
     return True, list(dict.fromkeys(names))
@@ -279,8 +279,9 @@ def run_agent(arguments, service) -> int:
         listed = service.call(lambda engine: engine.list_tools(listing)).get('tools', [])
         titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed if tool.get('name')}
         ok, tools = tools_of(arguments.tools, list(titles), output, FILE_TOOLS if where.working is None else ())
-        from ..agent.presets import CREATE_SKILL, WRITE_PLAN
-        from ..run_words import create_skill_title, write_plan_title
+        from ..agent.presets import CREATE_SKILL, SEARCH, WRITE_PLAN
+        from ..run_words import create_skill_title, host_search_title, write_plan_title
+        titles.setdefault(SEARCH, host_search_title())  # in the default's list alone, read with a working folder
         titles[CREATE_SKILL] = create_skill_title()  # in no list: `--tools` may name it
         titles[WRITE_PLAN] = write_plan_title()  # nor this: it is under `update_plan`'s switch
     else:

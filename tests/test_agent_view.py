@@ -228,6 +228,10 @@ class AgentCase(ToolCase):
     def default(self):
         return [tool['name'] for tool in self.runtime.engine.list_tools({'preset': presets.CONDUCTOR})['tools']]
 
+    def functions(self, tab):
+        """The tools on that the host is offered as functions: all but its own search (WP-254)."""
+        return [name for name in self.on(tab) if name != presets.SEARCH]
+
     def begin(self, tab, task, *replies, tools=()):
         self.use(tab, *tools)
         if replies:
@@ -553,15 +557,17 @@ class AgentViewTests(AgentCase):
         self.assertNotIn('kit_network', self.offered())
         self.assertIn('kit_site', self.offered())
 
-    def test_the_host_s_search_is_a_switch_of_its_own_off_by_default_and_never_a_function(self):
+    def test_the_host_s_search_is_a_switch_of_its_own_on_by_default_and_never_a_function(self):
         window, _first = self.window()
         tab = self.conductor(window)
-        # WP-254: listed beside Tureen's tools, never in the preset's default nor among the tools/list functions.
+        # WP-254: listed beside Tureen's tools, in a person's words, never among the tools/list functions; on in the
+        # default (WP-379).
         self.assertIn('web_search', tab.switches.switches)
         self.assertEqual(tab.switches.switches['web_search'].get_title(), 'Web search by the host')
-        self.assertFalse(tab.switches.switches['web_search'].get_active())
-        self.assertNotIn('web_search', self.default())
-        self.begin(tab, 'Search.', answer('Fine.'), tools=('web_search',))
+        self.assertTrue(tab.switches.switches['web_search'].get_active())
+        self.assertIn('web_search', self.default())
+        self.assertNotIn('web_search', [tool['name'] for tool in self.runtime.engine.list_tools()['tools']])
+        self.begin(tab, 'Search.', answer('Fine.'))
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         self.assertIn('web_search', tab.tool_names())
@@ -591,7 +597,7 @@ class AgentViewTests(AgentCase):
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         # The plan (WP-265) and its document's tool (WP-330), the loop's own and no switch of the list's, after them.
-        self.assertEqual(self.offered(), [*self.on(tab), presets.PLAN, presets.WRITE_PLAN])
+        self.assertEqual(self.offered(), [*self.functions(tab), presets.PLAN, presets.WRITE_PLAN])
         self.assertNotIn('kit_read', self.offered())
         session = tab.strategy.chat_id
         # Nothing switched: the session names no tools, its mark kept, and its list is the preset's default.
@@ -619,7 +625,7 @@ class AgentViewTests(AgentCase):
         self.begin(again, 'Read.', answer('Read.'))
         self.reach(again, rec.COMPLETED)
         self.settled(again)
-        self.assertEqual(self.offered(), [*self.on(again), presets.PLAN, presets.WRITE_PLAN])
+        self.assertEqual(self.offered(), [*self.functions(again), presets.PLAN, presets.WRITE_PLAN])
         self.assertIn('kit_read', self.offered())
 
     def test_a_call_that_asks_is_answered_from_its_row(self):
@@ -1442,6 +1448,7 @@ class AgentViewTests(AgentCase):
     # Opening a step as a session of its own.
 
     def test_open_as_chat_on_a_real_card_opens_a_chat_holding_what_was_asked(self):
+        self.STARTED = True  # a new chat has the web on; one opened from a card has no tool (WP-379)
         window, _first = self.window()
         tab = self.conductor(window)
         host = self.storage.get_all_hosts()[0]
@@ -1463,6 +1470,8 @@ class AgentViewTests(AgentCase):
         self.assertEqual(chat.chat_input.entry.read_draft(), 'Write a line.')
         self.assertEqual(chat.options_panel.get_selected_host()['id'], host['id'])
         self.assertEqual(chat.chat_input.get_selected_model(), 'test')
+        self.assertEqual((chat.options_panel.tool_names(), chat.options_panel.started), ([], set()))
+        self.assertFalse(chat.options_panel.web_search_row.get_active())
         self.assertIsNone(chat.session_id)
         self.assertEqual(window.section_stack.get_visible_child_name(), 'chats')
 

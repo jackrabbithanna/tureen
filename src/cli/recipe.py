@@ -219,12 +219,12 @@ class Words:
 
     def default(self) -> list:
         """The tools a command's run of the recipe may use: the default's (`tools/list` with the one default), but an
-        agent's loop's own, which no recipe's run has, and the tools for files and commands for a recipe that works in
-        no folder."""
+        agent's loop's own and the search a model's host runs, which no recipe's default has, and the tools for files and
+        commands for a recipe that works in no folder."""
         if self._default is None:
-            from ..agent.presets import FILE_TOOLS, LOOP_TOOLS
+            from ..agent.presets import FILE_TOOLS, LOOP_TOOLS, SEARCH
             listed = self.service.call(lambda engine: engine.list_tools({'preset': DEFAULT})).get('tools') or []
-            self._default = [tool.get('name') for tool in listed if tool.get('name') not in LOOP_TOOLS
+            self._default = [tool.get('name') for tool in listed if tool.get('name') not in (*LOOP_TOOLS, SEARCH)
                              and (self.folder or tool.get('name') not in FILE_TOOLS)]
         return self._default
 

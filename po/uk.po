@@ -16069,6 +16069,11 @@ msgstr "Вебпошук на боці хоста"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr "Дозволити {0} шукати в інтернеті, поки модель відповідає, у цьому чаті? Хост стягує плату за кожен пошук окремо від токенів."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr "Дозволити {0} шукати в інтернеті, поки модель відповідає, у цьому запуску? Хост стягує плату за кожен пошук окремо від токенів."
 
@@ -17313,6 +17318,14 @@ msgstr "Скрипти для нової не дозволено, якщо ви 
 #: src/widgets/skill_import.py
 msgid "Review"
 msgstr "Огляд"
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr "Раніше в цьому чаті це було дозволено, тому запит не повторювався."
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
+msgstr "Раніше в цьому чаті це не було дозволено, тому запит не повторювався. Вимкніть і ввімкніть пошук, щоб отримати запит."
 
 #: src/run_words.py
 msgid "Create a Skill"

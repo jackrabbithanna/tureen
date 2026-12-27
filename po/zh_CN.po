@@ -15723,6 +15723,11 @@ msgstr "由主机进行网页搜索"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr "允许 {0} 在此聊天中于模型回答时搜索网页吗？主机会在令牌之外对每次搜索收费。"
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr "允许 {0} 在本次运行中于模型回答时搜索网页吗？主机会在令牌之外对每次搜索收费。"
 
@@ -16943,6 +16948,14 @@ msgstr "除非您勾选了对应的复选框，否则不允许运行新技能的
 #: src/widgets/skill_import.py
 msgid "Review"
 msgstr "审阅"
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr "此前已在此聊天中允许，因此未再次询问。"
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
+msgstr "此前未在此聊天中允许，因此未再次询问。如需再次询问，请关闭搜索后再打开。"
 
 #: src/run_words.py
 msgid "Create a Skill"

@@ -153,7 +153,7 @@ class ToolSetTests(SessionCase):
         self.engine.update_session({'contextId': agent['contextId'], 'settings': {}})
         self.assertEqual(self.listed(contextId=agent['contextId']),
                          presets.default_tools(presets.PRESETS[presets.AGENT], self.runtime.context.tools,
-                                               folder=False))
+                                               agents=True, folder=False))
         self.settle(agent['contextId'], tools=['kit_counted', 'kit_gone', 'kit_read'])
         self.assertEqual(self.listed(contextId=agent['contextId']), ['kit_counted', 'kit_read'])
         with self.assertRaises(SessionNotFoundError):
@@ -161,7 +161,8 @@ class ToolSetTests(SessionCase):
 
     def test_tools_list_by_preset_gives_what_a_new_session_starts_with(self):
         registry, mode = self.runtime.context.tools, self.engine.containment
-        default = presets.default_tools(presets.PRESETS[presets.AGENT], registry, presets.has_shell(mode), mode)
+        default = presets.default_tools(presets.PRESETS[presets.AGENT], registry, presets.has_shell(mode), mode,
+                                        agents=True)
         self.assertEqual(self.listed(preset=presets.AGENT), default)
         # A new session with no working folder: the one default, but the file tools.
         agent = self.run_agent([piece('Hello.'), done()])

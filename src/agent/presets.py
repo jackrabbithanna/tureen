@@ -3,8 +3,8 @@
 The file tools are the OS tools (`OS`, `tools.os.SOURCE`; `FILE_TOOLS` by name). A run works in folders where its record
 names a working folder (`folder`, `works_in_folders`), and nothing else decides it: such a run may have the file tools,
 and one without a folder has none of them (`file_tools_left_out`). There is one default for the tools, the agent's
-(`AGENT`): every tool of Tureen's and the file tools, but the host's, with the plan and the tools of sub-agents where
-the run's kind offers them, the file tools left out where the run has no folder (`default_tools`). `shell` (and
+(`AGENT`): every tool of Tureen's and the file tools, with the search a model's host runs, the plan and the tools of
+sub-agents where the run's kind offers them, the file tools left out where the run has no folder (`default_tools`). `shell` (and
 `command` beside it) is offered only where the daemon decided that commands can run (`has_shell`), and `git` only
 outside the Flatpak, and there only with host access and this computer's git (`has_git`; the tool refuses). The file
 tools are offered to no outside MCP client, chat or typed call (`tools.registry.NAMED_ONLY`).
@@ -39,9 +39,10 @@ VERBOSITIES = ('low', 'medium', 'high')
 # commands (`tools.os_shell.Shell`) and the mode in which none can (`tools.contain.NO_SHELL`), named here so that this
 # module stays light.
 TUREEN, OS = 'tureen', 'os'
-# The source of the tools a model's host runs (`tools.host_search.SOURCE`, WP-254): listed for every agent's run, on in
-# no default.
+# The source of the tools a model's host runs (`tools.host_search.SOURCE`, WP-254) and the one it has, its web search:
+# listed for every agent's run and every recipe's, in an agent's default and never in a recipe's (WP-379).
 HOST = 'host'
+SEARCH = 'web_search'
 # The source of `read_resource` (`tools.registry.SERVERS`, WP-366): in the default, and in a run's request only where a
 # server that is on has its resources switched on (`loop.AgentKind.tool_set`).
 SERVERS = 'servers'
@@ -98,7 +99,8 @@ FILE_TOOLS = ('ls', 'find', 'grep', 'read', 'write', 'edit', SHELL, COMMAND, GIT
 
 @dataclass(frozen=True)
 class Preset:
-    """`sources` are the sources whose every tool is on when nothing names the tools, but the host's (`HOST`);
+    """`sources` are the sources whose every tool is on when nothing names the tools, the host's (`HOST`) in an agent's
+    run alone;
     `prompt` the setting that holds the editable part of the system prompt when nothing names one; `own` the loop's own
     tools its default has where the run's kind offers them (`OWN_TOOLS`, in that order); `alone` the sources whose every
     tool is on in an agent's run alone, never in a recipe's."""
@@ -182,15 +184,15 @@ def listed(registry, shell: bool = True, containment: Any = None, agents: bool =
 
 def default_tools(found: Preset, registry, shell: bool = True, containment: Any = None, agents: bool = False,
                   folder: bool = True) -> list:
-    """The tools a preset has on by default: every tool of each of its sources the registry has, in order, but those a
-    model's host runs (`HOST`), which a session turns on, and the file tools where the run has no working folder
-    (`folder` False); `shell` only where commands can run, `git` only where it is offered; and with `agents` (the run's
-    kind offers the loop's own tools: an agent's run, never a recipe's), the tools an agent's run alone has
-    (`Preset.alone`) and, after them, the loop's own that the preset has on (`Preset.own`) and are registered. Every reader of a default asks here: the loop's `fill`, the
-    player's, `tools/list` and the window's tab."""
+    """The tools a preset has on by default: every tool of each of its sources the registry has, in order, but the file
+    tools where the run has no working folder (`folder` False); `shell` only where commands can run, `git` only where it
+    is offered; and with `agents` (the run's kind offers the loop's own tools: an agent's run, never a recipe's), the
+    search a model's host runs (`HOST`), the tools an agent's run alone has (`Preset.alone`) and, after them, the loop's
+    own that the preset has on (`Preset.own`) and are registered. Every reader of a default asks here: the loop's
+    `fill`, the player's, `tools/list` and the window's tab."""
     made: list = []
     for source in (*found.sources, *(found.alone if agents else ())):
-        if source == HOST or source == OS and not folder:
+        if source == HOST and not agents or source == OS and not folder:
             continue
         try:
             made += registry.names(source)

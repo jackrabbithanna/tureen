@@ -139,6 +139,19 @@ class AllowanceTests(AllowanceCase):
         self.engine.set_setting({'key': MCP_AGENTS, 'value': [{**held, 'allowed': fewer}]})
         self.assertEqual(self.listing()['entries'][0]['new']['tools'], ['kit_read'])
 
+    def test_one_that_names_no_tools_and_was_allowed_before_the_search_was_a_default_waits_again(self):
+        """WP-379: the host's web search, which the default has since, is a tool more."""
+        agent_id = self.agent()
+        named = self.agent('Named', tools=['read'])
+        self.assertIn('web_search', self.now(agent_id)['tools'])
+        self.allow(agent_id, named)
+        held, other = allowance.entries(self.engine)
+        fewer = {**held['allowed'], 'tools': [name for name in held['allowed']['tools'] if name != 'web_search']}
+        self.engine.set_setting({'key': MCP_AGENTS, 'value': [{**held, 'allowed': fewer}, other]})
+        first, second = self.listing()['entries']
+        self.assertEqual((first['state'], first['new']['tools']), (allowance.WIDENED, ['web_search']))
+        self.assertNotEqual(second['state'], allowance.WIDENED)
+
     def test_a_tool_no_client_s_run_has_is_no_part_of_what_was_allowed(self):
         """WP-374: one of `NEVER_OUTSIDE` the default gets later, or an agent names, widens nothing."""
         found = presets.PRESETS[presets.AGENT]

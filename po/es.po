@@ -16019,6 +16019,11 @@ msgstr "Búsqueda web del servidor"
 
 #: src/tools/executor.py
 #, python-brace-format
+msgid "Allow {0} to search the web as the model answers, in this chat? The host charges for each search beside the tokens."
+msgstr "¿Permitir que {0} busque en la web mientras responde el modelo, en este chat? El servidor cobra cada búsqueda además de los tokens."
+
+#: src/tools/executor.py
+#, python-brace-format
 msgid "Allow {0} to search the web as the model answers, in this run? The host charges for each search beside the tokens."
 msgstr "¿Permitir que {0} busque en la web mientras responde el modelo, en esta ejecución? El servidor cobra cada búsqueda además de los tokens."
 
@@ -17251,6 +17256,14 @@ msgstr "Los scripts no se permiten para una nueva a menos que haya marcado su ca
 #: src/widgets/skill_import.py
 msgid "Review"
 msgstr "Revisión"
+
+#: src/run_words.py
+msgid "Allowed earlier in this chat, so it was not asked again."
+msgstr "Se permitió antes en este chat, así que no se volvió a preguntar."
+
+#: src/run_words.py
+msgid "Not allowed earlier in this chat, so it was not asked again. Switch the search off and on to be asked."
+msgstr "No se permitió antes en este chat, así que no se volvió a preguntar. Desactive y active la búsqueda para que se le pregunte."
 
 #: src/run_words.py
 msgid "Create a Skill"

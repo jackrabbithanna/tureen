@@ -23,7 +23,7 @@ from gi.repository import Adw, Gtk, Pango
 
 from ..agent import recipe as recipes
 from ..agent import saving
-from ..agent.presets import AGENT, FILE_TOOLS
+from ..agent.presets import AGENT, FILE_TOOLS, SEARCH
 from ..engine.errors import EngineError
 from ..import_words import not_on_words
 from ..settings_registry import default_registry
@@ -426,7 +426,8 @@ class ImportDialog(RecipeDialog):
             listed = engine.list_tools({'preset': AGENT})['tools']
             folder = recipes.works_in_folder(document)
             have = known if known is not None else [tool['name'] for tool in listed
-                                                    if folder or tool['name'] not in FILE_TOOLS]
+                                                    if (folder or tool['name'] not in FILE_TOOLS)
+                                                    and tool['name'] != SEARCH]  # in no recipe's default
             return found, have, listed
 
         def checked(result, error):

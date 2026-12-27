@@ -350,8 +350,8 @@ class Directory:
                 self._tools_reading = False
 
     def tool(self, name) -> Optional[dict]:
-        """A tool as `tools/list` gives it; the search a model's host runs (`tools.host_search`), which that list never
-        holds, the skill an agent writes (`agent.create_skill`) and the plan document it writes (`agent.plan_document`), as
+        """A tool as `tools/list` gives it; the search a model's host runs (`tools.host_search`), which that list holds
+        for a default or a session alone, the skill an agent writes (`agent.create_skill`) and the plan document it writes (`agent.plan_document`), as
         its own listing says, so its calls are named by its title."""
         found = next((tool for tool in self.tools or () if tool['name'] == name), None)
         if found is None and name == host_search.NAME:

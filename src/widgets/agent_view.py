@@ -1885,7 +1885,8 @@ class AgentTab(Gtk.Box):
             if error is None:
                 self._default_tools, default = result
                 self._default = [tool['name'] for tool in default
-                                 if folder or tool['name'] not in presets.FILE_TOOLS]
+                                 if (folder or tool['name'] not in presets.FILE_TOOLS)
+                                 and (self.recipe is None or tool['name'] != presets.SEARCH)]
             self._tools_failed = self._tools_failed or error is not None
             self._tools_listed()
             self._changed()
@@ -1935,8 +1936,9 @@ class AgentTab(Gtk.Box):
             known = {tool.get('name') for tool in listed}
             listed = [*listed, *(tool for tool in self._default_tools or ()
                                  if tool.get('name') not in known and tool.get('name') not in presets.OWN_TOOLS
+                                 and tool.get('name') != host_search.NAME
                                  and (self.recipe is None or tool.get('name') not in presets.MEMORY_TOOLS))]
-            # The host's search (WP-254), never in a list of functions: off until the session turns it on.
+            # The host's search (WP-254), in a person's words: on in an agent's default (WP-379), off in a recipe's.
             if host_search.NAME not in known:
                 listed.append(host_search.listing())
             # The skill the agent writes (WP-312), an agent's own: off until the session turns it on.
@@ -3522,9 +3524,11 @@ class AgentTab(Gtk.Box):
         from .recipe_dialogs import SaveDialog
         own = self.guards.values()
         # The loop's own tools, the plan and the tools of sub-agents, are an agent's run's, never a recipe's
-        # (`presets.AGENTS`).
+        # (`presets.AGENTS`); nor is the search a model's host runs where it is on by the default alone, which no recipe
+        # has (WP-379).
         offered = self._offered()
-        tools = [name for name in offered if name not in presets.LOOP_TOOLS]
+        tools = [name for name in offered if name not in presets.LOOP_TOOLS
+                 and (name != presets.SEARCH or self._tools is not None)]
         # The asking choices alone, which the dialog shows: the longest reply is the session's, not the recipe's.
         asking = {key: value for key, value in (own.get('overrides') or {}).items() if key in ASKING}
         data = {'prompt': prompt, 'system': self._system, 'tools': tools,

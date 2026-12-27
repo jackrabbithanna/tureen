@@ -83,7 +83,10 @@ QUOTED = {
         'Nothing was deleted.', 'New Agent', 'There is too little earlier work to compact.',
         'A run is under way: the compact is made before its next request.'),
     'chats.md': ('Undo', 'Rebuild from the full history', 'Earlier messages compacted',
-                 'This takes about 3 requests to the model.'),
+                 'This takes about 3 requests to the model.', 'Let the host search the web', 'Fetch Web Page',
+                 'Allowed earlier in this chat, so it was not asked again.',
+                 'Allow … to search the web as the model answers, in this chat? The host charges for each search beside '
+                 'the tokens.'),
     'mcp-client.md': ('Tools', '2 of 9 chosen', 'Search tools'),
 }
 # The names of a key's modifiers in GTK's accelerators, as the pages write them.
@@ -165,6 +168,22 @@ class WordsTests(unittest.TestCase):
 
     def test_the_command_line_quotes_the_run_s_words_for_a_file_tool_without_a_folder(self):
         self.assertIn(f'**{cli_run.file_tool_words()}**', page('command-line.md'))
+
+    def test_the_web_on_by_default_its_tools_and_what_it_costs(self):
+        """WP-379: the tools a page names are the source's, and the figures of the pages are one another's."""
+        self.assertIn('`web_search`', section('agents.md', 'Web search by the host'))
+        self.assertIn('`web_search`', section('command-line.md', 'run'))
+        self.assertIn('**Fetch Web Page**', section('chats.md', 'Web search by the host'))
+        openai = section('hosts-and-providers.md', 'OpenAI')
+        self.assertIn('about 4,400 tokens on a model that reasons', openai)
+        prices = {int(price) for price in re.findall(r'\$(\d+) per 1,000', page('hosts-and-providers.md'))}
+        for name in ('agents.md', 'chats.md'):
+            with self.subTest(page=name):
+                said = section(name, 'Web search by the host')
+                self.assertIn('about 4,400 tokens', said)
+                self.assertIn('(hosts-and-providers.md#openai)', said)
+                self.assertIn(f'${min(prices)} to ${max(prices)} per 1,000 searches', said)
+                self.assertIn('**Network access**', said)
 
     def test_the_key_the_pages_give_new_agent_is_the_application_s(self):
         key = key_words('win.new_agent')

@@ -35,6 +35,7 @@ from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.client import attached
 from src.engine.schema import validate_event
+from src.providers import OllamaProvider
 from src.settings_registry import MAX_OUTPUT
 from src.tools import contain, policy
 from test_agent_cost import CAPABLE, MOST, CostCase, cut
@@ -242,6 +243,7 @@ class ToolSetTests(Case):
         # The one default, with no working folder none of the file tools.
         default = [tool['name'] for tool in self.command_client.list_tools({'preset': presets.AGENT})['tools']
                    if tool['name'] not in presets.FILE_TOOLS]
+        self.assertIn(presets.SEARCH, default)
         self.assertEqual((status, self.request()['tools']), (statuses.OK, default))
 
     def test_an_unknown_or_empty_name_is_bad_arguments_before_any_run(self):
@@ -614,6 +616,21 @@ class ApprovalTests(Case):
         self.assertLess(lines.index('tureen: The question expired.'), lines.index('tureen: Turn 1: Fetch: refused'),
                         err)
         self.assertEqual(lines.count('tureen: The question expired.'), 1, err)
+
+    def test_the_search_of_a_host_that_can_goes_unasked_or_unanswered_and_the_run_goes_on(self):
+        """WP-379: `tureen run` has the search by default. With nobody to ask, the policy refuses it; where a window was to
+        answer and none did, it is refused as unanswered. Both end with the answer and 0."""
+        self.enterContext(patch.object(OllamaProvider, 'capabilities',
+                                       replace(OllamaProvider.capabilities, web_search=True)))
+        self.db.settings.set('approval.wait_seconds', 1)
+        for argv, code in (((), policy.NOBODY), (('--ask-window',), 'unanswered'),
+                           (('--ask-window', '--tools', 'kit_read,web_search'), 'unanswered')):
+            with self.subTest(argv=argv):
+                self.replies([piece('Done.'), done()])
+                status, out, err = self.ask(*MODEL, *argv, 'Do it.')
+                self.assertEqual((status, out), (statuses.OK, 'Done.\n'), err)
+                self.assertEqual(self.ended(self.task_of()['id']), [('web_search', 'refused', code)])
+                self.assertNotIn('web_search', [tool.get('type') for tool in self.calls[-1]['tools']])
 
     def test_the_status_by_the_closing_s_figures(self):
         made = runner.Runner.__new__(runner.Runner)
