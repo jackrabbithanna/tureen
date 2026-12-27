@@ -2699,8 +2699,10 @@ class RestTests(QuestionCase):
     def test_the_parent_s_wait_beside_its_own_call_asked_about_comes_back_at_once(self):
         in_child, go_child = threading.Event(), threading.Event()
         self.child('Task A.', gated(in_child, go_child, piece('A.'), done()))
+        # The parent's second reply waits for the child to be inside its first request: the question it asks ends the
+        # stretch, and a child not yet at its request then would never make it.
         task = self.start([piece(calls=[spawn('Task A.', name='a')]), done()],
-                          [piece(calls=[WRITE, wait('a', seconds=600)]), done()])
+                          self.after(in_child, piece(calls=[WRITE, wait('a', seconds=600)]), done()))
         self.assertTrue(in_child.wait(WAIT))
         test_engine.until(lambda: self.results_of(task['id'], subagents.WAIT))  # back before the child ended
         go_child.set()
