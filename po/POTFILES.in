@@ -258,6 +258,8 @@ src/widgets/mcp_agents.py
 src/widgets/own_instructions.py
 src/widgets/mcp_clients.py
 src/widgets/memory_page.py
+src/widgets/note_rows.py
+src/widgets/folder_notes.py
 src/widgets/notes_read.py
 src/widgets/mcp_servers.py
 src/widgets/agent_folders.py

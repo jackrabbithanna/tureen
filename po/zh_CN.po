@@ -6016,7 +6016,7 @@ msgstr "关闭后，不会向运行提供任何技能，运行也不会加载任
 msgid "Search skills"
 msgstr "搜索技能"
 
-#: src/widgets/skills_page.py src/widgets/skill_view.py
+#: src/widgets/skills_page.py src/widgets/skill_view.py src/widgets/folder_notes.py
 msgid "Try Again"
 msgstr "重试"
 
@@ -18067,7 +18067,7 @@ msgstr "智能体发送消息"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "允许智能体在工作途中通过桌面通知告诉您一些事情。"
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
 msgid "Memory"
 msgstr "记忆"
 
@@ -18151,23 +18151,23 @@ msgstr "来自 {agent} 的消息"
 msgid "{agent}: {title}"
 msgstr "{agent}：{title}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Add Note"
 msgstr "添加笔记"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Edit Note"
 msgstr "编辑笔记"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Belongs To"
 msgstr "所属位置"
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "Everywhere"
 msgstr "所有位置"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "{0} of {1} characters used"
 msgstr "已使用 {0} / {1} 个字符"
@@ -18180,19 +18180,19 @@ msgstr "笔记"
 msgid "Search Notes"
 msgstr "搜索笔记"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget"
 msgstr "删除"
 
-#: src/widgets/agent_view.py src/widgets/memory_page.py
+#: src/widgets/agent_view.py src/widgets/note_rows.py
 msgid "Forget…"
 msgstr "删除…"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All"
 msgstr "全部删除"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All…"
 msgstr "全部删除…"
 
@@ -18200,13 +18200,18 @@ msgstr "全部删除…"
 msgid "Forget All Notes…"
 msgstr "删除所有笔记…"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget this note?"
 msgstr "删除这条笔记？"
 
-#: src/widgets/notes_read.py
+#: src/widgets/notes_read.py src/widgets/folder_notes.py
 msgid "Open Memory"
 msgstr "打开记忆"
+
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the further folder: {folder}"
+msgstr "用于其他文件夹：{folder}"
 
 #: src/run_words.py
 msgid "By you"
@@ -18239,27 +18244,49 @@ msgstr "已删除"
 msgid "Not forgotten: {0}"
 msgstr "未删除：{0}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Its session was deleted"
 msgstr "其会话已被删除"
 
-#: src/widgets/memory_page.py
+#: src/widgets/memory_page.py src/widgets/folder_notes.py
 msgid "No notes yet. An agent asks before it saves one."
 msgstr "还没有笔记。智能体在保存之前会询问。"
+
+#: src/widgets/folder_notes.py
+#, python-brace-format
+msgid "{count} note"
+msgid_plural "{count} notes"
+msgstr[0] "{count} 条笔记"
+
+#: src/widgets/folder_notes.py
+msgid "Show All"
+msgstr "全部显示"
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for every agent: these notes are sent to none. Turn it on with the switch at the top of the Memory page of Preferences."
+msgstr "记忆已对所有智能体关闭：这些笔记不会发送给任何智能体。请使用首选项中“记忆”页面顶部的开关将其打开。"
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
+msgstr "记忆已对此智能体关闭：这些笔记不会发送给它。请使用“工具”页面上的“记忆”开关将其打开。"
+
+#: src/widgets/folder_notes.py
+msgid "A run is under way, with the notes it began with. A change here reaches the next run."
+msgstr "有运行正在进行，使用的是它开始时的笔记。此处的更改将在下一次运行时生效。"
 
 #: src/widgets/memory_page.py
 msgid "No note holds every word of your search."
 msgstr "没有笔记包含您搜索的所有词。"
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "This folder is no longer granted. Its notes are kept and are sent to no agent."
 msgstr "此文件夹已不再被授予。其笔记会保留，但不会发送给任何智能体。"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "This note was forgotten meanwhile."
 msgstr "这条笔记在此期间已被删除。"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "这条笔记在此期间已被更改，未保存任何内容。现在的内容是：{words}"
@@ -18339,25 +18366,25 @@ msgid "Read {0} note"
 msgid_plural "Read {0} notes"
 msgstr[0] "已读取 {0} 条笔记"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for {folder}?"
 msgid_plural "Forget all {count} notes for {folder}?"
 msgstr[0] "删除用于 {folder} 的全部 {count} 条笔记？"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "删除用于所有文件夹的全部 {count} 条笔记？"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note there is?"
 msgid_plural "Forget all {count} notes there are?"
 msgstr[0] "删除现有的全部 {count} 条笔记？"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "已读取过的会话会在其记录中保留。"

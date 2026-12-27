@@ -12,8 +12,9 @@ import test_activity_window
 from src.engine import records as rec
 from src.notes_store import AGENT, CHARACTERS, PERSON
 from src.settings_registry import MEMORY
-from src.widgets import memory_page, timeline as tl
-from src.widgets.memory_page import MemoryNotes, NoteDialog
+from src.widgets import note_rows, timeline as tl
+from src.widgets.memory_page import MemoryNotes
+from src.widgets.note_rows import NoteDialog
 from test_agent_view import AgentCase, made
 from test_chat_view import WAIT, answer, calls
 from test_preferences import PageCase
@@ -40,7 +41,7 @@ class PageTests(PageCase):
         self.work, self.beside = self.folders['work']['path'], self.folders['beside']['path']
         self.notes = self.storage.db.notes
         self.asked: list = []
-        self.stack = self.enterContext(patch.object(memory_page.Adw.AlertDialog, 'present',
+        self.stack = self.enterContext(patch.object(note_rows.Adw.AlertDialog, 'present',
                                                     lambda dialog, parent=None: self.asked.append(dialog)))
         super().make_views()
 
@@ -134,7 +135,7 @@ class PageTests(PageCase):
         self.assertEqual((dialog.error.get_text(), dialog.words()),
                          ('The note holds a hidden character, U+202E. Remove it.', 'a\u202eb'))
         self.assertEqual(self.notes.every(), [])
-        self.assertEqual(memory_page.CHARACTERS, CHARACTERS)
+        self.assertEqual(note_rows.CHARACTERS, CHARACTERS)
         dialog.force_close()
 
     def test_a_note_changed_meanwhile_is_not_overwritten_and_one_forgotten_is_said(self):
@@ -238,7 +239,7 @@ class RunTests(SkillsCase):
     def setUp(self):
         super().setUp()
         self.asked: list = []
-        self.enterContext(patch.object(memory_page.Adw.AlertDialog, 'present',
+        self.enterContext(patch.object(note_rows.Adw.AlertDialog, 'present',
                                        lambda dialog, parent=None: self.asked.append(dialog)))
 
     @property
@@ -356,7 +357,7 @@ class RunTests(SkillsCase):
         class App:
             def activate_action(self, name, value):
                 opened.append((name, value.unpack()))
-        with patch.object(memory_page.Gio.Application, 'get_default', lambda: App()):
+        with patch.object(note_rows.Gio.Application, 'get_default', lambda: App()):
             parts['open'].emit('clicked')
         self.assertEqual(opened, [('open-session', session)])  # the action `test_app_actions` opens a session by
         pump_until(lambda: page.closed, timeout=WAIT)

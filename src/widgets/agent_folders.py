@@ -478,6 +478,10 @@ class FolderPicker(Gtk.Box):
         self._disconnect = self.directory.connect('folders', self.refresh)
         self.connect('map', lambda *_args: self.refresh())
 
+    def add_section(self, section: Gtk.Widget) -> None:
+        """Put a section of the page's owner under the folders and what is said of them, above the workspace's files."""
+        self.insert_child_after(section, self.workspace_box.get_prev_sibling())
+
     @property
     def loaded(self) -> bool:
         return self.granted is not None

@@ -6023,7 +6023,7 @@ msgstr "オフにすると、実行にスキルは提示されず、読み込ま
 msgid "Search skills"
 msgstr "スキルを検索"
 
-#: src/widgets/skills_page.py src/widgets/skill_view.py
+#: src/widgets/skills_page.py src/widgets/skill_view.py src/widgets/folder_notes.py
 msgid "Try Again"
 msgstr "もう一度試す"
 
@@ -18081,7 +18081,7 @@ msgstr "エージェントがメッセージを送る"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "エージェントが作業の途中で、デスクトップ通知で何かを知らせることを許可します。"
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
 msgid "Memory"
 msgstr "メモリー"
 
@@ -18165,23 +18165,23 @@ msgstr "{agent} からのメッセージ"
 msgid "{agent}: {title}"
 msgstr "{agent}: {title}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Add Note"
 msgstr "メモを追加"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Edit Note"
 msgstr "メモを編集"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Belongs To"
 msgstr "対象"
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "Everywhere"
 msgstr "すべての場所"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "{0} of {1} characters used"
 msgstr "{1} 文字中 {0} 文字を使用"
@@ -18194,19 +18194,19 @@ msgstr "メモ"
 msgid "Search Notes"
 msgstr "メモ内を検索"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget"
 msgstr "削除"
 
-#: src/widgets/agent_view.py src/widgets/memory_page.py
+#: src/widgets/agent_view.py src/widgets/note_rows.py
 msgid "Forget…"
 msgstr "削除…"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All"
 msgstr "すべて削除"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All…"
 msgstr "すべて削除…"
 
@@ -18214,13 +18214,18 @@ msgstr "すべて削除…"
 msgid "Forget All Notes…"
 msgstr "すべてのメモを削除…"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget this note?"
 msgstr "このメモを削除しますか?"
 
-#: src/widgets/notes_read.py
+#: src/widgets/notes_read.py src/widgets/folder_notes.py
 msgid "Open Memory"
 msgstr "メモリーを開く"
+
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the further folder: {folder}"
+msgstr "その他のフォルダー用: {folder}"
 
 #: src/run_words.py
 msgid "By you"
@@ -18253,27 +18258,49 @@ msgstr "削除しました"
 msgid "Not forgotten: {0}"
 msgstr "削除できませんでした: {0}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Its session was deleted"
 msgstr "このメモのセッションは削除されました"
 
-#: src/widgets/memory_page.py
+#: src/widgets/memory_page.py src/widgets/folder_notes.py
 msgid "No notes yet. An agent asks before it saves one."
 msgstr "まだメモはありません。エージェントは保存する前に確認します。"
+
+#: src/widgets/folder_notes.py
+#, python-brace-format
+msgid "{count} note"
+msgid_plural "{count} notes"
+msgstr[0] "{count} 件のメモ"
+
+#: src/widgets/folder_notes.py
+msgid "Show All"
+msgstr "すべて表示"
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for every agent: these notes are sent to none. Turn it on with the switch at the top of the Memory page of Preferences."
+msgstr "メモリーはすべてのエージェントでオフになっています。これらのメモはどのエージェントにも送信されません。設定の「メモリー」ページの上部にあるスイッチでオンにしてください。"
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
+msgstr "メモリーはこのエージェントでオフになっています。これらのメモは送信されません。「ツール」ページの「メモリー」スイッチでオンにしてください。"
+
+#: src/widgets/folder_notes.py
+msgid "A run is under way, with the notes it began with. A change here reaches the next run."
+msgstr "実行中です。開始時のメモが使われています。ここでの変更は次の実行に反映されます。"
 
 #: src/widgets/memory_page.py
 msgid "No note holds every word of your search."
 msgstr "検索したすべての語を含むメモはありません。"
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "This folder is no longer granted. Its notes are kept and are sent to no agent."
 msgstr "このフォルダーはもう許可されていません。メモは保持され、どのエージェントにも送信されません。"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "This note was forgotten meanwhile."
 msgstr "このメモはその間に削除されました。"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "このメモはその間に変更されたため、何も保存されませんでした。現在の内容: {words}"
@@ -18353,25 +18380,25 @@ msgid "Read {0} note"
 msgid_plural "Read {0} notes"
 msgstr[0] "{0} 件のメモを読みました"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for {folder}?"
 msgid_plural "Forget all {count} notes for {folder}?"
 msgstr[0] "{folder} 用の {count} 件のメモをすべて削除しますか?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "すべてのフォルダー用の {count} 件のメモをすべて削除しますか?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note there is?"
 msgid_plural "Forget all {count} notes there are?"
 msgstr[0] "{count} 件のメモをすべて削除しますか?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "すでに読んだセッションの記録には残ります。"

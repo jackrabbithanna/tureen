@@ -6026,7 +6026,7 @@ msgstr "끄면 실행에 스킬이 제공되지 않고 어떤 스킬도 불러�
 msgid "Search skills"
 msgstr "스킬 검색"
 
-#: src/widgets/skills_page.py src/widgets/skill_view.py
+#: src/widgets/skills_page.py src/widgets/skill_view.py src/widgets/folder_notes.py
 msgid "Try Again"
 msgstr "다시 시도"
 
@@ -18084,7 +18084,7 @@ msgstr "에이전트가 메시지를 보냄"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "에이전트가 작업 중에 데스크톱 알림으로 무언가를 알릴 수 있게 합니다."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
 msgid "Memory"
 msgstr "메모리"
 
@@ -18168,23 +18168,23 @@ msgstr "{agent}의 메시지"
 msgid "{agent}: {title}"
 msgstr "{agent}: {title}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Add Note"
 msgstr "메모 추가"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Edit Note"
 msgstr "메모 편집"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Belongs To"
 msgstr "속한 곳"
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "Everywhere"
 msgstr "모든 곳"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "{0} of {1} characters used"
 msgstr "{1}자 중 {0}자 사용"
@@ -18197,19 +18197,19 @@ msgstr "메모"
 msgid "Search Notes"
 msgstr "메모 검색"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget"
 msgstr "삭제"
 
-#: src/widgets/agent_view.py src/widgets/memory_page.py
+#: src/widgets/agent_view.py src/widgets/note_rows.py
 msgid "Forget…"
 msgstr "삭제…"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All"
 msgstr "모두 삭제"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All…"
 msgstr "모두 삭제…"
 
@@ -18217,13 +18217,18 @@ msgstr "모두 삭제…"
 msgid "Forget All Notes…"
 msgstr "모든 메모 삭제…"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget this note?"
 msgstr "이 메모를 삭제할까요?"
 
-#: src/widgets/notes_read.py
+#: src/widgets/notes_read.py src/widgets/folder_notes.py
 msgid "Open Memory"
 msgstr "메모리 열기"
+
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the further folder: {folder}"
+msgstr "추가 폴더용: {folder}"
 
 #: src/run_words.py
 msgid "By you"
@@ -18256,27 +18261,49 @@ msgstr "삭제됨"
 msgid "Not forgotten: {0}"
 msgstr "삭제되지 않음: {0}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Its session was deleted"
 msgstr "이 메모의 세션이 삭제됨"
 
-#: src/widgets/memory_page.py
+#: src/widgets/memory_page.py src/widgets/folder_notes.py
 msgid "No notes yet. An agent asks before it saves one."
 msgstr "아직 메모가 없습니다. 에이전트는 저장하기 전에 묻습니다."
+
+#: src/widgets/folder_notes.py
+#, python-brace-format
+msgid "{count} note"
+msgid_plural "{count} notes"
+msgstr[0] "메모 {count}개"
+
+#: src/widgets/folder_notes.py
+msgid "Show All"
+msgstr "모두 표시"
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for every agent: these notes are sent to none. Turn it on with the switch at the top of the Memory page of Preferences."
+msgstr "모든 에이전트에 대해 메모리가 꺼져 있습니다. 이 메모는 어떤 에이전트에도 전송되지 않습니다. 기본 설정의 메모리 페이지 맨 위에 있는 스위치로 켜세요."
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
+msgstr "이 에이전트에 대해 메모리가 꺼져 있습니다. 이 메모는 이 에이전트에 전송되지 않습니다. 도구 페이지의 메모리 스위치로 켜세요."
+
+#: src/widgets/folder_notes.py
+msgid "A run is under way, with the notes it began with. A change here reaches the next run."
+msgstr "실행이 진행 중이며, 시작할 때의 메모를 사용합니다. 여기서 변경한 내용은 다음 실행에 반영됩니다."
 
 #: src/widgets/memory_page.py
 msgid "No note holds every word of your search."
 msgstr "검색어를 모두 포함하는 메모가 없습니다."
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "This folder is no longer granted. Its notes are kept and are sent to no agent."
 msgstr "이 폴더는 더 이상 허용되지 않습니다. 메모는 보관되며 어떤 에이전트에도 전송되지 않습니다."
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "This note was forgotten meanwhile."
 msgstr "그사이에 이 메모가 삭제되었습니다."
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "그사이에 이 메모가 변경되어 아무것도 저장되지 않았습니다. 현재 내용: {words}"
@@ -18356,25 +18383,25 @@ msgid "Read {0} note"
 msgid_plural "Read {0} notes"
 msgstr[0] "메모 {0}개 읽음"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for {folder}?"
 msgid_plural "Forget all {count} notes for {folder}?"
 msgstr[0] "{folder}용 메모 {count}개를 모두 삭제할까요?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "모든 폴더용 메모 {count}개를 모두 삭제할까요?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note there is?"
 msgid_plural "Forget all {count} notes there are?"
 msgstr[0] "메모 {count}개를 모두 삭제할까요?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "이미 읽은 세션의 기록에는 남습니다."

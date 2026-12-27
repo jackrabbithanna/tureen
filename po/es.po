@@ -6223,7 +6223,7 @@ msgstr "Si está desactivado, a una ejecución no se le ofrecen habilidades y no
 msgid "Search skills"
 msgstr "Buscar habilidades"
 
-#: src/widgets/skills_page.py src/widgets/skill_view.py
+#: src/widgets/skills_page.py src/widgets/skill_view.py src/widgets/folder_notes.py
 msgid "Try Again"
 msgstr "Intentar de nuevo"
 
@@ -18387,7 +18387,7 @@ msgstr "Un agente envía un mensaje"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Permitir que un agente le diga algo en medio de su trabajo, con una notificación de escritorio."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
 msgid "Memory"
 msgstr "Memoria"
 
@@ -18471,23 +18471,23 @@ msgstr "Mensaje de {agent}"
 msgid "{agent}: {title}"
 msgstr "{agent}: {title}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Add Note"
 msgstr "Añadir nota"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Edit Note"
 msgstr "Editar nota"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Belongs To"
 msgstr "Pertenece a"
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "Everywhere"
 msgstr "En todas partes"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "{0} of {1} characters used"
 msgstr "{0} de {1} caracteres usados"
@@ -18500,19 +18500,19 @@ msgstr "Notas"
 msgid "Search Notes"
 msgstr "Buscar en las notas"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget"
 msgstr "Olvidar"
 
-#: src/widgets/agent_view.py src/widgets/memory_page.py
+#: src/widgets/agent_view.py src/widgets/note_rows.py
 msgid "Forget…"
 msgstr "Olvidar…"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All"
 msgstr "Olvidar todo"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All…"
 msgstr "Olvidar todo…"
 
@@ -18520,13 +18520,18 @@ msgstr "Olvidar todo…"
 msgid "Forget All Notes…"
 msgstr "Olvidar todas las notas…"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget this note?"
 msgstr "¿Olvidar esta nota?"
 
-#: src/widgets/notes_read.py
+#: src/widgets/notes_read.py src/widgets/folder_notes.py
 msgid "Open Memory"
 msgstr "Abrir Memoria"
+
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the further folder: {folder}"
+msgstr "Para la otra carpeta: {folder}"
 
 #: src/run_words.py
 msgid "By you"
@@ -18559,27 +18564,50 @@ msgstr "Olvidada"
 msgid "Not forgotten: {0}"
 msgstr "No se olvidó: {0}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Its session was deleted"
 msgstr "Su sesión se eliminó"
 
-#: src/widgets/memory_page.py
+#: src/widgets/memory_page.py src/widgets/folder_notes.py
 msgid "No notes yet. An agent asks before it saves one."
 msgstr "Aún no hay notas. Un agente pregunta antes de guardar una."
+
+#: src/widgets/folder_notes.py
+#, python-brace-format
+msgid "{count} note"
+msgid_plural "{count} notes"
+msgstr[0] "{count} nota"
+msgstr[1] "{count} notas"
+
+#: src/widgets/folder_notes.py
+msgid "Show All"
+msgstr "Mostrar todo"
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for every agent: these notes are sent to none. Turn it on with the switch at the top of the Memory page of Preferences."
+msgstr "La memoria está desactivada para todos los agentes: estas notas no se envían a ninguno. Actívela con el interruptor de la parte superior de la página Memoria de Preferencias."
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
+msgstr "La memoria está desactivada para este agente: estas notas no se le envían. Actívela con el interruptor Memoria de la página Herramientas."
+
+#: src/widgets/folder_notes.py
+msgid "A run is under way, with the notes it began with. A change here reaches the next run."
+msgstr "Hay una ejecución en curso, con las notas con las que empezó. Un cambio aquí llega a la próxima ejecución."
 
 #: src/widgets/memory_page.py
 msgid "No note holds every word of your search."
 msgstr "Ninguna nota contiene todas las palabras de su búsqueda."
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "This folder is no longer granted. Its notes are kept and are sent to no agent."
 msgstr "Esta carpeta ya no está concedida. Sus notas se conservan y no se envían a ningún agente."
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "This note was forgotten meanwhile."
 msgstr "Esta nota se olvidó mientras tanto."
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "Esta nota se cambió mientras tanto y no se guardó nada. Ahora dice: {words}"
@@ -18660,28 +18688,28 @@ msgid_plural "Read {0} notes"
 msgstr[0] "Leyó {0} nota"
 msgstr[1] "Leyó {0} notas"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for {folder}?"
 msgid_plural "Forget all {count} notes for {folder}?"
 msgstr[0] "¿Olvidar la {count} nota para {folder}?"
 msgstr[1] "¿Olvidar las {count} notas para {folder}?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "¿Olvidar la {count} nota para todas las carpetas?"
 msgstr[1] "¿Olvidar las {count} notas para todas las carpetas?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note there is?"
 msgid_plural "Forget all {count} notes there are?"
 msgstr[0] "¿Olvidar la {count} nota que hay?"
 msgstr[1] "¿Olvidar las {count} notas que hay?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Las sesiones que ya la leyeron la conservan en su registro."

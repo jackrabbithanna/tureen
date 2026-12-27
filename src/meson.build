@@ -208,6 +208,8 @@ tureen_widget_sources = [
   'widgets/own_instructions.py',
   'widgets/mcp_clients.py',
   'widgets/memory_page.py',
+  'widgets/note_rows.py',
+  'widgets/folder_notes.py',
   'widgets/notes_read.py',
   'widgets/mcp_servers.py',
   'widgets/agent_folders.py',

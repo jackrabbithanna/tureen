@@ -6247,7 +6247,7 @@ msgstr "Ausgeschaltet werden einem Lauf keine Skills angeboten, und er lädt kei
 msgid "Search skills"
 msgstr "Skills durchsuchen"
 
-#: src/widgets/skills_page.py src/widgets/skill_view.py
+#: src/widgets/skills_page.py src/widgets/skill_view.py src/widgets/folder_notes.py
 msgid "Try Again"
 msgstr "Erneut versuchen"
 
@@ -18420,7 +18420,7 @@ msgstr "Ein Agent sendet eine Nachricht"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Einem Agenten erlauben, Ihnen mitten in seiner Arbeit etwas mitzuteilen, mit einer Desktop-Benachrichtigung."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
 msgid "Memory"
 msgstr "Gedächtnis"
 
@@ -18504,23 +18504,23 @@ msgstr "Nachricht von {agent}"
 msgid "{agent}: {title}"
 msgstr "{agent}: {title}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Add Note"
 msgstr "Notiz hinzufügen"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Edit Note"
 msgstr "Notiz bearbeiten"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Belongs To"
 msgstr "Gehört zu"
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "Everywhere"
 msgstr "Überall"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "{0} of {1} characters used"
 msgstr "{0} von {1} Zeichen verwendet"
@@ -18533,19 +18533,19 @@ msgstr "Notizen"
 msgid "Search Notes"
 msgstr "Notizen durchsuchen"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget"
 msgstr "Vergessen"
 
-#: src/widgets/agent_view.py src/widgets/memory_page.py
+#: src/widgets/agent_view.py src/widgets/note_rows.py
 msgid "Forget…"
 msgstr "Vergessen …"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All"
 msgstr "Alle vergessen"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All…"
 msgstr "Alle vergessen …"
 
@@ -18553,13 +18553,18 @@ msgstr "Alle vergessen …"
 msgid "Forget All Notes…"
 msgstr "Alle Notizen vergessen …"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget this note?"
 msgstr "Diese Notiz vergessen?"
 
-#: src/widgets/notes_read.py
+#: src/widgets/notes_read.py src/widgets/folder_notes.py
 msgid "Open Memory"
 msgstr "Gedächtnis öffnen"
+
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the further folder: {folder}"
+msgstr "Für den weiteren Ordner: {folder}"
 
 #: src/run_words.py
 msgid "By you"
@@ -18592,27 +18597,50 @@ msgstr "Vergessen"
 msgid "Not forgotten: {0}"
 msgstr "Nicht vergessen: {0}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Its session was deleted"
 msgstr "Ihre Sitzung wurde gelöscht"
 
-#: src/widgets/memory_page.py
+#: src/widgets/memory_page.py src/widgets/folder_notes.py
 msgid "No notes yet. An agent asks before it saves one."
 msgstr "Noch keine Notizen. Ein Agent fragt, bevor er eine speichert."
+
+#: src/widgets/folder_notes.py
+#, python-brace-format
+msgid "{count} note"
+msgid_plural "{count} notes"
+msgstr[0] "{count} Notiz"
+msgstr[1] "{count} Notizen"
+
+#: src/widgets/folder_notes.py
+msgid "Show All"
+msgstr "Alle anzeigen"
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for every agent: these notes are sent to none. Turn it on with the switch at the top of the Memory page of Preferences."
+msgstr "Das Gedächtnis ist für alle Agenten ausgeschaltet: Diese Notizen werden keinem gesendet. Schalten Sie es mit dem Schalter oben auf der Seite „Gedächtnis“ der Einstellungen ein."
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
+msgstr "Das Gedächtnis ist für diesen Agenten ausgeschaltet: Diese Notizen werden ihm nicht gesendet. Schalten Sie es mit dem Schalter „Gedächtnis“ auf der Seite „Werkzeuge“ ein."
+
+#: src/widgets/folder_notes.py
+msgid "A run is under way, with the notes it began with. A change here reaches the next run."
+msgstr "Ein Lauf ist im Gang, mit den Notizen, mit denen er begonnen hat. Eine Änderung hier erreicht den nächsten Lauf."
 
 #: src/widgets/memory_page.py
 msgid "No note holds every word of your search."
 msgstr "Keine Notiz enthält jedes Wort Ihrer Suche."
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "This folder is no longer granted. Its notes are kept and are sent to no agent."
 msgstr "Dieser Ordner ist nicht mehr freigegeben. Seine Notizen bleiben erhalten und werden keinem Agenten gesendet."
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "This note was forgotten meanwhile."
 msgstr "Diese Notiz wurde inzwischen vergessen."
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "Diese Notiz wurde inzwischen geändert, und nichts wurde gespeichert. Sie lautet jetzt: {words}"
@@ -18693,28 +18721,28 @@ msgid_plural "Read {0} notes"
 msgstr[0] "{0} Notiz gelesen"
 msgstr[1] "{0} Notizen gelesen"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for {folder}?"
 msgid_plural "Forget all {count} notes for {folder}?"
 msgstr[0] "Die {count} Notiz für {folder} vergessen?"
 msgstr[1] "Alle {count} Notizen für {folder} vergessen?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "Die {count} Notiz für jeden Ordner vergessen?"
 msgstr[1] "Alle {count} Notizen für jeden Ordner vergessen?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note there is?"
 msgid_plural "Forget all {count} notes there are?"
 msgstr[0] "Die {count} vorhandene Notiz vergessen?"
 msgstr[1] "Alle {count} vorhandenen Notizen vergessen?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Sitzungen, die sie bereits gelesen haben, behalten sie in ihrer Aufzeichnung."

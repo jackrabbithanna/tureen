@@ -3,9 +3,12 @@ finds among them, and `forget` deletes one. Of a source of their own (`registry.
 chat's, a recipe's, an outside MCP client's nor that of an agent one started (`types.NEVER_OUTSIDE`). A sub-agent has
 `recall` alone; a run with memory off (`agent.notes.is_on`) none of the three.
 
-**Which notes a run may read** (`folder_of`, `readable`): those of the granted folder that holds its working folder, the
-deepest where they nest, by its real path, and those for every folder; with no working folder the latter alone. A note
-of any other folder, above or beside, is not there: the words are those for a note there is not.
+**Which notes a run may read** (`folder_of`, `folders_of`, `readable`): those of the granted folder that holds its working
+folder, the deepest where they nest, by its real path; those of the granted folder that holds each of its further folders,
+found the same way (step 18, WP-382); and those for every folder, which alone a run with no folder has. A note of any other
+folder, above or beside, is not there: the words are those for a note there is not. A run saves for the folder of its
+working folder, or for every folder; a further folder's note it only reads, and a change or a forgetting of one is refused
+in words that say whose it is (`NOT_YOURS`).
 
 **Each note kept, changed or forgotten is asked about** (`Risk.keeps`, `policy`): a later session is sent it unseen. No
 setting, rule or `--yes` lifts that. "For this run" covers more new notes of the same place alone; new words for a note
@@ -26,8 +29,11 @@ from . import paths
 from .tureen import list_bytes
 from .types import FORGET, READ, RECALL, REMEMBER, WRITE, Keeps, Preview, Risk, Tool, ToolContext, ToolError, ToolResult
 
-FOLDER, EVERYWHERE = 'folder', 'everywhere'
+# A note's scope: what `remember` takes, and beside them what `recall` says of a further folder's.
+FOLDER, EVERYWHERE, OTHER_FOLDER = 'folder', 'everywhere', 'other_folder'
 NOT_HERE = 'There is no note #{id} here.'
+NOT_YOURS = ('Note #{id} belongs to {path}, a further folder of this run: you can read it, and only the user can change or '
+             'forget it.')
 CHANGED = 'Note #{id} was changed meanwhile, so nothing was done. Use recall to read it, then try again.'
 
 
@@ -35,21 +41,42 @@ def folder_of(request: dict, store: Any) -> Optional[str]:
     """The real path of the granted folder that holds the working folder of the run whose record is `request`, the
     deepest where they nest, one granted for the run alone among them; None for a run with none. `store` is the granted
     folders' (`AgentFolderDatabase`)."""
-    folder = request.get('folder')
+    return _holder(request.get('folder'), _grants(request, store))
+
+
+def folders_of(request: dict, store: Any) -> list:
+    """The real paths of the granted folders whose notes the run whose record is `request` may read, in order: the working
+    folder's (`folder_of`), then that of each further folder as they were chosen (`allowedFolders`), found the same way; one
+    no granted folder holds is left out, and each is there once."""
+    grants, further = _grants(request, store), request.get('allowedFolders')
+    found = [_holder(folder, grants) for folder in (request.get('folder'), *(further or ()))]
+    return list(dict.fromkeys(path for path in found if path is not None))
+
+
+def _grants(request: dict, store: Any) -> list:
+    return paths.with_run_grants(store.grants() if store is not None else (), request.get('runGrants'))
+
+
+def _holder(folder: Any, grants: list) -> Optional[str]:
+    """The path of the deepest of `grants` that holds `folder`, by its real path; None for none."""
     if not isinstance(folder, str) or not folder:
         return None
     try:
-        working = paths.resolve(folder)
+        real = paths.resolve(folder)
     except paths.PathError:
         return None
-    grants = paths.with_run_grants(store.grants() if store is not None else (), request.get('runGrants'))
-    return max((grant.path for grant in grants if paths.within(working, grant.path)), key=len, default=None)
+    return max((grant.path for grant in grants if paths.within(real, grant.path)), key=len, default=None)
 
 
-def readable(notes: Any, folder: Optional[str]) -> list:
-    """The notes a run of the granted folder `folder` (None: none) may read (see the module): that folder's, the newest
-    first, then those for every folder, the newest first."""
-    return [*(notes.of(folder) if folder is not None else ()), *notes.of(None)]
+def readable(notes: Any, folders: list) -> list:
+    """The notes a run of these granted folders (`folders_of`) may read (see the module): each folder's in their order, then
+    those for every folder, the newest first in each."""
+    return [note for folder in (*folders, None) for note in notes.of(folder)]
+
+
+def one_line(text: str) -> str:
+    """A note's words, or a folder's path, on one line, whoever wrote them."""
+    return ' '.join(text.split())
 
 
 def day(note: dict) -> str:
@@ -79,7 +106,7 @@ def words_of(text: str) -> str:
     if found is not None:
         raise WordsRefused(f'The note holds a hidden character, U+{ord(found):04X}. Leave it out.', 'hidden',
                            f'{ord(found):04X}')
-    words = ' '.join(text.split())
+    words = one_line(text)
     if not words:
         raise WordsRefused('The note is empty: say what is to be kept.', 'empty')
     if len(words) > CHARACTERS:
@@ -90,10 +117,12 @@ def words_of(text: str) -> str:
 
 @dataclass(frozen=True)
 class _Asked:
-    """What a call was checked as: the note's place (None: every folder), its new words, and the note as it is."""
+    """What a call was checked as: the note's place (None: every folder), its new words, and the note as it is; for one that
+    only reads, the run's folder and all those it may read of (`folders_of`)."""
     folder: Optional[str]
     words: Optional[str] = None
     note: Optional[dict] = None
+    folders: tuple = ()
 
 
 class _Memory(Tool):
@@ -104,19 +133,22 @@ class _Memory(Tool):
     def __init__(self, app: Any, notes: Any, runs: Any, folders: Any):
         self.app, self.notes, self.runs, self.folders = app, notes, runs, folders
 
-    def _place(self, ctx: ToolContext) -> Optional[str]:
-        """The run's folder (`folder_of`); ToolError where the call is no agent's run's."""
+    def _request(self, ctx: ToolContext) -> dict:
+        """The record of the run's request; ToolError where the call is no agent's run's."""
         run = self.runs.get_run(ctx.run_id) if ctx.run_id is not None else None
         if ctx.profile == 'mcp' or run is None or run['kind'] != 'agent':
             raise ToolError(f'{self.name} is a tool for an agent at work: it cannot be called by itself.')
-        return folder_of(run['request'], self.folders)
+        return run['request']
 
-    def _here(self, note_id: int, folder: Optional[str]) -> dict:
-        """The note of this id where the run may read it; else ToolError, in the same words whatever the reason."""
+    def _here(self, note_id: int, request: dict) -> dict:
+        """The note of this id where the run may change it; else ToolError: for a further folder's, whose it is, and for any
+        other the same words whatever the reason."""
         found = self.notes.get(note_id)
-        if found is None or found['folder'] is not None and found['folder'] != folder:
-            raise ToolError(NOT_HERE.format(id=note_id))
-        return found
+        if found is not None and (found['folder'] is None or found['folder'] == folder_of(request, self.folders)):
+            return found
+        if found is not None and found['folder'] in folders_of(request, self.folders):
+            raise ToolError(NOT_YOURS.format(id=note_id, path=one_line(found['folder'])))
+        raise ToolError(NOT_HERE.format(id=note_id))
 
     def _asked(self, asked: _Asked) -> Risk:
         """Asked about; one that changes or deletes a note there is, each time."""
@@ -161,13 +193,14 @@ class Remember(_Memory):
         self.title = _('Save Note')
 
     def risk(self, args, ctx):
-        here, words = self._place(ctx), words_of(args['note'])
+        request, words = self._request(ctx), words_of(args['note'])
         scope = args.get('scope')
         if 'id' in args:
-            note = self._here(args['id'], here)
+            note = self._here(args['id'], request)
             if scope is not None and scope != (EVERYWHERE if note['folder'] is None else FOLDER):
                 raise ToolError(f'The scope of note #{note["id"]} stays as it is: forget it and keep a new one instead.')
             return self._asked(_Asked(note['folder'], words, note))
+        here = folder_of(request, self.folders)
         if scope == FOLDER and here is None:
             raise ToolError('This run works in no folder: a note can only be kept with the scope everywhere.')
         place = None if scope == EVERYWHERE else here
@@ -226,15 +259,20 @@ class Recall(_Memory):
         self.title = _('Find Notes')
 
     def risk(self, args, ctx):
-        return Risk(READ, unasked=True, carried=_Asked(self._place(ctx)))
+        request = self._request(ctx)
+        return Risk(READ, unasked=True, carried=_Asked(folder_of(request, self.folders),
+                                                       folders=tuple(folders_of(request, self.folders))))
 
     def run(self, args, ctx, cancel):
-        found = sorted(holding(readable(self.notes, ctx.risk.carried.folder), args['query']),
+        here = ctx.risk.carried.folder
+        found = sorted(holding(readable(self.notes, ctx.risk.carried.folders), args['query']),
                        key=lambda note: (note['changed_at'], note['id']), reverse=True)
         room, given = list_bytes(ctx) - len('{"notes":[],"more":000}'), []
         for note in found:
-            entry = {'id': note['id'], 'day': day(note), 'scope': EVERYWHERE if note['folder'] is None else FOLDER,
-                     'note': note['words']}
+            other = note['folder'] is not None and note['folder'] != here
+            entry = {'id': note['id'], 'day': day(note),
+                     'scope': OTHER_FOLDER if other else EVERYWHERE if note['folder'] is None else FOLDER,
+                     **({'folder': note['folder']} if other else {}), 'note': note['words']}
             room -= len(json.dumps(entry, ensure_ascii=False, separators=(',', ':')).encode('utf-8')) + 1
             if room < 0:
                 break
@@ -263,7 +301,7 @@ class Forget(_Memory):
         self.title = _('Forget Note')
 
     def risk(self, args, ctx):
-        note = self._here(args['id'], self._place(ctx))
+        note = self._here(args['id'], self._request(ctx))
         return self._asked(_Asked(note['folder'], None, note))
 
     def preview(self, args, ctx, risk):

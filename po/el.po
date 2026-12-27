@@ -6233,7 +6233,7 @@ msgstr "Όταν είναι ανενεργό, σε μια εκτέλεση δε�
 msgid "Search skills"
 msgstr "Αναζήτηση δεξιοτήτων"
 
-#: src/widgets/skills_page.py src/widgets/skill_view.py
+#: src/widgets/skills_page.py src/widgets/skill_view.py src/widgets/folder_notes.py
 msgid "Try Again"
 msgstr "Νέα προσπάθεια"
 
@@ -18412,7 +18412,7 @@ msgstr "Ένας πράκτορας στέλνει μήνυμα"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Να μπορεί ένας πράκτορας να σας λέει κάτι στη μέση της εργασίας του, με μια ειδοποίηση στην επιφάνεια εργασίας."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
 msgid "Memory"
 msgstr "Μνήμη"
 
@@ -18496,23 +18496,23 @@ msgstr "Μήνυμα από: {agent}"
 msgid "{agent}: {title}"
 msgstr "{agent}: {title}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Add Note"
 msgstr "Προσθήκη σημείωσης"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Edit Note"
 msgstr "Επεξεργασία σημείωσης"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Belongs To"
 msgstr "Ανήκει σε"
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "Everywhere"
 msgstr "Παντού"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "{0} of {1} characters used"
 msgstr "Χρησιμοποιούνται {0} από {1} χαρακτήρες"
@@ -18525,19 +18525,19 @@ msgstr "Σημειώσεις"
 msgid "Search Notes"
 msgstr "Αναζήτηση στις σημειώσεις"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget"
 msgstr "Διαγραφή"
 
-#: src/widgets/agent_view.py src/widgets/memory_page.py
+#: src/widgets/agent_view.py src/widgets/note_rows.py
 msgid "Forget…"
 msgstr "Διαγραφή…"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All"
 msgstr "Διαγραφή όλων"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All…"
 msgstr "Διαγραφή όλων…"
 
@@ -18545,13 +18545,18 @@ msgstr "Διαγραφή όλων…"
 msgid "Forget All Notes…"
 msgstr "Διαγραφή όλων των σημειώσεων…"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget this note?"
 msgstr "Διαγραφή αυτής της σημείωσης;"
 
-#: src/widgets/notes_read.py
+#: src/widgets/notes_read.py src/widgets/folder_notes.py
 msgid "Open Memory"
 msgstr "Άνοιγμα μνήμης"
+
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the further folder: {folder}"
+msgstr "Για τον επιπλέον φάκελο: {folder}"
 
 #: src/run_words.py
 msgid "By you"
@@ -18584,27 +18589,50 @@ msgstr "Διαγράφηκε"
 msgid "Not forgotten: {0}"
 msgstr "Δεν διαγράφηκε: {0}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Its session was deleted"
 msgstr "Η συνεδρία της διαγράφηκε"
 
-#: src/widgets/memory_page.py
+#: src/widgets/memory_page.py src/widgets/folder_notes.py
 msgid "No notes yet. An agent asks before it saves one."
 msgstr "Δεν υπάρχουν ακόμη σημειώσεις. Ένας πράκτορας ρωτά πριν αποθηκεύσει μία."
+
+#: src/widgets/folder_notes.py
+#, python-brace-format
+msgid "{count} note"
+msgid_plural "{count} notes"
+msgstr[0] "{count} σημείωση"
+msgstr[1] "{count} σημειώσεις"
+
+#: src/widgets/folder_notes.py
+msgid "Show All"
+msgstr "Εμφάνιση όλων"
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for every agent: these notes are sent to none. Turn it on with the switch at the top of the Memory page of Preferences."
+msgstr "Η μνήμη είναι ανενεργή για κάθε πράκτορα: αυτές οι σημειώσεις δεν αποστέλλονται σε κανέναν. Ενεργοποιήστε την με τον διακόπτη στην κορυφή της σελίδας «Μνήμη» στις Προτιμήσεις."
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
+msgstr "Η μνήμη είναι ανενεργή για αυτόν τον πράκτορα: αυτές οι σημειώσεις δεν του αποστέλλονται. Ενεργοποιήστε την με τον διακόπτη «Μνήμη» στη σελίδα «Εργαλεία»."
+
+#: src/widgets/folder_notes.py
+msgid "A run is under way, with the notes it began with. A change here reaches the next run."
+msgstr "Μια εκτέλεση είναι σε εξέλιξη, με τις σημειώσεις με τις οποίες ξεκίνησε. Μια αλλαγή εδώ φτάνει στην επόμενη εκτέλεση."
 
 #: src/widgets/memory_page.py
 msgid "No note holds every word of your search."
 msgstr "Καμία σημείωση δεν περιέχει όλες τις λέξεις της αναζήτησής σας."
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "This folder is no longer granted. Its notes are kept and are sent to no agent."
 msgstr "Αυτός ο φάκελος δεν είναι πλέον παραχωρημένος. Οι σημειώσεις του διατηρούνται και δεν αποστέλλονται σε κανέναν πράκτορα."
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "This note was forgotten meanwhile."
 msgstr "Αυτή η σημείωση διαγράφηκε στο μεταξύ."
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "Αυτή η σημείωση άλλαξε στο μεταξύ και δεν αποθηκεύτηκε τίποτα. Τώρα λέει: {words}"
@@ -18685,28 +18713,28 @@ msgid_plural "Read {0} notes"
 msgstr[0] "Διαβάστηκε {0} σημείωση"
 msgstr[1] "Διαβάστηκαν {0} σημειώσεις"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for {folder}?"
 msgid_plural "Forget all {count} notes for {folder}?"
 msgstr[0] "Διαγραφή της {count} σημείωσης για τον φάκελο {folder};"
 msgstr[1] "Διαγραφή και των {count} σημειώσεων για τον φάκελο {folder};"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "Διαγραφή της {count} σημείωσης για κάθε φάκελο;"
 msgstr[1] "Διαγραφή και των {count} σημειώσεων για κάθε φάκελο;"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note there is?"
 msgid_plural "Forget all {count} notes there are?"
 msgstr[0] "Διαγραφή της {count} σημείωσης που υπάρχει;"
 msgstr[1] "Διαγραφή και των {count} σημειώσεων που υπάρχουν;"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Οι συνεδρίες που την έχουν ήδη διαβάσει την κρατούν στην εγγραφή τους."

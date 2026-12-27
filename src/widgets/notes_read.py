@@ -7,7 +7,7 @@ from typing import Any, Callable, Optional
 
 from gi.repository import Adw, Gtk, Pango
 
-from ..run_words import notes_read, notes_read_words
+from ..run_words import notes_by_place, notes_read, notes_read_words
 from .timeline import _ours, plain, visible_line
 
 log = logging.getLogger(__name__)
@@ -29,15 +29,14 @@ class NotesRead(Adw.Dialog):
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12, margin_bottom=12, margin_start=12,
                            margin_end=12)
         self._add(_('As this run read them. A note forgotten since is still in this session’s record.'), 'dim-label')
-        folder = fields['value'].get('folder')
-        for heading, here in ((_('For this folder: {folder}').format(folder=visible_line(folder)), True),
-                              (_('For every folder'), False)):
-            notes = [note for note in found if (note.get('here') is True) is here]
-            if notes:
-                self._add(heading, 'heading')
-                for note in notes:
-                    self._add(visible_line(note['words']))
-                    self._add(plain(note.get('day')), 'dim-label', 'caption')
+        own = fields['value'].get('folder')
+        for here, folder, notes in notes_by_place(found):
+            self._add(_('For this folder: {folder}').format(folder=visible_line(own)) if here else
+                      _('For every folder') if folder is None else
+                      _('For the further folder: {folder}').format(folder=visible_line(folder)), 'heading')
+            for note in notes:
+                self._add(visible_line(note['words']))
+                self._add(plain(note.get('day')), 'dim-label', 'caption')
         self.open = Gtk.Button(label=_('Open Memory'), action_name=OPEN_MEMORY, halign=Gtk.Align.CENTER)
         self.open.connect('clicked', lambda *_args: self.close())
         view = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=self.box, hscrollbar_policy=Gtk.PolicyType.NEVER))
@@ -116,7 +115,7 @@ class Forgetting:
                 'forget': lambda: self._ask(note_id, words), 'outcome': self.failures.get(note_id)}
 
     def _ask(self, note_id: str, words: str) -> None:
-        from .memory_page import ask_forget
+        from .note_rows import ask_forget
         parent = self.parent()
         self.dialog = ask_forget(parent.get_root() if parent is not None else None, words,
                                  lambda: self._forget(note_id, words))

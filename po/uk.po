@@ -6217,7 +6217,7 @@ msgstr "Коли вимкнено, запуску не пропонуються 
 msgid "Search skills"
 msgstr "Шукати навички"
 
-#: src/widgets/skills_page.py src/widgets/skill_view.py
+#: src/widgets/skills_page.py src/widgets/skill_view.py src/widgets/folder_notes.py
 msgid "Try Again"
 msgstr "Спробувати знову"
 
@@ -18461,7 +18461,7 @@ msgstr "Агент надсилає повідомлення"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Дозволити агенту повідомити вам щось посеред роботи за допомогою сповіщення на робочому столі."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
 msgid "Memory"
 msgstr "Пам’ять"
 
@@ -18545,23 +18545,23 @@ msgstr "Повідомлення від {agent}"
 msgid "{agent}: {title}"
 msgstr "{agent}: {title}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Add Note"
 msgstr "Додати нотатку"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Edit Note"
 msgstr "Редагувати нотатку"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Belongs To"
 msgstr "Належить до"
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "Everywhere"
 msgstr "Усюди"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "{0} of {1} characters used"
 msgstr "Використано {0} з {1} символів"
@@ -18574,19 +18574,19 @@ msgstr "Нотатки"
 msgid "Search Notes"
 msgstr "Шукати в нотатках"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget"
 msgstr "Забути"
 
-#: src/widgets/agent_view.py src/widgets/memory_page.py
+#: src/widgets/agent_view.py src/widgets/note_rows.py
 msgid "Forget…"
 msgstr "Забути…"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All"
 msgstr "Забути всі"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget All…"
 msgstr "Забути всі…"
 
@@ -18594,13 +18594,18 @@ msgstr "Забути всі…"
 msgid "Forget All Notes…"
 msgstr "Забути всі нотатки…"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Forget this note?"
 msgstr "Забути цю нотатку?"
 
-#: src/widgets/notes_read.py
+#: src/widgets/notes_read.py src/widgets/folder_notes.py
 msgid "Open Memory"
 msgstr "Відкрити пам’ять"
+
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the further folder: {folder}"
+msgstr "Для додаткової теки: {folder}"
 
 #: src/run_words.py
 msgid "By you"
@@ -18633,27 +18638,51 @@ msgstr "Забуто"
 msgid "Not forgotten: {0}"
 msgstr "Не забуто: {0}"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Its session was deleted"
 msgstr "Її сеанс видалено"
 
-#: src/widgets/memory_page.py
+#: src/widgets/memory_page.py src/widgets/folder_notes.py
 msgid "No notes yet. An agent asks before it saves one."
 msgstr "Нотаток ще немає. Агент запитує, перш ніж зберегти нотатку."
+
+#: src/widgets/folder_notes.py
+#, python-brace-format
+msgid "{count} note"
+msgid_plural "{count} notes"
+msgstr[0] "{count} нотатка"
+msgstr[1] "{count} нотатки"
+msgstr[2] "{count} нотаток"
+
+#: src/widgets/folder_notes.py
+msgid "Show All"
+msgstr "Показати всі"
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for every agent: these notes are sent to none. Turn it on with the switch at the top of the Memory page of Preferences."
+msgstr "Пам’ять вимкнено для всіх агентів: ці нотатки не надсилаються жодному. Увімкніть її перемикачем угорі сторінки «Пам’ять» у Параметрах."
+
+#: src/widgets/folder_notes.py
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
+msgstr "Пам’ять вимкнено для цього агента: ці нотатки йому не надсилаються. Увімкніть її перемикачем «Пам’ять» на сторінці «Інструменти»."
+
+#: src/widgets/folder_notes.py
+msgid "A run is under way, with the notes it began with. A change here reaches the next run."
+msgstr "Триває запуск із нотатками, з якими він почався. Зміна тут дійде до наступного запуску."
 
 #: src/widgets/memory_page.py
 msgid "No note holds every word of your search."
 msgstr "Жодна нотатка не містить усіх слів вашого пошуку."
 
-#: src/cli/memory.py src/widgets/memory_page.py
+#: src/cli/memory.py src/widgets/note_rows.py
 msgid "This folder is no longer granted. Its notes are kept and are sent to no agent."
 msgstr "Цю теку більше не надано. Її нотатки зберігаються і не надсилаються жодному агенту."
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "This note was forgotten meanwhile."
 msgstr "Цю нотатку тим часом забуто."
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "Цю нотатку тим часом змінено, і нічого не збережено. Тепер вона звучить так: {words}"
@@ -18735,7 +18764,7 @@ msgstr[0] "Прочитано {0} нотатку"
 msgstr[1] "Прочитано {0} нотатки"
 msgstr[2] "Прочитано {0} нотаток"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for {folder}?"
 msgid_plural "Forget all {count} notes for {folder}?"
@@ -18743,7 +18772,7 @@ msgstr[0] "Забути {count} нотатку для {folder}?"
 msgstr[1] "Забути всі {count} нотатки для {folder}?"
 msgstr[2] "Забути всі {count} нотаток для {folder}?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
@@ -18751,7 +18780,7 @@ msgstr[0] "Забути {count} нотатку для всіх тек?"
 msgstr[1] "Забути всі {count} нотатки для всіх тек?"
 msgstr[2] "Забути всі {count} нотаток для всіх тек?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 #, python-brace-format
 msgid "Forget the {count} note there is?"
 msgid_plural "Forget all {count} notes there are?"
@@ -18759,7 +18788,7 @@ msgstr[0] "Забути {count} наявну нотатку?"
 msgstr[1] "Забути всі {count} наявні нотатки?"
 msgstr[2] "Забути всі {count} наявних нотаток?"
 
-#: src/widgets/memory_page.py
+#: src/widgets/note_rows.py
 msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Сеанси, які вже її прочитали, зберігають її у своєму записі."

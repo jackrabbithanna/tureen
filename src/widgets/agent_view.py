@@ -32,7 +32,8 @@ Closing the tab stops a run that works, keeping what it said; one that waits kee
 The run's area and the editor are split by a handle the person drags (`RunSplit`, WP-237), each with half of the
 height to begin with. The editor holds the agent's row (the agent chosen, its host and model, thinking, and a menu of
 the draft's and the run's actions), the task with Run at its right and the line on why Run is off under it, then a
-switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders, Tools, Sub-agents, Skills
+switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders (with the notes agents keep of
+those chosen, `folder_notes`, WP-382), Tools, Sub-agents, Skills
 (`skills_page`, WP-304: what a run would be offered and what the session chooses of each), Models, Asking (with, at its
 head, the switch of the agent's question to the person, `ask_switch`, WP-290), Limits (WP-328),
 Instructions, the orchestrator's own for this tab in place of the setting's (`_system`, the session's
@@ -109,6 +110,7 @@ from ..settings_registry import AGENT_PROMPT
 from . import timeline as tl
 from .answering import Answering, compacting, newest, paused
 from .agent_folders import FolderPicker, failed_words
+from .folder_notes import FolderNotes
 from .agent_list import SaveAgentDialog, refused_words
 from .compact_dialog import CompactDialog, looked as compact_looked
 from .compact_undo import CompactUndo
@@ -1281,6 +1283,10 @@ class AgentTab(Gtk.Box):
         self.folders = FolderPicker(context)
         self.folders.connect('changed', self._folder_chosen)
         self.folders.connect('listed', lambda *_args: (self._show_skills_folder(), self._changed()))
+        # The notes of those folders (WP-382), which a recipe's run never has.
+        self.folder_notes = None if recipe is not None else FolderNotes(context, self.folders)
+        if self.folder_notes is not None:
+            self.folders.add_section(self.folder_notes.row)
         # The tools: a search, Tureen's own (`tools_list`), then each group (`tool_groups`): the file tools', then each
         # outside server's.
         self.tool_search = Gtk.SearchEntry(placeholder_text=_('Search tools'))
@@ -2619,6 +2625,8 @@ class AgentTab(Gtk.Box):
     def _show_folders(self):
         """The picker shows the folders chosen."""
         self.folders.set_values(self._folder, self._allowed)
+        if self.folder_notes is not None:
+            self.folder_notes.chosen()
         self._show_skills_folder()
 
     def _show_skills_folder(self):
@@ -3737,6 +3745,8 @@ class AgentTab(Gtk.Box):
         # A session's folders are its runs': shown, not changed, while one is sent or under way; chosen again between.
         self.folders.set_read_only(sending or busy)
         self.folders.set_note(self.folder_words())
+        if self.folder_notes is not None:
+            self.folder_notes.tell(skill_choice.is_on(self._memory), sending or busy)
         for listed in (self.tools_list, self.tool_groups, self.agents_list):
             listed.set_sensitive(not sending and not self.tools_unread())
         self._label_tools()
@@ -3960,6 +3970,8 @@ class AgentTab(Gtk.Box):
         self.skills_page.close()
         self.guards.close()
         self.folders.close()
+        if self.folder_notes is not None:
+            self.folder_notes.close()
         self.answers.close()
         self.rows.close()
         if self.form is not None:

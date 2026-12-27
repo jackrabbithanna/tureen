@@ -933,10 +933,26 @@ def note_lines(facts: Any) -> list:
 
 def notes_read(value: Any) -> list:
     """The notes of earlier sessions a run was sent, from the value its log keeps of them (`events.NOTES`), each `{id, day,
-    here, words}`."""
+    here, words}`, and of a further folder's `folder`."""
     found = value.get('notes') if isinstance(value, dict) else None
     return [note for note in found if isinstance(note, dict) and isinstance(note.get('words'), str)] \
         if isinstance(found, list) else []
+
+
+def notes_by_place(notes: list) -> list:
+    """The notes a run was sent (`notes_read`) by where they belong, each `(here, folder, notes)`: those of its own folder
+    (`here`), those of each further folder, by its path, in the order they came, and those for every folder (neither)."""
+    places: dict = {(True, None): []}
+    everywhere = []
+    for note in notes:
+        folder = note.get('folder')
+        if note.get('here') is True:
+            places[True, None].append(note)
+        elif isinstance(folder, str):
+            places.setdefault((False, folder), []).append(note)
+        else:
+            everywhere.append(note)
+    return [(here, folder, found) for (here, folder), found in [*places.items(), ((False, None), everywhere)] if found]
 
 
 def notes_read_words(count: int) -> str:
