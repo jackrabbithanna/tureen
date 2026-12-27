@@ -1,12 +1,12 @@
 # Tool calling playground
 
-The tool calling playground lets you test how a model uses function tools. You define the tools, the model calls them, and you supply the results by hand. The playground never executes the functions you define or connects to an MCP server, so you can safely test any tool definition. Tools that do run, Tureen's own and those of [outside MCP servers](mcp-client.md), are chosen in the **Tools** list under **Options** instead.
+The tool calling playground lets you test how a model uses function tools. You define the tools, the model calls them, and you supply the results by hand. The playground never executes the functions you define or connects to an MCP server, so you can safely test any tool definition. Tools that do run, Tureen's own and those of [outside MCP servers](mcp-client.md), are switched on in the list of the composer's **Tools** page instead.
 
 Tool calling is available in Chat tabs on every host type, for models that support it.
 
 ## Trying it out
 
-1. Open **New Chat**, select a tool-capable model, and enable **Tool Calling** below the image controls. The definition editor opens automatically when it's empty.
+1. Open **New Chat**, select a tool-capable model, and enable **Use Manual Tools** on the composer's **Tools** page. The definition editor opens automatically when it's empty.
 2. Click **Example**, then **Apply**. This loads five coding-harness tools: `list_files`, `read_file`, `search_code`, `replace_in_file`, and `run_command`.
 3. Send: **Inspect calculator.py. Its add function subtracts instead of adding. Read the file, fix it with the available tools, then run python3 -m unittest -v and report the test result.**
 4. Inspect each call and its argument check. Click **Enter Result…**, supply a mock result, and click **Save Result**.
@@ -51,7 +51,7 @@ Tool-capability notices are advisory, so you can test how a server behaves. Mode
 What a chat's model reads of one result of a tool that runs, Tureen's own or an outside server's, follows the context the model is loaded with, as an agent's does, by the same two settings in Preferences, on the **Tools** page under **Tool Result Limits**: **Tool result share of the context (%)** and **Maximum tool result (tokens)** (see [Limits](agents.md#limits)). Where neither the host nor you say what context the model has, it follows the **Assumed Context Size (tokens)** set on the same page, under **Reply Limits**. On Ollama nothing is assumed: where the context is not known, it is 4,096 tokens, or the maximum where that is lower.
 
 - **A result too large** to read whole is kept under a handle, such as `text#1`, and the model is given what fits and a note on how to read the rest.
-- **Read Stored Result** (`read_result`) reads such a result a page at a time. In a chat it is off until you switch it on in the **Tools** list under **Options**, as each of Tureen's tools is but **Fetch Web Page**, which a new chat has on, with the host's [web search](chats.md#web-search-by-the-host). While it is off, the note tells the model to put the result into a later call's text instead.
+- **Read Stored Result** (`read_result`) reads such a result a page at a time. In a chat it is off until you switch it on on the composer's **Tools** page, as each of Tureen's tools is but **Fetch Web Page**, which a new chat has on, with the host's [web search](chats.md#web-search-by-the-host). While it is off, the note tells the model to put the result into a later call's text instead.
 - **Find Tools** (`find_tools`), in a chat with more outside tools than are sent at once (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)), gives every tool that matched, whatever the model. Where a tool's whole definition does not fit what a small model reads, it gives the tool's name and as much of its description as fits, without its parameters; the tool is offered all the same from the next request, whole.
 
 ## Rounds of Tureen's tools in a chat

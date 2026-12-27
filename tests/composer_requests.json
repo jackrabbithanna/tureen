@@ -1,0 +1,294 @@
+{
+ "chat": {
+  "configuration": {
+   "returnImmediately": true
+  },
+  "message": {
+   "contextId": "id-0",
+   "messageId": "id-1",
+   "metadata": {
+    "https://github.com/jackrabbithanna/tureen/protocol/engine/v1": {
+     "draft": {
+      "id": "id-2",
+      "revision": 0
+     }
+    }
+   },
+   "parts": [
+    {
+     "text": "How is the weather?"
+    }
+   ],
+   "role": "ROLE_USER"
+  },
+  "metadata": {
+   "https://github.com/jackrabbithanna/tureen/protocol/engine/v1": {
+    "editor": {
+     "outputMode": "schema",
+     "schemaText": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}}",
+     "showStats": false,
+     "toolsEnabled": true,
+     "toolsText": "[{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"The weather in a city.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}}}]"
+    },
+    "format": {
+     "properties": {
+      "city": {
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "keepAlive": 90,
+    "kind": "chat",
+    "knowledge": {
+     "budget": 8000,
+     "collection_ids": [
+      "source"
+     ],
+     "config_id": "config",
+     "count": 6,
+     "enabled": true,
+     "host": "http://127.0.0.1:9",
+     "host_kind": "ollama",
+     "maximum": null,
+     "metric": "cosine",
+     "minimum": null,
+     "model": "embed",
+     "query": "Rain in Leeds",
+     "selection": {}
+    },
+    "logprobs": true,
+    "options": {
+     "min_p": 0.05,
+     "num_ctx": 8192,
+     "num_predict": 512,
+     "seed": 7,
+     "stop": [
+      "END",
+      "STOP"
+     ],
+     "temperature": 0.4,
+     "top_k": 40,
+     "top_p": 0.9
+    },
+    "system": "Be brief.",
+    "target": {
+     "hostId": "id-3",
+     "hostName": "localhost",
+     "hostUrl": "http://localhost:11434",
+     "model": "test"
+    },
+    "thinking": "high",
+    "toolNames": [
+     "fetch_url"
+    ],
+    "tools": [
+     {
+      "description": "The weather in a city.",
+      "name": "get_weather",
+      "parameters": {
+       "properties": {
+        "city": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "city"
+       ],
+       "type": "object"
+      }
+     }
+    ],
+    "topLogprobs": 3
+   }
+  }
+ },
+ "comparison": {
+  "configuration": {
+   "returnImmediately": true
+  },
+  "message": {
+   "messageId": "id-0",
+   "metadata": {
+    "https://github.com/jackrabbithanna/tureen/protocol/engine/v1": {
+     "draft": {
+      "id": "id-1",
+      "revision": 0
+     }
+    }
+   },
+   "parts": [
+    {
+     "text": "How is the weather?"
+    }
+   ],
+   "role": "ROLE_USER"
+  },
+  "metadata": {
+   "https://github.com/jackrabbithanna/tureen/protocol/engine/v1": {
+    "editor": {
+     "settings": {
+      "_configured": true,
+      "host_id": "id-2",
+      "knowledge": {
+       "budget": 8000,
+       "collection_ids": [
+        "source"
+       ],
+       "config_id": "config",
+       "count": 6,
+       "enabled": true,
+       "host": "http://127.0.0.1:9",
+       "host_kind": "ollama",
+       "maximum": null,
+       "metric": "cosine",
+       "minimum": null,
+       "model": "embed",
+       "selection": {}
+      },
+      "model": null,
+      "panel": {
+       "fields": {
+        "keep_alive_entry": "90",
+        "min_p_entry": "0.05",
+        "num_ctx_entry": "8192",
+        "num_predict_entry": "512",
+        "seed_entry": "7",
+        "stop_entry": "END, STOP",
+        "system_prompt_entry": "Be brief.",
+        "temperature_entry": "0.4",
+        "top_k_entry": "40",
+        "top_logprobs_entry": "3",
+        "top_p_entry": "0.9"
+       },
+       "logprobs": true,
+       "output": 2,
+       "retention": 5,
+       "schema_text": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}}",
+       "stats": false,
+       "tool_names": [
+        "fetch_url"
+       ],
+       "tools": true,
+       "tools_text": "[{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"The weather in a city.\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}}}]"
+      },
+      "query_override": "Rain in Leeds",
+      "thinking": "high"
+     },
+     "showStats": false
+    },
+    "format": {
+     "properties": {
+      "city": {
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "keepAlive": 90,
+    "kind": "comparison",
+    "knowledge": {
+     "budget": 8000,
+     "collection_ids": [
+      "source"
+     ],
+     "config_id": "config",
+     "count": 6,
+     "enabled": true,
+     "host": "http://127.0.0.1:9",
+     "host_kind": "ollama",
+     "maximum": null,
+     "metric": "cosine",
+     "minimum": null,
+     "model": "embed",
+     "query": "Rain in Leeds",
+     "selection": {}
+    },
+    "logprobs": true,
+    "options": {
+     "min_p": 0.05,
+     "num_ctx": 8192,
+     "num_predict": 512,
+     "seed": 7,
+     "stop": [
+      "END",
+      "STOP"
+     ],
+     "temperature": 0.4,
+     "top_k": 40,
+     "top_p": 0.9
+    },
+    "system": "Be brief.",
+    "targets": [
+     {
+      "hostId": "id-2",
+      "model": "test"
+     },
+     {
+      "hostId": "id-2",
+      "model": "test"
+     }
+    ],
+    "thinking": "high",
+    "topLogprobs": 3
+   }
+  }
+ },
+ "generate": {
+  "configuration": {
+   "returnImmediately": true
+  },
+  "message": {
+   "contextId": "id-0",
+   "messageId": "id-1",
+   "parts": [
+    {
+     "text": "How is the weather?"
+    }
+   ],
+   "role": "ROLE_USER"
+  },
+  "metadata": {
+   "https://github.com/jackrabbithanna/tureen/protocol/engine/v1": {
+    "editor": {
+     "outputMode": "schema",
+     "schemaText": "{\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}}",
+     "showStats": false
+    },
+    "format": {
+     "properties": {
+      "city": {
+       "type": "string"
+      }
+     },
+     "type": "object"
+    },
+    "keepAlive": 90,
+    "kind": "generate",
+    "logprobs": true,
+    "options": {
+     "min_p": 0.05,
+     "num_ctx": 8192,
+     "num_predict": 512,
+     "seed": 7,
+     "stop": [
+      "END",
+      "STOP"
+     ],
+     "temperature": 0.4,
+     "top_k": 40,
+     "top_p": 0.9
+    },
+    "system": "Be brief.",
+    "target": {
+     "hostId": "id-2",
+     "hostName": "localhost",
+     "hostUrl": "http://localhost:11434",
+     "model": "test"
+    },
+    "thinking": "high",
+    "topLogprobs": 3
+   }
+  }
+ }
+}

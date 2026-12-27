@@ -39,7 +39,7 @@ class CountCase(ViewCase):
     def open(self, prompt='How long is it?'):
         window, tab = self.window()
         self.type(tab, prompt)
-        tab.editor.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
         self.says(tab, 'Estimated text')
         return window, tab
 
@@ -64,6 +64,7 @@ class CountTests(CountCase):
         self.click(tab.chat_input.send_button)
         self.settled(tab)
         self.assertNotIn(SAID, self.words(tab))
+        tab.editor.show_page('context')  # folded away as the message was sent
         self.type(tab, 'And then?')
         self.click(button)
         self.says(tab, SAID)
@@ -73,7 +74,7 @@ class CountTests(CountCase):
         _window, tab = self.window()
         self.send(tab, 'First')
         self.settled(tab)
-        tab.editor.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
         tab.chat_input.restore_images([GIF])
         self.type(tab, 'What is it?')
         self.click(tab.editor.count_button)
@@ -125,8 +126,8 @@ class CountTests(CountCase):
         for text in ('One', 'One two', 'One two three'):
             self.type(tab, text)
             pump(0.6)
-        tab.editor.context_expander.set_expanded(False)
-        tab.editor.context_expander.set_expanded(True)
+        tab.editor.fold()
+        tab.editor.show_page('context')
         pump(0.6)
         self.assertEqual(self.count.call_count, 0)
         self.type(tab, '')

@@ -101,7 +101,7 @@ A provider's server sizes the model's context to the memory that is free, so a m
 **Anthropic** is Anthropic's own API, at the fixed address `https://api.anthropic.com`. It needs a key, from the address in the table above. Its models chat, compare, talk to each other and run agents; it has no embedding, image or decision models, so **Knowledge**, **Images** and **Decisions** do not use it.
 
 - **The models** and what each takes come from Anthropic's model list: the context, the most a reply may hold, images, PDFs, structured output, the web search, and the thinking levels.
-- **No sampling options.** Temperature, Top P and the seed are not sent: the options say so beside them, and a request that asks for one is refused before it is sent.
+- **No sampling options.** Temperature, Top P and the seed are not sent: the settings say so beside them, and a request that asks for one is refused before it is sent.
 - **A cap is always sent,** since the host refuses a request without one: **Maximum output tokens** where it is set, else the model's own most.
 - **Thinking** is offered by model. **Off** is missing on models whose thinking cannot be turned off. **Model default** asks for the host's adaptive thinking, with a summary, on every model that has it, so such a model thinks also where its own default is not to; choose **Off** for none. A model the list does not describe offers **Model default** alone.
 - **Structured output** takes a JSON Schema only: see [Structured output](structured-output.md#on-anthropic-and-google-gemini-hosts).
@@ -338,4 +338,4 @@ On an **LM Studio** host, **Manage Models** loads and unloads the models LM Stud
 
 ## Model retention
 
-On Ollama servers, **Chat Settings…** sets how long a model stays loaded after a request: the server default, unload after the reply, five or thirty minutes, indefinitely, or a custom duration in seconds. The setting applies to requests from that tab. Ollama Cloud manages model retention itself.
+On Ollama servers, the composer's **Chat Settings** page sets how long a model stays loaded after a request: the server default, unload after the reply, five or thirty minutes, indefinitely, or a custom duration in seconds. The setting applies to requests from that tab. Ollama Cloud manages model retention itself.

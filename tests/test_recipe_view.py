@@ -26,7 +26,7 @@ from src.settings_registry import default_registry
 from src.skills import places
 from src.tools import READ, ToolResult, contain
 from src.widgets import timeline as tl
-from src.widgets.agent_view import FORM_LEAST, RUN_AREA_LEAST, RunSplit
+from src.widgets.run_split import FORM_LEAST, RUN_AREA_LEAST, RunSplit
 from test_agent_view import WAIT, AgentCase, made, pick
 from test_chat_view import GIF, OTHER, answer, calls, script
 from test_ui import pump_until
@@ -1232,15 +1232,15 @@ class RecipeViewTests(AgentCase):
         self.assertEqual(tab.split.get_position(), moved)
 
     def test_the_new_agent_s_own_tab_is_split_evenly_and_a_recipe_s_is_not(self):
-        """A session's tab has the same handle, placed at half (`even`); a recipe's places its form by its height."""
+        """A session's tab has the same handle, placed at half (`share`); a recipe's places its form by its height."""
         window, _first = self.window()
         tab = self.opened(window.new_agent_tab())
         self.assertIsInstance(tab.split, RunSplit)
-        self.assertTrue(tab.split.even)
+        self.assertEqual(tab.split.share, 1 / 2)
         self.assertIs(tab.editor.get_parent(), tab.split)
         self.recipe('Short', 1)
         recipe_tab = self.run_recipe(window, 'Short')
-        self.assertFalse(recipe_tab.split.even)
+        self.assertIsNone(recipe_tab.split.share)
 
     def test_a_recipe_s_menu_sits_in_run_s_row_after_run_and_stop_and_offers_what_recipe_mode_leaves(self):
         """WP-269, mended in WP-272: in recipe mode the menu of the tab's actions is taken out of the agent's row,

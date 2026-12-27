@@ -196,13 +196,19 @@ class ChatInput(Gtk.Box):
         self.thinking_dropdown.set_sensitive(len(values) > 1)
         self._setting_thinking = False
 
-    def detach_thinking(self):
-        """Hand the thinking control to a view that places it elsewhere."""
-        row = self.thinking_dropdown.get_parent()
-        cell = row.get_parent()
-        cell.set_child(None)
-        self.connection_box.remove(cell)
-        return row
+    def detach_row(self):
+        """Hand what stands over the message to a view that draws the row itself: the model, Thinking, the speed and Reply
+        Detail, each a box of its label and its control, and the line that describes the model."""
+        parts = []
+        for part in (self.model_dropdown.get_parent(), self.thinking_dropdown.get_parent(), self.speed_box,
+                     self.verbosity_box, self.model_summary):
+            cell = part.get_parent()
+            cell.set_child(None)
+            self.connection_box.remove(cell)
+            parts.append(part)
+        self.model_summary.set_visible(bool(self.model_summary.get_text()))
+        self.connection_box.set_visible(False)
+        return parts
 
     def get_thinking_value(self):
         index = self.thinking_dropdown.get_selected()
@@ -232,13 +238,6 @@ class ChatInput(Gtk.Box):
         composer, no other."""
         self._offers_choices = True
         self._show_choices()
-
-    def detach_choices(self):
-        """Hand the controls of the speed and of Reply Detail to a view that places them elsewhere."""
-        for cell in (self.speed_cell, self.verbosity_cell):
-            cell.set_child(None)
-            self.connection_box.remove(cell)
-        return self.speed_box, self.verbosity_box
 
     def choices(self):
         """`{'speed': …, 'verbosity': …}`, each only where one is chosen, as a draft and a session keep them."""
@@ -305,7 +304,7 @@ class ChatInput(Gtk.Box):
             self._setting_thinking = False
         if lost:
             # In one telling, a toast waiting for the one before it; from a choice itself, which stands in the window
-            # where the composer may not (`detach_choices`, `ModelTarget`).
+            # where the composer may not (`detach_row`, `ModelTarget`).
             said = []
             if 'speed' in lost and 'verbosity' in lost:
                 said.append(_('This model has no Fast speed and takes no Reply Detail. Speed is Standard and Reply Detail is '
@@ -391,7 +390,8 @@ class ChatInput(Gtk.Box):
         self.model_summary.set_tooltip_text(
             _('Prompt and completion prices in US dollars per million tokens, as listed when the model list was read.')
             if text and priced else None)
-        self.model_summary_cell.set_visible(bool(text))
+        for part in (self.model_summary, self.model_summary_cell):
+            part.set_visible(bool(text))
         # Read out with the selector, which is where the focus is.
         self.model_dropdown.update_property([Gtk.AccessibleProperty.DESCRIPTION], [text])
 

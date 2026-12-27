@@ -805,7 +805,7 @@ class UITests(unittest.TestCase):
         import json
         from src.engine import events as ev
         window, tab = self.make_window()
-        tab.advanced.set_expanded(True)
+        tab.editor.show_page('settings')
         panel = tab.options_panel
         panel.output_dropdown.set_selected(2)
         panel.schema_text = '{'
@@ -1143,17 +1143,13 @@ class UITests(unittest.TestCase):
         pump_until(lambda: store_reads.settled(self.storage))
         window.on_history_activated(window.history_sidebar, item.get_index())
         self.assertFalse(window.split_view.get_show_sidebar())
-        tab.advanced.set_expanded(True)
-        tab.options_panel.open_settings()
-        self.assertEqual(tab.options_panel._settings_dialog.get_title(), 'Chat Settings')
+        tab.editor.show_page('settings')
+        pump_until(tab.options_panel.settings_content.get_mapped)
         tab.options_panel.output_dropdown.set_selected(2)
         tab.options_panel.keep_alive_dropdown.set_selected(5)
         tab.options_panel.keep_alive_entry.set_text('17')
         tab.options_panel.schema_text = '{"type":"object"}'
         self.assertEqual(tab.options_panel.get_request_settings()['keep_alive'], 17)
-        pump_until(lambda: tab.options_panel._settings_dialog.get_mapped())
-        tab.options_panel._settings_dialog.close()
-        pump_until(lambda: tab.options_panel._settings_dialog is None)
         self.assertLessEqual(window.get_width(), 400)
         for scheme in (Adw.ColorScheme.FORCE_DARK, Adw.ColorScheme.FORCE_LIGHT):
             Adw.StyleManager.get_default().set_color_scheme(scheme)
@@ -1194,7 +1190,7 @@ class UITests(unittest.TestCase):
         from src.widgets.json_view import buffer_text
         window, tab = self.make_window()
         window.present()
-        tab.advanced.set_expanded(True)
+        tab.editor.show_page('settings')
         panel = tab.options_panel
         self.assertIsNone(panel._settings_dialog)
         pump_until(lambda: panel.output_dropdown.get_mapped())
@@ -1236,7 +1232,7 @@ class UITests(unittest.TestCase):
     def test_restoring_schema_settings_does_not_open_editor(self):
         window, tab = self.make_window()
         window.present()
-        tab.advanced.set_expanded(True)
+        tab.editor.show_page('settings')
         panel = tab.options_panel
         self.assertIsNone(panel._settings_dialog)
         pump_until(lambda: panel.output_dropdown.get_mapped())

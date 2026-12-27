@@ -131,6 +131,7 @@ class ComparisonViewTests(unittest.TestCase):
         tab.knowledge_control.query.set_text('Kept query')
         tab.chat_input.restore_images([PNG])
         tab.draft.changed()
+        tab.editor.menu_button.popup()
         pump_until(lambda: tab.editor.discard_button.get_mapped() and tab.editor.discard_button.get_sensitive())
         tab.editor.discard_button.emit('clicked')  # Discard Draft
         pump_until(lambda: store_reads.settled(self.storage))
@@ -212,7 +213,7 @@ class ComparisonViewTests(unittest.TestCase):
             pump_until(lambda: len(tab.results) == 2 and all(view[1].full_text == 'Half'
                                                              for view in tab.results.values()))
             # Only Stop All is left of the editor while the columns answer.
-            self.assertFalse(tab.chat_input.entry.get_mapped() or tab.options_panel.get_mapped())
+            self.assertFalse(tab.chat_input.entry.get_mapped() or tab.editor.pages_box.get_mapped())
             self.click_stop_all(tab)
         self.assertEqual(self.state(tab), rec.CANCELED)
         self.assertEqual([view[1].full_text for view in tab.results.values()], ['Half', 'Half'])

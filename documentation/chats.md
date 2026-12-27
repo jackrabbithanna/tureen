@@ -7,7 +7,33 @@ The **Chats** section is where you talk to models. It holds multi-turn chats and
 - **New Chat** starts a multi-turn conversation. Each turn is sent with the conversation so far, so the model keeps the context.
 - **New Response** sends a single prompt with no history, which is useful for prompt engineering and testing. It uses Ollama's `/api/generate` and is available on Ollama servers and Ollama Cloud.
 
-The host and model selectors stay visible at the top of every tab. **Thinking** stands below the prompt, with [**Speed**](#speed) and [**Reply Detail**](#reply-detail) at its right where the model has them. Expand **Options** for tools, output formatting, and **Chat Settings…**; its label summarizes which controls are active.
+## The composer
+
+The composer is under the conversation, in every chat and response, and stays in reach however long the conversation is. From the top it has:
+
+- **The model's row:** **Toggle Bottom Panel**, the server, the model, **Thinking**, [**Speed**](#speed) and [**Reply Detail**](#reply-detail) where the model has them, what the model costs and can do, and **More Actions**, a menu with **Compact…** in a chat and **Discard Draft**. In a narrow window the row wraps.
+- **The message,** with the attach buttons, **Send**, and what is attached.
+- **The lines that need you,** only while there is something to say: that the context is nearly full, that sources are being searched, that you are editing a message.
+- **The pages** of its settings, one at a time under a switcher.
+
+| Page | What is on it |
+| --- | --- |
+| **Knowledge** | The [collections](knowledge.md) the chat answers from. Its title is **Knowledge: On** while they are used |
+| **Tools** | A search, Tureen's own tools and those of [outside MCP servers](mcp-client.md), the [host's web search](#web-search-by-the-host), and [Manual Tools](tool-calling.md). Its title says how many are on, such as **Tools: 2/14** |
+| **Chat Settings** | [System instructions, output and the rest](#chat-settings) |
+| **Context Estimate** | [How full the context is](#context-estimate), and **Count Exactly** where the host counts |
+
+A response has **Chat Settings** and **Context Estimate** alone. A [comparison](comparisons.md) has **Knowledge** and **Chat Settings**, and its targets in place of the server and the model.
+
+### Folding the pages away
+
+**Toggle Bottom Panel** folds the pages and their switcher away and opens them again; the row, the message and the lines stay. The handle between the conversation and the composer does the same: drag it to set the composer's height, down to its lowest to fold the pages, and up again to open them.
+
+- **A new chat, response or comparison, and a draft not sent yet,** begin with the pages open, a chat at **Tools**.
+- **Sending a message** folds them once the message is taken, and a chat you open again begins with them folded.
+- **After that only you open or fold them,** but for one case: a value that is wrong as you send opens them at **Chat Settings**, at that field. A wrong schema, or wrong Manual Tools, opens its editor over its page.
+- **Folded, the settings hold** as they are. Nothing of them is changed or lost, and the message still grows as you write.
+- **By the keyboard,** Tab goes through the composer in the order it is drawn: the row, the message and its buttons, the lines, the switcher, then the page shown. With the handle in focus, the arrow keys move it. Where you fold the pages from inside one, the keyboard's focus goes to **Toggle Bottom Panel**.
 
 ## Speed
 
@@ -96,7 +122,7 @@ The same servers may offer prompts. Begin a message with `/` and choose one from
 
 ### Drafts
 
-Unsent text, images, and settings are saved after 500 ms and flushed when the tab closes. Reopen an existing chat to recover its draft, or open **Drafts** in the sidebar for unsent Chat, Response, and Comparison editors. **Discard Draft** removes the saved draft. Completed Response output stays temporary and is not saved to history.
+Unsent text, images, and settings are saved after 500 ms and flushed when the tab closes. Reopen an existing chat to recover its draft, or open **Drafts** in the sidebar for unsent Chat, Response, and Comparison editors. **Discard Draft**, under **More Actions**, removes the saved draft. Completed Response output stays temporary and is not saved to history.
 
 While you [edit a message](#run-again-and-edit), the draft that was in the composer is held aside, and that held draft is what is saved, even if the tab or Tureen is closed during the edit. **Cancel**, or sending the edit, puts it back in the composer.
 
@@ -105,7 +131,7 @@ While you [edit a message](#run-again-and-edit), the draft that was in the compo
 In a chat, any turn can be asked again, as it was or changed:
 
 - **Run Again**, the round-arrow button beside **Copy Answer** under a reply, asks that turn's prompt again, with its attachments, its tools and its own knowledge search. The composer and its draft are not touched.
-- **Edit**, the pencil button under one of your messages, puts its text and attachments into the composer. A bar above the composer says **Editing a message. Send replaces its turn and every turn after it.**, with **Cancel**. Change the message, then send it as any message; send waits until its attachments are back in the composer.
+- **Edit**, the pencil button under one of your messages, puts its text and attachments into the composer. A line by the message says **Editing a message. Send replaces its turn and every turn after it.**, with **Cancel**. Change the message, then send it as any message; send waits until its attachments are back in the composer.
 
 Either one uses the model and options the composer has as it stands, as a send does, and **replaces that turn and every turn after it**. On any turn but the last, it asks first, every time: **Replace Turns?**, saying how many turns it replaces, with **Cancel**, the default, and **Run Again**, or **Send Message** for an edit. For an edit, the question comes when you send it. A model that cannot see images cannot run a turn that has them again: **This turn has images: select a vision model to run it again.**
 
@@ -122,22 +148,23 @@ Nothing replaced is deleted. The chat shows the current turns only; under a turn
 
 ## Chat Settings
 
-**Chat Settings…** opens an adaptive dialog for:
+The composer's **Chat Settings** page has, from the top:
 
 - system instructions
+- the output's format, plain text, JSON or a JSON schema (see [Structured output](structured-output.md))
 - generation limits and sampling (including Top K, Min P, and context size where the host supports them)
 - [model retention](hosts-and-providers.md#model-retention)
 - diagnostics such as token probabilities (logprobs)
 
 Empty numeric fields keep the server defaults. Invalid values show an explanation beside the field.
 
-On an **Anthropic** host, Temperature, Top P and the seed are not sent, and the dialog says so beside them; **Maximum output tokens** left empty sends the model's own most, since that host refuses a request with no cap (see [Anthropic](hosts-and-providers.md#anthropic)).
+On an **Anthropic** host, Temperature, Top P and the seed are not sent, and the page says so beside them; **Maximum output tokens** left empty sends the model's own most, since that host refuses a request with no cap (see [Anthropic](hosts-and-providers.md#anthropic)).
 
 ![Chat Settings dialog with system instructions and generation limits](../screenshots/tureen-chat-settings.png)
 
 ## Context estimate
 
-**Context estimate** says how much text the next request holds and which context it is measured against, from the first of these that is known:
+The composer's **Context Estimate** page says how much text the next request holds and which context it is measured against, from the first of these that is known:
 
 | Line | Where the size comes from |
 | --- | --- |
@@ -147,7 +174,7 @@ On an **Anthropic** host, Temperature, Top P and the seed are not sent, and the 
 | **Assumed context: …** | **Assumed Context Size (tokens)** in Preferences, 128,000 unless you change it, where nobody says |
 | **Context size uses the server default; model capacity may differ.** | Not known: a model on Ollama with none of the first three, where nothing is assumed |
 
-At 80% of that size, the default of **Nearly full at this share of the context (%)** in Preferences, what a reply may take counted in, the estimate warns, and opens as you send. It is advisory: a chat is never held back, and the server may still refuse a request that is too long. At the same share a line above **Compact…** says **The next message would reach 82% of the model’s context.**, whether the estimate is open or not, where there is enough to compact: press **Compact…** to [compact the chat](#compact). With **Autocompact in chats** on there is no such line, and the estimate says, in place of its warning, that the earlier messages are compacted first.
+At 80% of that size, the default of **Nearly full at this share of the context (%)** in Preferences, what a reply may take counted in, the estimate warns, and a line by the message says so too as you send, until you write the next one. It is advisory: a chat is never held back, and the server may still refuse a request that is too long. At the same share the line by the message says **The next message would reach 82% of the model’s context.** as you write, whether the pages are open or folded, where there is enough to compact: press **Compact…** beside it to [compact the chat](#compact). With **Autocompact in chats** on there is no such line, and the estimate says, in place of its warning, that the earlier messages are compacted first.
 
 A turn the server refuses that way fails with the server's words, and under them **The server refused this request as too long for the model’s context.**, with the size Tureen went by and where it came from. **Set Context Size…** opens the model's **Context Size (tokens)** in **Manage Models**, with the limit the server named filled in where it named one. Apply it, or change it first; nothing is set before that. The estimate then goes by it, but the chat is no shorter: **Run Again** asks the same again, and on Ollama asks for the model at the new size. Where the server cannot take that much, press **Compact and Try Again** beside it, or start a new chat.
 
@@ -156,7 +183,7 @@ A turn the server refuses that way fails with the server's words, and under them
 On an **OpenAI** host, whose service counts a request before it is sent, the size need not stay an estimate. Counting is free, nothing is answered, and it is asked in two cases:
 
 - **As you send**, by itself: for a chat's first message where it has a picture or a PDF attached, and wherever the estimate says the chat nearly fills the context. The context estimate then says **Counted by the host: … tokens**, and [Compact](#compact) goes by that number. OpenAI is sent only what it is about to be sent anyway. Tureen waits up to three seconds; a count that does not come is not mentioned, and the estimate stands.
-- **When you press Count Exactly**, under the context estimate. It sends your draft, its attachments and the chat so far to OpenAI, as sending would, before you decide to send. The estimate is replaced by the count until you change the draft. Where OpenAI gives no count, the line says why. Knowledge sources are searched only when you send, so their passages are not in the count, and tools of an MCP server that is not running yet are not either.
+- **When you press Count Exactly**, on the **Context Estimate** page. It sends your draft, its attachments and the chat so far to OpenAI, as sending would, before you decide to send. The estimate is replaced by the count until you change the draft. Where OpenAI gives no count, the line says why. Knowledge sources are searched only when you send, so their passages are not in the count, and tools of an MCP server that is not running yet are not either.
 
 Tureen never counts a draft by itself: not as you type, open the estimate or choose a model. Other types of host have no **Count Exactly**.
 
@@ -164,7 +191,7 @@ Tureen never counts a draft by itself: not as you type, open the estimate or cho
 
 To compact a chat is to replace its older messages, in what the model is sent, by a summary the model writes. Nothing is removed: the chat shows every message as before, and an export and `tureen history show` hold them all, with the summary where it was made. A chat is compacted when you ask, and by itself only with [Autocompact](#autocompact) on, which it is not by default.
 
-**Compact…**, beside **Discard Draft** under the context estimate, first says how much the next request would hold, and what share of the model's context that is where Tureen knows it. Under **What to keep (optional)** you can write, in up to 2,000 characters, what the summary must not lose. The model the last turn asked writes the summary, loaded with that turn's context size and keep-alive, unless **Model for Compact** in Preferences names another; the chat then says **Compacting earlier work**, and **Stop** stops it, which leaves the chat as it was. `tureen history compact` does the same from a terminal (see [history](command-line.md#history)).
+**Compact…**, under **More Actions** in the composer, and beside the line that says the context is nearly full, first says how much the next request would hold, and what share of the model's context that is where Tureen knows it. Under **What to keep (optional)** you can write, in up to 2,000 characters, what the summary must not lose. The model the last turn asked writes the summary, loaded with that turn's context size and keep-alive, unless **Model for Compact** in Preferences names another; the chat then says **Compacting earlier work**, and **Stop** stops it, which leaves the chat as it was. `tureen history compact` does the same from a terminal (see [history](command-line.md#history)).
 
 - **What is kept:** the model is sent the system instructions, the summary, then the most recent turns word for word, then your new message. The recent turns kept are the whole ones that fill at most a quarter of what the chat holds, or less where **Recent work kept word for word (%)** in Preferences is under 25, and always at least the last turn. The context estimate counts the summary, not what it stands for.
 - **What is lost** to the model is whatever the summary leaves out of the older turns. Names, numbers and the exact words of a passage are the likeliest to go, so name what matters under **What to keep (optional)**.
@@ -249,14 +276,14 @@ TeX in responses is typeset as equations that follow the theme's text colour and
 
 ## Web search by the host
 
-On **OpenAI**, **Anthropic** and **Google Gemini** hosts, the host can search the web as the model answers. On OpenAI, every chat model can but `gpt-4.1-nano`. Under **Options**, the switch **Let the host search the web** is shown for a model whose host can search: **The host runs each search and charges for it beside the tokens.**
+On **OpenAI**, **Anthropic** and **Google Gemini** hosts, the host can search the web as the model answers. On OpenAI, every chat model can but `gpt-4.1-nano`. On the composer's **Tools** page, the switch **Let the host search the web** is shown for a model whose host can search: **The host runs each search and charges for it beside the tokens.**
 
-**A new chat starts with the web on:** the host's search, and **Fetch Web Page**, Tureen's tool with which the model reads a page at an address, in the **Tools** list under **Options**. Switch either off there. A draft, and a chat you open again, have the tools they had.
+**A new chat starts with the web on:** the host's search, and **Fetch Web Page**, Tureen's tool with which the model reads a page at an address, on the same page. Switch either off there. A draft, and a chat you open again, have the tools they had.
 
 - **Asked once for the chat.** Before the first request that offers the search, the chat asks, as your **Network access** setting says: **Allow … to search the web as the model answers, in this chat? The host charges for each search beside the tokens.** Your answer, a yes or a no, holds for the turns that follow, and each says so under **Web search by the host**: **Allowed earlier in this chat, so it was not asked again.** Nothing is searched without your yes, unless you set **Network access** or a rule otherwise. **Fetch Web Page** asks for each page, as that setting says.
 - **Asked again** when the chat goes to another host, when you switch the search off and on again, and when the turn before had the search off, was stopped before you answered, or was left unanswered.
 - **Not answered,** the turn goes on without the search.
-- **A model that takes no tools,** by what its host says of it, is sent neither of the two a new chat starts with, and answers as it would without them. Where the host does not say whether a model takes tools, they are sent. A tool you switched on yourself is still sent, unless the **Tools** list is greyed for the model.
+- **A model that takes no tools,** by what its host says of it, is sent neither of the two a new chat starts with, and answers as it would without them. Where the host does not say whether a model takes tools, they are sent. A tool you switched on yourself is still sent, unless the list of tools is greyed for the model.
 - **Each search is a tool call.** It shows with its query and what it found, and counts against **Maximum tool calls**: at most five searches in one request, the default of **Host web searches in one request** in Preferences, and none once the count is spent.
 - **Sources.** The pages the reply cites are listed under it as links, each once with its title, under **Web sources**. On OpenAI, the model also writes each citation as a link in its text, and may open a page it found: that is not a search and is not counted, and the page is listed with what the search before it found. The addresses are kept as OpenAI wrote them, most with `?utm_source=openai` at the end. On Google Gemini, Google's suggested searches follow under **Search suggestions from Google**, as links that open Google Search in your browser; Google's terms ask for them to be shown with such an answer, and Tureen shows them as links, not in Google's own styling. Both are kept with the reply and shown again when the chat is opened.
 - **Not counted.** A reply you stopped, or one that failed before its end, has its searches neither counted nor shown, though the host may still charge for them; a request tried again may search again.

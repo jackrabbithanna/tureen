@@ -129,9 +129,13 @@ msgstr "Exporter en Markdown"
 msgid "Export JSON"
 msgstr "Exporter en JSON"
 
-#: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:59 src/tab.py:106
+#: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:59
 #: src/widgets/comparison_view.py:284
 msgid "Context estimate"
+msgstr "Estimation du contexte"
+
+#: src/tab.py
+msgid "Context Estimate"
 msgstr "Estimation du contexte"
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:65
@@ -2731,13 +2735,6 @@ msgstr "Outils manuels"
 msgid "Use Manual Tools"
 msgstr "Utiliser les outils manuels"
 
-#: src/tab.py
-#, python-brace-format
-msgid "{0} Tool"
-msgid_plural "{0} Tools"
-msgstr[0] "{0} outil"
-msgstr[1] "{0} outils"
-
 #: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "Non exécuté"
@@ -3499,11 +3496,11 @@ msgstr "JSON du schéma invalide : {0}"
 msgid "New Response"
 msgstr "Nouvelle réponse"
 
-#: src/tab.py:110
+#: src/tab.ui
 msgid "Discard Draft"
 msgstr "Supprimer le brouillon"
 
-#: src/tab.py:131 src/tab.py:142 src/cli/main.py
+#: src/cli/main.py
 msgid "Options"
 msgstr "Options"
 
@@ -5120,19 +5117,11 @@ msgstr "Le nombre maximal de jetons doit être -2, -1 ou un entier positif ou nu
 msgid "Edit Tools…"
 msgstr "Modifier les outils…"
 
-#: src/widgets/options_panel.ui:46
-msgid "Output:"
-msgstr "Sortie :"
-
 #: src/widgets/options_panel.ui:58
 msgid "Edit Schema…"
 msgstr "Modifier le schéma…"
 
-#: src/widgets/options_panel.ui:65
-msgid "Chat Settings…"
-msgstr "Paramètres de la discussion…"
-
-#: src/widgets/options_panel.ui:67
+#: src/widgets/model_target.py
 msgid "Generation, Model Retention, and Diagnostics"
 msgstr "Génération, maintien du modèle en mémoire et diagnostic"
 
@@ -5715,6 +5704,10 @@ msgstr "Rien d’ouvert"
 #: src/window.py:52
 msgid "Knowledge"
 msgstr "Connaissances"
+
+#: src/tab.py
+msgid "Knowledge: On"
+msgstr "Connaissances : activées"
 
 #: src/window.py:78
 msgid "Pinned"

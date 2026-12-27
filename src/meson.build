@@ -234,6 +234,7 @@ tureen_widget_sources = [
   'widgets/plan_window.py',
   'widgets/changes_window.py',
   'widgets/run_changes.py',
+  'widgets/run_split.py',
   'widgets/ask_question.py',
   'widgets/create_skill_card.py',
   'widgets/tool_view.py',

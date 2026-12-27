@@ -10481,13 +10481,6 @@ msgstr ""
 msgid "Invalid schema JSON: {0}"
 msgstr ""
 
-#: src/tab.py:112
-#, python-brace-format
-msgid "{0} Tool"
-msgid_plural "{0} Tools"
-msgstr[0] ""
-msgstr[1] ""
-
 #: src/tab.py:114 src/widgets/options_panel.ui:36
 msgid "Manual Tools"
 msgstr ""
@@ -10495,6 +10488,10 @@ msgstr ""
 #: src/tab.ui:37 src/widgets/comparison_view.py:91
 #: src/widgets/model_conversation_view.py:552
 msgid "Context estimate"
+msgstr ""
+
+#: src/tab.py
+msgid "Context Estimate"
 msgstr ""
 
 #: src/tab.ui:49 src/widgets/decision_view.py:125 src/widgets/image_view.py:111
@@ -13268,19 +13265,11 @@ msgstr ""
 msgid "Edit Tools…"
 msgstr ""
 
-#: src/widgets/options_panel.ui:74
-msgid "Output:"
-msgstr ""
-
 #: src/widgets/options_panel.ui:86
 msgid "Edit Schema…"
 msgstr ""
 
-#: src/widgets/options_panel.ui:93
-msgid "Chat Settings…"
-msgstr ""
-
-#: src/widgets/options_panel.ui:95
+#: src/widgets/model_target.py
 msgid "Generation, Model Retention, and Diagnostics"
 msgstr ""
 
@@ -14008,6 +13997,10 @@ msgstr ""
 
 #: src/window.py:92
 msgid "Knowledge"
+msgstr ""
+
+#: src/tab.py
+msgid "Knowledge: On"
 msgstr ""
 
 #: src/window.py:442

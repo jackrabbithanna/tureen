@@ -5,79 +5,120 @@
   <template class="ChatEditor" parent="GtkBox">
     <property name="orientation">vertical</property>
     <child>
+      <object class="AdwWrapBox" id="row">
+        <property name="child-spacing">12</property>
+        <property name="line-spacing">6</property>
+        <property name="margin-start">12</property>
+        <property name="margin-end">12</property>
+        <property name="margin-top">6</property>
+        <child>
+          <object class="GtkToggleButton" id="fold_button">
+            <property name="icon-name">tureen-bottom-panel-symbolic</property>
+            <property name="active">True</property>
+            <property name="tooltip-text" translatable="yes">Toggle Bottom Panel</property>
+            <property name="valign">center</property>
+            <accessibility>
+              <property name="label" translatable="yes">Toggle Bottom Panel</property>
+            </accessibility>
+          </object>
+        </child>
+        <child>
+          <object class="GtkMenuButton" id="menu_button">
+            <property name="icon-name">view-more-symbolic</property>
+            <property name="tooltip-text" translatable="yes">More Actions</property>
+            <property name="valign">center</property>
+            <accessibility>
+              <property name="label" translatable="yes">More Actions</property>
+            </accessibility>
+            <property name="popover">
+              <object class="GtkPopover">
+                <property name="child">
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <child>
+                      <object class="GtkButton" id="compact_button">
+                        <property name="label" translatable="yes">Compact…</property>
+                        <property name="visible">False</property>
+                        <style>
+                          <class name="flat"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="discard_button">
+                        <property name="label" translatable="yes">Discard Draft</property>
+                        <style>
+                          <class name="flat"/>
+                        </style>
+                      </object>
+                    </child>
+                  </object>
+                </property>
+              </object>
+            </property>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
       <object class="ChatInput" id="chat_input">
       </object>
     </child>
     <child>
-      <object class="GtkExpander" id="advanced">
-        <property name="label" translatable="yes">Options</property>
-        <property name="margin-start">12</property>
-        <property name="margin-end">12</property>
-        <property name="child">
-          <object class="GtkScrolledWindow" id="options_scroll">
-            <property name="hscrollbar-policy">never</property>
-            <property name="propagate-natural-height">True</property>
-            <property name="max-content-height">320</property>
-            <property name="child">
-              <object class="GtkBox" id="options_box">
-                <property name="orientation">vertical</property>
-                <property name="spacing">6</property>
-                <child>
-                  <object class="OptionsPanel" id="options_panel">
-                  </object>
-                </child>
-              </object>
-            </property>
-          </object>
-        </property>
-      </object>
-    </child>
-    <child>
-      <object class="GtkExpander" id="context_expander">
-        <property name="label" translatable="yes">Context estimate</property>
-        <property name="child">
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">6</property>
+      <object class="GtkBox" id="lines">
+        <property name="orientation">vertical</property>
+        <child>
+          <object class="GtkBox" id="offer_line">
+            <property name="spacing">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <property name="margin-bottom">6</property>
+            <property name="visible">False</property>
             <child>
-              <object class="GtkLabel" id="context_label">
+              <object class="GtkLabel" id="offer_label">
                 <property name="wrap">True</property>
+                <property name="wrap-mode">word-char</property>
                 <property name="xalign">0</property>
-                <property name="selectable">True</property>
+                <property name="hexpand">True</property>
               </object>
             </child>
             <child>
-              <object class="GtkButton" id="count_button">
-                <property name="label" translatable="yes">Count Exactly</property>
-                <property name="tooltip-text" translatable="yes">Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it costs nothing.</property>
-                <property name="halign">start</property>
+              <object class="GtkButton" id="offer_button">
+                <property name="label" translatable="yes">Compact…</property>
+                <property name="valign">center</property>
                 <property name="visible">False</property>
               </object>
             </child>
           </object>
-        </property>
-      </object>
-    </child>
-    <child>
-      <object class="GtkLabel" id="offer_label">
-        <property name="wrap">True</property>
-        <property name="xalign">1</property>
-        <property name="visible">False</property>
-      </object>
-    </child>
-    <child>
-      <object class="GtkBox">
-        <property name="spacing">6</property>
-        <property name="halign">end</property>
+        </child>
         <child>
-          <object class="GtkButton" id="compact_button">
-            <property name="label" translatable="yes">Compact…</property>
+          <object class="GtkLabel" id="retrieving_label">
+            <property name="label" translatable="yes">Retrieving sources…</property>
+            <property name="wrap">True</property>
+            <property name="xalign">0</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <property name="margin-bottom">6</property>
             <property name="visible">False</property>
           </object>
         </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkBox" id="pages_box">
+        <property name="orientation">vertical</property>
+        <property name="vexpand">True</property>
         <child>
-          <object class="GtkButton" id="discard_button">
-            <property name="label" translatable="yes">Discard Draft</property>
+          <object class="AdwInlineViewSwitcher" id="switcher">
+            <property name="stack">pages</property>
+            <property name="homogeneous">True</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwViewStack" id="pages">
+            <property name="vexpand">True</property>
           </object>
         </child>
       </object>

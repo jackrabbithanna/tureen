@@ -216,8 +216,16 @@ class ViewCase(unittest.TestCase):
         test_ui.wait_for_model(tab)
         return window, tab
 
+    def tools_title(self, tab):
+        """What the switcher says of the composer's Tools page."""
+        return tab.editor.pages.get_page(tab.editor.page_scrollers['tools']).get_title()
+
     def click(self, button):
-        """A control as the person meets it: on screen and sensitive, then clicked."""
+        """A control as the person meets it: on screen and sensitive, one in a menu once the menu is opened, then clicked."""
+        popover = button.get_ancestor(Gtk.Popover)
+        if popover is not None and isinstance(popover.get_parent(), Gtk.MenuButton) and not popover.get_visible():
+            pump_until(popover.get_parent().get_mapped, timeout=WAIT)
+            popover.get_parent().popup()
         try:
             pump_until(lambda: button.get_mapped() and button.get_sensitive(), timeout=WAIT)
         except AssertionError:
@@ -598,7 +606,7 @@ class ChatViewTests(ViewCase):
             pump_until(lambda: tab.sending is not None)
             # While it is prepared: the entry, options and sources are off, Stop is on.
             self.assertFalse(tab.chat_input.entry.get_sensitive())
-            self.assertFalse(tab.advanced.get_sensitive())
+            self.assertFalse(tab.options_panel.settings_content.get_sensitive() or tab.options_panel.tools_box.get_sensitive())
             self.assertFalse(tab.knowledge_control.get_sensitive())
             self.assertTrue(tab.chat_input.send_button.get_sensitive())
             self.assertEqual(tab.chat_input.send_button.get_icon_name(), 'media-playback-stop-symbolic')
@@ -885,7 +893,7 @@ class ChatViewTests(ViewCase):
         self.settled(tab)
         self.reply(tab, 'An answer')
         # The context estimate, as the turn was sent: its prompt, with no history yet.
-        tab.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
         pump_until(lambda: 'tokens' in tab.editor.context_label.get_text(), timeout=WAIT)
         self.assertEqual(tab.editor.context_label.get_text().split('\n')[:3],
                          ['Estimated text tokens: 4 (UTF-8 bytes ÷ 4)',
@@ -912,14 +920,17 @@ class ChatViewTests(ViewCase):
         self.assertEqual(ours['validation']['status'], 'schema_mismatch')
         self.assertTrue(bubble.json_view.status_label.get_text().startswith('JSON does not match the schema'))
 
-    def test_a_large_estimate_warns_and_opens(self):
+    def test_a_large_estimate_is_said_by_the_message_and_opens_nothing(self):
         _window, tab = self.window()
         tab.options_panel.num_ctx_entry.set_text('16')
         self.send(tab, 'A prompt long enough to fill a context of sixteen tokens and more, many times over. ' * 4)
         self.settled(tab)
         self.reply(tab, 'An answer')
-        pump_until(lambda: tab.context_expander.get_expanded(), timeout=WAIT)
-        self.assertIn('of this context', tab.editor.context_label.get_text())
+        pump_until(tab.editor.offer_label.get_mapped, timeout=WAIT)
+        self.assertIn('of this context', tab.editor.offer_label.get_text())
+        self.assertTrue(tab.editor.folded)
+        self.type(tab, 'Another')
+        pump_until(lambda: 'Estimated' not in tab.editor.offer_label.get_text(), timeout=WAIT)
 
     def meter(self, tab, *says, never=()):
         """The composer's estimate, once it holds each of `says` and none of `never`."""
@@ -934,7 +945,7 @@ class ChatViewTests(ViewCase):
     def test_the_draft_s_estimate_goes_by_the_context_size_the_person_gave_the_model(self):
         host = self.storage.get_all_hosts()[0]
         _window, tab = self.window()
-        tab.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
         self.type(tab, 'word ' * 1000)
         self.meter(tab, 'server default', never=('Explicit context',))
         # Its own page wrote it: read again by this tab, on a worker, and the estimate made again.
@@ -967,7 +978,7 @@ class ChatViewTests(ViewCase):
         host = self.storage.get_all_hosts()[0]
         self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'fallbacks': ['two', 'three']})
         _window, tab = self.window()
-        tab.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
         self.type(tab, 'word ' * 1000)
         self.meter(tab, 'Context the host reports: 1300', 'of this context')
         # A request with tools is sent without the one that takes none.
@@ -990,7 +1001,7 @@ class ChatViewTests(ViewCase):
         host = self.storage.get_all_hosts()[0]
         self.runtime.engine.set_model_settings({'hostId': host['id'], 'model': 'test', 'contextSize': 1300})
         _window, tab = self.window()
-        tab.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
         self.type(tab, 'word ' * 1000)
         self.meter(tab, 'Context size you gave this model: 1300', 'of this context', never=('server default',))
         self.send(tab, 'word ' * 1000)
@@ -998,6 +1009,7 @@ class ChatViewTests(ViewCase):
         self.reply(tab, 'An answer')
         self.assertNotIn('num_ctx', self.chat.call_args.kwargs['options'])
         # Another model has none: the size goes with the one it was given to, with nothing typed since.
+        tab.editor.show_page('context')  # folded away as the message was sent
         self.type(tab, 'word ' * 1000)
         self.meter(tab, 'Context size you gave this model: 1300')
         tab.chat_input.model_dropdown.set_selected(1)
@@ -1008,7 +1020,7 @@ class ChatViewTests(ViewCase):
             OllamaProvider.capabilities, context_size=False, running_models=False)))
         settings = self.runtime.engine
         _window, tab = self.window()
-        tab.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
         self.type(tab, 'word ' * 1000)
         assumed = 'Assumed context: {0}. The host does not say; give this model its Context Size in Manage Models.'
         self.meter(tab, assumed.format(128000), never=('server default', 'of this context'))
@@ -1026,6 +1038,7 @@ class ChatViewTests(ViewCase):
         self.stack.enter_context(provider_patch('show_model', return_value=details))
         self.context.services.catalog.invalidate()
         tab.chat_input.set_model_details(details)
+        tab.editor.show_page('context')  # folded away as the message was sent
         self.type(tab, 'word ' * 1000)
         self.meter(tab, 'Context the host reports: 2000', 'reach 80% of this context.', never=('Assumed',))
         self.send(tab, 'word ' * 1000)
@@ -1035,6 +1048,7 @@ class ChatViewTests(ViewCase):
         self.assertNotIn('num_ctx', self.chat.call_args.kwargs['options'])
         # Another share to warn from (WP-326) is followed as the size assumed is, and said in the draft.
         settings.set_setting({'key': 'agent.near_full_share', 'value': 60})
+        tab.editor.show_page('context')  # folded away as the message was sent
         self.type(tab, 'word ' * 1000)
         self.meter(tab, 'reach 60% of this context.')
         # Nothing is assumed while the host is still asked.
@@ -1186,7 +1200,9 @@ class ChatViewTests(ViewCase):
             self.send(tab, 'Weather today?')
             self.assertTrue(entered.wait(WAIT))
             pump_until(lambda: tab._searching, timeout=WAIT)
-            self.assertEqual(tab.knowledge_control.notice.get_text(), 'Retrieving sources…')
+            self.assertEqual(tab.editor.retrieving_label.get_text(), 'Retrieving sources…')
+            pump_until(tab.editor.retrieving_label.get_mapped, timeout=WAIT)
+            self.assertTrue(tab.editor.folded)
             self.assertFalse(tab.knowledge_control.get_sensitive())
             self.assertFalse(tab.chat_input.entry.get_sensitive())
             self.assertEqual(tab.chat_input.send_button.get_icon_name(), 'media-playback-stop-symbolic')
@@ -1195,6 +1211,7 @@ class ChatViewTests(ViewCase):
         bubble = self.reply(tab, 'An answer')
         sources, = find(bubble, SourcesView)
         self.assertEqual(sources.get_label(), 'Sources used (1)')
+        self.assertFalse(tab.editor.retrieving_label.get_visible())
         self.assertTrue(tab.knowledge_control.get_sensitive())
         self.assertNotEqual(tab.knowledge_control.notice.get_text(), 'Retrieving sources…')
         self.assertIn('A shared passage.', self.given()[-1]['content'])
@@ -2852,7 +2869,7 @@ class DocumentViewTests(ViewCase):
     def test_the_meter_counts_a_pdf_by_its_pages_or_by_the_text_that_is_sent(self):
         _window, tab = self.window()
         composer = tab.chat_input
-        tab.context_expander.set_expanded(True)  # the meter is measured while it is shown
+        tab.editor.show_page('context')  # the meter is measured while it is shown
         self.type(tab, 'Look')
         release, real = threading.Event(), pdf_text.extract_document
         self.addCleanup(release.set)
@@ -3323,17 +3340,17 @@ class ToolSwitchTests(ToolCase):
         self.assertEqual(panel._tool_switches['kit_read'].get_tooltip_text(), 'Read a value by its key.')
         self.assertFalse(panel._tool_switches['kit_read'].get_use_markup())
         self.assertEqual(panel.tools_check.get_label(), _('Use Manual Tools'))
-        self.assertEqual(tab.advanced.get_label(), _('Options'))
+        total = len(listed) + 1  # with Manual Tools
+        self.assertEqual(self.tools_title(tab), f'Tools: 0/{total}')
         self.switch(tab, 'kit_network')
-        self.assertEqual(tab.advanced.get_label(), _('Options') + ': ' + _('{0} Tool').format(1))
+        self.assertEqual(self.tools_title(tab), f'Tools: 1/{total}')
         self.switch(tab, 'kit_read')
         self.tools(tab)
-        self.assertEqual(tab.advanced.get_label(),
-                         _('Options') + ': ' + _('{0} Tools').format(2) + ', ' + _('Manual Tools'))
+        self.assertEqual(self.tools_title(tab), f'Tools: 3/{total}')
         # The estimate counts their definitions.
         seen = []
         tab.editor.estimate = lambda prompt, wire: seen.append(wire)
-        tab.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
         tab.editor.update_context()
         self.assertIn('"kit_read"', seen[-1].tools)
         self.assertIn('Read a value by its key.', seen[-1].tools)
@@ -3411,7 +3428,7 @@ class ToolSwitchTests(ToolCase):
         self.assertFalse(panel.tools_check.get_sensitive())
         self.switch(tab, 'kit_read')  # as a draft written for another model would have it
         self.assertEqual(panel.tool_names(), [])
-        self.assertEqual(tab.advanced.get_label(), _('Options'))
+        self.assertEqual(self.tools_title(tab).split('/')[0], 'Tools: 0')
         self.chat.side_effect = answer('Plain.')
         self.send(tab, 'No tools here')
         self.settled(tab)
@@ -3439,13 +3456,12 @@ class ToolSwitchTests(ToolCase):
         pump_until(lambda: panel.tureen_tools_list.get_visible(), timeout=WAIT)
         self.assertEqual(panel.tool_names(), ['kit_read'])
         self.assertTrue(panel._tool_switches['kit_read'].get_active())
-        self.assertEqual(tab.advanced.get_label(), _('Options') + ': ' + _('{0} Tool').format(1))
+        self.assertEqual(self.tools_title(tab).split('/')[0], 'Tools: 1')
         self.assertFalse(tab.draft.dirty, 'the list coming is no edit')
 
     def test_the_switches_stay_usable_in_a_narrow_window(self):
         window, tab = self.window()
         window.set_default_size(360, 800)
-        tab.advanced.set_expanded(True)
         rows = list(tab.options_panel._tool_switches.values())
         pump_until(lambda: all(row.get_mapped() for row in rows[:3]) and window.get_width() <= 400, timeout=WAIT)
         for row in rows[:3]:
@@ -4917,7 +4933,7 @@ class StartedChatTests(ToolCase):
         pump_until(lambda: panel.web_search_list.get_visible(), timeout=WAIT)
         self.assertTrue(panel.web_search_row.get_active() and panel._tool_switches['fetch_url'].get_active())
         self.assertEqual(panel.tool_names(), self.BOTH)
-        self.assertEqual(tab.advanced.get_label(), _('Options') + ': ' + _('{0} Tools').format(2))
+        self.assertEqual(self.tools_title(tab).split('/')[0], 'Tools: 2')
         self.assertEqual((tab.draft.revision, tab.draft.dirty), (0, False))
         # Written in, it is a draft and holds them; switched off there, they stay off in the draft reopened.
         panel.web_search_row.set_active(False)
@@ -4986,8 +5002,7 @@ class StartedChatTests(ToolCase):
         _window, tab = self.window()
         panel = tab.options_panel
         pump_until(lambda: panel.tool_support is False, timeout=WAIT)
-        self.assertEqual((panel.tool_names(), panel.tools_notice.get_visible(), tab.advanced.get_label()),
-                         ([], False, _('Options')))
+        self.assertEqual((panel.tool_names(), panel.tools_notice.get_visible(), panel.tools_on()[0]), ([], False, 0))
         self.chat.side_effect = answer('Plain.')
         self.send(tab, 'Hi')
         self.settled(tab)

@@ -34,11 +34,12 @@ from src.widgets import timeline as tl
 from src.settings_descriptors import reach_words
 from src.widgets import agent_folders, agent_view
 from src.widgets.agent_folders import AgentFolders, workspace_words
-from src.widgets.agent_view import FORM_LEAST, AgentTab, decide_result
+from src.widgets.agent_view import AgentTab, decide_result
 from src.widgets.approval_card import ApprovalCard
 from src.widgets.decision_view import DecisionTab
 from src.widgets.chat_view import ChatTab
 from src.widgets.image_view import ImageTab
+from src.widgets.run_split import FORM_LEAST
 from test_chat_view import (ALLOW, GIF, ToolCase, answer, calls, cut_reasoning, done, find, piece, reasoning_alone,
                             script,
                             silent, texts)
@@ -185,10 +186,6 @@ class AgentCase(ToolCase):
         if tab is not None and tab.folded and button.is_ancestor(tab.editor) \
                 and button not in (tab.fold_button, tab.run_button, tab.stop_button):
             self.unfold(tab)
-        popover = button.get_ancestor(Gtk.Popover)
-        if popover is not None and isinstance(popover.get_parent(), Gtk.MenuButton) and not popover.get_visible():
-            pump_until(lambda: popover.get_parent().get_mapped(), timeout=WAIT)
-            popover.get_parent().popup()
         super().click(button)
 
     def unfold(self, tab):
@@ -768,7 +765,7 @@ class AgentViewTests(AgentCase):
         pump_until(lambda: len(window.sections['agents'].tabs()) == 1, timeout=WAIT)
         tab = self.opened(window.sections['agents'].tabs()[0])
         split = tab.split
-        self.assertTrue(split.even)
+        self.assertEqual(split.share, 1 / 2)
         pump_until(lambda: split.placed and tab.get_height() > 0
                    and tab.timeline.get_height() == split.get_position(), timeout=WAIT)
         editor = tab.editor

@@ -127,7 +127,7 @@ class ChatCompactCase(ViewCase):
 class ChatCompactTests(ChatCompactCase):
     def test_it_is_followed_and_the_marker_opens_to_the_summary_and_the_estimate_falls(self):
         window, tab = self.talk()
-        tab.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
         pump_until(lambda: (self.tokens(tab) or 0) > 3000, timeout=WAIT)
         calls = self.chat.call_count
         dialog = self.dialog(tab)

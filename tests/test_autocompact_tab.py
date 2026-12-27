@@ -378,7 +378,7 @@ class OfferTests(AutoCase):
     ON = False
 
     def offered(self, tab):
-        return tab.offer_label.get_text() if tab.offer_label.get_visible() else None
+        return tab.editor.offer_label.get_text() if tab.editor.offer_line.get_visible() else None
 
     def still(self, tab, shown):
         """What the line says once the draft was judged."""
@@ -391,7 +391,7 @@ class OfferTests(AutoCase):
         _window, tab = self.talk(3)
         self.still(tab, False)
         self.assertEqual(self.asked, [])  # below the share the engine is asked nothing
-        self.assertFalse(tab.context_expander.get_expanded())
+        self.assertTrue(tab.editor.folded)
         self.type(tab, FILLED * 2)
         self.still(tab, True)
         self.assertRegex(self.offered(tab), '8[0-9]%')
@@ -447,7 +447,7 @@ class OfferTests(AutoCase):
 
     def test_the_draft_s_estimate_says_what_autocompact_does_where_it_is_on(self):
         _window, tab = self.talk(1)
-        tab.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
         warned = _('Estimated input and output allowance reach {percent} of this context.').format(percent='80%')
         words = _('At {percent} of this context the earlier messages are compacted before the next message is sent, '
                   'where there is enough to compact.').format(percent='80%')

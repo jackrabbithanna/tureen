@@ -84,8 +84,7 @@ class ToolUITests(unittest.TestCase):
         self.windows.append(window)
         window.present()
         self.assertIsNone(tab.options_panel._settings_dialog)
-        tab.advanced.set_expanded(True)
-        test_ui.pump_until(lambda: tab.options_panel.get_mapped())
+        test_ui.pump_until(lambda: tab.options_panel.tools_check.get_mapped())
         tab.options_panel.tools_check.set_active(True)
         test_ui.pump_until(lambda: tab.options_panel._tools_dialog is not None)
         editor = tab.options_panel._tools_dialog

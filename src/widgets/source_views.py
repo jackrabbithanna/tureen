@@ -591,12 +591,7 @@ class KnowledgeControl(Gtk.Box):
         self.restoring = False
         self._notice()
 
-    def refresh_notice(self):
-        self._notice()
-
     def _notice(self):
-        if not self.get_sensitive():
-            return
         count = len(self.options['selection'])
         ids = set(self.options['collection_ids'])
         groups = [c for c in self.directory.collections if c['id'] in ids] if ids else []

@@ -20,7 +20,7 @@ with the model and options the composer has, and either may be pressed only when
 message is edited the draft the composer held is held aside: it is what is saved, and it comes back by Cancel or once
 the edit is taken.
 
-A chat is compacted (step 15, WP-338) by Compact… under the composer, which asks the engine for a look
+A chat is compacted (step 15, WP-338) by Compact… in the composer's menu, which asks the engine for a look
 (`sessions/compact`, `dryRun`) and then the person (`compact_dialog`), or by Compact and Try Again on the notice of its
 newest turn, refused as too long, which asks that turn again once the summary is written (`compact_and_try_again`), and
 never otherwise. The compact is a run of its own and no turn: at work it is what Stop stops, and its one line is shown;
@@ -31,7 +31,7 @@ the marker has Undo (WP-342, `compact_undo`), which takes the compact back for e
 With Autocompact on (`chat.autocompact`, WP-339) Send asks the engine first whether the chat is to be compacted for the
 new message, with what it alone knows of it (`_compact_first`), and what the composer held at that press is sent once that
 run has ended, whether it wrote a summary or not (`_send_again`), or at once where there is nothing to win. A stop leaves
-the composer as it is and sends nothing. Off, a line above Compact… says that the next message would nearly fill the
+the composer as it is and sends nothing. Off, a line by the message, with Compact…, says that the next message would nearly fill the
 context, where a look says that there is enough to compact (`_offer_changed`).
 
 A chat's draft is the session's: the composer and the panel, and the results typed into a tool round, each saved
@@ -80,6 +80,7 @@ from .compact_dialog import CompactDialog, looked as compact_looked, nothing_wor
 from .compact_undo import CompactUndo, UndoButton
 from .decision_images import load
 from .earlier_versions import EarlierVersions, line_words
+from .run_split import RUN_AREA_LEAST
 from .server_button import ServerButton
 from .server_prompts import ServerPrompts
 from .skill_completion import SkillCompletion
@@ -654,6 +655,7 @@ class ChatTab(Gtk.Box):
         self.task_id = None
         self.state = None
         self.error = ''
+        self._writing = False  # whether the message had the keyboard's focus as it was sent (`_changed`)
         # A send whose answer the lost connection took: found once attached again (`rejoin`), and no other sent
         # meanwhile, which could make a second turn of it.
         self._unanswered = None
@@ -695,7 +697,7 @@ class ChatTab(Gtk.Box):
         # smallest context among them.
         self._others: tuple = ()
         self._assumed, self._near = None, DEFAULT_NEAR_FULL
-        # Whether the chat has Autocompact on, None until it is read (`_read_assumed`). For the line above Compact…: its
+        # Whether the chat has Autocompact on, None until it is read (`_read_assumed`). For the line that offers Compact…: its
         # timer and the count of what was asked for it; the messages the next one follows, as last read, None since a run
         # changed; and what the engine's look said, with what it was asked of.
         self._autocompact: bool | None = None
@@ -754,8 +756,8 @@ class ChatTab(Gtk.Box):
             description=_('Choose a model and enter a message. Select knowledge collections to ask questions about your documents.'))
         self.notice = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
                                 margin_start=12, margin_end=12, visible=False, css_classes=['error'])
-        # While a message is edited in the composer it says so, above it, with Cancel, which puts back the draft.
-        self.editing_bar = Gtk.Box(spacing=6, margin_start=12, margin_end=12, margin_top=6, visible=False)
+        # While a message is edited in the composer it says so, by it, with Cancel, which puts back the draft.
+        self.editing_bar = Gtk.Box(spacing=6, margin_start=12, margin_end=12, margin_bottom=6, visible=False)
         self.editing_label = Gtk.Label(
             label=_('Editing a message. Send replaces its turn and every turn after it.'), wrap=True,
             wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, hexpand=True)
@@ -766,12 +768,18 @@ class ChatTab(Gtk.Box):
         self.editor = ChatEditor(context, mode, discover_models=discover_models)
         self.chat_input, self.options_panel = self.editor.chat_input, self.editor.options_panel
         self.knowledge_control = self.editor.knowledge_control
-        self.advanced, self.discard_button = self.editor.advanced, self.editor.discard_button
-        self.context_expander = self.editor.context_expander
-        self.compact_button, self.offer_label = self.editor.compact_button, self.editor.offer_label
-        self.compact_button.set_visible(chat)
-        for child in (self.empty, self.timeline, self.notice, self.editing_bar, self.editor):
-            self.append(child)
+        self.discard_button, self.compact_button = self.editor.discard_button, self.editor.compact_button
+        for button in (self.compact_button, self.editor.offer_button):
+            button.set_visible(chat)
+        # The conversation, and under it the editor, whose handle parts them; a chat reopened begins with the editor's
+        # pages folded away, a new one or a draft with them open.
+        self.editor.lines.append(self.editing_bar)
+        self.timeline.set_size_request(-1, RUN_AREA_LEAST)
+        top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        for child in (self.empty, self.timeline, self.notice):
+            top.append(child)
+        self.editor.fold(saved is not None)
+        self.append(self.editor.place_under(top))
         self.draft = DraftController(engine, mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=self.strategy.chat_id)
         self.editor.draft = self.draft
@@ -804,7 +812,8 @@ class ChatTab(Gtk.Box):
         self.chat_input.send_button.connect('clicked', self.send_or_stop)
         self.chat_input.entry.connect('activate', self.send)
         self.discard_button.connect('clicked', self.discard_draft)
-        self.compact_button.connect('clicked', self.compact)
+        for button in (self.compact_button, self.editor.offer_button):
+            button.connect('clicked', self.compact)
         # Count Exactly (`count_exactly`): whether a count is on its way, and the draft counted, as `_draft_state` says it:
         # another has the estimate again.
         self._counting, self._counted_at = False, None
@@ -886,6 +895,7 @@ class ChatTab(Gtk.Box):
 
     def _model_changed(self, *args):
         if self._chosen_model() != self._size_of:
+            self.editor.show_sent(None)  # what the last message filled was another model's context
             self._read_size()
         self.editor.update_context()  # another model's context, or its host has said what it takes
         self._changed()
@@ -1057,9 +1067,11 @@ class ChatTab(Gtk.Box):
         try:
             return self._read_send(prompt, attachments)
         except InvalidTools as exc:
+            self.editor.show_page('tools')
             self.options_panel.edit_tools(error=str(exc))
             return None
         except InvalidSchema as exc:
+            self.editor.show_page('settings')
             self.options_panel.edit_schema(error=str(exc))
             return None
         except (ValueError, OSError, RecursionError, GLib.Error, ProviderError) as exc:
@@ -1106,7 +1118,8 @@ class ChatTab(Gtk.Box):
         pages = held.pages if held is not None else self.chat_input.document_pages()
         files = held.files if held is not None else self.chat_input.document_names()
         wire = held.wire if held is not None else self._with_tureens(settings.wire)
-        self._estimate_now(prompt, wire, expand=True, images=images, pages=pages)  # as it starts
+        self.editor.show_sent(None)
+        self._estimate_now(prompt, wire, sent=True, images=images, pages=pages)  # as it starts
         self._changed()
 
         def work():
@@ -1197,6 +1210,9 @@ class ChatTab(Gtk.Box):
                 self._estimate_source = 0
             if self.mode != 'chat':
                 self.draft.delete(draft_id, revision)
+        if not refused and not sending.cancel.is_cancelled() and not self.closing and not self._shutting_down and (
+                replacing is None or replacing.kind == 'edit'):
+            self.editor.fold()  # Send's message is taken; nothing opens it again but the person, or a wrong setting
         session = task['contextId']
         if self.session_id is None:
             self.session_id = session
@@ -1559,6 +1575,7 @@ class ChatTab(Gtk.Box):
             self.task_id = last.task_id if last is not None else None
             self.state = last.root.fields.get('state') if last is not None else None
             self._stopping = False
+            self.editor.show_sent(None)
             self.editor.update_context()  # the next turn is sent less
         elif not self.loading and task_id not in self._live:
             self.editor.update_context()  # over as it was learned of: what undid a compact, and the next turn is sent more
@@ -2332,6 +2349,7 @@ class ChatTab(Gtk.Box):
                                                       or (held if isinstance(held, list) else []))
                 finally:
                     self.draft.restoring = False
+                self.editor._title_pages()  # the switches were set as a restore, which tells nobody
             ended = next((item for _s, item in reversed(list(_items(reader))) if item.kind == rd.MESSAGE
                           and _ours(item.fields).get('contextEstimate')), None)
             if ended is not None and ended.id != self._estimated:
@@ -2430,6 +2448,8 @@ class ChatTab(Gtk.Box):
         self._submit(read)
 
     def _loaded(self):
+        if self.loading and self.timeline.session is not None and not self.timeline.session.ordered():
+            self.editor.fold(False)  # a draft with no turn yet, as a new chat
         self.loading = False
         session = self.timeline.session
         last = newest(self.timeline) if session is not None else None
@@ -2576,20 +2596,21 @@ class ChatTab(Gtk.Box):
                      documents=message.get('documents', []), texts=message.get('texts', []))
                 for message in self.engine.session_context({'contextId': session})['messages']]
 
-    def _estimate_now(self, prompt, wire, expand=False, images=(), pages=None):
-        """Estimate the context a prompt would use after the chat's history (`_measured`); `expand` opens the estimate
-        when it warns, as a request starting did (its reply's end corrects it, with the sources found)."""
+    def _estimate_now(self, prompt, wire, sent=False, images=(), pages=None):
+        """Estimate the context a prompt would use after the chat's history (`_measured`); `sent`, a request's as it
+        starts, which the line by the message tells of where it warns (its reply's end corrects it, with the sources
+        found)."""
         self._estimate_source = 0
         latest, size = self._measured(prompt, wire, images, pages)
         session = self.session_id if self.mode == 'chat' else None
         if session is None:
             self._estimating += 1
-            self.editor.show_estimate(estimate_context([latest], wire, **size), expand)
+            self.editor.show_estimate(estimate_context([latest], wire, **size), sent)
             return False
         self._estimating += 1
         asked = self._estimating
         # The draft's says what Autocompact will do; a request's own is what was sent.
-        compacts = self._autocompact and size['capacity'] and self._turn is not None and not expand
+        compacts = self._autocompact and size['capacity'] and self._turn is not None and not sent
 
         def work():
             try:
@@ -2602,13 +2623,13 @@ class ChatTab(Gtk.Box):
 
             def deliver():
                 if asked == self._estimating and not self._disposed and not self.closing:
-                    self.editor.show_estimate(made, expand)
+                    self.editor.show_estimate(made, sent)
                 return False
             GLib.idle_add(deliver)
         self._submit(work)
         return False
 
-    # The line above Compact…, with Autocompact off.
+    # The line by the message that offers Compact…, with Autocompact off.
 
     def _offer_changed(self):
         """The next message may have come to nearly fill the context, or no longer: judged after a pause in the typing. The
@@ -2679,28 +2700,31 @@ class ChatTab(Gtk.Box):
         editing = not sending and not self.loading and not self.closing
         awaiting = waiting or self._searching or sending
         if awaiting != self.chat_input.awaiting_tools:
+            # The message cannot be written in while it is sent or waited on, which would take the keyboard's focus from it
+            # for good: it has it again after, unless it went elsewhere meanwhile.
+            root, entry = self.get_root(), self.chat_input.entry
+            focus = root.get_focus() if root is not None else None
+            if awaiting:
+                self._writing = focus is not None and focus.is_ancestor(entry)
             self.chat_input.awaiting_tools = awaiting
             self.chat_input.update_capability_controls()
+            if not awaiting and self._writing and focus is None and entry.get_mapped():
+                entry.grab_focus()
         self.chat_input.set_running(active)
         self.chat_input.send_button.set_sensitive(
             (active and not self._stopping and not self.answers.answering and not self.closing)
             or (not active and editing and self.chat_input.send_button.get_sensitive()))
         self.editor.set_sensitive(not self.loading and not self.closing)
-        # While the sources are searched, the search says so where the sources are chosen; after, the notice is
-        # read again (it is not kept while the control cannot be used).
-        knowledge = editing and not self._searching
-        if knowledge != self.knowledge_control.get_sensitive():
-            self.knowledge_control.set_sensitive(knowledge)
-            if knowledge and self.mode == 'chat':
-                self.knowledge_control.refresh_notice()
-        if self._searching:
-            self.knowledge_control.notice.set_text(_('Retrieving sources…'))
-        self.editor.advanced.set_sensitive(editing)
+        # While the sources are searched, a line by the message says so, and they are not chosen.
+        self.knowledge_control.set_sensitive(editing and not self._searching)
+        self.editor.retrieving_label.set_visible(self._searching)
+        self.editor.set_editing(editing)
         self.discard_button.set_sensitive(editing and self._edit is None)  # the draft is held aside while editing
         self.editing_bar.set_visible(self._edit is not None)
         self.cancel_edit_button.set_sensitive(not sending and not self.closing)
         replace = self._may_replace()
-        self.compact_button.set_sensitive(replace and self._turn is not None)
+        for button in (self.compact_button, self.editor.offer_button):
+            button.set_sensitive(replace and self._turn is not None)
         if self.editor.asked_count and self._draft_state() != self._counted_at:
             self.editor.drop_count()
         self.editor.count_button.set_visible(self.editor.counts())

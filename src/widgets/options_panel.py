@@ -23,10 +23,16 @@ FIELD_FLAGS = {'top_k_entry': 'sampling_extras', 'min_p_entry': 'sampling_extras
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/widgets/options_panel.ui')
 class OptionsPanel(Gtk.Box):
-    """Common controls and reusable, adaptive chat settings."""
+    """Common controls and reusable, adaptive chat settings: what holds them and reads them, and no part of a window
+    itself. Its owner places its parts: the host's row (`host_row`), Tureen's tools and Manual Tools (`tools_box`), the
+    output (`output_group`), the settings' groups (`settings_content`) and the line on what the host takes of them
+    (`provider_notice`), as a chat's editor does on its pages (`tab.ChatEditor`), which says by `show_field` how a field
+    with a wrong value is brought into view. A participant of a model-to-model conversation (`model_target`) has the
+    groups in a dialog (`open_settings`), over `settings_parent`."""
     __gtype_name__ = 'OptionsPanel'
     __gsignals__ = {'tools-options-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
 
+    output_group = Gtk.Template.Child()
     output_dropdown = Gtk.Template.Child()
     schema_button = Gtk.Template.Child()
     tools_box = Gtk.Template.Child()
@@ -35,15 +41,17 @@ class OptionsPanel(Gtk.Box):
     tools_notice = Gtk.Template.Child()
     tureen_tools_heading = Gtk.Template.Child()
     tureen_tools_list = Gtk.Template.Child()
-    settings_button = Gtk.Template.Child()
 
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.capabilities = LOCAL_SERVER
         self._provider = self._reason = None
         self._settings_dialog = None
+        # Where the settings stand in a page, what brings one of their fields into view, the keyboard's focus in it; and
+        # where they are a dialog's, the widget it is opened over.
+        self.show_field: Optional[Callable[[Gtk.Widget], None]] = None
+        self.settings_parent: Optional[Gtk.Widget] = None
         self._build_settings()
-        self.settings_button.connect('clicked', self.open_settings)
         # The window's directory of hosts, which the host list is read from.
         self.directory = None
         self.host_list: List[Dict[str, Any]] = []
@@ -59,6 +67,10 @@ class OptionsPanel(Gtk.Box):
         # switched on, in the order chosen. A name the list does not have is dropped once the list is read.
         # A chat's: an outside tool its server does not mark read-only is listed and cannot be turned on.
         self.tool_switches = ToolSwitches(self.tureen_tools_list, self._tool_switched, chat=True)
+        self.tool_search = Gtk.SearchEntry(placeholder_text=_('Search tools'), visible=False)
+        self.tool_search.update_property([Gtk.AccessibleProperty.LABEL], [_('Search tools')])
+        self.tool_search.connect('search-changed', lambda entry: self.tool_switches.filter(entry.get_text()))
+        self.tools_box.prepend(self.tool_search)
         # Those a new chat started with (`start_tools`) and nobody has touched since: a model reported to take no tools is
         # not sent them. One switched by hand is the person's.
         self.started: set = set()
@@ -290,12 +302,15 @@ class OptionsPanel(Gtk.Box):
         self.field_errors[name].set_text(message)
         self.field_errors[name].set_visible(True)
         widget.add_css_class('error')
-        self.open_settings()
-        widget.grab_focus()
+        if self.show_field is not None:
+            self.show_field(widget)
+        else:
+            self.open_settings()
+            widget.grab_focus()
         raise ValueError(message)
 
     def open_settings(self, *args):
-        if not isinstance(self.get_root(), Gtk.Window):
+        if self.settings_parent is None or not isinstance(self.settings_parent.get_root(), Gtk.Window):
             return
         if self._settings_dialog is None:
             dialog = self._settings_dialog = Adw.Dialog(title=getattr(self, 'settings_title', _('Chat Settings')), content_width=600, content_height=660)
@@ -312,7 +327,7 @@ class OptionsPanel(Gtk.Box):
                 scroll.set_child(None)
                 self._settings_dialog = None
             dialog.connect('closed', closed)
-        self._settings_dialog.present(self)
+        self._settings_dialog.present(self.settings_parent)
 
     def _settings_done(self, *args):
         try:
@@ -357,11 +372,11 @@ class OptionsPanel(Gtk.Box):
         self.update_tools_notice()
         if not self._restoring_options:
             self.emit('tools-options-changed')
-            if self.tools_check.get_active() and not self.tools_text.strip() and self.get_mapped():
+            if self.tools_check.get_active() and not self.tools_text.strip() and self.tools_check.get_mapped():
                 GLib.idle_add(self._open_missing_tools)
 
     def _open_missing_tools(self):
-        if (self.get_tools_options()['tools_enabled'] and self.get_mapped()
+        if (self.get_tools_options()['tools_enabled'] and self.tools_check.get_mapped()
                 and not self.tools_text.strip() and self._tools_dialog is None):
             self.edit_tools()
         return False
@@ -408,6 +423,7 @@ class OptionsPanel(Gtk.Box):
         does not have are dropped, silently."""
         self.tool_switches.set_tool_list(tools, limit)
         shown = bool(self.tool_list)
+        self.tool_search.set_visible(shown)
         self.tureen_tools_heading.set_visible(shown)
         self.tureen_tools_list.set_visible(shown)
 
@@ -467,6 +483,14 @@ class OptionsPanel(Gtk.Box):
         return (self.tool_switches.unread() and self.tools_available and self.capabilities.tools
                 and any(name not in self.started for name in self._tool_names))
 
+    def tools_on(self):
+        """(how many of the tools' switches are on, of how many): those a turn is sent with, the host's search and Manual
+        Tools among them, the search where the model's host can; None while Tureen's tools are not read."""
+        if self.tool_list is None:
+            return None
+        return (len(self.tool_names()) + int(self.get_tools_options()['tools_enabled']),
+                len(self._tool_switches) + int(bool(self.capabilities.web_search)) + 1)
+
     def tool_definitions(self):
         """The tools a turn is sent with, as a model is offered them: for the context estimate."""
         found = {tool['name']: tool for tool in self.tool_list or ()}
@@ -475,7 +499,7 @@ class OptionsPanel(Gtk.Box):
                 for name in self.tool_names() if name in found]
 
     def edit_tools(self, *args, error=None):
-        if not self.tools_available or not isinstance(self.get_root(), Gtk.Window):
+        if not self.tools_available or not isinstance(self.tools_box.get_root(), Gtk.Window):
             return
         if self._tools_dialog is None:
             def apply(text):
@@ -485,7 +509,7 @@ class OptionsPanel(Gtk.Box):
             self._tools_dialog.connect('closed', lambda *args: setattr(self, '_tools_dialog', None))
         if error:
             self._tools_dialog.show_error(error)
-        self._tools_dialog.present(self)
+        self._tools_dialog.present(self.tools_box)
 
     def get_tools_options(self):
         enabled = self.tools_available and self.capabilities.tools and self.tools_check.get_active()
@@ -495,12 +519,13 @@ class OptionsPanel(Gtk.Box):
         schema_mode = self.capabilities.structured_output and self.output_dropdown.get_selected() == 2
         self.schema_button.set_visible(schema_mode)
         if (args and schema_mode and not self.schema_text.strip()
-                and not self._restoring_options and self.get_mapped()):
+                and not self._restoring_options and self.output_dropdown.get_mapped()):
             # Let the dropdown finish handling selection before presenting a dialog.
             GLib.idle_add(self._open_missing_schema)
 
     def _open_missing_schema(self):
-        if (self.capabilities.structured_output and self.get_mapped() and self.output_dropdown.get_selected() == 2
+        if (self.capabilities.structured_output and self.output_dropdown.get_mapped()
+                and self.output_dropdown.get_selected() == 2
                 and not self.schema_text.strip() and self._schema_dialog is None):
             self.edit_schema()
         return False
@@ -509,7 +534,7 @@ class OptionsPanel(Gtk.Box):
         self.keep_alive_row.set_visible(self.keep_alive_dropdown.get_selected() == 5)
 
     def edit_schema(self, *args, error=None):
-        if not isinstance(self.get_root(), Gtk.Window):
+        if not isinstance(self.output_group.get_root(), Gtk.Window):
             return
         if self._schema_dialog is None:
             def apply(text):
@@ -518,7 +543,7 @@ class OptionsPanel(Gtk.Box):
             self._schema_dialog.connect('closed', lambda *args: setattr(self, '_schema_dialog', None))
         if error:
             self._schema_dialog.show_error(error)
-        self._schema_dialog.present(self)
+        self._schema_dialog.present(self.output_group)
 
     def get_request_settings(self):
         mode = self.output_mode()

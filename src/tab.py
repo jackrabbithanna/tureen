@@ -1,35 +1,53 @@
-"""The editor a chat, a single response and a comparison share: the composer, its connection, the options
-panel, the sources, the context estimate, Compact… (a chat's alone, which shows it) and Discard Draft. It sends nothing and stores nothing: its owner
-reads it, keeps its draft (`draft`, a DraftController the owner makes) and sends."""
-from gettext import gettext as _, ngettext
+"""The editor a chat, a single response and a comparison share, under the conversation (WP-378): from the top the model's
+row, the message with what is attached, the lines that are always in sight, and the pages of the settings under their
+switcher, which a button and the handle over the editor fold away (`run_split.RunSplit`, as an agent's tab). It sends
+nothing and stores nothing: its owner reads it, keeps its draft (`draft`, a DraftController the owner makes) and sends."""
+from gettext import gettext as _
 import copy
 import json
 from typing import Any, Callable, Optional
-from gi.repository import Adw, Gtk
-from .context import describe_context, nearly_full, reached_words
+from gi.repository import Adw, GLib, Gtk
+from .context import describe_context, full_words, nearly_full, reached_words
 from .records import WireOptions
 from .sending import ComposerInput, ModelLimits, unavailable
 from .widgets.source_views import KnowledgeControl
 
 from .widgets.chat_input import ChatInput
 from .widgets.options_panel import OptionsPanel
+from .widgets.run_split import RunSplit, page_scroller
+
+# What of the tab's height the editor has to begin with.
+SHARE = 1 / 3
+# How many frames a field just shown is waited for before it is scrolled to (`ChatEditor._show_field`).
+FRAMES = 60
 
 
 @Gtk.Template(resource_path='/io/github/jackrabbithanna/Tureen/tab.ui')
 class ChatEditor(Gtk.Box):
-    """What a turn is written in. `mode` is 'chat' (tools and sources) or 'generate' (neither)."""
+    """What a turn is written in. `mode` is 'chat' (tools and sources), 'generate' (neither) or 'comparison' (sources, and
+    no one model's row: its targets are the owner's).
+
+    The pages, each in a scroller of its own (`page_scrollers`): Knowledge, Tools, Chat Settings and Context Estimate for a
+    chat, the last two for a response, Knowledge and Chat Settings for a comparison. Folded (`fold`), they and their
+    switcher are hidden and the rest stays; it is open to begin with, and its owner folds it for a chat reopened and once
+    a message is taken. A wrong value at Send opens it at the field."""
     __gtype_name__ = 'ChatEditor'
 
-    chat_input: ChatInput = Gtk.Template.Child()
-    options_panel: OptionsPanel = Gtk.Template.Child()
-    advanced: Gtk.Expander = Gtk.Template.Child()
-    options_box: Gtk.Box = Gtk.Template.Child()
-    context_expander: Gtk.Expander = Gtk.Template.Child()
-    context_label: Gtk.Label = Gtk.Template.Child()
-    count_button: Gtk.Button = Gtk.Template.Child()
-    offer_label: Gtk.Label = Gtk.Template.Child()
+    row: Adw.WrapBox = Gtk.Template.Child()
+    fold_button: Gtk.ToggleButton = Gtk.Template.Child()
+    menu_button: Gtk.MenuButton = Gtk.Template.Child()
     compact_button: Gtk.Button = Gtk.Template.Child()
     discard_button: Gtk.Button = Gtk.Template.Child()
+    chat_input: ChatInput = Gtk.Template.Child()
+    # The lines by the message: the context nearly full, the sources searched, and the owner's.
+    lines: Gtk.Box = Gtk.Template.Child()
+    offer_line: Gtk.Box = Gtk.Template.Child()
+    offer_label: Gtk.Label = Gtk.Template.Child()
+    offer_button: Gtk.Button = Gtk.Template.Child()
+    retrieving_label: Gtk.Label = Gtk.Template.Child()
+    pages_box: Gtk.Box = Gtk.Template.Child()
+    switcher: Adw.InlineViewSwitcher = Gtk.Template.Child()
+    pages: Adw.ViewStack = Gtk.Template.Child()
 
     def __init__(self, context, mode: str, discover_models=True, **kwargs: Any) -> None:
         super().__init__(**kwargs)
@@ -37,6 +55,9 @@ class ChatEditor(Gtk.Box):
         self.context = context
         self.mode = mode
         self.limits = ModelLimits(context)
+        self.options_panel = OptionsPanel()
+        self.split: Optional[RunSplit] = None  # the editor's place under the conversation (`place_under`)
+        self._dragged = False  # while a drag of the handle folds or opens it (`fold`)
         # The owner's: its draft, and what estimates the context a draft would use (`(prompt, wire)`).
         self.draft: Any = None
         self.estimate: Optional[Callable[[str, WireOptions], None]] = None
@@ -54,8 +75,7 @@ class ChatEditor(Gtk.Box):
             self.chat_input.offer_choices()
 
         self.knowledge_control = KnowledgeControl(context, self._settings_edited)
-        self.knowledge_control.set_visible(mode == 'chat')
-        self.prepend(self.knowledge_control)
+        self.knowledge_control.set_visible(mode != 'generate')
 
         self.options_panel.tools_available = mode == 'chat'
         self.options_panel.tools_box.set_visible(mode == 'chat')
@@ -69,27 +89,27 @@ class ChatEditor(Gtk.Box):
             self._tools_heard = directory.connect('tools', self._tools_listed)
             if directory.tools is None:
                 directory.reload_tools()
-        self.chat_input.connection_box.prepend(self.options_panel.host_row)
+        # The offered line's words, and those of the message sent (`show_offer`, `show_sent`).
+        self._offered = self._sent = ''
+        self._draw_row()
+        self._make_pages()
+        self.options_panel.show_field = self._show_field
         self.options_panel.update_hosts()
-        # The settings button stands below the options, always in reach, not folded away with them.
-        button = self.options_panel.settings_button
-        self.options_panel.remove(button)
-        button.set_margin_start(12)
-        button.set_margin_top(6)
-        self.insert_child_after(button, self.advanced)
-
         self.options_panel.host_dropdown.connect('notify::selected-item', self.on_host_changed)
         self.options_panel.connect('tools-options-changed', self._settings_edited)
         self.chat_input.connect('capabilities-changed', self._tool_capabilities_changed)
         self.on_host_changed()
-        self._summarize_options()
+        self.options_panel.watch_draft(self._title_pages)
+        self.knowledge_control.toggle.connect('toggled', self._title_pages)
+        self._title_pages()
         self.options_panel.watch_draft(self._settings_edited)
         self.chat_input.thinking_dropdown.connect('notify::selected', self._settings_edited)
         self.chat_input.connect('choice-changed', self._settings_edited)
         self.options_panel.host_dropdown.connect('notify::selected', self._settings_edited)
         self.chat_input.model_dropdown.connect('notify::selected', self._model_edited)
-        self.context_expander.connect('notify::expanded', lambda *args: self.update_context())
-        self.chat_input.entry.connect('changed', lambda *args: self.update_context())
+        self.fold_button.connect('notify::active', lambda *args: self._folded())
+        self.pages.connect('notify::visible-child-name', lambda *args: self.update_context())
+        self.chat_input.entry.connect('changed', self._written)
 
     def _tools_listed(self):
         restoring = self.draft.restoring if self.draft is not None else False
@@ -101,46 +121,147 @@ class ChatEditor(Gtk.Box):
         finally:
             if self.draft is not None:
                 self.draft.restoring = restoring
-        if hasattr(self, '_summary'):
-            self._summary()
+        self._title_pages()
 
     def start_tools(self):
         """A new chat's: what it has on to begin with (`OptionsPanel.start_tools`), no edit of the person's."""
         self.options_panel.start_tools()
-        self._summary()
+        self._title_pages()
 
-    def _summarize_options(self):
-        # The composer is shared with other views, which keep thinking beside the model. Here it stands above
-        # the options, in sight without opening them, the speed and Reply Detail at its right for a model that has them.
-        # Below each other in a narrow window.
-        row = Adw.WrapBox(child_spacing=12, line_spacing=6, margin_start=12, margin_end=12, margin_bottom=6)
-        thinking = self.chat_input.detach_thinking()
-        thinking.set_hexpand(True)
-        row.append(thinking)
-        for box in self.chat_input.detach_choices():
-            row.append(box)
-        self.insert_child_after(row, self.chat_input)
-        def summary(*args):
-            active = []
-            # Only what a request is sent with; a held value for an option the model lacks is not active.
-            mode = self.options_panel.output_dropdown.get_selected_item()
-            if mode and self.options_panel.output_mode() != 'text':
-                active.append(mode.get_string())
-            tools = len(self.options_panel.tool_names())
-            if tools:
-                active.append(ngettext('{0} Tool', '{0} Tools', tools).format(tools))
-            if self.options_panel.get_tools_options()['tools_enabled']:
-                active.append(_('Manual Tools'))
-            self.advanced.set_label(_('Options') + (': ' + ', '.join(active) if active else ''))
-        self.options_panel.watch_draft(summary)
-        self._summary = summary
-        summary()
+    # The model's row and the menu.
+
+    def _draw_row(self):
+        """The row over the message: the fold's button, the server, the model, Thinking, the speed and Reply Detail for a
+        model that has them, each with its label at its left, the line that describes the model, and the menu. A
+        comparison's holds Thinking alone between the two buttons: its targets have the rest."""
+        model, thinking, speed, verbosity, described = self.chat_input.detach_row()
+        controls = [thinking] if self.mode == 'comparison' else [
+            self.options_panel.host_row, model, thinking, speed, verbosity]
+        before = self.fold_button
+        for box in controls:
+            box.set_orientation(Gtk.Orientation.HORIZONTAL)
+            box.set_spacing(6)
+            box.get_first_child().set_valign(Gtk.Align.CENTER)
+            self.row.insert_child_after(box, before)
+            before = box
+        if self.mode != 'comparison':
+            described.set_valign(Gtk.Align.CENTER)
+            described.set_margin_bottom(0)
+            self.row.insert_child_after(described, before)
+        for button in (self.compact_button, self.discard_button):
+            button.get_child().set_xalign(0)
+            button.connect('clicked', lambda _button: self.menu_button.popdown())
+
+    # The pages.
+
+    def _make_pages(self):
+        panel = self.options_panel
+        for part in (panel.tools_box, panel.output_group, panel.provider_notice):
+            panel.remove(part)
+        # The settings' groups, the output after the system instructions, with what the host takes of them.
+        panel.settings_content.insert_child_after(panel.output_group, panel.system_group)
+        panel.settings_content.insert_child_after(panel.provider_notice, panel.output_group)
+        self.context_label = Gtk.Label(wrap=True, xalign=0, selectable=True)
+        self.count_button = Gtk.Button(label=_('Count Exactly'), halign=Gtk.Align.START, visible=False, tooltip_text=_(
+            'Sends the draft, its attachments and the chat so far to the host to be counted. Nothing is answered, and it '
+            'costs nothing.'))
+        measured = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_start=12, margin_end=12)
+        measured.append(self.context_label)
+        measured.append(self.count_button)
+        panel.tools_box.set_margin_start(12)
+        panel.tools_box.set_margin_end(12)
+        made = {'knowledge': (_('Knowledge'), self.knowledge_control), 'tools': (_('Tools'), panel.tools_box),
+                'settings': (_('Chat Settings'), panel.settings_content), 'context': (_('Context Estimate'), measured)}
+        names = {'chat': ('knowledge', 'tools', 'settings', 'context'), 'generate': ('settings', 'context'),
+                 'comparison': ('knowledge', 'settings')}[self.mode]
+        self.page_scrollers = {}
+        for name in names:
+            title, child = made[name]
+            scroller = self.page_scrollers[name] = page_scroller(child)
+            self.pages.add_titled(scroller, name, title)
+        self.pages.set_visible_child_name({'chat': 'tools', 'generate': 'settings'}.get(self.mode, 'knowledge'))
+
+    def _title_pages(self, *args):
+        """The titles that say what is on: how many of the tools' switches, once the tools are read, and Knowledge."""
+        if 'tools' in self.page_scrollers:
+            on = self.options_panel.tools_on()
+            self.pages.get_page(self.page_scrollers['tools']).set_title(
+                _('Tools') if on is None else _('Tools: {on}/{total}').format(on=on[0], total=on[1]))
+        if 'knowledge' in self.page_scrollers:
+            self.pages.get_page(self.page_scrollers['knowledge']).set_title(
+                _('Knowledge: On') if self.knowledge_control.toggle.get_active() else _('Knowledge'))
+
+    def show_page(self, name):
+        """The page `name` shown, the editor opened for it where it is folded."""
+        self.fold(False)
+        self.pages.set_visible_child_name(name)
+
+    def _show_field(self, field):
+        """A field of Chat Settings with a wrong value: its page shown, the keyboard's focus in it, and the page scrolled to
+        it once both have a height."""
+        self.show_page('settings')
+        field.grab_focus()
+        viewport, frames = self.page_scrollers['settings'].get_child(), iter(range(FRAMES))
+
+        def scroll(*_args):
+            if viewport.get_height() > 0 and field.get_height() > 0:
+                viewport.scroll_to(field.get_parent(), None)  # with its title and what is wrong with it
+                return GLib.SOURCE_REMOVE
+            return GLib.SOURCE_REMOVE if next(frames, None) is None else GLib.SOURCE_CONTINUE
+        self.add_tick_callback(scroll)
+
+    def set_editing(self, editing):
+        """Whether the tools and the settings may be changed."""
+        for part in (self.options_panel.tools_box, self.options_panel.settings_content):
+            part.set_sensitive(editing)
+
+    # The pages folded away and opened again.
+
+    def place_under(self, top):
+        """The editor under `top`, the conversation, with the handle between them: the paned to put in the tab."""
+        self.split = RunSplit(top, self, share=SHARE, dragged=lambda folded: self.fold(folded, dragged=True),
+                              opens=lambda: sum(part.measure(Gtk.Orientation.VERTICAL, -1)[0]
+                                                for part in (self.switcher, self.pages)))
+        self.split.fold(self.folded)
+        return self.split
+
+    @property
+    def folded(self) -> bool:
+        return not self.fold_button.get_active()
+
+    def fold(self, folded: bool = True, dragged: bool = False) -> None:
+        """Fold the pages away, or open them, as the button does; `dragged`, as a drag of the handle did, which does
+        nothing where the button is not there (a comparison being answered, whose editor holds Stop All alone)."""
+        if dragged and not self.row.get_visible():
+            return
+        self._dragged = dragged
+        try:
+            self.fold_button.set_active(not folded)
+        finally:
+            self._dragged = False
+
+    def _folded(self):
+        """The button pressed, or the pages folded or opened for it: the focus, where it was in them, is the button's."""
+        folded = self.folded
+        root = self.get_root()
+        focus = root.get_focus() if root is not None else None
+        if folded and focus is not None and focus.is_ancestor(self.pages_box):
+            self.fold_button.grab_focus()  # before what holds the focus is hidden, which would leave it nowhere
+        self.pages_box.set_visible(not folded)
+        if self.split is not None:
+            self.split.fold(folded, self._dragged)
+        self.update_context()
 
     # The context estimate.
 
+    def _written(self, *args):
+        if self._sent and self.chat_input.entry.read_draft():  # not as a sent message leaves the composer empty
+            self.show_sent(None)
+        self.update_context()
+
     def update_context(self):
-        """Estimate the context the draft would use, while the estimate is shown."""
-        if self.context_expander.get_expanded() and self.estimate is not None:
+        """Estimate the context the draft would use, while the estimate is shown: its page, the pages not folded away."""
+        if (not self.folded and self.pages.get_visible_child_name() == 'context' and self.estimate is not None):
             self.estimate(self.chat_input.entry.read_draft(), self.draft_wire())
 
     def draft_wire(self):
@@ -159,16 +280,29 @@ class ChatEditor(Gtk.Box):
                            format=panel.schema_text)
 
     def show_offer(self, estimate):
-        """A chat's line above Compact…: the next message would nearly fill the context, by `estimate`; None hides it."""
-        self.offer_label.set_text(reached_words(estimate) if estimate is not None else '')
-        self.offer_label.set_visible(estimate is not None)
+        """A chat's line by the message, with Compact…: the next message would nearly fill the context, by `estimate`; None
+        takes it back."""
+        self._offered = reached_words(estimate) if estimate is not None else ''
+        self._show_line()
 
-    def show_estimate(self, estimate, expand):
+    def show_sent(self, estimate):
+        """The same line, for a message sent: it nearly fills the context, by `estimate`; it stays until another is written.
+        None, or an estimate that leaves room, takes it back."""
+        self._sent = full_words(estimate) if estimate is not None and nearly_full(estimate) else ''
+        self._show_line()
+
+    def _show_line(self):
+        words = self._offered or self._sent
+        self.offer_label.set_text(words)
+        self.offer_line.set_visible(bool(words))
+
+    def show_estimate(self, estimate, sent):
+        """The estimate of the draft, or, `sent`, of a message sent, which the line by the message tells of too."""
         self.asked_count = False
         self._estimate_words = describe_context(estimate)
         self.context_label.set_text(self._estimate_words)
-        if expand and nearly_full(estimate):
-            self.context_expander.set_expanded(True)
+        if sent:
+            self.show_sent(estimate)
 
     def show_count(self, estimate=None, error=None):
         """What Count Exactly came to, in the estimate's place: `estimate` with the host's count; or `error`, why there is
@@ -302,8 +436,7 @@ class ChatEditor(Gtk.Box):
         host = self.options_panel.get_selected_host()
         self.options_panel.set_capabilities(self.limits.of(host, self.chat_input.get_selected_model()),
                                             self.context.directory.capabilities(host))
-        if hasattr(self, '_summary'):
-            self._summary()
+        self._title_pages()
 
     def update_hosts(self):
         self.options_panel.update_hosts()
@@ -327,6 +460,8 @@ class ChatEditor(Gtk.Box):
         self.knowledge_control.close_dialog(dispose=True)
         self.close_dialogs()
         self.chat_input.stop_reading()
+        if self.split is not None:
+            self.split.forget()
         if self._tools_heard is not None:
             self._tools_heard()
             self._tools_heard = None

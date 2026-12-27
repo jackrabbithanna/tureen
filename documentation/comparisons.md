@@ -11,6 +11,8 @@ Choose **New Comparison** (Ctrl+Shift+N) and pick 2–4 distinct host/model pair
 - attached images
 - one [knowledge](knowledge.md) retrieval snapshot, so every model sees the same sources
 
+These stand in the [composer](chats.md#the-composer) under the targets, on its **Knowledge** and **Chat Settings** pages, with **Thinking** in the row over the message.
+
 If a setting doesn't suit one of the targets, the draft stays available so you can correct it. Stop individual targets, or use **Stop All**.
 
 A target whose reply is only reasoning, cut off at its length limit before the model answered, fails alone and says why under its column, naming the **Maximum output tokens** the comparison set, or the host where it set none; the other targets go on. It is not asked again.

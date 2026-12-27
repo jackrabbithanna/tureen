@@ -17,7 +17,8 @@ are chosen and that the model will search among them (`over`): a run then starts
 The agent tab draws its tools flat (`flat`, a box under the list, step 11, WP-268): each group is a heading and a
 list of its own (`ToolGroup`), nothing opens; the file tools the tab names (`files`) are a group of their own, Files
 and Commands, whose one switch (`files_switch`) is on while any of them is, turns every one of them off, and on; and
-`filter(words)` shows only the rows whose title holds the words.
+`filter(words)` shows only the rows whose title holds the words, as it does for a chat's list, whose servers' rows
+with one shown open meanwhile.
 
 `AgentSwitches` is the agent tab's switches of the tools of sub-agents, on its Sub-agents page (WP-262): one switch
 for the five (`presets.AGENT_TOOLS`), their titles in its subtitle; and under a heading, while that switch is on, a
@@ -112,6 +113,7 @@ class ToolSwitches:
         self.files_group: Optional[ToolGroup] = None
         self.files_switch: Optional[Gtk.Switch] = None
         self.words = ''  # the words the rows are filtered by (`filter`)
+        self._opened: Optional[set] = None  # a chat's servers whose row was open before words were written
 
     def set_tool_list(self, tools, limit: Optional[int] = None, files=()):
         """A switch for each tool of `tools`, on as `names` says; None while the list is not read. `limit`, the most
@@ -122,7 +124,8 @@ class ToolSwitches:
         self.files = list(files)
         # Each server's group opens as it was before the list is read again.
         self.expanded = {server_id for server_id, group in self.groups.items()
-                         if isinstance(group, Adw.ExpanderRow) and group.get_expanded()} | \
+                         if isinstance(group, Adw.ExpanderRow) and (
+                             group.get_expanded() if self._opened is None else server_id in self._opened)} | \
             (self.expanded - set(self.groups))
         _clear(self.list)
         if self.flat is not None:
@@ -161,6 +164,8 @@ class ToolSwitches:
         if self.tools is not None:
             self.names = [name for name in self.names if name in self.switches and self.can(name)]
         self._count()
+        if self.flat is None and self.words.strip():
+            self._filter_opening()
 
     def _row(self, tool: dict) -> Adw.SwitchRow:
         row = Adw.SwitchRow(title=tool['title'], use_markup=False, title_lines=2,
@@ -283,7 +288,26 @@ class ToolSwitches:
     def filter(self, words: str) -> None:
         """Show only the rows whose title holds `words` (all of them for none), and the groups with one shown."""
         self.words = words
-        self._filter()
+        if self.flat is None:
+            self._filter_opening()
+        else:
+            self._filter()
+
+    def _filter_opening(self) -> None:
+        """The rows of a list whose servers' rows open, shown as `words` says: a server's with one shown, open while there
+        are words, and then as it was."""
+        wanted = self.words.strip().casefold()
+        if wanted and self._opened is None:
+            self._opened = {server_id for server_id, group in self.groups.items() if group.get_expanded()}
+        for row in self.switches.values():
+            row.set_visible(not wanted or wanted in (row.get_title() or '').casefold())
+        for server_id, group in self.groups.items():
+            shown = any(self.switches[tool['name']].get_visible() for tool in self.tools or ()
+                        if (outside(tool) or {}).get('serverId') == server_id)
+            group.set_visible(shown)
+            group.set_expanded(shown if wanted else server_id in (self._opened or ()))
+        if not wanted:
+            self._opened = None
 
     def _filter(self) -> None:
         """The flat form's rows shown as `words` says, each group with one shown, and the list while it shows a row."""

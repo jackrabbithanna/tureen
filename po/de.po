@@ -128,9 +128,13 @@ msgstr "Markdown exportieren"
 msgid "Export JSON"
 msgstr "JSON exportieren"
 
-#: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:59 src/tab.py:106
+#: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:59
 #: src/widgets/comparison_view.py:284
 msgid "Context estimate"
+msgstr "Kontextschätzung"
+
+#: src/tab.py
+msgid "Context Estimate"
 msgstr "Kontextschätzung"
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:65
@@ -2729,13 +2733,6 @@ msgstr "Manuelle Werkzeuge"
 msgid "Use Manual Tools"
 msgstr "Manuelle Werkzeuge verwenden"
 
-#: src/tab.py
-#, python-brace-format
-msgid "{0} Tool"
-msgid_plural "{0} Tools"
-msgstr[0] "{0} Werkzeug"
-msgstr[1] "{0} Werkzeuge"
-
 #: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "Nicht ausgeführt"
@@ -3500,11 +3497,11 @@ msgstr "Ungültiges Schema-JSON: {0}"
 msgid "New Response"
 msgstr "Neue Antwort"
 
-#: src/tab.py:110
+#: src/tab.ui
 msgid "Discard Draft"
 msgstr "Entwurf verwerfen"
 
-#: src/tab.py:131 src/tab.py:142 src/cli/main.py
+#: src/cli/main.py
 msgid "Options"
 msgstr "Optionen"
 
@@ -5120,19 +5117,11 @@ msgstr "Die maximale Tokenanzahl muss -2, -1 oder eine nicht negative Ganzzahl s
 msgid "Edit Tools…"
 msgstr "Werkzeuge bearbeiten…"
 
-#: src/widgets/options_panel.ui:46
-msgid "Output:"
-msgstr "Ausgabe:"
-
 #: src/widgets/options_panel.ui:58
 msgid "Edit Schema…"
 msgstr "Schema bearbeiten…"
 
-#: src/widgets/options_panel.ui:65
-msgid "Chat Settings…"
-msgstr "Chat-Einstellungen…"
-
-#: src/widgets/options_panel.ui:67
+#: src/widgets/model_target.py
 msgid "Generation, Model Retention, and Diagnostics"
 msgstr "Generierung, Verweildauer des Modells und Diagnose"
 
@@ -5708,6 +5697,10 @@ msgstr "Nichts geöffnet"
 #: src/window.py:52
 msgid "Knowledge"
 msgstr "Wissen"
+
+#: src/tab.py
+msgid "Knowledge: On"
+msgstr "Wissen: Ein"
 
 #: src/window.py:78
 msgid "Pinned"

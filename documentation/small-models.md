@@ -27,7 +27,7 @@ The size that counts is the one the server loads the model with, not the most th
 
 **For an agent:** in **Manage Models**, open the model's details and give **Context Size (tokens)**. Every request of an agent's run to the model is then sent with that size, as Ollama's `num_ctx`, and Ollama loads the model with it. With none given, Tureen goes by the size the model is loaded with, which it learns after the run's first request.
 
-**For a chat:** the chat's own options have **Context size (tokens)**, which goes before the model's.
+**For a chat:** the chat's own settings have **Context size (tokens)**, which goes before the model's.
 
 ### LM Studio
 
@@ -39,7 +39,7 @@ A plain OpenAI-compatible server, such as llama.cpp's, may not say what context 
 
 ## A PDF on a small model
 
-In a chat, a model on your own computer is sent a [PDF you attach](chats.md#sent-as-its-text) as its text, again with every later turn. The text fills the context as any text does, so a long PDF may not fit: at the 800 tokens a page the composer counts before it has read the text, ten pages are about 8,000 tokens. The chat's [Context estimate](chats.md#context-estimate) warns when the context is nearly full, but holds nothing back. A server may then refuse the request as too long, and Ollama cuts one that is too long without a word. An agent need not take a PDF whole: **Read File** gives its text a few pages at a time (see [The tools](os-agent.md#the-tools)).
+In a chat, a model on your own computer is sent a [PDF you attach](chats.md#sent-as-its-text) as its text, again with every later turn. The text fills the context as any text does, so a long PDF may not fit: at the 800 tokens a page the composer counts before it has read the text, ten pages are about 8,000 tokens. The chat's [Context Estimate](chats.md#context-estimate) warns when the context is nearly full, but holds nothing back. A server may then refuse the request as too long, and Ollama cuts one that is too long without a word. An agent need not take a PDF whole: **Read File** gives its text a few pages at a time (see [The tools](os-agent.md#the-tools)).
 
 ## The Small Model agent
 

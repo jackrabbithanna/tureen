@@ -109,9 +109,13 @@ msgstr "导出 Markdown"
 msgid "Export JSON"
 msgstr "导出 JSON"
 
-#: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:59 src/tab.py:106
+#: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:59
 #: src/widgets/comparison_view.py:284
 msgid "Context estimate"
+msgstr "上下文估计"
+
+#: src/tab.py
+msgid "Context Estimate"
 msgstr "上下文估计"
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:65
@@ -2612,12 +2616,6 @@ msgstr "手动工具"
 msgid "Use Manual Tools"
 msgstr "使用手动工具"
 
-#: src/tab.py
-#, python-brace-format
-msgid "{0} Tool"
-msgid_plural "{0} Tools"
-msgstr[0] "{0} 个工具"
-
 #: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "未运行"
@@ -3366,11 +3364,11 @@ msgstr "Schema 的 JSON 无效：{0}"
 msgid "New Response"
 msgstr "新建回复"
 
-#: src/tab.py:110
+#: src/tab.ui
 msgid "Discard Draft"
 msgstr "丢弃草稿"
 
-#: src/tab.py:131 src/tab.py:142 src/cli/main.py
+#: src/cli/main.py
 msgid "Options"
 msgstr "选项"
 
@@ -4922,19 +4920,11 @@ msgstr "最大词元数必须为 -2、-1 或非负整数。"
 msgid "Edit Tools…"
 msgstr "编辑工具…"
 
-#: src/widgets/options_panel.ui:46
-msgid "Output:"
-msgstr "输出："
-
 #: src/widgets/options_panel.ui:58
 msgid "Edit Schema…"
 msgstr "编辑 Schema…"
 
-#: src/widgets/options_panel.ui:65
-msgid "Chat Settings…"
-msgstr "聊天设置…"
-
-#: src/widgets/options_panel.ui:67
+#: src/widgets/model_target.py
 msgid "Generation, Model Retention, and Diagnostics"
 msgstr "生成、模型保留和诊断"
 
@@ -5479,6 +5469,10 @@ msgstr "没有打开的内容"
 #: src/window.py:52
 msgid "Knowledge"
 msgstr "知识库"
+
+#: src/tab.py
+msgid "Knowledge: On"
+msgstr "知识库：开启"
 
 #: src/window.py:78
 msgid "Pinned"

@@ -126,9 +126,13 @@ msgstr "Εξαγωγή Markdown"
 msgid "Export JSON"
 msgstr "Εξαγωγή JSON"
 
-#: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:59 src/tab.py:106
+#: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:59
 #: src/widgets/comparison_view.py:284
 msgid "Context estimate"
+msgstr "Εκτίμηση πλαισίου"
+
+#: src/tab.py
+msgid "Context Estimate"
 msgstr "Εκτίμηση πλαισίου"
 
 #: data/io.github.jackrabbithanna.Tureen.metainfo.xml.in:65
@@ -2718,13 +2722,6 @@ msgstr "Χειροκίνητα εργαλεία"
 msgid "Use Manual Tools"
 msgstr "Χρήση χειροκίνητων εργαλείων"
 
-#: src/tab.py
-#, python-brace-format
-msgid "{0} Tool"
-msgid_plural "{0} Tools"
-msgstr[0] "{0} εργαλείο"
-msgstr[1] "{0} εργαλεία"
-
 #: src/widgets/timeline.py src/widgets/approval_card.py
 msgid "Not run"
 msgstr "Δεν εκτελέστηκε"
@@ -3486,11 +3483,11 @@ msgstr "Μη έγκυρο JSON σχήματος: {0}"
 msgid "New Response"
 msgstr "Νέα απάντηση"
 
-#: src/tab.py:110
+#: src/tab.ui
 msgid "Discard Draft"
 msgstr "Απόρριψη προχείρου"
 
-#: src/tab.py:131 src/tab.py:142 src/cli/main.py
+#: src/cli/main.py
 msgid "Options"
 msgstr "Επιλογές"
 
@@ -5104,19 +5101,11 @@ msgstr "Το μέγιστο πλήθος token πρέπει να είναι -2, 
 msgid "Edit Tools…"
 msgstr "Επεξεργασία εργαλείων…"
 
-#: src/widgets/options_panel.ui:46
-msgid "Output:"
-msgstr "Έξοδος:"
-
 #: src/widgets/options_panel.ui:58
 msgid "Edit Schema…"
 msgstr "Επεξεργασία σχήματος…"
 
-#: src/widgets/options_panel.ui:65
-msgid "Chat Settings…"
-msgstr "Ρυθμίσεις συνομιλίας…"
-
-#: src/widgets/options_panel.ui:67
+#: src/widgets/model_target.py
 msgid "Generation, Model Retention, and Diagnostics"
 msgstr "Παραγωγή, παραμονή μοντέλου στη μνήμη και διαγνωστικά"
 
@@ -5694,6 +5683,10 @@ msgstr "Τίποτα ανοιχτό"
 #: src/window.py:52
 msgid "Knowledge"
 msgstr "Γνώσεις"
+
+#: src/tab.py
+msgid "Knowledge: On"
+msgstr "Γνώσεις: Ενεργές"
 
 #: src/window.py:78
 msgid "Pinned"

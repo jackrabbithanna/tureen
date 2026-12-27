@@ -214,7 +214,7 @@ class ChatTests(Offering, ViewCase):
         served = attached_text.Served('Birds', 'birds', PAGE)
         held = attached_text.held(b'word ' * 4000, served)
         self.type(tab, 'What bird?')
-        tab.editor.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
 
         def counted() -> int:
             return max([int(each.replace(',', '')) for each in re.findall(r'Estimated text[^0-9]*([0-9,]+)',

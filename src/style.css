@@ -70,7 +70,6 @@
     margin: 6px 12px;
 }
 
-.chat-options { border-top: 1px solid var(--border-color); padding-top: 12px; }
 .editor-frame { border: 1px solid var(--border-color); border-radius: 6px; }
 .knowledge-sidebar { padding: 12px; }
 .knowledge-section { margin-top: 12px; }

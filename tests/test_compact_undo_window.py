@@ -70,7 +70,7 @@ class ChatUndoTests(ChatCompactCase):
 
     def test_undone_the_marker_goes_and_the_estimate_is_what_it_was(self):
         _window, tab = self.talk()
-        tab.context_expander.set_expanded(True)
+        tab.editor.show_page('context')
         whole = 8 * len(f'Question 1: {FILLED}') // 4  # four questions and answers, about as long
         pump_until(lambda: (self.tokens(tab) or 0) > whole - 100, timeout=WAIT)  # the last answer counted in
         before = self.tokens(tab)

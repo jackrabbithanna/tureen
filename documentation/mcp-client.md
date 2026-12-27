@@ -197,7 +197,7 @@ A tool can have a level of its own, which wins over its server's; **The Server's
 **No outside tool is chosen to begin with,** in any kind of session: a server with eighty tools would cost context in every request.
 
 - **Agents:** the tab's **Tools** page lists Tureen's tools, then each server's under a heading of its own, sorted by name. A heading has a switch for all its tools and says how many are chosen, **2 of 9 chosen**, over a switch for each tool; nothing opens or closes. **Search tools** shows only the tools whose title holds the words typed.
-- **Chats:** the **Tools** list under **Options** groups them the same way. A chat runs only tools that read or reach the network, so a tool its server does not mark read-only is listed and cannot be turned on: **Only in an agent run: its server does not mark it read-only.**
+- **Chats:** the composer's **Tools** page groups them the same way. A chat runs only tools that read or reach the network, so a tool its server does not mark read-only is listed and cannot be turned on: **Only in an agent run: its server does not mark it read-only.**
 - **Commands:** `tureen run --tools` and `tureen chat --tool` name outside tools by their `server__tool` names; `tureen run --tools all` names every tool `tureen tools list` gives, outside ones included. Without `--tools`, `tureen run` has Tureen's own tools only. `tureen tools list` lists the tools you accepted and left on.
 - **Recipes:** a recipe's `tools` may name outside tools. One that names an outside tool that is off, not accepted or gone says which, and why.
 

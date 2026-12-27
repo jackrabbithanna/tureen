@@ -69,8 +69,8 @@ class ChatSpeedTests(Speeds, ViewCase):
         window, tab = self.window()
         composer = tab.chat_input
         self.shows(composer, None)
-        self.assertIs(composer.speed_box.get_parent(), composer.thinking_dropdown.get_parent().get_parent())
-        self.assertFalse(composer.speed_box.is_ancestor(tab.advanced))
+        self.assertIs(composer.speed_box.get_prev_sibling(), composer.thinking_dropdown.get_parent())
+        self.assertIs(composer.speed_box.get_parent(), tab.editor.row)  # which nothing folds away
         self.send(tab, 'One.')
         self.settled(tab)
         self.assertEqual(self.sent(), 'none')

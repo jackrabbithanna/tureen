@@ -92,6 +92,16 @@ def reached_words(estimate):
         100 * (estimate['text_tokens'] + estimate['output_allowance']) // estimate['explicit_context'])
 
 
+def full_words(estimate):
+    """What an estimate that nearly fills the model's context (`nearly_full`) says of it: by the host's count where there
+    is one."""
+    percent = f"{estimate.get('near_share', DEFAULT_NEAR_FULL)}%"
+    if counted_tokens(estimate) is not None:
+        return _('Counted input and output allowance reach {percent} of this context.').format(percent=percent)
+    # One that holds no share was made with the default, or before the share was a setting.
+    return _('Estimated input and output allowance reach {percent} of this context.').format(percent=percent)
+
+
 def describe_context(estimate):
     percent = f"{estimate.get('near_share', DEFAULT_NEAR_FULL)}%"
     tokens = counted_tokens(estimate)
@@ -99,7 +109,7 @@ def describe_context(estimate):
         lines = [_('Counted by the host: {0} tokens').format(tokens),
                  _('Output allowance: {0}').format(estimate['output_allowance']), _size_words(estimate)]
         if nearly_full(estimate):
-            lines.append(_('Counted input and output allowance reach {percent} of this context.').format(percent=percent))
+            lines.append(full_words(estimate))
         return '\n'.join(lines)
     lines = [_('Estimated text tokens: {0} (UTF-8 bytes ÷ 4)').format(estimate['text_tokens']),
         _('History: {history}; prompt: {prompt}; system: {system}; tools/schema: {tools_schema}; sources: {retrieval}').format(**estimate['parts']),
@@ -111,6 +121,5 @@ def describe_context(estimate):
         lines.append(_('At {percent} of this context the earlier messages are compacted before the next message is sent, '
                        'where there is enough to compact.').format(percent=percent))
     elif estimate['warning']:
-        # One that holds no share was made with the default, or before the share was a setting.
-        lines.append(_('Estimated input and output allowance reach {percent} of this context.').format(percent=percent))
+        lines.append(full_words(estimate))
     return '\n'.join(lines)
