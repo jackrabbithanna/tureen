@@ -51,6 +51,40 @@ class DialogTests(unittest.TestCase):
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class ChatCompactCase(ViewCase):
+
+    def click(self, button):
+        """As `ViewCase.click`; one that never comes on screen says where the conversation stands, which a timeout on
+        CI's display did not (2026-12-27: a refused turn's notice in a row that was not mapped)."""
+        try:
+            super().click(button)
+        except AssertionError as error:
+            raise AssertionError(f'{error}; {self.where(button)}') from None
+
+    @staticmethod
+    def where(button) -> str:
+        try:
+            tab = button
+            while tab is not None and not hasattr(tab, 'timeline'):
+                tab = tab.get_parent()
+            if tab is None:
+                return 'the button is in no tab'
+            line, editor, root = tab.timeline, tab.editor, tab.get_root()
+            adjustment = line.scrolled.get_vadjustment()
+            count = line.shown.get_n_items()
+            slots = [line._bound.get(line.shown.get_item(index)) for index in range(count)]
+            return (f'following {line.following}, going {bool(line._end_tick)}, wanted {line._end_wanted}, '
+                    f'at end {line.at_end()}, value {adjustment.get_value():.0f} page {adjustment.get_page_size():.0f} '
+                    f'upper {adjustment.get_upper():.0f}, rows {count}, '
+                    f'bound {[index for index, slot in enumerate(slots) if slot is not None]}, '
+                    f'mapped {[index for index, slot in enumerate(slots) if slot is not None and slot.get_mapped()]}, '
+                    f'heights {[slot.get_height() for slot in slots if slot is not None]}, '
+                    f'jump {line.jump_button.get_visible()}, conversation {line.get_width()}x{line.get_height()}, '
+                    f'editor folded {editor.folded} {editor.get_width()}x{editor.get_height()}, '
+                    f'tab {tab.get_width()}x{tab.get_height()}, window {root.get_width()}x{root.get_height()}, '
+                    f'focus {type(root.get_focus()).__name__}')
+        except Exception as error:  # what is said of a failure never hides it
+            return f'where it stands could not be read: {error!r}'
+
     def talk(self, count=4, images=()):
         """(the window, a tab whose chat holds `count` long turns)."""
         window, tab = self.window()
@@ -359,12 +393,11 @@ class ChatCompactTests(ChatCompactCase):
         pump_until(lambda: len(self.tasks(tab)) == 7, timeout=WAIT)
         self.settled(tab)
         self.assertIn(SAID, self.given()[0]['content'])
-        self.notice(tab)
+        notice = self.notice(tab)
         self.pump(0.3)
         self.assertEqual(self.chat.call_count, 7)
         said = self.toasts(window)
-        # Nothing is left to win. The notice is found anew: a row drawn again meanwhile may show it in another widget.
-        self.click(self.notice(tab).compact)
+        self.click(notice.compact)  # nothing is left to win
         pump_until(lambda: said == [_('There is too little in the earlier messages to compact.')], timeout=WAIT)
         self.settled(tab)
         self.assertEqual((self.chat.call_count, len(self.tasks(tab))), (7, 7))
