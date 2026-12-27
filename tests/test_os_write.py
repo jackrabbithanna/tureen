@@ -992,8 +992,9 @@ class AskingTests(WriteCase):
         self.assertEqual(found['ending'], 'ok')
         self.assertIn('1 line added, 1 removed', said)
         self.assertNotIn('KEY', said)
-        # Nothing a handle names: the kept content alone, which has none.
-        self.assertEqual(self.artifacts(task_id), [{'name': None, 'media_type': 'application/octet-stream'}])
+        # Nothing a handle names: the kept content alone, what the file held before and what was written (WP-376),
+        # neither with a name.
+        self.assertEqual(self.artifacts(task_id), [{'name': None, 'media_type': 'application/octet-stream'}] * 2)
         self.assertEqual(self.read_file('.env'), b'KEY=changed\nOTHER=two\n')
         arguments = {'path': path, 'old_text': 'KEY=nothing', 'new_text': 'KEY=x'}
         typed, = self.one([call('edit', arguments)], {'kind': 'tool', 'name': 'edit', 'arguments': arguments}, 'cli')[0]
