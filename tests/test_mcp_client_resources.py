@@ -252,7 +252,10 @@ class AddressTests(unittest.TestCase):
         for template, names, makes, not_these in (
                 ('file:///{path}', ['path'], ['file:///a/b.txt'], ['file:///', 'http:///a', 'file://']),
                 ('db://{table}/rows/{id}', ['table', 'id'], ['db://a/rows/1'], ['db:///rows/1', 'db://a/rows/', 'db://a/1']),
-                ('doc://find{?q,limit}', ['q', 'limit'], ['doc://find?q=a&limit=2'], ['doc://find', 'doc://findq=a']),
+                ('doc://find{?q,limit}', ['q', 'limit'], ['doc://find?q=a&limit=2', 'doc://find'], ['doc://fin', 'doc://findq=a']),
+                # A `{?…}` may be absent (RFC 6570): how another Tureen lists a document.
+                ('tureen:document/{id}{?offset}', ['id', 'offset'], ['tureen:document/a?offset=5', 'tureen:document/a'],
+                 ['tureen:document/', 'tureen:collection/a']),
                 ('doc://one', [], ['doc://one'], ['doc://one/', 'doc://on']),
                 ('doc://{+path}', None, [], ['doc://a']), ('doc://{a,b}', None, [], ['doc://1,2']),
                 ('doc://{name', None, [], ['doc://{name'])):

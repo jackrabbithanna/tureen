@@ -7,8 +7,10 @@ the part before the host, to the character, so that an address given back withou
 
 **A template** (RFC 6570, `file:///{path}`) names its blanks. Tureen reads two forms of a blank, `{name}` and `{?a,b}`,
 and an address fits a template (`fits`) when the template's fixed parts are found in it in their order, from its start
-to its end, each blank taking at least one character; the `?` of the second form is a fixed part. A template of any
-other form fits nothing."""
+to its end, each blank taking at least one character; the `?` of the second form is a fixed part. A `{?a,b}` may be
+absent, as the RFC has it for a blank with no value: `tureen:document/{id}{?offset}` makes `tureen:document/x` too, which
+is how another Tureen lists a document (WP-365's real check found the address refused). A template of any other form
+fits nothing."""
 import re
 from typing import NamedTuple, Optional
 from urllib.parse import quote
@@ -20,6 +22,7 @@ PART_LEAST = 4
 _AUTHORITY = re.compile(r'[^/?#]*//([^/?#]*)')
 _NAME = r'[A-Za-z0-9_.%-]+'
 _BLANK = re.compile(r'\{(\?)?(' + _NAME + r'(?:,' + _NAME + r')*)\}')
+_QUERY = re.compile(r'\{\?' + _NAME + r'(?:,' + _NAME + r')*\}')
 
 
 class Hidden(NamedTuple):
@@ -68,8 +71,8 @@ def blanks(template: str) -> Optional[list]:
 
 def filled(template: str, values: dict) -> Optional[str]:
     """The address `template` makes with `values`, by the names of its blanks, each written into it as RFC 6570 says. A
-    `{?a,b}` takes those given, one at least; a blank `{name}` needs its value. None where one is lacking, and for a
-    template of a form Tureen does not read."""
+    `{?a,b}` takes those given, and with none given is left out; a blank `{name}` needs its value. None where one is
+    lacking, and for a template of a form Tureen does not read."""
     if _parts(template) is None:
         return None
     lacking = False
@@ -79,7 +82,7 @@ def filled(template: str, values: dict) -> Optional[str]:
         names = found.group(2).split(',')
         given = [(name, values[name]) for name in names if values.get(name)]
         if not given:
-            lacking = True
+            lacking = lacking or not found.group(1)
             return ''
         if found.group(1):
             return '?' + '&'.join(f'{name}={quote(value, safe="")}' for name, value in given)
@@ -108,7 +111,15 @@ def _parts(template: str) -> Optional[tuple]:
 
 
 def fits(template: str, address: str) -> bool:
-    """Whether `template` makes `address` (see the module). In time that follows the lengths of the two."""
+    """Whether `template` makes `address` (see the module), with every `{?a,b}` given or with each left out. In time that
+    follows the lengths of the two."""
+    if _fits(template, address):
+        return True
+    without = _QUERY.sub('', template)
+    return without != template and _fits(without, address)
+
+
+def _fits(template: str, address: str) -> bool:
     parts = _parts(template)
     if parts is None:
         return False

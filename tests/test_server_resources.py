@@ -391,7 +391,8 @@ class TextTests(unittest.TestCase):
         for template, values, made in (
                 ('db://{table}/{id}', {'table': 'a b', 'id': 'x/y'}, 'db://a%20b/x%2Fy'),
                 ('db://{table}/{id}', {'table': 'a'}, None), ('db://x{?a,b}', {'b': 'é'}, 'db://x?b=%C3%A9'),
-                ('db://x{?a,b}', {'a': '1', 'b': '2'}, 'db://x?a=1&b=2'), ('db://x{?a}', {}, None),
+                ('db://x{?a,b}', {'a': '1', 'b': '2'}, 'db://x?a=1&b=2'), ('db://x{?a}', {}, 'db://x'),
+                ('db://{id}{?offset}', {'id': 'q'}, 'db://q'), ('db://{id}{?offset}', {'offset': '4'}, None),
                 ('db://{+any}', {'any': 'x'}, None), ('db://x', {}, 'db://x')):
             with self.subTest(template=template, values=values):
                 self.assertEqual(addresses.filled(template, values), made)
