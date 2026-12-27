@@ -6054,6 +6054,10 @@ msgstr ""
 msgid "There is no such change."
 msgstr ""
 
+#: src/engine/changes.py
+msgid "by a command, by git or by something else"
+msgstr ""
+
 #: src/engine/folders.py:140 src/engine/servers.py:315
 #, python-brace-format
 msgid "No secret is kept for {name}; enter its value."

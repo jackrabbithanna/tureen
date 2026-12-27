@@ -173,6 +173,7 @@ within what the model reads of one result, else by a handle (`_held_text`), and 
 line. A sub-agent whose spawn asked for it (`planDocument` in its record) has it after its task (`_hand_document`), and a
 summary keeps it (`_kept_document`).
 """
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from gettext import gettext as _, ngettext
 import hashlib
@@ -1214,10 +1215,15 @@ class AgentKind(RunKind):
         point where the stretch ends to ask, else stopped."""
         if abandoned(context):
             return context.cancelled()
+        with self.following(context):
+            outcome = self._worked(context)
+        context.steering()
+        return outcome
+
+    def _worked(self, context):
+        """The stretch, with the run's sub-agents brought to their end where it has the tools of them (see `run`)."""
         if not (self.offers_agents and subagents.delegates(context.request)):
-            outcome = self._stretch(context)
-            context.steering()
-            return outcome
+            return self._stretch(context)
         agents = subagents.Agents(self, context)
         try:
             agents.read()
@@ -1238,8 +1244,54 @@ class AgentKind(RunKind):
             raise
         else:
             outcome = agents.settle(outcome, waiting=isinstance(outcome, Ask))
-        context.steering()
         return outcome
+
+    @contextmanager
+    def following(self, context):
+        """While a stretch of the run works, what commands and git change in its repository is followed (WP-376,
+        `file_changes`): which files differ is asked once before the run's first request, and once as each of its
+        stretches ends, however it ends. Only for a run with a tool that may change files unseen (`shell`, `command`
+        or `git`) and a repository at the top of its working folder. One that could not be read, or not in time, is
+        kept as such and not asked again for the run. The run goes on whatever fails here."""
+        found = self._repository(context)
+        if found is not None and context.first:
+            self._look(context, found, first=True)
+        try:
+            yield
+        finally:
+            if found is not None:
+                self._look(context, found, first=False)
+
+    def _repository(self, context) -> Optional[tuple]:
+        """The git tool and the run's folders, where its repository is followed (`following`); else None."""
+        record = context.request
+        if not presets.works_in_folders(record) or not record.get('folder'):
+            return None
+        try:
+            tool = self.app.tools.get(git_tool.Git.name)
+            if not isinstance(tool, git_tool.Git) or not {presets.SHELL, presets.COMMAND, presets.GIT}.intersection(
+                    self.tool_set(record, context.profile).names()):
+                return None
+            folders = self._run_folders(record)
+            return (tool, folders) if tool.repository_at(folders) else None
+        except Exception:
+            log.exception('Whether run %s works in a repository could not be found', context.task_id)
+            return None
+
+    def _look(self, context, found: tuple, first: bool) -> None:
+        tool, folders = found
+        engine, run_id = self.app.engine, context.task_id
+        try:
+            store = engine.change_store
+            if first:
+                before = tool.differing(folders)
+                engine.write(lambda: store.begin_outside(run_id, before))
+            elif store.follows_outside(run_id):
+                after = tool.differing(folders)
+                paths_changed = store.outside_paths(run_id, after) if after is not None else None
+                engine.write(lambda: store.end_outside(run_id, paths_changed))
+        except Exception:
+            log.exception('What else changed in the repository of run %s could not be kept', run_id)
 
     def _stretch(self, context):
         """The model is counted in use from here until the stretch ends, however it ends; so is the model that takes

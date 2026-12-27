@@ -11959,6 +11959,10 @@ msgstr "Esta carpeta ya no está concedida."
 msgid "There is no such change."
 msgstr "No existe ese cambio."
 
+#: src/engine/changes.py
+msgid "by a command, by git or by something else"
+msgstr "por una orden, por git o por otra cosa"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "Solo el servicio en segundo plano de Tureen inicia servidores MCP; este no se inició."

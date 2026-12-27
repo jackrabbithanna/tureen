@@ -11992,6 +11992,10 @@ msgstr "Dieser Ordner ist nicht mehr freigegeben."
 msgid "There is no such change."
 msgstr "Diese Änderung gibt es nicht."
 
+#: src/engine/changes.py
+msgid "by a command, by git or by something else"
+msgstr "durch einen Befehl, durch git oder durch etwas anderes"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "Nur Tureens Hintergrunddienst startet MCP-Server; dieser wurde nicht gestartet."

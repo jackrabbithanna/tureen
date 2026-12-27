@@ -11700,6 +11700,10 @@ msgstr "此文件夹已不再被授予。"
 msgid "There is no such change."
 msgstr "没有这样的更改。"
 
+#: src/engine/changes.py
+msgid "by a command, by git or by something else"
+msgstr "由命令、git 或其他程序"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "只有 Tureen 的后台服务会启动 MCP 服务器；此服务器未启动。"

@@ -56,7 +56,7 @@ log = logging.getLogger(__name__)
 
 # Notices a view may follow by name, and what its callback is given.
 SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
-           'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings', 'messages')
+           'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings', 'messages', 'changes')
 # The profiles whose allowed models the `roles` notice names once attached again (`settings_descriptors.PROFILES`).
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The `jobs` notice given once attached again (`restart`).
@@ -453,6 +453,8 @@ class Directory:
         `skills` with nothing, when a skill outside a project was switched or its scripts let run or not,
         `messages` with `notifications/agents/message`'s `{noticeId, title, body, contextId}`, an agent's message to the
         person, which whoever listens must answer (`answer_notice`); with nobody listening it is answered here.
+        `changes` with `notifications/changes/reverted`'s `{contextId, runId, paths}`, when files a run changed were put
+        back, by this window or another.
         `model_settings` with a host's id and a model, when this window changed the model's own settings
         (`model_settings_changed`): the engine sends no notice of those.
         Once attached again, `settings`, `rules`, `roles`, `servers`, `folders` and `skills` are told as if everything they
@@ -500,6 +502,8 @@ class Directory:
             self._emit('servers', params['serverIds'])
         elif method == own.FOLDERS_CHANGED:
             self._emit('folders')
+        elif method == own.CHANGES_REVERTED:
+            self._emit('changes', params)
         elif method == own.SKILLS_CHANGED:
             self._emit('skills')
         elif method == own.TOOLS_CHANGED:

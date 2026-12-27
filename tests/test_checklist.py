@@ -59,7 +59,10 @@ SHARED = frozenset({
 # The tables of the database as built (storage-schema.md): the run store's, which hold a run and its steps...
 RUN_STORE = frozenset({'plan_documents', 'sessions', 'runs', 'run_events', 'run_changes', 'artifacts', 'messages', 'message_artifacts',
                        'title_search', 'message_search', 'drafts', 'draft_artifacts',
-                       'file_changes'})  # what a run's `write` and `edit` changed, with its run (step 7)
+                       'file_changes',  # what a run's `write` and `edit` changed, with its run (step 7)
+                       # The files that differed in a run's repository as it began, and what commands and git changed
+                       # there (step 17, WP-376): each run's own, gone with it.
+                       'run_repositories', 'outside_changes'})
 # ...the settings tables, the tables outside the design (hosts, knowledge and collections; a vector table is made
 # for each index), and the first-start warning owed since the upgrade.
 OTHER_TABLES = frozenset({
@@ -89,7 +92,7 @@ VIEWS = {
 }
 # What the run store reads of a run: its row, its log and the rows derived from it.
 RUN_READS = frozenset({'get_run', 'read_events', 'read_session', 'read_changes', 'context_details', 'context_messages',
-                       'runs_in_state', 'list_runs', 'used_ids', 'known_messages', 'current_turns'})
+                       'runs_in_state', 'list_runs', 'used_ids', 'known_messages', 'current_turns', 'calls_of'})
 
 
 def excepted(test, kind, point, problems):

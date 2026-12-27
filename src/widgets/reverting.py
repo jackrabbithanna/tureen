@@ -23,8 +23,9 @@ and the list is read again, so a step put back says so (`reverted`). The list is
 once each time one of its runs ends or comes to wait for an answer (so that the steps before a question show their
 Revert, off), and after each revert: not for each change while a run works, when nothing may be put back.
 
-`changes/revert` tells no other window: another view of the same session shows what it read until it reads the list
-again, at its next run's end or when it is opened again."""
+`changes/revert` is told to every connection (`notifications/changes/reverted`, the directory's `changes`), which this
+does not listen to yet: another view of the same session shows what it read until it reads the list again, at its next
+run's end or when it is opened again."""
 from gettext import gettext as _, ngettext
 import logging
 from typing import Callable, Dict, List, Optional

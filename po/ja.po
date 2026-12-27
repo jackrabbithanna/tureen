@@ -11714,6 +11714,10 @@ msgstr "このフォルダーはもう許可されていません。"
 msgid "There is no such change."
 msgstr "そのような変更はありません。"
 
+#: src/engine/changes.py
+msgid "by a command, by git or by something else"
+msgstr "コマンド、git、またはその他のものによる"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "MCP サーバーを起動するのは Tureen のバックグラウンドサービスだけです。このサーバーは起動されませんでした。"

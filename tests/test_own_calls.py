@@ -112,7 +112,7 @@ SOME = {
     # The Flatpak's workspace (`test_flatpak_workspace` makes them work): there is none natively.
     'workspace/files': {}, 'workspace/export': {'folder': '/'},
     # What the file tools changed (`test_os_write` makes them work): no change of this id.
-    'changes/list': {'runId': 'x'}, 'changes/revert': {'id': 'x'},
+    'changes/list': {'runId': 'x'}, 'changes/diff': {'runId': 'x'}, 'changes/revert': {'id': 'x'},
     # A model's own settings (`test_edit_blocks` makes them work): no host of this id.
     'modelSettings/get': {'hostId': 'x', 'model': 'm'}, 'modelSettings/set': {'hostId': 'x', 'model': 'm', 'editFormat': 'block'},
     # The library's: each refused before any host or page is asked (`test_library_calls` makes them work).
@@ -789,6 +789,7 @@ class AccessTests(test_engine.EngineCase):
             with self.assertRaises(UnsupportedOperationError):
                 natively_none()
         client.list_changes({'contextId': session_id})
+        client.diff_changes({'contextId': session_id})
         self.assertEqual(client.revert_changes({'runId': 'none'}), {'reverted': [], 'changedSince': [], 'refused': []})
         client.set_model_settings({'hostId': 'a41d', 'model': 'one', 'editFormat': 'block'})
         self.assertEqual(client.get_model_settings({'hostId': 'a41d', 'model': 'one'}),

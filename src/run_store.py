@@ -1147,6 +1147,22 @@ class RunDatabase(Repository):
                                 (where, run_id, events.TOOL_CALL_RESULT, where)).fetchall()
         return [row['kept'] for row in rows]
 
+    def calls_of(self, run_id=None, session_id=None) -> list:
+        """The tool calls of a run, or of every run of a session, in order, each `{run_id, id, tool, agent}`: `agent`
+        the name of the sub-agent that made it (its id where it has none), None for the run's first agent."""
+        where, named = ('r.id=?', run_id) if run_id is not None else ('r.session_id=?', session_id)
+        with self._get_conn() as conn:
+            rows = conn.execute(f'''SELECT r.id AS run_id, e.type, json_extract(e.event, '$.toolCallId') AS id,
+                    json_extract(e.event, '$.toolCallName') AS tool, json_extract(e.event, '$.subagentRunId') AS owner,
+                    json_extract(e.event, '$.name') AS name
+                FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+                WHERE {where} AND e.type IN (?, ?) ORDER BY r.ordinal, e.sequence''',
+                                (named, events.TOOL_CALL_START, events.SUBAGENT_STARTED)).fetchall()
+        names = {row['owner']: row['name'] for row in rows if row['type'] == events.SUBAGENT_STARTED}
+        return [{'run_id': row['run_id'], 'id': row['id'], 'tool': row['tool'],
+                 'agent': (names.get(row['owner']) or row['owner']) if row['owner'] else None}
+                for row in rows if row['type'] == events.TOOL_CALL_START]
+
     def get_run(self, run_id):
         with self._get_conn() as conn:
             return self._read_run(conn, run_id)

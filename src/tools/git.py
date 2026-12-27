@@ -284,6 +284,11 @@ PREVIEW_SECONDS = 10.0
 SHOWN = 50
 # How long a run's start waits at most for the look at its repository's uncommitted changes (C10, `Git.uncommitted`).
 UNCOMMITTED_SECONDS = 3.0
+# How long the look at which files differ in a run's repository may take (`Git.differing`, WP-376), before its first
+# request and as each of its stretches ends: a repository of 20,000 files took a quarter of a second. And the most
+# files it names: past them the repository is not followed.
+DIFFERING_SECONDS = 5.0
+DIFFERING_MOST = 20_000
 # The most files that hold secrets an operation leaves out by name.
 LEFT_OUT_MOST = 500
 # The oldest git the tool runs (see the module).
@@ -1945,14 +1950,20 @@ class Git(Tool):
         folder's record, the walk, which git, its version, the repository's configuration) and started as every
         other git of the tool. None where the tool would refuse, where there is no repository, and where no answer
         came within `seconds`: the look is then stopped, and ends by itself on its own thread."""
+        return self._looked(self._uncommitted, folders, seconds)
+
+    @staticmethod
+    def _looked(ask: Callable, folders: paths.Folders, seconds: float) -> Any:
+        """What `ask(folders, seconds, cancel)` answers, asked on a thread of its own; None past `seconds`, when it is
+        told to stop and left, and where it fails."""
         found: list = []
         stop = _Stop()
 
         def look():
             try:
-                found.append(self._uncommitted(folders, seconds, stop))
+                found.append(ask(folders, seconds, stop))
             except Exception:
-                log.exception('The repository of %s could not be looked at for uncommitted changes', folders.working)
+                log.exception('The repository of %s could not be looked at', folders.working)
         thread = threading.Thread(target=look, name='TureenGitLook', daemon=True)
         thread.start()
         thread.join(seconds)
@@ -1971,6 +1982,42 @@ class Git(Tool):
         except ToolError:
             return None
         return bool(text.replace(MARK, '').strip())
+
+    @staticmethod
+    def repository_at(folders: paths.Folders) -> bool:
+        """Whether a repository is at the top of a run's working folder, one the tool would work on or not."""
+        return folders.working is not None and os.path.lexists(paths.seen(os.path.join(folders.working, '.git')))
+
+    def differing(self, folders: paths.Folders, seconds: Optional[float] = None) -> Optional[dict]:
+        """The files of the repository at the top of a run's working folder that differ from its index, or that git
+        does not track and does not ignore (WP-376): `{path: mark}`, each with a mark of what it is now, its size and
+        its time, or `gone`. Asked as `uncommitted` asks, with every check an operation has. None where the tool would
+        refuse, past `DIFFERING_MOST` files, and where no answer came within `seconds` (`DIFFERING_SECONDS`)."""
+        return self._looked(self._differing, folders, DIFFERING_SECONDS if seconds is None else seconds)
+
+    def _differing(self, folders: paths.Folders, seconds: float, cancel: Any) -> Optional[dict]:
+        ctx = ToolContext(folders=folders)
+        try:
+            state = self._state(ctx, False)
+            plan = self._plan({'operation': 'status'}, state, [], ctx, seconds, cancel)
+            text = self._quiet([*front(plan.git), 'ls-files', '-z', '--modified', '--others', '--deleted',
+                                '--exclude-standard'], 'git ls-files', state, plan.unsafe, seconds, cancel)
+        except ToolError as exc:
+            log.info('Which files differ in %s is not known: %s', folders.working, exc)
+            return None
+        names = {name.rstrip('/') for name in text.split(MARK) if name.strip('/')}
+        if len(names) > DIFFERING_MOST:
+            return None
+        found: dict = {}
+        for name in names:
+            path = os.path.join(state.working, name)
+            try:
+                info = os.lstat(paths.seen(path))
+            except OSError:
+                found[path] = 'gone'
+            else:
+                found[path] = f'{info.st_size}:{info.st_mtime_ns}'
+        return found
 
     def _listed(self, fields: dict, state: _State, named: list, ctx: ToolContext, kind: str) -> Optional[list]:
         """The files with changes among the paths, by name: those a `restore` would discard, or those an `add` would

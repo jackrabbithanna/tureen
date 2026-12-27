@@ -11972,6 +11972,10 @@ msgstr "Цю теку більше не надано."
 msgid "There is no such change."
 msgstr "Такої зміни немає."
 
+#: src/engine/changes.py
+msgid "by a command, by git or by something else"
+msgstr "командою, git або чимось іншим"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "MCP-сервери запускає лише фонова служба Tureen; цей сервер не запущено."

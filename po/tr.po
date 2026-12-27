@@ -11907,6 +11907,10 @@ msgstr "Bu klasöre artık izin verilmiyor."
 msgid "There is no such change."
 msgstr "Böyle bir değişiklik yok."
 
+#: src/engine/changes.py
+msgid "by a command, by git or by something else"
+msgstr "bir komut, git veya başka bir şey tarafından"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "MCP sunucularını yalnızca Tureen’in arka plan hizmeti başlatır; bu sunucu başlatılmadı."

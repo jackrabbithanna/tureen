@@ -11993,6 +11993,10 @@ msgstr "لم يعد هذا المجلد ممنوحًا."
 msgid "There is no such change."
 msgstr "لا يوجد تغيير كهذا."
 
+#: src/engine/changes.py
+msgid "by a command, by git or by something else"
+msgstr "بواسطة أمر أو git أو شيء آخر"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "لا يبدأ خوادم MCP إلا خدمة Tureen الخلفية؛ لم يُبدأ هذا الخادم."

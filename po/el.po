@@ -11984,6 +11984,10 @@ msgstr "Αυτός ο φάκελος δεν είναι πλέον παραχωρ
 msgid "There is no such change."
 msgstr "Δεν υπάρχει τέτοια αλλαγή."
 
+#: src/engine/changes.py
+msgid "by a command, by git or by something else"
+msgstr "από μια εντολή, από το git ή από κάτι άλλο"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "Μόνο η υπηρεσία παρασκηνίου του Tureen ξεκινά διακομιστές MCP· αυτός δεν ξεκίνησε."

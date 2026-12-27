@@ -117,9 +117,11 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     """
     ALTER TABLE mcp_servers ADD COLUMN resources INTEGER NOT NULL DEFAULT 0;
     """,
-    # Version 53: where a document of the library came from (`origin_store`), nothing for those there are. The next is
-    # version 54.
+    # Version 53: where a document of the library came from (`origin_store`), nothing for those there are.
     ORIGIN_MIGRATION,
+    # Version 54: what a `write` or an `edit` wrote, kept from then on, and what commands and git changed in a run's
+    # repository (`file_changes`). The next is version 55.
+    file_changes.MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.

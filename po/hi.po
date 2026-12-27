@@ -11888,6 +11888,10 @@ msgstr "यह फ़ोल्डर अब दिया हुआ नहीं 
 msgid "There is no such change."
 msgstr "ऐसा कोई बदलाव नहीं है।"
 
+#: src/engine/changes.py
+msgid "by a command, by git or by something else"
+msgstr "किसी कमांड, git या किसी और चीज़ द्वारा"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "केवल Tureen की पृष्ठभूमि सेवा MCP सर्वर शुरू करती है; यह सर्वर शुरू नहीं किया गया।"

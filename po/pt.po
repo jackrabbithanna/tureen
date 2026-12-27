@@ -11950,6 +11950,10 @@ msgstr "Esta pasta já não está concedida."
 msgid "There is no such change."
 msgstr "Essa alteração não existe."
 
+#: src/engine/changes.py
+msgid "by a command, by git or by something else"
+msgstr "por um comando, pelo git ou por outra coisa"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "Só o serviço em segundo plano do Tureen inicia servidores MCP; este não foi iniciado."

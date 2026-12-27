@@ -152,7 +152,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On the folders granted to the agent.
             'list_folders', 'add_folder', 'update_folder', 'remove_folder', 'workspace_files', 'export_workspace',
             # On what the file tools changed.
-            'list_changes', 'revert_changes',
+            'list_changes', 'diff_changes', 'revert_changes',
             # On Tureen's tools.
             'list_tools',
             # On the knowledge library.
@@ -663,6 +663,9 @@ class EngineClient:
 
     def list_changes(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('changes/list', params, timeout)
+
+    def diff_changes(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('changes/diff', params, timeout)
 
     def revert_changes(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('changes/revert', params, timeout)

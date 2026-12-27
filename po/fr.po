@@ -11993,6 +11993,10 @@ msgstr "Ce dossier n’est plus accordé."
 msgid "There is no such change."
 msgstr "Cette modification n’existe pas."
 
+#: src/engine/changes.py
+msgid "by a command, by git or by something else"
+msgstr "par une commande, par git ou par autre chose"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "Seul le service d’arrière-plan de Tureen démarre des serveurs MCP ; celui-ci n’a pas été démarré."

@@ -214,7 +214,7 @@ OWN_ACCESS = {
     'folders/list': READ, 'folders/add': WINDOW, 'folders/update': WINDOW, 'folders/remove': WINDOW,
     'workspace/files': WINDOW, 'workspace/export': WINDOW,
     # What the file tools changed: anyone may read the list; only the window may put a change back.
-    'changes/list': READ, 'changes/revert': WINDOW,
+    'changes/list': READ, 'changes/diff': READ, 'changes/revert': WINDOW,
     'collections/list': READ, 'collections/get': READ, 'collections/create': WRITE, 'collections/update': WRITE,
     'collections/build': WRITE, 'collections/remove': WRITE, 'collections/delete': WRITE,
     'collections/search': READ, 'collections/check': READ, 'collections/cancelSearch': READ,

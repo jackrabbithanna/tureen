@@ -25,13 +25,16 @@ from ..providers import Capabilities
 from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
-from .names import (CHANGES, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
+from .names import (CHANGES, CHANGES_REVERTED, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
                     AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
                     SETTINGS_CHANGED, SKILLS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
 # must not load a store; a test holds the two together).
 CHANGE_REASONS = ('reverted', 'lost', 'protected', 'moved', 'kept', 'failed')
+# Why a changed file has no diff in `changes/diff`: it may hold secrets; what it held before or after is lost; it is not
+# text; it is too large, or took too long, to compare; or the answer is full, and the file is to be asked by its `path`.
+NOT_COMPARED = ('guarded', 'lost', 'binary', 'large', 'slow', 'answer')
 
 # The bytes a client reads or writes in one piece, and the most one piece may hold: base64 makes a piece of the most
 # 11 MiB of text, under the 16 MiB line the daemon reads.
@@ -1152,6 +1155,28 @@ DEFS.update({
                            'created': FLAG, 'reverted': FLAG, 'canRevert': FLAG, 'changedSince': FLAG}),
     'changes/list#params': {'oneOf': [_object({'runId': ID}), _object({'contextId': ID})]},
     'changes/list#result': _object({'changes': {'type': 'array', 'items': _ref('FileChange')}}),
+    # What the changes of a run, or of a session, not put back come to, a file at a time: from what it held before the
+    # first of them to what the last wrote. `path`: that file's entry alone, and nothing of `outside`. `reverted`: how
+    # many files have every change put back, which are not in `files`. A file's `diff` is absent where `notCompared` says
+    # why, and its `added` and `removed` where they were not counted.
+    'changes/diff#params': {'oneOf': [_object({'runId': ID}, {'path': FOLDER_PATH}),
+                                      _object({'contextId': ID}, {'path': FOLDER_PATH})]},
+    'ChangedFile': _object({'path': FOLDER_PATH, 'state': {'enum': ['made', 'changed']},
+                            'agents': {'type': 'array', 'items': TEXT},
+                            'changes': _object({'calls': COUNT, 'ids': {'type': 'array', 'items': ID}}),
+                            'changedSince': FLAG},
+                           {'added': COUNT, 'removed': COUNT, 'gone': {'const': True}, 'lost': {'const': True},
+                            'diff': TEXT, 'notCompared': {'enum': list(NOT_COMPARED)}}),
+    # What commands, git or something else changed in the run's repository: `paths`, and `more` past the most kept, said
+    # in `words`; `unread`: the repository could not be read, or not in time; `followed` false: a command ran where
+    # there is no repository to tell by. A session's may have all three, of different runs.
+    'OutsideChanges': _object({}, {'paths': {'type': 'array', 'items': FOLDER_PATH}, 'more': COUNT, 'words': TEXT,
+                                   'unread': {'const': True}, 'followed': {'const': False}}),
+    'changes/diff#result': _object({'files': {'type': 'array', 'items': _ref('ChangedFile')},
+                                    'totals': _object({'files': COUNT, 'added': COUNT, 'removed': COUNT}),
+                                    'reverted': COUNT}, {'outside': _ref('OutsideChanges')}),
+    CHANGES_REVERTED: _object({'contextId': ID, 'runId': ID,
+                               'paths': {'type': 'array', 'items': FOLDER_PATH, 'minItems': 1}}),
     # `force`: put back over every file changed since; `forced`: over those of these changes alone, which a person was
     # shown as changed since (any other found changed since is answered so again, and nothing put back).
     'changes/revert#params': {'oneOf': [_object({'id': ID}, {'force': FLAG, 'forced': CHANGE_IDS}),
@@ -1285,7 +1310,7 @@ CALLS = {
     'servers/signIn': 'sign_in_server', 'servers/giveUpSignIn': 'give_up_sign_in', 'servers/signOut': 'sign_out_server',
     'folders/list': 'list_folders', 'folders/add': 'add_folder', 'folders/update': 'update_folder',
     'folders/remove': 'remove_folder', 'workspace/files': 'workspace_files', 'workspace/export': 'export_workspace',
-    'changes/list': 'list_changes', 'changes/revert': 'revert_changes',
+    'changes/list': 'list_changes', 'changes/diff': 'diff_changes', 'changes/revert': 'revert_changes',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'notices/answer': 'answer_notice',
     'storage/retry': 'retry_storage'}
 # The calls that carry a key or a secret value inwards, and those of a sign-in: a refusal of their params never quotes what

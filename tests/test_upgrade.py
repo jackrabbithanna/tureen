@@ -314,10 +314,10 @@ class ReleaseUpgradeTests(UpgradeCase):
                     self.assertEqual([row[1] for row in master(conn) if row[0] == 'table'], ['sessions'])
         self.assertEqual(list(self.folder.glob('*.bak')), [])
 
-    def test_the_version_after_is_54(self):
-        self.assertEqual([database.version_of(index) for index in (0, 14, 15, 16, 17, 18, 19, 20, 21, 22)],
-                         [2, 16, 47, 48, 49, 50, 51, 52, 53, 54])
-        self.assertEqual(len(database.MIGRATIONS), 22)
+    def test_the_version_after_is_55(self):
+        self.assertEqual([database.version_of(index) for index in (0, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23)],
+                         [2, 16, 47, 48, 49, 50, 51, 52, 53, 54, 55])
+        self.assertEqual(len(database.MIGRATIONS), 23)
         self.assertEqual(database.target_version(), SCHEMA_VERSION)
 
     def test_an_outside_server_of_version_51_has_its_resources_switched_off(self):
@@ -327,6 +327,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         with db._get_conn() as conn:
             conn.execute('ALTER TABLE mcp_servers DROP COLUMN resources')
             conn.execute('DROP TABLE knowledge_origins')
+            self.before_what_was_written(conn)
             conn.execute('PRAGMA user_version=51')
             conn.commit()
         db.close()
@@ -334,7 +335,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (51, SCHEMA_VERSION))
         self.assertEqual(upgraded.servers.get(kept['id']), kept)
         self.assertIs(kept['resources'], False)
-        self.assertEqual(len(list(self.folder.glob('*.pre-v53-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v54-*.bak'))), 1)
 
     def test_the_documents_of_version_52_came_from_nowhere_told_and_a_new_one_may_say(self):
         """WP-369: the table added to a database that has a document, which is kept as it was and has no origin."""
@@ -344,6 +345,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         kept = db.knowledge.knowledge_document(document['id'])
         with db._get_conn() as conn:
             conn.execute('DROP TABLE knowledge_origins')
+            self.before_what_was_written(conn)
             conn.execute('PRAGMA user_version=52')
             conn.commit()
         self.assertEqual(db.knowledge.knowledge_document(document['id']), kept)  # read before it is upgraded
@@ -352,10 +354,40 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (52, SCHEMA_VERSION))
         self.assertEqual(upgraded.knowledge.knowledge_document(document['id']), kept)
         self.assertIsNone(kept['origin'])
-        self.assertEqual(len(list(self.folder.glob('*.pre-v53-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v54-*.bak'))), 1)
         with upgraded._get_conn() as conn:
             self.assertEqual([row['name'] for row in conn.execute('PRAGMA table_info(knowledge_origins)')],
                              ['document_id', *FIELDS])
+
+    @staticmethod
+    def before_what_was_written(conn):
+        """Take from a database what version 54 adds (WP-376)."""
+        conn.execute('DROP INDEX file_changes_by_after')
+        conn.execute('ALTER TABLE file_changes DROP COLUMN after_artifact')
+        conn.execute('ALTER TABLE file_changes DROP COLUMN guarded')
+        conn.execute('DROP TABLE run_repositories')
+        conn.execute('DROP TABLE outside_changes')
+
+    def test_a_change_of_version_53_keeps_what_was_before_and_has_no_text_of_what_it_wrote(self):
+        """WP-376: the columns and tables added to a database that has a change of a file, which is kept as it was."""
+        db = self.open()
+        db.runs.start_run('s', 'r', 'agent', {}, {}, session={'kind': 'agent', 'title': 'A'})
+        path = str(self.folder / 'a.txt')
+        db.changes.add('r', 'c', path, db.changes.keep_file(b'one'), 0o644, 'f' * 64)
+        kept, = db.changes.changes(run_id='r')
+        with db._get_conn() as conn:
+            self.before_what_was_written(conn)
+            conn.execute('PRAGMA user_version=53')
+            conn.commit()
+        db.close()
+        upgraded = self.open()
+        self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (53, SCHEMA_VERSION))
+        change, = upgraded.changes.changes(run_id='r')
+        self.assertEqual(change, kept)
+        self.assertEqual((change['after_artifact'], change['guarded']), (None, 0))
+        self.assertEqual((upgraded.changes.before(change), upgraded.changes.after(change)), (b'one', None))
+        self.assertIsNone(upgraded.changes.outside('r'))
+        self.assertEqual(len(list(self.folder.glob('*.pre-v54-*.bak'))), 1)
 
     def test_a_database_from_a_newer_version_is_refused_and_left_alone(self):
         version_0_21_0(self.path)

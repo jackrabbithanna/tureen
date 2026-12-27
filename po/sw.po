@@ -11946,6 +11946,10 @@ msgstr "Folda hii haijatolewa tena."
 msgid "There is no such change."
 msgstr "Hakuna badiliko kama hilo."
 
+#: src/engine/changes.py
+msgid "by a command, by git or by something else"
+msgstr "na amri, na git au na kitu kingine"
+
 #: src/engine/servers.py
 msgid "Only Tureen’s daemon starts MCP servers; this one was not started."
 msgstr "Huduma ya chinichini ya Tureen pekee ndiyo huanzisha seva za MCP; seva hii haikuanzishwa."

@@ -1,10 +1,14 @@
-"""What the file tools changed, kept so that it can be put back (step 7, WP-174): the store over `file_changes`.
+"""What the file tools changed, kept so that it can be put back (step 7, WP-174) and compared (step 17, WP-376): the
+store over `file_changes`, and over what else changed in a run's repository (`run_repositories`, `outside_changes`).
 
 A change is one call's (`tools.os_write`): its run and its call, the path it wrote (resolved), what the file held
 before (an artifact the run has taken, with no handle, of the type `BEFORE_MEDIA`; none: the file did not exist), the
-file's permission bits then, the sha256 of what was written, when, and when it was put back. The row and its artifact
-are made in one transaction before the new content is renamed into place, and dropped if that fails; what a file held
-is kept whole, up to the tools' own bound (`os_write.FILE_BYTES`).
+file's permission bits then, the sha256 of what was written, what was written (an artifact as the other; none for a
+change made before version 54 of the database, whose text only the file may still hold, `after`), whether the call's own
+card held the file back as one that may hold secrets (`guarded`), when, and when it was put back. The row and its
+artifacts are made in one transaction before the new content is renamed into place, and dropped if that fails; what a
+file held, and what was written, are kept whole, up to the tools' own bound (`os_write.FILE_BYTES`). The artifact store
+shares no bytes: what one call wrote and the next replaced is on the disk twice.
 
 **How long.** As long as the run's session: deleting the session removes the run's artifacts with their files, and the
 rows go with the run by cascade.
@@ -20,12 +24,20 @@ lock, through no link, a temporary file renamed into place, the old permission b
 path is not protected (`.git`, Tureen's own folders) and still resolves to itself. What is not put back says why
 (`REASONS`): put back already, its content lost, protected, its path now through a link, a made file changed since
 (kept), or a failure of the file system (one that cannot be read, or is no longer a file, among them). Left as they are: folders `write` made on the way, a file's owner and
-extended attributes, and anything a command changed."""
+extended attributes, and anything a command changed.
+
+**What commands and git changed** (`begin_outside`, `end_outside`, `outside`): named and never kept or compared. For a
+run in a repository, `run_repositories` holds the files that differed as the run began, each with a mark of what it was
+(`tools.git.Git.differing`), and `outside_changes` the paths that differ as its last stretch ended and did not then, or
+differ otherwise, but for those that hold what a `write` or an `edit` of the run left in them: the first `OUTSIDE_MOST`
+by name, and how many more. `unread` says the repository could not be read in time, or at all, and that it is not
+looked at again for the run."""
 import hashlib
+import json
 import os
 import stat
 import time
-from typing import Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from .artifact_ids import ArtifactFileError
 from .artifact_store import ArtifactFile
@@ -48,6 +60,24 @@ SCHEMA = (
     # Deleting an artifact sets its changes' `before_artifact` to NULL: found by this, not by a scan.
     'CREATE INDEX file_changes_by_artifact ON file_changes(before_artifact)',
 )
+# Version 54: what was written, for the changes made from then on; and what else changed in a run's repository.
+MIGRATION = '''
+ALTER TABLE file_changes ADD COLUMN after_artifact TEXT REFERENCES artifacts(id) ON DELETE SET NULL;
+ALTER TABLE file_changes ADD COLUMN guarded INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX file_changes_by_after ON file_changes(after_artifact);
+CREATE TABLE run_repositories(
+    run_id TEXT PRIMARY KEY REFERENCES runs(id) ON DELETE CASCADE,
+    before TEXT NOT NULL,
+    looked_at REAL,
+    unread INTEGER NOT NULL DEFAULT 0,
+    more INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE outside_changes(
+    run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    path TEXT NOT NULL,
+    PRIMARY KEY(run_id, path)) WITHOUT ROWID;
+'''
+# The most paths a run keeps of what commands and git changed; the rest are counted.
+OUTSIDE_MOST = 2000
 # Why a change was not put back: put back already; what the file held is gone; its path is protected; its path now
 # goes through a link, or is no longer a file; a file it made has changed since, and is kept; the file system refused.
 REVERTED, LOST, PROTECTED, MOVED, KEPT, FAILED = 'reverted', 'lost', 'protected', 'moved', 'kept', 'failed'
@@ -56,13 +86,18 @@ REASONS = (REVERTED, LOST, PROTECTED, MOVED, KEPT, FAILED)
 # larger than the file tools write.
 _MOVED, _UNREADABLE, _LARGE = 'moved', 'unreadable', 'large'
 _COLUMNS = '''f.id, f.run_id, r.session_id, f.tool_call_id, f.path, f.before_artifact, f.before_mode, a.sha256 AS
-              before_sha256, f.after_sha256, f.changed_at, f.reverted_at'''
+              before_sha256, f.after_artifact, f.after_sha256, f.guarded, f.changed_at, f.reverted_at'''
 _JOINED = 'file_changes f JOIN runs r ON r.id=f.run_id LEFT JOIN artifacts a ON a.id=f.before_artifact'
 
 
 def state(path: str) -> Optional[str]:
     """What the resolved `path` holds now: the sha256 of its content, None for no file, or a mark no hash equals
     (its path now goes through a link; not a file, or not readable; larger than `files.FILE_BYTES`, not read)."""
+    return _read(path, lambda _piece: None)
+
+
+def _read(path: str, take: Callable[[bytes], Any]) -> Optional[str]:
+    """`state`, each piece of the content given to `take` as it is read."""
     try:
         if paths.resolve(path) != path:
             return _MOVED
@@ -82,6 +117,7 @@ def state(path: str) -> Optional[str]:
         digest = hashlib.sha256()
         while chunk := os.read(fd, 1024 * 1024):
             digest.update(chunk)
+            take(chunk)
         return digest.hexdigest()
     except OSError:
         return _UNREADABLE
@@ -113,28 +149,34 @@ class FileChangeDatabase(Repository):
         self.artifacts.remove_files([file.id])
 
     def add(self, run_id: str, call_id: Optional[str], path: str, file: Optional[ArtifactFile], mode: Optional[int],
-            after: str, at: Optional[float] = None) -> int:
-        """Keep a change of the run's call: what the file held (`file`, None: there was none) taken by the run, and
-        the row; its id."""
+            after: str, at: Optional[float] = None, written: Optional[ArtifactFile] = None,
+            guarded: bool = False) -> int:
+        """Keep a change of the run's call: what the file held (`file`, None: there was none) and what is written
+        (`written`, of the sha256 `after`), each taken by the run, and the row; its id. `guarded`: the call's card
+        shows no line of it."""
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            if file is not None:
-                self.artifacts.add(file, run_id=run_id, conn=conn)
+            for kept in (file, written):
+                if kept is not None:
+                    self.artifacts.add(kept, run_id=run_id, conn=conn)
             change_id = conn.execute('''INSERT INTO file_changes(run_id, tool_call_id, path, before_artifact,
-                                        before_mode, after_sha256, changed_at) VALUES (?, ?, ?, ?, ?, ?, ?)''',
-                                     (run_id, call_id, path, file.id if file is not None else None, mode, after,
+                                        before_mode, after_artifact, after_sha256, guarded, changed_at)
+                                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                                     (run_id, call_id, path, file.id if file is not None else None, mode,
+                                      written.id if written is not None else None, after, int(guarded),
                                       at)).lastrowid
             conn.commit()
         return change_id
 
     def drop(self, change_id: int) -> None:
-        """Forget a change that was not made, with what it kept: the row and the artifact, then the file."""
+        """Forget a change that was not made, with what it kept: the row and the artifacts, then their files."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            found = conn.execute('SELECT before_artifact FROM file_changes WHERE id=?', (change_id,)).fetchone()
+            found = conn.execute('SELECT before_artifact, after_artifact FROM file_changes WHERE id=?',
+                                 (change_id,)).fetchone()
             conn.execute('DELETE FROM file_changes WHERE id=?', (change_id,))
-            ids = self.artifacts.delete_rows(conn, [found[0]]) if found is not None and found[0] else []
+            ids = self.artifacts.delete_rows(conn, [each for each in found or () if each])
             conn.commit()
         self.artifacts.remove_files(ids)
 
@@ -154,12 +196,82 @@ class FileChangeDatabase(Repository):
 
     def before(self, row: dict) -> Optional[bytes]:
         """What the file held before the change, read whole and checked; None when it is lost."""
-        if row['before_artifact'] is None:
+        return self._kept(row['before_artifact'])
+
+    def after(self, row: dict) -> Optional[bytes]:
+        """What the change wrote, read whole and checked: as it was kept, else what the file holds while that is what
+        was written (its sha256); None when it is lost."""
+        kept = self._kept(row['after_artifact'])
+        if kept is not None:
+            return kept
+        pieces: list = []
+        return b''.join(pieces) if _read(row['path'], pieces.append) == row['after_sha256'] else None
+
+    def _kept(self, artifact_id: Optional[str]) -> Optional[bytes]:
+        if artifact_id is None:
             return None
         try:
-            return self.artifacts.read_piece(row['before_artifact'])[1]
+            return self.artifacts.read_piece(artifact_id)[1]
         except (KeyError, OSError, ArtifactFileError):
             return None
+
+    # What commands and git changed.
+
+    def begin_outside(self, run_id: str, before: Optional[dict]) -> None:
+        """Keep the files that differ in a run's repository as it begins, `{path: mark}`; None: it could not be
+        read."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            conn.execute('INSERT OR REPLACE INTO run_repositories(run_id, before, unread) VALUES (?, ?, ?)',
+                         (run_id, json.dumps(before or {}), int(before is None)))
+            conn.commit()
+
+    def follows_outside(self, run_id: str) -> bool:
+        """Whether the run's repository is to be looked at as a stretch ends: it was read as the run began, and each
+        time since."""
+        with self._get_conn() as conn:
+            return conn.execute('SELECT 1 FROM run_repositories WHERE run_id=? AND unread=0',
+                                (run_id,)).fetchone() is not None
+
+    def outside_paths(self, run_id: str, after: dict) -> list:
+        """The paths of `after` (the files that differ now, `{path: mark}`) that commands or git changed in the run
+        (see the module), by name. It reads the files the run's tools changed, so it is not the writer's to do."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT before FROM run_repositories WHERE run_id=?', (run_id,)).fetchone()
+        before = json.loads(row['before']) if row is not None else {}
+        left: dict = {}  # a path the run's tools changed: the sha256 of what they left in it, None for no file
+        for change in self.changes(run_id=run_id):
+            if change['reverted_at'] is None:
+                left[change['path']] = change['after_sha256']
+            else:  # put back: what it held before the first of its changes
+                left.setdefault(change['path'], change['before_sha256'])
+        return sorted(path for path, mark in after.items() if before.get(path) != mark
+                      and not (path in left and state(path) == left[path]))
+
+    def end_outside(self, run_id: str, paths: Optional[list], at: Optional[float] = None) -> None:
+        """Keep the paths commands and git changed, as a stretch of the run ends, in place of those kept before; None:
+        the repository could not be read."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            conn.execute('DELETE FROM outside_changes WHERE run_id=?', (run_id,))
+            conn.executemany('INSERT INTO outside_changes(run_id, path) VALUES (?, ?)',
+                             [(run_id, path) for path in (paths or ())[:OUTSIDE_MOST]])
+            conn.execute('UPDATE run_repositories SET looked_at=?, unread=?, more=? WHERE run_id=?',
+                         (time.time() if at is None else at, int(paths is None),
+                          max(0, len(paths or ()) - OUTSIDE_MOST), run_id))
+            conn.commit()
+
+    def outside(self, run_id: str) -> Optional[dict]:
+        """What is kept of a run's repository: `{paths, more, unread, looked_at}` (`looked_at` None until a stretch of
+        the run has ended); None for a run with none."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT looked_at, unread, more FROM run_repositories WHERE run_id=?',
+                               (run_id,)).fetchone()
+            if row is None:
+                return None
+            paths = [found['path'] for found in conn.execute(
+                'SELECT path FROM outside_changes WHERE run_id=? ORDER BY path', (run_id,))]
+        return {'paths': paths, 'more': row['more'], 'unread': bool(row['unread']), 'looked_at': row['looked_at']}
 
     # Putting back.
 
@@ -271,5 +383,5 @@ def _named(row: dict, reason: Optional[str] = None) -> dict:
     return found
 
 
-__all__ = ['BEFORE_MEDIA', 'FAILED', 'FileChangeDatabase', 'KEPT', 'LOST', 'MOVED', 'PROTECTED', 'REASONS',
-           'REVERTED', 'SCHEMA', 'protected', 'state']
+__all__ = ['BEFORE_MEDIA', 'FAILED', 'FileChangeDatabase', 'KEPT', 'LOST', 'MIGRATION', 'MOVED', 'OUTSIDE_MOST',
+           'PROTECTED', 'REASONS', 'REVERTED', 'SCHEMA', 'protected', 'state']
