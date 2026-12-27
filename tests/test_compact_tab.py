@@ -64,7 +64,7 @@ class ChatCompactCase(ViewCase):
     def where(button) -> str:
         try:
             tab = button
-            while tab is not None and not hasattr(tab, 'timeline'):
+            while tab is not None and not (hasattr(tab, 'timeline') and hasattr(tab, 'editor')):  # a row has a timeline too
                 tab = tab.get_parent()
             if tab is None:
                 return 'the button is in no tab'
