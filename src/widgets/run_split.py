@@ -36,12 +36,12 @@ class RunSplit(Gtk.Paned):
     window gains; neither part is made smaller than its least height, the editor's being its scroller's least and its
     rows'.
 
-    The handle is placed once, at the first allocation with a height (`placed`). With `share` (a session's tab, half; a
-    chat's, a third) the editor has that share of the height. Else (recipe mode) the editor is at its natural height
-    where that leaves the run's area at least half of the height, else the run's area at half; the editor's natural
-    height is found from what it holds at that moment: the folder picker's parts, read from `folders/list` on a worker,
-    may come after, and then scroll with the form. After that the handle is the person's; it is kept for the life of the
-    tab and stored nowhere.
+    The handle is placed once, at the first allocation with a height (`placed`). With `share` (half, for a
+    session's tab and a chat's) the editor has that share of the height. Else (recipe mode) the editor is at its natural
+    height where that leaves the run's area at least half of the height, else the run's area at half; the editor's
+    natural height is found from what it holds at that moment: the folder picker's parts, read from `folders/list` on a
+    worker, may come after, and then scroll with the form. After that the handle is the person's; it is kept for the
+    life of the tab and stored nowhere.
 
     The editor folds and opens again (WP-269, `fold`, its owner hiding and showing what is folded away): folded, the
     handle is at the bottom and the run's area takes whatever the window gains or loses; opened, the editor has the

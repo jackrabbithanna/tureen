@@ -16,8 +16,8 @@ from .widgets.chat_input import ChatInput
 from .widgets.options_panel import OptionsPanel
 from .widgets.run_split import RunSplit, page_scroller
 
-# What of the tab's height the editor has to begin with.
-SHARE = 1 / 3
+# What of the tab's height the editor has to begin with: half, as an agent's.
+SHARE = 1 / 2
 # How many frames a field just shown is waited for before it is scrolled to (`ChatEditor._show_field`).
 FRAMES = 60
 
