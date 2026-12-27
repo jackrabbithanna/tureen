@@ -16,6 +16,7 @@ from typing import Any, Callable, Iterable, NamedTuple, Optional
 from ..settings_descriptors import LAYERS, PROFILES
 from ..settings_policy import SKIPPABLE
 from ..skill_choice import reads as reads_skills
+from ..skill_choice import reads_memory
 from ..skill_choice import reads_loads
 from . import events as ev
 from .schema import SchemaViolation, validate
@@ -718,12 +719,13 @@ KINDS: dict = {
     # are, each checked as the run starts (`agent.loop.AgentKind.refuse`). `skills` (WP-303): whether the run has skills
     # and what is chosen for each by name (`skill_choice`), filled from the session too. `loadSkills` (WP-304): the
     # skills loaded for this run alone, by name, the one `/name` at the message's head names among them, which the engine
-    # adds; no session keeps it and none fills it, and no sub-agent's record has it. `startedFor` (WP-360): of a run an
+    # adds; no session keeps it and none fills it, and no sub-agent's record has it. `memory` (WP-374): whether the run
+    # has the notes kept between sessions (`agent.notes`), filled from the session as `skills` is. `startedFor` (WP-360): of a run an
     # outside MCP client started, that client's name and the agent's, each on one line, which the daemon's MCP server
     # writes from the connection and the person's setting, and never from what the client asks (`started_for`).
     'agent': ({'target': _is_target, 'system': CHAT['system'], 'thinking': CHAT['thinking'], **SPEED, **VERBOSITY,
                'tools': _strings, 'preset': _is_text, 'folder': _is_text, 'allowedFolders': _strings, 'runGrants': _is_run_grants,
-               'agentRecipes': _strings, 'skills': reads_skills, 'loadSkills': reads_loads, 'startedFor': _is_started_for,
+               'agentRecipes': _strings, 'skills': reads_skills, 'memory': reads_memory, 'loadSkills': reads_loads, 'startedFor': _is_started_for,
                'environment': lambda v: isinstance(v, dict) and all(isinstance(i, str) for i in v.values())}, ()),
     # A recipe's run (`agent.player`): a stored recipe by its `recipeId` or its `recipeName`, or a `document` carried
     # whole, exactly one of the three, and its variables' `values` (a file variable's, `attachment#k`: the k-th file

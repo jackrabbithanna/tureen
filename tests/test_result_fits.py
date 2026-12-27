@@ -32,7 +32,7 @@ from src.engine import records as rec
 from src.mcp.client import Listed
 from src.tools import Caller, ToolContext, ToolRegistry, ToolResult
 from src.tools import executor as executor_module
-from src.tools import finding, notify
+from src.tools import finding, memory, notify
 from src.tools import os as os_tools
 from src.tools import git as git_tools
 from src.tools import os_shell, runner, web
@@ -40,7 +40,7 @@ from src.tools import tureen as tureen_module
 from src.tools.os import files_alone
 from src.tools.registry import ToolSet
 from src.tools.tureen import ReadResult
-from src.tools.types import READ, READ_RESULT, how_to_read, result_bytes
+from src.tools.types import READ, READ_RESULT, Risk, how_to_read, result_bytes
 from test_agent_subagents import RecipeChildCase, SubagentCase, recipe_doc, spawn, spawn_recipe, wait
 from test_chat_run import LoopCase, answering, call as chat_call, done, piece
 from test_model_tools import Patched
@@ -536,6 +536,9 @@ TABLE = {
     'update_plan': ('AgentRows', 'its one sentence (`plan.UPDATED`): a plan is not given back'),
     'write_plan': ('AgentRows', 'its one sentence (`plan_document.KEPT`): the document is not given back'),
     'notify': ('AgentRows', 'the longest of its five sentences (WP-372): the message is not given back'),
+    'remember': ('AgentRows', 'its longest sentence (WP-374): the note is not given back'),
+    'recall': ('AgentRows', 'four hundred notes at their longest, all of which hold the word (WP-374)'),
+    'forget': ('AgentRows', 'its longest sentence (WP-374)'),
     'ask_user': ('AgentRows', 'four questions at their longest, each answered in words at their longest (WP-290)'),
     'create_skill': ('AgentRows', 'what the check noted of a skill, 50 findings at their longest (WP-312)'),
     'spawn_agent': ('AgentRows', 'its id and name, and the note on a recipe\'s skills, the most it gives'),
@@ -1077,6 +1080,36 @@ class AgentRows(Rows):
         said = max((notify.WAS_SENT, notify.TOO_SOON, notify.TOO_MANY, notify.IN_VIEW, notify.NO_SERVICE), key=len)
         stand = Stand('notify', lambda args, ctx: ToolResult(summary=said))
         self.both('notify', [], [call('notify')], said, stands=[stand], reader=False)
+
+    def kept(self, name):
+        """The longest `remember` and `forget` say: the note is not given back."""
+        said = max((memory.CHANGED.format(id=10 ** 6), memory.NOT_HERE.format(id=10 ** 6), memory.Remember._full('/work'),
+                    f'Note #{10 ** 6} has the new words. Later sessions are sent them.'), key=len)
+        stand = Stand(name, lambda args, ctx: ToolResult(summary=said))
+        self.both(name, [], [call(name)], said, stands=[stand], reader=False)
+
+    def test_remember(self):
+        self.kept('remember')
+
+    def test_forget(self):
+        self.kept('forget')
+
+    def test_recall(self):
+        words = 'heron ' + 'é' * 494
+        db = self.runtime.context.storage.db
+        for where in (None, '/work'):
+            for _number in range(200):
+                db.notes.add(words, where, 'agent')
+
+        class Recall(memory.Recall):
+            def risk(self, args, ctx):  # these rows' runs are of no kind and work in no folder
+                return Risk(READ, unasked=True, carried=memory._Asked('/work'))
+        tool = Recall(self.runtime.context, db.notes, db.runs, db.folders)
+        given, _without = self.both('recall', [], [call('recall', {'query': 'HERON'})], '400 notes hold these words', stands=[tool],
+                                    reader=False)
+        found = json.loads(given.content.split('\n', 1)[1])
+        self.assertEqual(len(found['notes']) + found['more'], 400)
+        self.assertGreater(found['more'], 0)
 
     def test_ask_user(self):
         option = {'label': 'o' * asks.LABEL_CHARS, 'description': 'd' * asks.DESCRIPTION_CHARS}

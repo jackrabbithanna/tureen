@@ -349,11 +349,12 @@ def run_agent(arguments, service) -> int:
         skills = {**(skills or {}), 'on': False}
     session = None
     if lay is not None:
-        part = agents.request_part(tools, system, thinking, recipes, skills, speed, verbosity)
+        part = agents.request_part(tools, system, thinking, recipes, skills, speed, verbosity, lay.memory)
         session = {**lay.session, **({'request': part} if part is not None else {})}
     return start(service, chosen, prompt, target=target, system=system, tools=tools, overrides=layer or None,
                  titles=titles, where=where, grants=grants, thinking=thinking, agent_recipes=recipes,
-                 session_settings=session, skills=skills, load_skills=loads, speed=speed, verbosity=verbosity)
+                 session_settings=session, skills=skills, load_skills=loads, speed=speed, verbosity=verbosity,
+                 memory=lay.memory if lay is not None else None)
 
 
 def start(service, chosen, prompt: str, target: Optional[dict] = None, system: Optional[str] = None,
@@ -361,7 +362,7 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
           where: Optional[folders.Chosen] = None, grants: Optional[list] = None, thinking: Optional[bool] = None,
           agent_recipes: Optional[list] = None, session_settings: Optional[dict] = None,
           skills: Optional[dict] = None, load_skills: Optional[list] = None, speed: Optional[str] = None,
-          verbosity: Optional[str] = None) -> int:
+          verbosity: Optional[str] = None, memory: Optional[dict] = None) -> int:
     """Run an agent on `prompt` and print it (`follow`); the exit status. `chosen` are the run options
     (`options.read`); `target` the orchestrator (`{hostId, model}`), or None for the role's; `system` the editable
     part of the system prompt, or None for the setting's; `tools` the names switched on, or None for the default;
@@ -372,7 +373,7 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
     run again. A saved agent's run (`--agent`) gives its Thinking (`thinking`, None for the run's default), its speed
     (`speed`, `fast` or None for Standard), its Reply Detail (`verbosity`, None for Automatic), the ids of the recipes its sub-agents may run (`agent_recipes`), and the new session's own settings (`session_settings`, the
     starting message's `sessionSettings`). `skills`, what is chosen of skills, None for nothing; `load_skills`,
-    the names of those loaded for this run alone."""
+    the names of those loaded for this run alone; `memory`, a saved agent's member of that name, None for the setting's."""
     from ..engine import records as rec
     working = where.working if where is not None else None
     try:
@@ -382,7 +383,8 @@ def start(service, chosen, prompt: str, target: Optional[dict] = None, system: O
                                     allowed_folders=list(where.allowed) if where is not None and where.allowed
                                     else None,
                                     run_grants=grants or None, thinking=thinking, agent_recipes=agent_recipes,
-                                    skills=skills, load_skills=load_skills or None, speed=speed, verbosity=verbosity)
+                                    skills=skills, load_skills=load_skills or None, speed=speed, verbosity=verbosity,
+                                    memory=memory)
     except rec.InvalidRecord as error:
         output = service.output
         output.say(_('The run cannot be asked: {0}').format(error))

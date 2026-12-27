@@ -16,7 +16,8 @@ class Laid(NamedTuple):
     speed (`speed`, `fast` or None for Standard), its Reply Detail (`verbosity`, None for Automatic), its instructions (`system`, None for none), the ids of the saved
     prompt recipes its sub-agents may run (`recipes`, sent only while the tools of sub-agents are on) and the names it
     gives that no saved prompt recipe has (`missing`, said only then), what it chooses of skills
-    (`skills`, None for nothing), its settings (`settings`, the session's layer, below the request's), and the new
+    (`skills`, None for nothing), whether its runs have the notes kept between sessions (`memory`, None for the setting's),
+    its settings (`settings`, the session's layer, below the request's), and the new
     session's own settings (`session`: `roles`, `allowedModels` and `overrides` where it has them, and `agent`; the run
     adds `request`)."""
     target: Optional[dict]
@@ -28,6 +29,7 @@ class Laid(NamedTuple):
     recipes: Optional[list]
     missing: list
     skills: Optional[dict]
+    memory: Optional[dict]
     settings: dict
     session: dict
 
@@ -76,6 +78,7 @@ def laid(found: Mapping, recipes: Callable[[], Iterable[Mapping]]) -> Laid:
                 'fast' if document.get('speed') == 'fast' else None, document.get('verbosity'),
                 instructions(document.get('system')), chosen, missing,
                 document['skills'] if isinstance(document.get('skills'), dict) else None,
+                document['memory'] if isinstance(document.get('memory'), dict) else None,
                 dict(document.get('settings') or {}), session)
 
 

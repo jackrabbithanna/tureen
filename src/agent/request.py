@@ -15,7 +15,7 @@ def request_record(target: Optional[dict] = None, system: Optional[str] = None, 
                    allowed_folders: Optional[Iterable[str]] = None,
                    agent_recipes: Optional[Iterable[str]] = None, skills: Optional[dict] = None,
                    load_skills: Optional[Iterable[str]] = None, speed: Optional[str] = None,
-                   verbosity: Optional[str] = None) -> dict:
+                   verbosity: Optional[str] = None, memory: Optional[dict] = None) -> dict:
     """The request record of an agent's run: the orchestrator's `target` (`records.target`), or none for the role
     `orchestrator`'s; `system`, the editable part of the system prompt in place of the setting's; `tools`, the names
     of the tools switched on; `folder`, the working folder, which a run with the tools for files and commands needs,
@@ -23,14 +23,15 @@ def request_record(target: Optional[dict] = None, system: Optional[str] = None, 
     run (WP-261); `skills`, whether it has skills and what is chosen for each (`skill_choice`, WP-303);
     `load_skills`, the names of skills loaded for this run alone (WP-304), which no session keeps; `speed`, `fast`, or
     None, which is the session's and then Standard; `verbosity`, how full its replies are to be, or None, the session's
-    and then Automatic. What it leaves out of these is the session's, else the default (no recipe, skills on); the two
+    and then Automatic; `memory`, `{"on": False}` for a run with no notes (`agent.notes`, WP-374). What it leaves out of these is the session's, else the default (no recipe, skills on, the setting's memory); the two
     folders' fields go together, so `allowed_folders` empty and no `folder` is a run in no folder, whatever the session
     keeps."""
     return rec.request_record(KIND, target=target, system=system, thinking=thinking,
                               tools=None if tools is None else list(tools), folder=folder,
                               allowed_folders=None if allowed_folders is None else list(allowed_folders),
                               agent_recipes=None if agent_recipes is None else list(agent_recipes), skills=skills,
-                              load_skills=list(load_skills) if load_skills else None, speed=speed, verbosity=verbosity)
+                              load_skills=list(load_skills) if load_skills else None, speed=speed, verbosity=verbosity,
+                              memory=memory)
 
 
 def request_message(prompt: str, context_id=None, message_id=None, draft: Optional[tuple] = None,
@@ -47,13 +48,13 @@ def send_params(prompt: str, target: Optional[dict] = None, system: Optional[str
                 folder: Optional[str] = None, allowed_folders: Optional[Iterable[str]] = None,
                 agent_recipes: Optional[Iterable[str]] = None, skills: Optional[dict] = None,
                 load_skills: Optional[Iterable[str]] = None, speed: Optional[str] = None,
-                verbosity: Optional[str] = None) -> dict:
+                verbosity: Optional[str] = None, memory: Optional[dict] = None) -> dict:
     """`SendMessage` params that start an agent on `prompt` in the session `context_id`, or in a new one; one that
     makes its session may give it its settings (`session_settings`, as `sessions/update` takes them), the session
     layer of its first run."""
     return rec.send_params(request_message(prompt, context_id, draft=draft, session_settings=session_settings),
                            request_record(target, system, thinking, tools, folder, allowed_folders, agent_recipes,
-                                          skills, load_skills, speed, verbosity))
+                                          skills, load_skills, speed, verbosity, memory))
 
 
 def recipe_record(recipe_id: Optional[str] = None, name: Optional[str] = None, document: Optional[dict] = None,

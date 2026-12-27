@@ -47,7 +47,7 @@ REVIEWER = {'format': 1, 'name': 'Reviewer', 'description': 'Reads a change.', '
             'thinking': True, 'verbosity': 'low', 'system': 'Be exact.\nBe brief.', 'tools': ['kit_read', 'kit_counted'],
             'agentRecipes': ['Summarise'], 'roles': {'writer': dict(LOCAL), 'orchestrator': None},
             'allowedModels': [{'hostId': 'a41d', 'model': None}],
-            'skills': {'choices': {'sums': 'always', 'tidy': 'off', 'far': 'choose'}},
+            'skills': {'choices': {'sums': 'always', 'tidy': 'off', 'far': 'choose'}}, 'memory': {'on': False},
             'settings': {'limits.max_turns': 5, 'approval.read': 'always'}}
 # What an import of it says: none of these is on.
 NOT_ON = 'Names skills that are not on here, and runs without them: sums, far.\n'
@@ -127,7 +127,7 @@ class ListShowTests(Case):
                       'Speed: Standard', 'Reply Detail: Low',
                       'Tools: Look, Counted', 'Recipes sub-agents may run: Summarise', 'Roles', '  writer: one on Local',
                       '  orchestrator: Not bound', 'Allowed Models', '  Every model of Local', 'Settings',
-                      'Skills: On', '  sums: Always Loaded', '  tidy: Off', '  far: Model Chooses',
+                      'Skills: On', '  sums: Always Loaded', '  tidy: Off', '  far: Model Chooses', 'Memory: Off',
                       '  limits.max_turns: 5', 'Instructions', '  Be exact.', '  Be brief.'):
             self.assertIn(words, lines)
         self.assertTrue(any(line.startswith('  approval.read: ') for line in lines), lines)
@@ -388,10 +388,12 @@ class RunTests(Case):
             'roles': {'writer': LOCAL}, 'allowedModels': REVIEWER['allowedModels'], 'overrides': REVIEWER['settings'],
             'agent': {'id': stored['id'], 'name': 'Reviewer', 'updatedAt': stored['updatedAt']},
             'request': {'kind': 'agent', 'tools': ['kit_read', 'kit_counted'], 'thinking': True,
-                        'verbosity': 'low', 'system': 'Be exact.\nBe brief.', 'skills': REVIEWER['skills']}})
+                        'verbosity': 'low', 'system': 'Be exact.\nBe brief.', 'skills': REVIEWER['skills'],
+                             'memory': {'on': False}}})
         self.assertEqual(presets.requested(session['settings']), {'tools': ['kit_read', 'kit_counted'],
                                                                   'system': 'Be exact.\nBe brief.', 'thinking': True,
-                                                                  'verbosity': 'low', 'skills': REVIEWER['skills']})
+                                                                  'verbosity': 'low', 'skills': REVIEWER['skills'],
+                             'memory': {'on': False}})
         self.assertEqual(request['settings']['limits.max_turns'], {'value': 5, 'layer': 'session'})
 
     def test_a_fast_agent_is_shown_so_and_its_run_and_session_ask_for_fast_and_its_file_is_refused(self):
@@ -418,13 +420,15 @@ class RunTests(Case):
         self.replies(*[[piece('Done.'), done()]] * 5)
         for argv, kept in ((('--agent', 'Reviewer', '--tools', 'kit_read', '--system', 'Other.'),
                             {'tools': ['kit_read'], 'system': 'Other.', 'thinking': True, 'verbosity': 'low',
-                             'skills': REVIEWER['skills']}),
+                             'skills': REVIEWER['skills'],
+                             'memory': {'on': False}}),
                            (('--agent', 'Reviewer', '--tools', 'none', '--no-skills'),
                             {'tools': [], 'system': 'Be exact.\nBe brief.', 'thinking': True, 'verbosity': 'low',
-                             'skills': {**REVIEWER['skills'], 'on': False}}),
+                             'skills': {**REVIEWER['skills'], 'on': False}, 'memory': {'on': False}}),
                            (('--agent', 'Reviewer', '--tools', 'none'),
                             {'tools': [], 'system': 'Be exact.\nBe brief.', 'thinking': True, 'verbosity': 'low',
-                             'skills': REVIEWER['skills']}),
+                             'skills': REVIEWER['skills'],
+                             'memory': {'on': False}}),
                            # One that names no tools, no instructions and no Thinking: the one default, nothing kept.
                            (('--agent', 'Default'), None)):
             with self.subTest(argv=argv):

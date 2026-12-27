@@ -42,6 +42,10 @@ DEFAULT_AGENT_PROMPT = (
 # bytes of UTF-8. Read from a run's settings as it begins (`agent.own_instructions`).
 OWN_INSTRUCTIONS = 'agent.own_instructions'
 OWN_INSTRUCTIONS_BYTES = 8 * 1024
+# Whether agents have the notes kept between sessions (step 17, WP-374): sent those of their folder and those for every
+# folder, with the tools that keep, find and forget them. Global only, read from a run's settings (`agent.notes.is_on`); a
+# session and a saved agent may have none by their member `memory`.
+MEMORY = 'agent.memory'
 # The most tokens each reply of an agent's orchestrator may hold (step 4, WP-106; step 10, WP-240), sent as the
 # request's maximum output tokens (`num_predict`): empty is automatic, worked out for each model; 0 sends none; a
 # number is fixed, brought down to the model's own most. Read by its loop (`agent.loop`, `agent.context.output_cap`).
@@ -410,6 +414,11 @@ DESCRIPTORS = (
                help=lambda: _('Sent to every agent, before the agent’s own. Words change no permission: a rule or a '
                               'folder’s trust is what stops an action.'),
                group=OWN_WORDS, imports='confirm'),
+    Descriptor(MEMORY, 'switch', True,
+               label=lambda: _('Memory'),
+               help=lambda: _('Send agents the notes kept from earlier sessions, those for their folder and those for '
+                              'every folder, and let them save new ones, which asks you each time.'),
+               imports='confirm'),
 )
 
 

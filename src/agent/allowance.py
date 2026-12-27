@@ -7,7 +7,8 @@ MCP server (`mcp.agent_runs`), the engine's call `agents/forClients` and Prefere
 sorted list of names:
 
 - `tools`: the names of the tools the run would be given, the one default's by name where the agent names none, so that
-  a tool the default gets later is a new one;
+  a tool the default gets later is a new one; without those no run of a client's has whatever its agent names
+  (`tools.types.NEVER_OUTSIDE`, which a run leaves out as it starts), so that one of them is never new;
 - `runs`: the models that run it, its target and its roles', each `HOST/MODEL`; none for an agent with no target of its
   own, which runs on the default, the person's to set and not followed here;
 - `models`: its allowed models: `HOST/MODEL`, `HOST/*` for every model of a host, and `*` for every model, which is what
@@ -26,6 +27,7 @@ from ..settings_policy import MAX_MINUTES, MAX_TOOL_CALLS
 from ..settings_registry import MCP_AGENTS
 from ..skill_choice import OFF, choices, is_on
 from ..tools import paths
+from ..tools.types import NEVER_OUTSIDE
 from . import laying
 from .presets import AGENT_TOOLS, COMMAND, GIT, OS, SHELL
 
@@ -74,9 +76,9 @@ def model_entry(word: str) -> tuple:
 
 
 def tools_of(found: Mapping, around: Around) -> list:
-    """The names of the tools a run of the agent `found` would be given."""
+    """The names of the tools a client's run of the agent `found` would be given."""
     named, _unlisted = laying.own_tools(found['document'], around.listed)
-    return list(around.default if named is None else named)
+    return [name for name in (around.default if named is None else named) if name not in NEVER_OUTSIDE]
 
 
 def allowance(found: Mapping, around: Around) -> dict:

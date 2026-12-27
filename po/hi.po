@@ -18307,6 +18307,76 @@ msgstr "कोई एजेंट संदेश भेजता है"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "किसी एजेंट को अपने काम के बीच में डेस्कटॉप सूचना से आपको कुछ बताने दें।"
 
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+msgid "Memory"
+msgstr "स्मृति"
+
+#: src/settings_registry.py
+msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
+msgstr "एजेंटों को पिछले सत्रों से रखे गए नोट भेजें, उनके फ़ोल्डर के और हर फ़ोल्डर के, और उन्हें नए नोट सहेजने दें, जिसके लिए हर बार आपसे पूछा जाता है।"
+
+#: src/widgets/agent_view.py
+msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
+msgstr "एजेंट को पिछले सत्रों से रखे गए नोट भेजे जाते हैं, और वह नए नोट सहेज सकता है, जिसके लिए हर बार आपसे पूछा जाता है।"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be an object that holds on, true or false, or nothing."
+msgstr "{field}: ऐसा ऑब्जेक्ट होना चाहिए जिसमें on, true या false हो, या कुछ न हो।"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "For this folder: {folder}"
+msgstr "इस फ़ोल्डर के लिए: {folder}"
+
+#: src/run_words.py
+msgid "For every folder"
+msgstr "हर फ़ोल्डर के लिए"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note: {words}"
+msgstr "नोट: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number}: {words}"
+msgstr "नोट #{number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number} now: {words}"
+msgstr "नोट #{number} अभी: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Its new words: {words}"
+msgstr "इसका नया पाठ: {words}"
+
+#: src/tools/memory.py
+msgid "Save Note"
+msgstr "नोट सहेजें"
+
+#: src/tools/memory.py
+msgid "Find Notes"
+msgstr "नोट खोजें"
+
+#: src/tools/memory.py
+msgid "Forget Note"
+msgstr "नोट भुलाएँ"
+
+#: src/tools/memory.py
+msgid "Allow the agent to save this note for later sessions?"
+msgstr "एजेंट को यह नोट बाद के सत्रों के लिए सहेजने की अनुमति दें?"
+
+#: src/tools/memory.py
+msgid "Allow the agent to change this note?"
+msgstr "एजेंट को यह नोट बदलने की अनुमति दें?"
+
+#: src/tools/memory.py
+msgid "Allow the agent to forget this note?"
+msgstr "एजेंट को यह नोट भुलाने की अनुमति दें?"
+
 #: src/tools/notify.py
 msgid "Send Notification"
 msgstr "सूचना भेजें"

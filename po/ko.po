@@ -18074,6 +18074,76 @@ msgstr "에이전트가 메시지를 보냄"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "에이전트가 작업 중에 데스크톱 알림으로 무언가를 알릴 수 있게 합니다."
 
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+msgid "Memory"
+msgstr "메모리"
+
+#: src/settings_registry.py
+msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
+msgstr "이전 세션에서 남긴 메모를, 해당 폴더의 것과 모든 폴더의 것을 에이전트에 보내고 새 메모도 저장하도록 합니다. 저장할 때마다 묻습니다."
+
+#: src/widgets/agent_view.py
+msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
+msgstr "에이전트에 이전 세션에서 남긴 메모를 보내며, 에이전트는 새 메모도 저장할 수 있습니다. 저장할 때마다 묻습니다."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be an object that holds on, true or false, or nothing."
+msgstr "{field}: true 또는 false인 on을 담은 객체이거나 비어 있어야 합니다."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "For this folder: {folder}"
+msgstr "이 폴더용: {folder}"
+
+#: src/run_words.py
+msgid "For every folder"
+msgstr "모든 폴더용"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note: {words}"
+msgstr "메모: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number}: {words}"
+msgstr "메모 #{number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number} now: {words}"
+msgstr "현재 메모 #{number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Its new words: {words}"
+msgstr "새 내용: {words}"
+
+#: src/tools/memory.py
+msgid "Save Note"
+msgstr "메모 저장"
+
+#: src/tools/memory.py
+msgid "Find Notes"
+msgstr "메모 찾기"
+
+#: src/tools/memory.py
+msgid "Forget Note"
+msgstr "메모 삭제"
+
+#: src/tools/memory.py
+msgid "Allow the agent to save this note for later sessions?"
+msgstr "에이전트가 이 메모를 이후 세션을 위해 저장하도록 허용할까요?"
+
+#: src/tools/memory.py
+msgid "Allow the agent to change this note?"
+msgstr "에이전트가 이 메모를 변경하도록 허용할까요?"
+
+#: src/tools/memory.py
+msgid "Allow the agent to forget this note?"
+msgstr "에이전트가 이 메모를 삭제하도록 허용할까요?"
+
 #: src/tools/notify.py
 msgid "Send Notification"
 msgstr "알림 보내기"

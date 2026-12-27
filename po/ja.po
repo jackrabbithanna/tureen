@@ -18071,6 +18071,76 @@ msgstr "エージェントがメッセージを送る"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "エージェントが作業の途中で、デスクトップ通知で何かを知らせることを許可します。"
 
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+msgid "Memory"
+msgstr "メモリー"
+
+#: src/settings_registry.py
+msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
+msgstr "以前のセッションから残されたメモを、そのフォルダーのものとすべてのフォルダーのものをエージェントに送り、新しいメモの保存も許可します。保存のたびに確認されます。"
+
+#: src/widgets/agent_view.py
+msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
+msgstr "エージェントには以前のセッションから残されたメモが送られ、新しいメモも保存できます。保存のたびに確認されます。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be an object that holds on, true or false, or nothing."
+msgstr "{field}: on (true または false) を持つオブジェクト、または空である必要があります。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "For this folder: {folder}"
+msgstr "このフォルダー用: {folder}"
+
+#: src/run_words.py
+msgid "For every folder"
+msgstr "すべてのフォルダー用"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note: {words}"
+msgstr "メモ: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number}: {words}"
+msgstr "メモ #{number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number} now: {words}"
+msgstr "現在のメモ #{number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Its new words: {words}"
+msgstr "新しい内容: {words}"
+
+#: src/tools/memory.py
+msgid "Save Note"
+msgstr "メモを保存"
+
+#: src/tools/memory.py
+msgid "Find Notes"
+msgstr "メモを検索"
+
+#: src/tools/memory.py
+msgid "Forget Note"
+msgstr "メモを削除"
+
+#: src/tools/memory.py
+msgid "Allow the agent to save this note for later sessions?"
+msgstr "エージェントがこのメモを今後のセッションのために保存することを許可しますか？"
+
+#: src/tools/memory.py
+msgid "Allow the agent to change this note?"
+msgstr "エージェントがこのメモを変更することを許可しますか？"
+
+#: src/tools/memory.py
+msgid "Allow the agent to forget this note?"
+msgstr "エージェントがこのメモを削除することを許可しますか？"
+
 #: src/tools/notify.py
 msgid "Send Notification"
 msgstr "通知を送信"

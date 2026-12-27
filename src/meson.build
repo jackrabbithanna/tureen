@@ -114,6 +114,7 @@ tureen_sources = [
   'knowledge_store.py',
   'collections_store.py',
   'web_store.py',
+  'notes_store.py',
   'origin_store.py',
   'web_import.py',
   'credentials.py',
@@ -353,6 +354,7 @@ install_data(tureen_cli_sources, install_dir: moduledir / 'cli')
 tureen_tools_sources = [
   'tools/__init__.py',
   'tools/collections.py',
+  'tools/memory.py',
   'tools/notify.py',
   'tools/commands.py',
   'tools/contain.py',
@@ -399,6 +401,7 @@ tureen_agent_sources = [
   'agent/instructions.py',
   'agent/laying.py',
   'agent/loop.py',
+  'agent/notes.py',
   'agent/own_instructions.py',
   'agent/owner.py',
   'agent/plan.py',

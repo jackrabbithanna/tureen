@@ -172,7 +172,7 @@ class Reads:
 @dataclass(frozen=True)
 class Keeps:
     """Where a call keeps something that outlives its run: `into`, the key an answer "for this run" covers beside the tool (a
-    collection's id); `name`, what a person calls that place; and `path`, the file it takes in, resolved, or None: a file
+    collection's id, the folder a note is for); `name`, what a person calls that place; and `path`, the file it takes in, resolved, or None: a file
     that is another by the time a question is answered is asked about again."""
     into: str
     name: str = field(default='', compare=False)
@@ -213,8 +213,10 @@ RESOURCE_RULE = 'tureen:read_resource'
 CREATE_COLLECTION, ADD_TO_COLLECTION = 'create_collection', 'add_to_collection'
 # The one that sends the person a desktop notification (`tools.notify`, WP-372).
 NOTIFY = 'notify'
+# The three of the notes an agent keeps between sessions (`tools.memory`, WP-374).
+REMEMBER, RECALL, FORGET = 'remember', 'recall', 'forget'
 # Tureen's own tools that no outside MCP client's run has, an agent's that one started among them, whatever its record names.
-NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY)
+NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY, REMEMBER, RECALL, FORGET)
 # Where each resource `read_resource` stored came from, by its handle, in the result's `facts`: `{handle: {server, address}}`,
 # both as a person is shown them.
 STORED_FROM = 'storedFrom'

@@ -21,7 +21,8 @@ from src.engine import records as rec
 from src.engine.errors import AgentRefusedError
 from src.settings_registry import AUTO_OUTPUT_SHARE, READING_FACTOR, default_registry
 from src.tools import contain
-from src.tools.types import ADD_TO_COLLECTION, CREATE_COLLECTION, NOTIFY, READ_DOCUMENT, READ_RESOURCE
+from src.tools.types import (ADD_TO_COLLECTION, CREATE_COLLECTION, FORGET, NOTIFY, READ_DOCUMENT, READ_RESOURCE, RECALL,
+                             REMEMBER)
 from test_chat_run import done, piece
 from test_cli_agents import LOCAL, Case as CliCase
 from test_cli_chat import BASES, setUpModule, tearDownModule  # noqa: F401
@@ -277,13 +278,14 @@ class CostTests(NewAgentCase):
         named = set(re.findall(r'\| `(\w+)` \| \d+', text))
         # Commands and git, which the measured build did not offer, are not in the table, nor are `read_document` and the
         # two that keep something in the library and the one that sends a notification, which came after it (WP-362,
-        # WP-370, WP-372) and have a table of their own.
+        # WP-370, WP-372) and have a table of their own, with the three of an agent's notes (WP-374).
         registry = self.runtime.context.tools
         self.assertEqual({*registry.names('tureen'), *registry.names('os'), *presets.OWN_TOOLS}
                          - {'shell', 'command', 'git', 'read_document'}, named)
         self.assertIn('**Read Document** (`read_document`)', text)
         for later in ('**Create Collection** (`create_collection`)', '**Add to Collection** (`add_to_collection`)',
-                      '**Send Notification** (`notify`)', '**Read Resource** (`read_resource`)'):
+                      '**Send Notification** (`notify`)', '**Save Note** (`remember`)', '**Find Notes** (`recall`)',
+                      '**Forget Note** (`forget`)', '**Read Resource** (`read_resource`)'):
             self.assertIn(later, text)
         for title, name in re.findall(r'\*\*([^*|]+)\*\* \(`(\w+)`\)', text):
             if name in listed and name != 'shell':
@@ -294,7 +296,7 @@ class CostTests(NewAgentCase):
         text = PAGE.read_text(encoding='utf-8')
         rows = re.findall(r'^\| \*\*[^*|]+\*\* \(`(\w+)`\)[^|]*\| ([\d,]+) \| ([\d,]+) \|$', text, re.M)
         self.assertEqual([name for name, *_figures in rows], [READ_DOCUMENT, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY,
-                                                              READ_RESOURCE])
+                                                              REMEMBER, RECALL, FORGET, READ_RESOURCE])
         for name, size, tokens in rows:
             wire, = self.runtime.context.tools.tool_set([name]).wire_tools()
             said = json.dumps(wire, ensure_ascii=False)
@@ -307,7 +309,7 @@ class CostTests(NewAgentCase):
             for folder, said in zip((True, False), found.groups()):  # type: ignore[union-attr]
                 names = presets.default_tools(presets.PRESETS['agent'], registry, folder=folder)
                 names = [name for name in names if name != READ_RESOURCE and not name.startswith('kit_')]
-                names = presets.with_document([*names, *presets.OWN_TOOLS])
+                names = presets.with_document([*names, *registry.names('memory'), *presets.OWN_TOOLS])
                 taken = estimate_tokens(json.dumps(registry.tool_set(names).wire_tools(), ensure_ascii=False))
                 # What was measured has the two that load and read a skill too, which a run is given by its skills.
                 with self.subTest(folder=folder, taken=taken):

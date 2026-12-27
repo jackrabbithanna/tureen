@@ -18326,6 +18326,76 @@ msgstr "Bir ajan ileti gönderir"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Bir ajanın işinin ortasında size bir masaüstü bildirimiyle bir şey söylemesine izin verin."
 
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+msgid "Memory"
+msgstr "Bellek"
+
+#: src/settings_registry.py
+msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
+msgstr "Ajanlara önceki oturumlardan saklanan notları, kendi klasörlerinin ve her klasörün notlarını gönder ve yeni not kaydetmelerine izin ver; bu her seferinde size sorulur."
+
+#: src/widgets/agent_view.py
+msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
+msgstr "Ajana önceki oturumlardan saklanan notlar gönderilir; yeni not da kaydedebilir, bu her seferinde size sorulur."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be an object that holds on, true or false, or nothing."
+msgstr "{field}: true ya da false değerli on içeren bir nesne olmalı ya da boş bırakılmalı."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "For this folder: {folder}"
+msgstr "Bu klasör için: {folder}"
+
+#: src/run_words.py
+msgid "For every folder"
+msgstr "Her klasör için"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note: {words}"
+msgstr "Not: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number}: {words}"
+msgstr "Not {number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number} now: {words}"
+msgstr "Not {number}, şimdiki: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Its new words: {words}"
+msgstr "Yeni metni: {words}"
+
+#: src/tools/memory.py
+msgid "Save Note"
+msgstr "Not Kaydet"
+
+#: src/tools/memory.py
+msgid "Find Notes"
+msgstr "Notları Bul"
+
+#: src/tools/memory.py
+msgid "Forget Note"
+msgstr "Notu Unut"
+
+#: src/tools/memory.py
+msgid "Allow the agent to save this note for later sessions?"
+msgstr "Ajan bu notu sonraki oturumlar için kaydetsin mi?"
+
+#: src/tools/memory.py
+msgid "Allow the agent to change this note?"
+msgstr "Ajan bu notu değiştirsin mi?"
+
+#: src/tools/memory.py
+msgid "Allow the agent to forget this note?"
+msgstr "Ajan bu notu unutsun mu?"
+
 #: src/tools/notify.py
 msgid "Send Notification"
 msgstr "Bildirim Gönder"

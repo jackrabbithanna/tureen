@@ -23,6 +23,9 @@ An agent's run can use Tureen's own tools:
 | **Create Collection** | `create_collection` | Makes an empty knowledge collection |
 | **Add to Collection** | `add_to_collection` | Keeps a text in a knowledge collection: the agent's own, a stored result such as a fetched page, or a text file or PDF |
 | **Send Notification** | `notify` | Sends you a desktop notification in the middle of the work |
+| **Save Note** | `remember` | Keeps a short note for later sessions, or gives one new words |
+| **Find Notes** | `recall` | Finds the notes kept from earlier sessions, by their words |
+| **Forget Note** | `forget` | Deletes a note |
 | **Fetch Web Page** | `fetch_url` | Reads a web page |
 | **Read Resource** | `read_resource` | Lists and opens what an outside MCP server offers to read, for the servers you switched this on for |
 | **Web search by the host** | `web_search` | Lets the model's host search the web as the model answers, on OpenAI, Anthropic and Google Gemini hosts |
@@ -32,6 +35,7 @@ An agent's run can use Tureen's own tools:
 - **Read Resource** is offered to a run only while a server has **Resources and Prompts** on, though the **Tools** page always lists it. It asks as a read-only tool of that server would: at **Ask Every Time** about every list and every reading, at the other two trust levels about none. See [Resources and prompts](mcp-client.md#resources-and-prompts).
 - **Create Collection** and **Add to Collection** ask you every time, whatever **Writing files** in Preferences or a rule says, because a text saved once is found by later searches in other sessions, long after the run. **Allow for This Run** covers more texts into the same collection; a new collection, and a file outside the run's folders or one that may hold secrets, are asked about one at a time. If preparing a text for searching fails, or you stop the run, the text is taken out again; nothing already in the library is ever replaced, renamed or removed. A saved document's page in the Knowledge Library says where the text came from, and **Open Session** opens the session it was saved in.
 - **Send Notification** is for “Tell me when the tests pass, then carry on.” It does not ask, and it counts toward **Maximum tool calls**. Its title is the agent's name and the agent's own words for it, or **Message from** and the name; a tab with no saved agent goes by its session's title. **Open** shows the session, and the message stays in the session too, in the call's card. At most one is sent in 30 seconds and ten in a run, and none while you have the session in view; the agent is told which, and goes on. It learns whether the notification was sent, never whether you read it. Only the agent you started has it: no sub-agent, no chat, and no agent an outside client started. Switch it off for every agent with **An agent sends a message** (see [Notifications](#notifications)).
+- **Save Note** and **Forget Note** ask you every time; **Find Notes** does not. See [Memory](#memory).
 - **Read Stored Result** reads what a tool kept under a handle: a page at a time from a character, or one part of a kept JSON by a path such as `hits[3]`. A result too large for the model to read whole is kept so, and its note tells the model how to read on. An image is looked at with **View Image**. It is on in a new session, and a sub-agent has it where the orchestrator does. A session that kept its own list of tools, or a saved agent whose tools differ from a new tab's, from before Tureen had it, does not gain it by itself: it is off there until you switch it on, on the **Tools** page. While it is off, a note tells the model to put a kept result into a later call's text, as `{{text#1}}`.
 
 It can also use the tools of outside MCP servers you added in Preferences, chosen for each session: see [Outside MCP servers](mcp-client.md). Their calls are asked about by each server's trust level. A run with a working folder also has the tools that list, search, read, write and edit files, run commands and use git, in the folders you grant it: see [Files, commands and git](os-agent.md). What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
@@ -105,6 +109,20 @@ What you want of every agent, such as "Answer in British English." or "Never com
 - **How it differs from an agent's Instructions:** those belong to one tab or one saved agent, and take the place of the default. Yours are added to all of them.
 - **Who is sent it:** every agent you start, in a tab or with `tureen run`, saved agents and prompt recipes among them, and their [sub-agents](#sub-agents). Not a chat, and not an agent that [a program outside Tureen](mcp-server.md#starting-an-agent) starts.
 - **Words change no permission.** An agent may still ask for what you wrote it should not do. What stops an action is a rule, a folder's trust level or your answer (see [Approvals](#approvals)).
+
+### Memory
+
+A *note* is a sentence or two an agent keeps for later sessions, such as "The tests are run with make check." It belongs to a folder, the granted folder that holds the run's working folder, or to every folder.
+
+- **Saving asks you, every time.** The agent saves a note with **Save Note** (`remember`), changes one with the same tool, and deletes one with **Forget Note** (`forget`). The question shows the note's words whole, which folder it is for, and for a change the old words and the new. No setting and no rule lifts the question. **Allow for This Run** covers more new notes for the same folder, or for every folder where that was asked; a change and a deletion are asked about one at a time, whatever you answered before. Where nobody can answer, nothing is saved. A note you refuse is kept nowhere: only the call, with your refusal, stays in its session's record, as any refused call does. While a run [plans first](planning.md), nothing is saved until you approve the plan.
+- **Who is sent the notes:** every agent you start, in a tab or with `tureen run`, saved agents among them, and their [sub-agents](#sub-agents). A run is sent the notes for its folder and those for every folder; with no working folder, only the latter. A folder's notes reach no run in another folder, nor in one above or beside it. A sub-agent can find notes, never save or forget one. A chat, a [recipe](recipes.md)'s run and an agent that [a program outside Tureen](mcp-server.md#starting-an-agent) starts have none of it.
+- **They go to whichever model the agent runs on,** a hosted company's among them. So do not let a note hold what such a company should not read, and never a password or a key.
+- **When:** a run takes the notes once, as it begins: its folder's first, the newest first, 4 KiB in all, then how many more there are, which **Find Notes** (`recall`) searches. They are kept in the session's record, so a session shows what its runs were sent also after a note is changed or forgotten, and a change reaches the next run. A session goes on with its own conversation: what an agent found or saved earlier in it is still there in its later runs.
+- **Words change no permission.** The agent is told that a note was true when it was written and may not be now, and that it permits nothing.
+- **Limits:** 500 characters a note, on one line, and 200 notes for each folder and 200 for every folder. One more is refused until one is forgotten.
+- **To turn it off** for one agent, switch **Memory** off on the tab's **Tools** page; a [saved agent](#saved-agents) keeps that, and **Small Model** has it off. For every agent, it is the setting `agent.memory`, on to begin with, which Preferences does not show yet: a [settings file](settings-file.md) can set it. Off, a run is sent no note and has none of the three tools. The notes there are stay.
+
+Deleting a session, or taking a folder's grant away, deletes no note.
 
 ## While it works
 
@@ -432,6 +450,7 @@ A *saved agent* is a name, a few words of description, and what a tab is set to,
 - the orchestrator's **Model**, or none, where the tab used the model bound to the role `orchestrator`;
 - **Thinking**, where it was switched, **Speed**, where it is **Fast**, and **Reply Detail**, where it is not **Automatic**;
 - the **Instructions**, where the tab has its own;
+- **Memory**, where it is switched off (see [Memory](#memory));
 - the tools on the **Tools** page, and **Plan tool** and **Sub-agents**, where they differ from a new tab's;
 - the recipes sub-agents may run, by their names;
 - what the **Skills** page says of [skills](skills.md#choosing), by their names;
@@ -475,7 +494,7 @@ The tab bar's **+** becomes a split button while there are saved agents: its arr
 
 ### Export and import
 
-**Export…** saves the agent's document as a `.json` file, offered under its name. **Import…**, at the top of the Agents sidebar, is a menu of **Import Recipe…** and **Import Agent…**. An agent's file is read as a recipe's is: one that is not text in UTF-8, not JSON, not a JSON object, or larger than 1024 KiB is refused in words. **Import Agent** shows what the file holds before anything is kept, its name, description, model, Thinking, Speed, Reply Detail, tools, the recipes its sub-agents may run, roles, allowed models, settings and instructions, then **Import** keeps it: **Agent imported**. A file that fails the checks shows each finding by its field, and cannot be imported. The same file is read and checked the same way by [`tureen agents import`](command-line.md#agents), and `tureen agents export` writes the same bytes the window does.
+**Export…** saves the agent's document as a `.json` file, offered under its name. **Import…**, at the top of the Agents sidebar, is a menu of **Import Recipe…** and **Import Agent…**. An agent's file is read as a recipe's is: one that is not text in UTF-8, not JSON, not a JSON object, or larger than 1024 KiB is refused in words. **Import Agent** shows what the file holds before anything is kept, its name, description, model, Thinking, Speed, Reply Detail, tools, Memory, the recipes its sub-agents may run, roles, allowed models, settings and instructions, then **Import** keeps it: **Agent imported**. A file that fails the checks shows each finding by its field, and cannot be imported. The same file is read and checked the same way by [`tureen agents import`](command-line.md#agents), and `tureen agents export` writes the same bytes the window does.
 
 **An agent's file may only narrow and tighten.** Imported, its tools, models and roles must be ones a run may have, and its settings may only make asking more frequent and limits lower than Preferences gives an agent's run from the window and from a command, both. The checks refuse:
 
@@ -539,6 +558,7 @@ Right-clicking Tureen's icon offers **New Chat**, **New Decision**, **New Image*
 
 ## Not built yet
 
+- A page of the notes agents keep, where you could read, write and delete them yourself, and a switch in Preferences for `agent.memory`.
 - A limit for one sub-agent: a budget, a time limit or tool calls of its own.
 - Sub-agents of a sub-agent.
 - Writing to a sub-agent yourself: what you send a run goes to the orchestrator.

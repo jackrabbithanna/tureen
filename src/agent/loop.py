@@ -112,6 +112,12 @@ The person's own instructions for every agent (step 17, WP-373, `agent.own_instr
 by its first agent in the same stretch, kept as a `CUSTOM` event `events.OWN_INSTRUCTIONS`, and sent from the log by every
 agent of the run after the project's file. Not in a run that serves an outside client.
 
+The notes kept from earlier sessions (step 17, WP-374, `agent.notes`): taken by the run's first agent in the same stretch,
+kept as a `CUSTOM` event `events.NOTES`, and sent from the log by every agent of the run after the person's instructions,
+the same bytes whichever model it asks. With them go the tools of `tools.memory`, a sub-agent's `recall` alone. None of it
+in a run with memory off, a recipe's (one run as a sub-agent too), or one that serves an outside client
+(`offers_memory`).
+
 A project's skills (step 13, WP-302, `agent.project_skills`): decided at the same place, for a run that is offered skills
 and whose model calls tools: by the grant's switch, or a question. A run that asks about both stops once, with both, and a
 stretch that answers either is `fresh`; the list below is taken only in a stretch that does not stop.
@@ -209,12 +215,14 @@ from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import can_ask, client_agent, outside_off, released, spent_by
 from ..tools.policy import EDIT_TOOL
-from ..tools.types import NEVER_OUTSIDE, NOTIFY, READ_RESOURCE, READ_RESULT, ROLE, Caller, ToolContext, how_to_read
+from ..tools.types import (FORGET, NEVER_OUTSIDE, NOTIFY, READ_RESOURCE, READ_RESULT, REMEMBER, ROLE, Caller, ToolContext,
+                           how_to_read)
 from . import ask_user as asks
 from . import create_skill
 from . import blocks, by_name
 from . import context as contexts
 from . import instructions
+from . import notes as session_notes
 from . import own_instructions
 from . import owner as owners
 from . import plan as plans
@@ -430,13 +438,15 @@ def asks_models(tools) -> bool:
 
 def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: Optional[str] = None,
                   part: Optional[str] = None, project: Optional[str] = None, planning: Optional[str] = None,
-                  skills: Optional[str] = None, own: Optional[str] = None) -> str:
+                  skills: Optional[str] = None, own: Optional[str] = None,
+                  kept_notes: Optional[str] = None) -> str:
     """The orchestrator's system prompt: the rules of tools and handles, the words of sub-agents where there are any
     (`part`: `agent.subagents.CHILD` for a sub-agent, `PARENT` for an agent offered `spawn_agent`), the roles with the
     model each is bound to and the models a call may name (`roles` None: neither, for a run with no tool that takes
     one, `asks_models`), the folder's rules where the run has the OS tools (`folder`,
     `folder_rules`), the project's instructions file where the run read one (`project`, `agent.instructions.block`),
     the person's own instructions for every agent (`own`, `agent.own_instructions.block`),
+    the notes kept from earlier sessions (`kept_notes`, `agent.notes.block`),
     the list of skills where the run is offered any (`skills`, `agent.skill_list.block`),
     the instructions of a run that plans first while its plan is not approved (`planning`, `agent.plan_first`, WP-285),
     then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None
@@ -454,6 +464,8 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
         lines += ['', project]
     if own:
         lines += ['', own]
+    if kept_notes:
+        lines += ['', kept_notes]
     if skills:
         lines += ['', skills]
     if planning:
@@ -1019,6 +1031,11 @@ class AgentKind(RunKind):
         on, unless its record switches them off (`skill_choice`)."""
         return skill_choice.is_on(record.get('skills'))
 
+    def offers_memory(self, record: dict) -> bool:
+        """Whether the run of `record` has the notes kept between sessions (`agent.notes`, WP-374): an agent's run, unless
+        its record or the setting switches them off; never a recipe's."""
+        return self.offers_agents and session_notes.is_on(record, self.settings)
+
     def skills_named(self, record: dict) -> Optional[list]:
         """The names of the only skills the run of `record` is offered; None for no such bound, an agent's run's."""
         return None
@@ -1050,7 +1067,7 @@ class AgentKind(RunKind):
 
     def fill(self, record, session):
         """The run's tools, system prompt, thinking, speed, Reply Detail, folders, the recipes its sub-agents may run
-        (`agentRecipes`) and what is chosen of skills (`skills`), fixed as it starts: the request's; else, in an agent's
+        (`agentRecipes`), what is chosen of skills (`skills`) and whether it has notes (`memory`), fixed as it starts: the request's; else, in an agent's
         session, the session's settings' (`presets.requested`); else the default (`presets.default_tools`, with the
         loop's own tools it has on: the plan and the tools of sub-agents) of the preset the request or the session names
         (old data, `presets.stored`), or the one default; the system prompt then left out (its setting is read from the
@@ -1081,6 +1098,8 @@ class AgentKind(RunKind):
                                       if self._prompt_recipe(recipe_id)]
         if 'skills' not in filled and 'skills' in given:
             filled['skills'] = given['skills']
+        if 'memory' not in filled and 'memory' in given:
+            filled['memory'] = given['memory']
         filled.update(self.hour_hosts())
         return filled
 
@@ -1106,8 +1125,7 @@ class AgentKind(RunKind):
         (`presets.sources`, and the loop's own where the kind offers them), and its recipes saved prompt recipes; a run
         with a working folder, or one that names a file tool, needs a folder a granted folder holds (`_unfoldered`)."""
         registry = self.app.tools
-        registered = set(registry.listed((*presets.sources(), presets.AGENTS) if self.offers_agents
-                                         else presets.sources()))
+        registered = set(registry.listed(presets.sources(agents=self.offers_agents)))
         for name in record.get('tools') or []:
             if name not in registered:
                 return _('There is no tool named {0}.').format(name)
@@ -1192,8 +1210,9 @@ class AgentKind(RunKind):
         and a call to it is settled as unknown. The plan's one switch, `update_plan`, brings `write_plan` with it
         (`presets.with_document`, WP-330). `read_resource` is left out, neither offered nor known, in a run with no server
         whose resources are switched on, so that such a run pays nothing for it, and `notify` while its switch is off
-        (WP-372); and those two and the tools that keep something in the library (`NEVER_OUTSIDE`) in one of an outside client's
-        (`profile`), whatever its record names (WP-366, WP-370)."""
+        (WP-372), and those of the notes kept between sessions while the run has none (`offers_memory`, WP-374); and all of
+        these and the tools that keep something in the library (`NEVER_OUTSIDE`) in one of an outside client's (`profile`),
+        whatever its record names (WP-366, WP-370)."""
         registry = self.app.tools
         mode = self._mode()
         registered = presets.listed(registry, presets.has_shell(mode), mode, agents=self.offers_agents,
@@ -1205,6 +1224,8 @@ class AgentKind(RunKind):
                 registered.remove(READ_RESOURCE)
             if NOTIFY in registered and not self.settings.resolve_global(NOTIFY_AGENT_MESSAGE, 'agent').value:
                 registered.remove(NOTIFY)
+            if not self.offers_memory(record):
+                registered = [name for name in registered if name not in presets.MEMORY_TOOLS]
         on = [name for name in presets.with_document(presets.run_tools(record, registry)) if name in registered]
         return registry.tool_set(on, off=[name for name in registered if name not in on])
 
@@ -1386,7 +1407,7 @@ class AgentKind(RunKind):
                                self._allowed(context), self._folder_rules(context, form), part,
                                self._project(context), planning,
                                self._skills(context) if tools.source(skill_tools.LOAD) == skill_tools.SOURCE else None,
-                               self._own(context))
+                               self._own(context), self._notes(context))
         return WireOptions(system=system, tools=tools.wire_tools() or None)
 
     def _run_folders(self, record) -> paths.Folders:
@@ -1428,6 +1449,14 @@ class AgentKind(RunKind):
         """The person's own instructions as the run kept them (`agent.own_instructions`), read from the log, every agent of
         the run alike; None where it kept none."""
         return own_instructions.block(own_instructions.kept(event for _s, event in context.history()))
+
+    def _notes(self, context) -> Optional[str]:
+        """The notes of earlier sessions as the run kept them (`agent.notes`), read from the log, every agent of the run
+        alike, whichever model it asks; None where it kept none, and for a recipe's, one run as a sub-agent of such a run
+        too (`offers_agents`), whose words are its own."""
+        if not self.offers_agents:
+            return None
+        return session_notes.block(session_notes.kept(event for _s, event in context.history()))
 
     @staticmethod
     def _skills(context) -> Optional[str]:
@@ -1574,9 +1603,9 @@ class AgentKind(RunKind):
         agents = getattr(context, 'agents', None)
         agents = agents if isinstance(agents, subagents.Agents) else None  # the run's agents, as parent or child
         if owner is not None:
-            # No children of children, no question of a sub-agent's (WP-290), no skill it writes (WP-312) and no
-            # notification it sends (WP-372), whatever its record names.
-            tools = tools.without((*subagents.NAMES, asks.NAME, *presets.ASKED_FOR, NOTIFY))
+            # No children of children, no question of a sub-agent's (WP-290), no skill it writes (WP-312), no
+            # notification it sends (WP-372) and no note it keeps or forgets (WP-374), whatever its record names.
+            tools = tools.without((*subagents.NAMES, asks.NAME, *presets.ASKED_FOR, NOTIFY, REMEMBER, FORGET))
         else:
             # The skill it writes (WP-312), where the run has it on, is offered skills and asks a model that calls tools.
             if create_skill.NAME in tools and not tools.is_off(create_skill.NAME) and not (
@@ -1660,6 +1689,9 @@ class AgentKind(RunKind):
                                         *([skills] if skills is not None else ())])
                 wire = replace(wire, system=self._wire(context, tools, form).system)
             if owner is None and own_instructions.take(context):
+                wire = replace(wire, system=self._wire(context, tools, form).system)
+            if owner is None and self.offers_memory(context.request) and session_notes.take(
+                    context, app.storage.db, app.executor.folders, tools):
                 wire = replace(wire, system=self._wire(context, tools, form).system)
             # The run's other checks passed: the servers its tools need are started, and those left out go from
             # what the host is offered.

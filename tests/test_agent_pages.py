@@ -243,7 +243,7 @@ class AgentPagesTests(AgentCase):
     def test_files_and_commands_holds_the_file_tools_alone_and_a_run_with_no_folder_has_an_agent_s_others(self):
         """An agent's tools that are no file tools and that Tureen's list leaves out are rows of the plain list, which
         Files and Commands does not switch and no folder is needed for."""
-        others = {'read_resource', 'create_collection', 'add_to_collection', 'notify'}
+        others = {'read_resource', 'create_collection', 'add_to_collection', 'notify', 'remember', 'recall', 'forget'}
         self.storage.db.folders.add(self.work, trust='trusted')
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
@@ -253,7 +253,7 @@ class AgentPagesTests(AgentCase):
         self.assertEqual(set(switches.files), files)
         self.assertEqual({name for name, row in switches.switches.items() if row in switches.files_group.rows}, files)
         self.assertLessEqual(others, set(switches.on()))
-        self.assertEqual([switches.switches[name].get_parent() for name in others], [switches.list] * 4)
+        self.assertEqual([switches.switches[name].get_parent() for name in others], [switches.list] * len(others))
         # As it came: nothing is named, and a file tool on waits for a folder.
         self.assertEqual((tab.tool_names(), tab.needs_folder()), (None, True))
         before = set(switches.on())
@@ -278,7 +278,8 @@ class AgentPagesTests(AgentCase):
         pump_until(lambda: self.newest(tab) != first, timeout=WAIT)
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
-        self.assertEqual(set(self.offered()) & (others | files), {'create_collection', 'add_to_collection'})
+        self.assertEqual(set(self.offered()) & (others | files), {'create_collection', 'add_to_collection',
+                                                                      'remember', 'recall', 'forget'})
         self.runtime.engine.clear_setting({'key': NOTIFY_AGENT_MESSAGE})
         # A new tab with a folder and its switches as they came: no tools named, and the run has them all.
         tab = self.ready(self.opened(window.new_agent_tab()))

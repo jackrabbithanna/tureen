@@ -18403,6 +18403,76 @@ msgstr "Ένας πράκτορας στέλνει μήνυμα"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Να μπορεί ένας πράκτορας να σας λέει κάτι στη μέση της εργασίας του, με μια ειδοποίηση στην επιφάνεια εργασίας."
 
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+msgid "Memory"
+msgstr "Μνήμη"
+
+#: src/settings_registry.py
+msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
+msgstr "Αποστολή στους πράκτορες των σημειώσεων που κρατήθηκαν από προηγούμενες συνεδρίες, όσων αφορούν τον φάκελό τους και όσων αφορούν κάθε φάκελο, και δυνατότητα να αποθηκεύουν νέες, για τις οποίες ερωτάστε κάθε φορά."
+
+#: src/widgets/agent_view.py
+msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
+msgstr "Στον πράκτορα στέλνονται οι σημειώσεις που κρατήθηκαν από προηγούμενες συνεδρίες και μπορεί να αποθηκεύει νέες, για τις οποίες ερωτάστε κάθε φορά."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be an object that holds on, true or false, or nothing."
+msgstr "{field}: πρέπει να είναι αντικείμενο που περιέχει on, true ή false, ή τίποτα."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "For this folder: {folder}"
+msgstr "Για αυτόν τον φάκελο: {folder}"
+
+#: src/run_words.py
+msgid "For every folder"
+msgstr "Για κάθε φάκελο"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note: {words}"
+msgstr "Σημείωση: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number}: {words}"
+msgstr "Σημείωση αρ. {number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number} now: {words}"
+msgstr "Σημείωση αρ. {number} τώρα: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Its new words: {words}"
+msgstr "Το νέο της κείμενο: {words}"
+
+#: src/tools/memory.py
+msgid "Save Note"
+msgstr "Αποθήκευση σημείωσης"
+
+#: src/tools/memory.py
+msgid "Find Notes"
+msgstr "Εύρεση σημειώσεων"
+
+#: src/tools/memory.py
+msgid "Forget Note"
+msgstr "Διαγραφή σημείωσης"
+
+#: src/tools/memory.py
+msgid "Allow the agent to save this note for later sessions?"
+msgstr "Να επιτραπεί στον πράκτορα να αποθηκεύσει αυτή τη σημείωση για μελλοντικές συνεδρίες;"
+
+#: src/tools/memory.py
+msgid "Allow the agent to change this note?"
+msgstr "Να επιτραπεί στον πράκτορα να αλλάξει αυτή τη σημείωση;"
+
+#: src/tools/memory.py
+msgid "Allow the agent to forget this note?"
+msgstr "Να επιτραπεί στον πράκτορα να διαγράψει αυτή τη σημείωση;"
+
 #: src/tools/notify.py
 msgid "Send Notification"
 msgstr "Αποστολή ειδοποίησης"

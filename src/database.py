@@ -19,6 +19,7 @@ from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION
 from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase, migrate_model_conversations,
                             migrate_workspace)
 from .mcp_servers import McpServerDatabase
+from .notes_store import MIGRATION as NOTES_MIGRATION, NoteDatabase
 from .origin_store import MIGRATION as ORIGIN_MIGRATION
 from .recipe_store import RecipeDatabase
 from .rule_store import RuleDatabase
@@ -120,8 +121,10 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     # Version 53: where a document of the library came from (`origin_store`), nothing for those there are.
     ORIGIN_MIGRATION,
     # Version 54: what a `write` or an `edit` wrote, kept from then on, and what commands and git changed in a run's
-    # repository (`file_changes`). The next is version 55.
+    # repository (`file_changes`).
     file_changes.MIGRATION,
+    # Version 55: the notes agents keep between sessions (`notes_store`). The next is version 56.
+    NOTES_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.
@@ -179,6 +182,7 @@ class DatabaseManager:
         self.folders = AgentFolderDatabase(self.connections, os.path.dirname(os.path.abspath(db_path)))
         self.skills = SkillDatabase(self.connections, os.path.dirname(os.path.abspath(db_path)))
         self.changes = FileChangeDatabase(self.connections, self.artifacts)
+        self.notes = NoteDatabase(self.connections)
         try:
             self._prepare_upgrade()
             self._init_db()

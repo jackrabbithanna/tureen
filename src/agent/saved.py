@@ -20,6 +20,8 @@ A document is a JSON object; each field may be left out but `format` and `name`:
   (`skill_choice`): `{on?, choices?: {NAME: "off" | "choose" | "always"}}`; absent, skills are on and nothing is chosen.
   Checked for its form alone, put or imported: a skill that is not on here is left out of a run, and switched on by
   nothing here;
+- `memory` (step 17, WP-374), `{on?}`, false for runs with none of the notes kept between sessions (`agent.notes`), as a
+  session's; absent, the setting's (`agent.memory`);
 - `roles`, `{role: {hostId, model} | null}`, and `allowedModels`, `[{hostId, model}]`, as a session's and a recipe's;
 - `settings`, `{key: value}`, the session's own overrides: the asking settings, the reply's most length and any other
   a session may set.
@@ -47,7 +49,7 @@ from .recipe import MOST_BYTES, MOST_DEPTH, MOST_ITEMS, PROMPT, _Check, _child, 
 FAST = presets.FAST
 FORMAT = 1
 FIELDS = ('format', 'name', 'description', 'target', 'thinking', 'speed', 'verbosity', 'system', 'tools',
-          'agentRecipes', 'skills', 'roles', 'allowedModels', 'settings')
+          'agentRecipes', 'skills', 'memory', 'roles', 'allowedModels', 'settings')
 # The field a finding of the whole document names.
 AGENT = 'agent'
 # The profiles a run of a saved agent may have: the window's tab's, whose agents' runs are an agent's, and a command's.
@@ -56,13 +58,11 @@ RUN_PROFILES = ('agent', 'cli')
 # holds nothing, and the one for a small model's (`small_model`).
 BUILT_IN, SMALL_MODEL = 'Agent', 'Small Model'
 BUILT_INS = (BUILT_IN, SMALL_MODEL)
-# Small Model's id where a session or a draft keeps which agent it took its settings from (their part `agent`). No
-# stored agent has it: the store makes each one's id itself, a UUID, and takes none from outside.
-SMALL_ID = 'builtin:small-model'
+SMALL_ID = presets.SMALL_ID
 # When its document last changed, as an agent's row says it. Change it with `SMALL`.
-SMALL_AT = '2026-12-25T00:00:00.000Z'
+SMALL_AT = '2026-12-26T00:00:00.000Z'
 # What Small Model holds (step 14, WP-329), as measured on a model of 4.6 billion parameters: few tools, short
-# instructions, no skills, thinking where the model has it, Standard speed, and limits for a context of 8,192 tokens.
+# instructions, no skills, no notes kept between sessions, thinking where the model has it, Standard speed, and limits for a context of 8,192 tokens.
 # The instructions are a model's to read: English. `documentation/small-models.md` says why each.
 SMALL = {
     'thinking': True,
@@ -77,6 +77,7 @@ SMALL = {
         'the user in plain text.')),
     'tools': ['ls', 'read', 'grep', 'edit', 'write'],
     'skills': {'on': False},
+    'memory': {'on': False},
     'settings': {MAX_TURNS: 20, MAX_TOOL_CALLS: 40, PARALLEL_CALLS: 1, PLAN_FIRST: False, INSTRUCTIONS_KIB: 4,
                  ASSUMED_CONTEXT: 8192},
 }
@@ -147,6 +148,8 @@ class _AgentCheck(_Check):
         self._tools()
         self._recipes()
         self._skills()
+        if 'memory' in document and not skill_choice.reads_memory(document['memory']):
+            self.add('memory', _('{field}: must be an object that holds on, true or false, or nothing.'))
         self._roles(entries)
         self._settings()
         self._hidden(document, '')
@@ -191,7 +194,7 @@ class _AgentCheck(_Check):
     def _listed(self) -> list:
         """The tools an agent's run may name, the file tools and the loop's own among them: an agent holds no folder,
         which is chosen where it is used."""
-        return self.tools.listed((*presets.sources(), presets.AGENTS))
+        return self.tools.listed(presets.sources(agents=True))
 
     def _setting(self, key: str, value: Any) -> None:
         """A setting a session may hold; from elsewhere, one that only tightens for each run profile, as a

@@ -7,7 +7,9 @@ import unittest
 from src import attached_text
 from src.mcp import client
 from src.settings_registry import MCP_COLLECTIONS, NOTIFY_AGENT_MESSAGE, default_registry
-from src.tools import collections, documents, notify, resources, runner
+from src.agent import notes
+from src.notes_store import CHARACTERS, MOST
+from src.tools import collections, documents, memory, notify, resources, runner
 from src.tools.types import ADD_TO_COLLECTION, CREATE_COLLECTION, NOTIFY, READ_DOCUMENT, READ_RESOURCE
 from test_step9_documentation import ROOT, Words, page, section
 
@@ -58,6 +60,16 @@ class LibraryPagesTests(unittest.TestCase):
             with self.subTest(tool=name):
                 self.assertRegex(said, rf'\| \*\*{re.escape(title)}\*\* \| `{name}` \|')
         self.assertEqual({CREATE_COLLECTION, ADD_TO_COLLECTION}, {'create_collection', 'add_to_collection'})
+
+    def test_the_part_on_memory_names_the_tools_and_the_figures(self):
+        """WP-374: the notes an agent keeps between sessions."""
+        table, said = section('agents.md', 'Tools'), page('agents.md').split('\n### Memory\n')[1].split('\n## ')[0]
+        for tool in (memory.Remember(*[None] * 4), memory.Recall(*[None] * 4), memory.Forget(*[None] * 4)):
+            with self.subTest(tool=tool.name):
+                self.assertRegex(table, rf'\| \*\*{re.escape(tool.title)}\*\* \| `{tool.name}` \|')
+                self.assertIn(f'**{tool.title}** (`{tool.name}`)', said)
+        self.assertIn(f'{CHARACTERS} characters a note, on one line, and {MOST} notes for each folder and {MOST} for every', said)
+        self.assertIn(f'{notes.BYTES // 1024} KiB in all', said)
 
     def test_the_figures_are_the_modules(self):
         said = section('agents.md', 'While it works')

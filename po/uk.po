@@ -18453,6 +18453,76 @@ msgstr "Агент надсилає повідомлення"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Дозволити агенту повідомити вам щось посеред роботи за допомогою сповіщення на робочому столі."
 
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+msgid "Memory"
+msgstr "Пам’ять"
+
+#: src/settings_registry.py
+msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
+msgstr "Надсилати агентам нотатки, збережені з попередніх сеансів, для їхньої теки та для всіх тек, і дозволяти зберігати нові, про що вас щоразу питають."
+
+#: src/widgets/agent_view.py
+msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
+msgstr "Агент отримує нотатки, збережені з попередніх сеансів, і може зберігати нові, про що вас щоразу питають."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be an object that holds on, true or false, or nothing."
+msgstr "{field}: має бути об’єктом, що містить on зі значенням true або false, або нічого."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "For this folder: {folder}"
+msgstr "Для цієї теки: {folder}"
+
+#: src/run_words.py
+msgid "For every folder"
+msgstr "Для всіх тек"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note: {words}"
+msgstr "Нотатка: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number}: {words}"
+msgstr "Нотатка № {number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number} now: {words}"
+msgstr "Нотатка № {number} зараз: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Its new words: {words}"
+msgstr "Її новий текст: {words}"
+
+#: src/tools/memory.py
+msgid "Save Note"
+msgstr "Зберегти нотатку"
+
+#: src/tools/memory.py
+msgid "Find Notes"
+msgstr "Знайти нотатки"
+
+#: src/tools/memory.py
+msgid "Forget Note"
+msgstr "Забути нотатку"
+
+#: src/tools/memory.py
+msgid "Allow the agent to save this note for later sessions?"
+msgstr "Дозволити агенту зберегти цю нотатку для наступних сеансів?"
+
+#: src/tools/memory.py
+msgid "Allow the agent to change this note?"
+msgstr "Дозволити агенту змінити цю нотатку?"
+
+#: src/tools/memory.py
+msgid "Allow the agent to forget this note?"
+msgstr "Дозволити агенту забути цю нотатку?"
+
 #: src/tools/notify.py
 msgid "Send Notification"
 msgstr "Надіслати сповіщення"

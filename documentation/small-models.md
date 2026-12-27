@@ -76,6 +76,7 @@ Besides these:
 
 - **Thinking** is on, where the model has it. It made the largest difference of all: the question in two parts was answered rightly in 5 runs of 5 with it, and in 2 of 4 without, for about a thousand more tokens of reply and three to four times the seconds.
 - **Skills** are off: they cost 470 tokens and three more tools.
+- **Memory** is off: its three tools are about 340 tokens, and the [notes](agents.md#memory) sent with every request up to 4 KiB, about 1,000 more.
 - **Its instructions** are six lines, in place of the usual ones, on the tab's **Instructions** page.
 
 Its first request began at about 1,600 tokens.
@@ -127,9 +128,12 @@ Tools that came after these measurements are not in the table. What follows is r
 | **Create Collection** (`create_collection`) | 650 | 163 |
 | **Add to Collection** (`add_to_collection`) | 1,002 | 251 |
 | **Send Notification** (`notify`) | 629 | 158 |
+| **Save Note** (`remember`) | 728 | 182 |
+| **Find Notes** (`recall`) | 341 | 86 |
+| **Forget Note** (`forget`) | 285 | 72 |
 | **Read Resource** (`read_resource`), only while a server has **Resources and Prompts** on | 1,030 | 258 |
 
-The agent a new tab starts with has the first four, and they made its first request about 950 tokens longer, `search_collection`'s growth included. Reckoned the same way, all its tools take about 8,200 tokens in a working folder and 5,500 with none, and the instructions it starts with about 1,350 and 950, Tureen's own three skills named among them. **Small Model** has none of the tools in this list.
+The agent a new tab starts with has all but the last, and they made its first request about 1,300 tokens longer, `search_collection`'s growth included. The [notes](agents.md#memory) a run is sent come on top, about 1,000 tokens at most. Reckoned the same way, all its tools take about 8,550 tokens in a working folder and 5,850 with none, and the instructions it starts with about 1,350 and 950, Tureen's own three skills named among them. **Small Model** has none of the tools in this list.
 
 ## What a small model does badly, whatever is set
 

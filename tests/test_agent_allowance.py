@@ -2,12 +2,14 @@
 what an agent is laid with, kind by kind; what goes beyond what was allowed and what does not; and `agents/forClients`,
 how each entry of `mcp_server.agents` stands and what each saved agent's tools do."""
 import unittest
+from dataclasses import replace
 from unittest.mock import patch
 
 from src.agent import allowance, presets
 from src.engine import own
 from src.settings_registry import MCP_AGENTS
 from src.tools import contain
+from src.tools.types import NEVER_OUTSIDE
 from test_agent_folders import Places
 from test_agent_loop import AgentCase
 
@@ -69,7 +71,8 @@ class AllowanceTests(AllowanceCase):
 
     def test_an_agent_that_names_nothing_has_the_default_s_tools_and_every_model(self):
         found = self.now(self.agent())
-        default = [tool['name'] for tool in self.engine.list_tools({'preset': 'agent'})['tools']]
+        default = [tool['name'] for tool in self.engine.list_tools({'preset': 'agent'})['tools']
+                   if tool['name'] not in NEVER_OUTSIDE]  # which no client's run has
         self.assertEqual((found['tools'], found['runs'], found['models'], found['skills'], found['recipes']),
                          (sorted(default), [], ['*'], ['*'], []))
         # Recipes are for sub-agents, and no skills are none by any name.
@@ -135,6 +138,31 @@ class AllowanceTests(AllowanceCase):
         fewer = {**held['allowed'], 'tools': [name for name in held['allowed']['tools'] if name != 'kit_read']}
         self.engine.set_setting({'key': MCP_AGENTS, 'value': [{**held, 'allowed': fewer}]})
         self.assertEqual(self.listing()['entries'][0]['new']['tools'], ['kit_read'])
+
+    def test_a_tool_no_client_s_run_has_is_no_part_of_what_was_allowed(self):
+        """WP-374: one of `NEVER_OUTSIDE` the default gets later, or an agent names, widens nothing."""
+        found = presets.PRESETS[presets.AGENT]
+        self.enterContext(patch.dict(presets.PRESETS, {presets.AGENT: replace(
+            found, sources=(*found.sources, 'servers', 'collections', 'notices'), alone=(presets.MEMORY,))}))
+        default = {tool['name'] for tool in self.engine.list_tools({'preset': 'agent'})['tools']}
+        self.assertLessEqual(set(NEVER_OUTSIDE), default)
+        agent_id = self.agent()
+        self.assertEqual(self.now(agent_id)['tools'], sorted(default - set(NEVER_OUTSIDE)))
+        self.allow(agent_id)  # as an entry kept before any of them was
+        held = allowance.entries(self.engine)[0]
+
+        def state(tools):
+            self.engine.set_setting({'key': MCP_AGENTS, 'value': [{**held, 'allowed': {**held['allowed'], 'tools': tools}}]})
+            entry, = self.listing()['entries']
+            return entry['state'], entry.get('new', {}).get('tools')
+        before = held['allowed']['tools']
+        self.assertEqual(state(before), ('offered', None))
+        self.assertEqual(state(sorted([*before, *NEVER_OUTSIDE])), ('offered', None))  # one kept with them
+        self.assertEqual(state([name for name in before if name != 'read_document']), ('widened', ['read_document']))
+        named = self.agent('Named', tools=['kit_read'])
+        self.allow(named)
+        self.agent('Named', agent_id=named, tools=['kit_read', 'remember', 'notify'])
+        self.assertEqual((self.listing()['entries'][0]['state'], self.now(named)['tools']), ('offered', ['kit_read']))
 
     def test_how_an_entry_stands_and_what_an_agent_s_tools_do(self):
         first, second = self.agent('A', tools=['grep', 'read', 'edit', 'shell', 'command', 'git', 'kit_read']), \

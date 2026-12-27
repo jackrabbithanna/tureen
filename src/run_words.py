@@ -895,6 +895,25 @@ def adding_lines(facts: Any) -> list:
     return lines
 
 
+def note_lines(facts: Any) -> list:
+    """The lines of a question about a note an agent keeps, changes or forgets (`tools.memory`, WP-374), of its facts
+    (`note`): who a note is for, and its words, whole, with the old ones of a note there is; none for any other question.
+    The window's card and a terminal both show them."""
+    note = facts.get('note') if isinstance(facts, dict) else None
+    if not isinstance(note, dict):
+        return []
+    folder = note.get('folder')
+    lines = [_('For this folder: {folder}').format(folder=folder) if folder else _('For every folder')]
+    if note.get('was') is None:
+        lines.append(_('Note: {words}').format(words=note.get('words') or ''))
+    elif note.get('words') is None:
+        lines.append(_('Note #{number}: {words}').format(number=note.get('id'), words=note['was']))
+    else:
+        lines += [_('Note #{number} now: {words}').format(number=note.get('id'), words=note['was']),
+                  _('Its new words: {words}').format(words=note['words'])]
+    return lines
+
+
 def origin_words(origin: Any) -> str:
     """Where a document of the library came from (its `origin`, `origin_store`), as every place that shows a document or a
     passage of it says it: one that an outside MCP server gave, or that an agent saved; '' for any other. A server's or a

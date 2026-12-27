@@ -155,6 +155,8 @@ def shown(document: dict, service) -> list:
         from ..import_words import skills_words
         whole, chosen = skills_words(document['skills'])
         made += [_('{0}: {1}').format(_('Skills'), whole), *(INDENT + cell_text(line) for line in chosen)]
+    if 'memory' in document:
+        made.append(_('{0}: {1}').format(_('Memory'), _('Off') if document['memory'].get('on') is False else _('On')))
     roles = document.get('roles') or {}
     if roles:
         made += ['', _('Roles'), *(INDENT + _('{0}: {1}').format(
@@ -333,11 +335,11 @@ def missing_words(missing: list) -> str:
 
 def request_part(tools: Optional[list], system: Optional[str], thinking: Optional[bool],
                  recipes: Optional[list], skills: Optional[dict] = None, speed: Optional[str] = None,
-                 verbosity: Optional[str] = None) -> Optional[dict]:
+                 verbosity: Optional[str] = None, memory: Optional[dict] = None) -> Optional[dict]:
     """The new session's part `request` for a run of a saved agent: what the run is sent, as a tab's new session keeps
     it (`AgentTab._request_part`) and `presets.requested` reads it: its tools (absent for the one default), its
-    instructions, Thinking, its speed where that is Fast, its Reply Detail where it has one, the ids of the recipes its sub-agents may run and what is
-    chosen of skills, each where sent. No folder: a run's folder is its own, as a plain `tureen run --folder` keeps
+    instructions, Thinking, its speed where that is Fast, its Reply Detail where it has one, the ids of the recipes its sub-agents may run, what is
+    chosen of skills and whether it has notes, each where sent. No folder: a run's folder is its own, as a plain `tureen run --folder` keeps
     none. None where nothing is sent."""
     part: dict = {'kind': KIND}
     if tools is not None:
@@ -346,6 +348,8 @@ def request_part(tools: Optional[list], system: Optional[str], thinking: Optiona
         part['agentRecipes'] = list(recipes)
     if skills is not None:
         part['skills'] = skills
+    if memory is not None:
+        part['memory'] = memory
     if thinking is not None:
         part['thinking'] = thinking
     if speed is not None:

@@ -18057,6 +18057,76 @@ msgstr "智能体发送消息"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "允许智能体在工作途中通过桌面通知告诉您一些事情。"
 
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+msgid "Memory"
+msgstr "记忆"
+
+#: src/settings_registry.py
+msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
+msgstr "向智能体发送以前会话留下的笔记，包括其文件夹的和所有文件夹的，并允许其保存新笔记，每次都会询问您。"
+
+#: src/widgets/agent_view.py
+msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
+msgstr "智能体会收到以前会话留下的笔记，并可保存新笔记，每次都会询问您。"
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be an object that holds on, true or false, or nothing."
+msgstr "{field}：必须是包含 on（true 或 false）的对象，或为空。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "For this folder: {folder}"
+msgstr "用于此文件夹：{folder}"
+
+#: src/run_words.py
+msgid "For every folder"
+msgstr "用于所有文件夹"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note: {words}"
+msgstr "笔记：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number}: {words}"
+msgstr "笔记 #{number}：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number} now: {words}"
+msgstr "笔记 #{number} 当前内容：{words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Its new words: {words}"
+msgstr "新内容：{words}"
+
+#: src/tools/memory.py
+msgid "Save Note"
+msgstr "保存笔记"
+
+#: src/tools/memory.py
+msgid "Find Notes"
+msgstr "查找笔记"
+
+#: src/tools/memory.py
+msgid "Forget Note"
+msgstr "删除笔记"
+
+#: src/tools/memory.py
+msgid "Allow the agent to save this note for later sessions?"
+msgstr "允许智能体为以后的会话保存此笔记吗？"
+
+#: src/tools/memory.py
+msgid "Allow the agent to change this note?"
+msgstr "允许智能体更改此笔记吗？"
+
+#: src/tools/memory.py
+msgid "Allow the agent to forget this note?"
+msgstr "允许智能体删除此笔记吗？"
+
 #: src/tools/notify.py
 msgid "Send Notification"
 msgstr "发送通知"

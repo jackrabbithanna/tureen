@@ -18660,6 +18660,76 @@ msgstr "وكيل يرسل رسالة"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "السماح لوكيل بأن يخبرك بشيء أثناء عمله، بإشعار على سطح المكتب."
 
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+msgid "Memory"
+msgstr "الذاكرة"
+
+#: src/settings_registry.py
+msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
+msgstr "إرسال الملاحظات المحفوظة من الجلسات السابقة إلى الوكلاء، ملاحظات مجلدهم وملاحظات كل المجلدات، والسماح لهم بحفظ ملاحظات جديدة، وتُسأل عن ذلك في كل مرة."
+
+#: src/widgets/agent_view.py
+msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
+msgstr "تُرسل إلى الوكيل الملاحظات المحفوظة من الجلسات السابقة، ويمكنه حفظ ملاحظات جديدة، وتُسأل عن ذلك في كل مرة."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be an object that holds on, true or false, or nothing."
+msgstr "{field}: يجب أن يكون كائنًا يحوي on بقيمة true أو false، أو لا شيء."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "For this folder: {folder}"
+msgstr "لهذا المجلد: {folder}"
+
+#: src/run_words.py
+msgid "For every folder"
+msgstr "لكل المجلدات"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note: {words}"
+msgstr "ملاحظة: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number}: {words}"
+msgstr "الملاحظة رقم {number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number} now: {words}"
+msgstr "الملاحظة رقم {number} الآن: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Its new words: {words}"
+msgstr "نصها الجديد: {words}"
+
+#: src/tools/memory.py
+msgid "Save Note"
+msgstr "حفظ ملاحظة"
+
+#: src/tools/memory.py
+msgid "Find Notes"
+msgstr "البحث عن ملاحظات"
+
+#: src/tools/memory.py
+msgid "Forget Note"
+msgstr "نسيان ملاحظة"
+
+#: src/tools/memory.py
+msgid "Allow the agent to save this note for later sessions?"
+msgstr "هل تسمح للوكيل بحفظ هذه الملاحظة للجلسات اللاحقة؟"
+
+#: src/tools/memory.py
+msgid "Allow the agent to change this note?"
+msgstr "هل تسمح للوكيل بتغيير هذه الملاحظة؟"
+
+#: src/tools/memory.py
+msgid "Allow the agent to forget this note?"
+msgstr "هل تسمح للوكيل بنسيان هذه الملاحظة؟"
+
 #: src/tools/notify.py
 msgid "Send Notification"
 msgstr "إرسال إشعار"

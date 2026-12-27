@@ -20,6 +20,9 @@ You may have some of these tools and not others. Use only those among your tools
 | Read a document of theirs, from a passage found in it or whole | `read_document` |
 | Keep a page, a file or your own text for later sessions to find | `add_to_collection` |
 | Make a new collection to keep things in | `create_collection` |
+| Keep one short fact for later sessions, or correct a kept one by its number | `remember` |
+| Find a note kept in an earlier session | `recall` |
+| Delete a kept note that is wrong | `forget` |
 | Read a web page or a PDF at an address | `fetch_url` |
 | Tell the person something before you are done | `notify` |
 | Read on in a result that was too large | `read_result` |

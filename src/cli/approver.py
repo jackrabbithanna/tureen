@@ -759,6 +759,9 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
         if isinstance(facts.get('adds'), dict):  # what a call keeps in the library (WP-370)
             from ..run_words import adding_lines
             items += [(INDENT, visible_line(line)) for line in adding_lines(facts)]
+        if isinstance(facts.get('note'), dict):  # a note, its words whole (WP-374)
+            from ..run_words import note_lines
+            items += [(INDENT, visible_line(line)) for line in note_lines(facts)]
         if facts.get('site'):
             items.append((INDENT, _('Address: {0}').format(one_line(facts['site']))))
         if facts.get('model'):

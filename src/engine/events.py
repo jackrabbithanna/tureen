@@ -80,6 +80,12 @@ INSTRUCTIONS = TUREEN + ':instructions'
 # instructions for every agent (`agent.own_instructions`, step 17, WP-373): its `value` holds the `content` every request
 # of the run sends in its system prompt. The run's own, never a message to the model; no view shows it.
 OWN_INSTRUCTIONS = TUREEN + ':ownInstructions'
+# The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the notes of earlier
+# sessions it is sent (`agent.notes`, step 17, WP-374): its `value` holds the `folder` whose notes were read (None: none),
+# the `notes`, each `{id, day, here, words}`, `here` false for one for every folder, which every request of the run sends in
+# its system prompt, how many they are (`count`), how many `more` there were, and whether the run has `recall`. Not written
+# where there is no note. The run's own, never a message to the model; no view shows it.
+NOTES = TUREEN + ':notes'
 # The name of the `CUSTOM` event by which an agent's run keeps, once, before its first request, the list of the skills
 # it is offered (`agent.skill_list`, step 13, WP-298): its `value` names the list's `form`, holds the `content` every
 # request of the run sends in its system prompt, how many skills are offered (`count`) and how many more were not

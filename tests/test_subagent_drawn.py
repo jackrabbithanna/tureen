@@ -368,6 +368,7 @@ class PlanTests(unittest.TestCase):
         fed(ev.custom(ev.PLAN_GIVEN, {'plan': {'plan': []}, 'taskId': 'earlier', 'done': 0, 'count': 1,
                                       'content': 'Your plan as you last wrote it'}))
         fed(ev.custom(ev.OWN_INSTRUCTIONS, {'content': 'Be brief.'}))  # the person's own (WP-373): no row either
+        fed(ev.custom(ev.NOTES, {'notes': [], 'count': 0}))  # nor the notes a run is sent (WP-374)
         fed(plan(FIRST, explanation='Three agents.'))
         fed(plan(CHILD, a))
         pump_until(lambda: self.plans() == [(self.HEAD, tl.PLAN), (child, tl.PLAN)], WAIT)

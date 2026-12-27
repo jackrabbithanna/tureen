@@ -58,7 +58,7 @@ def made(name, **arguments):
 
 
 # The tools step 17 gave an agent that works in no folder: rows of the plain list, on by default (`AgentTab.file_tools`).
-LATER = ('read_resource', 'create_collection', 'add_to_collection', 'notify')
+LATER = ('read_resource', 'create_collection', 'add_to_collection', 'notify', 'remember', 'recall', 'forget')
 
 
 class Decided(KitTool):
@@ -162,7 +162,7 @@ class AgentCase(ToolCase):
             switch = tab.switches.switches.get(name)
             if switch is not None:
                 switch.set_active(False)
-        pump_until(lambda: not {'create_collection', 'add_to_collection', 'notify'} & set(tab._offered()), timeout=WAIT)
+        pump_until(lambda: not set(LATER) & set(tab._offered()), timeout=WAIT)
 
     def old_conductor(self, window):
         """A Conductor's session from before one kind of agent (WP-268): run once, its settings then naming no

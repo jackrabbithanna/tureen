@@ -19836,6 +19836,76 @@ msgstr ""
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr ""
 
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+msgid "Memory"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
+msgstr ""
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be an object that holds on, true or false, or nothing."
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "For this folder: {folder}"
+msgstr ""
+
+#: src/run_words.py
+msgid "For every folder"
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note: {words}"
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number}: {words}"
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number} now: {words}"
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Its new words: {words}"
+msgstr ""
+
+#: src/tools/memory.py
+msgid "Save Note"
+msgstr ""
+
+#: src/tools/memory.py
+msgid "Find Notes"
+msgstr ""
+
+#: src/tools/memory.py
+msgid "Forget Note"
+msgstr ""
+
+#: src/tools/memory.py
+msgid "Allow the agent to save this note for later sessions?"
+msgstr ""
+
+#: src/tools/memory.py
+msgid "Allow the agent to change this note?"
+msgstr ""
+
+#: src/tools/memory.py
+msgid "Allow the agent to forget this note?"
+msgstr ""
+
 #: src/tools/notify.py
 msgid "Send Notification"
 msgstr ""

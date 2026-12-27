@@ -274,6 +274,8 @@ def agent_rows(document: dict, directory, default: Optional[list]) -> list:
     if 'skills' in document:
         whole, chosen = skills_words(document['skills'])
         rows.append(plain_row(_('Skills'), short(' · '.join([whole, *([', '.join(chosen)] if chosen else [])]), 600)))
+    if 'memory' in document:
+        rows.append(plain_row(_('Memory'), _('Off') if document['memory'].get('on') is False else _('On')))
     roles = document.get('roles') or {}
     if roles:
         rows.append(plain_row(_('Roles'), ', '.join(

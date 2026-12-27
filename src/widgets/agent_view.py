@@ -432,6 +432,7 @@ def _compared(fields, default):
             frozenset(tools if isinstance(tools, list) else default),
             frozenset(name.casefold() for name in fields.get('agentRecipes') or () if isinstance(name, str)),
             (skill_choice.is_on(fields.get('skills')), skill_choice.choices(fields.get('skills'))),
+            skill_choice.is_on(fields.get('memory')),
             {name: (binding.get('hostId'), binding.get('model'))
              for name, binding in _bound(fields.get('roles')).items()},
             None if not isinstance(allowed, list) else frozenset(
@@ -1113,6 +1114,8 @@ class AgentTab(Gtk.Box):
         # What is chosen of skills (the request's `skills`, None: nothing): the session's or the saved agent's, kept as
         # it came until the person changes it on the Skills page.
         self._skill_choice = None
+        # Whether the agent has the notes kept between sessions (the request's `memory`, None: as the setting says).
+        self._memory = None
         self._recipes_asked = 0
         self._recipes_key = None
         # The directory, with the titles of those tools too: what the recipe form and the save dialog name tools by.
@@ -1337,7 +1340,15 @@ class AgentTab(Gtk.Box):
         self.tool_groups = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.switches = ToolSwitches(self.tools_list, self._switched, flat=self.tool_groups)
         tools = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        for child in (self.tool_search, self.tools_list, self.tool_groups):
+        # Whether the agent has the notes kept between sessions (WP-374), under its own tools, which a recipe's run never has.
+        self.memory_switch = Adw.SwitchRow(title=_('Memory'), use_markup=False, title_lines=2, subtitle=_(
+            'The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time.'))
+        self._memory_restoring = False
+        self.memory_switch.connect('notify::active', lambda *_args: self._memory_switched())
+        self.memory_list = boxed(_('Memory'))
+        self.memory_list.append(self.memory_switch)
+        self.memory_list.set_visible(recipe is None)
+        for child in (self.tool_search, self.tools_list, self.memory_list, self.tool_groups):
             tools.append(child)
         # The tools of sub-agents and the recipes they may run (WP-262); the agent's plan, its switch and the session's
         # plan as it stands (WP-265, WP-283). What the page's plan was read for (`_plan_key`), the reads of
@@ -1537,6 +1548,8 @@ class AgentTab(Gtk.Box):
             settings['agentRecipes'] = list(self._agent_recipes)
         if self._skill_choice is not None:
             settings['skills'] = self._skill_choice
+        if self._memory is not None:
+            settings['memory'] = self._memory
         if self._system is not None:
             settings['system'] = self._system
         if self._agent is not None:
@@ -1570,6 +1583,8 @@ class AgentTab(Gtk.Box):
             self._agent_recipes = presets.names(settings.get('agentRecipes'))
         if self.strategy.chat_id is None and skill_choice.reads(settings.get('skills')):
             self._skill_choice = settings['skills']
+        if self.strategy.chat_id is None:
+            self._memory = presets.memory_of(settings.get('memory'), settings.get('agent')) or self._memory
         if self.strategy.chat_id is None and 'guards' in settings:
             self.guards.restore(settings.get('guards'))
         if self.strategy.chat_id is None and 'folder' in settings:
@@ -1722,6 +1737,7 @@ class AgentTab(Gtk.Box):
                                         system=given.get('system'), preset=given.get('preset'),
                                         folder=given.get('folder'), allowed=given.get('allowedFolders'),
                                         recipes=given.get('agentRecipes'), skills=given.get('skills'),
+                                        memory=given.get('memory'),
                                         agent=((made or {}).get('settings') or {}).get('agent'))
             except Exception:
                 tools = None
@@ -1736,6 +1752,7 @@ class AgentTab(Gtk.Box):
                 self._tools = tools.names
                 self._agent_recipes = tools.recipes
                 self._skill_choice = tools.skills
+                self._memory = tools.memory
                 self._set_system(_system_of(tools.system))
                 if self.recipe is None:
                     self._agent = _agent_part(tools.agent)
@@ -1834,7 +1851,8 @@ class AgentTab(Gtk.Box):
             # switches of their own.
             known = {tool.get('name') for tool in listed}
             listed = [*listed, *(tool for tool in self._default_tools or ()
-                                 if tool.get('name') not in known and tool.get('name') not in presets.OWN_TOOLS)]
+                                 if tool.get('name') not in known and tool.get('name') not in presets.OWN_TOOLS
+                                 and (self.recipe is None or tool.get('name') not in presets.MEMORY_TOOLS))]
             # The host's search (WP-254), never in a list of functions: off until the session turns it on.
             if host_search.NAME not in known:
                 listed.append(host_search.listing())
@@ -1855,6 +1873,11 @@ class AgentTab(Gtk.Box):
             self._ask_restoring = False
         self.agent_switches.set_chosen(self._agent_recipes or [])
         self.skills_page.set_value(self._skill_choice)
+        self._memory_restoring = True
+        try:
+            self.memory_switch.set_active(skill_choice.is_on(self._memory))
+        finally:
+            self._memory_restoring = False
         self._label_tools()
         self._recipes_for()
 
@@ -2036,6 +2059,19 @@ class AgentTab(Gtk.Box):
             self._write_request()
         self._changed()
 
+    def _memory_switched(self):
+        """The person switched Memory: kept as every choice of the tab is."""
+        if self._memory_restoring:
+            return
+        # Switched on in a tab that took its settings from Small Model, it is said: nothing said is off there
+        # (`presets.memory_of`).
+        on = self.memory_switch.get_active()
+        self._memory = {'on': False} if not on else {'on': True} if self._is_small() else None
+        self.draft.changed()
+        if self.strategy.chat_id:
+            self._write_request()
+        self._changed()
+
     def _skills_listed(self):
         """The skills were read: a name being typed is offered them."""
         if self.completion is not None:
@@ -2062,13 +2098,14 @@ class AgentTab(Gtk.Box):
 
     def _request_part(self):
         """What the session's settings keep for its next run (`request`): the tools switched on and thinking, each
-        once chosen, Fast and Reply Detail where they are chosen, the instructions given, the folders chosen and what is
-        chosen of skills; None when there is none of these. No preset is kept: Conductor's default of a session from
+        once chosen, Fast and Reply Detail where they are chosen, the instructions given, the folders chosen, what is
+        chosen of skills and Memory switched off; None when there is none of these. No preset is kept: Conductor's default of a session from
         before is kept as its names (`tool_names`)."""
         tools, choices = self.tool_names(), self.picker.input.choices()
         recipes = self.agent_recipes(stored=True)
         if (tools is None and self._thinking is None and not choices and not self._folder
-                and not self._allowed and not recipes and self._system is None and self._skill_choice is None):
+                and not self._allowed and not recipes and self._system is None and self._skill_choice is None
+                and self._memory is None):
             return None
         part = {'kind': 'agent'}
         if tools is not None:
@@ -2077,6 +2114,8 @@ class AgentTab(Gtk.Box):
             part['agentRecipes'] = recipes
         if self._skill_choice is not None:
             part['skills'] = self._skill_choice
+        if self._memory is not None:
+            part['memory'] = self._memory
         if self._thinking is not None:
             part['thinking'] = self._thinking
         part.update(choices)
@@ -2355,6 +2394,7 @@ class AgentTab(Gtk.Box):
         missing = [name for name in wanted if name.casefold() not in ids]
         self._agent_recipes = [ids[name.casefold()] for name in wanted if name.casefold() in ids] or None
         self._skill_choice = document['skills'] if skill_choice.reads(document.get('skills')) else None
+        self._memory = document['memory'] if skill_choice.reads_memory(document.get('memory')) else None
         if missing:
             said.append(_('Left out, as no saved prompt recipe has its name: {names}.').format(
                 names=', '.join(tl.visible_line(name) for name in missing)))
@@ -2419,6 +2459,8 @@ class AgentTab(Gtk.Box):
             fields['agentRecipes'] = named
         if self._skill_choice is not None:
             fields['skills'] = self._skill_choice
+        if self._memory is not None:
+            fields['memory'] = self._memory
         own = self.guards.values()
         if own.get('roles'):
             fields['roles'] = own['roles']
@@ -2721,6 +2763,7 @@ class AgentTab(Gtk.Box):
         # What is chosen of skills as the page shows it, nothing too: a session keeps its choice by a write of its own,
         # which may be on its way as the run is sent. A new one is made with it (`carried`).
         skills = (self._skill_choice or {}) if self.strategy.chat_id is not None else None
+        memory = (self._memory or {}) if self.strategy.chat_id is not None else None  # the same
         self.draft.flush()
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
         # A new session's id is chosen here, so that a send whose answer is lost can be looked for in it.
@@ -2749,7 +2792,8 @@ class AgentTab(Gtk.Box):
                 sent.params = send_params(prompt, target, system=system, thinking=thinking, context_id=context,
                                           tools=tools, draft=(draft_id, revision),
                                           session_settings=carried or None, folder=folder,
-                                          allowed_folders=allowed, agent_recipes=chosen, skills=skills, **choices)
+                                          allowed_folders=allowed, agent_recipes=chosen, skills=skills, memory=memory,
+                                          **choices)
                 sent.task = self.engine.send(sent.params)
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None

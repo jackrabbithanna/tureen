@@ -18365,6 +18365,76 @@ msgstr "Wakala anatuma ujumbe"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Ruhusu wakala akuambie jambo katikati ya kazi yake, kwa arifa ya eneokazi."
 
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
+msgid "Memory"
+msgstr "Kumbukumbu"
+
+#: src/settings_registry.py
+msgid "Send agents the notes kept from earlier sessions, those for their folder and those for every folder, and let them save new ones, which asks you each time."
+msgstr "Watumie mawakala madokezo yaliyohifadhiwa kutoka vikao vya awali, ya folda yao na ya kila folda, na uwaruhusu kuhifadhi mapya, jambo unaloulizwa kila mara."
+
+#: src/widgets/agent_view.py
+msgid "The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time."
+msgstr "Wakala hutumiwa madokezo yaliyohifadhiwa kutoka vikao vya awali, na anaweza kuhifadhi mapya, jambo unaloulizwa kila mara."
+
+#: src/agent/saved.py
+#, python-brace-format
+msgid "{field}: must be an object that holds on, true or false, or nothing."
+msgstr "{field}: lazima iwe kitu chenye on, true au false, au kisicho na chochote."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "For this folder: {folder}"
+msgstr "Kwa folda hii: {folder}"
+
+#: src/run_words.py
+msgid "For every folder"
+msgstr "Kwa kila folda"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note: {words}"
+msgstr "Dokezo: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number}: {words}"
+msgstr "Dokezo #{number}: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Note #{number} now: {words}"
+msgstr "Dokezo #{number} sasa: {words}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Its new words: {words}"
+msgstr "Maneno yake mapya: {words}"
+
+#: src/tools/memory.py
+msgid "Save Note"
+msgstr "Hifadhi Dokezo"
+
+#: src/tools/memory.py
+msgid "Find Notes"
+msgstr "Tafuta Madokezo"
+
+#: src/tools/memory.py
+msgid "Forget Note"
+msgstr "Sahau Dokezo"
+
+#: src/tools/memory.py
+msgid "Allow the agent to save this note for later sessions?"
+msgstr "Ruhusu wakala ahifadhi dokezo hili kwa vikao vya baadaye?"
+
+#: src/tools/memory.py
+msgid "Allow the agent to change this note?"
+msgstr "Ruhusu wakala abadilishe dokezo hili?"
+
+#: src/tools/memory.py
+msgid "Allow the agent to forget this note?"
+msgstr "Ruhusu wakala asahau dokezo hili?"
+
 #: src/tools/notify.py
 msgid "Send Notification"
 msgstr "Tuma Arifa"
