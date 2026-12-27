@@ -57,6 +57,10 @@ def made(name, **arguments):
     return {'function': {'name': name, 'arguments': arguments}}
 
 
+# The tools step 17 gave an agent that works in no folder: rows of the plain list, on by default (`AgentTab.file_tools`).
+LATER = ('read_resource', 'create_collection', 'add_to_collection', 'notify')
+
+
 class Decided(KitTool):
     """Answers a decision's questions as `decide` does: its structured result holds the answers."""
     name, title, risk_class = 'kit_decide', 'Decided', READ
@@ -154,7 +158,7 @@ class AgentCase(ToolCase):
 
     def without_later(self, tab):
         """Switch off the tools step 17 gave an agent with no folder, so that a request is the size it was."""
-        for name in ('read_resource', 'create_collection', 'add_to_collection', 'notify'):
+        for name in LATER:
             switch = tab.switches.switches.get(name)
             if switch is not None:
                 switch.set_active(False)
@@ -510,7 +514,7 @@ class AgentViewTests(AgentCase):
         pump_until(lambda: not opened.tools_unread() and 'kit_read' in opened.switches.switches
                    and opened.switches.switches['kit_read'].get_active(), timeout=WAIT)
         self.assertEqual(self.on(opened), [name for name in opened.switches.switches
-                                           if name in self.default() or name == 'kit_read'])
+                                           if name in self.default() or name == 'kit_read' or name in LATER])
         self.assertFalse(opened.switches.switches['kit_network'].get_active())
         self.assertIn('kit_read', opened.tool_names())
         self.assertEqual(opened.chat_input.entry.read_draft(), 'Not sent yet.')
