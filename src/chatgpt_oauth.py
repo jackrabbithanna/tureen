@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 import jwt
 
 from .mcp.oauth import SCOPE, SCOPES_MOST, TOKEN
-from .mcp.oauth_http import SignInFailed, Stop, fetch, place_of
+from .mcp.oauth_http import Answer, SignInFailed, Stop, fetch, place_of
 
 ISSUER = 'https://auth.openai.com'
 DISCOVERY = ISSUER + '/.well-known/openid-configuration'
@@ -19,6 +19,8 @@ RESOURCE = 'https://api.openai.com/v1'
 DYNAMIC = 'dynamic_agent_client'
 PLAN = 'chatgpt.tokens.use.direct'
 SCOPES = 'openid profile email offline_access resource.invoke ' + PLAN
+UNUSABLE = ('invalid_grant', 'invalid_refresh_token', 'token_expired', 'refresh_token_expired',
+            'refresh_token_invalidated', 'refresh_token_reused')
 
 
 class Failed(Exception):
@@ -67,7 +69,7 @@ def address(host_id: str, redirect: str, state: str, nonce: str, challenge: str,
     return AUTHORIZE + '?' + urlencode(fields)
 
 
-def request(url: str, until: float, stop: Stop, form: dict | None = None) -> dict:
+def _answer(url: str, until: float, stop: Stop, form: dict | None) -> Answer:
     """Only the pinned issuer can be asked, including addresses learned from discovery."""
     if stop.is_set():
         raise Failed('cancelled')
@@ -80,15 +82,22 @@ def request(url: str, until: float, stop: Stop, form: dict | None = None) -> dic
         answer = fetch(url, False, until, stop, form=form)
     except SignInFailed:
         raise Failed('cancelled' if stop.is_set() else 'unreached') from None
-    body = answer.object()
     if answer.status == 429 or 500 <= answer.status <= 599:
         raise Failed('unreached')
+    return answer
+
+
+def request(url: str, until: float, stop: Stop, form: dict | None = None) -> dict:
+    answer = _answer(url, until, stop, form)
+    body = answer.object()
     if answer.status == 200 and body is not None and 'error' not in body:
         return body
     if form and body and answer.status in (400, 401):
-        if body.get('error') == 'invalid_client':
+        error = body.get('error')
+        code = error.get('code') if isinstance(error, dict) else error
+        if code == 'invalid_client':
             raise Failed('invalidClient')
-        if body.get('error') == 'invalid_grant':
+        if code in UNUSABLE:
             raise Failed('invalidGrant')
     raise Failed('answer')
 
@@ -98,6 +107,38 @@ def discovery(until: float, stop: Stop) -> dict:
     if metadata.get('issuer') != ISSUER:
         raise Failed('issuer')
     return metadata
+
+
+def renew(client_id: str, old: Tokens, stop: Stop) -> Tokens:
+    """Refresh never changes the verified identity. A successful rotation must supply both new tokens."""
+    form = dict(grant_type='refresh_token', client_id=client_id, refresh_token=old.refresh_token, resource=RESOURCE)
+    body = request(TOKEN_URL, time.monotonic() + 10, stop, form)
+    body['id_token'] = old.id_token
+    try:
+        found = tokens(body)
+        if found.refresh_token and found.refresh_token != old.refresh_token:
+            return found
+    except Failed:
+        pass
+    raise Failed('reconnect')
+
+
+def revoke(client_id: str, refresh: str, stop: Stop) -> bool:
+    """Revocation can succeed with an empty body. Retry temporary failures only, within one deadline."""
+    until = time.monotonic() + 20
+    form = dict(client_id=client_id, token=refresh, token_type_hint='refresh_token')
+    for delay in (0, .2, .5):
+        if stop.is_set() or time.monotonic() + delay >= until:
+            break
+        if delay:
+            time.sleep(delay)
+        try:
+            url = discovery(until, stop).get('revocation_endpoint', '')
+            return _answer(url, until, stop, form).status == 200
+        except Failed as error:
+            if error.code != 'unreached':
+                break
+    return False
 
 
 def _earliest(value: Any) -> float | None:

@@ -134,6 +134,11 @@ class Attempt:
                     self._owner._active = None
             return self._ended
 
+    @property
+    def ended(self) -> bool:
+        with self._owner._lock:
+            return bool(self._ended)
+
     def cancel(self) -> None:
         self._end('cancelled')
 

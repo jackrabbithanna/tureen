@@ -16,6 +16,7 @@ class AppContext:
     def __init__(self, storage_dir=None, progress=None, credentials=None):
         self.credentials = credentials if credentials is not None else CredentialStore()
         self.storage = ChatStorage(storage_dir, progress=progress, credentials=self.credentials)
+        self.chatgpt = self.storage.chatgpt
         self.services = Services()
         self.transport = Transport()
         self.providers = ProviderRegistry(self.transport, self.credentials)
@@ -69,6 +70,7 @@ class AppContext:
     def cancel_requests(self):
         """Stop active work and keep queued work from starting."""
         self.knowledge.cancel_all()
+        self.chatgpt.close()
         self.transport.cancel_all()
 
     def shutdown(self, wait=False):

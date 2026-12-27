@@ -2,9 +2,12 @@ import os
 import uuid
 from gettext import gettext as _
 from threading import RLock
+from pathlib import Path
 from typing import List, Dict, Any, Optional
 from gi.repository import GLib
 
+from .chatgpt_sessions import Sessions
+from .chatgpt_oauth import Failed
 from .database import DatabaseManager
 from .writer import OrderedWriter
 from .credentials import CredentialStore, CredentialError
@@ -29,6 +32,7 @@ class ChatStorage:
 
         # Initialize SQLite Database Manager
         self.db = DatabaseManager(self.db_path, progress=progress)
+        self.chatgpt = Sessions(Path(self.storage_dir), self.credentials, self.get_host)
 
         from .library_repository import LibraryRepository
         self.library = LibraryRepository(self.db, self.submit, self.get_all_hosts)
@@ -108,7 +112,12 @@ class ChatStorage:
         try:
             with self._host_lock:
                 host = self.get_host(host_id)
-                if host:
+                if host and host["provider"] == "chatgpt":
+                    try:
+                        self.chatgpt.delete(host_id)
+                    except Failed:
+                        raise CredentialError(_("The keyring did not take the change. Unlock it and try again.")) from None
+                elif host:
                     self.credentials.clear(host.get('credential_id'))
                 self.db.hosts.delete_host(host_id)
                 self.credentials.forget_session(host_id)
@@ -208,6 +217,7 @@ class ChatStorage:
 
     def close(self):
         """Release the database connections, once the writer has shut down."""
+        self.chatgpt.close()
         self.db.close()
 
     @property
