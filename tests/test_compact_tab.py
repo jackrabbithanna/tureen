@@ -359,11 +359,12 @@ class ChatCompactTests(ChatCompactCase):
         pump_until(lambda: len(self.tasks(tab)) == 7, timeout=WAIT)
         self.settled(tab)
         self.assertIn(SAID, self.given()[0]['content'])
-        notice = self.notice(tab)
+        self.notice(tab)
         self.pump(0.3)
         self.assertEqual(self.chat.call_count, 7)
         said = self.toasts(window)
-        self.click(notice.compact)  # nothing is left to win
+        # Nothing is left to win. The notice is found anew: a row drawn again meanwhile may show it in another widget.
+        self.click(self.notice(tab).compact)
         pump_until(lambda: said == [_('There is too little in the earlier messages to compact.')], timeout=WAIT)
         self.settled(tab)
         self.assertEqual((self.chat.call_count, len(self.tasks(tab))), (7, 7))
