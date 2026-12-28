@@ -20,6 +20,10 @@ go from one to the next.
 which is asked of the engine once it is shown, the second is a menu: as written, or with the diagrams as SVG or PNG images in
 files beside the document, in a folder the person chooses (WP-399, `plan_pictures`).
 
+**A diagram the document shows by its name** (WP-401, `named_diagrams`) is drawn at its newest version, and in the version that was
+approved at the one it was approved with, a line saying where a newer one exists; drawn again in its place as the agent draws it
+again. Its **Open** is its own window with its versions. **Copy** gives the block as it was written, a saved file the diagram itself.
+
 **The plan's question,** while it waits, is answered here as on its card, through the same `Answering`: the bar's buttons send
 the timeline's `answer`, and may be pressed when the card's may. They are offered at the version the question asks about
 alone. What a refused answer says is said here too (`Answering.failure`).
@@ -41,20 +45,22 @@ from typing import Any, Dict, List, Optional
 
 from gi.repository import Adw, Gio, GLib, GObject, Graphene, Gtk, Pango
 
-from .. import diagram_block, plan_comments, plan_compare, run_words
+from .. import diagram_block, named_diagrams, plan_comments, plan_compare, run_words
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..diagrams import files
 from ..export import choose_save, plan_file_name
 from ..history import display_chat_title
-from ..markdown_syntax import diagrams as diagrams_of
+from ..markdown_syntax import diagrams as diagrams_of, named_blocks
 from ..markdown_view import Heading, MarkdownView
+from ..named_diagrams import Names
 from . import timeline as tl
 from .answering import newest, open_questions, waits
 from .feedback import copy_text, toast
 from .plan_comment_list import (NEXT, RUN, CommentForm, CommentList, diagrams, located, on_diagram, pieces, selectable, selected,
                                 shown_at)
 from .plan_question import APPROVE, REVISE, STOP, asked, plan_question
+from .versions import Choice, newest_of, version_words
 
 log = logging.getLogger(__name__)
 
@@ -106,44 +112,12 @@ def counted_words(version: int, found: plan_compare.Comparison) -> str:
     return _('Compared with version {n}: {counts}').format(n=version, counts=', '.join(each for each in counts if each))
 
 
-class Choice(Gtk.DropDown):
-    """A drop-down of versions: `offer` lists them as (number, words), the chosen one kept; `chosen(number)` is told of the
-    person's own choice alone."""
-
-    def __init__(self, label: str, chosen) -> None:
-        factory = Gtk.SignalListItemFactory()
-        factory.connect('setup', lambda _factory, item: item.set_child(Gtk.Label(ellipsize=Pango.EllipsizeMode.END, xalign=0)))
-        factory.connect('bind', lambda _factory, item: item.get_child().set_text(item.get_item().get_string()))
-        super().__init__(model=Gtk.StringList(), factory=factory)
-        self.update_property([Gtk.AccessibleProperty.LABEL], [label])
-        self.listed: List[tuple] = []
-        self._offering = False
-        self._chosen = chosen
-        self.connect('notify::selected', self._picked)
-
-    def _picked(self, *_args) -> None:
-        at = self.get_selected()
-        if not self._offering and at < len(self.listed):
-            self._chosen(self.listed[at][0])
-
-    def offer(self, listed: List[tuple], number: Optional[int]) -> None:
-        self._offering = True
-        try:
-            if listed != self.listed:
-                self.listed = listed
-                self.set_model(Gtk.StringList.new([words for _number, words in listed]))
-            at = next((index for index, (each, _words) in enumerate(listed) if each == number), Gtk.INVALID_LIST_POSITION)
-            if at != self.get_selected():
-                self.set_selected(at)
-        finally:
-            self._offering = False
-
-
 class Change(Gtk.Box):
     """A block that is not as it was: its mark in words over it, told with it to a reader of the screen (a group of that
     name), a bar at its side, and for one changed what it was, folded."""
 
-    def __init__(self, entry: plan_compare.Entry, links: str, links_before: str) -> None:
+    def __init__(self, entry: plan_compare.Entry, links: str, links_before: str, names: Names, names_before: Names,
+                 opened) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, accessible_role=Gtk.AccessibleRole.GROUP,
                          css_classes=['plan-change', f'plan-{entry.mark}'])
         self.entry = entry
@@ -154,6 +128,8 @@ class Change(Gtk.Box):
                                                        else links))
         self.append(self.view)
         self.before: Optional[Gtk.Expander] = None
+        self._opens = opened
+        self.name(names, names_before)
         if entry.before is not None:
             # Translators: under a block of a plan document that was changed: opens to the block as it was.
             self.before = Gtk.Expander(label=_('Before'))
@@ -163,7 +139,17 @@ class Change(Gtk.Box):
 
     def _opened(self, expander: Gtk.Expander, _spec: Any) -> None:
         if expander.get_child() is None and self.entry.before is not None:
-            expander.set_child(MarkdownView(plan_compare.drawable(self.entry.before, self._links)))
+            before = MarkdownView(plan_compare.drawable(self.entry.before, self._links))
+            before.set_names(self._names_before, self._opens)
+            expander.set_child(before)
+
+    def name(self, names: Names, names_before: Names) -> None:
+        """What the names of diagrams are in the version shown, and in the one before."""
+        self._names_before = names_before
+        self.view.set_names(names_before if self.entry.mark == plan_compare.REMOVED else names, self._opens)
+        before = self.before.get_child() if self.before is not None else None
+        if isinstance(before, MarkdownView):
+            before.set_names(names_before, self._opens)
 
 
 class PlanWindow(Adw.Window):
@@ -191,6 +177,10 @@ class PlanWindow(Adw.Window):
         self._key: Any = None
         self._asked = self._drawing = 0
         self._reading: set = set()  # the versions whose text is being read
+        # What the names of diagrams are in each version read (WP-401), and the versions the approval names.
+        self.names: Dict[int, Names] = {}
+        self._approved_diagrams: dict = {}
+        self._naming = 0
         self._trouble = ''  # why the document could not be read
         self._question: Optional[str] = None  # the id of the question on the bar
         self._subscription: Optional[int] = None
@@ -402,6 +392,8 @@ class PlanWindow(Adw.Window):
             items = list(run_words.walk(reader.root))
             key = (reader.task_id, reader.root.fields.get('state'),
                    max((_version(item) or 0 for item in items), default=0),
+                   sum((item.fields.get('content') or {}).get('version') or 0 for item in items
+                       if item.fields.get('activityType') == run_words.NAMED_DIAGRAM),
                    sum(1 for item in items if item.kind == rd.CUSTOM and item.fields.get('name') == ev.PLAN_ANSWERED))
             if key != self._key:
                 self._key = key
@@ -433,6 +425,7 @@ class PlanWindow(Adw.Window):
             self._trouble = ''
             self._plan = plan.get('plan')
             self.approved = (plan.get('approval') or {}).get('version')
+            self._approved_diagrams = (plan.get('approval') or {}).get('diagrams') or {}
             title = tl.plain(display_chat_title(found.get('title') or ''))
             # Translators: the title of the window with a session's plan document; {title} is the session's.
             self.set_title(_('Plan · {title}').format(title=title) if title else _('Plan'))
@@ -442,6 +435,7 @@ class PlanWindow(Adw.Window):
             self._offer()
             self._draw_banner()
             self._draw_steps()
+            self._renew_names()
             self._show()
         self.rows.call(read, done)
 
@@ -470,11 +464,76 @@ class PlanWindow(Adw.Window):
             self.rows.call(lambda: engine.session_plan_document(params), done)
         return False
 
+    # The diagrams it shows by their names.
+
+    def _read_names(self, versions: List[int], done) -> None:
+        """What the names in these versions are now: in the approved one as it was approved, else the newest of each."""
+        engine, session, approved = self.engine, self.session_id, self.approved
+        texts = [(version, self.texts.get(version) or '', self._approved_diagrams if version == approved else None)
+                 for version in versions]
+        self.rows.call(lambda: {version: named_diagrams.read(engine, session, text, names)
+                                 for version, text, names in texts}, done)
+
+    def _need_names(self, version: int) -> bool:
+        """Whether a version's names are read; read now where they are not, once it is known which version is approved."""
+        if version in self.names:
+            return True
+        if not named_blocks(self.texts.get(version) or ''):
+            self.names[version] = {}
+            return True
+        if self._told is not None and ('names', version) not in self._reading:
+            self._reading.add(('names', version))
+            naming = self._naming
+
+            def done(result, error):
+                self._reading.discard(('names', version))
+                if self.closed:
+                    return
+                if error is not None:
+                    self._failed(error)
+                    return
+                if naming != self._naming:  # renewed since it was asked: approved, or a diagram drawn again
+                    self._need_names(version)
+                    return
+                self.names.update(result)
+                self._show()
+            self._read_names([version], done)
+        return False
+
+    def _renew_names(self) -> None:
+        """The names read again: a diagram may have a newer version, or the plan be approved now. The document stays where it
+        is."""
+        self._naming += 1
+        naming = self._naming
+        versions = [version for version, names in self.names.items() if names]
+        if not versions:
+            return
+
+        def done(result, error):
+            if self.closed or naming != self._naming or error is not None:
+                return
+            changed = [version for version, names in result.items() if names != self.names.get(version)]
+            self.names.update(result)
+            for version in changed:
+                self._draws.pop(version, None)
+            if self.drawn is None or not set(changed) & set(self.drawn):
+                return
+            shown, against = self.drawn
+            before = self.names.get(against) or {} if against is not None else {}
+            for view in self._views:
+                view.set_names(self.names.get(shown) or {}, self.rows.open_diagram)
+            for change in self.changes:
+                change.name(self.names.get(shown) or {}, before)
+            self._offer_comments()
+            self._draw_comments()
+            self._offer_pictures()
+        self._read_names(versions, done)
+
     # The versions.
 
     def newest(self) -> Optional[int]:
         """The number of the session's newest version, of those no turn replaced."""
-        return next((row['version'] for row in self.versions if not row.get('superseded')), None)
+        return newest_of(self.versions)
 
     def _from_answers(self) -> set:
         """The versions Tureen kept from a run's answer, as the session's runs say it."""
@@ -484,23 +543,9 @@ class PlanWindow(Adw.Window):
 
     def version_words(self, row: dict, newest_one: Optional[int], from_answers: set) -> str:
         """What a version is, in words."""
-        number = row['version']
-        if not row.get('size'):
-            # Translators: a version of a plan document with which the agent took the document away.
-            is_words = [_('cleared')]
-        else:
-            # Translators: each of these says what a version of a plan document is, as in "Version 3 (newest, approved)".
-            is_words = [_('newest')] if number == newest_one else []
-            if number == self.approved:
-                is_words.append(_('approved'))
-            if number in from_answers:
-                is_words.append(_('from the answer'))
-        if row.get('superseded'):
-            is_words.append(_('from a replaced turn'))
-        if not is_words:
-            return _('Version {n}').format(n=number)
-        # Translators: a version of a plan document, and what it is, as in "Version 3 (newest)".
-        return _('Version {n} ({words})').format(n=number, words=', '.join(is_words))
+        # Translators: a version of a plan document with which the agent took the document away.
+        return version_words(row, newest_one, self.approved, _('cleared'),
+                             _('from the answer') if row['version'] in from_answers else '')
 
     def _offer(self) -> None:
         """The two drop-downs, the versions chosen kept. One chosen that is no longer kept stays while its text is here."""
@@ -563,7 +608,8 @@ class PlanWindow(Adw.Window):
         self._drawing += 1  # a comparison under way is of versions chosen before
         wanted = (self.shown, self.against)
         read = [self._need(version) for version in wanted if version is not None]
-        if self.drawn == wanted or not all(read):
+        if self.drawn == wanted or not all(read) or not all(
+                [self._need_names(version) for version in wanted if version is not None]):
             self._draw_bar()
             return
         drawing, text = self._drawing, self.texts[self.shown]
@@ -588,6 +634,11 @@ class PlanWindow(Adw.Window):
     def _draw(self, wanted: tuple, text: Optional[str], found: Optional[plan_compare.Comparison], links: str,
               links_before: str) -> None:
         self.drawn, self._trouble = wanted, ''
+        names = self.names.get(wanted[0]) or {}
+        names_before = self.names.get(wanted[1]) or {} if wanted[1] is not None else {}
+        opened = self.rows.open_diagram
+        if found is None:
+            self.view.set_names(names, opened)
         self.view.update(text or '' if found is None else '')
         self.view.set_visible(found is None and bool(text))
         _said(self.nothing, '' if text or found is not None else _('This version is no longer kept.') if text is None
@@ -601,20 +652,17 @@ class PlanWindow(Adw.Window):
         for entry in found.entries if found is not None else ():
             if entry.mark == plan_compare.SAME:
                 same = MarkdownView(plan_compare.drawable(entry.text, links))
+                same.set_names(names, opened)
                 views.append(same)
                 self.changed.append(same)
                 continue
-            change = Change(entry, links, links_before)
+            change = Change(entry, links, links_before, names, names_before, opened)
             self.changes.append(change)
             self.changed.append(change)
             if entry.mark != plan_compare.REMOVED:
                 views.append(change.view)
-        self._views, self._drawn_text = views, '\n'.join(piece.text for piece in pieces(views))
-        if self.comments is not None:
-            for widget in selectable(views):
-                widget.set_extra_menu(self.menu)
-            for diagram in diagrams(views):
-                diagram.offer(_('Comment'), self._comment_on)
+        self._views = views
+        self._offer_comments()
         self.comment.set_visible(self.comments is not None and bool(text))
         self._selection_moved()
         self.changed.set_visible(found is not None)
@@ -643,6 +691,15 @@ class PlanWindow(Adw.Window):
 
     # The comments.
 
+    def _offer_comments(self) -> None:
+        """The text the comments are looked for in, as it is drawn, and Comment on its words and on its diagrams."""
+        self._drawn_text = '\n'.join(piece.text for piece in pieces(self._views))
+        if self.comments is not None:
+            for widget in selectable(self._views):
+                widget.set_extra_menu(self.menu)
+            for diagram in diagrams(self._views):
+                diagram.offer(_('Comment'), self._comment_on)
+
     def _selection_moved(self) -> None:
         if not self._looking and not self.closed:
             self._looking = GLib.idle_add(self._look)  # once what lost the selection is cleared too
@@ -663,12 +720,12 @@ class PlanWindow(Adw.Window):
 
     def _comment_on(self, diagram: diagram_block.DiagramBlock) -> None:
         """A diagram's Comment: the form for that diagram."""
-        self._write_comment(*on_diagram(self._views, diagram), diagram=True)
+        self._write_comment(*on_diagram(self._views, diagram), diagram=True, named=bool(diagram.name))
 
-    def _write_comment(self, quote: str, heading: str, diagram: bool = False) -> None:
+    def _write_comment(self, quote: str, heading: str, diagram: bool = False, named: bool = False) -> None:
         if self.drawn is None:
             return
-        comments, new = self.comments, plan_comments.comment(quote, heading, self.drawn[0], '', diagram)
+        comments, new = self.comments, plan_comments.comment(quote, heading, self.drawn[0], '', diagram, named)
 
         def done(text: str) -> None:
             comments.add({**new, 'text': text.strip()})
@@ -902,9 +959,13 @@ class PlanWindow(Adw.Window):
 
     # Saving, and the end.
 
+    def _standing(self) -> str:
+        """The version shown with each diagram it names in it, so that a file of it stands alone (WP-401)."""
+        return named_diagrams.standing(self.text(), self.names.get(self.shown) or {})
+
     def _offer_pictures(self) -> None:
         """Offer the version shown with its pictures where one of its diagrams can be drawn, once that is known."""
-        version, sources = self.shown, list(dict.fromkeys(diagrams_of(self.text())))
+        version, sources = self.shown, list(dict.fromkeys(diagrams_of(self._standing())))
         known, engine = diagram_block.drawings(), self.engine
         if not sources:
             self._draws[version] = False
@@ -934,7 +995,7 @@ class PlanWindow(Adw.Window):
     def save_pictures(self, kind: str) -> None:
         """The version shown, its diagrams as images of `kind`, written into a folder the person chooses. A folder, since a
         sandboxed Tureen given one file could write nothing beside it."""
-        text, known, engine = self.text(), diagram_block.drawings(), self.engine
+        text, known, engine = self._standing(), diagram_block.drawings(), self.engine
         name = plan_file_name(run_words.plan_title(text)).removesuffix('.md')
         dialog = Gtk.FileDialog(title=_('Choose Folder'))
 
@@ -970,8 +1031,9 @@ class PlanWindow(Adw.Window):
         dialog.select_folder(self, None, chosen)
 
     def save_as(self) -> None:
-        """Save as Markdown…: the version shown written where the person chooses, byte for byte."""
-        text = self.text()
+        """Save as Markdown…: the version shown written where the person chooses, byte for byte but for the diagrams it names,
+        which are written in it (`_standing`)."""
+        text = self._standing()
 
         def done(error):
             if not self.closed:

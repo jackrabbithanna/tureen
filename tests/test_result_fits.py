@@ -24,6 +24,7 @@ from src.agent import ask_user as asks
 from src.agent import context as contexts
 from src.agent import plan as plans
 from src.agent import plan_document as documents
+from src.agent import draw_diagram as drawing
 from src.agent import create_skill, presets, skill_list, skill_tools
 from src.agent import recipe as recipes
 from src.agent import subagents
@@ -538,6 +539,7 @@ TABLE = {
     'git': ('FileRows', 'an output of 1 MB, git scripted: the runner\'s words as the git tool gives them'),
     'update_plan': ('AgentRows', 'its one sentence (`plan.UPDATED`): a plan is not given back'),
     'write_plan': ('AgentRows', 'its one sentence (`plan_document.KEPT`) for a document with no faulty diagram: the document is not given back'),
+    'draw_diagram': ('AgentRows', 'a diagram read by its name whose source is at its bound (WP-401)'),
     'notify': ('AgentRows', 'the longest of its five sentences (WP-372): the message is not given back'),
     'remember': ('AgentRows', 'its longest sentence (WP-374): the note is not given back'),
     'recall': ('AgentRows', 'four hundred notes at their longest, all of which hold the word (WP-374)'),
@@ -1089,6 +1091,11 @@ class AgentRows(Rows):
         said = documents.KEPT.format(10 ** 6)
         stand = Stand('write_plan', lambda args, ctx: ToolResult(summary=said))
         self.both('write_plan', [], [call('write_plan')], said, stands=[stand], reader=False)
+
+    def test_draw_diagram(self):
+        found = {'version': 10 ** 6, 'title': 'x' * 120, 'source': lines(drawing.MOST_BYTES)}
+        tool = drawing.DrawDiagram(SimpleNamespace(named_diagram=lambda name: found))
+        self.both('draw_diagram', [], [call('draw_diagram', {'name': 'flow'})], 'line 0 ', stands=[tool])
 
     def test_update_plan(self):
         stand = Stand('update_plan', lambda args, ctx: ToolResult(summary=plans.UPDATED))

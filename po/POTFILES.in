@@ -239,7 +239,10 @@ src/widgets/plan_comment_list.py
 src/widgets/plan_question.py
 src/widgets/plan_window.py
 src/widgets/changes_window.py
+src/widgets/diagram_list.py
+src/widgets/diagram_versions.py
 src/widgets/diagram_window.py
+src/widgets/versions.py
 src/widgets/ask_question.py
 src/widgets/create_skill_card.py
 src/widgets/tool_view.py

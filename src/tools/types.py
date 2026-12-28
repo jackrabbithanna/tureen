@@ -283,9 +283,8 @@ ORIGINS = 'origins'
 ORIGINS_MOST = 8 * 1024
 
 
-# The mark a result keeps in its `facts` when its call kept the agent's plan (`update_plan`, WP-265, `agent.plan`, or its
-# document, `write_plan`, WP-330): not
-# counted toward Maximum tool calls (`Executor._fold`); for the stuck check a call as any.
+# The mark a result keeps in its `facts` when its call kept the agent's plan (`update_plan`, WP-265, `agent.plan`), its
+# document (`write_plan`, WP-330) or a diagram of the session's (`draw_diagram`, WP-401): not counted toward Maximum tool calls (`Executor._fold`); for the stuck check a call as any.
 PLAN = 'plan'
 
 
@@ -571,13 +570,13 @@ class Tool:
     leaves it false. `server_id` is the outside MCP server a tool is from (`tools.mcp`); None for Tureen's own.
     `by_host` marks a tool a model's host runs as it answers (`tools.host_search`): its definition is never offered as
     a function, and a call of it is never run. `unasked` marks a tool of an agent's loop's own that changes nothing but
-    the run's own record (`update_plan`, WP-265; `write_plan`, WP-330; `ask_user`, WP-290): the policy lets its call
+    the run's own record (`update_plan`, WP-265; `write_plan`, WP-330; `draw_diagram`, WP-401; `ask_user`, WP-290): the policy lets its call
     run unasked, before the limits (`policy.BY_OWN`), and the executor does not count it toward Maximum tool calls. `as_written` marks a tool
     whose arguments are its own text (`create_skill`, WP-312): no `{{handle}}` in them is replaced, so that what the log
     has of a call, which a question's card shows, is what the tool gets. `declined`, where given, is what the model reads
     of a call a person answered no to, in place of the executor's words. `withheld` marks a tool that is never offered,
     though a call of it is known and ends in the tool's own words (a sub-agent's `write_plan`, WP-330). `in_turn` marks a
-    tool whose calls of one reply run one after another, in their order (`write_plan`). `live_output` marks a tool whose
+    tool whose calls of one reply run one after another, in their order (`write_plan`, `draw_diagram`). `live_output` marks a tool whose
     `output` a person is shown as it comes (`ToolContext.progress`): a command's, git's, and a model's reply; never an
     outside server's."""
     name: str = ''

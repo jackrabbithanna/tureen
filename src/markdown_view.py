@@ -9,7 +9,8 @@ from gi.repository import Gtk, Gdk, Gio, GLib, Graphene, Gsk, Pango, GObject, Ad
 
 from . import citations, math_render
 from .diagram_block import DiagramBlock
-from .markdown_syntax import FENCE, FENCE_CLOSE, FENCE_OPEN, is_diagram, table_start
+from .markdown_syntax import FENCE, FENCE_CLOSE, FENCE_OPEN, is_diagram, named_blocks, named_diagram, table_start
+from .named_diagrams import Names
 
 try:
     import markdown
@@ -729,6 +730,10 @@ class MarkdownView(Gtk.Box):
         self._settled_text: str = ''
         self._settled_widget: Optional[Gtk.Widget] = None
 
+        # What the names of a session's diagrams are, for a view that is told (`set_names`), and what opens one.
+        self._names: Optional[Names] = None
+        self._opened: Any = None
+
         self._theme_handler_id = None
         if Adw:
             sm = Adw.StyleManager.get_default()
@@ -789,6 +794,14 @@ class MarkdownView(Gtk.Box):
         self._token = citations.token(self._secret) if self._marks else None
         self._text = citations.drawn(text, self._marks, self._secret) if self._marks else text
         self.render(streaming)
+
+    def set_names(self, names: Optional[Names], opened: Any = None) -> None:
+        """Draw a block that names a diagram of a session (step 20, WP-401) as that diagram: `names` says which version each name
+        is (`named_diagrams.read`), and `opened(name, version)` opens it. A view never told draws the block as code."""
+        if names != self._names:
+            self._names, self._opened = names, opened
+            if named_blocks(self._text):
+                self.render()
 
     def open_mark(self, uri: str, label: 'MathLabel') -> None:
         """Show what the mark pressed in `label` cites, in a popover at the mark."""
@@ -881,7 +894,7 @@ class MarkdownView(Gtk.Box):
                     block['data'] = data
             elif block['type'] != 'text':
                 block['content'] = self._unmarked(block['content'])  # no mark's place (`citations.marks`)
-                if block['type'] == 'diagram' and not streaming:
+                if block['type'] == 'diagram' and 'named' not in block and not streaming:
                     block['closed'] = True
         return blocks
 
@@ -918,8 +931,12 @@ class MarkdownView(Gtk.Box):
                     i += 1
                 
                 block = {'type': 'code', 'lang': lang, 'content': "\n".join(code_lines)}
+                named = named_diagram(lang, block['content']) if self._names is not None else None
                 if is_diagram(lang):
                     block.update(type='diagram', closed=closed)
+                elif named is not None:
+                    block.update(type='diagram', named=named,
+                                 lang='mermaid' if (self._names or {}).get(named) is not None else lang)
                 blocks.append(block)
                 continue
             
@@ -971,8 +988,10 @@ class MarkdownView(Gtk.Box):
                 elif block['type'] == 'math' and isinstance(curr_child, MathBlock):
                     curr_child.set_tex(block['content'])
                     match = True
-                elif block['type'] == 'diagram' and isinstance(curr_child, DiagramBlock):
-                    curr_child.set(block['content'], block['closed'])
+                elif (block['type'] == 'diagram' and isinstance(curr_child, DiagramBlock)
+                      and (curr_child.code._lang == block['lang'] and curr_child.name if 'named' in block
+                           else not curr_child.name)):
+                    self._set_diagram(curr_child, block)
                     match = True
             
             if match and curr_child:
@@ -1011,10 +1030,16 @@ class MarkdownView(Gtk.Box):
         elif block['type'] == 'diagram':
              code = self._create_code_widget(block['lang'], block['content'])
              diagram = DiagramBlock(code, code._toolbar, lambda source: self._update_code_block(code, block['lang'], source))
-             diagram.set(block['content'], block['closed'])
+             self._set_diagram(diagram, block)
              return diagram
         else: # code
              return self._create_code_widget(block['lang'], block['content'])
+
+    def _set_diagram(self, diagram: DiagramBlock, block: Dict[str, Any]) -> None:
+        if 'named' in block:
+            diagram.set_named(block['named'], block['content'], self._names or {}, self._opened)
+        else:
+            diagram.set(block['content'], block['closed'])
 
     def _create_code_widget(self, lang: str, code: str) -> Gtk.Box:
         """Creates a styled code view widget, using GtkSource if available."""

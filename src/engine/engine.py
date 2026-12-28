@@ -1238,7 +1238,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self.connections, self.host_store, self.rule_store = stores.connections, stores.hosts, stores.rules
         self.recipe_store, self.server_store, self.folder_store = stores.recipes, stores.servers, stores.folders
         self.agent_store, self.skill_store = stores.agents, stores.skills
-        self.change_store, self.note_store = stores.changes, stores.notes
+        self.change_store, self.note_store, self.diagram_store = stores.changes, stores.notes, stores.diagrams
         self.note_store.changed = self._notes_changed
         if hasattr(self.folder_store, 'changed'):
             self.folder_store.changed = self._folders_changed

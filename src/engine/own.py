@@ -101,7 +101,8 @@ DEFS: dict = {
     # A session's approval of its plan (step 12, WP-285): when, in which run, and which version of the plan document
     # (WP-331; not there for steps approved with no document); its text is `sessions/plan`'s.
     'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}},
-                            {'version': {'type': 'integer', 'minimum': 1}}),
+                            {'version': {'type': 'integer', 'minimum': 1},
+                             'diagrams': {'type': 'object', 'additionalProperties': {'type': 'integer', 'minimum': 1}}}),
     'SessionRow': _object({'contextId': ID, 'kind': {'enum': list(LISTED)}, 'title': {'type': 'string'},
                            'isPinned': {'type': 'boolean'}, 'updatedAt': TIME},
                           {'matchId': ID, 'snippet': {'type': 'string'}}),
@@ -132,6 +133,14 @@ DEFS: dict = {
                             'superseded': FLAG}),
     'PlanDocument': _object({'version': {'type': 'integer', 'minimum': 1}, 'at': TIME, 'taskId': ID, 'size': COUNT,
                              'superseded': FLAG, 'text': TEXT}),
+    # A version of a session's named diagram (WP-401): as a plan document's, with the title it was given and the sub-agent of
+    # that run that wrote it (`by`, not there for its first agent); a size of 0 is one that removed the diagram.
+    'DiagramVersion': _object({'name': ID, 'version': {'type': 'integer', 'minimum': 1}, 'at': TIME, 'taskId': ID,
+                               'title': TEXT, 'size': COUNT, 'superseded': FLAG}, {'by': _ref('DiagramAuthor'), 'source': TEXT}),
+    'DiagramAuthor': _object({'id': ID}, {'name': TEXT}),
+    # A diagram of a session that is not removed: its newest version's title and number, and every version kept, newest first.
+    'NamedDiagram': _object({'name': ID, 'title': TEXT, 'version': {'type': 'integer', 'minimum': 1},
+                             'versions': {'type': 'array', 'items': _ref('DiagramVersion')}}),
     'Draft': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'text': {'type': 'string'},
                       'settings': {'type': 'object'}, 'targets': {'type': 'array'},
                       'attachments': {'type': 'array', 'items': _ref('Attachment')},
@@ -180,6 +189,11 @@ DEFS: dict = {
     'sessions/planDocument#params': _object({'contextId': ID}, {'version': {'type': 'integer', 'minimum': 1}}),
     'sessions/planDocument#result': _object({'document': {'oneOf': [{'type': 'null'}, _ref('PlanDocument')]},
                                              'versions': {'type': 'array', 'items': _ref('PlanVersion')}}),
+    'sessions/diagrams#params': _object({'contextId': ID}),
+    'sessions/diagrams#result': _object({'diagrams': {'type': 'array', 'items': _ref('NamedDiagram')}}),
+    'sessions/diagram#params': _object({'contextId': ID, 'name': ID}, {'version': {'type': 'integer', 'minimum': 1}}),
+    'sessions/diagram#result': _object({'diagram': {'oneOf': [{'type': 'null'}, _ref('DiagramVersion')]},
+                                        'versions': {'type': 'array', 'items': _ref('DiagramVersion')}}),
     'sessions/clearPlanDocument#params': _object({'contextId': ID}),
     'sessions/clearPlanDocument#result': _object({'cleared': FLAG}),
     'sessions/compact#params': _object({'contextId': ID}, {
@@ -1338,7 +1352,8 @@ CALLS = {
     'sessions/search': 'search_sessions', 'sessions/update': 'update_session',
     'sessions/deleteAll': 'delete_all_sessions', 'sessions/export': 'export_session',
     'sessions/context': 'session_context', 'sessions/plan': 'session_plan',
-    'sessions/planDocument': 'session_plan_document',
+    'sessions/planDocument': 'session_plan_document', 'sessions/diagrams': 'session_diagrams',
+    'sessions/diagram': 'session_diagram',
     'sessions/clearPlanDocument': 'clear_plan_document', 'sessions/compact': 'compact_session',
     'sessions/undoCompact': 'undo_compact', 'sessions/countTokens': 'count_tokens', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
     'drafts/save': 'save_draft', 'drafts/delete': 'delete_draft', 'artifacts/read': 'read_artifact',
@@ -1495,7 +1510,7 @@ def session(row: Optional[dict]) -> Optional[dict]:
 
 
 def plan_approval(value: Any) -> Optional[dict]:
-    """A session's approval of its plan as a record gives it (`{at, taskId, version?}`, WP-285), from its row's column; None for
+    """A session's approval of its plan as a record gives it (`{at, taskId, version?, diagrams?}`, WP-285, WP-401), from its row's column; None for
     none. Its text is not given here: `sessions/plan` gives it."""
     found = value
     if isinstance(found, str):  # the column's JSON, read here: the window loads this module, and no store
@@ -1506,9 +1521,12 @@ def plan_approval(value: Any) -> Optional[dict]:
     if not isinstance(found, dict) or not isinstance(found.get('at'), (int, float)) \
             or isinstance(found.get('at'), bool) or not isinstance(found.get('text'), str):
         return None
-    task_id, version = found.get('taskId'), found.get('version')
+    task_id, version, diagrams = found.get('taskId'), found.get('version'), found.get('diagrams')
+    shown = {name: number for name, number in diagrams.items() if type(number) is int and number > 0} \
+        if isinstance(diagrams, dict) else {}
     return {'at': rec.timestamp(found['at']), 'taskId': task_id if isinstance(task_id, str) and task_id else None,
-            **({'version': version} if type(version) is int and version > 0 else {})}
+            **({'version': version} if type(version) is int and version > 0 else {}),
+            **({'diagrams': shown} if shown else {})}
 
 
 def plan_version(row: dict) -> dict:
@@ -1516,6 +1534,15 @@ def plan_version(row: dict) -> dict:
     made = {'version': row['version'], 'at': rec.timestamp(row['at']), 'taskId': row['run_id'], 'size': row['size'],
             'superseded': row['superseded']}
     return dict(made, text=row['text']) if 'text' in row else made
+
+
+def diagram_version(row: dict) -> dict:
+    """A version of a session's named diagram from its row (`diagram_store`), its source where the row has it."""
+    made = {'name': row['name'], 'version': row['version'], 'at': rec.timestamp(row['at']), 'taskId': row['run_id'],
+            'title': row['title'], 'size': row['size'], 'superseded': row['superseded']}
+    if row['agent_id']:
+        made['by'] = {'id': row['agent_id'], **({'name': row['agent_name']} if row['agent_name'] else {})}
+    return dict(made, source=row['source']) if 'source' in row else made
 
 
 def session_row(row: dict) -> dict:
@@ -1604,6 +1631,7 @@ class Part:
     storage: Any
     context: Any
     run_store: Any
+    diagram_store: Any
     settings_store: Any
     rule_store: Any
     recipe_store: Any

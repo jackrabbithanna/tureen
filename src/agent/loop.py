@@ -226,7 +226,7 @@ from . import notes as session_notes
 from . import own_instructions
 from . import owner as owners
 from . import plan as plans
-from . import plan_document
+from . import draw_diagram, plan_document
 from . import plan_first
 from . import presets
 from . import project_skills
@@ -1211,8 +1211,8 @@ class AgentKind(RunKind):
         """The run's set: the tools its record switches on that are registered now, and every other registered tool
         switched off; of the tools a run may name (`presets.listed`), so the OS tools only in a run with a working
         folder, and `shell` there only where commands can run. A name no longer registered or not listed is left out,
-        and a call to it is settled as unknown. The plan's one switch, `update_plan`, brings `write_plan` with it
-        (`presets.with_document`, WP-330). `read_resource` is left out, neither offered nor known, in a run with no server
+        and a call to it is settled as unknown. The plan's one switch, `update_plan`, brings `write_plan` and
+        `draw_diagram` with it (`presets.with_document`, WP-330, WP-401). `read_resource` is left out, neither offered nor known, in a run with no server
         whose resources are switched on, so that such a run pays nothing for it, and `notify` while its switch is off
         (WP-372), and those of the notes kept between sessions while the run has none (`offers_memory`, WP-374); and all of
         these and the tools that keep something in the library (`NEVER_OUTSIDE`) in one of an outside client's (`profile`),
@@ -1630,10 +1630,10 @@ class AgentKind(RunKind):
                 agents.offered(tools.names())
             # The agent's question to the person (WP-290), the run's first agent's alone, where the run has it on.
             tools = tools.putting([asks.AskUser(context)])
-        # The agent's plan (WP-265), the parent's or a sub-agent's own, where the run has it on; and the plan document's
-        # tool (WP-330), which a sub-agent is not offered.
-        tools = self._with_skills(context, tools.putting([plans.UpdatePlan(context), plan_document.WritePlan(context)]),
-                                  target)
+        # The agent's plan (WP-265), the parent's or a sub-agent's own, where the run has it on; the plan document's
+        # tool (WP-330), which a sub-agent is not offered; and that of the session's diagrams (WP-401), which it is.
+        tools = self._with_skills(context, tools.putting([
+            plans.UpdatePlan(context), plan_document.WritePlan(context), draw_diagram.DrawDiagram(context)]), target)
         # Over the most outside tools a run may send, they are held back and the model finds among them, the run's
         # tools as it started deciding (`tools.finding`).
         search = finding.over(tools, context.settings)
@@ -1955,8 +1955,13 @@ class AgentKind(RunKind):
         return (owners.of(context) is None and plan_document.NAME in tools.names()
                 and not self.plan_denied(context, plan_document.NAME))
 
+    def draws(self, context, tools) -> bool:
+        """Whether the agent of `context` may call `draw_diagram`: among its tools switched on, and refused by no deny rule."""
+        return draw_diagram.NAME in tools.names() and not tools.is_off(draw_diagram.NAME) \
+            and not self.plan_denied(context, draw_diagram.NAME)
+
     def plan_denied(self, context, tool: str = plans.NAME) -> bool:
-        """Whether a deny rule that binds the run refuses `update_plan`, or the other tool of the plan's named
+        """Whether a deny rule that binds the run refuses `update_plan`, or the other tool of its switch named
         (`tools.policy`: a deny rule refuses it whatever the rest says), for every agent of the run."""
         rules = getattr(self.app.executor, 'rules', None)
         try:
@@ -1974,7 +1979,10 @@ class AgentKind(RunKind):
 
         The document is given whole or by its handle (`_held_text`); where the session's checklist is completed, by one
         line with its title and its handle, unless the document was written in a run after the one that completed the
-        checklist, whose steps are then not the document's."""
+        checklist, whose steps are then not the document's.
+
+        Last, or alone, which named diagrams the session has (WP-401, `agent.draw_diagram.noted`), where the run may call
+        `draw_diagram`."""
         if plans.given_in(context.history()) is not None:
             return
         found = plans.session_plan(context.newest_activity(plans.TYPE))
@@ -1986,6 +1994,8 @@ class AgentKind(RunKind):
             text, held = self._held_text(context, stretch, document['text'], finished)
             value = plan_document.given(value, document, text, context.plan_approval(), finished,
                                         not self.plan_denied(context, plan_document.NAME))
+        if self.draws(context, stretch.tools):
+            value = draw_diagram.noted(value, [row for row in context.named_diagrams() if row['run_id'] != context.task_id])
         self._emit_given(context, value, held)
 
     def _hand_document(self, context, stretch) -> None:
@@ -2161,7 +2171,8 @@ class AgentKind(RunKind):
                           owner=owner)[0]
         if found is not None:
             said.insert(0, summaries.note(found.text, found.truncated, stretch.connection.kind in summaries.JOINED,
-                                          found.plan, found.plan_text, found.skills, found.document))
+                                          found.plan, found.plan_text, found.skills, found.document,
+                                          diagrams=found.diagrams))
         if stretch.window.limit is None and stretch.lists_running and stretch.own_asked and not stretch.asked_loaded:
             # The context learned after the run's first request: the cap is worked out again for it, and the wire
             # and the measure follow, before the request is estimated.
@@ -2428,12 +2439,25 @@ class AgentKind(RunKind):
                                page_figure(stretch.connection, stretch.details))
 
     def _beside(self, context, stretch, details, made, found, fits) -> summaries.Beside:
-        """What goes with a summary of the agent's work: its plan, its plan document and its skills."""
+        """What goes with a summary of the agent's work: its plan, its plan document, which diagrams the session has and its
+        skills."""
         plan = self._kept_plan(context, details, made, found)
         document, held = self._kept_document(context, stretch, made)
+        diagrams = self._kept_diagrams(context, stretch, made)
         skills = self._kept_skills(context, stretch, details, made, found,
-                                   lambda skills: fits(summaries.Beside(plan, document, skills)))
-        return summaries.Beside(plan, document, skills, {HELD: held} if held is not None else {})
+                                   lambda skills: fits(summaries.Beside(plan, document, skills, diagrams=diagrams)))
+        return summaries.Beside(plan, document, skills, {HELD: held} if held is not None else {}, diagrams)
+
+    def _kept_diagrams(self, context, stretch, made) -> Optional[dict]:
+        """Which of the session's named diagrams a summary names (WP-401, `agent.draw_diagram.kept`), as they are now, where
+        the agent may call `draw_diagram`; None for none, and where the note the run was given of them is still sent."""
+        if not self.draws(context, stretch.tools):
+            return None
+        note = plans.given_in(context.history(), owners.of(context))
+        if note is not None and note[1].get('diagrams') and not (
+                made.task_id == context.task_id and made.through is not None and note[0] <= made.through):
+            return None
+        return draw_diagram.kept(context.named_diagrams())
 
     @staticmethod
     def _kept_plan(context, details, made, found) -> Optional[dict]:

@@ -148,6 +148,8 @@ PROGRESS = 'progress'
 PLAN = 'plan'
 # The same of a written version of the session's plan document (`run_words.PLAN_DOCUMENT`, WP-330).
 PLAN_DOCUMENT = 'planDocument'
+# And of a version of a named diagram (`run_words.NAMED_DIAGRAM`, WP-401).
+NAMED_DIAGRAM = 'namedDiagram'
 # Each piece's type, and the field that names what it belongs to.
 _PIECES = {piece: key for piece, key in ev.CONTENT.values()}
 # What each end closes: its pieces' type.
@@ -524,6 +526,11 @@ the step under way, and the call under way in
             self._say(cell_text(plan_written_words(event) or ''))
             if self.in_place and self.step is not None:
                 self._place(self.step)
+        elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == NAMED_DIAGRAM:
+            from ..run_words import diagram_written_words
+            self._say(cell_text(diagram_written_words(event) or ''))
+            if self.in_place and self.step is not None:
+                self._place(self.step)
         elif note_text(event) is not None:
             self._say(note_text(event) or '')
             if self.in_place and self.step is not None:
@@ -557,6 +564,9 @@ the step under way, and the call under way in
         elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN:
             for line in self._plan(agent_id, event.get('content')):
                 self._agent_say(name, line)
+        elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == NAMED_DIAGRAM:
+            from ..run_words import diagram_written_words
+            self._agent_say(name, cell_text(diagram_written_words(event) or ''))
         elif kind in (ev.SUBAGENT_FINISHED, ev.SUBAGENT_ERROR):
             state = agent_state({'state': 'failed' if kind == ev.SUBAGENT_ERROR else
                                  'suspended' if (event.get('outcome') or {}).get('type') == 'suspended' else 'finished',

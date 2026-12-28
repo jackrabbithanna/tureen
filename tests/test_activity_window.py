@@ -253,6 +253,22 @@ class ActivityTests(AgentCase):
         self.assertIn('second · test · Thinking: High', said)
         self.assertIn(_('Ended'), said)
 
+    def test_a_diagram_a_run_drew_is_opened_from_its_line_and_closes_with_the_page(self):
+        self.chat.side_effect = script(calls({'function': {'name': 'draw_diagram', 'arguments': {
+            'name': 'flow', 'title': 'The flow', 'source': 'flowchart TD\n  A --> B'}}}), answer('Drawn.'))
+        session = self.command(agent_params('Draw it.', rec.target(self.host['id'], 'test'), tools=('draw_diagram',)))
+        window, _tab = self.window()
+        page = self.page(self.activity(window), session)
+        row = next(row for row in page.timeline.store if run_words.diagram_version_written(row.fields) == ('flow', 1))
+        page.timeline.show_row(row.id)
+        pump_until(lambda: page.timeline.row_widget(row.id) is not None, timeout=WAIT)
+        self.click(page.timeline.row_widget(row.id).open)
+        opened = page.rows.diagram_windows['flow']
+        pump_until(lambda: opened.named.drawn == (1, None) and opened.get_mapped(), timeout=WAIT)
+        self.assertEqual((opened.source, opened.get_transient_for()), ('flowchart TD\n  A --> B', page.get_root()))
+        page.close()
+        self.assertTrue(opened.closed)
+
     def test_a_row_opens_its_session_read_only_with_its_timeline(self):
         session = self.agent_session('Plan the trip.')
         window, _tab = self.window()

@@ -28,10 +28,10 @@ OS = 'os'
 # (an agent's run, a chat's own switch), never offered as functions, nor to an outside MCP client.
 HOST = 'host'
 # The source of the tools an agent's loop has of its own (`agent.subagents`, WP-257, WP-258; `agent.plan`, WP-265;
-# `agent.plan_document`, WP-330; `agent.ask_user`, WP-290; `agent.create_skill`, WP-312): `update_plan`, `write_plan`,
-# `ask_user`, `create_skill`, `spawn_agent`, `wait_agent`, `send_input`, `close_agent` and `list_agents`, registered as
-# placeholders the loop puts its own in place of; listed only for an agent's run, never offered to an outside MCP client, and a call
-# that reaches a placeholder ends in words.
+# `agent.plan_document`, WP-330; `agent.draw_diagram`, WP-401; `agent.ask_user`, WP-290; `agent.create_skill`, WP-312):
+# `update_plan`, `write_plan`, `draw_diagram`, `ask_user`, `create_skill`, `spawn_agent`, `wait_agent`, `send_input`,
+# `close_agent` and `list_agents`, registered as placeholders the loop puts its own in place of; listed only for an agent's
+# run, never offered to an outside MCP client, and a call that reaches a placeholder ends in words.
 AGENTS = 'agents'
 # The source of the tool that reads what outside MCP servers offer (`tools.resources`, step 17, WP-366): listed for an
 # agent's run alone, and never offered to an outside MCP client, nor to an agent one started.

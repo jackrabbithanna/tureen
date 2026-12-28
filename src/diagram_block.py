@@ -26,6 +26,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gsk, Gtk, Pango
 from .diagrams import files, raster
 from .diagrams.files import label_of
 from .lanes import HostLanes
+from .named_diagrams import Names, Shown
 
 log = logging.getLogger(__name__)
 
@@ -360,11 +361,17 @@ class DiagramBlock(Gtk.Box):
         self.save_as = SaveAs(self.save)
         self.open = Gtk.Button(label=_('Open'))
         self.open.connect('clicked', lambda _button: self._open())
+        # One that stands for a named diagram of a session (WP-401): its name, and once that is read the version shown.
+        self.name = ''
+        self.shown: Optional[Shown] = None
+        self.opened: Optional[Callable[[str, int], None]] = None  # opens the diagram in its window with its versions
+        self.said = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False,
+                              css_classes=['caption', 'dim-label'])
         self.offered: Optional[Gtk.Button] = None  # the one of whoever shows the block (`offer`)
         self.bar = Adw.WrapBox(child_spacing=6, line_spacing=6, halign=Gtk.Align.END)
         for button in (self.show_source, self.copy_source, self.save_as, self.open):
             self.bar.append(button)
-        for widget in (self.picture, self.code, self.note, self.bar):
+        for widget in (self.picture, self.code, self.note, self.said, self.bar):
             self.append(widget)
         self.connect('map', lambda _block: self._look())
         self.connect('unmap', lambda _block: self._leave())
@@ -373,6 +380,25 @@ class DiagramBlock(Gtk.Box):
 
     def set(self, source: str, whole: bool) -> None:
         """The source, and whether it is `whole`: nothing is drawn of one still being written."""
+        self._set(source, whole)
+
+    def set_named(self, name: str, text: str, names: Names, opened: Optional[Callable[[str, int], None]]) -> None:
+        """Stand for the diagram `name`: drawn as the version `names` has of it. One it has none of, or not yet, is the code
+        `text`; the first with a line that says so."""
+        self.name, self.shown, self.opened = name, names.get(name), opened
+        words = ''
+        if self.shown is None and name in names:
+            # Translators: under a block of a plan that names a diagram of the session's which is not there; {0} is the name.
+            words = _('This session has no diagram named {0}.').format(name)
+        elif self.shown is not None and self.shown.newer is not None:
+            # Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the
+            # diagram's newest.
+            words = _('As approved: version {0}. Version {1} is newer.').format(self.shown.version, self.shown.newer)
+        self.said.set_text(words)
+        self.said.set_visible(bool(words))
+        self._set(self.shown.source if self.shown is not None else text, self.shown is not None)
+
+    def _set(self, source: str, whole: bool) -> None:
         if source == self.source and whole == self.whole:
             return
         if source != self.source:
@@ -488,6 +514,9 @@ class DiagramBlock(Gtk.Box):
     # What its buttons do.
 
     def _open(self) -> None:
+        if self.shown is not None and self.opened is not None:
+            self.opened(self.shown.name, self.shown.version)
+            return
         from .widgets.diagram_window import open_diagram
         open_diagram(self.open, self.source or '', self.title)
 
@@ -498,7 +527,7 @@ class DiagramBlock(Gtk.Box):
             if source == self.source:
                 self._failure = words
                 self._arrange()
-        save_diagram(self.get_root(), kind, source, self.title, failed)
+        save_diagram(self.get_root(), kind, source, self.title or (self.shown.title if self.shown is not None else ''), failed)
 
 
 __all__ = ['DiagramBlock', 'DiagramPicture', 'Drawings', 'SaveAs', 'drawings', 'fault_words', 'label_of', 'said_of',

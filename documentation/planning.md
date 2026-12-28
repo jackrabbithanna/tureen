@@ -55,7 +55,7 @@ While steps are left, the page's title says how many are done, such as **Plan 2/
 The plan window shows the document at full size, beside the main window, so that you can read it next to the run's timeline. Open it with **Open Plan** on the **Plan** page or on the card that asks for the plan's approval, or with **Open** on the timeline's line of a version. A tab has one: opened again, the same window comes forward, at the version you opened. It closes with its tab. A session shown in the [Activity window](agents.md#the-activity-window) has a plan window too, which takes no comments.
 
 - **Beside the document** is a column: **Contents**, the document's headings, each of which brings its part into view; **Steps**, the session's checklist; and your [comments](#comments). In a narrow window the column folds away, and **Toggle Sidebar** shows it.
-- **Copy** puts the version shown on the clipboard, in Markdown. **Save as Markdown…** asks where to save it, and writes it exactly as it was written. Where the version has a diagram that can be drawn, the button is a menu: **As Written** does that, and **With SVG Images** and **With PNG Images** ask for a folder and write the document there, with each diagram as a picture in a file beside it.
+- **Copy** puts the version shown on the clipboard, in Markdown. **Save as Markdown…** asks where to save it, and writes it exactly as it was written, but for a diagram that the plan shows by its name, which is written in it as Mermaid text. Where the version has a diagram that can be drawn, the button is a menu: **As Written** does that, and **With SVG Images** and **With PNG Images** ask for a folder and write the document there, with each diagram as a picture in a file beside it.
 - **A version written while you read** moves nothing: a banner says **Version 3 has been written.**, and **Show It** goes to it.
 
 ### Versions
@@ -115,7 +115,7 @@ Every agent of the run, the orchestrator and each sub-agent, is held the same wa
 | --- | --- |
 | Reading files, searching, and the web: `read`, `ls`, `find`, `grep`, **Fetch Web Page**, **Search Collection**, the host's web search | Runs, asked about or not as the settings say |
 | A git operation that only reads, such as `status`, `diff` or `log` | Runs, as the settings say |
-| **Keep a Plan**, **Write a Plan** and **Ask a Question** | Run: they change nothing |
+| **Keep a Plan**, **Write a Plan**, **Draw a Diagram** and **Ask a Question** | Run: they change nothing |
 | A model on a free host, such as **Generate Text** or a sub-agent started there | Runs, as the settings say |
 | A call that *changes files or data*, or *uses a paid host, which may cost money*: `write`, `edit`, a git operation that changes the repository, **Generate Text**, **Decide** or **Generate Image** on a paid host, a sub-agent started or sent more to do on a paid host | Refused |
 | git's `fetch` and `push`, which change the repository's or the remote's references | Refused |

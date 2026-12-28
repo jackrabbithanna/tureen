@@ -237,8 +237,8 @@ class WordsTests(unittest.TestCase):
             self.assertEqual(refused.code, DENY)
 
     def test_the_switch_is_one(self):
-        self.assertEqual(presets.tool_names(['ls', 'write_plan', 'update_plan']), ['ls', 'update_plan'])
-        self.assertEqual(presets.with_document(['update_plan', 'ls']), ['update_plan', 'write_plan', 'ls'])
+        self.assertEqual(presets.tool_names(['ls', 'write_plan', 'draw_diagram', 'update_plan']), ['ls', 'update_plan'])
+        self.assertEqual(presets.with_document(['update_plan', 'ls']), ['update_plan', 'write_plan', 'draw_diagram', 'ls'])
         self.assertEqual(presets.with_document(['ls']), ['ls'])
         self.assertNotIn(documents.NAME, presets.OWN_TOOLS)
 
@@ -385,7 +385,7 @@ class RunTests(DocumentCase):
         self.run_agent([piece('Fine.'), done()], tools=['kit_read'])
         self.assertEqual(self.offered(self.calls[-1]), ['kit_read'])
         self.assertNotIn(documents.NAME, json.dumps([self.calls[-1][key] for key in ('messages', 'tools')]))
-        both = [documents.NAME, plans.NAME]
+        both = [documents.NAME, plans.NAME, presets.DRAW_DIAGRAM]
         for named in (plans.NAME, documents.NAME):
             with self.subTest(named=named):
                 self.run_agent([piece('Fine.'), done()], tools=['kit_read', named])

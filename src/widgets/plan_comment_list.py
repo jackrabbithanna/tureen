@@ -98,7 +98,8 @@ def pieces(views: List[MarkdownView]) -> List[Piece]:
             rows = [block.store.get_item(index).cells for index in range(block.store.get_n_items())]
             found += [Piece(at, block, markup_text(cell)) for row in rows for cell in row]
         elif isinstance(block, DiagramBlock):
-            found.append(Piece(at, block, block.source or ''))
+            named = f'\n{plan_comments.named_text(block.name)}' if block.name else ''
+            found.append(Piece(at, block, f'{block.source or ""}{named}'))
         else:
             found += [Piece(at, part, _text(part)) for part in _parts(block)]
     return found
@@ -121,9 +122,10 @@ def _under(views: List[MarkdownView], at: int, part: Optional[Gtk.Widget] = None
 
 
 def on_diagram(views: List[MarkdownView], diagram: DiagramBlock) -> Tuple[str, str]:
-    """What a comment on a diagram quotes, its source, and the heading it stands under."""
+    """What a comment on a diagram quotes, its source, or its name where the document shows it by that, and the heading it stands
+    under."""
     at = next((number for number, each in _blocks(views) if each is diagram), 0)
-    return diagram.source or '', _under(views, at)
+    return diagram.name or diagram.source or '', _under(views, at)
 
 
 def selected(views: List[MarkdownView]) -> Optional[Tuple[str, str]]:
@@ -161,9 +163,9 @@ def located(views: List[MarkdownView], headings: List[Heading], each: dict) -> T
     for after in (begins, (0, 0)):
         for piece in found:
             if piece.block >= after[0]:
-                at = plan_comments.find(each['quote'], piece.text, after[1] if piece.block == after[0] else 0)
+                at = plan_comments.find(plan_comments.sought(each), piece.text, after[1] if piece.block == after[0] else 0)
                 if at is not None:
-                    return piece, at, heading
+                    return piece, 0 if each.get('named') else at, heading
     return None, 0, heading
 
 

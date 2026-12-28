@@ -174,6 +174,25 @@ class SessionCalls(own.Part):
         return self._out({'document': own.plan_version(found) if found is not None else None,
                           'versions': [own.plan_version(row) for row in runs.plan_document_versions(context_id)]})
 
+    def session_diagrams(self, params: Any) -> dict:
+        """`sessions/diagrams`: the session's named diagrams (`diagram_store`, WP-401) that are not removed, the one written
+        last first, each with every version kept, without their sources. Read-only, as `sessions/plan` is."""
+        params = own.params('sessions/diagrams', self._in(params))
+        return self._out({'diagrams': [
+            {'name': row['name'], 'title': row['title'], 'version': row['version'],
+             'versions': [own.diagram_version(each) for each in row['versions']]}
+            for row in self.diagram_store.listed(params['contextId'])]})
+
+    def session_diagram(self, params: Any) -> dict:
+        """`sessions/diagram`: one of the session's named diagrams: its newest version that is not superseded, or the one
+        numbered `version`, with its source (`diagram`; null for none, or where it was removed), and every version kept
+        without its source (`versions`), newest first, one that removed it with the size 0. Read-only."""
+        params = own.params('sessions/diagram', self._in(params))
+        context_id, name = params['contextId'], params['name']
+        found = self.diagram_store.get(context_id, name, params.get('version'))
+        return self._out({'diagram': own.diagram_version(found) if found is not None else None,
+                          'versions': [own.diagram_version(row) for row in self.diagram_store.versions(context_id, name)]})
+
     def export_session(self, params: Any) -> dict:
         """`sessions/export`: a listed session written out as a file is, in Markdown or JSON, stored as an artifact
         no run takes, its images in the text. The engine knows it by its table of exports (`_exports`): the text

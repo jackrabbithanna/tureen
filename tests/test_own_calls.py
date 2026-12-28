@@ -52,6 +52,7 @@ SOME = {
     'sessions/get': {'contextId': 'x'}, 'sessions/overview': {}, 'sessions/list': {}, 'sessions/search': {'query': 'a'},
     'sessions/context': {'contextId': 'x'}, 'sessions/plan': {'contextId': 'x'},
     'sessions/planDocument': {'contextId': 'x'}, 'sessions/clearPlanDocument': {'contextId': 'x'},
+    'sessions/diagrams': {'contextId': 'x'}, 'sessions/diagram': {'contextId': 'x', 'name': 'flow'},
     'sessions/compact': {'contextId': 'x'},
     'sessions/undoCompact': {'contextId': 'x'}, 'sessions/countTokens': {'message': {}, 'metadata': {}},
     'sessions/export': {'contextId': 'x', 'format': 'json'},

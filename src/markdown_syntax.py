@@ -1,7 +1,7 @@
 """How the Markdown of a reply is read, by what draws it (`markdown_view`, `math_render`) and by what finds the places a
 citation's mark may stand in it (`citations`): fences, the diagrams in them, tables and equations. Headless; it loads nothing of Tureen's."""
 import re
-from typing import List, NamedTuple, Optional
+from typing import Callable, List, NamedTuple, Optional
 
 TABLE_DELIMITER = re.compile(r'^ {0,3}\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?$')
 FENCE = re.compile(r'^\s*(`{3,}|~{3,})')
@@ -28,8 +28,15 @@ def is_diagram(language: str) -> bool:
     return language.lower().split()[:1] == ['mermaid']
 
 
+def named_diagram(language: str, content: str) -> Optional[str]:
+    """The name in a fenced block that stands for one of a session's named diagrams (step 20, WP-401): its language is `diagram`
+    and its one line is the name; None for any other block."""
+    lines = [line.strip() for line in content.split('\n') if line.strip()]
+    return lines[0] if language.lower().split()[:1] == ['diagram'] and len(lines) == 1 else None
+
+
 class DiagramText(NamedTuple):
-    """A Mermaid diagram of a text: its source, the lines it takes with its fences (from 0, `end` the first after it), and
+    """A Mermaid diagram of a text: its source (or of one a block names, the name), the lines it takes with its fences (from 0, `end` the first after it), and
     how far its fence stands in."""
     source: str
     start: int
@@ -40,27 +47,42 @@ class DiagramText(NamedTuple):
 def diagram_blocks(text: str) -> List[DiagramText]:
     """A text's Mermaid diagrams, in order, as `markdown_view` reads them; one whose fence is not closed goes on to the
     end."""
+    return _fenced(text, lambda language, content: content if is_diagram(language) else None)
+
+
+def named_blocks(text: str) -> List[DiagramText]:
+    """The blocks of a text that stand for a named diagram (`named_diagram`), in order, each with the name as its source."""
+    return _fenced(text, named_diagram)
+
+
+def _fenced(text: str, read: Callable[[str, str], Optional[str]]) -> List[DiagramText]:
+    """The fenced blocks of which `read(language, content)` gives something."""
     found: List[DiagramText] = []
+    language = ''
     fence = lead = ''  # what opened the block a line is in
     start = 0
-    source: Optional[List[str]] = None  # its lines, where it is a diagram
+    source: List[str] = []  # its lines
+
+    def ended(end: int) -> None:
+        given = read(language, '\n'.join(source))
+        if given is not None:
+            found.append(DiagramText(given, start, end, lead))
     lines = text.split('\n')
     for number, line in enumerate(lines):
         if fence:
             close = FENCE_CLOSE.match(line)
             if close is not None and close[2][0] == fence[0] and len(close[2]) >= len(fence):
-                if source is not None:
-                    found.append(DiagramText('\n'.join(source), start, number + 1, lead))
-                fence, source = '', None
-            elif source is not None:
+                ended(number + 1)
+                fence = ''
+            else:
                 source.append(line)
             continue
         opening = FENCE_OPEN.match(line)
         if opening is not None:
-            lead, fence, source = opening[1], opening[2], [] if is_diagram(opening[3]) else None
+            lead, fence, language, source = opening[1], opening[2], opening[3], []
             start = number
-    if source is not None:
-        found.append(DiagramText('\n'.join(source), start, len(lines), lead))
+    if fence:
+        ended(len(lines))
     return found
 
 

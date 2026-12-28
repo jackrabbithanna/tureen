@@ -36,7 +36,8 @@ run plans and past a limit, and a deny rule refuses it.
 **Given to a later run** (WP-334): the session's document, approved or not, follows the checklist in the run's
 `events.PLAN_GIVEN` (`noted`, `given`), or stands there alone, its text whole or by a handle (`agent.loop.AgentKind._give_plan`);
 one whose checklist is completed is named in one line (`finished`). The event's `document` is `{version, title, start}`,
-`start` where the document's words begin in `content`, and `finished` where they are that line. A sub-agent started with
+`start` where the document's words begin in `content`, and `finished` where they are that line; and `end` where they end, where
+the session's named diagrams follow them (`agent.draw_diagram.noted`). A sub-agent started with
 `plan_document` has it so after its task and its own first plan (`started`). A summary's record keeps
 `{version, title, content}` (`kept`), whose words follow its note."""
 from typing import Any, Callable, Optional
@@ -46,7 +47,7 @@ from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge, fitted_document
 from ..run_words import PLAN_FROM_ANSWER, TITLE_CHARS, plan_title as title_of, write_plan_title
 from ..tools.types import PLAN, READ, Tool, ToolContext, ToolError, ToolResult
 from . import diagram_faults, owner as owners
-from .plan import cleaned
+from .plan import cleaned, replaced
 from .presets import WRITE_PLAN
 
 NAME = WRITE_PLAN
@@ -54,8 +55,6 @@ NAME = WRITE_PLAN
 TYPE = 'planDocument'
 # What a version kept from an answer says it is from (`keep_answer`).
 ANSWER = PLAN_FROM_ANSWER
-# How many of the places a passage is found at are named.
-NAMED_PLACES = 5
 # Words a model reads, in English.
 DESCRIPTION = ('Write the plan document the person reads, in Markdown: the goal, what you found, the approach and why, '
                'what will change, how it will be checked, what is still open. Write one when the user asks for a plan, or '
@@ -105,21 +104,6 @@ def placeholder() -> str:
     return f'{NAME} is a tool of an agent\'s run alone; it cannot be called here.'
 
 
-def _replaced(text: str, old: str, new: str) -> str:
-    """`text` with the one place `old` is at replaced by `new`; ToolError where it is at none or at more."""
-    places: list = []
-    at = text.find(old)
-    while at != -1:
-        places.append(at)
-        at = text.find(old, at + 1)
-    if not places:
-        raise ToolError(MISSING)
-    if len(places) > 1:
-        lines = [str(text.count('\n', 0, place) + 1) for place in places[:NAMED_PLACES]]
-        raise ToolError(TWICE.format(len(places), ', '.join(lines) + (', …' if len(places) > NAMED_PLACES else '')))
-    return text[:places[0]] + new + text[places[0] + len(old):]
-
-
 def changed(args: dict) -> Callable[[Optional[dict]], str]:
     """What makes the next version's text of the newest one (`RunStore.write_plan_document`'s `make`) by a call's
     arguments. ToolError, in words a model reads, from it or from what it gives, for a call that does not fit."""
@@ -135,7 +119,7 @@ def changed(args: dict) -> Callable[[Optional[dict]], str]:
     def made(newest: Optional[dict]) -> str:
         if passage and newest is None:
             raise ToolError(NONE_YET)
-        text = _replaced(newest['text'], old, new) if newest is not None and passage else content
+        text = replaced(newest['text'], old, new, MISSING, TWICE) if newest is not None and passage else content
         if text.strip():
             return text
         if passage:
@@ -198,7 +182,10 @@ class WritePlan(Tool):
         if not row['size']:
             return ToolResult(summary=CLEARED, facts=facts)
         check = getattr(self.context, 'check_diagram', None)
-        faults = diagram_faults.words(texts[-1], before, check, MEND, cancel) if check is not None else ''
+        named = getattr(self.context, 'named_diagrams', None)
+        faults = diagram_faults.words(
+            texts[-1], before, check, MEND, cancel,
+            named=(lambda: [row['name'] for row in named()]) if named is not None else None) if check is not None else ''
         return ToolResult(summary='\n\n'.join(part for part in (KEPT.format(row['version']), faults) if part), facts=facts)
 
 
@@ -261,7 +248,7 @@ def words_in(value: dict) -> Optional[dict]:
     facts = value.get('document')
     if not isinstance(facts, dict):
         return None
-    return {'version': facts['version'], 'title': facts['title'], 'content': value['content'][facts['start']:]}
+    return {'version': facts['version'], 'title': facts['title'], 'content': value['content'][facts['start']:facts.get('end')]}
 
 
 def kept(document: dict, text: str, approval: Optional[dict]) -> dict:

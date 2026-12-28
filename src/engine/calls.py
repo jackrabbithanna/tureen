@@ -164,6 +164,7 @@ OWN_ACCESS = {
     # A session's own settings are a window's to change for any session, a command's for a command's session alone
     # (`sessions.settings_refusal`): the call is told who asks, as the session's role and allowed-model calls are.
     'sessions/context': READ, 'sessions/plan': READ, 'sessions/planDocument': READ,
+    'sessions/diagrams': READ, 'sessions/diagram': READ,
     'sessions/clearPlanDocument': WRITE, 'sessions/compact': WRITE, 'sessions/undoCompact': WRITE,
     # It writes nothing, but sends a chat and a draft to a host at a person's word: the window's, whose button it is.
     'sessions/countTokens': WINDOW,

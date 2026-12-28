@@ -272,8 +272,8 @@ class KeptDetails:
 
 
 def plan_approval(value) -> Optional[dict]:
-    """A session's approval of its plan as its row keeps it (`{at, taskId, text, version?}`, `version` the plan document's
-    it approved, WP-331), or None: none, or one not in that shape."""
+    """A session's approval of its plan as its row keeps it (`{at, taskId, text, version?, diagrams?}`, `version` the plan
+    document's it approved, WP-331, and `diagrams` the version of each diagram that names, by name, WP-401), or None: none, or one not in that shape."""
     if isinstance(value, str):
         try:
             value = json.loads(value)
@@ -415,8 +415,8 @@ class RunDatabase(Repository):
         return True
 
     def approve_plan(self, session_id, approval):
-        """Mark a session's plan approved (WP-285): `approval` is `{at, taskId, text, version?}`, the version of
-        the plan document approved and its text (WP-331). Only the run that asked writes it; no settings part can.
+        """Mark a session's plan approved (WP-285): `approval` is `{at, taskId, text, version?, diagrams?}`, the version of
+        the plan document approved and its text (WP-331), and the versions of the diagrams it names (WP-401). Only the run that asked writes it; no settings part can.
         Returns whether the session exists."""
         with self._get_conn() as conn:
             changed = conn.execute('UPDATE sessions SET plan_approval=? WHERE id=?',

@@ -13,6 +13,7 @@ from .agent_store import AgentDatabase
 from .artifact_store import ArtifactDatabase
 from .collections_store import MIGRATION as COLLECTIONS_MIGRATION
 from .connections import ConnectionProvider
+from .diagram_store import MIGRATION as DIAGRAM_MIGRATION, NamedDiagramDatabase
 from .file_changes import FileChangeDatabase
 from .host_store import HostDatabase
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
@@ -123,8 +124,10 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     # Version 54: what a `write` or an `edit` wrote, kept from then on, and what commands and git changed in a run's
     # repository (`file_changes`).
     file_changes.MIGRATION,
-    # Version 55: the notes agents keep between sessions (`notes_store`). The next is version 56.
+    # Version 55: the notes agents keep between sessions (`notes_store`).
     NOTES_MIGRATION,
+    # Version 56: the versions of a session's named diagrams (`diagram_store`). The next is version 57.
+    DIAGRAM_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.
@@ -183,6 +186,7 @@ class DatabaseManager:
         self.skills = SkillDatabase(self.connections, os.path.dirname(os.path.abspath(db_path)))
         self.changes = FileChangeDatabase(self.connections, self.artifacts)
         self.notes = NoteDatabase(self.connections)
+        self.diagrams = NamedDiagramDatabase(self.connections)
         try:
             self._prepare_upgrade()
             self._init_db()
