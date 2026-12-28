@@ -225,7 +225,7 @@ language selection, review findings, and translation checks.
  
 ## Contribute
 
-The [GNOME Code of Conduct](https://conduct.gnome.org/) is applicable to this project
+The [GNOME Code of Conduct](https://conduct.gnome.org/) is applicable to this project.
 
 
 ## License
