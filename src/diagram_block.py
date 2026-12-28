@@ -367,6 +367,7 @@ class DiagramBlock(Gtk.Box):
         self.save_as = SaveAs(self.save)
         self.open = Gtk.Button(label=_('Open'))
         self.open.connect('clicked', lambda _button: self._open())
+        self.offered: Optional[Gtk.Button] = None  # the one of whoever shows the block (`offer`)
         self.bar = Adw.WrapBox(child_spacing=6, line_spacing=6, halign=Gtk.Align.END)
         for button in (self.show_source, self.copy_source, self.save_as, self.open):
             self.bar.append(button)
@@ -481,6 +482,15 @@ class DiagramBlock(Gtk.Box):
         quiet = self.fault is not None and self.fault.reason == 'unavailable'
         for name, wanted in (('dim-label', quiet), ('error', not quiet)):
             (self.note.add_css_class if wanted else self.note.remove_css_class)(name)
+
+    def offer(self, words: str, does: Callable[['DiagramBlock'], None]) -> None:
+        """A button more in this block's bar, for whoever shows it: `does` is given the block. Offered again, it stands in
+        place of the one before."""
+        if self.offered is not None:
+            self.bar.remove(self.offered)
+        self.offered = Gtk.Button(label=words)
+        self.offered.connect('clicked', lambda _button: does(self))
+        self.bar.append(self.offered)
 
     # What its buttons do.
 

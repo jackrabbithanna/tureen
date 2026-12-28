@@ -1,7 +1,7 @@
 """How the Markdown of a reply is read, by what draws it (`markdown_view`, `math_render`) and by what finds the places a
-citation's mark may stand in it (`citations`): fences, tables and equations. Headless; it loads nothing of Tureen's."""
+citation's mark may stand in it (`citations`): fences, the diagrams in them, tables and equations. Headless; it loads nothing of Tureen's."""
 import re
-from typing import List
+from typing import List, Optional
 
 TABLE_DELIMITER = re.compile(r'^ {0,3}\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?$')
 FENCE = re.compile(r'^\s*(`{3,}|~{3,})')
@@ -21,6 +21,49 @@ INLINE_MATH = re.compile(
     r'|(?<![\\$\w=/&?#])\$(?P<dollar>[^\s$](?:[^$\n]*?[^\s$\\])?)\$(?![\w$])'
     r'|(?P<open>\\\[.*\Z)',  # A display equation that is still streaming in.
     re.S)
+
+
+def is_diagram(language: str) -> bool:
+    """Whether a fenced block of the language `language`, the words after its fence, is a Mermaid diagram."""
+    return language.lower().split()[:1] == ['mermaid']
+
+
+def diagrams(text: str) -> List[str]:
+    """The sources of a text's Mermaid diagrams, in order, as `markdown_view` reads them; one whose fence is not closed goes
+    on to the end."""
+    found: List[str] = []
+    fence = ''  # what opened the block a line is in
+    source: Optional[List[str]] = None  # its lines, where it is a diagram
+    for line in text.split('\n'):
+        if fence:
+            close = FENCE_CLOSE.match(line)
+            if close is not None and close[2][0] == fence[0] and len(close[2]) >= len(fence):
+                if source is not None:
+                    found.append('\n'.join(source))
+                fence, source = '', None
+            elif source is not None:
+                source.append(line)
+            continue
+        opening = FENCE_OPEN.match(line)
+        if opening is not None:
+            fence, source = opening[2], [] if is_diagram(opening[3]) else None
+    if source is not None:
+        found.append('\n'.join(source))
+    return found
+
+
+def diagram_type(source: str) -> Optional[str]:
+    """The word that names a Mermaid diagram's type, in small letters, past its front matter, directives and comments; None
+    for a source with none. The two names of a flowchart are one, and so are a type's versions."""
+    lines = [line.strip() for line in source.split('\n')]
+    first = next((index for index, line in enumerate(lines) if line), len(lines))
+    if lines[first:first + 1] == ['---'] and '---' in lines[first + 1:]:
+        lines = lines[lines.index('---', first + 1) + 1:]
+    words = next((line.split() for line in lines if line and not line.startswith('%%')), None)
+    if words is None:
+        return None
+    name = re.sub(r'-v\d+$', '', words[0].lower())
+    return 'flowchart' if name == 'graph' else name
 
 
 def is_bare_equation(line: str) -> bool:

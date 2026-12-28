@@ -10,7 +10,10 @@ registry of a runtime as it starts (`Tools`), so that a tool renamed or an argum
 - A name with an underscore is always in backticks.
 - A block marked `json` holds the arguments of one call, of the tool the paragraph before it names last, and fits that
   tool's input schema.
-- A path in backticks is a file of the skill, and the body names every file there is beside it."""
+- A path in backticks is a file of the skill, and the body names every file there is beside it.
+
+**And to what Mermaid draws** (WP-398): each example of a diagram is drawn, by the real renderer, and the rules of a type's
+page are those of Tureen's hints (`diagrams.hints`)."""
 import json
 import re
 import subprocess
@@ -24,6 +27,8 @@ import jsonschema
 from skill_kit import BUILT_IN, BUILT_IN_NAMES as NAMES
 from src.agent import skill_list, skill_tools
 from src.agent.presets import SKILL_TOOLS
+from src.diagrams import hints
+from src.diagrams.renderer import Renderer
 from src.runtime import Runtime
 from src.skills import files, places, reading
 from src.tools import finding, handles
@@ -218,6 +223,69 @@ class ToolTests(unittest.TestCase):
         table = text.split('## The four types')[1].split('\n\n')[1]
         questions = self.tools.schemas['decide']['properties']['questions']['additionalProperties']
         self.assertEqual([row.split()[1] for row in table.splitlines()[2:]], questions['properties']['type']['enum'])
+
+
+class DiagramTests(unittest.TestCase):
+    # The page of each type, and Mermaid's name of it.
+    PAGES = {'flowchart': 'flowchart-v2', 'sequence': 'sequence', 'class': 'classDiagram', 'state': 'stateDiagram', 'er': 'er',
+             'agentflow': 'agentflow'}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.renderer = Renderer()
+        cls.addClassCleanup(cls.renderer.close)
+        folder = FOLDER / 'tureen-diagrams'
+        cls.body = (folder / 'SKILL.md').read_text(encoding='utf-8')
+        cls.pages = {path.stem: path.read_text(encoding='utf-8') for path in (folder / 'references').iterdir()}
+
+    def examples(self, page):
+        return [source for language, source in FENCE.findall(self.pages[page]) if language == 'mermaid']
+
+    def fault(self, source):
+        return self.renderer.draw(source, 'light', check=True).get('error')
+
+    def test_each_type_taught_has_its_page_and_every_example_is_drawn(self):
+        self.assertEqual(set(self.pages), set(self.PAGES))
+        self.assertNotIn('```', self.body)
+        for page, kind in self.PAGES.items():
+            self.assertTrue(self.examples(page))
+            for source in self.examples(page):
+                with self.subTest(page=page, source=source[:40]):
+                    drawn = self.renderer.draw(source, 'light', check=True)
+                    self.assertNotIn('error', drawn)
+                    self.assertEqual(drawn['type'], kind)
+
+    def test_the_words_that_cannot_be_ids_are_those_the_hints_know(self):
+        for page, kind in self.PAGES.items():
+            with self.subTest(page=page):
+                line = re.search(r'These words cannot be ids[^:]*: ((?:"\w+"(?:, )?)+)', self.pages[page])
+                self.assertIsNotNone(line)
+                self.assertEqual(re.findall(r'"(\w+)"', line[1]),
+                                 sorted({word for place in hints.PLACES[kind] for word in place.words.split()}, key=str.lower))
+
+    def test_the_rule_on_semicolons_is_the_hint_s_and_stands_with_its_own_types(self):
+        self.assertEqual([page for page in sorted(self.pages) if 'semicolon' in self.pages[page]], ['sequence', 'state'])
+        self.assertNotIn('semicolon', self.body)
+        for said in ('ends the statement', 'a comma', '#59;'):
+            self.assertIn(said, self.pages['sequence'])
+            self.assertIn(said, hints.SEMICOLON)
+        source, = self.examples('sequence')
+        line = next(number for number, text in enumerate(source.split('\n'), 1) if 'Approved,' in text)
+        self.assertEqual(self.fault(source.replace('Approved,', 'Approved;'))['hint'], hints.SEMICOLON.format(line=line))
+        self.assertIsNone(self.fault(source.replace('Approved,', 'Approved#59;')))
+
+    def test_what_the_pages_call_a_fault_is_one(self):
+        for page, before, after in (
+                ('flowchart', '["Order more (by mail)"]', '[Order more (by mail)]'),
+                ('flowchart', '-- no -->', '-->|no (none)|'), ('flowchart', '[Pack it]', '[Pack "it"]'),
+                ('sequence', 'S-)P: Send', 'P-->>-S: Send'), ('class', 'int count', 'dict count = {}'),
+                ('state', 'Packing', 'being-packed'), ('er', ' : places', ''), ('er', ' : places', ' : belongs to'),
+                ('er', 'int id PK', "enum('a') id"), ('agentflow', 'shape: tool', 'shape: agent'),
+                ('agentflow', '["Sum it up"]', '[Sum (it) up]'), ('agentflow', 'refdoc }\nend', 'refdoc }')):
+            source = self.examples(page)[0]
+            with self.subTest(page=page, after=after):
+                self.assertIn(before, source)
+                self.assertEqual((self.fault(source.replace(before, after)) or {}).get('reason'), 'syntax')
 
 
 if __name__ == '__main__':

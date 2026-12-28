@@ -24,7 +24,7 @@ alone. What a refused answer says is said here too (`Answering.failure`).
 
 **Comments** (WP-333; `plan_comment_list`, whose module says how a passage is read). Words of the version shown are selected
 and commented with **Comment**, by the button, its shortcut (`COMMENT_KEYS`) or the menu of the words; **Comment on the Whole
-Plan** quotes none. While two versions are compared the blocks of the version shown take comments, those removed and those of
+Plan** quotes none, and a diagram has a **Comment** of its own in its bar, which quotes its source (WP-398). While two versions are compared the blocks of the version shown take comments, those removed and those of
 before do not. They are listed under the steps, and one button sends them all, its words saying where: with the plan's
 question's answer Send Back, to the run at work, or into the tab's next message. They are the tab's (`rows.comments`), and
 the Activity window's page, which has none, offers no comment.
@@ -48,7 +48,8 @@ from ..markdown_view import Heading, MarkdownView
 from . import timeline as tl
 from .answering import newest, open_questions, waits
 from .feedback import copy_text, toast
-from .plan_comment_list import NEXT, RUN, CommentForm, CommentList, located, pieces, selectable, selected
+from .plan_comment_list import (NEXT, RUN, CommentForm, CommentList, diagrams, located, on_diagram, pieces, selectable, selected,
+                                shown_at)
 from .plan_question import APPROVE, REVISE, STOP, asked, plan_question
 
 log = logging.getLogger(__name__)
@@ -593,6 +594,8 @@ class PlanWindow(Adw.Window):
         if self.comments is not None:
             for widget in selectable(views):
                 widget.set_extra_menu(self.menu)
+            for diagram in diagrams(views):
+                diagram.offer(_('Comment'), self._comment_on)
         self.comment.set_visible(self.comments is not None and bool(text))
         self._selection_moved()
         self.changed.set_visible(found is not None)
@@ -638,10 +641,14 @@ class PlanWindow(Adw.Window):
         quote, heading = selected(self._views) or ('', '')
         self._write_comment(quote, heading)
 
-    def _write_comment(self, quote: str, heading: str) -> None:
+    def _comment_on(self, diagram: diagram_block.DiagramBlock) -> None:
+        """A diagram's Comment: the form for that diagram."""
+        self._write_comment(*on_diagram(self._views, diagram), diagram=True)
+
+    def _write_comment(self, quote: str, heading: str, diagram: bool = False) -> None:
         if self.drawn is None:
             return
-        comments, new = self.comments, plan_comments.comment(quote, heading, self.drawn[0], '')
+        comments, new = self.comments, plan_comments.comment(quote, heading, self.drawn[0], '', diagram)
 
         def done(text: str) -> None:
             comments.add({**new, 'text': text.strip()})
@@ -671,14 +678,15 @@ class PlanWindow(Adw.Window):
                 self.go_to(heading)
             return
         self._uncover()
-        if isinstance(piece.widget, Gtk.Label):
-            self._scroll_to_text(piece.widget, len(piece.widget.get_text()[:at].encode('utf-8')))
-        elif isinstance(piece.widget, Gtk.TextView):
-            place = piece.widget.get_iter_location(piece.widget.get_buffer().get_iter_at_offset(at))
-            _x, y = piece.widget.buffer_to_window_coords(Gtk.TextWindowType.WIDGET, place.x, place.y)
-            self._scroll_to(piece.widget, y)
+        widget = shown_at(piece)
+        if isinstance(widget, Gtk.Label):
+            self._scroll_to_text(widget, len(widget.get_text()[:at].encode('utf-8')))
+        elif isinstance(widget, Gtk.TextView):
+            place = widget.get_iter_location(widget.get_buffer().get_iter_at_offset(at))
+            _x, y = widget.buffer_to_window_coords(Gtk.TextWindowType.WIDGET, place.x, place.y)
+            self._scroll_to(widget, y)
         else:
-            self._scroll_to(piece.widget)
+            self._scroll_to(widget)
 
     def _draw_comments(self) -> None:
         """The comments listed, as the version drawn has their quotes or not."""

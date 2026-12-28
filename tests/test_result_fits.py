@@ -534,7 +534,7 @@ TABLE = {
     'command': ('FileRows', 'a kept command\'s report of an output of 1 MB, scripted: the same result as `shell`\'s'),
     'git': ('FileRows', 'an output of 1 MB, git scripted: the runner\'s words as the git tool gives them'),
     'update_plan': ('AgentRows', 'its one sentence (`plan.UPDATED`): a plan is not given back'),
-    'write_plan': ('AgentRows', 'its one sentence (`plan_document.KEPT`): the document is not given back'),
+    'write_plan': ('AgentRows', 'its one sentence (`plan_document.KEPT`) for a document with no faulty diagram: the document is not given back'),
     'notify': ('AgentRows', 'the longest of its five sentences (WP-372): the message is not given back'),
     'remember': ('AgentRows', 'its longest sentence (WP-374): the note is not given back'),
     'recall': ('AgentRows', 'four hundred notes at their longest, all of which hold the word (WP-374)'),

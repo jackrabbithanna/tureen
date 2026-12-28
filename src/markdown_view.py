@@ -9,7 +9,7 @@ from gi.repository import Gtk, Gdk, Gio, GLib, Graphene, Gsk, Pango, GObject, Ad
 
 from . import citations, math_render
 from .diagram_block import DiagramBlock
-from .markdown_syntax import FENCE, FENCE_CLOSE, FENCE_OPEN, table_start
+from .markdown_syntax import FENCE, FENCE_CLOSE, FENCE_OPEN, is_diagram, table_start
 
 try:
     import markdown
@@ -918,7 +918,7 @@ class MarkdownView(Gtk.Box):
                     i += 1
                 
                 block = {'type': 'code', 'lang': lang, 'content': "\n".join(code_lines)}
-                if lang.lower().split()[:1] == ['mermaid']:
+                if is_diagram(lang):
                     block.update(type='diagram', closed=closed)
                 blocks.append(block)
                 continue

@@ -324,10 +324,11 @@ With **Create skills** on, on the **Tools** page of an Agents tab, the orchestra
 
 ## The built-in skills
 
-Tureen has three skills of its own. They are on, have no scripts, and can be switched off but not removed.
+Tureen has four skills of its own. They are on, have no scripts, and can be switched off but not removed.
 
 | Skill | What it is for |
 | --- | --- |
+| `tureen-diagrams` | Drawing diagrams in a plan or a reply, and mending one that is faulty |
 | `tureen-skill-author` | Writing a skill that Tureen reads without a warning and an agent finds |
 | `tureen-sub-agents` | Giving parts of a task to sub-agents, and when not to |
 | `tureen-tools` | Using Tureen's tools for asking other models, searching and passing results on |

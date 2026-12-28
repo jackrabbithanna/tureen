@@ -357,7 +357,7 @@ class BuiltInTests(unittest.TestCase):
         found = [code(row[0]) for row in rows('The built-in skills')]
         self.assertEqual(found, BUILT_IN_NAMES)
         self.assertEqual(found, sorted(each.name for each in Path(BUILT_IN).iterdir() if (each / reading.FILE).is_file()))
-        self.assertIn('three skills of its own', section(NAME, 'The built-in skills'))
+        self.assertIn('four skills of its own', section(NAME, 'The built-in skills'))
         for name in found:
             header = yaml.safe_load((Path(BUILT_IN) / name / reading.FILE).read_text(encoding='utf-8').split('---')[1])
             self.assertEqual(header['name'], name)

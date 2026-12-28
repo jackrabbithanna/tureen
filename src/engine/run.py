@@ -487,6 +487,11 @@ class RunContext:
         `version` (`RunStore.plan_document`); None for none, or for one cleared."""
         return self._run.engine.run_store.plan_document(self.context_id, version)
 
+    def check_diagram(self, source: str) -> dict:
+        """Whether a Mermaid source can be drawn, and if not why (`Engine.draw_diagram`, its form that only checks): what a
+        tool that writes one tells its model."""
+        return self._run.engine.draw_diagram({'source': source, 'scheme': 'light', 'check': True})
+
     def plan_document_cleared(self) -> bool:
         """Whether the agent cleared the run's session's plan document and wrote none since (WP-334)."""
         return self._run.engine.run_store.plan_document_cleared(self.context_id)

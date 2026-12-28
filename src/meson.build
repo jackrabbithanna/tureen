@@ -423,6 +423,7 @@ tureen_agent_sources = [
   'agent/by_name.py',
   'agent/context.py',
   'agent/create_skill.py',
+  'agent/diagram_faults.py',
   'agent/instructions.py',
   'agent/laying.py',
   'agent/loop.py',
@@ -478,6 +479,13 @@ install_data(tureen_skills_sources, install_dir: moduledir / 'skills')
 # Tureen's own skills (step 13, WP-297), found beside `skills/places.py`: each file by its path in `skills/builtin`,
 # which `preserve_path` keeps.
 tureen_builtin_skills = [
+  'skills/builtin/tureen-diagrams/SKILL.md',
+  'skills/builtin/tureen-diagrams/references/agentflow.md',
+  'skills/builtin/tureen-diagrams/references/class.md',
+  'skills/builtin/tureen-diagrams/references/er.md',
+  'skills/builtin/tureen-diagrams/references/flowchart.md',
+  'skills/builtin/tureen-diagrams/references/sequence.md',
+  'skills/builtin/tureen-diagrams/references/state.md',
   'skills/builtin/tureen-skill-author/SKILL.md',
   'skills/builtin/tureen-skill-author/references/example.md',
   'skills/builtin/tureen-skill-author/references/header.md',

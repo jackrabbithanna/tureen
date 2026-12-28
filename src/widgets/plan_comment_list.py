@@ -10,7 +10,9 @@ moves whether the window is open or not (`moved`), so that comments sent back wi
 has taken the answer, and stay where it refused it.
 
 **A passage** is within one part of the document as `MarkdownView` draws it: a stretch of paragraphs, headings and lists
-between two blocks of code, tables or equations, a code block, or a table's cell. A selection never spans two."""
+between two blocks of code, tables or equations, a code block, or a table's cell. A selection never spans two. **A diagram**
+is one passage, its source, whether its picture or its source is shown (`on_diagram`); where its source is shown, words of
+it can be selected as in a code block."""
 from gettext import gettext as _, ngettext
 import logging
 from typing import Any, Callable, Iterator, List, NamedTuple, Optional, Tuple
@@ -18,6 +20,7 @@ from typing import Any, Callable, Iterator, List, NamedTuple, Optional, Tuple
 from gi.repository import Adw, Gtk, Pango
 
 from .. import plan_comments
+from ..diagram_block import DiagramBlock
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..markdown_view import Heading, MarkdownView, MathLabel, TableBlock, markup_text
@@ -60,8 +63,23 @@ def _blocks(views: List[MarkdownView]) -> Iterator[Tuple[int, Gtk.Widget]]:
             child = child.get_next_sibling()
 
 
+def diagrams(views: List[MarkdownView]) -> List[DiagramBlock]:
+    return [block for _at, block in _blocks(views) if isinstance(block, DiagramBlock)]
+
+
+def _source_view(block: DiagramBlock) -> Optional[Gtk.TextView]:
+    """The view of a diagram's source, shown or not."""
+    view = block.code._code_scrolled.get_child()
+    return view if isinstance(view, Gtk.TextView) else None
+
+
 def selectable(views: List[MarkdownView]) -> List[Gtk.Widget]:
-    return [part for _at, block in _blocks(views) for part in _parts(block)]
+    """The widgets whose words can be selected, a diagram's source among them while its picture is shown."""
+    found: List[Gtk.Widget] = []
+    for _at, block in _blocks(views):
+        source = _source_view(block) if isinstance(block, DiagramBlock) else None
+        found += [source] if source is not None else _parts(block)
+    return found
 
 
 def _text(widget: Gtk.Widget) -> str:
@@ -72,12 +90,15 @@ def _text(widget: Gtk.Widget) -> str:
 
 
 def pieces(views: List[MarkdownView]) -> List[Piece]:
-    """The document's text as it is drawn, in parts; a table's rows from what it holds, which are not all drawn."""
+    """The document's text as it is drawn, in parts; a table's rows from what it holds, which are not all drawn, and a
+    diagram as its source, which its picture is of."""
     found = []
     for at, block in _blocks(views):
         if isinstance(block, TableBlock):
             rows = [block.store.get_item(index).cells for index in range(block.store.get_n_items())]
             found += [Piece(at, block, markup_text(cell)) for row in rows for cell in row]
+        elif isinstance(block, DiagramBlock):
+            found.append(Piece(at, block, block.source or ''))
         else:
             found += [Piece(at, part, _text(part)) for part in _parts(block)]
     return found
@@ -88,10 +109,26 @@ def _offset(heading: Heading) -> int:
     return len(heading.label.get_text().encode('utf-8')[:heading.at].decode('utf-8', 'ignore'))
 
 
+def _under(views: List[MarkdownView], at: int, part: Optional[Gtk.Widget] = None, start: int = 0) -> str:
+    """The words of the last heading before the block `at`, or in its label `part` with its line ended by `start`; '' for
+    none."""
+    blocks, under = {id(each): number for number, each in _blocks(views)}, ''
+    for heading in (each for view in views for each in view.headings()):
+        ends = heading.label.get_text().find('\n', _offset(heading))
+        if blocks.get(id(heading.label), -1) < at or part is heading.label and 0 <= ends <= start:
+            under = heading.words
+    return under
+
+
+def on_diagram(views: List[MarkdownView], diagram: DiagramBlock) -> Tuple[str, str]:
+    """What a comment on a diagram quotes, its source, and the heading it stands under."""
+    at = next((number for number, each in _blocks(views) if each is diagram), 0)
+    return diagram.source or '', _under(views, at)
+
+
 def selected(views: List[MarkdownView]) -> Optional[Tuple[str, str]]:
     """The words selected in the document, and the heading they stand under ('' for none: the last that ends before them);
     None with nothing but spaces selected."""
-    blocks = {id(each): number for number, each in _blocks(views)}
     for at, block in _blocks(views):
         for part in _parts(block):
             if isinstance(part, Gtk.TextView):
@@ -100,17 +137,16 @@ def selected(views: List[MarkdownView]) -> Optional[Tuple[str, str]]:
             else:
                 _some, start, end = part.get_selection_bounds()
             words = _text(part)[start:end]
-            if not words.strip():
-                continue
-            under = ''
-            for heading in (each for view in views for each in view.headings()):
-                number = blocks.get(id(heading.label), -1)
-                drawn, begins = heading.label.get_text(), _offset(heading)
-                ends = drawn.find('\n', begins)
-                if number < at or part is heading.label and 0 <= ends <= start:
-                    under = heading.words
-            return words, under
+            if words.strip():
+                return words, _under(views, at, part, start)
     return None
+
+
+def shown_at(piece: Piece) -> Gtk.Widget:
+    """The widget that shows a part's text: for a diagram whose source is shown, that source's view."""
+    if isinstance(piece.widget, DiagramBlock) and piece.widget.code.get_visible():
+        return _source_view(piece.widget) or piece.widget
+    return piece.widget
 
 
 def located(views: List[MarkdownView], headings: List[Heading], each: dict) -> Tuple[Optional[Piece], int, Optional[Heading]]:
@@ -371,5 +407,5 @@ class CommentForm(Gtk.Box):
             done(text)
 
 
-__all__ = ['HELD', 'NEXT', 'RUN', 'CommentForm', 'CommentList', 'CommentRow', 'PlanComments', 'located', 'pieces',
-           'selectable', 'selected']
+__all__ = ['HELD', 'NEXT', 'RUN', 'CommentForm', 'CommentList', 'CommentRow', 'PlanComments', 'diagrams', 'located',
+           'on_diagram', 'pieces', 'selectable', 'selected', 'shown_at']

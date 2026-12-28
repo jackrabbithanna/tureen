@@ -1,0 +1,107 @@
+"""What a tool that writes Markdown tells its model of the Mermaid diagrams in it (step 20, WP-398): which cannot be drawn,
+at which line, and how each is mended (`words`). Everything here is read by a model: English, and not translated. No widgets.
+
+**Which are checked:** those of the new text that the text before did not have, source for source, faulty or not: at most
+`MOST`, in `SECONDS` in all, on a thread of their own, so that a diagram that is stuck, or a run that is stopped, holds the
+call up no longer than that. What was not checked is said.
+
+**What a check gives** is `diagrams/draw`'s answer to `check`: `syntax`, `unsupported`, `limit` and `timeout` are the diagram's
+own fault, and it is named, by its place among the text's diagrams and its first line. `failed` is not: it was not checked.
+With `unavailable` no diagram is drawn on this computer: that is said once, and nothing is called faulty."""
+import logging
+import threading
+import time
+from typing import Any, Callable, List, Optional
+
+from ..markdown_syntax import diagrams
+
+log = logging.getLogger(__name__)
+
+# How many diagrams one call checks, and how long it waits for them all: two that are stuck, at the renderer's ten seconds.
+MOST = 20
+SECONDS = 20.0
+# How often the wait looks at whether the run was stopped.
+LOOK_SECONDS = 0.1
+# The most characters quoted of a diagram's first line and of Mermaid's message, and of the numbers of those not checked.
+LINE_MOST, MESSAGE_MOST, NUMBERS_MOST = 60, 500, 10
+
+FAULTY = 'These diagrams are faulty, and the person sees their source in place of a picture:'
+FAULT = '- Diagram {0} of {1}, which begins "{2}": {3}'
+AT_LINE = 'line {0} of the diagram: {1}'
+ONE_UNCHECKED = 'Diagram {0} could not be checked.'
+UNCHECKED = 'Diagrams {0} could not be checked.'
+UNDRAWN = 'Diagrams are not drawn on this computer: the person sees their source.'
+
+_FAULTS = ('syntax', 'unsupported', 'limit', 'timeout')
+_UNAVAILABLE = 'unavailable'
+
+
+def _cut(text: str, most: int) -> str:
+    text = ' '.join(text.split())
+    return text if len(text) <= most else text[:most - 1].rstrip() + '…'
+
+
+def _answers(sources: List[str], check: Callable[[str], dict], cancel: Any) -> dict:
+    """What `check` said of each source, as far as it came in time."""
+    found: dict = {}
+    over, done = threading.Event(), threading.Event()
+
+    def work() -> None:
+        try:
+            for source in sources:
+                if over.is_set():
+                    return
+                found[source] = said = check(source).get('error')
+                if said is not None and said['reason'] == _UNAVAILABLE:
+                    return
+        except Exception:
+            log.warning('The diagrams of a text could not be checked', exc_info=True)
+        finally:
+            done.set()
+    until = time.monotonic() + SECONDS
+    threading.Thread(target=work, name='TureenDiagramCheck', daemon=True).start()
+    while not done.wait(LOOK_SECONDS) and time.monotonic() < until:
+        if cancel is not None and cancel.is_cancelled():
+            break
+    over.set()
+    return dict(found)
+
+
+def _numbers(places: List[int]) -> str:
+    """Places as words: "4", "4 and 5", "4, 5 and 12 more"."""
+    named = [str(place) for place in places]
+    if len(named) > NUMBERS_MOST:
+        named = [*named[:NUMBERS_MOST - 1], f'{len(named) - NUMBERS_MOST + 1} more']
+    return ' and '.join(part for part in (', '.join(named[:-1]), named[-1]) if part)
+
+
+def words(text: str, before: str, check: Callable[[str], dict], mend: str, cancel: Any = None) -> str:
+    """What is said of the diagrams in `text` that are not in `before`; '' where there is nothing to say. `check(source)`
+    gives a diagram's answer, and `mend` is the sentence that says how the faulty ones are mended."""
+    listed, known = diagrams(text), set(diagrams(before))
+    new = [(place, source) for place, source in enumerate(listed, 1) if source not in known]
+    if not new:
+        return ''
+    found = _answers(list(dict.fromkeys(source for _place, source in new))[:MOST], check, cancel)
+    if any(said is not None and said['reason'] == _UNAVAILABLE for said in found.values()):
+        return UNDRAWN
+    faults, unchecked = [], []
+    for place, source in new:
+        said: Optional[dict] = found.get(source)
+        if source not in found or said is not None and said['reason'] not in _FAULTS:
+            unchecked.append(place)
+        elif said is not None:
+            wrong = _cut(said['message'], MESSAGE_MOST)
+            if said.get('line'):
+                wrong = AT_LINE.format(said['line'], wrong)
+            if said.get('hint'):
+                wrong += f' {said["hint"]}'
+            begins = next((line for line in source.split('\n') if line.strip()), '')
+            faults.append(FAULT.format(place, len(listed), _cut(begins, LINE_MOST), wrong))
+    parts = ['\n'.join([FAULTY, *faults, mend])] if faults else []
+    if unchecked:
+        parts.append((ONE_UNCHECKED if len(unchecked) == 1 else UNCHECKED).format(_numbers(unchecked)))
+    return '\n\n'.join(parts)
+
+
+__all__ = ['AT_LINE', 'FAULT', 'FAULTY', 'MOST', 'ONE_UNCHECKED', 'SECONDS', 'UNCHECKED', 'UNDRAWN', 'words']
