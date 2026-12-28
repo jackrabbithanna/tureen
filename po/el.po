@@ -7772,6 +7772,14 @@ msgstr "Ο διακομιστής δεν επέστρεψε λίστα μοντ�
 msgid "Connected\nAvailable models: {0}"
 msgstr "Συνδέθηκε\nΔιαθέσιμα μοντέλα: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "Ο διακομιστής έκλεισε τη σύνδεση."
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "Ο διακομιστής έστειλε περισσότερα από όσα δέχεται το Tureen μονομιάς."
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "Εισαγάγετε ένα έγκυρο URL διακομιστή που αρχίζει με http:// ή https://."

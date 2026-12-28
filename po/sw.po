@@ -7746,6 +7746,14 @@ msgstr "Seva haikurudisha orodha ya modeli."
 msgid "Connected\nAvailable models: {0}"
 msgstr "Imeunganishwa\nModeli zinazopatikana: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "Seva ilifunga muunganisho."
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "Seva ilituma zaidi ya kile ambacho Tureen inapokea kwa mara moja."
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "Weka URL sahihi ya seva inayoanza na http:// au https://."

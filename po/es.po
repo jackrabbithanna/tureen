@@ -7762,6 +7762,14 @@ msgstr "El servidor no devolvió una lista de modelos."
 msgid "Connected\nAvailable models: {0}"
 msgstr "Conectado\nModelos disponibles: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "El servidor cerró la conexión."
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "El servidor envió más de lo que Tureen acepta de una vez."
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "Introduzca una URL de servidor válida que empiece por http:// o https://."

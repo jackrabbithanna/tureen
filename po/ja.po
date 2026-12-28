@@ -7544,6 +7544,14 @@ msgstr "サーバーがモデル一覧を返しませんでした。"
 msgid "Connected\nAvailable models: {0}"
 msgstr "接続しました\n利用可能なモデル: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "サーバーが接続を閉じました。"
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "サーバーは Tureen が一度に受け取れる量を超えて送信しました。"
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "http:// または https:// で始まる有効なサーバー URL を入力してください。"

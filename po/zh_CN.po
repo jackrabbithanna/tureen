@@ -7537,6 +7537,14 @@ msgstr "服务器未返回模型列表。"
 msgid "Connected\nAvailable models: {0}"
 msgstr "已连接\n可用模型：{0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "服务器关闭了连接。"
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "服务器发送的内容超过了 Tureen 一次能接收的量。"
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "请输入以 http:// 或 https:// 开头的有效服务器 URL。"

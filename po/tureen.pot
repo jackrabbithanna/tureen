@@ -8993,6 +8993,14 @@ msgstr ""
 msgid "Images sent to this server must be PNG or JPEG."
 msgstr ""
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr ""
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr ""
+
 #: src/providers/transport.py:45
 msgid "Enter a valid http:// or https:// server URL."
 msgstr ""

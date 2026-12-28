@@ -7774,6 +7774,14 @@ msgstr "Сервер не повернув список моделей."
 msgid "Connected\nAvailable models: {0}"
 msgstr "З’єднано\nДоступні моделі: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "Сервер закрив з’єднання."
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "Сервер надіслав більше, ніж Tureen приймає за один раз."
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "Введіть коректну адресу сервера, що починається з http:// або https://."

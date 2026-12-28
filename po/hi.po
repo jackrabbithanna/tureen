@@ -7693,6 +7693,14 @@ msgstr "सर्वर ने मॉडल सूची नहीं लौट�
 msgid "Connected\nAvailable models: {0}"
 msgstr "कनेक्ट हो गया\nउपलब्ध मॉडल: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "सर्वर ने कनेक्शन बंद कर दिया।"
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "सर्वर ने उससे अधिक भेजा जितना Tureen एक बार में स्वीकार करता है।"
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "http:// या https:// से शुरू होने वाला मान्य सर्वर URL दर्ज करें।"

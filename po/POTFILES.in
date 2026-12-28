@@ -146,6 +146,7 @@ src/providers/lmstudio.py
 src/providers/imaging.py
 src/providers/openrouter.py
 src/providers/vercel.py
+src/providers/sockets.py
 src/providers/systemone.py
 src/providers/transport.py
 src/preferences.py

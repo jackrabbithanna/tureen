@@ -7712,6 +7712,14 @@ msgstr "Sunucu bir model listesi döndürmedi."
 msgid "Connected\nAvailable models: {0}"
 msgstr "Bağlandı\nKullanılabilir modeller: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "Sunucu bağlantıyı kapattı."
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "Sunucu, Tureen’in bir seferde kabul ettiğinden fazlasını gönderdi."
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "http:// veya https:// ile başlayan geçerli bir sunucu URL’si girin."
