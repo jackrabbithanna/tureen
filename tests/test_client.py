@@ -488,7 +488,7 @@ class DeadlineTests(ClientCase):
         for method in ('plans/prepare', 'hosts/giveUpSignIn', 'hosts/reviewUsage'):
             self.assertEqual(found.pop(method), CALL_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
-        self.assertEqual(len(found), 115)  # the session's diagrams and one of them (`sessions/diagrams`, `sessions/diagram`, WP-401), with the notes' 5 (WP-375), hosts/address, models/load (a job: the call returns at once), the library's 20 others, the store's 3, an agent's message answered (WP-372), the rules' 2,
+        self.assertEqual(len(found), 116)  # what a run came to (`runs/outline`, WP-402), the session's diagrams and one of them (`sessions/diagrams`, `sessions/diagram`, WP-401), with the notes' 5 (WP-375), hosts/address, models/load (a job: the call returns at once), the library's 20 others, the store's 3, an agent's message answered (WP-372), the rules' 2,
         # tools/list, models/resolve, the roles' 3, the allowed models' 2, the recipes' 6, the saved agents' 6, the
         # skills' 3 beside their removal, a fetch of one from GitHub and a check for updates (jobs), a preview of an import and its letting go,
         # the servers' 2 reads, and their test (a job: the call returns at once), accept, setTool, log and giveUpSignIn, the granted folders' 4, the workspace's

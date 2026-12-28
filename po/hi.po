@@ -1632,6 +1632,48 @@ msgstr "आरेख सहेजा नहीं जा सका: {0}"
 msgid "Diagram ({0})"
 msgstr "आरेख ({0})"
 
+#: src/activity_window.py
+#: src/widgets/agent_list.py
+#: src/widgets/agent_view.py
+msgid "Show as Diagram"
+msgstr "आरेख के रूप में दिखाएँ"
+
+#: src/widgets/agent_view.py
+msgid "Show Agent as Diagram"
+msgstr "एजेंट को आरेख के रूप में दिखाएँ"
+
+#. Translators: a tool, or an equal sub-agent, and how many times: "read ×12".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} ×{1}"
+msgstr "{0} ×{1}"
+
+#. Translators: {0} is a tool with how often it was used, {1} how many of those calls failed: "shell ×3, 1 failed".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0}, {1} failed"
+msgid_plural "{0}, {1} failed"
+msgstr[0] "{0}, {1} विफल"
+msgstr[1] "{0}, {1} विफल"
+
+#: src/diagrams/agentflow.py
+msgid "Failed calls"
+msgstr "विफल कॉल"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more tool"
+msgid_plural "{0} more tools"
+msgstr[0] "{0} और टूल"
+msgstr[1] "{0} और टूल"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more sub-agent"
+msgid_plural "{0} more sub-agents"
+msgstr[0] "{0} और उप-एजेंट"
+msgstr[1] "{0} और उप-एजेंट"
+
 #: src/diagram_block.py
 #, python-brace-format
 msgid "Line {0}: {1}"

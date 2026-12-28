@@ -6,7 +6,7 @@ the empty page's list) are given the same list (`WorkspaceSection.set_agents`).
 
 An agent's row opens a new Agents tab with it chosen (`win.new_agent_from`); its menu has Rename, Duplicate (the same
 document under a free name, "{name} (Copy)", then with a number), Export (a `.json` file, `export.choose_agent_export`,
-WP-273) and Delete, which asks first and says that sessions made from it keep their settings. Save as Agent… (the
+WP-273), Show as Diagram (the agent drawn by Tureen in the diagrams' window, WP-402) and Delete, which asks first and says that sessions made from it keep their settings. Save as Agent… (the
 tab's menu) names a new one in `SaveAgentDialog`.
 
 **Importing** (WP-273, Import Agent… in the menu of the sidebar header's import button, `win.agent_import`): a file read
@@ -67,7 +67,8 @@ class AgentList:
         self.dialog: Optional[Adw.Dialog] = None  # the import's dialog, while it is open
         self._heard = self.context.directory.connect('agents', lambda *_args: self.reload())
         for name, act in (('agent_rename', self.rename), ('agent_duplicate', self.duplicate),
-                          ('agent_export', self.export), ('agent_delete', self.delete)):
+                          ('agent_export', self.export), ('agent_diagram', self.diagram),
+                          ('agent_delete', self.delete)):
             action = Gio.SimpleAction.new(name, GLib.VariantType.new('s'))
             action.connect('activate', lambda _a, param, act=act: act(param.get_string())
                            if not window._shutting_down else None)
@@ -137,7 +138,8 @@ class AgentList:
         """An agent's actions, in a menu of their own or added to `menu` (the sidebar's, on a right click)."""
         menu = Gio.Menu() if menu is None else menu
         for label, action in ((_('Rename…'), 'agent_rename'), (_('Duplicate'), 'agent_duplicate'),
-                              (_('Export…'), 'agent_export'), (_('Delete…'), 'agent_delete')):
+                              (_('Export…'), 'agent_export'), (_('Show as Diagram'), 'agent_diagram'),
+                              (_('Delete…'), 'agent_delete')):
             entry = Gio.MenuItem.new(label, None)
             entry.set_action_and_target_value('win.' + action, GLib.Variant('s', agent_id))
             menu.append_item(entry)
@@ -226,6 +228,14 @@ class AgentList:
     def export(self, agent_id: str) -> None:
         from ..export import choose_agent_export
         choose_agent_export(self.window, self.context.engine, self.context.services.control.submit, agent_id)
+
+    def diagram(self, agent_id: str) -> None:
+        """The agent as a diagram in its window (`diagrams.agentflow`, WP-402)."""
+        from ..diagrams.agentflow import read_agent
+        from .diagram_window import show_flow
+        item, engine = self.items.get(agent_id), self.context.engine
+        show_flow(item.get_suffix() if item is not None else self.window, self._call,
+                  lambda: read_agent(engine, agent_id), agent_id, self._said)
 
     def import_file(self) -> None:
         from ..export import choose_agent_import

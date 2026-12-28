@@ -726,7 +726,7 @@ class SavedAgentsTests(AgentCase):
         window._setup_sidebar_menu(section.sidebar, item)
         labels = [window._sidebar_menu.get_item_attribute_value(index, 'label', None).get_string()
                   for index in range(window._sidebar_menu.get_n_items())]
-        self.assertEqual(labels, [_('Rename…'), _('Duplicate'), _('Export…'), _('Delete…')])
+        self.assertEqual(labels, [_('Rename…'), _('Duplicate'), _('Export…'), _('Show as Diagram'), _('Delete…')])
         # Duplicate: a free name, then one with a number.
         for _turn in range(2):
             window.activate_action('win.agent_duplicate', GLib.Variant('s', stored['id']))

@@ -631,6 +631,7 @@ class DiagramWindow(Adw.Window):
         super().__init__(transient_for=parent, title=title or _('Diagram'), default_width=960,
                          default_height=720, width_request=LEAST[0], height_request=LEAST[1])
         self.source, self.opener = source, opener
+        self.of = ''  # the agent or the run it is of (`open_diagram`)
         self.given = title
         self.title = title  # the name a file is offered under
         self.text: Optional[str] = None  # the text form
@@ -868,18 +869,34 @@ class DiagramWindow(Adw.Window):
                 self.named.close()
 
 
-def open_diagram(opener: Gtk.Widget, source: str, title: str = '') -> DiagramWindow:
-    """The window of a diagram shown over the window `opener` is in, made or presented."""
+def open_diagram(opener: Gtk.Widget, source: str, title: str = '', of: str = '') -> DiagramWindow:
+    """The window of a diagram shown over the window `opener` is in, made or presented. `of` is the agent or the run the
+    diagram is of, where it is of one: the window it has with another source, an older one, is closed."""
     parent = opener.get_root()
     for window in Gtk.Window.list_toplevels():
-        if (isinstance(window, DiagramWindow) and window.source == source and window.named is None and not window.closed
-                and window.get_transient_for() is parent):
+        if (isinstance(window, DiagramWindow) and window.source == source and window.of == of and window.named is None
+                and not window.closed and window.get_transient_for() is parent):
             window.opener = opener
             window.present()
             return window
+        if of and isinstance(window, DiagramWindow) and window.of == of and window.get_transient_for() is parent:
+            window.close()
     window = DiagramWindow(parent, source, title, opener)
+    window.of = of
     window.present()
     return window
 
 
-__all__ = ['DiagramView', 'DiagramWindow', 'Drawer', 'Part', 'Side', 'open_diagram']
+def show_flow(opener: Gtk.Widget, call: Callable, read: Callable, of: str, said: Callable) -> None:
+    """The diagram of an agent or a run (`of`, its id), which `read()` writes (`diagrams.agentflow`), on a worker by
+    `call(work, then)`: `(title, source)`, or None where there is none any more. Its window over the one `opener` is in, or
+    `said(result, error)`; nothing where `opener` is in none any more."""
+    def shown(found, error):
+        if error is not None or found is None:
+            said(found, error)
+        elif opener.get_root() is not None:
+            open_diagram(opener, found[1], found[0], of)
+    call(read, shown)
+
+
+__all__ = ['DiagramView', 'DiagramWindow', 'Drawer', 'Part', 'Side', 'open_diagram', 'show_flow']

@@ -1308,6 +1308,19 @@ DEFS.update({
                                    'hint': TEXT})})]},
 })
 
+# What a run came to, by names and numbers alone (`engine.outline`, WP-402). `ending` is read by `run_words.state_words`; a
+# sub-agent has `parent`, the one that started it, where that is not the first agent, `by`, the tool that did, and the name of its
+# `recipe` where it runs one.
+RUN_ENDING = _object({'state': ID, 'figures': _object({}, {name: {'const': True} for name in (
+    'unanswered', 'limit', 'stuck', 'contextFull')})}, {'code': TEXT})
+RUN_TOOLS = {'type': 'array', 'items': _object({'name': TEXT, 'count': {'type': 'integer', 'minimum': 1}, 'failed': COUNT})}
+DEFS.update({
+    'runs/outline#params': _object({'taskId': ID}),
+    'runs/outline#result': _object({'ended': FLAG, 'ending': RUN_ENDING, 'tools': RUN_TOOLS, 'agents': {
+        'type': 'array', 'items': _object({'id': ID, 'name': TEXT, 'ending': RUN_ENDING, 'tools': RUN_TOOLS},
+                                          {'parent': ID, 'by': TEXT, 'recipe': TEXT})}}, {'name': TEXT}),
+})
+
 # The daemon's own call, served by the daemon and not the engine (`daemon.Daemon`): an older daemon asked by a window
 # or a command of a later version to exit (`attach.EXIT`), with the notice it gives every connection as it goes. Fixed
 # for every release to come: a field may be added, which a daemon of today passes over, and none taken away or given
@@ -1353,7 +1366,7 @@ CALLS = {
     'sessions/deleteAll': 'delete_all_sessions', 'sessions/export': 'export_session',
     'sessions/context': 'session_context', 'sessions/plan': 'session_plan',
     'sessions/planDocument': 'session_plan_document', 'sessions/diagrams': 'session_diagrams',
-    'sessions/diagram': 'session_diagram',
+    'sessions/diagram': 'session_diagram', 'runs/outline': 'run_outline',
     'sessions/clearPlanDocument': 'clear_plan_document', 'sessions/compact': 'compact_session',
     'sessions/undoCompact': 'undo_compact', 'sessions/countTokens': 'count_tokens', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
     'drafts/save': 'save_draft', 'drafts/delete': 'delete_draft', 'artifacts/read': 'read_artifact',

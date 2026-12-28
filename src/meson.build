@@ -298,6 +298,7 @@ tureen_engine_sources = [
   'engine/diagrams.py',
   'engine/drafts.py',
   'engine/engine.py',
+  'engine/outline.py',
   'engine/plans.py',
   'engine/errors.py',
   'engine/events.py',
@@ -542,6 +543,7 @@ install_data(tureen_engine_schema, install_dir: moduledir / 'engine' / 'schema')
 # table that is Tureen's own.
 tureen_diagram_sources = [
   'diagrams/__init__.py',
+  'diagrams/agentflow.py',
   'diagrams/files.py',
   'diagrams/helper.py',
   'diagrams/hints.py',

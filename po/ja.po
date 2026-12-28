@@ -1581,6 +1581,45 @@ msgstr "図を保存できませんでした: {0}"
 msgid "Diagram ({0})"
 msgstr "図 ({0})"
 
+#: src/activity_window.py
+#: src/widgets/agent_list.py
+#: src/widgets/agent_view.py
+msgid "Show as Diagram"
+msgstr "図として表示"
+
+#: src/widgets/agent_view.py
+msgid "Show Agent as Diagram"
+msgstr "エージェントを図として表示"
+
+#. Translators: a tool, or an equal sub-agent, and how many times: "read ×12".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} ×{1}"
+msgstr "{0} ×{1}"
+
+#. Translators: {0} is a tool with how often it was used, {1} how many of those calls failed: "shell ×3, 1 failed".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0}, {1} failed"
+msgid_plural "{0}, {1} failed"
+msgstr[0] "{0}、失敗 {1} 件"
+
+#: src/diagrams/agentflow.py
+msgid "Failed calls"
+msgstr "失敗した呼び出し"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more tool"
+msgid_plural "{0} more tools"
+msgstr[0] "ほか {0} 個のツール"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more sub-agent"
+msgid_plural "{0} more sub-agents"
+msgstr[0] "ほか {0} 件のサブエージェント"
+
 #: src/diagram_block.py
 #, python-brace-format
 msgid "Line {0}: {1}"

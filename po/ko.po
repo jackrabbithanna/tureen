@@ -1580,6 +1580,45 @@ msgstr "다이어그램을 저장할 수 없습니다: {0}"
 msgid "Diagram ({0})"
 msgstr "다이어그램({0})"
 
+#: src/activity_window.py
+#: src/widgets/agent_list.py
+#: src/widgets/agent_view.py
+msgid "Show as Diagram"
+msgstr "다이어그램으로 표시"
+
+#: src/widgets/agent_view.py
+msgid "Show Agent as Diagram"
+msgstr "에이전트를 다이어그램으로 표시"
+
+#. Translators: a tool, or an equal sub-agent, and how many times: "read ×12".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} ×{1}"
+msgstr "{0} ×{1}"
+
+#. Translators: {0} is a tool with how often it was used, {1} how many of those calls failed: "shell ×3, 1 failed".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0}, {1} failed"
+msgid_plural "{0}, {1} failed"
+msgstr[0] "{0}, 실패 {1}회"
+
+#: src/diagrams/agentflow.py
+msgid "Failed calls"
+msgstr "실패한 호출"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more tool"
+msgid_plural "{0} more tools"
+msgstr[0] "도구 {0}개 더"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more sub-agent"
+msgid_plural "{0} more sub-agents"
+msgstr[0] "하위 에이전트 {0}개 더"
+
 #: src/diagram_block.py
 #, python-brace-format
 msgid "Line {0}: {1}"

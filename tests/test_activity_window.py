@@ -295,7 +295,7 @@ class ActivityTests(AgentCase):
             self.assertEqual(found, [])
         self.assertEqual(sorted(button.get_label() for button in self.find(page, Gtk.Button)
                                 if button.get_label() and button.is_drawable()),
-                         sorted([_('Copy Answer'), _('Delete'), _('Keep in History')]))
+                         sorted([_('Copy Answer'), _('Delete'), _('Keep in History'), _('Show as Diagram')]))
         # Back to the list, the page let go.
         activity.navigation.pop()
         pump_until(lambda: activity.page is None and page.closed, timeout=WAIT)

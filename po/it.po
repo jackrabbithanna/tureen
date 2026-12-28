@@ -1665,6 +1665,48 @@ msgstr "Impossibile salvare il diagramma: {0}"
 msgid "Diagram ({0})"
 msgstr "Diagramma ({0})"
 
+#: src/activity_window.py
+#: src/widgets/agent_list.py
+#: src/widgets/agent_view.py
+msgid "Show as Diagram"
+msgstr "Mostra come diagramma"
+
+#: src/widgets/agent_view.py
+msgid "Show Agent as Diagram"
+msgstr "Mostra agente come diagramma"
+
+#. Translators: a tool, or an equal sub-agent, and how many times: "read ×12".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} ×{1}"
+msgstr "{0} ×{1}"
+
+#. Translators: {0} is a tool with how often it was used, {1} how many of those calls failed: "shell ×3, 1 failed".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0}, {1} failed"
+msgid_plural "{0}, {1} failed"
+msgstr[0] "{0}, {1} non riuscita"
+msgstr[1] "{0}, {1} non riuscite"
+
+#: src/diagrams/agentflow.py
+msgid "Failed calls"
+msgstr "Chiamate non riuscite"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more tool"
+msgid_plural "{0} more tools"
+msgstr[0] "{0} altro strumento"
+msgstr[1] "{0} altri strumenti"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more sub-agent"
+msgid_plural "{0} more sub-agents"
+msgstr[0] "{0} altro sottoagente"
+msgstr[1] "{0} altri sottoagenti"
+
 #: src/diagram_block.py
 #, python-brace-format
 msgid "Line {0}: {1}"

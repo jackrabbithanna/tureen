@@ -1163,6 +1163,16 @@ class RunDatabase(Repository):
                  'agent': (names.get(row['owner']) or row['owner']) if row['owner'] else None}
                 for row in rows if row['type'] == events.TOOL_CALL_START]
 
+    def outline_events(self, run_id, kinds) -> list:
+        """The run's events of the types `kinds`, in order, a tool result's text left out: what says which tools were used and
+        how each agent ended (`engine.outline`), without what a long run read and wrote."""
+        with self._get_conn() as conn:
+            rows = conn.execute(f'''SELECT CASE e.type WHEN ? THEN json_set(e.event, '$.content', '') ELSE e.event END AS event
+                FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+                WHERE r.id=? AND e.type IN ({','.join('?' * len(kinds))}) ORDER BY e.sequence''',
+                                (events.TOOL_CALL_RESULT, run_id, *kinds)).fetchall()
+        return [json.loads(row['event']) for row in rows]
+
     def get_run(self, run_id):
         with self._get_conn() as conn:
             return self._read_run(conn, run_id)

@@ -99,6 +99,7 @@ from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.artifacts import read_whole
 from ..engine.connection import ConnectionClosed
+from ..history import display_chat_title
 from ..image_generation import OPTIONS as IMAGE_OPTIONS
 from ..import_words import thinking_line
 from ..model_summary import amount
@@ -775,6 +776,26 @@ class AgentRows:
             window.named.show_version(version)
         window.present()
 
+    def diagram_run(self) -> Optional[str]:
+        """The newest run once it has ended, an agent's or a recipe's: what the owner's Show as Diagram draws (WP-402)."""
+        reader = newest(self.timeline)
+        kind = (reader.root.fields.get('request') or {}).get('kind') if reader is not None else None
+        return reader.task_id if kind in ('agent', RECIPE) and reverting.ended(reader) else None
+
+    def show_run(self, opener: Gtk.Widget, said: Callable[[str], None]) -> None:
+        """That run as a diagram in its window, titled as the session is; `said(words)` where it could not be read."""
+        run_id, session_id, engine = self.diagram_run(), self._session_id(), self.engine
+        if run_id is None:
+            return
+        from ..diagrams.agentflow import of_run
+        from .diagram_window import show_flow
+
+        def read():
+            session = engine.get_session({'contextId': session_id}) or {}
+            return (tl.plain(display_chat_title(session.get('title') or '')),
+                    of_run(engine.run_outline({'taskId': run_id})))
+        show_flow(opener, self.call, read, run_id, lambda _found, error: said(str(error)))
+
     def plan_moved(self) -> None:
         for window in list(self.diagram_windows.values()):
             window.named.moved()
@@ -1234,12 +1255,17 @@ class AgentTab(Gtk.Box):
         self.revert_all_button = Gtk.Button(label=_('Revert All…'), css_classes=['flat'], visible=False)
         # What the run at work has changed so far (WP-377); once it has ended its line in the timeline offers it.
         self.show_changes_button = Gtk.Button(label=_('Show Changes'), css_classes=['flat'], visible=False)
+        # The newest run, once it has ended, and the agent chosen, as it is stored, drawn by Tureen (WP-402): the built-in
+        # agents have no row in the sidebar, so this is where theirs is.
+        self.run_diagram_button = Gtk.Button(label=_('Show as Diagram'), css_classes=['flat'], visible=False)
+        self.agent_diagram_button = Gtk.Button(label=_('Show Agent as Diagram'), css_classes=['flat'])
         self.actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.menu_button = Gtk.MenuButton(icon_name='view-more-symbolic', tooltip_text=_('More Actions'),
                                           valign=Gtk.Align.CENTER, popover=Gtk.Popover(child=self.actions))
         self.menu_button.update_property([Gtk.AccessibleProperty.LABEL], [_('More Actions')])
         for button in (self.save_agent_button, self.save_changes_button, self.discard_button, self.compact_button,
-                       self.save_run_button, self.save_task_button, self.show_changes_button, self.revert_all_button):
+                       self.save_run_button, self.save_task_button, self.run_diagram_button, self.agent_diagram_button,
+                       self.show_changes_button, self.revert_all_button):
             button.get_child().set_xalign(0)
             button.connect('clicked', lambda _button: self.menu_button.popdown())
             button.connect('notify::visible', lambda *_args: self._show_menu())
@@ -1253,6 +1279,8 @@ class AgentTab(Gtk.Box):
         self.revert_all_button.connect('clicked', lambda *args: self.rows.reverting.revert_all(self._newest()))
         self.show_changes_button.connect('clicked',
                                          lambda *_args: self.rows.open_changes(self.rows.show_changes_run()))
+        self.run_diagram_button.connect('clicked', lambda *_args: self.rows.show_run(self.menu_button, self._diagram_failed))
+        self.agent_diagram_button.connect('clicked', lambda *_args: self.show_agent_diagram())
         self.rows.changes_read = self._changed
         # The agent's row: its host and model, Thinking beside the model, the model's prices and context, the menu.
         target = ((draft or {}).get('settings') or {}).get('target')
@@ -1414,7 +1442,7 @@ class AgentTab(Gtk.Box):
             from .recipe_form import RecipeForm
             self.form = RecipeForm(engine, self.titled, self._call, recipe, checked, changed=self._changed)
             for button in (self.save_agent_button, self.save_changes_button, self.discard_button,
-                           self.compact_button, self.save_run_button, self.save_task_button):
+                           self.compact_button, self.save_run_button, self.save_task_button, self.agent_diagram_button):
                 button.set_visible(False)
             # The form and the folder picker scroll together in what Run leaves of the editor's height (WP-237).
             self.form_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -3834,6 +3862,7 @@ class AgentTab(Gtk.Box):
             self.compact_button.set_sensitive(why is None and not sending and editing)
             self.compact_button.set_tooltip_text(why or None)
         self.show_changes_button.set_visible(self.rows.show_changes_run() is not None)
+        self.run_diagram_button.set_visible(self.rows.diagram_run() is not None)
         can, left = self.rows.reverting.run_state(reader)
         self.revert_all_button.set_visible(bool(left))
         self.revert_all_button.set_sensitive(can and not sending)
@@ -3891,7 +3920,22 @@ class AgentTab(Gtk.Box):
         """The menu, shown while one of its actions is and the lower half is open."""
         self.menu_button.set_visible(self.fold_button.get_active() and any(button.get_visible() for button in (
             self.save_agent_button, self.save_changes_button, self.discard_button, self.compact_button,
-            self.save_run_button, self.save_task_button, self.show_changes_button, self.revert_all_button)))
+            self.save_run_button, self.save_task_button, self.run_diagram_button, self.agent_diagram_button,
+            self.show_changes_button, self.revert_all_button)))
+
+    def show_agent_diagram(self) -> None:
+        """The agent chosen in the drop-down, as it is stored, as a diagram in its window."""
+        from ..diagrams.agentflow import read_agent
+        from .diagram_window import show_flow
+        engine, agent_id = self.engine, (self._agent or {}).get('id')
+        show_flow(self.menu_button, self._call, lambda: read_agent(engine, agent_id), agent_id or 'agent',
+                  lambda _found, error: self._diagram_failed(
+                      str(error) if error is not None else _('This agent no longer exists.')))
+
+    def _diagram_failed(self, words: str) -> None:
+        if not self._disposed:
+            self.error = words
+            self._changed()
 
     # The lower half folded to one line and opened again (WP-269).
 
