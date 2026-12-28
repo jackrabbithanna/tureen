@@ -229,6 +229,8 @@ class PlanTests(test_agent_view.AgentCase):
         self.storage.db.settings.set(PLAN_FIRST, True)
         window, _first = self.window()
         tab = self.conductor(window)
+        # Ask about the planner alone, without the separate Network decision.
+        tab.switches.switches[host_search.NAME].set_active(False)
         self.transport.replies = [[DELTA, FINISH]]
         self.begin(tab, 'Plan it.')
         self.assertIn('Plan first', self.alert(window).get_body())
@@ -241,6 +243,7 @@ class PlanTests(test_agent_view.AgentCase):
         window, _first = self.window()
         tab = self.conductor(window)
         self.pick_plan(window, tab.picker.panel, tab.picker.input)
+        tab.switches.switches[host_search.NAME].set_active(False)
         self.transport.replies = [[DELTA, FINISH]]
         self.begin(tab, 'Answer.')
         self.alert(window)
@@ -255,6 +258,7 @@ class PlanTests(test_agent_view.AgentCase):
         self.assertIn('Renamed', self.alert(window).get_body())
         self.allow_task(window, tab)
         self.assertEqual(self.reach(tab, *rec.TERMINAL)['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.transport.posts), 1)
 
     def test_mcp_clients_cannot_choose_plan_but_can_remove_obsolete_entries(self):
         self.registered()
