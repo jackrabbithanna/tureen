@@ -256,7 +256,7 @@ class TableTests(ImportCase):
         document = self.document(settings=[
             {'key': 'notify.reply_finished', 'profile': '', 'value': True},
             {'key': 'notify.run_finished', 'profile': '', 'value': False},  # as it is stored: no change
-            {'key': 'limits.max_turns', 'profile': '', 'value': 60},  # looser than 50
+            {'key': 'limits.max_turns', 'profile': '', 'value': 60},  # tighter than none, a terminal's looser
             {'key': 'limits.max_tool_calls', 'profile': 'cli', 'value': 5},  # tighter than 100
             {'key': 'activity.record_commands', 'profile': '', 'value': False},  # hides what commands do: waits
             {'key': 'limits.max_minutes', 'profile': '', 'value': 30}])  # a limit, tighter than none: waits

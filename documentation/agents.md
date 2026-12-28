@@ -46,10 +46,10 @@ An agent's run also has tools of its own, which work on the run itself rather th
 
 **Web search by the host** lets the orchestrator’s host run searches as the model answers. Eligible models on ChatGPT, OpenAI, Anthropic and Google Gemini can search (on OpenAI, every chat model but `gpt-4.1-nano`). It is on in a new session, and for a [saved agent](#saved-agents) that names no tools; **Small Model** does not have it. Its switch is on the tab's **Tools** page. With a host that cannot search, nothing of it is sent and nothing is asked. A [recipe](recipes.md) has it only where it names it, `web_search`, like any tool, and it is used only where the session has it on.
 
-On a [ChatGPT plan](hosts-and-providers.md#chatgpt), search requires a recognized model on the account’s list and depends on workspace policy. OpenAI may use details from the task and tool results to form queries. Allowing plan use leaves **Network access** rules in force. Tureen keeps the queries, results and clickable citations in the timeline.
+On a [ChatGPT plan](hosts-and-providers.md#chatgpt), search requires a recognized model on the account’s list and depends on workspace policy. OpenAI may use details from the task and tool results to form queries. Allowing plan use leaves the setting **Web search by the host** and your rules in force. Tureen keeps the queries, results and clickable citations in the timeline.
 
-- **Asked once for the run,** before the first request that offers it, as **Network access** says, since no one search can be stopped to ask. Nothing is searched without your yes, unless you set **Network access** or a rule otherwise.
-- **Not answered,** the run goes on without the search: its requests do not offer it, and it is not asked again in that run. So a run you left alone still ends with its answer.
+- **Not asked about,** in the window, unless you change **Web search by the host** (`approval.host_search`) on the **Tools** page of Preferences or on the tab's **Asking** page. The search goes to the host that already has the conversation. With **Ask Once per Run** or **Ask Every Time**, the run asks once, before the first request that offers the search, since no one search can be stopped to ask. A **Never Allow** rule for it always holds. **Network access** is about the pages the agent fetches itself. In a run from a terminal, and in one an outside program starts, **Network access** decides about the search too, and it is asked about once in the run unless you change that.
+- **Asked and not answered,** the run goes on without the search: its requests do not offer it, and it is not asked again in that run. So a run you left alone still ends with its answer.
 - **Counted.** Each search the host made is written to the run after the reply, as a call with its query and what it found, and counts against **Maximum tool calls**. A page an OpenAI model opened is not a search: it is not counted, and is listed with what the search before it found. On the OpenAI API-key host, one request may make at most five searches, the default of **Host web searches in one request** (`limits.host_searches`), or as many as **Maximum tool calls** where it is lower. ChatGPT accepts no per-request limit. Every search reported in a completed reply counts, including failures and searches beyond the remaining count. Later requests omit search while that count is exhausted.
 - **Not counted:** a reply stopped, or one that failed before its end, has its searches neither counted nor written to the run, though the host may still charge for them; a request tried again may search again.
 - **Never** for an outside client's own calls to [Tureen's MCP server](mcp-server.md), nor from `tureen chat --tool`.
@@ -178,6 +178,19 @@ On an Anthropic host, a request the model declines ends the run at once, failed,
 
 ## Approvals
 
+**In the window few calls ask.** Until you change **When to Ask** on the **Tools** page of Preferences:
+
+| Setting | In the window | From a terminal and for outside programs |
+| --- | --- | --- |
+| **Paid hosts** (`approval.paid`) | Allow Without Asking | Ask Every Time |
+| **Reading** (`approval.read`) | Allow Without Asking | Allow Without Asking |
+| **Writing files** (`approval.write`) | Allow Without Asking | Ask Once per Run |
+| **Running commands** (`approval.execute`) | [Ask Once per Run](os-agent.md#asked-once-in-a-run) | Ask Every Time |
+| **Network access** (`approval.network`) | Ask Every Time | Ask Every Time |
+| **Web search by the host** (`approval.host_search`) | Allow Without Asking | As **Network access** says |
+
+So an agent may spend money on a paid host without a question: set a **Cost budget** to bound it, where the host gives a price (see [Cost and context](#cost-and-context)). A value you set in Preferences is for every kind of run, a terminal's too. In a granted folder a change is asked about by the folder's [trust level](os-agent.md#granting-a-folder).
+
 A call the approval settings or rules do not allow by themselves waits for you on a large card in the timeline, **Approval needed**. The card shows the tool, the question (for example **Allow Fetch Web Page to reach example.com?**), the class of the call in words (such as *reaches the network* or *uses a paid host, which may cost money*), the address, model and host where the call has them, the arguments as JSON, which cannot be edited, and the time it must be answered by (**Answer by …**). In a run with a working folder, the cards for a file's change, a command and a git operation show no arguments: they show the file and its diff, or the command whole with its folder, its time limit and where it would run (see [Files, commands and git](os-agent.md#the-tools)).
 
 | Button | What it does |
@@ -218,8 +231,8 @@ When a call needs a role that has no model, the run asks on a **Model needed** c
 
 | Setting | Default | What it limits |
 | --- | --- | --- |
-| **Maximum turns** (`limits.max_turns`) | 50 | Requests to the orchestrator in one run. A retry after a failed request, the re-ask after a reply of reasoning alone, the nudge after an empty reply and the note after a reply cut off as the model reasoned each count as a turn |
-| **Maximum tool calls** (`limits.max_tool_calls`) | 100 | Tool calls in one run |
+| **Maximum turns** (`limits.max_turns`) | Unlimited | Requests to the orchestrator in one run. From a terminal and for outside programs the default is 50. A retry after a failed request, the re-ask after a reply of reasoning alone, the nudge after an empty reply and the note after a reply cut off as the model reasoned each count as a turn |
+| **Maximum tool calls** (`limits.max_tool_calls`) | Unlimited | Tool calls in one run. The default is 100 from a terminal, and 50 for outside programs |
 | **Tool calls at once** (`limits.parallel_tool_calls`) | 4 | Approved calls of one turn that run at the same time |
 | **Agents at once** (`limits.agents_at_once`) | 3 | [Sub-agents](#sub-agents) of one run that work at the same time, from 1 to 8 |
 | **Cost budget** (`limits.cost_budget`) | None | What a run may spend on paid hosts, in US dollars, of the replies whose cost is known |
@@ -267,7 +280,7 @@ A host or model that takes no cap is sent none, whatever the setting. The cap co
 
 **A small model has little room.** On a model of about 8,000 tokens, Tureen's instructions and the definitions of the tools a new tab has on take so much of the context that the first request may not be sent: choose the built-in **Small Model** agent, which has few tools (see [Small models on your own computer](small-models.md)). Two results at the limit in one reply still fill much of what is left, so such a run is [compacted](#compact) often, whatever the limit. A result already in the run stays as it was given, also when a setting changes later.
 
-**No limit.** Empty **Maximum turns** or **Maximum tool calls** and the row says **Unlimited**: the run is never asked about that count. **0** tool calls is not empty: it allows none. What still ends such a run is:
+**No limit.** In the window, **Maximum turns** and **Maximum tool calls** are empty until you set them, and the row says **Unlimited**: the run is never asked about that count. **0** tool calls is not empty: it allows none. What still ends such a run is:
 
 - its answer;
 - the rules for [stuck runs](#stuck-runs), which hold whatever the limits;
@@ -275,9 +288,9 @@ A host or model that takes no cap is sent none, whatever the setting. The cap co
 - a **Cost budget** or a **Run time limit**, where one is set;
 - **Stop**.
 
-Where neither is set, a warning under the row, in Preferences and on the tab, says: **Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price.** Such hosts are OpenAI, Anthropic and Google Gemini: set a run time limit there. A sub-agent of a run with unlimited turns still ends with its run. A recipe, and an agent imported from elsewhere, may only lower a limit, so neither can bring **Unlimited** where your setting is a number.
+Set a **Cost budget** or a **Run time limit** to have one of them end a run you leave alone. Where you empty a limit yourself and neither is set, a warning under the row, in Preferences and on the tab, says: **Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price.** Such hosts are OpenAI, Anthropic and Google Gemini: set a run time limit there. A sub-agent of a run with unlimited turns still ends with its run. A recipe, and an agent imported from elsewhere, may only lower a limit, so neither can bring **Unlimited** where your setting is a number.
 
-At the turn or call limit, or when the budget is spent, the run asks on a **Limit reached** card, for example **This run has reached its limit of turns: 50. Allow 50 more?** **Allow More** grants as many again, or for the budget as much again; **Finish Here** ends the run, completed, with the last reply that said something as its answer. Not answered in time, the run ends at the limit the same way.
+At a turn or call limit you set, or when the budget is spent, the run asks on a **Limit reached** card, for example, with **Maximum turns** at 50, **This run has reached its limit of turns: 50. Allow 50 more?** **Allow More** grants as many again, or for the budget as much again; **Finish Here** ends the run, completed, with the last reply that said something as its answer. Not answered in time, the run ends at the limit the same way.
 
 ### Run time limit
 
@@ -507,7 +520,7 @@ The **Models**, **Asking** and **Limits** pages set what this session's runs may
 
 - **Roles**, on **Models**: a host and model for each role, for this session only. **Default** keeps the binding from Preferences, which the row names.
 - **Allowed Models**, on **Models**: **Only These Models** (**This session may use only the models chosen here.**) limits the session to the hosts and models you add with **Add Model** (**Every model** of a host, or one model). The list can only narrow the models Tureen allows; by default every model of every host is allowed.
-- **Asking**: **Ask a Question** (see [Questions with options](planning.md#questions-with-options)), and when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**. A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
+- **Asking**: **Ask a Question** (see [Questions with options](planning.md#questions-with-options)), and when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands**, **Network access** and **Web search by the host**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**. A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
 - **Limits**: each of the [limits](#limits), for this session's runs, higher or lower than in Preferences. A row shows what the session's runs go by. One you change is the session's own, whatever Preferences says later, until **Reset to Default** on its row gives the session what Preferences says again. The warning under an **Unlimited** row goes by the session's own cost budget and time limit where it has them, and by Preferences' where it does not.
 
 Refusals, **Never Allow** rules, the allowed models and the limits always hold.

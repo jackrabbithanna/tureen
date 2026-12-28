@@ -37,8 +37,8 @@ A row may also be made unavailable from outside (`set_available`): it cannot be 
 (Preferences' `FOLLOWS`: `search.message_text` while `search.enabled` is off).
 
 `UnstoppedNotes` are the warnings of one place's rows for the limits that may be unlimited (step 14, WP-325): a row of
-words to put under each, shown while its limit is empty and nothing that would stop what it counts is set there
-(`settings_policy.stops`).
+words to put under each, shown while somebody emptied its limit and nothing that would stop what it counts is set there
+(`settings_policy.unstopped`).
 """
 import re
 from gettext import gettext as _
@@ -418,7 +418,7 @@ class ModelSettingRow(SettingRow):
 
 class UnstoppedNotes:
     """See the module. `note(key)` makes a limit's warning, for its owner to place under the limit's row; `told(values)`
-    gives the values now stored, by key, whichever were read. `profile` is the place's, where it is one's own."""
+    gives what is now stored, `{'value', 'layer'}` by key, whichever were read. `profile` is the place's, where it is one's own."""
 
     def __init__(self, profile=None):
         self.profile = profile

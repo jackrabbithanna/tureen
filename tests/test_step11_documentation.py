@@ -321,18 +321,21 @@ class ResultTests(unittest.TestCase):
     def test_the_other_pages_give_the_defaults_of_the_limits(self):
         """WP-327: a chat's rounds, a command's turns, and what an upgrade changes of a limit never set."""
         registry = default_registry()
-        turns, calls, at_once, rounds = (registry.get(key).default for key in (
-            MAX_TURNS, MAX_TOOL_CALLS, 'limits.parallel_tool_calls', CHAT_TOOL_ROUNDS))
+        at_once, rounds = (registry.get(key).default for key in ('limits.parallel_tool_calls', CHAT_TOOL_ROUNDS))
+        # The window has no limit of these two (WP-410): the numbers are a terminal's.
+        self.assertEqual([registry.get(key).default for key in (MAX_TURNS, MAX_TOOL_CALLS)], [None, None])
+        turns, calls = (registry.get(key).profile_defaults['cli'] for key in (MAX_TURNS, MAX_TOOL_CALLS))
         self.assertEqual(rounds, 20)
         said = section('tool-calling.md', 'Rounds of Tureen\'s tools in a chat')
         self.assertIn('tools twenty times in one turn', said)
         self.assertIn(f'**Stopped after {rounds} rounds of tool calls.**', said)
-        self.assertIn(f'at its own count, {calls} unless changed', said)
-        self.assertIn(f'`limits.max_turns` ({turns} unless changed)', page('command-line.md'))
+        self.assertIn(f'`limits.max_turns`, which is {turns} for a command unless changed', page('command-line.md'))
         self.assertIn(f'its limit of turns: {turns}. Allow {turns} more?', section('agents.md', 'Limits'))
         said = section('data-and-upgrades.md', 'Database upgrades')
-        for key, now, before in ((MAX_TURNS, turns, 12), (MAX_TOOL_CALLS, calls, 20),
-                                 ('limits.parallel_tool_calls', at_once, 2), (CHAT_TOOL_ROUNDS, rounds, 8)):
+        for key, now, before in ((MAX_TURNS, turns, 12), (MAX_TOOL_CALLS, calls, 20)):
+            self.assertRegex(said, rf'\*\*{registry.get(key).label()}:\*\* no limit in the window, was {before}\. '
+                                   rf'From a terminal .*\b{now}\b')
+        for key, now, before in (('limits.parallel_tool_calls', at_once, 2), (CHAT_TOOL_ROUNDS, rounds, 8)):
             self.assertIn(f'**{registry.get(key).label()}:** {now}, was {before}.', said)
         self.assertIn(f'still {registry.get(MAX_TOOL_CALLS).profile_defaults["mcp"]}.', said)
 

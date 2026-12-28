@@ -224,7 +224,7 @@ class FolderCallTests(FolderCase):
         self.assertEqual((made['path'], made['trust'], made['network'], made['environment'], made['binds'],
                           made['addedBy'], made['addedRef']),
                          (self.work, 'trusted', False, {'LANG': 'C'}, [], 'preferences', None))
-        self.assertEqual(self.engine.list_folders(), {'folders': [made]})
+        self.assertEqual(self.engine.list_folders(), {'folders': [made], 'newTrust': 'trusted'})
         changed = self.engine.update_folder({'id': made['id'], 'network': True,
                                              'binds': [os.path.join(self.home, '.cargo')]})
         self.assertEqual((changed['network'], changed['binds'], changed['trust']),
@@ -232,7 +232,7 @@ class FolderCallTests(FolderCase):
         self.assertEqual(self.engine.remove_folder({'id': made['id']}), {'removed': True})
         self.assertEqual(self.engine.remove_folder({'id': made['id']}), {'removed': False})
         self.assertEqual(self.engine.remove_folder({'id': 'x'}), {'removed': False})
-        self.assertEqual(self.engine.list_folders(), {'folders': []})
+        self.assertEqual(self.engine.list_folders(), {'folders': [], 'newTrust': 'trusted'})
         for folder_id in (made['id'], 'x'):
             with self.subTest(id=folder_id), self.assertRaises(FolderNotFoundError) as raised:
                 self.engine.update_folder({'id': folder_id, 'trust': 'ask'})
@@ -291,7 +291,7 @@ class FolderCallTests(FolderCase):
     def test_the_list_gives_the_mode_commands_are_in_once_the_daemon_decided_it(self):
         self.assertNotIn('containment', self.engine.list_folders())
         self.engine.containment = contain.Check(contain.ASK_BY_RULE, contain.SWITCHED_OFF, 'Switched off.', '', 8)
-        self.assertEqual(self.engine.list_folders(), {'folders': [], 'containment': {
+        self.assertEqual(self.engine.list_folders(), {'folders': [], 'newTrust': 'trusted', 'containment': {
             'mode': 'ask_by_rule', 'cause': 'switched_off', 'sentence': 'Switched off.', 'landlock': 8,
             'network': {'scoped': False, 'ports': None, 'why': None}}})
         # The contained mode's sentence is the engine's, as `agent.hide_home` is set (WP-183).

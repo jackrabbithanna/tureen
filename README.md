@@ -115,7 +115,7 @@ An agent can start other agents of the same run to work on parts of the task at 
 
 ### Files, commands and git
 
-- Folders are granted one by one, each with a trust level: **Read Only**, **Ask Before Writing**, or **Write Without Asking**
+- Folders are granted one by one, each with a trust level you can change: **Read Only**, **Ask Before Writing**, or **Write Without Asking**
 - Commands run in a sandbox where one can be started, and only the agent's folders can be changed there; the network is off unless you switch it on for a folder
 - Long-running commands are handed back to the agent, which can wait for them, read their output, send them input, or stop them
 - A project's `AGENTS.md` is read into the run if you allow it

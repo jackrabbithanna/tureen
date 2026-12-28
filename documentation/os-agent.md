@@ -6,7 +6,7 @@ Where a sandbox can be started, every command runs inside one, and only the agen
 
 ## An example
 
-A folder `~/notes` holds a file `ideas.md` and a folder `drafts`. In Preferences, on the **Folders** page, **Add Folder…** chooses it and **Grant Folder** grants it, at **Ask Before Writing**. From a terminal, where your home folder is `/home/you`, a call you type lists it:
+A folder `~/notes` holds a file `ideas.md` and a folder `drafts`. In Preferences, on the **Folders** page, **Add Folder…** chooses it and **Grant Folder** grants it. Its **Trust Level** is **Write Without Asking**; for this example, choose **Ask Before Writing** in the folder’s settings. From a terminal, where your home folder is `/home/you`, a call you type lists it:
 
 ```sh example
 tureen tools call ls --folder ~/notes --args '{"path": "."}'
@@ -43,8 +43,8 @@ makes the run work in `~/notes`, with the file tools. The first change it makes 
 
 The agent works only in folders you grant it. A folder is given to it in three places:
 
-- **In Preferences, on the Folders page:** **Add Folder…** under **Granted Folders** chooses a folder and asks **Grant This Folder?**; **Grant Folder** grants it at **Ask Before Writing**. Choosing a granted folder opens its settings: **Trust Level**, **Network**, **Let Commands Read Secret Files**, **Project Instructions** (see [The project's instructions file](#the-projects-instructions-file)), **Variables**, **Bound Back for Tools**, **Repositories** and **Remove Folder**.
-- **In an Agents tab, on its Folders page:** **Working Folder** offers the granted folders, and **Choose Folder…** another, which is asked about the same way and granted at **Ask Before Writing**. **Further Folders** adds more folders to the run (**Add Folder…**). A folder inside a granted one is used under that grant, with no new grant: it is shown as **{path} (in {grant}, {trust})**.
+- **In Preferences, on the Folders page:** **Add Folder…** under **Granted Folders** chooses a folder and asks **Grant This Folder?**; the question names the trust level it is granted at, and **Grant Folder** grants it. Choosing a granted folder opens its settings: **Trust Level**, **Network**, **Let Commands Read Secret Files**, **Project Instructions** (see [The project's instructions file](#the-projects-instructions-file)), **Variables**, **Bound Back for Tools**, **Repositories** and **Remove Folder**.
+- **In an Agents tab, on its Folders page:** **Working Folder** offers the granted folders, and **Choose Folder…** another, which is asked about the same way. **Further Folders** adds more folders to the run (**Add Folder…**). A folder inside a granted one is used under that grant, with no new grant: it is shown as **{path} (in {grant}, {trust})**.
 - **From a command:** `tureen run --folder PATH` asks on the terminal about a folder no grant holds, for that run alone; it is not added to the list. No command grants a folder for good (see [Command line](command-line.md#run)).
 
 | Trust level | What the agent may do there |
@@ -52,6 +52,8 @@ The agent works only in folders you grant it. A folder is given to it in three p
 | **Read Only** | The agent may read files here but never change them. |
 | **Ask Before Writing** | The agent asks once in each run before it first changes files here. |
 | **Write Without Asking** | The agent changes files here without asking. Asked first, as it is set. |
+
+**The level a folder is granted at** follows **Writing files** (`approval.write`) on the **Tools** page of Preferences, or on the tab's **Asking** page where that session has its own: **Write Without Asking** with **Allow Without Asking**, which is the default, and **Ask Before Writing** with either of the others. The question says which: **It is granted at the trust level “Write Without Asking”.** Your home folder, and a folder that holds it, are always granted at **Ask Before Writing**. A folder granted before keeps its level, whatever you change later: change it in the folder’s settings.
 
 In every folder the file tools list, search and read without asking, a file that may hold secrets apart, unless you changed **Reading** on the **Tools** page. Anything outside the run's folders they ask about every time. One answer in an **Ask Before Writing** folder covers the run's later changes there, a commit through the git tool among them, whichever of **Allow Once** and **Allow for This Run** gave it. The card, and the question on a terminal, say so: **Allowing this change, once or for this run, also lets this run’s later changes of files in this folder go through without asking, a commit among them, but not one that also reaches the network, such as a pull.**
 
@@ -143,7 +145,7 @@ Commands are in one of three modes, decided once as Tureen's background service 
 
 ### Contained
 
-**Contained:** each command runs in a sandbox made with bubblewrap (`/usr/bin/bwrap`). A contained command with the network off runs without being asked. In it:
+**Contained:** each command runs in a sandbox made with bubblewrap (`/usr/bin/bwrap`). A contained command with the network off runs without being asked. One that does ask is asked about [once in a run](#asked-once-in-a-run). In it:
 
 - **Only the run's folders can be changed,** and those of them that are **Read Only** cannot. The rest of the system is seen read-only.
 - **Your home folder is empty,** apart from folders bound back for a project's tools (below). **Hide the home folder from commands** (`agent.hide_home`), switched off, shows it whole, read-only, but Tureen's own folders: the keys and passwords kept there can then be read and, with the network on, sent out. It is asked about before it is switched off.
@@ -159,9 +161,15 @@ Commands are in one of three modes, decided once as Tureen's background service 
 
 **Bound Back for Tools.** A project's tools often live in your home folder: `~/.rustup`, `~/.cargo/bin`, `~/.nvm/versions`, `~/.pyenv`, `~/go/pkg/mod` and `~/.deno/bin`. Tureen suggests one where the folder's files call for it; **Bind Back** shows it, read-only, to every command in that folder. Nothing is bound back until you confirm it, and only while the home folder is hidden.
 
+### Asked once in a run
+
+In the window, **Running commands** (`approval.execute`) is **Ask Once per Run** unless you change it. The first command of a run that would ask, asks. Your yes then covers the run’s later commands, in the sandbox or not and with the network or not, its sub-agents’ among them, and the card says so: **If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not.** Choose **Ask Every Time** to be asked about each, as a command from a terminal and an outside program’s are.
+
+Still asked about each time, whatever you answered: a command that names a path outside the run’s folders or a file that may hold secrets, a command in a **Read Only** folder that would run outside the sandbox, a command outside the sandbox while the agent [plans first](planning.md). A yes to one of these does not cover commands of another kind after it. A command that names a file of a [skill](skills.md#scripts) is covered only by a yes to one that ran in the same place, in the sandbox or not, with the same network.
+
 ### The network
 
-**Network**, on a folder's settings, is off unless you turn it on, asked first. With it on, each command in that folder asks before it runs, as a command does in [Ask by Rule](#ask-by-rule), and a command allowed can download and send out whatever it can read.
+**Network**, on a folder's settings, is off unless you turn it on, asked first. With it on, a command in that folder asks before it runs, as a command does in [Ask by Rule](#ask-by-rule), and a command allowed can download and send out whatever it can read.
 
 Where this computer's kernel can narrow it (Landlock), **Ports commands may connect to** (`agent.network_ports`, `22, 53, 80, 443` unless changed, at most 64) are the only TCP ports such a command may connect to, on any computer, this one included. Empty, it may connect to any port. What holds is said on the switch and on every card, for example: **With the network on, a command in this folder can connect to any computer, this one included, on TCP ports 22, 53, 80, 443 only, and cannot reach this computer’s abstract sockets; a local service on one of those ports is reachable, and so is anything over UDP.**
 
@@ -170,7 +178,7 @@ Where this computer's kernel can narrow it (Landlock), **Ports commands may conn
 
 ### Ask by Rule
 
-**Ask by Rule:** commands run on this computer, not contained. Such a command can do whatever you can, can read every file you can, files that may hold secrets among them, and, if it is stopped, programs it started may keep running. So every command asks before it runs, but:
+**Ask by Rule:** commands run on this computer, not contained. Such a command can do whatever you can, can read every file you can, files that may hold secrets among them, and, if it is stopped, programs it started may keep running. So a command asks before it runs, but:
 
 - a single plain command that only reads, such as `ls`, `cat` or `wc`, whose every operand lies in the run's folders, runs unasked;
 - a command line every piece of which a **Command Rule** allows runs unasked. **Always Allow** on a command's card keeps such a rule for the words the card shows (**A rule would cover every command that starts with:**); none is offered for a shell, an interpreter, or a program that deletes, moves, signals or downloads;
@@ -311,7 +319,7 @@ The Flatpak cannot start its own bubblewrap, so its agent works in one of three 
 
 ### Nothing granted: the workspace
 
-With nothing granted, the agent works in a **workspace**, one folder inside Tureen's own data (`~/.var/app/io.github.jackrabbithanna.Tureen/data/tureen/workspaces/default`), offered in the picker as **Workspace**, at **Ask Before Writing**. It is the one place of Tureen's own an agent may have; the rest of Tureen's data is not part of it.
+With nothing granted, the agent works in a **workspace**, one folder inside Tureen's own data (`~/.var/app/io.github.jackrabbithanna.Tureen/data/tureen/workspaces/default`), offered in the picker as **Workspace**, at the level **Writing files** gives a new folder (see [Granting a folder](#granting-a-folder)). It is the one place of Tureen's own an agent may have; the rest of Tureen's data is not part of it.
 
 - **Commands** run in the Flatpak's own sandbox, with the Flatpak runtime's tools alone: a shell, the usual text tools and Python, but no git and no compiler. There is no git tool. With [host access](#host-access), they run in this computer's sandbox instead.
 - **The network** in the Flatpak's sandbox is whole or not at all: turned on, a command can reach everything this computer can, the services running on it included.

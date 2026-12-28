@@ -2294,16 +2294,16 @@ msgid "Maximum tool calls"
 msgstr "Máximo de llamadas a herramientas"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "Cuántas herramientas puede llamar una ejecución antes de detenerse y preguntar. 0 no permite ninguna llamada a herramientas. Vacío significa sin límite."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Cuántas herramientas puede llamar una ejecución antes de detenerse y preguntar. 0 no permite ninguna llamada a herramientas. Vacío significa sin límite. Una ejecución sigue terminando por su respuesta, un presupuesto de coste o un límite de tiempo de la ejecución que usted fije, las reglas para ejecuciones atascadas o Detener."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Máximo de turnos"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "Cuántos turnos puede tomar el orquestador antes de detenerse y preguntar. Vacío significa sin límite."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Cuántos turnos puede tomar el orquestador antes de detenerse y preguntar. Vacío significa sin límite. Una ejecución sigue terminando por su respuesta, un presupuesto de coste o un límite de tiempo de la ejecución que usted fije, las reglas para ejecuciones atascadas o Detener."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2397,9 +2397,13 @@ msgstr "Cuándo preguntar antes de que una herramienta lea algo, como una colecc
 msgid "Writing files"
 msgstr "Escritura de archivos"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "Cuándo preguntar antes de que una herramienta escriba archivos."
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "Cuándo preguntar antes de que una herramienta escriba archivos. Una carpeta que conceda a partir de ahora recibe el nivel de confianza «Escribir sin preguntar» si aquí está «Permitir sin preguntar»; si no, «Preguntar antes de escribir». Las carpetas concedidas antes conservan su nivel."
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2416,6 +2420,10 @@ msgstr "Acceso a la red"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "Cuándo preguntar antes de que una herramienta acceda a la red."
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "Cuándo preguntar antes de que el servidor de un modelo busque él mismo en la web, una vez por ejecución. La búsqueda va al servidor que ya tiene la conversación. Las páginas que obtiene el propio agente siguen «Acceso a la red», y también esta búsqueda en una terminal y para clientes externos."
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -3211,6 +3219,10 @@ msgstr[1] "{count} archivos de sus carpetas que pueden guardar secretos están o
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "Se ejecutaría en un entorno aislado con la red activada."
+
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "Si lo permite, los comandos posteriores de esta ejecución también se ejecutan sin preguntar, en el entorno aislado o no y con la red o no."
 
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
@@ -15247,10 +15259,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "La carpeta de trabajo {path} ya no está concedida. Elija otra, o vuelva a concederla con Elegir carpeta… o en Preferencias, en Carpetas."
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "El agente podrá entonces listar, buscar y leer cada archivo que contiene sin preguntar, y cambiar archivos allí tras preguntar una vez en cada ejecución. Sus comandos podrán ejecutarse allí según diga el principio de Comandos, arriba."
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "Se concede con el nivel de confianza «{level}». {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "El agente podrá entonces listar, buscar y leer cada archivo que contiene sin preguntar. Sus comandos podrán ejecutarse allí según diga el principio de Comandos, arriba."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "El agente podrá entonces listar, buscar y leer cada archivo que contiene sin preguntar. Sus comandos podrán ejecutarse allí según digan las Preferencias en Carpetas, al principio de Comandos."
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "El agente podrá entonces listar, buscar y leer cada archivo que contiene sin preguntar, y cambiar archivos allí tras preguntar una vez en cada ejecución. Sus comandos podrán ejecutarse allí según digan las Preferencias en Carpetas, al principio de Comandos."
 

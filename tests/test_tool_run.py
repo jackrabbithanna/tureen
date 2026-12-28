@@ -30,7 +30,7 @@ from src.history import is_listed
 from src.runtime import APP_KINDS, Runtime
 from src.settings_policy import SKIPPABLE
 from src.tools import READ, RISKS, ToolResult
-from tool_kit import KitTool, _object, kit_tools
+from tool_kit import KitTool, _object, asks, kit_tools
 
 TUREEN = ev.TUREEN
 NETWORK_CALL = {'url': 'https://example.org'}
@@ -73,6 +73,7 @@ class ToolCase(test_engine.EngineCase):
     def setUp(self):
         self.kit = {tool.name: tool for tool in [*kit_tools(), Tags(), Failing()]}
         super().setUp()
+        asks(self.db.settings, limits=False)
 
     credentials = None  # a case that keeps secret values gives a store of its own (`host_kit.MemoryKeys`)
 

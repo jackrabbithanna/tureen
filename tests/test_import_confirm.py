@@ -202,7 +202,7 @@ class ConfirmTests(ImportWindowCase):
         rules = next(row for row in dialog.column_rows if isinstance(row, RulesList))
         pump_until(lambda: rules.loaded, timeout=WAIT)
         turns = dialog.setting_rows['limits.max_turns']
-        before = int(turns.row.get_text())
+        self.assertEqual(turns.row.get_text(), '')  # no limit, by default
         document = self.document(
             settings=[{'key': 'notify.approval', 'profile': '', 'value': False},
                       {'key': 'limits.max_turns', 'profile': '', 'value': 7}],
@@ -219,7 +219,7 @@ class ConfirmTests(ImportWindowCase):
         self.assertEqual([view.rows[change_id].get_title() for change_id in ('settings[2]', 'rules[1]', 'roles[1]')],
                          ['Set Maximum turns (limits.max_turns)',
                           'Add a rule: Always allow commands starting with ls -l', 'Add the role critic'])
-        self.assertEqual(view.rows['settings[2]'].get_subtitle(), f'7, was {before:g}')
+        self.assertEqual(view.rows['settings[2]'].get_subtitle(), '7, was Unlimited')
         self.assertEqual([switch.get_active() for switch in view.switches.values()], [False, False, False])
         self.assertFalse(view.apply_button.get_sensitive())
         self.switch_on(view, 'settings[2]')

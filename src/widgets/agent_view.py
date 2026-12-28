@@ -107,6 +107,7 @@ from ..records import MODEL_DEFAULT, WireOptions, chosen_thinking
 from .. import named_diagrams, run_words, skill_choice
 from ..run_words import ours as _ours, spending, walk as _walk
 from ..sending import check_target
+from ..settings_policy import WRITE_ASKING
 from ..settings_registry import AGENT_PROMPT
 from . import timeline as tl
 from .answering import Answering, compacting, newest, paused
@@ -1382,6 +1383,7 @@ class AgentTab(Gtk.Box):
         # The session's guardrails: the roles' models, the models it may use, when to ask, and its limits.
         self.guards = GuardPanel(engine, context.directory, self._call, profile=AGENT_PROFILE)
         self.guards.connect('changed', lambda *args: (self.draft.changed(), self._show_agent()))
+        self.folders.asking = lambda: (self.guards.session, self.guards.own_overrides.get(WRITE_ASKING))
         self.guards.connect('shown', lambda *args: self._show_agent())
         # The agent's question to the person (WP-290): a tool's switch, at the head of the Asking page.
         self.ask_switch = Adw.SwitchRow(title=_('Ask a Question'), use_markup=False, title_lines=2,

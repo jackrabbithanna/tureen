@@ -2190,16 +2190,16 @@ msgid "Maximum tool calls"
 msgstr "최대 도구 호출 수"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "실행이 멈추고 묻기 전까지 호출할 수 있는 도구 수입니다. 0이면 도구 호출을 허용하지 않습니다. 비워 두면 한도가 없습니다."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "실행이 멈추고 묻기 전까지 호출할 수 있는 도구 수입니다. 0이면 도구 호출을 허용하지 않습니다. 비워 두면 한도가 없습니다. 실행은 여전히 실행의 답, 설정한 비용 예산이나 실행 시간 한도, 갇힌 실행에 대한 규칙 또는 중지로 끝납니다."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "최대 턴 수"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "오케스트레이터가 멈추고 묻기 전까지 진행할 수 있는 턴 수입니다. 비워 두면 한도가 없습니다."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "오케스트레이터가 멈추고 묻기 전까지 진행할 수 있는 턴 수입니다. 비워 두면 한도가 없습니다. 실행은 여전히 실행의 답, 설정한 비용 예산이나 실행 시간 한도, 갇힌 실행에 대한 규칙 또는 중지로 끝납니다."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2293,9 +2293,13 @@ msgstr "도구가 모음, 모델, 이미지 같은 것을 읽기 전에 언제 �
 msgid "Writing files"
 msgstr "파일 쓰기"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "도구가 파일을 쓰기 전에 언제 물을지 정합니다."
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "도구가 파일을 쓰기 전에 언제 물을지 정합니다. 이제부터 허용하는 폴더는 여기가 “묻지 않고 허용”이면 “묻지 않고 쓰기” 신뢰 수준을, 아니면 “쓰기 전에 묻기”를 받습니다. 이전에 허용한 폴더는 그 수준을 유지합니다."
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2312,6 +2316,10 @@ msgstr "네트워크 접근"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "도구가 네트워크에 접근하기 전에 언제 물을지 정합니다."
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "모델의 호스트가 직접 웹을 검색하기 전에 언제 물을지 정합니다(실행마다 한 번). 검색은 이미 대화를 가진 호스트로 갑니다. 에이전트가 직접 가져오는 페이지는 “네트워크 접근”을 따르며, 터미널과 외부 클라이언트의 이 검색도 마찬가지입니다."
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -3102,6 +3110,10 @@ msgstr[0] "폴더 안에서 비밀을 담고 있을 수 있는 파일 {count}개
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "네트워크가 켜진 샌드박스에서 실행됩니다."
+
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "허용하면 이 실행의 이후 명령도 샌드박스 안이든 밖이든, 네트워크가 있든 없든 묻지 않고 실행됩니다."
 
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
@@ -14977,10 +14989,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "작업 폴더 {path}이(가) 더 이상 허용되지 않습니다. 다른 폴더를 선택하거나, 폴더 선택… 또는 기본 설정의 폴더에서 다시 허용하세요."
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "그러면 에이전트는 그 안의 모든 파일을 묻지 않고 나열, 검색, 읽을 수 있으며, 실행마다 한 번 물은 뒤 그곳의 파일을 변경할 수 있습니다. 명령은 위의 명령 맨 위에 나온 대로 그곳에서 실행될 수 있습니다."
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "“{level}” 신뢰 수준으로 허용됩니다. {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "그러면 에이전트는 그 안의 모든 파일을 묻지 않고 나열, 검색, 읽을 수 있습니다. 명령은 위의 명령 맨 위에 나온 대로 그곳에서 실행될 수 있습니다."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "그러면 에이전트는 그 안의 모든 파일을 묻지 않고 나열, 검색, 읽을 수 있습니다. 명령은 기본 설정의 폴더에서 명령 맨 위에 나온 대로 그곳에서 실행될 수 있습니다."
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "그러면 에이전트는 그 안의 모든 파일을 묻지 않고 나열, 검색, 읽을 수 있으며, 실행마다 한 번 물은 뒤 그곳의 파일을 변경할 수 있습니다. 명령은 기본 설정의 폴더에서 명령 맨 위에 나온 대로 그곳에서 실행될 수 있습니다."
 

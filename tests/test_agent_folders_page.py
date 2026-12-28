@@ -32,6 +32,7 @@ from src.app_context import AppContext
 from src.engine.errors import FolderRefusedError
 from src.preferences import CommandRulesList, PreferencesDialog
 from src.settings_descriptors import reach_words
+from src.settings_policy import WRITE_ASKING
 from src.settings_registry import (COMMAND_SECONDS, COMMAND_SECONDS_MAX, CONTAIN, HIDE_HOME, LIMIT_KEYS,
                                    NETWORK_PORTS, SECRET_PATTERNS)
 from src.tools import contain
@@ -188,8 +189,11 @@ class GrantTests(FoldersPageCase):
         question = self.page.granting.question
         pump_until(lambda: question.get_mapped(), timeout=WAIT)
         self.assertEqual(question.get_heading(), 'Grant This Folder?')
-        self.assertEqual(question.get_body(), f'{self.work}\n\n{agent_folders.grant_words(True)}')
+        self.assertEqual(question.get_body(), f'{self.work}\n\n{agent_folders.grant_words(True, "trusted")}')
         self.assertIn('as the head of Commands above says', question.get_body())
+        # The level is Writing files' (WP-410), named with what it means.
+        self.assertIn(f'“{agent_folders.trust_title("trusted")}”', question.get_body())
+        self.assertIn(agent_folders.trust_meaning('trusted'), question.get_body())
         # One grant at a time: while the question is open nothing more can be chosen.
         self.assertTrue(self.page.granting.busy)
         self.assertFalse(self.page.add_row.get_sensitive())
@@ -200,9 +204,9 @@ class GrantTests(FoldersPageCase):
         self.choose(self.page.granting, self.work)
         self.page.granting.question.emit('response', 'grant')
         pump_until(lambda: len(self.page.rows) == 1 and not self.page.granting.busy, timeout=WAIT)
-        self.assertEqual(self.listed(), [(self.work, 'ask')])
+        self.assertEqual(self.listed(), [(self.work, 'trusted')])
         row, = self.page.rows.values()
-        self.assertEqual((row.get_title(), row.get_subtitle()), (self.work, 'Ask Before Writing'))
+        self.assertEqual((row.get_title(), row.get_subtitle()), (self.work, 'Write Without Asking'))
         # A folder granted already is used as it is: nothing is asked, and the folder is told.
         told = self.choose(self.page.granting, self.work)
         self.assertIsNone(self.page.granting.question)
@@ -247,12 +251,12 @@ class GrantTests(FoldersPageCase):
         pump_until(lambda: len(self.page.rows) == 1, timeout=WAIT)
         self.choose(self.page.granting, inside)
         question = self.page.granting.question
-        self.assertEqual(question.get_body(), f'{inside}\n\n{agent_folders.grant_words(True)}\n\n'
+        self.assertEqual(question.get_body(), f'{inside}\n\n{agent_folders.grant_words(True, "trusted")}\n\n'
                                               f'{agent_folders.inside_words(self.work)}')
         self.assertIn(f'It lies inside {self.work}', question.get_body())
         question.emit('response', 'grant')
         pump_until(lambda: len(self.page.rows) == 2, timeout=WAIT)
-        self.assertEqual(self.listed(), [(self.work, 'ask'), (inside, 'ask')])
+        self.assertEqual(self.listed(), [(self.work, 'ask'), (inside, 'trusted')])
 
     def test_a_link_is_granted_as_the_folder_it_was_shown_to_be(self):
         link = os.path.join(self.root, 'link')
@@ -264,7 +268,7 @@ class GrantTests(FoldersPageCase):
         os.symlink(self.other, link)
         self.page.granting.question.emit('response', 'grant')
         pump_until(lambda: len(self.page.rows) == 1 and not self.page.granting.busy, timeout=WAIT)
-        self.assertEqual(self.listed(), [(self.work, 'ask')])
+        self.assertEqual(self.listed(), [(self.work, 'trusted')])
         # A link to a folder granted already is used as it is: that folder is told.
         os.remove(link)
         os.symlink(self.work, link)
@@ -272,14 +276,37 @@ class GrantTests(FoldersPageCase):
         self.assertIsNone(self.page.granting.question)
         self.assertEqual([(folder['path'], path) for folder, path in told], [(self.work, self.work)])
 
+    def test_where_writing_files_asks_a_folder_is_granted_at_ask_and_one_granted_before_keeps_its_level(self):
+        self.granted(self.other, 'trusted')
+        self.engine.set_setting({'key': WRITE_ASKING, 'value': 'once_per_run'})
+        pump_until(lambda: self.page.new_trust == 'ask' and len(self.page.rows) == 1, timeout=WAIT)
+        self.choose(self.page.granting, self.work)
+        question = self.page.granting.question
+        self.assertIn(agent_folders.granted_at_words('ask'), question.get_body())
+        question.emit('response', 'grant')
+        pump_until(lambda: len(self.page.rows) == 2, timeout=WAIT)
+        self.assertEqual(self.listed(), [(self.other, 'trusted'), (self.work, 'ask')])
+        # Made to ask while the question is open: the engine resolves the setting itself, and the level is the stricter.
+        self.engine.set_setting({'key': WRITE_ASKING, 'value': 'never'})
+        pump_until(lambda: self.page.new_trust == 'trusted', timeout=WAIT)
+        later = self.place('later')
+        self.choose(self.page.granting, later)
+        self.engine.set_setting({'key': WRITE_ASKING, 'value': 'always'})
+        self.page.granting.question.emit('response', 'grant')
+        pump_until(lambda: len(self.page.rows) == 3, timeout=WAIT)
+        self.assertEqual(dict(self.listed())[later], 'ask')
+
     def test_the_home_folder_needs_the_second_question_in_the_engine_s_words(self):
+        self.enterContext(patch.dict(os.environ, {'HOME': self.home}))
         self.choose(self.page.granting, self.home)
+        # Never at the setting's level, in either question (WP-410).
+        self.assertIn(agent_folders.granted_at_words('ask'), self.page.granting.question.get_body())
         self.page.granting.question.emit('response', 'grant')
         pump_until(lambda: self.page.granting.question is not None
                    and self.page.granting.question.get_heading() == 'Grant Your Whole Home Folder?', timeout=WAIT)
         words = (f'{self.home} holds your whole home folder, so an agent could reach every file of yours. Confirm it '
                  'to grant it all the same.')
-        self.assertEqual(self.page.granting.question.get_body(), words)
+        self.assertEqual(self.page.granting.question.get_body(), f'{words}\n\n{agent_folders.granted_at_words("ask")}')
         self.assertEqual(self.listed(), [])
         self.page.granting.question.emit('response', 'cancel')
         pump_until(lambda: self.page.granting.question is None and self.context.services.idle, timeout=WAIT)

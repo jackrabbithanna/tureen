@@ -140,7 +140,7 @@ class EngineTests(FolderCase):
         self.space = paths.workspace_of(self.db.folders.data)
 
     def test_it_is_named_made_as_it_is_granted_listed_and_exported(self):
-        self.assertEqual(self.engine.list_folders(), {'folders': [], 'workspace': self.space})
+        self.assertEqual(self.engine.list_folders(), {'folders': [], 'newTrust': 'trusted', 'workspace': self.space})
         self.assertFalse(os.path.exists(self.space))
         self.assertEqual(self.engine.workspace_files(), {'path': self.space, 'files': [], 'more': False})
         made = self.engine.add_folder({'path': self.space, 'trust': 'ask'})

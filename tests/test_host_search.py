@@ -1,6 +1,6 @@
 """The web search a model's host runs as it answers (WP-254), through the engine with a scripted host that searches:
-the tool of its own source, never a function, never an outside client's; asked once for a run as Network access says,
-offered only where the model's host can search and calls are left, each search written after the fact as a call with
+the tool of its own source, never a function, never an outside client's; asked once for a run where Web search
+by the host says to ask, offered only where the model's host can search and calls are left, each search written after the fact as a call with
 its result, counted, and withheld once the count is spent; the sources and suggestions kept on the reply's end; a chat's
 switch and an agent session's tool; a recipe that names it, which only narrows. And on by default (WP-379): in an agent's
 tools and no recipe's; a chat's answer that holds for the turns after it; a run that goes on where nobody answers. No GTK."""
@@ -142,6 +142,7 @@ class SearchCase(LoopCase):
         able.start()
         self.addCleanup(able.stop)
         super().setUp()
+        self.db.settings.set('approval.host_search', 'always')  # the default asks nothing (WP-410)
 
     def permits(self, task_id):
         return [event for event in self.stored_of(task_id, ev.TOOL_CALL_START) if self.ours(event).get('permit')]
@@ -166,7 +167,7 @@ class ChatTests(SearchCase):
 
     def test_on_it_is_asked_once_sent_and_each_search_written_and_kept(self):
         task = self.turn(searched(suggestions=SUGGESTIONS), names=('web_search',))
-        # Asked before the request, as Network access says (always, by default): nothing sent yet.
+        # Asked before the request, as Web search by the host says (always, set above): nothing sent yet.
         self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
         self.assertEqual(self.calls, [])
         item = self.closing(task['id'])['outcome']['interrupts'][0]
@@ -217,7 +218,7 @@ class ChatTests(SearchCase):
         self.assertEqual(self.permits(task['id']), [])
 
     def test_a_search_whose_host_does_not_say_what_it_found_ends_ok_and_says_so(self):
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         task = self.turn(searched(searches=[{'query': 'a', 'results': FOUND}, {'query': 'b', 'results': None}],
                                   count=2), names=('web_search',))
         self.assertEqual(task['status']['state'], rec.COMPLETED)
@@ -228,7 +229,7 @@ class ChatTests(SearchCase):
         self.assertEqual(second['content'], 'The host does not say what the search found.')
 
     def test_the_permit_is_no_round_of_the_chat_s_tools(self):
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         self.db.settings.set('limits.chat_tool_rounds', 1)
         task = self.turn([piece(calls=[{'id': 'c1', 'function': {'name': 'kit_read', 'arguments': {'key': 'sky'}}}]),
                           done(1, 1)], [piece('Blue.'), done(1, 1)], names=('web_search', 'kit_read'))
@@ -238,7 +239,7 @@ class ChatTests(SearchCase):
         self.assertEqual(len(self.calls), 2)
 
     def test_export_leaves_the_host_s_searches_and_the_permit_out(self):
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         task = self.turn(searched(), names=('web_search',))
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.searches(task['id'])), 1)
@@ -250,7 +251,7 @@ class ChatTests(SearchCase):
         self.assertNotIn('tool', [message['role'] for message in made['messages']])
 
     def test_a_model_s_own_call_of_it_is_never_run(self):
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         task = self.turn([piece(calls=[{'id': 'c1', 'function': {'name': 'web_search', 'arguments': {'query': 'x'}}}]),
                           done(1, 1)], [piece('Done.'), done(1, 1)], names=('web_search',))
         self.assertEqual(task['status']['state'], rec.COMPLETED)
@@ -354,14 +355,14 @@ class ChatAnswerTests(SearchCase):
 
     def test_the_policy_decides_first(self):
         # Never asked: allowed, and no person's answer for a later turn to go by.
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         first = self.ask()
         self.assertEqual(entry_of(self.calls[-1]), entry(5))
         self.assertFalse({'goneBy', 'answer'} & set(self.permit(first)))
-        self.db.settings.set('approval.network', 'always')
+        self.db.settings.set('approval.host_search', 'always')
         second = self.told(self.ask(first['contextId']), 'reject_once')
         # An earlier no is no refusal where the policy lets it through.
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         third = self.ask(first['contextId'])
         self.assertEqual((entry_of(self.calls[-1]), 'goneBy' in self.permit(third)), (entry(5), False))
         self.assertNotEqual(second['id'], third['id'])
@@ -378,7 +379,7 @@ class ChatAnswerTests(SearchCase):
 class CountTests(SearchCase):
     def test_searches_count_and_once_spent_it_is_not_offered(self):
         self.db.settings.set('limits.max_tool_calls', 3)
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         two = [{'query': 'a', 'results': FOUND}, {'query': 'b', 'results': [], 'error': 'max_uses_exceeded'}]
         call = {'id': 'c1', 'function': {'name': 'kit_read', 'arguments': {'key': 'sky'}}}
         task = self.turn([piece(calls=[call])] + searched(searches=two, count=2)[1:],
@@ -393,7 +394,7 @@ class CountTests(SearchCase):
 
     def test_searches_that_spend_the_limit_leave_the_model_s_call_to_the_limit_s_question(self):
         self.db.settings.set('limits.max_tool_calls', 2)
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         call = {'id': 'c1', 'function': {'name': 'kit_read', 'arguments': {'key': 'sky'}}}
         two = [{'query': 'a', 'results': FOUND}, {'query': 'b', 'results': FOUND}]
         task = self.turn([piece(calls=[call])] + searched(searches=two, count=2)[1:], names=('web_search', 'kit_read'))
@@ -424,7 +425,7 @@ class AgentTests(SearchCase, AgentCase):
 
     def test_the_entry_is_the_same_bytes_in_every_request_until_the_count_is_spent(self):
         self.db.settings.set('limits.max_tool_calls', 6)
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         one = [{'query': 'a', 'results': FOUND}]
         replies = [[piece(calls=[call('kit_read', key=key)])] + searched(searches=one)[1:] for key in ('a', 'b')]
         task = self.run_agent(*replies, [piece(calls=[call('kit_read', key='c')])] + searched(searches=one)[1:],
@@ -454,7 +455,7 @@ class AgentTests(SearchCase, AgentCase):
         self.assertEqual(len(self.permits(task['id'])), 1)
 
     def test_the_host_s_searches_are_no_repeated_call(self):
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         same = [{'query': 'a', 'results': FOUND}] * 4
         task = self.run_agent([piece(calls=[call('kit_read', key='a')])] + searched(searches=same, count=4)[1:],
                               [piece('Done.'), done(1, 1)], tools=['kit_read', 'web_search'])
@@ -527,7 +528,7 @@ class RecipeRunTests(SearchCase, RecipeCase):
     ORCHESTRATOR = {'orchestrator': {'hostId': 'a41d', 'model': 'one'}}
 
     def test_a_recipe_that_names_it_runs_with_it_and_one_that_does_not_without(self):
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         self.script += [answering(*searched())]
         # The session has it on; the recipe names it (a recipe's tools only narrow the session's).
         on = {'request': {'preset': presets.CONDUCTOR, 'tools': ['kit_read', 'web_search']}}

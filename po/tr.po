@@ -2264,16 +2264,16 @@ msgid "Maximum tool calls"
 msgstr "En fazla araç çağrısı"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "Bir çalıştırmanın durup sormadan önce çağırabileceği araç sayısı. 0, hiçbir araç çağrısına izin vermez. Boş, sınır yok demektir."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Bir çalıştırmanın durup sormadan önce çağırabileceği araç sayısı. 0, hiçbir araç çağrısına izin vermez. Boş, sınır yok demektir. Bir çalıştırma yine de yanıtıyla, belirlediğiniz maliyet bütçesi veya çalıştırma süre sınırıyla, takılan çalıştırmalar için kurallarla veya Durdur ile biter."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "En fazla tur"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "Düzenleyicinin durup sormadan önce atabileceği tur sayısı. Boş, sınır yok demektir."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Düzenleyicinin durup sormadan önce atabileceği tur sayısı. Boş, sınır yok demektir. Bir çalıştırma yine de yanıtıyla, belirlediğiniz maliyet bütçesi veya çalıştırma süre sınırıyla, takılan çalıştırmalar için kurallarla veya Durdur ile biter."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2367,9 +2367,13 @@ msgstr "Bir araç bir koleksiyon, modeller veya bir görüntü gibi bir şeyi ok
 msgid "Writing files"
 msgstr "Dosya yazma"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "Bir araç dosya yazmadan önce ne zaman sorulacağı."
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "Bir araç dosya yazmadan önce ne zaman sorulacağı. Bundan sonra izin verdiğiniz bir klasör, burada “Sormadan izin ver” seçiliyse “Sormadan yaz” güven düzeyini, değilse “Yazmadan önce sor” düzeyini alır. Daha önce izin verilen klasörler düzeylerini korur."
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2386,6 +2390,10 @@ msgstr "Ağ erişimi"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "Bir araç ağa erişmeden önce ne zaman sorulacağı."
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "Bir modelin sunucusu web’de kendisi arama yapmadan önce ne zaman sorulacağı, çalıştırma başına bir kez. Arama, konuşmaya zaten sahip olan sunucuya gider. Ajanın kendisinin getirdiği sayfalar “Ağ erişimi” ayarına uyar; bu arama da terminalde ve dış istemciler için ona uyar."
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -3181,6 +3189,10 @@ msgstr[1] "Klasörlerindeki sır içerebilecek {count} dosya ondan gizlendi."
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "Ağı açık bir korumalı alanda çalışırdı."
+
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "İzin verirseniz bu çalıştırmanın sonraki komutları da korumalı alanda olsun olmasın, ağla olsun olmasın sormadan çalışır."
 
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
@@ -15195,10 +15207,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "{path} çalışma klasörüne artık izin verilmiyor. Başka birini seçin ya da Klasör Seç… ile veya Tercihler’de Klasörler altında yeniden izin verin."
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "Ajan bundan sonra içindeki her dosyayı sormadan listeleyebilir, arayabilir ve okuyabilir; her çalıştırmada bir kez sorduktan sonra oradaki dosyaları değiştirebilir. Komutları orada, yukarıda Komutlar’ın başında yazdığı gibi çalışabilir."
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "“{level}” güven düzeyiyle izin verilir. {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "Ajan bundan sonra içindeki her dosyayı sormadan listeleyebilir, arayabilir ve okuyabilir. Komutları orada, yukarıda Komutlar’ın başında yazdığı gibi çalışabilir."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "Ajan bundan sonra içindeki her dosyayı sormadan listeleyebilir, arayabilir ve okuyabilir. Komutları orada, Tercihler’de Klasörler altında, Komutlar’ın başında yazdığı gibi çalışabilir."
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "Ajan bundan sonra içindeki her dosyayı sormadan listeleyebilir, arayabilir ve okuyabilir; her çalıştırmada bir kez sorduktan sonra oradaki dosyaları değiştirebilir. Komutları orada, Tercihler’de Klasörler altında, Komutlar’ın başında yazdığı gibi çalışabilir."
 

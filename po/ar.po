@@ -2266,16 +2266,16 @@ msgid "Maximum tool calls"
 msgstr "الحد الأقصى لاستدعاءات الأدوات"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "عدد الأدوات التي يمكن للتشغيل استدعاؤها قبل أن يتوقف ويسأل. الرقم 0 لا يسمح بأي استدعاء للأدوات. الفراغ يعني بلا حد."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "عدد الأدوات التي يمكن للتشغيل استدعاؤها قبل أن يتوقف ويسأل. الرقم 0 لا يسمح بأي استدعاء للأدوات. الفراغ يعني بلا حد. يظل التشغيل ينتهي بإجابته أو بميزانية تكلفة أو حد زمني للتشغيل تحدده أو بقواعد التشغيلات العالقة أو بزر «إيقاف»."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "الحد الأقصى للأدوار"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "عدد الأدوار التي يمكن للمنسّق أخذها قبل أن يتوقف ويسأل. الفراغ يعني بلا حد."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "عدد الأدوار التي يمكن للمنسّق أخذها قبل أن يتوقف ويسأل. الفراغ يعني بلا حد. يظل التشغيل ينتهي بإجابته أو بميزانية تكلفة أو حد زمني للتشغيل تحدده أو بقواعد التشغيلات العالقة أو بزر «إيقاف»."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2369,9 +2369,13 @@ msgstr "متى يُسأل قبل أن تقرأ أداة شيئًا، مثل مج
 msgid "Writing files"
 msgstr "كتابة الملفات"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "متى يُسأل قبل أن تكتب أداة ملفات."
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "متى يُسأل قبل أن تكتب أداة ملفات. المجلد الذي تمنحه من الآن فصاعدًا يأخذ مستوى الثقة «الكتابة دون سؤال» مع «السماح دون سؤال» هنا، وإلا «السؤال قبل الكتابة». والمجلدات الممنوحة من قبل تحتفظ بمستواها."
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2388,6 +2392,10 @@ msgstr "الوصول إلى الشبكة"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "متى يُسأل قبل أن تصل أداة إلى الشبكة."
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "متى يُسأل قبل أن يبحث مضيف النموذج في الويب بنفسه، مرة واحدة للتشغيل. يذهب البحث إلى المضيف الذي لديه المحادثة أصلًا. أما الصفحات التي يجلبها الوكيل بنفسه فيحكمها «الوصول إلى الشبكة»، وكذلك هذا البحث في الطرفية وللعملاء الخارجيين."
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -3199,6 +3207,10 @@ msgstr[5] "عدد الملفات المخفية عنه في مجلداته وا�
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "سيعمل في صندوق عزل مع تشغيل الشبكة."
+
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "إذا سمحت به، تعمل أوامر هذا التشغيل اللاحقة أيضًا دون سؤال، داخل البيئة المعزولة أو خارجها، ومع الشبكة أو دونها."
 
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
@@ -15393,10 +15405,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "مجلد العمل {path} لم يعد ممنوحًا. اختر غيره، أو امنحه مجددًا عبر اختيار مجلد… أو من التفضيلات، تحت المجلدات."
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "يمكن للوكيل حينها أن يسرد كل ملف فيه ويبحث فيه ويقرأه دون سؤال، وأن يغيّر الملفات هناك بعد السؤال مرة واحدة في كل تشغيل. ويمكن أن تعمل أوامره هناك كما يقول أعلى الأوامر أعلاه."
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "يُمنح بمستوى الثقة «{level}». {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "يمكن للوكيل حينها أن يسرد كل ملف فيه ويبحث فيه ويقرأه دون سؤال. ويمكن أن تعمل أوامره هناك كما يقول أعلى الأوامر أعلاه."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "يمكن للوكيل حينها أن يسرد كل ملف فيه ويبحث فيه ويقرأه دون سؤال. ويمكن أن تعمل أوامره هناك كما تقول التفضيلات تحت المجلدات، في أعلى الأوامر."
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "يمكن للوكيل حينها أن يسرد كل ملف فيه ويبحث فيه ويقرأه دون سؤال، وأن يغيّر الملفات هناك بعد السؤال مرة واحدة في كل تشغيل. ويمكن أن تعمل أوامره هناك كما تقول التفضيلات تحت المجلدات، في أعلى الأوامر."
 

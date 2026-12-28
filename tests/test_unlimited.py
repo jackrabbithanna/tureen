@@ -18,6 +18,7 @@ from src.import_words import details
 from src.settings_policy import (CHAT_TOOL_ROUNDS, COST_BUDGET, DEFAULT_HOST_SEARCHES, HOST_SEARCHES, MAX_MINUTES,
                                  MAX_TOOL_CALLS, MAX_TURNS, RUNNING_COMMANDS, UNLIMITED, unstopped, unstopped_words)
 from src.settings_registry import default_registry
+from src.settings_descriptors import LAYERS
 from src.settings_store import LooserValue
 from src.tools import host_search, policy
 from src.tools.executor import PARALLEL, Executor
@@ -28,6 +29,7 @@ from test_recipe_calls import PROMPT, RecipeCase
 from test_recipe_run import RecipeCase as RecipeRunCase
 from test_recipe_run import prompted
 from test_saved_agent import AGENT, Fixture, changed
+from tool_kit import LIMITS
 
 # A run well past the defaults, 50 turns and 100 calls, and an outside client's 50; not 200 turns, as a run's
 # time grows with the square of its turns (two calls a turn: 40 turns 3 s, 80 turns 12 s, 120 turns 27 s).
@@ -53,19 +55,21 @@ class PolicyTests(unittest.TestCase):
             return reader.call_limit(context), Executor.calls_left(reader, context)  # type: ignore[arg-type]
         self.assertEqual(left({MAX_TOOL_CALLS: None}, 1000), (None, None))
         self.assertEqual(left({MAX_TOOL_CALLS: 0}), (0, 0))
-        self.assertEqual(left({}, 3), (100, 97))
+        self.assertEqual(left({}, 3), (None, None))  # the window's default (WP-410)
+        self.assertEqual(left({}, 3, 'cli'), (100, 97))
         self.assertEqual(left({}, 3, 'mcp'), (50, 47))
         for odd in self.ODD:
             with self.subTest(odd=odd):
-                self.assertEqual(left({MAX_TOOL_CALLS: odd}), (100, 100))
-                self.assertEqual(policy.limit_of({MAX_TURNS: odd}, 'tab', MAX_TURNS), 50)
+                self.assertEqual(left({MAX_TOOL_CALLS: odd}, profile='cli'), (100, 100))
+                self.assertEqual(policy.limit_of({MAX_TURNS: odd}, 'cli', MAX_TURNS), 50)
 
     def test_the_turns_have_no_limit_with_none_alone(self):
         self.assertIsNone(policy.turn_limit({MAX_TURNS: None}, 'tab', 10 ** 6, 0))
-        self.assertIsNone(policy.turn_limit({}, 'tab', 49, 0))
+        self.assertIsNone(policy.turn_limit({}, 'tab', 10 ** 6, 0))
+        self.assertIsNone(policy.turn_limit({}, 'cli', 49, 0))
         for settings in ({}, *({MAX_TURNS: odd} for odd in self.ODD)):
             with self.subTest(settings=settings):
-                reached = policy.turn_limit(settings, 'tab', 50, 0)
+                reached = policy.turn_limit(settings, 'cli', 50, 0)
                 self.assertEqual((reached.key, reached.value), (MAX_TURNS, 50))
 
     def test_a_chat_s_rounds_have_no_limit_with_none_alone(self):
@@ -81,26 +85,34 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(host_search.entry(None, None)['max_uses'], DEFAULT_HOST_SEARCHES)
 
     def warned(self, key, profile, hides, stays):
-        """The rule of one place: shown while empty, hidden by each of `hides`, and by none of `stays`."""
+        """The rule of one place: shown while a person's empty value stands, hidden by each of `hides`, and by none of
+        `stays`; never for an empty value that is Tureen's own default (WP-410)."""
+        def shown(values, layer='global'):
+            return unstopped(key, {name: {'value': value, 'layer': layer if name == key else 'default'}
+                                   for name, value in values.items()}, profile)
         empty = {key: None, COST_BUDGET: None}
         for other in stays:
-            self.assertTrue(unstopped(key, {**empty, **other}, profile), other)
+            self.assertTrue(shown({**empty, **other}), other)
         empty[MAX_MINUTES] = None
-        self.assertTrue(unstopped(key, empty, profile))
+        for layer in LAYERS:
+            self.assertEqual(shown(empty, layer), layer not in ('default', 'profile_default'), layer)
         for other in ({key: 0}, {key: 5}, *hides):
-            self.assertFalse(unstopped(key, {**empty, **other}, profile), other)
-        self.assertFalse(unstopped(key, {key: None}, profile))  # the budget not known yet
+            self.assertFalse(shown({**empty, **other}), other)
+        self.assertFalse(shown({key: None}))  # the budget not known yet
+        self.assertFalse(unstopped(key, {}, profile))
 
     def test_a_run_s_limit_warns_with_neither_a_budget_nor_a_time_limit(self):
         for key in (MAX_TURNS, MAX_TOOL_CALLS):
             with self.subTest(key=key):
                 self.warned(key, None, [{COST_BUDGET: 2.5}, {COST_BUDGET: 0}, {MAX_MINUTES: 30}], [])
-                self.assertFalse(unstopped(key, {key: None, COST_BUDGET: None}))  # the time limit not known yet
+                self.assertFalse(unstopped(key, {name: {'value': None, 'layer': 'global'}
+                                                 for name in (key, COST_BUDGET)}))  # the time limit not known yet
                 self.assertEqual(unstopped_words(key), (
                     'Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its '
                     'answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host '
                     'that gives no price.'))
-        self.assertFalse(unstopped(COST_BUDGET, {COST_BUDGET: None, MAX_MINUTES: None}))
+        self.assertFalse(unstopped(COST_BUDGET, {name: {'value': None, 'layer': 'global'}
+                                                 for name in (COST_BUDGET, MAX_MINUTES)}))
 
     def test_a_chat_s_rounds_warn_with_no_budget_whatever_the_time_limit(self):
         self.warned(CHAT_TOOL_ROUNDS, None, [{COST_BUDGET: 2.5}, {COST_BUDGET: 0}], [{}, {MAX_MINUTES: 30}])
@@ -120,32 +132,34 @@ class LayerTests(Fixture):
 
     def test_an_empty_limit_is_told_from_one_not_set_at_every_layer(self):
         own = {MAX_TOOL_CALLS: 50}
+        for key in (MAX_TURNS, MAX_TOOL_CALLS):  # the window's default is no limit itself, and told from one set (WP-410)
+            self.assertEqual(tuple(self.settings.resolve(key, 'agent')), (None, 'default'))
         for key, default in ((MAX_TURNS, 50), (MAX_TOOL_CALLS, 100), (CHAT_TOOL_ROUNDS, 20)):
             with self.subTest(key=key):
                 empty = {'overrides': {key: None}}
                 resolve = self.settings.resolve
-                self.assertEqual(tuple(resolve(key, 'agent')), (default, 'default'))
-                self.assertEqual(tuple(resolve(key, 'agent', session=empty)), (None, 'session'))
+                self.assertEqual(tuple(resolve(key, 'cli')), (default, 'default' if key == CHAT_TOOL_ROUNDS else 'profile_default'))
+                self.assertEqual(tuple(resolve(key, 'cli', session=empty)), (None, 'session'))
                 self.assertTrue(self.settings.set(key, None))
-                self.assertEqual(tuple(resolve(key, 'agent')), (None, 'global'))
+                self.assertEqual(tuple(resolve(key, 'cli')), (None, 'global'))
                 # For every profile, an outside client's too, as a number set there is.
                 self.assertEqual(tuple(resolve(key, 'mcp')), (None, 'global'))
                 self.assertEqual([row['value'] for row in self.settings.rows(key)], [None])
-                self.assertEqual(self.settings.resolve_all('agent')[key], {'value': None, 'layer': 'global'})
+                self.assertEqual(self.settings.resolve_all('cli')[key], {'value': None, 'layer': 'global'})
                 # A session's number is its own over it; a recipe's lowers it, and one that says none changes nothing.
-                self.assertEqual(resolve(key, 'agent', session={'overrides': {key: 5}}).value, 5)
-                self.assertEqual(tuple(resolve(key, 'agent', recipe={'overrides': {key: 3}})), (3, 'recipe'))
-                self.assertIsNone(resolve(key, 'agent', recipe=empty).value)
+                self.assertEqual(resolve(key, 'cli', session={'overrides': {key: 5}}).value, 5)
+                self.assertEqual(tuple(resolve(key, 'cli', recipe={'overrides': {key: 3}})), (3, 'recipe'))
+                self.assertIsNone(resolve(key, 'cli', recipe=empty).value)
                 self.assertTrue(self.settings.clear(key))
-                self.assertEqual(resolve(key, 'agent').value, default)
+                self.assertEqual(resolve(key, 'cli').value, default)
                 self.settings.set(key, None, 'mcp')
                 self.assertEqual(tuple(resolve(key, 'mcp')), (None, 'profile'))
-                self.assertEqual(resolve(key, 'agent').value, default)
+                self.assertEqual(resolve(key, 'cli').value, default)
                 self.settings.clear(key, 'mcp')
                 self.assertEqual(resolve(key, 'mcp').value, own.get(key, default))
                 for layer in ('recipe', 'request'):
                     with self.assertRaises(LooserValue):
-                        resolve(key, 'agent', **{layer: empty})
+                        resolve(key, 'cli', **{layer: empty})
 
     def test_a_person_s_agent_carries_it_and_one_from_elsewhere_may_not_bring_it(self):
         for key in UNLIMITED:
@@ -185,21 +199,22 @@ class LayerTests(Fixture):
         self.assertEqual(change.given, {'key': MAX_TURNS, 'profile': '', 'value': None})
         said = details({'kind': 'setting', 'action': change.action, 'named': change.named, 'now': None,
                         'becomes': change.becomes}, registry)
-        self.assertEqual(said[0], 'Unlimited, was 50')
+        self.assertEqual(said[0], 'Unlimited, was Unlimited')
 
 
 class DefaultTests(Fixture):
-    """The four defaults of WP-327, and who has a value of their own."""
-    DEFAULTS = {MAX_TURNS: 50, MAX_TOOL_CALLS: 100, PARALLEL: 4, CHAT_TOOL_ROUNDS: 20}
+    """The four defaults of WP-327, two of them no limit in the window (WP-410), and who has a value of their own."""
+    DEFAULTS = {MAX_TURNS: None, MAX_TOOL_CALLS: None, PARALLEL: 4, CHAT_TOOL_ROUNDS: 20}
+    OWN = {(MAX_TURNS, 'cli'): 50, (MAX_TOOL_CALLS, 'cli'): 100, (MAX_TURNS, 'mcp'): 50, (MAX_TOOL_CALLS, 'mcp'): 50}
     BEFORE = {MAX_TURNS: 12, MAX_TOOL_CALLS: 20, PARALLEL: 2, CHAT_TOOL_ROUNDS: 8}
 
-    def test_with_nothing_set_each_profile_has_the_defaults_and_an_outside_client_its_own_calls(self):
+    def test_with_nothing_set_each_profile_has_the_defaults_and_a_terminal_and_an_outside_client_their_own_limits(self):
         for key, default in self.DEFAULTS.items():
             for profile in ('tab', 'agent', 'cli', 'mcp'):
-                own = profile == 'mcp' and key == MAX_TOOL_CALLS
+                own = self.OWN.get((key, profile))
                 with self.subTest(key=key, profile=profile):
                     self.assertEqual(tuple(self.settings.resolve(key, profile)),
-                                     (50, 'profile_default') if own else (default, 'default'))
+                                     (own, 'profile_default') if own else (default, 'default'))
 
     def test_a_value_set_stays_also_the_default_it_was(self):
         for key, before in self.BEFORE.items():
@@ -314,7 +329,11 @@ class OutsideClientTests(McpCase):
 
 
 class ImportedRecipeTests(RecipeCase):
-    def test_an_imported_recipe_that_says_unlimited_is_refused_in_words(self):
+    def test_an_imported_recipe_that_says_unlimited_is_refused_in_words_where_there_is_a_limit(self):
+        for key in (MAX_TURNS, MAX_TOOL_CALLS):  # none by the window's default, so it loosens nothing (WP-410)
+            document = dict(copy.deepcopy(PROMPT), settings={key: None})
+            self.assertEqual(self.call('import_recipe', {'document': document, 'dryRun': True})['findings'], [])
+            self.db.settings.set(key, LIMITS[key])
         for key in UNLIMITED:
             with self.subTest(key=key):
                 document = dict(copy.deepcopy(PROMPT), settings={key: None})

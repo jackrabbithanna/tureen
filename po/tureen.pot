@@ -3313,7 +3313,7 @@ msgstr ""
 msgid "Or run the command on a terminal, where it is asked."
 msgstr ""
 
-#: src/cli/folders.py:182 src/widgets/agent_folders.py:98
+#: src/cli/folders.py:182
 msgid ""
 "The agent may then list, search and read every file in it without asking, "
 "and change files there after asking once in each run. Its commands may run "
@@ -10199,7 +10199,8 @@ msgstr ""
 #: src/settings_policy.py:34
 msgid ""
 "How many tools a run may call before it stops and asks. 0 allows no tool "
-"call. Empty means no limit."
+"call. Empty means no limit. A run still ends by its answer, a cost budget "
+"or run time limit you set, the rules for stuck runs or Stop."
 msgstr ""
 
 #: src/settings_policy.py:37
@@ -10209,7 +10210,8 @@ msgstr ""
 #: src/settings_policy.py:38
 msgid ""
 "How many turns the orchestrator may take before it stops and asks. Empty "
-"means no limit."
+"means no limit. A run still ends by its answer, a cost budget or run time "
+"limit you set, the rules for stuck runs or Stop."
 msgstr ""
 
 #: src/settings_policy.py:41
@@ -10319,8 +10321,15 @@ msgstr ""
 msgid "Writing files"
 msgstr ""
 
-#: src/settings_policy.py:57
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
+msgstr ""
+
+#: src/settings_policy.py:57
+msgid ""
+"When to ask before a tool writes files. A folder you grant from now on "
+"gets the trust level Write Without Asking with Allow Without Asking here, "
+"else Ask Before Writing. Folders granted before keep their level."
 msgstr ""
 
 #: src/settings_policy.py:58
@@ -10337,6 +10346,14 @@ msgstr ""
 
 #: src/settings_policy.py:61
 msgid "When to ask before a tool reaches the network."
+msgstr ""
+
+#: src/settings_policy.py:61
+msgid ""
+"When to ask before a model’s host searches the web itself, once for the "
+"run. The search goes to the host that already has the conversation. Pages "
+"the agent fetches itself go by Network access, and so does this search in "
+"a terminal and for outside clients."
 msgstr ""
 
 #: src/settings_policy.py:63
@@ -11721,6 +11738,12 @@ msgstr ""
 
 #: src/tools/os_shell.py:300
 msgid "It would run in a sandbox with the network on."
+msgstr ""
+
+#: src/tools/executor.py
+msgid ""
+"If you allow it, this run’s later commands run without asking too, in the "
+"sandbox or not and with the network or not."
 msgstr ""
 
 #: src/tools/os_shell.py:301
@@ -17005,10 +17028,20 @@ msgid "The agent asks once in each run before it first changes files here."
 msgstr ""
 
 #: src/widgets/agent_folders.py:96
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr ""
+
+#: src/widgets/agent_folders.py:96
 msgid ""
-"The agent may then list, search and read every file in it without asking, "
-"and change files there after asking once in each run. Its commands may run "
-"there as the head of Commands above says."
+"The agent may then list, search and read every file in it without asking. "
+"Its commands may run there as the head of Commands above says."
+msgstr ""
+
+#: src/widgets/agent_folders.py:96
+msgid ""
+"The agent may then list, search and read every file in it without asking. "
+"Its commands may run there as Preferences says under Folders, at the head "
+"of Commands."
 msgstr ""
 
 #: src/widgets/agent_folders.py:107

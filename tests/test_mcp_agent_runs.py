@@ -30,7 +30,7 @@ from test_agent_loop import TARGET, AgentCase
 from test_chat_run import answering, bare, call, done, piece, waiting
 from test_tool_run import calls_profile
 from test_tureen_tools import TAG, add_collection
-from tool_kit import Roled
+from tool_kit import LIMITS, Roled
 
 TOKEN = 'a-token-of-the-tests'
 CALLS, MINUTES = 'limits.max_tool_calls', 'limits.max_minutes'
@@ -52,6 +52,8 @@ class Case(Places, AgentCase):
     def setUp(self):
         self.marked = False
         super().setUp()
+        for key in LIMITS:  # an outside client's own
+            self.db.settings.clear(key)
         self.make_places()
         self.db.folders.environ = self.environ
         self.granted = self.db.folders.add(self.work)

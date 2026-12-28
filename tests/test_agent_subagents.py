@@ -2255,6 +2255,10 @@ class TimeLimitTests(QuestionCase):
 
 
 class SearchPermitTests(QuestionCase):
+    def setUp(self):
+        super().setUp()
+        self.db.settings.set('approval.host_search', 'always')  # the default asks nothing (WP-410)
+
     def test_the_search_s_permit_is_asked_by_a_child_once_for_the_run(self):
         able = replace(LOCAL_SERVER, web_search=True)
 
@@ -2351,9 +2355,9 @@ class SearchPermitTests(QuestionCase):
         self.assertEqual(len(self.stored_of(task_id, ev.RUN_STARTED)), 1)  # nobody was asked
 
     def test_the_search_s_permit_let_with_nothing_asked_holds_up_no_run_with_agents(self):
-        """A run with the tools of sub-agents on and Network access at never hung before its first request: the permit's
+        """A run with the tools of sub-agents on and Web search by the host at never hung before its first request: the permit's
         round waited, with the lock of the run's agents held, for its tool's thread, which takes that lock to end."""
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         patched = patch.object(OllamaProvider, 'model_capabilities',
                                lambda provider, details: replace(LOCAL_SERVER, web_search=True))
         patched.start()
@@ -2367,7 +2371,7 @@ class SearchPermitTests(QuestionCase):
         self.assertWellFormed(task['id'])
 
     def test_the_search_s_permit_let_with_nothing_asked_is_one_for_two_children(self):
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         able = replace(LOCAL_SERVER, web_search=True)
 
         def capabilities(provider, details):  # the children's model can search; the parent's cannot
@@ -3239,7 +3243,7 @@ class RecipeChildTests(RecipeChildCase):
         self.assertEqual(set(subagents.RUN_LIMITS), {'limits.max_tool_calls', 'limits.cost_budget',
                                                      'limits.max_minutes', subagents.AGENTS_AT_ONCE})
         # A run's record that lacks a key (one recorded before the setting was) is compared with its default.
-        older = SimpleNamespace(context=SimpleNamespace(request={'settings': {}}, profile='tab'), kind=hub.kind)
+        older = SimpleNamespace(context=SimpleNamespace(request={'settings': {}}, profile='cli'), kind=hub.kind)
         self.assertNotIn('limits.max_turns', subagents.Agents._tightened(older, {'settings': {'limits.max_turns': 99}}))
         self.assertEqual(subagents.Agents._tightened(older, {'settings': {'limits.max_turns': 3}})['limits.max_turns'],
                          {'value': 3, 'layer': 'recipe'})

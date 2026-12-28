@@ -346,7 +346,7 @@ class SearchTests(SearchCase, AgentCase):
         self.db.settings.set(HOST_SEARCHES, 2)
         self.assertEqual(self.respond(task['id'], 'allow_run')['status']['state'], rec.COMPLETED)
         self.assertEqual([entry_of(sent)['max_uses'] for sent in self.calls], [8, 8])
-        self.db.settings.set('approval.network', 'never')
+        self.db.settings.set('approval.host_search', 'never')
         self.run_agent([piece('Done.'), done(1, 1)], tools=['kit_read', 'web_search'])
         self.assertEqual(entry_of(self.calls[-1])['max_uses'], 2)
 

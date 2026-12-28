@@ -257,7 +257,6 @@ class PageTests(unittest.TestCase):
         self.assertEqual(values, {key: 'Off' if value is False else f'{value:,}'
                                   for key, value in SETTINGS.items()})
         self.assertIn(f'The usual {registry.get("agent.instructions_kib").default} could fill', self.text)
-        self.assertIn(f'the usual {registry.get("limits.max_turns").default} lets', self.text)
         self.assertIn(f'{registry.get("agent.assumed_context").default:,} unless you change it, and 8,192 with',
                       self.text)
         self.assertEqual(len(saved.SMALL['system'].splitlines()), 6)

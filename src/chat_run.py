@@ -1930,7 +1930,8 @@ def search_offered(app, context, connection, details, tools, caller, earlier=lam
     """(the entry of the host's search among the next request's tools or None, the outcome that ends the stretch to
     ask or None). Offered where the run's tools have it on (`ToolSet.hosted`), the model says its host can search,
     calls are left under `limits.max_tool_calls`, and the run's permit let it: asked for once, before the first
-    request that would offer it (`Executor.permit`), as Network access says; `earlier` gives what a person answered
+    request that would offer it (`Executor.permit`), as Web search by the host says in the window and Network access in a
+    terminal and for an outside client (`policy`); `earlier` gives what a person answered
     before the run that stands in for the question, a chat's alone (`ChatKind._answered_before`). A permit nobody answered
     lets nothing. Its `max_uses` is one number for the run (`host_search.entry`), what is left beside it, never sent."""
     if host_search.NAME not in tools.hosted() or not connection.model_capabilities(details).web_search:

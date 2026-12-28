@@ -1079,13 +1079,16 @@ DEFS.update({
                                                                     'maximum': 65535}},
                                                 'why': NULL_TEXT})},
                            {'kind': {'enum': ['bubblewrap', 'flatpak', 'host']}}),
-    # `workspace`: in the Flatpak, its workspace (WP-185), granted on first use by `folders/add`.
-    'folders/list#result': _object({'folders': {'type': 'array', 'items': _ref('Folder')}},
+    # `workspace`: in the Flatpak, its workspace (WP-185), granted on first use by `folders/add`. `newTrust`: the level a
+    # folder is granted at now, as Writing files says for the window's agents (WP-410).
+    'folders/list#result': _object({'folders': {'type': 'array', 'items': _ref('Folder')},
+                                    'newTrust': {'enum': ['ask', 'trusted']}},
                                    {'containment': _ref('Containment'), 'workspace': FOLDER_PATH}),
     # `homeConfirmed`: the user confirmed a second time that the home folder, or one that holds it, is granted.
     # `shown`: the folder resolved as the person was shown it; refused (`moved`) where `path` resolves elsewhere now.
+    # `trust` `trusted` is taken only where Writing files allows it, for the session `contextId` where given; else `ask`.
     'folders/add#params': _object({'path': FOLDER_PATH}, {**FOLDER_GIVEN, 'homeConfirmed': FLAG,
-                                                          'shown': FOLDER_PATH}),
+                                                          'shown': FOLDER_PATH, 'contextId': ID}),
     'folders/add#result': _ref('Folder'),
     'folders/update#params': {**_object({'id': ID}, {**FOLDER_GIVEN, 'repositories': {'enum': ['rescan']},
                                                        'instructions': {'enum': list(FOLDER_INSTRUCTIONS)},

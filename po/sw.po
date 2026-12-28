@@ -2283,16 +2283,16 @@ msgid "Maximum tool calls"
 msgstr "Idadi ya juu ya miito ya zana"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "Idadi ya zana ambazo uendeshaji unaweza kuita kabla ya kusimama na kuuliza. 0 hairuhusu mwito wowote wa zana. Tupu inamaanisha hakuna kikomo."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Idadi ya zana ambazo uendeshaji unaweza kuita kabla ya kusimama na kuuliza. 0 hairuhusu mwito wowote wa zana. Tupu inamaanisha hakuna kikomo. Uendeshaji bado huisha kwa jibu lake, bajeti ya gharama au kikomo cha muda cha uendeshaji unachoweka, kanuni za uendeshaji uliokwama au Simamisha."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Idadi ya juu ya zamu"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "Idadi ya zamu ambazo mratibu anaweza kuchukua kabla ya kusimama na kuuliza. Tupu inamaanisha hakuna kikomo."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Idadi ya zamu ambazo mratibu anaweza kuchukua kabla ya kusimama na kuuliza. Tupu inamaanisha hakuna kikomo. Uendeshaji bado huisha kwa jibu lake, bajeti ya gharama au kikomo cha muda cha uendeshaji unachoweka, kanuni za uendeshaji uliokwama au Simamisha."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2386,9 +2386,13 @@ msgstr "Wakati wa kuuliza kabla zana haijasoma kitu, kama mkusanyiko, miundo au 
 msgid "Writing files"
 msgstr "Kuandika faili"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "Wakati wa kuuliza kabla zana haijaandika faili."
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "Wakati wa kuuliza kabla zana haijaandika faili. Folda unayoruhusu kuanzia sasa hupata kiwango cha uaminifu “Andika Bila Kuuliza” ikiwa hapa ni “Ruhusu bila kuuliza”, vinginevyo “Uliza Kabla ya Kuandika”. Folda zilizoruhusiwa awali hubaki na kiwango chao."
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2405,6 +2409,10 @@ msgstr "Ufikiaji wa mtandao"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "Wakati wa kuuliza kabla zana haijafikia mtandao."
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "Wakati wa kuuliza kabla seva ya modeli haijatafuta yenyewe kwenye wavuti, mara moja kwa uendeshaji. Utafutaji huenda kwa seva ambayo tayari ina mazungumzo. Kurasa anazoleta wakala mwenyewe hufuata “Ufikiaji wa mtandao”, na pia utafutaji huu kwenye terminali na kwa wateja wa nje."
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -3200,6 +3208,10 @@ msgstr[1] "Faili {count} katika folda zake zinazoweza kuhifadhi siri zimefichwa 
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "Ingeendeshwa katika sandbox yenye mtandao umewashwa."
+
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "Ukiiruhusu, amri za baadaye za uendeshaji huu pia huendeshwa bila kuuliza, ndani ya sandbox au la na zikiwa na mtandao au la."
 
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
@@ -15234,10 +15246,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "Folda ya kazi {path} haijaruhusiwa tena. Chagua nyingine, au iruhusu tena kwa Chagua Folda… au katika Mapendeleo, chini ya Folda."
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "Kisha wakala anaweza kuorodhesha, kutafuta na kusoma kila faili ndani yake bila kuuliza, na kubadilisha faili humo baada ya kuuliza mara moja katika kila uendeshaji. Amri zake zinaweza kuendeshwa humo kama mwanzo wa Amri hapo juu unavyosema."
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "Inaruhusiwa kwa kiwango cha uaminifu “{level}”. {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "Kisha wakala anaweza kuorodhesha, kutafuta na kusoma kila faili ndani yake bila kuuliza. Amri zake zinaweza kuendeshwa humo kama mwanzo wa Amri hapo juu unavyosema."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "Kisha wakala anaweza kuorodhesha, kutafuta na kusoma kila faili ndani yake bila kuuliza. Amri zake zinaweza kuendeshwa humo kama Mapendeleo yanavyosema chini ya Folda, mwanzoni mwa Amri."
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "Kisha wakala anaweza kuorodhesha, kutafuta na kusoma kila faili ndani yake bila kuuliza, na kubadilisha faili humo baada ya kuuliza mara moja katika kila uendeshaji. Amri zake zinaweza kuendeshwa humo kama Mapendeleo yanavyosema chini ya Folda, mwanzoni mwa Amri."
 

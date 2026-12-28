@@ -16,7 +16,8 @@ the profile its runs start from; its owner places `models_page`, `asking_page`, 
   WP-290): a tool's switch, stored in the session's tools and not here.
 - **Limits** (step 14, WP-328): Preferences' five groups of limits with their rows (`LIMITS`), all but a chat's rounds
   of tool calls and its Autocompact, which an agent's run never reads; among the `overrides` and written as the asking rows are. A limit
-  that may be unlimited has its warning under it (`UnstoppedNotes`), by the values the session's runs would have.
+  that may be unlimited has its warning under it where a person emptied it (`UnstoppedNotes`), by the values the
+  session's runs would have.
 
 Before there is a session the choices are the draft's (`values`, `restore`, and `changed` when one is made), sent
 with the first run as the settings of the session it makes (`sessionSettings`), so its first run reads them as
@@ -33,15 +34,17 @@ from typing import Callable, Optional
 from gi.repository import Adw, GObject, Gtk
 
 from ..allowed_entries import merged
-from ..settings_policy import CHAT_TOOL_ROUNDS, PLAN_FIRST, UNLIMITED
+from ..settings_policy import CHAT_TOOL_ROUNDS, HOST_SEARCH_ASKING, PLAN_FIRST, UNLIMITED
 from ..settings_registry import CHAT_AUTOCOMPACT, LIMIT_ROWS, default_registry
 from .role_picker import RolePicker, entries_of
 from .setting_rows import ModelSettingRow, SettingRow, UnstoppedNotes
 from .timeline import plain
 from .tool_switches import boxed
 
-# The classes of risk a session's panel says when to ask about.
-ASKING = tuple(f'approval.{name}' for name in ('paid', 'read', 'write', 'execute', 'network'))
+# The classes of risk a session's panel, and an outside client's page, say when to ask about.
+RISK_ASKING = tuple(f'approval.{name}' for name in ('paid', 'read', 'write', 'execute', 'network'))
+# And the search a model's host runs, a setting of the window's alone (`settings_policy.HOST_SEARCH_ASKING`, WP-410).
+ASKING = (*RISK_ASKING, HOST_SEARCH_ASKING)
 # The built-in role whose row says what the change of model at a plan's approval costs (`settings_store.PLANNER`, named
 # here so that the window loads no store).
 PLANNER = 'planner'
@@ -422,7 +425,8 @@ class GuardPanel(GObject.Object):
                 row.refresh(self.own_overrides[key], 'session')
             elif key in self.values_of:
                 row.refresh(self.values_of[key]['value'], self.values_of[key]['layer'])
-        self.unstopped.told({**{key: found['value'] for key, found in self.values_of.items()}, **self.own_overrides})
+        self.unstopped.told({**self.values_of, **{key: {'value': value, 'layer': 'session'}
+                                                  for key, value in self.own_overrides.items()}})
 
     # A person's choices.
 
@@ -505,4 +509,4 @@ class GuardPanel(GObject.Object):
                           lambda _result, error: row.refused(error) if error else None)
 
 
-__all__ = ['ASKING', 'GuardPanel', 'LIMITS', 'OVERRIDES', 'PLANNER', 'entries_of', 'kind_words', 'role_words']
+__all__ = ['ASKING', 'GuardPanel', 'LIMITS', 'OVERRIDES', 'PLANNER', 'RISK_ASKING', 'entries_of', 'kind_words', 'role_words']

@@ -2191,16 +2191,16 @@ msgid "Maximum tool calls"
 msgstr "ツール呼び出しの上限"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "実行が停止して確認するまでに呼び出せるツールの数。0はツールの呼び出しを許可しません。空欄は制限なしを意味します。"
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "実行が停止して確認するまでに呼び出せるツールの数。0はツールの呼び出しを許可しません。空欄は制限なしを意味します。実行は引き続き、その回答、設定した費用の予算や実行の時間制限、抜け出せなくなった実行の規則、「停止」によって終わります。"
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "ターンの上限"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "オーケストレーターが停止して確認するまでに進められるターン数。空欄は制限なしを意味します。"
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "オーケストレーターが停止して確認するまでに進められるターン数。空欄は制限なしを意味します。実行は引き続き、その回答、設定した費用の予算や実行の時間制限、抜け出せなくなった実行の規則、「停止」によって終わります。"
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2294,9 +2294,13 @@ msgstr "ツールがコレクション、モデル、画像などを読み取る
 msgid "Writing files"
 msgstr "ファイルの書き込み"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "ツールがファイルに書き込む前にいつ確認するか。"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "ツールがファイルに書き込む前にいつ確認するか。これから許可するフォルダーの信頼レベルは、ここが「確認せずに許可」なら「確認せずに書き込む」、それ以外なら「書き込む前に確認」になります。以前に許可したフォルダーのレベルは変わりません。"
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2313,6 +2317,10 @@ msgstr "ネットワークへのアクセス"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "ツールがネットワークにアクセスする前にいつ確認するか。"
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "モデルのホストが自らウェブを検索する前にいつ確認するか（実行につき一度）。検索は、すでに会話を受け取っているホストに送られます。エージェントが自分で取得するページは「ネットワークへのアクセス」に従い、端末でのこの検索と外部クライアントのこの検索も同様です。"
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -3102,6 +3110,10 @@ msgstr[0] "フォルダー内の秘密を含むかもしれないファイル {c
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "ネットワークがオンのサンドボックスで実行されます。"
+
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "許可すると、この実行の以降のコマンドも、サンドボックスの内外やネットワークの有無にかかわらず、確認せずに実行されます。"
 
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
@@ -14974,10 +14986,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "作業フォルダー {path} は許可されなくなりました。別のフォルダーを選ぶか、「フォルダーを選択…」または設定の「フォルダー」で再び許可してください。"
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "エージェントはその中のすべてのファイルを確認せずに一覧、検索、読み取りでき、各実行で一度確認した後はそこでファイルを変更できます。コマンドは、上の「コマンド」の先頭に示されたとおりにそこで実行できます。"
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "信頼レベル「{level}」で許可されます。{meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "エージェントはその中のすべてのファイルを確認せずに一覧、検索、読み取りできます。コマンドは、上の「コマンド」の先頭に示されたとおりにそこで実行できます。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "エージェントはその中のすべてのファイルを確認せずに一覧、検索、読み取りできます。コマンドは、設定の「フォルダー」の「コマンド」の先頭に示されたとおりにそこで実行できます。"
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "エージェントはその中のすべてのファイルを確認せずに一覧、検索、読み取りでき、各実行で一度確認した後はそこでファイルを変更できます。コマンドは、設定の「フォルダー」の「コマンド」の先頭に示されたとおりにそこで実行できます。"
 

@@ -2294,16 +2294,16 @@ msgid "Maximum tool calls"
 msgstr "Máximo de chamadas de ferramentas"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "Quantas ferramentas uma execução pode chamar antes de parar e perguntar. 0 não permite nenhuma chamada de ferramenta. Vazio significa sem limite."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Quantas ferramentas uma execução pode chamar antes de parar e perguntar. 0 não permite nenhuma chamada de ferramenta. Vazio significa sem limite. Uma execução continua a terminar pela sua resposta, por um orçamento de custo ou limite de tempo da execução que defina, pelas regras para execuções presas ou por Parar."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Máximo de turnos"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "Quantos turnos o orquestrador pode fazer antes de parar e perguntar. Vazio significa sem limite."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Quantos turnos o orquestrador pode fazer antes de parar e perguntar. Vazio significa sem limite. Uma execução continua a terminar pela sua resposta, por um orçamento de custo ou limite de tempo da execução que defina, pelas regras para execuções presas ou por Parar."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2397,9 +2397,13 @@ msgstr "Quando perguntar antes de uma ferramenta ler algo, como uma coleção, o
 msgid "Writing files"
 msgstr "Escrita de ficheiros"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "Quando perguntar antes de uma ferramenta escrever ficheiros."
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "Quando perguntar antes de uma ferramenta escrever ficheiros. Uma pasta que conceda a partir de agora recebe o nível de confiança «Escrever sem perguntar» se aqui estiver «Permitir sem perguntar»; caso contrário, «Perguntar antes de escrever». As pastas concedidas antes mantêm o seu nível."
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2416,6 +2420,10 @@ msgstr "Acesso à rede"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "Quando perguntar antes de uma ferramenta aceder à rede."
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "Quando perguntar antes de o servidor de um modelo pesquisar ele próprio na web, uma vez por execução. A pesquisa vai para o servidor que já tem a conversa. As páginas que o próprio agente obtém seguem «Acesso à rede», e também esta pesquisa num terminal e para clientes externos."
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -3211,6 +3219,10 @@ msgstr[1] "{count} ficheiros nas suas pastas que podem guardar segredos estão e
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "Seria executado num sandbox com a rede ligada."
+
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "Se o permitir, os comandos seguintes desta execução também correm sem perguntar, no sandbox ou não e com a rede ou não."
 
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
@@ -15238,10 +15250,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "A pasta de trabalho {path} já não está concedida. Escolha outra, ou conceda-a de novo com Escolher pasta… ou nas Preferências, em Pastas."
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "O agente poderá então listar, pesquisar e ler cada ficheiro nela sem perguntar, e alterar ficheiros lá depois de perguntar uma vez em cada execução. Os seus comandos poderão correr lá conforme diz o topo de Comandos acima."
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "É concedida com o nível de confiança «{level}». {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "O agente poderá então listar, pesquisar e ler cada ficheiro nela sem perguntar. Os seus comandos poderão correr lá conforme diz o topo de Comandos acima."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "O agente poderá então listar, pesquisar e ler cada ficheiro nela sem perguntar. Os seus comandos poderão correr lá conforme dizem as Preferências em Pastas, no topo de Comandos."
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "O agente poderá então listar, pesquisar e ler cada ficheiro nela sem perguntar, e alterar ficheiros lá depois de perguntar uma vez em cada execução. Os seus comandos poderão correr lá conforme dizem as Preferências em Pastas, no topo de Comandos."
 

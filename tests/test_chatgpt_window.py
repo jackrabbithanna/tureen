@@ -115,6 +115,7 @@ class PlanTests(test_agent_view.AgentCase):
         self.assertEqual(len(self.transport.posts), 1)
 
     def test_chat_turns_discovery_and_limit(self):
+        self.storage.db.settings.set('approval.host_search', 'always')
         self.registered()
         window, tab = self.window()
         self.pick_plan(window, tab.options_panel, tab.chat_input)

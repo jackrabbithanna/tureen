@@ -2295,16 +2295,16 @@ msgid "Maximum tool calls"
 msgstr "Μέγιστες κλήσεις εργαλείων"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "Πόσα εργαλεία μπορεί να καλέσει μια εκτέλεση πριν σταματήσει και ρωτήσει. Το 0 δεν επιτρέπει καμία κλήση εργαλείου. Κενό σημαίνει χωρίς όριο."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Πόσα εργαλεία μπορεί να καλέσει μια εκτέλεση πριν σταματήσει και ρωτήσει. Το 0 δεν επιτρέπει καμία κλήση εργαλείου. Κενό σημαίνει χωρίς όριο. Μια εκτέλεση εξακολουθεί να τελειώνει με την απάντησή της, με προϋπολογισμό κόστους ή χρονικό όριο εκτέλεσης που ορίζετε, με τους κανόνες για κολλημένες εκτελέσεις ή με τη Διακοπή."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Μέγιστοι γύροι"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "Πόσους γύρους μπορεί να κάνει ο ενορχηστρωτής πριν σταματήσει και ρωτήσει. Κενό σημαίνει χωρίς όριο."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Πόσους γύρους μπορεί να κάνει ο ενορχηστρωτής πριν σταματήσει και ρωτήσει. Κενό σημαίνει χωρίς όριο. Μια εκτέλεση εξακολουθεί να τελειώνει με την απάντησή της, με προϋπολογισμό κόστους ή χρονικό όριο εκτέλεσης που ορίζετε, με τους κανόνες για κολλημένες εκτελέσεις ή με τη Διακοπή."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2398,9 +2398,13 @@ msgstr "Πότε να ρωτάει πριν ένα εργαλείο διαβάσ
 msgid "Writing files"
 msgstr "Εγγραφή αρχείων"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "Πότε να ρωτάει πριν ένα εργαλείο γράψει αρχεία."
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "Πότε να ρωτάει πριν ένα εργαλείο γράψει αρχεία. Ένας φάκελος που παραχωρείτε από εδώ και πέρα παίρνει το επίπεδο εμπιστοσύνης «Εγγραφή χωρίς ερώτηση» όταν εδώ είναι «Να επιτρέπεται χωρίς ερώτηση», αλλιώς «Ερώτηση πριν από την εγγραφή». Οι φάκελοι που παραχωρήθηκαν πριν κρατούν το επίπεδό τους."
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2417,6 +2421,10 @@ msgstr "Πρόσβαση στο δίκτυο"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "Πότε να ρωτάει πριν ένα εργαλείο αποκτήσει πρόσβαση στο δίκτυο."
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "Πότε να ρωτάει πριν ο διακομιστής ενός μοντέλου αναζητήσει ο ίδιος στο διαδίκτυο, μία φορά για την εκτέλεση. Η αναζήτηση πηγαίνει στον διακομιστή που έχει ήδη τη συνομιλία. Για τις σελίδες που ανακτά ο ίδιος ο πράκτορας ισχύει η «Πρόσβαση στο δίκτυο», όπως και για αυτή την αναζήτηση σε τερματικό και για εξωτερικούς πελάτες."
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -3212,6 +3220,10 @@ msgstr[1] "{count} αρχεία στους φακέλους της που μπο
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "Θα εκτελούνταν σε απομονωμένο περιβάλλον με το δίκτυο ενεργό."
+
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "Αν την επιτρέψετε, και οι επόμενες εντολές αυτής της εκτέλεσης εκτελούνται χωρίς ερώτηση, μέσα στο απομονωμένο περιβάλλον ή όχι και με δίκτυο ή χωρίς."
 
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
@@ -15272,10 +15284,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "Ο φάκελος εργασίας {path} δεν είναι πλέον παραχωρημένος. Επιλέξτε άλλον, ή παραχωρήστε τον ξανά με την «Επιλογή φακέλου…» ή στις Προτιμήσεις, στους Φακέλους."
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "Ο πράκτορας θα μπορεί τότε να απαριθμεί, να αναζητά και να διαβάζει κάθε αρχείο του χωρίς ερώτηση, και να αλλάζει αρχεία εκεί αφού ρωτήσει μία φορά σε κάθε εκτέλεση. Οι εντολές του θα μπορούν να εκτελούνται εκεί όπως λέει η αρχή των Εντολών παραπάνω."
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "Παραχωρείται με το επίπεδο εμπιστοσύνης «{level}». {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "Ο πράκτορας θα μπορεί τότε να απαριθμεί, να αναζητά και να διαβάζει κάθε αρχείο του χωρίς ερώτηση. Οι εντολές του θα μπορούν να εκτελούνται εκεί όπως λέει η αρχή των Εντολών παραπάνω."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "Ο πράκτορας θα μπορεί τότε να απαριθμεί, να αναζητά και να διαβάζει κάθε αρχείο του χωρίς ερώτηση. Οι εντολές του θα μπορούν να εκτελούνται εκεί όπως λένε οι Προτιμήσεις στους Φακέλους, στην αρχή των Εντολών."
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "Ο πράκτορας θα μπορεί τότε να απαριθμεί, να αναζητά και να διαβάζει κάθε αρχείο του χωρίς ερώτηση, και να αλλάζει αρχεία εκεί αφού ρωτήσει μία φορά σε κάθε εκτέλεση. Οι εντολές του θα μπορούν να εκτελούνται εκεί όπως λένε οι Προτιμήσεις στους Φακέλους, στην αρχή των Εντολών."
 

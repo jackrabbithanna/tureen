@@ -36,7 +36,7 @@ from .rule_words import rule_words
 from .settings_descriptors import (ACTIVITY, APPROVALS, DESKTOP_SEARCH, FOLDER_COMMANDS, FOLDER_FILES, FOLDER_LIST,
                                    FOLDER_RULES, GENERAL, MEMORY_PAGE, MEMORY_SWITCH, NOTIFICATIONS, OWN_WORDS, RULES, TOOLS, Group, Page)
 from .allowed_entries import merged
-from .settings_policy import UNLIMITED
+from .settings_policy import UNLIMITED, WRITE_ASKING
 from .settings_registry import (DEFAULT_MODEL, LIMIT_KEYS, LIMIT_ROWS, MCP_CALL_SECONDS, MCP_HTTP as HTTP_ON, MCP_HTTP_PORT,
                                 MCP_IDLE_SECONDS, MCP_START_SECONDS, QUICK_ASK_MODEL, QUICK_ASK_SHORTCUT, SEARCH_ENABLED,
                                 SEARCH_MESSAGE_TEXT, default_registry)
@@ -47,7 +47,7 @@ from .widgets.mcp_servers import McpServers
 from .widgets.memory_page import MemoryNotes
 from .widgets.own_instructions import OwnInstructions
 from .widgets.role_picker import RolePicker, entries_of
-from .widgets.session_guards import ASKING, role_words
+from .widgets.session_guards import RISK_ASKING, role_words
 from .widgets.setting_rows import ModelSettingRow, SettingRow, UnstoppedNotes
 from .widgets.timeline import plain, visible_line
 
@@ -836,9 +836,11 @@ MCP_HTTP = Group('mcp_http', MCP, lambda: _('HTTP'),
                            'request with the token. A client that starts “tureen mcp” needs none of this.'))
 HTTP_KEYS = (HTTP_ON, MCP_HTTP_PORT)
 # The profile whose own values the MCP clients page shows and writes, and those values: each key, its group and the
-# help it is shown with there (None for its descriptor's own).
+# help it is shown with there (None for its descriptor's own). The search a model's host runs has no row there: Network
+# access decides it for outside clients.
 MCP_PROFILE = 'mcp'
-MCP_ROWS = (*((key, MCP_APPROVALS, None) for key in ASKING),
+MCP_ROWS = (*((key, MCP_APPROVALS, (lambda: _('When to ask before a tool writes files.')) if key == WRITE_ASKING else None)
+               for key in RISK_ASKING),
             ('limits.max_tool_calls', MCP_LIMITS,
              lambda: _('How many tools one outside client may call before its calls are refused. Empty means no '
                        'limit.')),
@@ -1033,7 +1035,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
             for key, found in values.items():
                 self._rows(profile)[key].refresh(found['value'], found['layer'])
             notes = self.profile_unstopped if profile else self.unstopped
-            notes.told({key: found['value'] for key, found in values.items()})
+            notes.told(values)
         return False
 
     def hosts_changed(self):

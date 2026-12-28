@@ -2252,16 +2252,16 @@ msgid "Maximum tool calls"
 msgstr "अधिकतम टूल कॉल"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "रुककर पूछने से पहले एक रन कितने टूल कॉल कर सकता है। 0 किसी टूल कॉल की अनुमति नहीं देता। खाली का अर्थ है कोई सीमा नहीं।"
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "रुककर पूछने से पहले एक रन कितने टूल कॉल कर सकता है। 0 किसी टूल कॉल की अनुमति नहीं देता। खाली का अर्थ है कोई सीमा नहीं। रन फिर भी अपने उत्तर, आपके तय किए लागत बजट या रन की समय सीमा, फँसे हुए रन के नियमों या “रोकें” से समाप्त होता है।"
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "अधिकतम बारी"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "रुककर पूछने से पहले ऑर्केस्ट्रेटर कितनी बारी ले सकता है। खाली का अर्थ है कोई सीमा नहीं।"
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "रुककर पूछने से पहले ऑर्केस्ट्रेटर कितनी बारी ले सकता है। खाली का अर्थ है कोई सीमा नहीं। रन फिर भी अपने उत्तर, आपके तय किए लागत बजट या रन की समय सीमा, फँसे हुए रन के नियमों या “रोकें” से समाप्त होता है।"
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2355,9 +2355,13 @@ msgstr "किसी टूल के कुछ पढ़ने से पहल
 msgid "Writing files"
 msgstr "फ़ाइलें लिखना"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "किसी टूल के फ़ाइलें लिखने से पहले कब पूछना है।"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "किसी टूल के फ़ाइलें लिखने से पहले कब पूछना है। अब से जिस फ़ोल्डर की अनुमति आप देंगे, यहाँ “बिना पूछे अनुमति दें” होने पर उसे भरोसे का स्तर “बिना पूछे लिखें” मिलता है, नहीं तो “लिखने से पहले पूछें”। पहले दिए गए फ़ोल्डर अपना स्तर रखते हैं।"
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2374,6 +2378,10 @@ msgstr "नेटवर्क पहुँच"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "किसी टूल के नेटवर्क तक पहुँचने से पहले कब पूछना है।"
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "किसी मॉडल का होस्ट स्वयं वेब खोजे, उससे पहले कब पूछना है, रन के लिए एक बार। खोज उसी होस्ट को जाती है जिसके पास बातचीत पहले से है। एजेंट जो पेज स्वयं लाता है उन पर “नेटवर्क पहुँच” लागू होती है, और टर्मिनल में तथा बाहरी क्लाइंट के लिए इस खोज पर भी।"
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -3170,6 +3178,10 @@ msgstr[1] "इसके फ़ोल्डरों में रहस्य �
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "यह नेटवर्क चालू वाले सैंडबॉक्स में चलेगा।"
+
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "यदि आप इसकी अनुमति देते हैं, तो इस रन की बाद की कमांड भी बिना पूछे चलेंगी, सैंडबॉक्स में हों या नहीं और नेटवर्क के साथ हों या नहीं।"
 
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
@@ -15176,10 +15188,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "कार्य फ़ोल्डर {path} अब दिया हुआ नहीं है। कोई दूसरा चुनें, या फ़ोल्डर चुनें… से या वरीयताओं में फ़ोल्डर के अंतर्गत इसे फिर से दें।"
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "तब एजेंट इसकी हर फ़ाइल को बिना पूछे सूचीबद्ध कर, खोज और पढ़ सकता है, और हर रन में एक बार पूछने के बाद वहाँ फ़ाइलें बदल सकता है। उसकी कमांड वहाँ वैसे चल सकती हैं जैसा ऊपर कमांड के शीर्ष पर लिखा है।"
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "इसे भरोसे के स्तर “{level}” पर अनुमति दी जाती है। {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "तब एजेंट इसकी हर फ़ाइल को बिना पूछे सूचीबद्ध कर, खोज और पढ़ सकता है। उसकी कमांड वहाँ वैसे चल सकती हैं जैसा ऊपर कमांड के शीर्ष पर लिखा है।"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "तब एजेंट इसकी हर फ़ाइल को बिना पूछे सूचीबद्ध कर, खोज और पढ़ सकता है। उसकी कमांड वहाँ वैसे चल सकती हैं जैसा वरीयताओं में फ़ोल्डर के अंतर्गत, कमांड के शीर्ष पर लिखा है।"
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "तब एजेंट इसकी हर फ़ाइल को बिना पूछे सूचीबद्ध कर, खोज और पढ़ सकता है, और हर रन में एक बार पूछने के बाद वहाँ फ़ाइलें बदल सकता है। उसकी कमांड वहाँ वैसे चल सकती हैं जैसा वरीयताओं में फ़ोल्डर के अंतर्गत, कमांड के शीर्ष पर लिखा है।"
 

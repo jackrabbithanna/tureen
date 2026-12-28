@@ -2186,16 +2186,16 @@ msgid "Maximum tool calls"
 msgstr "最大工具调用次数"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "一次运行在停下询问之前可调用的工具次数。0 表示不允许任何工具调用。留空表示没有上限。"
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "一次运行在停下询问之前可调用的工具次数。0 表示不允许任何工具调用。留空表示没有上限。运行仍会因其回答、您设置的费用预算或运行时间上限、针对陷入循环的运行的规则或“停止”而结束。"
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "最大轮次"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "编排器在停下询问之前可进行的轮次。留空表示没有上限。"
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "编排器在停下询问之前可进行的轮次。留空表示没有上限。运行仍会因其回答、您设置的费用预算或运行时间上限、针对陷入循环的运行的规则或“停止”而结束。"
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2289,9 +2289,13 @@ msgstr "工具读取集合、模型或图像等内容之前何时询问。"
 msgid "Writing files"
 msgstr "写入文件"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "工具写入文件之前何时询问。"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "工具写入文件之前何时询问。此处为“无需询问即允许”时，您今后授权的文件夹获得信任级别“无需询问即写入”，否则为“写入前询问”。之前授权的文件夹保持其级别。"
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2308,6 +2312,10 @@ msgstr "网络访问"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "工具访问网络之前何时询问。"
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "模型的主机自行搜索网页之前何时询问，每次运行一次。搜索会发送到已经拥有该对话的主机。智能体自己获取的页面遵循“网络访问”，在终端中和对外部客户端而言，此搜索也遵循该设置。"
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -3097,6 +3105,10 @@ msgstr[0] "其文件夹中有 {count} 个可能存放机密的文件对它隐藏
 #: src/tools/os_shell.py
 msgid "It would run in a sandbox with the network on."
 msgstr "它将在开启网络的沙盒中运行。"
+
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "如果您允许，本次运行之后的命令也会无需询问地运行，无论是否在沙盒中、是否有网络。"
 
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
@@ -14960,10 +14972,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "工作文件夹 {path} 已不再被授予。请选择另一个，或通过“选择文件夹…”或在首选项的“文件夹”中重新授予。"
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "智能体随后可以无需询问地列出、搜索和读取其中的每个文件，并在每次运行中询问一次后更改那里的文件。它的命令可以按上方“命令”开头所示在那里运行。"
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "以信任级别“{level}”授权。{meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "智能体随后可以无需询问地列出、搜索和读取其中的每个文件。它的命令可以按上方“命令”开头所示在那里运行。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "智能体随后可以无需询问地列出、搜索和读取其中的每个文件。它的命令可以按首选项“文件夹”中“命令”开头所示在那里运行。"
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "智能体随后可以无需询问地列出、搜索和读取其中的每个文件，并在每次运行中询问一次后更改那里的文件。它的命令可以按首选项“文件夹”中“命令”开头所示在那里运行。"
 

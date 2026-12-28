@@ -51,7 +51,7 @@ from test_chat_run import REPLAYED
 from src.engine.feed import LOST
 from src.engine.connection import ConnectionClosed
 from test_timeline import Log, shown
-from tool_kit import KitTool, Roled, kit_tools
+from tool_kit import KitTool, Roled, asks, kit_tools
 from src.tools import NETWORK, Risk
 from src.tools.executor import Executor
 from urllib.parse import urlsplit
@@ -181,6 +181,7 @@ class ViewCase(unittest.TestCase):
 
     def setUp(self):
         test_ui.UITests.setUp(self)
+        asks(self.storage.db.settings)
         start = OptionsPanel.start_tools
         self.stack.enter_context(patch.object(OptionsPanel, 'start_tools',
                                               lambda panel: start(panel) if self.STARTED else None))
@@ -4838,7 +4839,7 @@ def searching(**kwargs):
 
 class HostSearchViewTests(ToolCase):
     """The chat's switch of the host's search (WP-254): shown only for a model whose host can search, off here to
-    begin with (`ViewCase.STARTED`), asked about once as Network access says; what the host found shown with the reply as links,
+    begin with (`ViewCase.STARTED`), asked about once where Web search by the host says so; what the host found shown with the reply as links,
     sources then Google's suggestions, and again when the chat is opened again."""
 
     def setUp(self):
@@ -4847,6 +4848,7 @@ class HostSearchViewTests(ToolCase):
         able.start()
         self.addCleanup(able.stop)
         super().setUp()
+        self.storage.db.settings.set('approval.host_search', 'always')  # the default asks nothing (WP-410)
 
     def test_the_switch_the_question_and_what_was_found_live_and_reopened(self):
         window, tab = self.window()
@@ -4911,6 +4913,7 @@ class StartedChatTests(ToolCase):
         able.start()
         self.addCleanup(able.stop)
         super().setUp()
+        self.storage.db.settings.set('approval.host_search', 'always')  # the default asks nothing (WP-410)
 
     def record(self, tab):
         return self.stored(tab.session_id)[-1]['fields']['request']

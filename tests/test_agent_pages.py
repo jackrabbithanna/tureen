@@ -587,6 +587,25 @@ class AgentPagesTests(AgentCase):
         pump_until(lambda: other.guards.unstopped.notes[MAX_TURNS].get_visible() and budget.row.get_text() == '',
                    timeout=WAIT)
 
+    def test_the_default_of_no_limit_has_no_warning_and_one_a_person_emptied_has(self):
+        for key in (MAX_TURNS, MAX_TOOL_CALLS):  # the fixture's numbers away: the window's own default (WP-410)
+            self.runtime.engine.clear_setting({'key': key})
+        window, _first = self.window()
+        tab = self.limits_tab(window)
+        turns, note = tab.guards.limits[MAX_TURNS], tab.guards.unstopped.notes[MAX_TURNS]
+        pump_until(lambda: all(tab.guards.limits[key].empty.get_visible() for key in (MAX_TURNS, MAX_TOOL_CALLS)),
+                   timeout=WAIT)
+        self.assertFalse(any(one.get_visible() for one in tab.guards.unstopped.notes.values()))
+        for text in ('6', ''):
+            turns.row.set_text(text)
+            turns.row.emit('apply')
+            pump_until(lambda: turns.empty.get_visible() == (not text) and note.get_visible() == (not text)
+                       and turns.reset.get_visible(), timeout=WAIT)
+        minutes = tab.guards.limits[MAX_MINUTES].row
+        minutes.set_text('30')
+        minutes.emit('apply')
+        pump_until(lambda: not note.get_visible(), timeout=WAIT)
+
     def test_an_old_conductor_s_session_opens_with_no_file_tool_on_and_runs_with_no_folder(self):
         window, _first = self.window()
         tab = self.ready(self.old_conductor(window))

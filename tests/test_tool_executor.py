@@ -33,7 +33,7 @@ from src.tools import policy
 from src.tools.executor import APPROVERS, LIMIT_FINISH, LIMIT_RAISE, Executor
 from src.tools.types import RESULT_BYTES
 from test_engine import TOOL, EngineCase, answer, answering, asking, user
-from tool_kit import KitTool, Roled, _object, kit_tools
+from tool_kit import KitTool, Roled, _object, asks, kit_tools
 
 TUREEN = ev.TUREEN
 
@@ -179,6 +179,7 @@ class ExecutorCase(EngineCase):
         self.rounds: list = []  # each `Round`, from `run_calls` and `resume` alike
         self.resumed: list = []  # what each `resume` gave, None included
         super().setUp()
+        asks(self.db.settings)
 
     def open(self):
         runtime = super().open()

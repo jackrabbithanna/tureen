@@ -65,7 +65,7 @@ And these settings, which become the session's own, on the tab's **Limits** and 
 
 | Setting | Value | Why |
 | --- | --- | --- |
-| **Maximum turns** (`limits.max_turns`) | 20 | For short tasks: the usual 50 lets a run that goes nowhere go on for longer |
+| **Maximum turns** (`limits.max_turns`) | 20 | For short tasks: agents have no limit of turns unless you set one, and a run that goes nowhere would go on for longer |
 | **Maximum tool calls** (`limits.max_tool_calls`) | 40 | The same |
 | **Tool calls at once** (`limits.parallel_tool_calls`) | 1 | One step at a time, as its instructions say |
 | **Plan first** (`approval.plan_first`) | Off | A plan is more text and one more tool |
