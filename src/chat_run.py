@@ -44,7 +44,7 @@ from typing import Optional
 import jsonschema
 from gi.repository import Gio
 
-from . import attached_text, citations, fallbacks, pdf_text
+from . import attached_text, citations, fallbacks, pdf_text, quick_model
 from .artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from .context import estimate_context
 from .engine import events as ev
@@ -297,13 +297,17 @@ def request_message(prompt, attachments=(), context_id=None, message_id=None, dr
 
 
 def send_params(settings, prompt, attachments=(), context_id=None, draft=None, supersedes=None, tool_names=None,
-                quick=False, names=None, ask_search=False):
+                quick=False, names=None, ask_search=False, quick_host=None):
     """`SendMessage` params that start a turn in the session `context_id`, or in a new one; `tool_names` are the
     tools of Tureen's the turn's model may call, `ask_search` is `request_record`'s, `names` the attachments' files' (`request_message`). With `quick`, the new session is a quick ask's (`quick`), which no
     list shows; a later turn in it needs no mark."""
     record = request_record(settings, supersedes, tool_names, ask_search)
     if quick:
         record['quick'] = True
+        if quick_host:
+            record['quickProvider'] = quick_host['provider']
+            if quick_host['provider'] == 'chatgpt':
+                record['quickGeneration'] = quick_host['session_generation']
     return rec.send_params(request_message(prompt, attachments, context_id, draft=draft, names=names), record)
 
 
@@ -480,6 +484,8 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
     host = app.storage.get_host(target['hostId']) if target.get('hostId') else None
     if not host:
         raise CannotSend(NO_HOST, _('No host configured.'))
+    if access is not None and access.run.request.get('quickProvider') and not quick_model.same_host(host, access.run.request):
+        raise CannotSend(NO_HOST, quick_model.changed())
     validate_url(host['hostname'])
     model = target.get('model')
     if not model:

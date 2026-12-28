@@ -3,7 +3,7 @@ beneath it as Markdown, the earlier questions of the same session above. Enter s
 
 Its session is a quick ask's (WP-208): every question is a plain chat, `chat_run.send_params(..., quick=True)`, in a
 session whose id the window chooses as it first sends, so it is known before the engine answers. No tools, no
-attachments, no approvals. Each run is followed as a tab follows one (`reader.Follower`), on the engine's threads; the
+attachments or web search. A plan use is confirmed separately for each question. Each run is followed as a tab follows one (`reader.Follower`), on the engine's threads; the
 main loop only draws what was read. A run that fails, or ends waiting for an answer, is said in words with Retry, which
 asks the same question again in place of the failed turn (`supersedes`).
 
@@ -31,7 +31,9 @@ from typing import Any, Callable, Optional
 
 from gi.repository import Adw, GLib, Gtk
 
-from . import chat_run
+from . import chat_run, quick_model
+from .directory import view_host
+from .widgets import chatgpt
 from .attach_failure import explain
 from .drafts import writing
 from .engine import attach
@@ -56,16 +58,11 @@ class NoModel(Exception):
     """Neither setting names a model."""
 
 
-def chosen(values: dict, directory) -> Optional[tuple]:
-    """(host id, model) a question is asked of: `quick_ask.model`, else `default_model` on the default host (the
-    first with none marked, as Preferences shows it); None with neither."""
-    quick = values.get(QUICK_ASK_MODEL)
-    if isinstance(quick, dict) and quick.get('hostId') and quick.get('model'):
-        return quick['hostId'], quick['model']
-    model, host = values.get(DEFAULT_MODEL), directory.default()
-    if isinstance(model, str) and model and host is not None:
-        return host['id'], model
-    return None
+def identity(host, model):
+    if host is None or not model:
+        return None
+    return (host['id'], host['provider'], host['name'], host['hostname'], model,
+            host.get('session_generation'), host.get('plan_state', {}).get('label'))
 
 
 def answer_of(reader) -> tuple:
@@ -146,6 +143,10 @@ class QuickAskWindow(Adw.ApplicationWindow):
         self.sending: Optional[Exchange] = None
         self.values: dict = {}  # the two settings, as last read
         self.picker: Optional[RolePicker] = None
+        self.plan_use: Any = None
+        self.shown: Optional[tuple] = None
+        self._changed = False
+        self._reading = 0
         self.preferences = None
         self.lost = False
         self.closing = False
@@ -211,9 +212,10 @@ class QuickAskWindow(Adw.ApplicationWindow):
 
     def _ready(self, context):
         self.context = context
-        self.picker = RolePicker(context.directory, 'chat', _('Quick Ask'), _('Default model'), plans=False)
-        self.picker.connect('changed', self._picked)
-        self.picker_box.append(self.picker)
+        self.plan_use = chatgpt.Questions(self, context.directory, quick=True)
+        self.content_box.insert_child_after(self.plan_use.using, self.entry)
+        self.target = Gtk.Label(wrap=True, xalign=0, visible=False)
+        self.content_box.insert_child_after(self.target, self.entry)
         directory = context.directory
         self._disconnect = [directory.connect('settings', self._settings_noticed),
                             directory.connect('roles', lambda *args: self._read_settings()),
@@ -234,6 +236,7 @@ class QuickAskWindow(Adw.ApplicationWindow):
     def _lost(self):
         if not self.closing and not self._done:
             self.lost = True
+            self.plan_use.follow(None)
             self._say(_('The connection to Tureen’s background service was lost. The next question connects again.'))
         return False
 
@@ -264,20 +267,29 @@ class QuickAskWindow(Adw.ApplicationWindow):
         if self.context is None or self.closing:
             return
         engine = self.context.engine
+        self._reading += 1
+        reading = self._reading
 
         def work():
             found = None
             try:
-                values = engine.get_settings({'keys': [QUICK_ASK_MODEL, DEFAULT_MODEL]})['values']
+                values = quick_model.read(engine)
                 allowed = engine.list_allowed_models({'profile': PROFILE})['applies']
-                found = ({key: value['value'] for key, value in values.items()}, allowed)
+                found = (values, allowed)
             except Exception:
                 pass  # said when a question is sent
-            GLib.idle_add(self._settings_read, found)
+            GLib.idle_add(self._settings_read, reading, found)
         self._submit(work)
 
-    def _settings_read(self, found):
-        if found is None or self.closing or self._done:
+    def _settings_read(self, reading, found):
+        if reading != self._reading or self.closing or self._done:
+            return False
+        if self.picker is None:
+            self.picker = RolePicker(self.context.directory, 'chat', _('Quick Ask'), _('Default model'), explicit=True)
+            self.picker.connect('changed', self._picked)
+            self.picker_box.append(self.picker)
+        if found is None:
+            self._say(_('Error occurred.'), _('Retry'), self._read_settings)
             return False
         self.values, allowed = found
         self.picker.set_allowed(entries_of(allowed))
@@ -291,10 +303,25 @@ class QuickAskWindow(Adw.ApplicationWindow):
         default = self.values.get(DEFAULT_MODEL)
         self.picker.set_default(_('Default model ({0})').format(default) if default else _('Default model'))
         self.picker.select((quick['hostId'], quick['model']) if isinstance(quick, dict) else None)
-        if chosen(self.values, self.context.directory) is None:
+        host, model = quick_model.choice(self.values, self.context.directory.hosts)
+        shown = identity(host, model)
+        if self.shown != shown and (self.entry.get_text() or self.exchanges and self.exchanges[-1].retry.get_visible()):
+            self._changed = True
+        self.shown = shown
+        self.plan_use.using.select(host, model)
+        self.target.set_visible(bool(shown and host['provider'] != 'chatgpt'))
+        if self.target.get_visible():
+            self.target.set_text(f"{host['name']} · {model}")
+        self.plan_use.check()
+        if not shown:
             self._no_model()
-        elif self._action == self.open_preferences:
+        elif self._changed:
+            self._say(quick_model.changed())
+        elif self._action in (self.open_preferences, self._read_settings):
             self._say('')
+
+    def confirming(self, expected):
+        return not self.lost and not self.continued and self.shown == identity(*expected)
 
     def _no_model(self):
         self._say(_('No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” '
@@ -302,6 +329,7 @@ class QuickAskWindow(Adw.ApplicationWindow):
 
     def _picked(self, picker):
         """A model chosen, or the default: `quick_ask.model` written, or cleared."""
+        self._reading += 1
         selection, engine = picker.selection(), self.context.engine
         if selection is None:
             self.values.pop(QUICK_ASK_MODEL, None)
@@ -343,32 +371,31 @@ class QuickAskWindow(Adw.ApplicationWindow):
 
     def send(self, retry: Optional[Exchange] = None):
         """Ask what the entry holds (or, with `retry`, that exchange's question again in its place); one at a time."""
-        if (self.context is None or self.closing or self.sending is not None
-                or any(exchange.working for exchange in self.exchanges if exchange is not retry)):
+        if (self.context is None or self.closing or self.continued or self.sending is not None
+                or any(exchange.working for exchange in self.exchanges)):
             return
+        if self.picker is None:
+            return
+        if self._changed:
+            self._changed = False
+            self._say(quick_model.changed())
+            return
+        self._say('')
+        shown = self.shown
         if retry is None:
             prompt = self.entry.get_text().strip()
             if not prompt:
                 return
             exchange = Exchange(prompt)
             exchange.retry.connect('clicked', lambda *args: self.send(retry=exchange))
-            for earlier in self.exchanges:
-                earlier.retry.set_visible(False)  # only the last question is asked again
             self.exchanges.append(exchange)
             self.answers.append(exchange.box)
-            self.entry.set_text('')
+            self.entry.set_editable(False)
         else:
             exchange = retry
-            exchange.answer.update('')
-            exchange.say('')
         supersedes = chat_run.turn_of(retry.reader.tree())[2] if retry is not None and retry.reader else None
-        # The run asked before is followed no more: what its follower still says is not this one's.
-        old, exchange.follower = exchange.follower, None
-        if old is not None:
-            self._submit(old.close)
-        with exchange._lock:
-            exchange.reader, exchange._drawing = None, False
-        exchange.state, exchange.stop_asked, exchange.task_id = rd.NEW, False, None
+        exchange.stop_asked = False
+        self.plan_use.follow(None)
         self.sending = exchange
         self._controls()
         self._scroll()
@@ -382,32 +409,40 @@ class QuickAskWindow(Adw.ApplicationWindow):
             self._made.append(fresh)
 
         def work():
-            sent = {'task': None, 'error': None, 'session': session, 'restarted': False}
+            sent = {'task': None, 'error': None, 'session': session, 'restarted': False, 'retry': retry}
             try:
                 if context.lost is not None and alone:
                     context.reattach()  # quick ask alone: the main window's link attaches it otherwise
-                values = {key: found['value'] for key, found in engine.get_settings(
-                    {'keys': [QUICK_ASK_MODEL, DEFAULT_MODEL]})['values'].items()}
-                sent['values'] = values
-                target = chosen(values, directory)
-                if target is None:
-                    raise NoModel()
                 if session is not None and lost and engine.get_session({'contextId': session}) is None:
                     sent['restarted'] = True  # swept by a daemon that started again
                     sent['session'] = None
+                values = quick_model.read(engine)
+                listing = directory.fetch()
+                host, model = quick_model.choice(values, [view_host(row) for row in listing['hosts']])
+                sent.update(values=values, listing=listing, expected=(host, model))
+                if not host or not model:
+                    raise NoModel()
+                if shown != identity(host, model) or lost and host['provider'] == 'chatgpt':
+                    raise ValueError(quick_model.changed())
+                if host['provider'] == 'chatgpt':
+                    state = host.get('plan_state', {})
+                    if not state.get('plan') and state.get('status') != 'unchecked':
+                        raise ValueError(chatgpt.remedy())
+                    if state.get('limited'):
+                        raise ValueError(_('ChatGPT plan limit reached. Manage usage at {0} before retrying.').format(chatgpt.USAGE))
+                sent['checked'] = True
                 made = sent['session'] or fresh
                 sent['session'] = made
-                host = directory.host(target[0]) or {}
-                settings = RequestSettings(target=ModelTarget(target[0], host.get('hostname'), target[1],
-                                                              host.get('name')))
+                settings = RequestSettings(target=ModelTarget(host['id'], host['hostname'], model, host['name']))
                 sent['task'] = engine.send(chat_run.send_params(
-                    settings, exchange.prompt, (), made, supersedes=None if sent['restarted'] else supersedes,
-                    quick=True))
+                    settings, exchange.prompt, (), made, supersedes=supersedes if sent['session'] == session else None,
+                    quick=True, quick_host=host))
             except Exception as exc:
                 sent['error'] = exc
             GLib.idle_add(self._sent, exchange, sent)
         if not self._submit(work):
             self.sending = None
+            self.entry.set_editable(True)
             exchange.state = rd.FAILED
             self._controls()
 
@@ -421,20 +456,43 @@ class QuickAskWindow(Adw.ApplicationWindow):
         if self._delete_asked and sent['session'] is not None:
             # Closed while it was sent: the delete may have come first, so it is asked again now.
             self._delete([sent['session']])
-        if 'values' in sent:
-            self.values = sent['values']
         task, error = sent['task'], sent['error']
         if task is not None and (self.closing or exchange.stop_asked) and task['status']['state'] not in rec.TERMINAL:
             # Stopped while it was sent: stopped now the engine has it. Closing deletes it all the same.
             self._submit(lambda: self._cancel(task['id']))
         if self._done:
             return False
-        if isinstance(error, NoModel):
-            self._forget(exchange)
-            self._show_model()
+        self.entry.set_editable(True)
+        if sent['restarted']:
+            self.session = None
+        if not sent.get('checked') or (getattr(error, 'data', None) or {}).get('reason') == 'quickModel':
+            if sent['retry'] is None:
+                self._forget(exchange)
+            if 'listing' in sent:
+                self.values = sent['values']
+                self.context.directory.apply(sent['listing'])
+                self._show_model()
+                self._changed = False
+                self.lost = False
+            if not isinstance(error, NoModel):
+                self._say(str(error) or _('Error occurred.'))
+            self._read_settings()
             self._controls()
             return False
+        if sent['retry'] is None:
+            self.entry.set_text('')
+            for earlier in self.exchanges[:-1]:
+                earlier.retry.set_visible(False)
+        if sent['retry'] is not None and task:
+            old, exchange.follower = exchange.follower, None
+            if old is not None:
+                self._submit(old.close)
+            with exchange._lock:
+                exchange.reader, exchange._drawing = None, False
+            exchange.say('')
+            exchange.state = rd.NEW
         if sent['restarted']:
+            self.lost = False
             self._say(_('Tureen’s background service started again, and the questions before were lost with it. '
                         'This one starts afresh.'))
         elif error is None and self.lost:
@@ -447,6 +505,9 @@ class QuickAskWindow(Adw.ApplicationWindow):
             self._controls()
             return False
         self.session = task['contextId']
+        exchange.expected = sent['expected']
+        if not self.closing and not exchange.stop_asked:
+            self.plan_use.follow(task['id'], exchange.expected)
         exchange.task_id = task['id']
         if task['status']['state'] == rec.REJECTED:
             said = task['status'].get('message') or {}
@@ -516,7 +577,10 @@ class QuickAskWindow(Adw.ApplicationWindow):
             return False
         # A stream that ended with the run still going was cut off: the connection went, or the reader failed.
         exchange.state = rd.FAILED if truncated or ended and state in (rd.NEW, rd.WORKING) else state
-        exchange.answer.update(text, streaming=exchange.working)
+        if text or exchange.state == rd.FINISHED_STATE:
+            exchange.answer.update(text, streaming=exchange.working)
+        if not exchange.working and self.plan_use.task == exchange.task_id:
+            self.plan_use.follow(None)
         if truncated:
             exchange.say(_('Interrupted'))
         elif exchange.state in (rd.FAILED, rd.REJECTED):
@@ -538,6 +602,7 @@ class QuickAskWindow(Adw.ApplicationWindow):
         if exchange is None or exchange.stop_asked:
             return
         exchange.stop_asked = True
+        self.plan_use.follow(None)
         if exchange.task_id is not None:
             task_id = exchange.task_id
             self._submit(lambda: self._cancel(task_id))
@@ -555,7 +620,11 @@ class QuickAskWindow(Adw.ApplicationWindow):
         self.stop_button.set_visible(working)
         self.stop_button.set_sensitive(not stopping)
         self.continue_button.set_visible(self.session is not None)
-        self.continue_button.set_sensitive(self.session is not None and self.sending is None and not self.closing)
+        self.continue_button.set_sensitive(self._can_continue())
+
+    def _can_continue(self):
+        return (self.session is not None and self.sending is None and not self.closing and not self.continued
+                and not any(e.working and e.expected[0]['provider'] == 'chatgpt' for e in self.exchanges))
 
     def _scroll(self):
         adjustment = self.scroller.get_vadjustment()
@@ -566,7 +635,7 @@ class QuickAskWindow(Adw.ApplicationWindow):
     def continue_in_tureen(self):
         """The session to the history, as an ordinary chat, then shown in the main window; this window closes and
         deletes nothing."""
-        if self.session is None or self.sending is not None or self.closing or self.continued:
+        if not self._can_continue():
             return
         session, engine = self.session, self.context.engine
         self.continued = self._continuing = True
@@ -610,6 +679,13 @@ class QuickAskWindow(Adw.ApplicationWindow):
 
     # Closing.
 
+    def close(self):
+        """An application close or Escape also closes a plan decision presented over the window."""
+        if not self._done:
+            self._begin_close()
+        else:
+            self.destroy()
+
     def _close_requested(self, *args):
         if self._done:
             return False
@@ -620,6 +696,10 @@ class QuickAskWindow(Adw.ApplicationWindow):
         if self.closing:
             return
         self.closing = True
+        if self.plan_use is not None:
+            self.plan_use.close()
+        if not self.continued:
+            self.stop()
         self._closing_since = time.monotonic()
         self.content_box.set_sensitive(False)
         if self.preferences is not None:

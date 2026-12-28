@@ -207,7 +207,8 @@ def command_question(window, item):
 class Questions:
     """Claim private questions by the task returned by Send or Compact, including a notice arriving first."""
 
-    def __init__(self, tab, directory):
+    def __init__(self, tab, directory, *, quick=False):
+        self.quick = quick
         self.tab, self.directory = tab, directory
         self.task = self.expected = None
         self.closed = False
@@ -221,7 +222,8 @@ class Questions:
             return
         if self.task != task:
             self.task, self.expected = task, expected
-            self.using.select(None)
+            if not self.quick:
+                self.using.select(None)
         self.check()
         self.ask()
 
@@ -230,7 +232,7 @@ class Questions:
             if not valid():
                 dialog.close()
         host = self.using.host
-        if host and self.directory.host(host['id']) != host:
+        if not self.quick and host and self.directory.host(host['id']) != host:
             self.using.select(self.directory.host(host['id']))
 
     def close(self):
@@ -242,7 +244,7 @@ class Questions:
 
     def ask(self):
         for key, (until, item) in list(self.directory.plan_questions.items()):
-            if item['taskId'] == self.task:
+            if item['taskId'] == self.task and (item['action'] == 'quick') == self.quick:
                 del self.directory.plan_questions[key]
                 self._present(item, until)
 
@@ -251,7 +253,7 @@ class Questions:
         host = directory.host(item['hostId'])
         operation, model, action = item['operationId'], item.get('model'), item['action']
         expected = None
-        if action in ('agent', 'chat', 'recipe'):
+        if action in ('agent', 'chat', 'recipe', 'quick'):
             expected, self.expected = self.expected, None
 
         def valid():
@@ -261,8 +263,9 @@ class Questions:
                 # A cold status may have arrived between submission and this question.
                 return (old and host and old.get('plan_state', {}).get('status') == 'unchecked'
                         and host.get('plan_state', {}).get('plan') and dict(old, plan_state=host['plan_state']) == host)
-            return (self.task == item['taskId'] and not tab.closing and not tab._shutting_down
-                    and not tab._stopping and tab.get_root() is not None and time.monotonic() < until
+            ready = (expected and tab.confirming(expected)) if self.quick else not tab._shutting_down and not tab._stopping
+            return (self.task == item['taskId'] and not tab.closing and ready
+                    and tab.get_root() is not None and time.monotonic() < until
                     and host and host.get('plan_state') and host.get('session_generation') == item['generation']
                     and host == directory.host(item['hostId'])
                     and (expected is None or matches(expected[0]) and expected[1] == model))
@@ -271,22 +274,28 @@ class Questions:
             self.dialogs.pop(operation, None)
             given = dict(operationId=operation, decision='decline')
             if allow and valid():
-                given.update(decision='allow', afterClose=after)
-                self.using.select(host, model)
+                given['decision'] = 'allow'
+                if not self.quick:
+                    given['afterClose'] = after
+                    self.using.select(host, model)
 
             def reported(_result, error):
                 if error and given['decision'] == 'allow' and self.task == item['taskId']:
                     show(tab, error)
-            worker(directory, lambda: directory.engine.answer_plan(given), reported)
+            def respond():
+                if self.quick and (self.task != item['taskId'] or tab.closing):
+                    given['decision'] = 'decline'
+                return directory.engine.answer_plan(given)
+            worker(directory, respond, reported)
 
         if not valid():
             answer(False, False)
             return
-        purpose = {'planner': _('Plan first'), 'chat': _('Chat'), 'agent': _('Agent Run'), 'recipe': _('Recipe'),
+        purpose = {'quick': _('Quick Ask'), 'planner': _('Plan first'), 'chat': _('Chat'), 'agent': _('Agent Run'), 'recipe': _('Recipe'),
                    'compact': _('Compacting earlier work'), 'summary': _('Compacting earlier work'),
                    'tool': _('Tool Run'), 'subagent': _('Start a Sub-agent')}[action]
-        body = '\n'.join(filter(None, (purpose, tab.title, account(host), model, warning())))
-        dialog = confirm(tab, use(), body, True, answer)
+        body = '\n'.join(filter(None, (purpose, None if self.quick else tab.title, account(host), model, warning())))
+        dialog = confirm(tab, use(), body, not self.quick, answer)
         self.dialogs[operation] = dialog, valid
 
         def expire():

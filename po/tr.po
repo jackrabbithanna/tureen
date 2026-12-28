@@ -2307,6 +2307,10 @@ msgstr "Hızlı Soru"
 msgid "Ask a question"
 msgstr "Bir soru sorun"
 
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "Ana makine, hesap veya model değişti. Seçimi kontrol edip yeniden gönderin."
+
 #: src/quick_ask.py
 msgid "Answer"
 msgstr "Yanıt"

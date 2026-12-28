@@ -24,6 +24,7 @@ from pathlib import Path
 from gi.repository import Gdk, Gio, GLib
 
 import notify_service
+import test_quick_ask as windows
 from src.cli import names
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -262,6 +263,23 @@ class QuickAskCommandTests(unittest.TestCase):
         self.assertEqual((shown['asked'], shown['activated']), (1, 0))
         self.assertEqual((shown['windows'], shown['quick'], shown['main']), (['QuickAskWindow'], True, False))
         self.assertEqual(shown['pid'], ready['pid'])
+
+
+class PlanCommandTests(windows.QuickCase):
+    def test_plan_command_opens_and_focuses_without_sending(self):
+        self.plan()
+        self.assertEqual(self.app.quick_ask_from_command(), 0)
+        quick = self.app.quick
+        windows.pump_until(lambda: quick.plan_use and quick.plan_use.using.get_mapped()
+                           and windows.SLUG in quick.plan_use.using.words.get_text(), timeout=windows.WAIT)
+        self.assertEqual(self.app.quick_ask_from_command(), 0)
+        self.assertIs(self.app.quick, quick)
+        self.assertIsNone(self.app.main_window())
+        self.read_key.assert_not_called()
+        self.sent.assert_not_called()
+        self.assertEqual(self.quick_sessions(), [])
+        quick.close()
+        self.gone(quick)
 
 
 if __name__ == '__main__':

@@ -82,10 +82,10 @@ class RolePicker(Gtk.Box):
     __gsignals__ = {'changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
 
     def __init__(self, directory, kind: str, name: str = '', default: Optional[str] = None,
-                 *, plans: bool = True) -> None:
+                 *, plans: bool = True, explicit: bool = False) -> None:
         super().__init__(spacing=6, hexpand=True)
         self.directory, self.kind, self.default = directory, kind, default
-        self.plans = plans
+        self.plans, self.explicit = plans, explicit
         self.allowed: Optional[list] = None
         self.hosts = Gtk.DropDown(model=Gtk.StringList(), hexpand=True)
         self.models = Gtk.DropDown(model=Gtk.StringList(), hexpand=True)
@@ -95,7 +95,7 @@ class RolePicker(Gtk.Box):
             self.append(dropdown)
         self.list_plan = Gtk.Button(icon_name='view-refresh-symbolic', visible=False,
                                     tooltip_text=_('Refresh models list'))
-        self.list_plan.connect('clicked', self._list_plan)
+        self.list_plan.connect('clicked', self._list_models)
         self.append(self.list_plan)
         self._host_ids: List[Optional[str]] = []  # by position; None for the default
         self._model_names: List[Optional[str]] = []  # by position; None for "choose"
@@ -180,8 +180,9 @@ class RolePicker(Gtk.Box):
         """The models of the chosen host the kind lists and the list allows; asked for when `names` is None."""
         shown = self._binding[1] if self._binding and self._binding[0] == host_id else None
         host = self.directory.host(host_id) if host_id else None
-        self.list_plan.set_visible(bool(self.plans and host and host.get('provider') == 'chatgpt' and self.kind == 'chat'))
-        if host_id is not None and names is None:
+        plan = host and host.get('provider') == 'chatgpt'
+        self.list_plan.set_visible(bool(host and (self.explicit or self.plans and plan and self.kind == 'chat')))
+        if host_id is not None and names is None and (plan or not self.explicit):
             self._ask(host_id)
         offered = [model for model in names or () if allows(self.allowed, host_id, model)] if host_id else []
         if shown is not None and shown not in offered:
@@ -197,10 +198,12 @@ class RolePicker(Gtk.Box):
         finally:
             self._setting = False
 
-    def _list_plan(self, *_args):
+    def _list_models(self, *_args):
         host_id = self._chosen_host()
         host = self.directory.host(host_id)
-        if host:
+        if host and host.get('provider') != 'chatgpt':
+            self._ask(host_id)
+        elif host:
             chatgpt.discover(self, self.directory, host, 'list', lambda _result: self._ask(host_id),
                              lambda: not self._disposed and self._chosen_host() == host_id)
 
@@ -261,6 +264,8 @@ class RolePicker(Gtk.Box):
                 self.emit('changed')
             return
         self._fill_models(host_id)
+        if self.explicit and (self.directory.host(host_id) or {}).get('provider') != 'chatgpt':
+            self._ask(host_id)
 
     def _model_chosen(self, *_args) -> None:
         if self._setting:

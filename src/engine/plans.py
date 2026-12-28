@@ -13,6 +13,7 @@ from typing import Any
 
 from gi.repository import Gio
 
+from .. import quick_model
 from ..chatgpt_oauth import Failed
 from ..providers import ProviderError
 from ..providers.chatgpt import USAGE
@@ -37,9 +38,12 @@ def command(holder):
 
 
 def permitted(record, holder, profile):
+    if record.get('quick'):
+        return (window(holder) and profile == 'tab' and record['kind'] == 'chat' and not record.get('noPlan')
+                and record.get('quickProvider') == 'chatgpt' and 'quickGeneration' in record)
     interactive = (profile == 'cli' and command(holder) and record['kind'] != 'compact'
                    and (record.get('canAnswer') or record.get('askWindow')))
-    return ((interactive or window(holder) and profile in ('tab', 'agent')) and not record.get('quick') and not record.get('noPlan')
+    return ((interactive or window(holder) and profile in ('tab', 'agent')) and not record.get('noPlan')
             and (record['kind'] in ('chat', 'agent', 'compact') or
                  record['kind'] == 'recipe' and 'prompt' in record.get('document', {})))
 
@@ -127,6 +131,8 @@ class Pending:
                 raise refused()
             if command(self.holder):
                 question.update(command=True, hostName=self.row['name'])
+            if self.access.run.request.get('quick'):
+                question['action'] = 'quick'
             notify(names.PLAN_ASK, dict(question, taskId=self.access.run.task_id))
             while time.monotonic() < self.until and self.access.active() and self.present():
                 if self.done.wait(.1) or self.cancel is not None and self.cancel.is_cancelled():
@@ -160,7 +166,7 @@ class Access:
         self.app = run.engine.context
         self.selected: Pending | None = None
         self.used = False
-        self.background = True
+        self.background = not run.request.get('quick')
         self.hosts: dict = {}
         if self.app is not None and getattr(self.app, 'chatgpt', None) is not None:
             for row in self.app.storage.get_all_hosts():
@@ -217,6 +223,9 @@ class Access:
         if not self.eligible():
             raise refused()
         saved, generation = self.hosts.get(row['id'], (None, None))
+        if self.run.request.get('quick') and (action != 'chat' or self.selected is not None
+                or generation != self.run.request['quickGeneration'] or not quick_model.matches(self.run.engine, self.run.request)):
+            raise refused()
         if saved != row or generation is None:
             raise refused()
         self.bound = True
@@ -280,10 +289,14 @@ class PlanCalls(own.Part):
         if item is None:
             raise refused()
         try:
-            if item.until <= time.monotonic() or (item.access is None or not window(item.holder)) and 'afterClose' in given:
+            quick = item.access is not None and item.access.run.request.get('quick')
+            if item.until <= time.monotonic() or 'afterClose' in given and (
+                    item.access is None or quick or not window(item.holder)):
                 raise refused()
             if given['decision'] == 'decline':
                 return {}
+            if quick and not quick_model.matches(self, item.access.run.request):
+                raise ClientNotPermittedError(quick_model.changed())
             if item.access is not None or command(holder):
                 try:
                     sessions, host = self.context.chatgpt, item.row['id']

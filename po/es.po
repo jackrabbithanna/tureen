@@ -2337,6 +2337,10 @@ msgstr "Pregunta rápida"
 msgid "Ask a question"
 msgstr "Haz una pregunta"
 
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "El servidor, la cuenta o el modelo ha cambiado. Comprueba la selección y vuelve a enviar."
+
 #: src/quick_ask.py
 msgid "Answer"
 msgstr "Respuesta"

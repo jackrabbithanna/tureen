@@ -31,6 +31,7 @@ Host records keep their name and address labels, validate the address as you typ
 | | Ollama Server | LM Studio | Ubuntu Inference Manager | OpenAI-Compatible | Ollama Cloud | OpenAI | OpenRouter | Vercel AI Gateway | Anthropic | Google Gemini | ChatGPT |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | Chat, tools, thinking | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [Quick Ask](desktop.md#quick-ask) (text) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Structured output | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ | ✓ | ✓ |  |
 | Single responses (`/api/generate`) | ✓ | | | | ✓ | | | | | |  |
 | Embeddings for Knowledge | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ | | ✓ |  |
@@ -93,7 +94,7 @@ Signing in identifies you. You can decline plan use and choose **Enable plan use
 
 When you see **Using ChatGPT plan**, choose **Refresh models list** and pick a model from the account's list. **Test Connection** reads that list without sending a prompt. Availability depends on the model, account and workspace. It can change between the test and your next message.
 
-Use a chat, an [agent](agents.md#cost-and-context) or a prompt recipe. Check the host and model before **Allow for This Run**. [Interactive commands](command-line.md#chatgpt) ask separately. Supported models take local tools, thinking levels, images and inline PDFs. An unfamiliar model starts with text only. The plan currently excludes Quick Ask, comparisons, model conversations, single responses, Decisions, image generation and embeddings.
+Use a chat, an [agent](agents.md#cost-and-context) or a prompt recipe. Check the host and model before **Allow for This Run**. [Interactive commands](command-line.md#chatgpt) ask separately. Supported models take local tools, thinking levels, images and inline PDFs. An unfamiliar model starts with text only. In [Quick Ask](desktop.md#quick-ask), check the account and workspace label and choose **Allow Once** for each text question, including retries. Closing cancels the exchange and deletes Tureen’s temporary copy. A question already sent can still use your allowance. The plan currently excludes comparisons, model conversations, single responses, Decisions, image generation and embeddings.
 
 [Web search by the host](chats.md#web-search-by-the-host) is available for recognized models on the account’s list that support it, subject to workspace policy. The [plan interface](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) accepts no limit on searches in a single reply. **Host web searches in one request** still applies on the separate OpenAI API-key host. **Maximum tool calls** counts every reported search on either host, including failed searches. When the count runs out, later requests in that run omit search.
 

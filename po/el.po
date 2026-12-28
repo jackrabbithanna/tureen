@@ -2338,6 +2338,10 @@ msgstr "Γρήγορη ερώτηση"
 msgid "Ask a question"
 msgstr "Κάντε μια ερώτηση"
 
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "Ο κεντρικός υπολογιστής, ο λογαριασμός ή το μοντέλο άλλαξε. Ελέγξτε την επιλογή και στείλτε ξανά."
+
 #: src/quick_ask.py
 msgid "Answer"
 msgstr "Απάντηση"

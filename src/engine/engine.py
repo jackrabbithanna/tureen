@@ -36,6 +36,7 @@ from gi.repository import Gio
 
 from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
 from ..history import QUICK
+from .. import quick_model
 from ..providers import ProviderError, provider_class
 from ..run_store import KeptDetails, RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration
 from ..settings_registry import RECORD_COMMANDS
@@ -121,7 +122,7 @@ TITLE_LENGTH = 80
 # The kinds of session a compact is made in (`Engine.compact`).
 COMPACTED = ('agent', 'chat')
 # What a quick ask's session holds is a plain chat: a request naming any of these, with a value, is refused.
-NOT_QUICK = ('preset', 'recipeId', 'recipeName', 'document', 'tools', 'toolNames', 'knowledge')
+NOT_QUICK = ('preset', 'recipeId', 'recipeName', 'document', 'tools', 'toolNames', 'knowledge', 'askSearch')
 
 
 class EngineFault(EngineError):
@@ -1922,6 +1923,10 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         if quick:
             self._check_quick(record, message, session, caller)
             record = {**record, 'quick': True}
+            if 'quickProvider' in record and not quick_model.matches(self, record):
+                raise ClientNotPermittedError(quick_model.changed(), {'reason': 'quickModel'})
+        elif 'quickProvider' in record or 'quickGeneration' in record:
+            raise invalid('quick: only a quick ask names its displayed host', ('metadata', rec.EXT, 'quick'))
         kind = self.kind(record['kind'])
         if kind is None:
             raise invalid(f"kind: no run of kind {record['kind']!r} can be started here", ('metadata', rec.EXT, 'kind'))

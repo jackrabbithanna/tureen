@@ -2324,6 +2324,10 @@ msgstr "Швидке питання"
 msgid "Ask a question"
 msgstr "Поставте питання"
 
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "Хост, обліковий запис або модель змінилися. Перевірте вибір і надішліть ще раз."
+
 #: src/quick_ask.py
 msgid "Answer"
 msgstr "Відповідь"

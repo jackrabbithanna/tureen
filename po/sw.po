@@ -2326,6 +2326,10 @@ msgstr "Swali la haraka"
 msgid "Ask a question"
 msgstr "Uliza swali"
 
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "Seva pangishi, akaunti au modeli imebadilika. Hakiki chaguo lako na utume tena."
+
 #: src/quick_ask.py
 msgid "Answer"
 msgstr "Jibu"

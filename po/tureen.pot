@@ -9200,6 +9200,10 @@ msgstr ""
 msgid "Download Details"
 msgstr ""
 
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr ""
+
 #: src/quick_ask.py:99
 msgid "Answer"
 msgstr ""

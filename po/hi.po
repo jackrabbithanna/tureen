@@ -2295,6 +2295,10 @@ msgstr "त्वरित प्रश्न"
 msgid "Ask a question"
 msgstr "प्रश्न पूछें"
 
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "होस्ट, खाता या मॉडल बदल गया है। चयन जाँचें और फिर से भेजें।"
+
 #: src/quick_ask.py
 msgid "Answer"
 msgstr "उत्तर"

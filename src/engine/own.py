@@ -1264,7 +1264,7 @@ DEFS.update({
     'plans/prepare#result': {'oneOf': [_object({}), _object({'operationId': ID, 'hostId': ID, 'generation': COUNT,
                                      'action': {'enum': ['list', 'get', 'test']}}, {'model': ID})]},
     PLAN_ASK: _object({'operationId': ID, 'hostId': ID, 'generation': COUNT, 'taskId': ID, 'model': ID,
-                       'action': {'enum': ['chat', 'agent', 'recipe', 'compact', 'tool', 'summary', 'subagent', 'planner']}},
+                       'action': {'enum': ['chat', 'quick', 'agent', 'recipe', 'compact', 'tool', 'summary', 'subagent', 'planner']}},
                       {'command': FLAG, 'hostName': TEXT}),
     'plans/answer#params': _object({'operationId': ID, 'decision': {'enum': ['allow', 'decline']}},
                                     {'afterClose': FLAG}),

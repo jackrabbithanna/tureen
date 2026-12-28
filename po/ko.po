@@ -2236,6 +2236,10 @@ msgstr "빠른 질문"
 msgid "Ask a question"
 msgstr "질문하기"
 
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "호스트, 계정 또는 모델이 변경되었습니다. 선택 사항을 확인하고 다시 보내세요."
+
 #: src/quick_ask.py
 msgid "Answer"
 msgstr "답변"

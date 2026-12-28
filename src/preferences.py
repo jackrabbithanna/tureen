@@ -143,7 +143,7 @@ class ModelRow:
         self.row = Adw.ActionRow(title=descriptor.label(), subtitle=descriptor.help())
         self.help = descriptor.help()
         self.picker = RolePicker(self.directory, 'chat', descriptor.label(), self.none(),
-                                 plans=self.setting != QUICK_ASK_MODEL)
+                                 explicit=self.setting == QUICK_ASK_MODEL)
         self.picker.connect('changed', lambda picker: self._write(picker.selection()))
         self.row.add_suffix(self.picker)
         self._disconnect = [self.directory.connect('settings', self._noticed),

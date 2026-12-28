@@ -12,6 +12,7 @@ from pathlib import Path
 
 import store_reads
 import test_socket
+import test_chatgpt_plans as plans
 from engine_kind import WAIT, until
 from test_chat_run import GIF, KNOWLEDGE, WEATHER, ChatCase, done, piece
 from test_engine import user
@@ -100,6 +101,57 @@ class QuickCase(ChatCase):
 
     def reader(self, query):
         return [found.session_id for found in search_reader.search(query, self.db.db_path)]
+
+
+class QuickPlanTests(plans.Fixture, plans.Case):
+    leave_out = ('chat', 'agent', 'tool', 'recipe')
+
+    def test_quick_plan_operations_are_private_one_shot_and_foreground(self):
+        plans.OperationTests.watch(self)
+        self.first.set_setting(dict(key='quick_ask.model', value=dict(hostId=plans.HOST, model=plans.SLUG)))
+        host = dict(provider='chatgpt', session_generation=0)
+        model = plans.ModelTarget(plans.HOST, plans.URL, plans.SLUG, 'Personal')
+        settings = plans.RequestSettings(target=model)
+
+        def params(**changes):
+            return send_params(settings, plans.PROMPT, quick=True, quick_host=dict(host, **changes))
+
+        self.clear()
+        self.assertEqual(self.first.send(send_params(settings, plans.PROMPT, quick=True))['status']['state'], rec.REJECTED)
+        self.assertRaises(ClientNotPermittedError, self.first.send, params(session_generation=1))
+        self.assertRaises(ClientNotPermittedError, self.first.send, params(provider='openai_official'))
+        task = self.first.send(params())
+        item = plans.OperationTests.question(self, task, 'quick')
+        self.assertRaises(ClientNotPermittedError, self.second.answer_plan, plans.answer(item))
+        self.assertRaises(ClientNotPermittedError, self.first.answer_plan, plans.answer(item, afterClose=True))
+        self.reach(task['id'], rec.FAILED)
+        self.silent()
+        task = self.first.send(params())
+        item = plans.OperationTests.question(self, task, 'quick')
+        self.first.clear_setting(dict(key='quick_ask.model'))
+        self.assertRaises(ClientNotPermittedError, self.first.answer_plan, plans.answer(item))
+        self.reach(task['id'], rec.FAILED)
+        self.silent()
+        self.assertFalse(self.elsewhere)
+
+    def test_quick_plan_continue_requires_new_permission(self):
+        plans.OperationTests.watch(self)
+        self.first.set_setting(dict(key='quick_ask.model', value=dict(hostId=plans.HOST, model=plans.SLUG)))
+        model = plans.ModelTarget(plans.HOST, plans.URL, plans.SLUG, 'Personal')
+        settings = plans.RequestSettings(target=model)
+        self.transport.replies = [[plans.DELTA, plans.FINISH]]
+        task = self.first.send(send_params(settings, plans.PROMPT, quick=True,
+                                           quick_host=dict(provider='chatgpt', session_generation=0)))
+        item = plans.OperationTests.question(self, task, 'quick')
+        self.first.answer_plan(plans.answer(item))
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertRaises(ClientNotPermittedError, self.first.answer_plan, plans.answer(item))
+        self.first.update_session(dict(contextId=task['contextId'], origin='window'))
+        later = self.first.send(send_params(settings, 'More', context_id=task['contextId']))
+        question = plans.OperationTests.question(self, later, 'chat')
+        self.first.answer_plan(plans.answer(question, 'decline'))
+        self.reach(later['id'], rec.FAILED)
+        self.assertEqual(len(self.transport.posts), 1)
 
 
 class MadeTests(QuickCase):

@@ -153,6 +153,7 @@ src/too_long.py
 src/pull_model_dialog.ui
 src/quick_ask.py
 src/quick_ask.ui
+src/quick_model.py
 src/run_store.py
 src/sending.py
 src/services.py
