@@ -234,7 +234,8 @@ class DeclarationTests(unittest.TestCase):
         self.assertFalse(caps.decision_boxes or caps.refusal_fallback or caps.refuses_long_input)
         self.assertEqual(caps.left_out, ())
         self.assertIs(PROVIDERS['gemini'], cls)
-        self.assertEqual(list(PROVIDERS)[-1], 'gemini')
+        order = list(PROVIDERS)
+        self.assertEqual(order[order.index('anthropic') + 1], 'gemini')
         self.assertEqual(cls(URL)._address('/interactions'),
                          'https://generativelanguage.googleapis.com/v1beta/interactions')
         with self.assertRaisesRegex(ValueError, '^Google Gemini requires https://generativelanguage'):
