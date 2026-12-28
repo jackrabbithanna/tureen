@@ -201,6 +201,8 @@ class PlanTests(test_agent_view.AgentCase):
         self.launcher.assert_not_called()
 
     def test_agent_uses_one_grant_for_tool_follow_up(self):
+        # The search's own question, where a person set it so: the window's default allows it unasked (WP-410).
+        self.storage.db.settings.set('approval.host_search', 'always')
         self.registered()
         window, _first = self.window()
         tab = self.conductor(window)

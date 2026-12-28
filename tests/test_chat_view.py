@@ -5117,6 +5117,8 @@ class OpenAISearchViewTests(OpenAIViewCase):
     it."""
 
     def test_the_switch_the_question_the_links_and_the_sources(self):
+        # The question is asked where a person set it so: the window's default allows the search unasked (WP-410).
+        self.storage.db.settings.set('approval.host_search', 'always')
         tab = self.on_openai()
         panel = tab.options_panel
         self.choose(tab, self.UNABLE)

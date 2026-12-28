@@ -706,7 +706,10 @@ class SoundnessTests(Fixture):
         document = changed(STEPS)
         document['variables'][1]['default'] = huge
         self.assertEqual(self.found(document), [])
-        self.refused(changed(STEPS, settings={'limits.max_turns': huge}), 'settings.limits.max_turns', 'stricter')
+        # A terminal's 50 turns are the bound to compare with; the window's own default is no limit (WP-410).
+        self.refused(changed(STEPS, settings={'limits.max_turns': huge}), 'settings.limits.max_turns', 'stricter',
+                     profile='cli')
+        self.assertEqual(self.found(changed(STEPS, settings={'limits.max_turns': huge})), [])
         self.assertEqual(recipe.values(STEPS, {'topic': 't', 'age': huge})['age'], huge)
         # The descriptors' own check takes it as a number, and refuses it past a maximum, in words.
         self.assertEqual(validate(self.settings.registry.get('limits.max_turns'), huge), huge)
