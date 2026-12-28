@@ -134,7 +134,8 @@ class ListTests(Case):
             self.assertEqual([line.split()[:2] for line in lines[1:]], [[name, 'On'] for name in BUILT_IN_NAMES])
             self.assertIn('License: GPL-3.0-or-later\n', self.said('show', 'tureen-tools', '--no-text'))
             self.assertEqual(self.said('off', 'tureen-tools'), 'tureen-tools in Built in is off.\n')
-            self.assertEqual([row[2] for row in self.cells('--place', 'builtin')], ['On', 'On', 'Off'])
+            self.assertEqual([row[2] for row in self.cells('--place', 'builtin')],
+                             ['Off' if name == 'tureen-tools' else 'On' for name in BUILT_IN_NAMES])
             self.assertEqual(self.said('on', 'tureen-tools'), 'tureen-tools in Built in is on.\n')
 
     def test_a_place_whose_walk_was_cut_is_said(self):
