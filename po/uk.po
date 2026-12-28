@@ -7650,6 +7650,94 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway потребує {0}."
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "Додайте окремий вузол ChatGPT без ключа API."
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "Для ChatGPT потрібні фіксована адреса та схвалення платних запитів. Ключ API не дозволено."
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "Недійсна реєстрація ChatGPT. Додайте окремий вузол."
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "Скористайтеся тим самим обліковим записом ChatGPT або додайте окремий вузол."
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "Час входу вичерпано. Повторіть спробу."
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "Не вдалося зв’язатися з OpenAI. Перевірте з’єднання."
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "Назвіть цей обліковий запис або робочий простір. Збережіть, щоб увійти."
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "Використовується тариф ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "Керувати використанням"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "Діють обмеження тарифу. OpenAI може списувати кредити. Доларовий бюджет Tureen не обмежує це використання."
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "Дозволити цьому запуску використовувати тариф після закриття вікна"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "Використання перевірено. Дозволити нові запити."
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "Увімкнути використання тарифу"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "Перевірити вхід"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "Продовжити з ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "Вхід виконано. Використання тарифу вимкнено."
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "Відповідні запити тепер використовують ваш тариф ChatGPT."
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "Вітаємо з початком використання тарифу ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "Лише для власної роботи, з 13 років і після досягнення місцевого віку цифрової згоди. Під час входу OpenAI отримує ідентифікатор встановлення. Ви можете відмовитися від використання тарифу."
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "Коли ви користуєтеся тарифом, OpenAI обробляє запити з історією, файлами, вказівками та результатами інструментів. Tureen зберігає історію локально, а облікові дані у сховищі ключів робочого середовища."
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "Вихід припиняє локальне використання. Щоб відкликати доступ у ChatGPT, відкрийте Налаштування → Безпека та вхід → Увійти з ChatGPT → Від’єднати."
+
 #: src/providers/chatgpt.py
 #, python-brace-format
 msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."

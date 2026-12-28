@@ -8,6 +8,11 @@ from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
+import gi
+
+gi.require_version('Soup', '3.0')
+from gi.repository import Gio, Soup
+
 from engine_kind import WAIT, until
 from host_kit import MemoryKeys
 from src import chat_run
@@ -17,6 +22,7 @@ from src.chatgpt_records import Records, Registration
 from src.chatgpt_sessions import Sessions
 from src.engine import names, own, plans
 from src.engine import records as rec
+from src.engine.artifacts import read_whole
 from src.engine.calls import EngineService
 from src.engine.client import EngineClient
 from src.engine.connection import Connection, hello
@@ -124,6 +130,70 @@ class OperationTests(Fixture, Case):
         self.assertGreater(self.read.call_count, 0)
         self.clear()
         yield 'warm'
+
+    def test_only_the_requesting_window_may_finish_or_cancel_a_host_attempt(self):
+        given = dict(id=HOST, generation=0, consent=False)
+        made = own.result('hosts/signIn', self.first.sign_in_host(given))
+        self.assertIn('state=', made['opens'])
+        attempt = dict(id=HOST, attemptId=made['attemptId'])
+        self.assertRaises(EngineError, self.second.finish_host_sign_in, attempt)
+        self.assertRaises(EngineError, self.second.give_up_host_sign_in, attempt)
+        self.assertEqual(self.second.host_status(dict(id=HOST))['status'], 'waiting')
+        self.assertEqual(self.first.give_up_host_sign_in(attempt), {})
+        self.assertRaises(EngineError, self.first.finish_host_sign_in, attempt)
+        self.first.sign_in_host(given)
+        self.first.close()
+        until(lambda: self.second.host_status(dict(id=HOST))['plan'])
+        self.assertRaises(EngineError, self.second.sign_out_host, dict(id=HOST, generation=4))
+        self.assertTrue(self.second.host_status(dict(id=HOST))['plan'])
+
+    def test_fixed_plan_host_and_api_key_share_no_credentials(self):
+        saved = self.first.add_host(dict(name='API', provider='openai_official', url=URL, apiKey='only-this-key'))
+        before = dict(self.keys.saved)
+        self.assertIn('only-this-key', before.values())
+        for fields in (dict(apiKey='only-this-key'), dict(sessionOnly=True), dict(clearKey=True),
+                       dict(url=URL + '/other'), dict(provider='openai_official', apiKey='only-this-key')):
+            self.assertRaises(EngineError, self.first.update_host, dict(id=HOST, **fields))
+        self.assertRaises(EngineError, self.first.update_host, dict(id=saved['id'], provider='chatgpt'))
+        self.assertRaises(EngineError, self.first.test_host, dict(provider='chatgpt', url=URL, apiKey='only-this-key'))
+        self.assertRaises(EngineError, self.first.add_host, dict(provider='chatgpt', name='x', url=URL, apiKey='x'))
+        self.assertRaises(ValueError, self.storage.update_host, HOST, 'x', URL + '/other')
+        for key, provider in ((HOST, 'openai_official'), (saved['id'], 'chatgpt'), (HOST, 'chatgpt')):
+            self.assertRaises(ValueError, self.storage.save_host, 'x', URL, host_id=key, provider=provider, api_key='x')
+        made = own.result('hosts/update', self.first.update_host(dict(id=HOST, paid=False)))
+        self.assertTrue(made['paid'])
+        self.assertFalse(made['hasKey'])
+        self.assertEqual(self.keys.saved, before)
+        self.silent()
+
+    def test_signed_in_exports_and_existing_api_key_call(self):
+        self.context.providers.credentials = self.keys
+        saved = self.first.add_host(dict(name='API', provider='openai_official', url=URL, apiKey='only-this-key'))
+        self.first.update_host(dict(id=HOST, name='Work'))
+        self.first.update_host(dict(id=saved['id'], name='API renamed'))
+        provider = self.context.providers.connection(self.storage.get_host(saved['id']))
+
+        def listed(address, data, method, timeout, cancel, prepare, **kwargs):
+            message = Soup.Message.new(method, address())
+            prepare(message, cancel)
+            self.assertEqual(message.get_request_headers().get_one('Authorization'), 'Bearer only-this-key')
+            return dict(data=[dict(id='gpt-4o')])
+
+        with patch.object(self.transport, 'request', listed, create=True):
+            self.assertEqual(provider.list_models(cancellable=Gio.Cancellable())[0]['name'], 'gpt-4o')
+        self.silent()
+        self.transport.replies = [[DELTA, FINISH]]
+        task = self.first.send(chat_run.send_params(self.plan, PROMPT))
+        self.first.answer_plan(answer(self.question(task, 'chat')))
+        self.reach(task['id'], rec.COMPLETED)
+        settings, _ = read_whole(self.first, self.first.export_settings()['artifactId'])
+        export = self.first.export_session(dict(contextId=task['contextId'], format='json'))
+        history, _ = read_whole(self.first, export['artifactId'])
+        self.assertIn(PROMPT.encode(), history)
+        self.assertIn(b'Work', settings)
+        for secret in ('only-this-key', SECRET, self.sessions.snapshot(HOST).label, 'test-subject',
+                       self.sessions.history_tag(HOST, 0), 'client-' + HOST, 'test-refresh', 'sessionGeneration'):
+            self.assertNotIn(secret.encode(), settings + history)
 
     def test_private_discovery_and_no_ambient_traffic(self):
         for cache in self.catalogues():
@@ -469,8 +539,32 @@ class OperationTests(Fixture, Case):
         self.assertEqual({call.args[0] for call in self.read.call_args_list}, {HOST})
         self.assertNotIn(extra['operationId'], str(self.stored(task['id'])))
 
+    def test_nested_role_on_a_cold_registration(self):
+        self.sessions = self.context.chatgpt = Sessions(Path(self.folder), self.keys, self.storage.get_host)
+        self.addCleanup(self.sessions.close)
+        self.db.settings.set('approval.paid', 'never')
+        self.db.rules.add('tool', tool='generate_text', host_id=HOST, model=SLUG)
+        self.db.settings.bind_role('writer', HOST, SLUG)
+        self.transport.replies = [[DELTA, FINISH]]
+        for decision in ('decline', 'stale', 'allow'):
+            self.script += [answering(piece(calls=[call('generate_text', prompt='By role', role='writer')]), done()),
+                            answering(piece('Done'), done())]
+            task = self.first.send(request.send_params(PROMPT, LOCAL, tools=['generate_text']))
+            question = self.question(task, 'tool')
+            self.silent()
+            if decision == 'stale':
+                self.db.hosts.update_host(HOST, 'Renamed', URL, False, 'chatgpt')
+                self.assertRaises(ClientNotPermittedError, self.first.answer_plan, answer(question))
+            else:
+                self.first.answer_plan(answer(question, decision))
+            self.reach(task['id'], *rec.TERMINAL)
+            if decision != 'allow':
+                self.silent()
+        self.assertEqual(len(self.transport.posts), 1)
+
     def test_indirect_tool_and_subagent_are_separate_actions(self):
         self.db.settings.set_paid(HOST, False)
+        self.assertTrue(self.db.settings.is_paid(HOST))
         self.db.settings.set('approval.paid', 'never')
         self.db.rules.add('tool', tool='generate_text', host_id=HOST, model=SLUG)
         self.db.settings.bind_role('writer', HOST, SLUG)

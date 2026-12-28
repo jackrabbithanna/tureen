@@ -1866,9 +1866,12 @@ class AgentKind(RunKind):
         stretch's window cannot differ."""
         not_asked = ev.tureen_metadata(asked=False) if fresh else None
         try:
+            action = 'subagent' if owners.of(context) is not None else None
+            if action is None and self.planning(context) and isinstance(self._planner(context), dict):
+                action = 'planner'
             host, connection, sees, details = check_target(
                 self.app, target, wire, images, cancel, documents, getattr(context, 'plan_access', None),
-                'subagent' if owners.of(context) is not None else None)
+                action)
             wire, sizes = with_sizes(self.app, connection, target['model'], details, wire, context.settings, cancel)
             if connection.kind == 'chatgpt' and context.settings.get(MAX_OUTPUT):
                 connection.capabilities.require(WireOptions(options={'num_predict': context.settings[MAX_OUTPUT]}), host)

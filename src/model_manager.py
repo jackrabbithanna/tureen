@@ -26,6 +26,7 @@ import json
 from datetime import datetime
 
 
+from .widgets import chatgpt
 from .model_summary import capability_parts, ceiling_notice, ceiling_of, price_lines, region_notice
 
 
@@ -153,6 +154,11 @@ class ModelManagerDialog(Adw.Dialog):
 
     def on_refresh_clicked(self, btn: Gtk.Button) -> None:
         """Callback for the 'Refresh' button: what the tabs keep of every host's models is asked again too."""
+        host = self.get_selected_host()
+        if host and host.get('provider') == 'chatgpt':
+            chatgpt.discover(self, self.directory, host, 'list', lambda found: self.update_models_list(found['models']),
+                             lambda: not self.requests.closed and (self.get_selected_host() or {}).get('id') == host['id'])
+            return
         self.directory.forget_models()
         if self.model_stack.get_visible_child_name() == 'running':
             self.refresh_running()
@@ -326,6 +332,10 @@ class ModelManagerDialog(Adw.Dialog):
         cancel = self._fetch_cancel = self.requests.new_cancel()
         generation = self.directory.model_generation(host)
 
+        if generation is not None:
+            self.update_models_list((self.directory.plan_list(host) or {}).get('models', []))
+            return
+
         def deliver(models):
             if self.directory.current_models(host, generation):
                 self.update_models_list(models)
@@ -393,6 +403,10 @@ class ModelManagerDialog(Adw.Dialog):
         host = self.get_selected_host()
         if not host:
             return
+        if host.get('provider') == 'chatgpt':
+            chatgpt.discover(self, self.directory, host, 'get', lambda found: self._show_details(host, model, plan=found),
+                             lambda: not self.requests.closed and self.get_selected_host() == host, model['name'])
+            return
         self._show_details(host, model)
 
     def show_context_size(self, host_id: str, name: str, offered: Optional[int] = None) -> None:
@@ -406,9 +420,13 @@ class ModelManagerDialog(Adw.Dialog):
         self._show_details(self.host_list[index], {'name': name}, lambda view: view.context_size.offer(offered))
 
     def _show_details(self, host: Dict[str, Any], model: Dict[str, Any],
-                      then: Optional[Callable[[Any], None]] = None) -> None:
+                      then: Optional[Callable[[Any], None]] = None, plan=None) -> None:
         """Open the details of `model`, one of the host's list or its name alone; `then(view)` once its context size's
         row is shown."""
+        if host.get('provider') == 'chatgpt' and plan is None:
+            chatgpt.discover(self, self.directory, host, 'get', lambda found: self._show_details(host, model, then, found),
+                             lambda: not self.requests.closed and self.get_selected_host() == host, model['name'])
+            return
         view = ModelDetailsView(model['name'])
         view.main_box.append(self._model_settings(view, host, model['name']))
         most = self.directory.capabilities(host).fallback_models
@@ -451,7 +469,7 @@ class ModelManagerDialog(Adw.Dialog):
 
         def thread_func() -> None:
             try:
-                found = self.engine.get_model({'hostId': host['id'], 'model': model['name']})
+                found = plan or self.engine.get_model({'hostId': host['id'], 'model': model['name']})
                 data = found.get('details') or {}
                 view.requests.deliver(self.directory.remember_model, host['id'], model['name'], found, generation,
                                       cancellable=cancel)

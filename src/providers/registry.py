@@ -2,6 +2,7 @@
 from gettext import gettext as _
 
 from .anthropic import AnthropicProvider
+from .chatgpt import ChatGPTProvider
 from .gemini import GeminiProvider
 from .ollama import OllamaCloudProvider, OllamaProvider
 from .inference_manager import InferenceManagerProvider
@@ -13,7 +14,7 @@ from .vercel import VercelProvider
 
 PROVIDERS = {cls.kind: cls for cls in (OllamaProvider, OllamaCloudProvider, OpenAICompatibleProvider,
                                        LMStudioProvider, InferenceManagerProvider, OpenRouterProvider, VercelProvider,
-                                       OpenAIProvider, AnthropicProvider, GeminiProvider)}
+                                       OpenAIProvider, AnthropicProvider, GeminiProvider, ChatGPTProvider)}
 
 
 def provider_class(kind):

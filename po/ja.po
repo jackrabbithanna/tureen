@@ -7426,6 +7426,94 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway には {0} が必要です。"
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "API キーなしで ChatGPT 専用のホストを追加してください。"
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "ChatGPT には固定アドレスと有料利用の承認が必要です。API キーは使えません。"
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "ChatGPT の登録が無効です。別のホストを追加してください。"
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "同じ ChatGPT アカウントを使うか、別のホストを追加してください。"
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "ログインがタイムアウトしました。もう一度お試しください。"
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "OpenAI に接続できません。接続を確認してください。"
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "アカウントまたはワークスペースに名前を付け、保存してログインしてください。"
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "ChatGPT プランを使用中"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "使用量を管理"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "プランの上限が適用されます。OpenAI がクレジットを消費することがあります。Tureen のドル予算ではこの使用量を制限できません。"
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "ウィンドウを閉じた後も今回の実行でプランの使用を許可する"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "使用量を確認しました。新規リクエストを許可します。"
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "プランの使用を有効にする"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "ログイン状態を確認"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "ChatGPT で続行"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "ログイン済みです。プランの使用はオフです。"
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "対象のリクエストに ChatGPT プランが使用されるようになりました。"
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "ChatGPT プランのご利用へようこそ"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "ご自身の作業専用です。13 歳以上かつ地域のデジタル同意年齢以上の方に限ります。ログイン時にインストール ID が OpenAI に送信されます。プランの使用は拒否できます。"
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "プランを使うと、OpenAI が履歴、ファイル、指示、ツールの結果を含むリクエストを処理します。Tureen は履歴をローカルに、認証情報をデスクトップのキーリングに保存します。"
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "ログアウトするとローカルでの使用が停止します。ChatGPT でアクセスを取り消すには、設定 → セキュリティとログイン → ChatGPT でログイン → 接続解除を開いてください。"
+
 #: src/providers/chatgpt.py
 #, python-brace-format
 msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."

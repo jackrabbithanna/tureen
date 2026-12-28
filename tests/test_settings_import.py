@@ -789,6 +789,26 @@ class RoundTripTests(ImportCase):
         engine.add_folder({'path': self.work, 'trust': 'trusted', 'network': True, 'showSecrets': True,
                            'environment': {'LANG': 'C'}, 'binds': [os.path.join(self.home, '.rustup')]})
 
+    def test_plan_import_keeps_only_the_local_choice(self):
+        url = 'https://api.openai.com'
+        saved = self.engine.add_host(dict(name='Work', provider='chatgpt', url=url))
+        status = self.engine.host_status(dict(id=saved['id']))
+        exported = self.document()
+        self.assertNotIn(status['label'], str(exported))
+        self.assertNotIn(saved['id'], str(exported))
+        engine, done, again = self.round_trip(exported)
+        self.assertEqual(done['refused'], [])
+        self.assertEqual(exported['hosts'], again['hosts'])
+        other = next(host for host in engine.list_hosts()['hosts'] if host['provider'] == 'chatgpt')
+        imported = engine.host_status(dict(id=other['id']))
+        self.assertFalse(imported['plan'])
+        self.assertEqual(imported['status'], 'out')
+        self.assertNotEqual(imported['label'], status['label'])
+        host = next(row for row in exported['hosts'] if row['provider'] == 'chatgpt')
+        for change in (dict(paid=False), dict(url='https://example.invalid'), dict(apiKey=MARKER)):
+            pending = self.imported(self.document(hosts=[dict(host, **change)]))
+            self.assertFalse(pending['waiting'][0]['importable'])
+
     def test_a_file_exported_imported_into_an_empty_store_and_confirmed_exports_as_it_was(self):
         self.source()
         exported = json.loads(self.export()[1])

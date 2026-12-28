@@ -668,6 +668,8 @@ class SettingsDatabase(Repository):
         """The user's answer for the host, else its type's. A type Tureen does not know counts as paid."""
         with self._get_conn() as conn:
             row = self._host(conn, host_id)
+        if row['provider'] == 'chatgpt':
+            return True
         if row['is_paid'] is not None:
             return bool(row['is_paid'])
         try:
@@ -682,7 +684,8 @@ class SettingsDatabase(Repository):
         stored = None if paid is None else int(paid)
 
         def work(conn):
-            return self._host(conn, host_id)['is_paid'] != stored and conn.execute(
+            row = self._host(conn, host_id)
+            return row['provider'] != 'chatgpt' and row['is_paid'] != stored and conn.execute(
                 'UPDATE hosts SET is_paid=? WHERE id=?', (stored, host_id)).rowcount > 0
         return self._write(work, SettingsChange('hosts', 'is_paid', row=host_id))
 

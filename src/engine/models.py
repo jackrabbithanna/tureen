@@ -154,7 +154,11 @@ class ModelCalls(own.Part):
         for entry in models:
             name = entry['name']
             if kind == 'chat':
-                found = catalog.cached_details(connection, name)
+                if connection.kind == 'chatgpt':
+                    from ..providers.chatgpt import describe
+                    found = describe(name)
+                else:
+                    found = catalog.cached_details(connection, name)
                 if found is not None:
                     details[name] = found
                 capabilities[name] = own.capabilities(connection.model_capabilities(found))

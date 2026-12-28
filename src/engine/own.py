@@ -252,10 +252,13 @@ HOST_RECORD = {'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}
                'urlHasCredentials': FLAG, 'isDefault': FLAG, 'paid': FLAG, 'refusalFallback': FLAG, 'cacheHour': FLAG,
                'keepNothing': FLAG, 'noTraining': FLAG, 'region': {'type': ['string', 'null']},
                'maxInputPrice': PRICE, 'maxOutputPrice': PRICE, 'hasKey': FLAG, 'keyForSessionOnly': FLAG}
+SESSION_FIELDS = {'sessionGeneration': COUNT}
+SIGNING = _object({'id': ID, 'attemptId': ID})
+PLAN_STATE = {'label': ID, 'generation': COUNT, 'status': ID, 'plan': FLAG, 'limited': FLAG}
 DEFS.update({
     # Records.
     'Capabilities': _capabilities_schema(),
-    'Host': _object(HOST_RECORD, {'capabilities': _ref('Capabilities'), 'sessionGeneration': COUNT}),
+    'Host': _object(HOST_RECORD, {'capabilities': _ref('Capabilities'), **SESSION_FIELDS}),
     'HostType': _object({'provider': ID, 'label': TEXT, 'defaultUrl': TEXT, 'defaultName': TEXT, 'keyUrl': TEXT,
                          'nameExample': TEXT, 'urlExample': TEXT, 'optionalSuffix': TEXT, 'emptyNotice': TEXT,
                          'openNotice': TEXT, 'fixedUrl': {'type': ['string', 'null']}, 'requiresKey': FLAG,
@@ -273,6 +276,18 @@ DEFS.update({
                                   'types': {'type': 'array', 'items': _ref('HostType')}}),
     'hosts/get#params': _object({'id': ID}),
     'hosts/get#result': {'oneOf': [{'type': 'null'}, _ref('Host')]},
+    'hosts/status#params': _object({'id': ID}, {'check': FLAG}),
+    'hosts/status#result': _object(PLAN_STATE),
+    'hosts/signIn#params': _object({'id': ID, 'generation': COUNT, 'consent': FLAG}),
+    'hosts/signIn#result': _object({'attemptId': ID, 'opens': ID}),
+    'hosts/finishSignIn#params': SIGNING,
+    'hosts/finishSignIn#result': _object({**PLAN_STATE, 'welcome': FLAG}),
+    'hosts/giveUpSignIn#params': SIGNING,
+    'hosts/giveUpSignIn#result': _object({}),
+    'hosts/signOut#params': _object({'id': ID, 'generation': COUNT}),
+    'hosts/signOut#result': _object({'revoked': FLAG}),
+    'hosts/reviewUsage#params': _object({'id': ID, 'generation': COUNT}),
+    'hosts/reviewUsage#result': _object({}),
     'hosts/address#params': _object({'id': ID}),
     'hosts/address#result': _object({'url': TEXT}),
     'hosts/test#params': {'oneOf': [_object({'id': ID}),
@@ -295,7 +310,7 @@ DEFS.update({
     'hosts/update#params': {**_object({'id': ID}, {**HOST_FIELDS, **HOST_OPTIONS, 'clearKey': FLAG}),
                             'minProperties': 2},
     # The host, and whether its key was removed because its address moved to another origin (step 9, WP-223).
-    'hosts/update#result': _object({**HOST_RECORD, 'keyRemoved': FLAG}, {'capabilities': _ref('Capabilities')}),
+    'hosts/update#result': _object({**HOST_RECORD, 'keyRemoved': FLAG}, {'capabilities': _ref('Capabilities'), **SESSION_FIELDS}),
     'hosts/delete#params': _object({'id': ID}),
     'hosts/delete#result': _object({'deleted': FLAG}),
     # Models.
@@ -1248,7 +1263,7 @@ DEFS.update({
     'plans/prepare#result': _object({'operationId': ID, 'hostId': ID, 'generation': COUNT,
                                      'action': {'enum': ['list', 'get', 'test']}}, {'model': ID}),
     PLAN_ASK: _object({'operationId': ID, 'hostId': ID, 'generation': COUNT, 'taskId': ID, 'model': ID,
-                       'action': {'enum': ['chat', 'agent', 'recipe', 'compact', 'tool', 'summary', 'subagent']}}),
+                       'action': {'enum': ['chat', 'agent', 'recipe', 'compact', 'tool', 'summary', 'subagent', 'planner']}}),
     'plans/answer#params': _object({'operationId': ID, 'decision': {'enum': ['allow', 'decline']}},
                                     {'afterClose': FLAG}),
     'plans/answer#result': {'oneOf': [_object({}), DEFS['models/list#result'], DEFS['models/get#result'],
@@ -1310,6 +1325,12 @@ CALLS = {
     'sessions/undoCompact': 'undo_compact', 'sessions/countTokens': 'count_tokens', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
     'drafts/save': 'save_draft', 'drafts/delete': 'delete_draft', 'artifacts/read': 'read_artifact',
     'artifacts/write': 'write_artifact',
+    'hosts/status': 'host_status',
+    'hosts/signIn': 'sign_in_host',
+    'hosts/finishSignIn': 'finish_host_sign_in',
+    'hosts/giveUpSignIn': 'give_up_host_sign_in',
+    'hosts/signOut': 'sign_out_host',
+    'hosts/reviewUsage': 'review_host_usage',
     'plans/prepare': 'prepare_plan', 'plans/answer': 'answer_plan',
     'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host',
     'hosts/account': 'host_account', 'hosts/add': 'add_host',
@@ -1364,7 +1385,9 @@ CALLS = {
     'storage/retry': 'retry_storage'}
 # The calls that carry a key or a secret value inwards, and those of a sign-in: a refusal of their params never quotes what
 # was sent.
-SECRET = {'plans/prepare', 'plans/answer', 'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'servers/signIn',
+SECRET = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
+          'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage',
+          'plans/prepare', 'plans/answer', 'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'servers/signIn',
           'servers/giveUpSignIn', 'servers/signOut', 'folders/add', 'folders/update', 'skillsmp/setToken'}
 
 

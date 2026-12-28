@@ -17,6 +17,7 @@ from gi.repository import Gio, GLib, GObject, Gtk
 
 from ..providers import RequestCancelled
 from .timeline import plain
+from . import chatgpt
 
 
 def allows(entries: Optional[list], host_id: str, model: Optional[str] = None) -> bool:
@@ -80,9 +81,11 @@ class RolePicker(Gtk.Box):
 
     __gsignals__ = {'changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
 
-    def __init__(self, directory, kind: str, name: str = '', default: Optional[str] = None) -> None:
+    def __init__(self, directory, kind: str, name: str = '', default: Optional[str] = None,
+                 *, plans: bool = True) -> None:
         super().__init__(spacing=6, hexpand=True)
         self.directory, self.kind, self.default = directory, kind, default
+        self.plans = plans
         self.allowed: Optional[list] = None
         self.hosts = Gtk.DropDown(model=Gtk.StringList(), hexpand=True)
         self.models = Gtk.DropDown(model=Gtk.StringList(), hexpand=True)
@@ -90,6 +93,10 @@ class RolePicker(Gtk.Box):
             dropdown.update_property([Gtk.AccessibleProperty.LABEL], [words.format(plain(name))])
             dropdown.set_valign(Gtk.Align.CENTER)
             self.append(dropdown)
+        self.list_plan = Gtk.Button(icon_name='view-refresh-symbolic', visible=False,
+                                    tooltip_text=_('Refresh models list'))
+        self.list_plan.connect('clicked', self._list_plan)
+        self.append(self.list_plan)
         self._host_ids: List[Optional[str]] = []  # by position; None for the default
         self._model_names: List[Optional[str]] = []  # by position; None for "choose"
         self._binding: Optional[tuple] = None  # what is shown: (host id, model), or None
@@ -139,12 +146,16 @@ class RolePicker(Gtk.Box):
         return self._binding
 
     def _fill_hosts(self, *_args) -> None:
-        hosts = [host for host in self.directory.hosts if allows(self.allowed, host['id'])]
+        hosts = [host for host in self.directory.hosts if allows(self.allowed, host['id'])
+                 and (self.plans or host.get('provider') != 'chatgpt')]
         # The binding's host; with none, the host chosen whose model is not chosen yet, while it is still offered.
         shown = self._binding[0] if self._binding else self._chosen_host() if self._host_ids else None
         if shown is not None and not any(host['id'] == shown for host in hosts):
             found = self.directory.host(shown)
-            hosts.append(found if found is not None else {'id': shown, 'name': shown})
+            if not self.plans and found and found.get('provider') == 'chatgpt':
+                shown = self._binding = None
+            else:
+                hosts.append(found if found is not None else {'id': shown, 'name': shown})
         ids: List[Optional[str]] = [None] if self.default is not None else []
         names = [plain(self.default)] if self.default is not None else []
         if self.default is None and shown is None:
@@ -168,6 +179,8 @@ class RolePicker(Gtk.Box):
     def _fill_models(self, host_id: Optional[str], names: Optional[list] = None, labels=None) -> None:
         """The models of the chosen host the kind lists and the list allows; asked for when `names` is None."""
         shown = self._binding[1] if self._binding and self._binding[0] == host_id else None
+        host = self.directory.host(host_id) if host_id else None
+        self.list_plan.set_visible(bool(self.plans and host and host.get('provider') == 'chatgpt' and self.kind == 'chat'))
         if host_id is not None and names is None:
             self._ask(host_id)
         offered = [model for model in names or () if allows(self.allowed, host_id, model)] if host_id else []
@@ -183,6 +196,13 @@ class RolePicker(Gtk.Box):
             self.models.set_sensitive(host_id is not None)
         finally:
             self._setting = False
+
+    def _list_plan(self, *_args):
+        host_id = self._chosen_host()
+        host = self.directory.host(host_id)
+        if host:
+            chatgpt.discover(self, self.directory, host, 'list', lambda _result: self._ask(host_id),
+                             lambda: not self._disposed and self._chosen_host() == host_id)
 
     def _ask(self, host_id: str) -> None:
         host = self.directory.host(host_id)
@@ -219,6 +239,12 @@ class RolePicker(Gtk.Box):
                 names = [] if generation is not None else [
                     model for entry_host, model in self.allowed or () if entry_host == host_id and model]
             GLib.idle_add(deliver, names, labels)
+        if generation is not None:
+            from concurrent.futures import Future
+            future: Future = Future()
+            future.set_result((self.directory.plan_list(host) or {}) if self.plans and self.kind == 'chat' else {})
+            finished(future)
+            return
         self.directory.shared(host, ('models/list', host_id, self.kind, False),
                               lambda: self.directory.engine.list_models(params), cancel).add_done_callback(finished)
 

@@ -11,6 +11,7 @@ from .keys import CredentialError, check_key
 from .providers import ProviderError, on_this_machine, validate_url
 from .records import (ceiling_refused, is_ceiling, keep_nothing_title, max_input_title, max_output_title, no_training_title,
                       region_words)
+from .widgets import chatgpt
 from .widgets.feedback import ViewRequests
 
 def fallback_title():
@@ -82,6 +83,7 @@ class HostEditDialog(Adw.Dialog):
     name_entry: Gtk.Entry = Gtk.Template.Child()
     hostname_entry: Gtk.Entry = Gtk.Template.Child()
     default_check: Gtk.CheckButton = Gtk.Template.Child()
+    plan_box = Gtk.Template.Child()
     provider_dropdown = Gtk.Template.Child()
     fields_box = Gtk.Template.Child()
     save_button = Gtk.Template.Child()
@@ -98,6 +100,10 @@ class HostEditDialog(Adw.Dialog):
         # The types a host may be (`directory.HostType`), in the order the editor offers them.
         self.kinds = dict(types)
         self._saved_kind = (host.get('provider') or 'ollama') if host else None
+        if self._saved_kind == 'chatgpt':
+            self.provider_dropdown.set_sensitive(False)
+        elif not host:
+            self.plan_box.append(Gtk.Label(label=_('Name this account or workspace. Save to sign in.'), wrap=True))
         self.provider_dropdown.set_model(Gtk.StringList.new([_(kind.label) for kind in self.kinds.values()]))
         self.key_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.api_key_entry = Gtk.PasswordEntry(show_peek_icon=True, hexpand=True)
@@ -335,6 +341,7 @@ class HostEditDialog(Adw.Dialog):
         self.hostname_entry.set_editable(not kind.fixed_url)
         self.name_entry.set_placeholder_text(_(kind.name_example) if kind.name_example else None)
         self.hostname_entry.set_placeholder_text(kind.url_example or None)
+        self.plan_box.set_visible(self.provider == 'chatgpt')
         self.key_box.set_visible(self.takes_key)
         self.fallback_list.set_visible(self.offers_fallback)
         self.cache_list.set_visible(self.offers_cache_hour)
@@ -391,7 +398,9 @@ class HostEditDialog(Adw.Dialog):
 
     def validate_fields(self, *args):
         error = ''
-        if not self.name_entry.get_text().strip():
+        if self.host and (self._saved_kind == 'chatgpt') != (self.provider == 'chatgpt'):
+            error = _('Add a separate ChatGPT host without an API key.')
+        elif not self.name_entry.get_text().strip():
             error = _('Enter a name for this server.')
         else:
             try:
@@ -457,6 +466,10 @@ class HostManagerDialog(Adw.Dialog):
         else:
             row.set_subtitle(host['hostname'])
         
+        if host.get('provider') == 'chatgpt':
+            row.set_use_markup(False)
+            row.set_title(chatgpt.account(host))
+
         info_btn = Gtk.Button(label=_("Test Connection"))
         info_btn.set_valign(Gtk.Align.CENTER)
         info_btn.add_css_class("flat")
@@ -484,6 +497,11 @@ class HostManagerDialog(Adw.Dialog):
 
     def on_info_clicked(self, btn: Gtk.Button, host: Dict[str, Any]) -> None:
         """Displays connection info and version for a host."""
+        if host.get('provider') == 'chatgpt':
+            chatgpt.discover(self, self.directory, host, 'test',
+                             lambda result: chatgpt.show(self, result.get('message') or result.get('error'), host['name']),
+                             lambda: not self.requests.closed)
+            return
         dialog = Adw.AlertDialog(
             heading=host['name'],
             body=_("Checking connection…")
@@ -552,6 +570,9 @@ class HostManagerDialog(Adw.Dialog):
                           apiKey=dialog.api_key, sessionOnly=dialog.session_only)
             if host:
                 values.update(id=host['id'], clearKey=dialog.clear_key)
+            if dialog.provider == 'chatgpt':
+                for key in ('apiKey', 'sessionOnly', 'clearKey'):
+                    values.pop(key, None)
             if dialog.offers_fallback:
                 values['refusalFallback'] = dialog.refusal_fallback
             if dialog.offers_cache_hour:
@@ -573,6 +594,10 @@ class HostManagerDialog(Adw.Dialog):
                     if listing is not None:
                         self.directory.apply(listing)
                     self.load_hosts()
+                    if not host and saved and saved['provider'] == 'chatgpt' and not self.requests.closed:
+                        added = self.directory.host(saved['id'])
+                        if added:
+                            self._edit(added)
                     if saved and saved.get('keyRemoved') and not self.requests.closed:
                         self._key_removed(saved)
                 return False
@@ -592,6 +617,9 @@ class HostManagerDialog(Adw.Dialog):
         dialog.connect("response", on_response)
         dialog.present(self)
         if host:
+            if host.get('provider') == 'chatgpt':
+                dialog.sign_in = chatgpt.SignIn(self.directory, dialog, host)
+                dialog.plan_box.append(dialog.sign_in)
             dialog.follow_account(lambda answered: self._ask_account(host, answered))
 
     def _ask_account(self, host, answered):

@@ -90,7 +90,10 @@ class NarrowingTests(unittest.TestCase):
         # An OpenAI-compatible service at a fixed address lists each model's parameters; no other type's list does.
         for kind, cls in PROVIDERS.items():
             with self.subTest(kind=kind):
-                if issubclass(cls, OpenAICompatibleProvider) and cls.fixed_url:
+                if kind == 'chatgpt':
+                    self.assertEqual(record(['temperature'], cls), replace(cls.capabilities, tools=False,
+                                                                          thinking_levels=False, documents=False))
+                elif issubclass(cls, OpenAICompatibleProvider) and cls.fixed_url:
                     self.assertEqual(record(['temperature'], cls).left_out, ('top_p', 'seed', 'stop', 'num_predict'))
                 else:
                     self.assertIs(record(['temperature'], cls), cls.capabilities)

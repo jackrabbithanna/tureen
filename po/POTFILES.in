@@ -194,6 +194,7 @@ src/tools/workspace.py
 src/vectors.py
 src/web_import.py
 src/web_store.py
+src/widgets/chatgpt.py
 src/widgets/chat_input.py
 src/widgets/chat_input.ui
 src/widgets/chat_view.py

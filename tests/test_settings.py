@@ -249,7 +249,9 @@ class StoredSettingsTests(unittest.TestCase):
                                                       'thinking_summaries': 'auto'},
                       tools=[{'type': 'function', 'name': 'lookup', 'parameters': {'type': 'object'}}],
                       response_format={'type': 'text', 'mime_type': 'application/json', 'schema': SCHEMA}))
-        cases = dict(ollama=ollama, ollama_cloud=ollama, openai=openai, lmstudio=lmstudio, openrouter=openrouter,
+        plan = dict(kinds=('chat',), wire=WireOptions(system='Be brief.'),
+                    names={'model', 'input', 'stream', 'store'}, sent={'store': False, 'stream': True})
+        cases = dict(chatgpt=plan, ollama=ollama, ollama_cloud=ollama, openai=openai, lmstudio=lmstudio, openrouter=openrouter,
                      vercel=vercel, openai_official=official, anthropic=anthropic, gemini=gemini,
                      # LM Studio's wire, but llama.cpp behind the proxy switches thinking in the chat template.
                      inference_manager=inference_manager)
@@ -267,6 +269,13 @@ class StoredSettingsTests(unittest.TestCase):
                     module = chat_run if kind_name == 'chat' else generate_run
                     sent = module.settings_from_record(module.request_record(settings))
                     wire = sent.wire
+                    if kind == 'chatgpt':
+                        # The plan has a separate credential protocol, tested in test_chatgpt_provider.
+                        body = provider.request_body('test', [{'role': 'user', 'content': 'hello'}], **wire.provider_args())
+                        self.assertEqual(set(body), case['names'])
+                        self.assertFalse(body['store'])
+                        self.assertNotIn('VIEW-', json.dumps(body))
+                        continue
                     if kind_name == 'chat':
                         chunks = list(provider.chat(model='test', messages=[{'role': 'user', 'content': 'hello'}],
                                                     tools=wire.tools, **wire.provider_args()))

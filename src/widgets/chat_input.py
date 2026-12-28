@@ -15,7 +15,7 @@ from ..notifications import plain
 from ..records import FAST, THINKING, VERBOSITIES
 from ..sending import is_document, is_image
 from .search import searchable
-from . import feedback
+from . import chatgpt, feedback
 from .composer import Composer  # noqa: F401 - registers the type chat_input.ui names
 
 # What a model may have and a request ask for besides its thinking, as the composer, a draft and a session name each, and
@@ -82,6 +82,7 @@ class ChatInput(Gtk.Box):
         self.pending_imports = 0
         self._image_generation = 0
         self.entry.set_placeholder_text(_('Type a message...'))
+        self.plan_bar: Optional[chatgpt.PlanBar] = None
         self._host = None
         self._host_identity = None
         self._model_labels: dict[str, str] = {}
@@ -529,6 +530,8 @@ class ChatInput(Gtk.Box):
         self.cancel_fetches()
         self._host = host
         self._host_identity = identity
+        if self.plan_bar is not None:
+            self.plan_bar.select(host)
         request_id = self._fetch_id
         self._model_details = {}
         self._model_labels, self._slugs = {}, []
@@ -566,11 +569,12 @@ class ChatInput(Gtk.Box):
 
         params = {'hostId': host['id'], 'kind': self.kind, 'refresh': refresh}
 
-        def finished(future):
+        def finished(future=None, listing=None):
             models, details, known, error = [], {}, {}, None
             labels = {}
             try:
-                listing = future.result()
+                if future is not None:
+                    listing = future.result()
                 for tag in listing['models']:
                     model = tag['name']
                     if self.kind != 'chat':
@@ -597,6 +601,15 @@ class ChatInput(Gtk.Box):
             if generation is None:
                 models.sort(key=str.casefold)
             GLib.idle_add(deliver, models, details, error, known, labels)
+        if generation is not None:
+            saved = self.directory.plan_list(host) if self.plan_bar is not None else None
+            if saved:
+                finished(listing=saved)
+            else:
+                self._models_loading = False
+                self._model_list_notice = ''
+                self.update_capability_controls()
+            return
         # Tabs on one server asking the same list share one call, and its answer or its error.
         self.directory.shared(host, ('models/list', host['id'], self.kind, refresh),
                               lambda: self.directory.engine.list_models(params), cancel).add_done_callback(finished)
@@ -618,6 +631,9 @@ class ChatInput(Gtk.Box):
             return
         found = self.directory.model(host['id'], model) if host and model else None
         cached = found.get('details') if found else None
+        if host and host.get('provider') == 'chatgpt':
+            self.set_model_details(cached or self._model_details.get(model))
+            return
         if cached is not None:
             self.set_model_details(cached)
             return

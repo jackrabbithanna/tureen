@@ -1,0 +1,256 @@
+"""The window's plan host over the socket, with scripted browser, credentials and transport."""
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+
+from gi.repository import Adw, Gdk, Gtk
+
+import test_agent_view
+import test_chat_view
+import test_chatgpt_sign_in
+import test_recipe_view
+from host_kit import MemoryKeys
+from src import chatgpt_oauth as oauth
+from src.chatgpt_records import Records, Registration
+from src.credentials import ABSENT
+from src.engine import records as rec
+from src.host_manager import HostEditDialog, HostManagerDialog
+from src.settings_policy import PLAN_FIRST
+from src.widgets import chatgpt
+from src.widgets.mcp_clients import McpModels
+from test_chatgpt_provider import DELTA, FINISH, SECRET, SLUG, URL
+from test_chatgpt_tools import HOST, Script, call, events
+from test_ui import pump_until
+
+WAIT = 15
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
+class PlanTests(test_agent_view.AgentCase):
+    STARTED = True
+
+    def setUp(self):
+        super().setUp()
+        self.keys = MemoryKeys()
+        self.storage.credentials = self.context.providers.credentials = self.keys
+        self.sessions = self.context.chatgpt
+        self.sessions._keys = self.keys
+        self.transport = self.context.providers.transport = Script(self)
+        self.sent = self.stack.enter_context(patch.object(self.transport, 'response', wraps=self.transport.response))
+        self.read_key = self.stack.enter_context(patch.object(self.keys, 'chatgpt_record', wraps=self.keys.chatgpt_record))
+        self.stack.enter_context(patch.object(oauth, 'fetch', side_effect=AssertionError('unscripted OAuth')))
+        self.stack.enter_context(patch.object(oauth, 'revoke', return_value=True))
+        self.launcher = self.stack.enter_context(patch.object(Gtk, 'UriLauncher'))
+        self.tokens = oauth.Tokens('id-test', SECRET, 'refresh-test', (oauth.PLAN,), time.time(), 3600, None)
+
+    def registered(self):
+        self.storage.db.hosts.add_host(HOST, 'Work', URL, False, 'chatgpt')
+        records = Records(Path(self.temp.name), self.keys, HOST)
+        records.save(records.slot, Registration(subject='test-subject', client_id='client-token', tokens=self.tokens))
+        records.mark('signedIn')
+        self.read_key.reset_mock()
+        self.context.directory.load()
+
+    def alert(self, window):
+        pump_until(lambda: isinstance(window.get_visible_dialog(), Adw.AlertDialog)
+                   and window.get_visible_dialog().get_mapped(), timeout=WAIT)
+        return window.get_visible_dialog()
+
+    def answer_dialog(self, window, response):
+        dialog = self.alert(window)
+        self.assertTrue(dialog.has_response(response))
+        dialog.emit('response', response)
+        dialog.force_close()
+        pump_until(lambda: window.get_visible_dialog() is not dialog, timeout=WAIT)
+
+    def pick_plan(self, window, panel, picker):
+        panel.host_dropdown.set_selected(next(i for i, host in enumerate(panel.host_list) if host['id'] == HOST))
+        pump_until(lambda: picker.plan_bar.get_mapped() and self.context.services.idle, timeout=WAIT)
+        self.read_key.assert_not_called()
+        self.sent.assert_not_called()
+        self.click(picker.plan_bar.button)
+        self.read_key.assert_not_called()
+        self.answer_dialog(window, 'allow')
+        pump_until(lambda: picker.get_selected_model() == SLUG and not picker.capabilities_loading
+                   and picker.plan_bar.host.get('plan_state', {}).get('plan'), timeout=WAIT)
+        self.assertEqual(test_agent_view.strings(picker.model_dropdown), ['Visible', 'Other'])
+        self.assertEqual(picker.plan_bar.link.get_uri(), chatgpt.USAGE)
+
+    def allow_task(self, window, tab):
+        dialog = self.alert(window)
+        self.assertIn(self.sessions.snapshot(HOST).label, dialog.get_body())
+        self.assertIn(SLUG, dialog.get_body())
+        self.assertFalse(dialog.get_extra_child().get_first_child().get_active())
+        self.answer_dialog(window, 'allow')
+        pump_until(lambda: tab.plan_use.using.get_mapped(), timeout=WAIT)
+
+    def test_chat_turns_discovery_and_limit(self):
+        self.registered()
+        window, tab = self.window()
+        self.pick_plan(window, tab.options_panel, tab.chat_input)
+        self.transport.replies = [[DELTA, FINISH], [DELTA, FINISH]]
+        for i, text in enumerate(('First turn', 'Follow-up')):
+            self.send(tab, text)
+            self.allow_task(window, tab)
+            test_chat_view.ViewCase.settled(self, tab)
+            self.assertEqual(self.task(tab)['status']['state'], rec.COMPLETED)
+            self.assertEqual(len(self.transport.posts), i + 1)
+            self.assertEqual(self.transport.posts[-1]['model'], SLUG)
+            self.assertIn('First turn', str(self.transport.posts[-1]['input']))
+            self.assertTrue(tab.editor.folded and tab.chat_input.plan_bar.get_mapped())
+        self.sessions.usage_limit(HOST, 0)
+        bar = tab.chat_input.plan_bar
+        pump_until(lambda: bar.link.has_css_class('suggested-action'), timeout=WAIT)
+        self.click(bar.button)
+        self.assertFalse(self.alert(window).get_response_enabled('reviewed'))
+        self.answer_dialog(window, 'cancel')
+        self.assertTrue(self.sessions.usage_paused(HOST, 0))
+        self.assertEqual(len(self.transport.posts), 2)
+        self.launcher.assert_not_called()
+
+    def test_agent_uses_one_grant_for_tool_follow_up(self):
+        self.registered()
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.pick_plan(window, tab.picker.panel, tab.picker.input)
+        self.transport.replies = [events(call('kit_read', args={'key': 'a'})), [DELTA, FINISH]]
+        self.begin(tab, 'Read.', tools=('kit_read',))
+        self.allow_task(window, tab)
+        self.settled(tab)
+        self.assertTrue(tab.folded and tab.plan_bar.get_mapped())
+        self.assertEqual(self.reach(tab, *rec.TERMINAL)['status']['state'], rec.COMPLETED)
+        self.assertIn('function_call_output', str(self.transport.posts[1]))
+        self.assertFalse(tab.spending.get_visible())
+
+    def test_planner_asks_separately_from_local_orchestrator(self):
+        self.registered()
+        self.storage.db.settings.bind_role('planner', HOST, SLUG)
+        self.storage.db.settings.set(PLAN_FIRST, True)
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.transport.replies = [[DELTA, FINISH]]
+        self.begin(tab, 'Plan it.')
+        self.assertIn('Plan first', self.alert(window).get_body())
+        self.allow_task(window, tab)
+        self.reach(tab, *rec.TERMINAL)
+        self.assertEqual(self.transport.posts[0]['model'], SLUG)
+
+    def test_paused_after_grant_asks_again_after_rename(self):
+        self.registered()
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.pick_plan(window, tab.picker.panel, tab.picker.input)
+        self.transport.replies = [[DELTA, FINISH]]
+        self.begin(tab, 'Answer.')
+        self.alert(window)
+        self.runtime.engine.pause(dict(taskId=self.newest(tab)))
+        self.allow_task(window, tab)
+        self.reach(tab, *rec.WAITING)
+        self.status(tab, 'paused')
+        self.runtime.engine.update_host(dict(id=HOST, name='Renamed'))
+        pump_until(lambda: self.context.directory.host(HOST)['name'] == 'Renamed'
+                   and tab.continue_button.get_sensitive(), timeout=WAIT)
+        self.click(tab.continue_button)
+        self.assertIn('Renamed', self.alert(window).get_body())
+        self.allow_task(window, tab)
+        self.assertEqual(self.reach(tab, *rec.TERMINAL)['status']['state'], rec.COMPLETED)
+
+    def test_mcp_clients_cannot_choose_plan_but_can_remove_obsolete_entries(self):
+        self.registered()
+        page = McpModels(self.context)
+        self.addCleanup(page.close)
+        pump_until(lambda: page.loaded and self.context.services.idle, timeout=WAIT)
+        self.assertNotIn(HOST, page.whole)
+        self.assertNotIn(HOST, page.adding._host_ids)
+        page._show([(HOST, None), (HOST, SLUG)])
+        self.assertEqual(set(page.removers), {(HOST, None), (HOST, SLUG)})
+        self.assertFalse(page.is_paid())
+        self.read_key.assert_not_called()
+        self.sent.assert_not_called()
+
+    def test_prompt_recipe_shows_account_and_asks(self):
+        self.registered()
+        window, _tab = self.window()
+        self.runtime.engine.put_recipe({'document': {'format': 1, 'name': 'Plan prompt', 'prompt': 'Say hi.',
+                                                     'roles': {'orchestrator': {'hostId': HOST, 'model': SLUG}}}})
+        self.listed = test_recipe_view.RecipeViewTests.listed.__get__(self)
+        tab = test_recipe_view.RecipeViewTests.run_recipe(self, window, 'Plan prompt')
+        pump_until(lambda: tab.plan_bar.get_mapped() and tab.run_button.get_sensitive(), timeout=WAIT)
+        self.assertEqual(tab.plan_bar.link.get_uri(), chatgpt.USAGE)
+        self.read_key.assert_not_called()
+        self.sent.assert_not_called()
+        self.transport.replies = [[DELTA, FINISH]]
+        self.click(tab.run_button)
+        self.assertIn('Recipe', self.alert(window).get_body())
+        self.allow_task(window, tab)
+        self.assertTrue(tab.folded and tab.plan_bar.get_mapped())
+        self.assertEqual(self.reach(tab, *rec.TERMINAL)['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.transport.posts[0]['model'], SLUG)
+
+    def test_browser_wait_cancel_failure_and_grant(self):
+        window, _tab = self.window()
+        manager = HostManagerDialog(self.context)
+        manager.present(window)
+        manager.show_edit_dialog()
+        editor = window.get_visible_dialog()
+        editor.provider_dropdown.set_selected(list(editor.kinds).index('chatgpt'))
+        editor.name_entry.set_text('Work')
+        self.assertFalse(editor.key_box.get_visible())
+        self.click(editor.save_button)
+        pump_until(lambda: isinstance(window.get_visible_dialog(), HostEditDialog)
+                   and hasattr(window.get_visible_dialog(), 'sign_in'), timeout=WAIT)
+        editor = window.get_visible_dialog()
+        panel = editor.sign_in
+        self.launcher.assert_not_called()
+        self.keys.refusing = ABSENT
+        self.click(panel.sign)
+        self.assertIn('keyring', self.alert(window).get_body())
+        self.answer_dialog(window, 'close')
+        self.launcher.assert_not_called()
+        self.keys.refusing = None
+        self.launcher.side_effect = RuntimeError('private URL')
+        self.click(panel.sign)
+        self.assertNotIn('private URL', self.alert(window).get_body())
+        self.answer_dialog(window, 'close')
+        self.launcher.assert_called_once()
+        pump_until(lambda: panel.host['plan_state']['status'] == 'out' and self.context.services.idle, timeout=WAIT)
+        self.launcher.side_effect = None
+        self.click(panel.sign)
+        pump_until(lambda: panel.attempt is not None or isinstance(window.get_visible_dialog(), Adw.AlertDialog),
+                   timeout=WAIT)
+        if panel.attempt is None:
+            self.fail(window.get_visible_dialog().get_body())
+        self.click(panel.stop)
+        pump_until(lambda: panel.host['plan_state']['status'] == 'out' and self.context.services.idle, timeout=WAIT)
+
+        def browser(**kwargs):
+            self.query = {k: v[0] for k, v in parse_qs(urlsplit(kwargs['uri']).query).items()}
+            self.redirect = urlsplit(self.query['redirect_uri'])
+            self.assertEqual(test_chatgpt_sign_in.SignInTests.callback(self), 200)
+            launch = self.launcher.return_value
+            launch.launch.side_effect = lambda root, cancel, done: done(launch, None)
+            return launch
+
+        self.launcher.side_effect = browser
+        with patch.object(oauth, 'exchange') as exchange:
+            exchange.return_value = oauth.Verified(oauth.ISSUER, 'same', test_chatgpt_sign_in.CLIENT,
+                                                   oauth.Tokens('id-test', SECRET, 'refresh', (), time.time(), 3600, None))
+            self.click(panel.sign)
+            pump_until(lambda: panel.consent and panel.attempt is None, timeout=WAIT)
+            self.assertEqual(panel.sign.get_label(), 'Enable plan use')
+            self.sent.assert_not_called()
+            exchange.return_value = oauth.Verified(oauth.ISSUER, 'same', test_chatgpt_sign_in.CLIENT, self.tokens)
+            self.click(panel.sign)
+            self.assertIn('Eligible requests', self.alert(window).get_body())
+            self.assertEqual(self.query['prompt'], 'consent')
+            self.answer_dialog(window, 'close')
+            pump_until(lambda: panel.host['plan_state']['plan'], timeout=WAIT)
+        self.click(panel.end)
+        self.assertIn('Signed out', self.alert(window).get_body())
+        self.answer_dialog(window, 'close')
+        pump_until(lambda: panel.host['plan_state']['status'] == 'out', timeout=WAIT)
+        self.sent.assert_not_called()
+        editor.force_close()
+        manager.force_close()

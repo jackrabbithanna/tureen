@@ -7641,6 +7641,94 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway requiere {0}."
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "Añada un servidor ChatGPT independiente sin clave de API."
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "ChatGPT requiere su dirección fija y autorizaciones de uso de pago. No admite claves de API."
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "Registro de ChatGPT no válido. Añada un servidor independiente."
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "Use la misma cuenta de ChatGPT o añada un servidor independiente."
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "Se agotó el tiempo para iniciar sesión. Inténtelo de nuevo."
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "No se pudo contactar con OpenAI. Compruebe la conexión."
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "Dé un nombre a esta cuenta o espacio de trabajo. Guarde para iniciar sesión."
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "Usando el plan de ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "Gestionar el uso"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "Se aplican los límites del plan. OpenAI puede consumir créditos. El presupuesto en dólares de Tureen no limita este uso."
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "Permitir que esta ejecución use el plan tras cerrar la ventana"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "He revisado el uso. Permitir nuevas solicitudes."
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "Activar el uso del plan"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "Comprobar la sesión"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "Continuar con ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "Sesión iniciada. Uso del plan desactivado."
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "Las solicitudes que cumplan los requisitos ya usan su plan de ChatGPT."
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "Le damos la bienvenida al uso del plan de ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "Solo para su propio trabajo, a partir de los 13 años y de la edad local de consentimiento digital. OpenAI recibe un identificador de instalación al iniciar sesión. Puede rechazar el uso del plan."
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "Al usar el plan, OpenAI procesa las solicitudes con el historial, los archivos, las instrucciones y los resultados de las herramientas. Tureen guarda el historial localmente y las credenciales en el depósito de claves del escritorio."
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "Cerrar sesión detiene el uso local. Para revocar el acceso en ChatGPT, abra Configuración → Seguridad e inicio de sesión → Iniciar sesión con ChatGPT → Desconectar."
+
 #: src/providers/chatgpt.py
 #, python-brace-format
 msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."

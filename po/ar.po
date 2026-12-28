@@ -7649,6 +7649,94 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "يتطلب Vercel AI Gateway العنوان {0}."
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "أضف مضيف ChatGPT منفصلًا بلا مفتاح API."
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "يتطلب ChatGPT عنوانه الثابت والموافقة على الاستخدام المدفوع ولا يقبل مفتاح API."
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "تسجيل ChatGPT غير صالح. أضف مضيفًا منفصلًا."
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "استخدم حساب ChatGPT نفسه أو أضف مضيفًا منفصلًا."
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "انتهت مهلة تسجيل الدخول. حاول مجددًا."
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "تعذر الوصول إلى OpenAI. تحقق من اتصالك."
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "سمِّ هذا الحساب أو مساحة العمل. احفظ لتسجيل الدخول."
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "خطة ChatGPT قيد الاستخدام"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "إدارة الاستخدام"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "تسري حدود الخطة. قد تخصم OpenAI من الرصيد. لا تحد ميزانية Tureen بالدولار من هذا الاستخدام."
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "السماح لهذا التشغيل باستخدام الخطة بعد إغلاق النافذة"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "راجعت الاستخدام. اسمح بطلبات جديدة."
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "تفعيل استخدام الخطة"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "التحقق من تسجيل الدخول"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "المتابعة باستخدام ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "تم تسجيل الدخول. استخدام الخطة معطّل."
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "تستخدم الطلبات المؤهلة الآن خطة ChatGPT الخاصة بك."
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "مرحبًا بك في استخدام خطة ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "لعملك الخاص فقط، ويجب أن تبلغ 13 عامًا على الأقل وسن الموافقة الرقمية المحلية. تتلقى OpenAI معرّف التثبيت عند تسجيل الدخول. يمكنك رفض استخدام الخطة."
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "عند استخدام الخطة تعالج OpenAI الطلبات بما فيها السجل والملفات والتعليمات ونتائج الأدوات. يحتفظ Tureen بالسجل محليًا وبيانات الاعتماد في حلقة مفاتيح سطح المكتب."
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "يوقف تسجيل الخروج الاستخدام المحلي. لإلغاء الوصول في ChatGPT، افتح الإعدادات ← الأمان وتسجيل الدخول ← تسجيل الدخول باستخدام ChatGPT ← قطع الاتصال."
+
 #: src/providers/chatgpt.py
 #, python-brace-format
 msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."

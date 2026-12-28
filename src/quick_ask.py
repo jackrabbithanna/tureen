@@ -211,7 +211,7 @@ class QuickAskWindow(Adw.ApplicationWindow):
 
     def _ready(self, context):
         self.context = context
-        self.picker = RolePicker(context.directory, 'chat', _('Quick Ask'), _('Default model'))
+        self.picker = RolePicker(context.directory, 'chat', _('Quick Ask'), _('Default model'), plans=False)
         self.picker.connect('changed', self._picked)
         self.picker_box.append(self.picker)
         directory = context.directory

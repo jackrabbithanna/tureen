@@ -90,6 +90,8 @@ SERVER_READ_SECONDS = 2 * 3600.0
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
             'sessions/countTokens': HOST_CALL_SECONDS,
+            'hosts/status': KEYRING_SECONDS, 'hosts/signIn': SIGN_IN_SECONDS, 'hosts/signOut': SIGN_IN_SECONDS,
+            'hosts/finishSignIn': 600.0 + KEYRING_SECONDS,
             'plans/answer': HOST_CALL_SECONDS, 'hosts/test': HOST_CALL_SECONDS, 'hosts/account': HOST_CALL_SECONDS,
             'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
             # A fallback model new to a model's own settings is looked for on its host.
@@ -124,6 +126,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'listen_sessions', 'list_drafts', 'get_draft', 'save_draft', 'delete_draft', 'read_artifact', 'write_artifact',
             # On hosts, models, jobs and settings, and their notices.
             'list_hosts', 'get_host', 'host_address', 'test_host', 'host_account', 'add_host', 'update_host', 'delete_host',
+            'host_status', 'sign_in_host', 'finish_host_sign_in',
+            'give_up_host_sign_in', 'sign_out_host', 'review_host_usage',
             'list_models', 'prepare_plan', 'answer_plan',
             'get_model', 'resolve_model', 'running_models', 'load_model', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'export_settings', 'listen_changes',
@@ -237,6 +241,9 @@ NOT_TAKEN = {
                                       "replay; the client counts it itself.",
     ('subscribe_task', 'replayed'): 'The same.',
     ('compact_session', 'holder'): "The connection that asked for the compact.",
+    ('sign_in_host', 'holder'): "The window that owns this attempt.",
+    ('finish_host_sign_in', 'holder'): "The window that owns this attempt.",
+    ('give_up_host_sign_in', 'holder'): "The window that owns this attempt.",
     ('prepare_plan', 'holder'): "The connection that asked for discovery.",
     ('answer_plan', 'holder'): "The connection answering its own pending operation.",
     ('send', 'holder'): "The server's, for the connection that sends (`Engine.holder`); a client's connection is "
@@ -406,6 +413,24 @@ class EngineClient:
 
     def host_address(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('hosts/address', params, timeout)
+
+    def host_status(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/status', params, timeout)
+
+    def sign_in_host(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/signIn', params, timeout)
+
+    def finish_host_sign_in(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/finishSignIn', params, timeout)
+
+    def give_up_host_sign_in(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/giveUpSignIn', params, timeout)
+
+    def sign_out_host(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/signOut', params, timeout)
+
+    def review_host_usage(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/reviewUsage', params, timeout)
 
     def prepare_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('plans/prepare', params, timeout)

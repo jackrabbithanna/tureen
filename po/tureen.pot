@@ -8498,6 +8498,94 @@ msgid ""
 "Available models: {0}"
 msgstr ""
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr ""
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr ""
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr ""
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr ""
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr ""
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr ""
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr ""
+
 #: src/providers/chatgpt.py
 #, python-brace-format
 msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."

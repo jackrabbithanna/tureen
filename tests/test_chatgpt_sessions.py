@@ -110,6 +110,64 @@ class SessionsTests(unittest.TestCase):
         with self.sessions.authorization(host, cancel or Gio.Cancellable(), self.sessions.generation(host)) as token:
             return token
 
+    def test_welcome_on_first_grant_only_across_sign_out_and_restart(self):
+        self.grant = 'openid'
+        first = self.browser()
+        self.assertFalse(first.finish().plan)
+        self.assertFalse(first.welcome)
+        self.grant = oauth.SCOPES
+        enabled = self.browser(consent=True)
+        self.assertTrue(enabled.finish().plan)
+        self.assertTrue(enabled.welcome)
+        self.sessions.sign_out('one')
+        self.restart()
+        back = self.browser()
+        self.assertTrue(back.finish().plan)
+        self.assertFalse(back.welcome)
+        second = self.browser('two')
+        self.assertNotEqual(second.finish().label, self.sessions.state('one').label)
+        self.assertTrue(second.welcome)
+
+    def test_desktop_and_secret_portal_records_survive_failed_reauthorization(self):
+        secret = credentials.Secret
+        records = {}
+
+        def save(schema, attrs, collection, label, value, cancel):
+            self.assertEqual(schema.name, credentials.CHATGPT_SCHEMA)
+            records[attrs['host'], attrs['slot']] = value
+            return True
+
+        def clear(schema, attrs, cancel):
+            records.pop((attrs['host'], attrs['slot']), None)
+            return True
+
+        def lookup(schema, attrs, cancel):
+            return records.get((attrs['host'], attrs['slot']))
+
+        def search(schema, attrs, flags, cancel):
+            return [item] if lookup(schema, attrs, cancel) else []
+
+        class Native:
+            def get_locked(self):
+                return False
+
+        collection = self.enterContext(patch.object(secret, 'Collection'))
+        self.enterContext(patch.object(secret, 'Item', Native))
+        for name, function in [('search', search), ('lookup', lookup), ('store', save), ('clear', clear)]:
+            self.enterContext(patch.object(secret, 'password_' + name + '_sync', function))
+        self.sessions._keys = CredentialStore()
+        for host, item in [('one', Native()), ('two', object())]:
+            collection.for_alias_sync.return_value = item if isinstance(item, Native) else None
+            self.assertTrue(self.connect(host).plan)
+            self.status, self.error = 400, 'invalid_grant'
+            with self.assertRaisesRegex(oauth.Failed, 'invalidGrant'):
+                self.browser(host, consent=True).finish()
+            self.assertEqual(self.token(host), 'access-' + CLIENT + host)
+            self.status = 200
+            self.sessions.sign_out(host)
+            self.assertFalse(self.sessions.state(host).plan)
+        self.assertTrue(records)
+
     def test_overlapping_expiry_refreshes_each_once_and_survives_restart(self):
         one, two = self.connect(), self.connect('two')
         self.assertNotEqual(one.label, two.label)

@@ -7625,6 +7625,94 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway inahitaji {0}."
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "Ongeza seva tofauti ya ChatGPT bila ufunguo wa API."
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "ChatGPT inahitaji anwani yake maalumu na idhini ya matumizi ya kulipia. Haitumii ufunguo wa API."
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "Usajili wa ChatGPT si halali. Ongeza seva tofauti."
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "Tumia akaunti ileile ya ChatGPT au ongeza seva tofauti."
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "Muda wa kuingia umeisha. Jaribu tena."
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "Imeshindikana kufikia OpenAI. Angalia muunganisho wako."
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "Ipe akaunti au nafasi hii ya kazi jina. Hifadhi ili uingie."
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "Unatumia mpango wa ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "Dhibiti matumizi"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "Vikomo vya mpango vinatumika. OpenAI inaweza kutumia salio. Bajeti ya dola ya Tureen haiwezi kuzuia matumizi haya."
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "Ruhusu kazi hii itumie mpango baada ya kufunga dirisha"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "Nimekagua matumizi. Ruhusu maombi mapya."
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "Washa matumizi ya mpango"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "Angalia hali ya kuingia"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "Endelea kwa kutumia ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "Umeingia. Matumizi ya mpango yamezimwa."
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "Maombi yanayostahiki sasa yanatumia mpango wako wa ChatGPT."
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "Karibu kutumia mpango wa ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "Kwa kazi yako binafsi pekee. Lazima uwe na angalau miaka 13 na ufikie umri wa kutoa idhini ya kidijitali katika eneo lako. OpenAI hupokea kitambulisho cha usakinishaji unapoingia. Unaweza kukataa kutumia mpango."
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "Unapotumia mpango, OpenAI huchakata maombi pamoja na historia, faili, maagizo na matokeo ya zana. Tureen huhifadhi historia kwenye kifaa na vitambulisho katika hifadhi ya funguo ya eneo-kazi."
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "Kuondoka husitisha matumizi kwenye kifaa. Ili kubatilisha ufikiaji katika ChatGPT, fungua Mipangilio → Usalama na kuingia → Ingia kwa ChatGPT → Tenganisha."
+
 #: src/providers/chatgpt.py
 #, python-brace-format
 msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."

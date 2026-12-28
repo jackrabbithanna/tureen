@@ -7672,6 +7672,94 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway nécessite {0}."
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "Ajoutez un hôte ChatGPT distinct sans clé API."
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "ChatGPT exige son adresse fixe et des confirmations pour les usages payants. Aucune clé API n’est admise."
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "Inscription ChatGPT non valide. Ajoutez un hôte distinct."
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "Utilisez le même compte ChatGPT ou ajoutez un hôte distinct."
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "Le délai de connexion a expiré. Réessayez."
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "OpenAI est inaccessible. Vérifiez votre connexion."
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "Nommez ce compte ou cet espace de travail. Enregistrez pour vous connecter."
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "Utilisation du forfait ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "Gérer l’utilisation"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "Les limites du forfait s’appliquent. OpenAI peut décompter des crédits. Le budget en dollars de Tureen ne limite pas cette utilisation."
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "Autoriser cette exécution à utiliser le forfait après la fermeture de la fenêtre"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "J’ai vérifié l’utilisation. Autoriser de nouvelles requêtes."
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "Activer l’utilisation du forfait"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "Vérifier la connexion"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "Continuer avec ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "Connexion établie. Utilisation du forfait désactivée."
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "Les requêtes admissibles utilisent désormais votre forfait ChatGPT."
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "Bienvenue sur votre forfait ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "Pour votre propre travail uniquement, dès 13 ans et à partir de l’âge local du consentement numérique. OpenAI reçoit un identifiant d’installation à la connexion. Vous pouvez refuser l’utilisation du forfait."
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "Quand vous utilisez le forfait, OpenAI traite les requêtes avec l’historique, les fichiers, les instructions et les résultats des outils. Tureen conserve l’historique localement et les identifiants dans le trousseau du bureau."
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "Se déconnecter arrête l’utilisation locale. Pour révoquer l’accès dans ChatGPT, ouvrez Paramètres → Sécurité et connexion → Se connecter avec ChatGPT → Déconnecter."
+
 #: src/providers/chatgpt.py
 #, python-brace-format
 msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."

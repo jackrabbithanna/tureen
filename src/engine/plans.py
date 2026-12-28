@@ -71,8 +71,27 @@ class Pending:
         except Failed:
             raise refused() from None
 
+    def unchecked(self):
+        if (self.access is None or not self.access.active() or not window(self.holder)
+                or self.cancel is not None and self.cancel.is_cancelled()
+                or self.until <= time.monotonic() or self.app.storage.get_host(self.row['id']) != self.row):
+            return False
+        state = self.app.chatgpt.snapshot(self.row['id'])
+        return state.status == 'unchecked' and state.generation == self.generation
+
     def offer(self):
+        if self.access is not None:
+            try:
+                unchecked = self.unchecked()
+            except Failed:
+                raise refused() from None
+            if unchecked:
+                # A cold registration may be offered. Still require a verified grant on answer and send.
+                return self._offer()
         self.check()
+        return self._offer()
+
+    def _offer(self):
         holder = self.holder
         with holder.lock:
             now = time.monotonic()
@@ -236,6 +255,14 @@ class PlanCalls(own.Part):
                 raise refused()
             if given['decision'] == 'decline':
                 return {}
+            if item.access is not None:
+                try:
+                    sessions, host = self.context.chatgpt, item.row['id']
+                    if item.unchecked():
+                        if sessions.state(host, item.unchecked).status == 'signedIn':
+                            self.context.storage.hosts_changed(host)
+                except Failed:
+                    raise refused() from None
             item.check()
             with holder.lock:
                 if holder.gone or item.until <= time.monotonic():

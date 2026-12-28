@@ -478,7 +478,12 @@ class DeadlineTests(ClientCase):
         self.assertEqual(found.pop('skillsmp/search'), 45.0)
         # A model's settings: a fallback model new to them is looked for on the model's host.
         self.assertEqual(found.pop('modelSettings/set'), client_module.HOST_CALL_SECONDS)
-        self.assertEqual(found.pop('plans/prepare'), CALL_SECONDS)
+        self.assertEqual(found.pop('hosts/status'), client_module.KEYRING_SECONDS)
+        for method in ('hosts/signIn', 'hosts/signOut'):
+            self.assertEqual(found.pop(method), client_module.SIGN_IN_SECONDS)
+        self.assertEqual(found.pop('hosts/finishSignIn'), 600 + client_module.KEYRING_SECONDS)
+        for method in ('plans/prepare', 'hosts/giveUpSignIn', 'hosts/reviewUsage'):
+            self.assertEqual(found.pop(method), CALL_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
         self.assertEqual(len(found), 113)  # with the notes' 5 (WP-375), hosts/address, models/load (a job: the call returns at once), the library's 20 others, the store's 3, an agent's message answered (WP-372), the rules' 2,
         # tools/list, models/resolve, the roles' 3, the allowed models' 2, the recipes' 6, the saved agents' 6, the

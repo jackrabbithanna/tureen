@@ -28,6 +28,7 @@ class Sessions:
 
     def __init__(self, folder: Path, keys, host_of: Callable):
         self._folder, self._keys, self._host_of = folder, keys, host_of
+        self.changed: Callable = lambda host: None
         self._signs = SignIns(folder)
         self._lock = threading.Lock()
         self._closed = False
@@ -44,20 +45,20 @@ class Sessions:
                 self._entries[host] = _Entry(Records(self._folder, self._keys, host))
             return self._entries[host]
 
-    def start(self, host: str, consent: bool = False) -> 'SignIn':
+    def start(self, host: str, consent: bool = False, generation: int | None = None) -> 'SignIn':
         entry = self._entry(host)
         with entry.held():
             saved = entry.records.read()
             entry.records.probe()
             with entry.lock:
-                entry.check()
+                entry.check(generation=generation)
                 if entry.waiting():
                     raise Failed('busy')
                 attempt = self._signs.start(saved.client_id, saved.subject, consent)
                 entry.pending = SignIn(entry, attempt)
                 return entry.pending
 
-    def state(self, host: str) -> State:
+    def state(self, host: str, allowed: Callable | None = None) -> State:
         """Explicit status read on a worker. No credential is returned."""
         entry = self._entry(host)
         with entry.lock:
@@ -68,6 +69,8 @@ class Sessions:
                 return entry.state('waiting')
         try:
             with entry.held():
+                if allowed is not None and not allowed():
+                    raise Failed('cancelled')
                 saved = entry.records.read()
                 with entry.lock:
                     entry.check()
@@ -79,12 +82,23 @@ class Sessions:
         """For caches and queued requests. Does not ask the keyring."""
         return self._entry(host).generation
 
+    def snapshot(self, host: str) -> State:
+        """A local label and marker for the window. Never read credentials here."""
+        entry = self._entry(host)
+        with entry.lock:
+            status = 'waiting' if entry.waiting() else entry.records.state
+            if entry.ending:
+                status = 'cleanup'
+            if status == 'signedIn' and entry.plan is None:
+                status = 'unchecked'
+            return State(entry.records.label, status, status == 'signedIn' and bool(entry.plan), entry.generation)
+
     def connected(self, host: str, generation: int) -> bool:
         """Preflight without looking up a token. The grant itself is checked at send time."""
         entry = self._entry(host)
         with entry.lock:
             entry.check(generation=generation)
-            return entry.plan and (entry.records.state == 'signedIn' or entry.renewing)
+            return bool(entry.plan) and (entry.records.state == 'signedIn' or entry.renewing)
 
     def history_tag(self, host: str, generation: int) -> str:
         """Local to this sign-in, stable across a restart and ordinary token rotation. Grants no access."""
@@ -105,6 +119,7 @@ class Sessions:
         with entry.lock:
             entry.check(generation=generation)
             entry.limited = None if reviewed else generation
+        self.changed(host)
 
     @contextmanager
     def authorization(self, host: str, cancellable: Gio.Cancellable, generation: int,
@@ -123,7 +138,11 @@ class Sessions:
                     raise Failed('planOff')
             if check is not None:
                 check()
-            tokens = entry.current(saved, saved.tokens)
+            try:
+                tokens = entry.current(saved, saved.tokens)
+            finally:
+                if generation != entry.generation:
+                    self.changed(host)
             with entry.lock:
                 entry.check(cancellable, generation)
                 if not tokens.plan:
@@ -137,9 +156,9 @@ class Sessions:
             with entry.lock:
                 entry.active.discard(cancellable)
 
-    def sign_out(self, host: str) -> bool:
+    def sign_out(self, host: str, generation: int | None = None) -> bool:
         """True if remote revocation was confirmed. Local cleanup failure raises and can be retried."""
-        return self._entry(host).end(False)
+        return self._entry(host).end(False, generation)
 
     def delete(self, host: str) -> bool:
         """Keep the entry disabled through removal of the host row."""
@@ -160,7 +179,12 @@ class SignIn:
     def __init__(self, entry: '_Entry', attempt: Attempt):
         self._entry, self._attempt = entry, attempt
         self.address = attempt.address
+        self.welcome = False
         self.finishing = False
+
+    def pending(self) -> bool:
+        with self._entry.lock:
+            return self._entry.pending is self
 
     def cancel(self) -> None:
         with self._entry.lock:
@@ -220,6 +244,8 @@ class SignIn:
                     with entry.lock:
                         if entry.ending or entry.closed:
                             return entry.state('cleanup')
+                        self.welcome = verified.tokens.plan and not records.welcomed
+                        records.welcomed |= self.welcome
                         records.mark('signedIn')
                         return entry.state('signedIn', verified.tokens)
                 except Failed:
@@ -241,7 +267,7 @@ class _Entry:
         self.pending: SignIn | None = None
         self.active: set[Gio.Cancellable] = set()
         self.generation = 0
-        self.plan = False  # only a successful sign-in or explicit status read can establish this
+        self.plan: bool | None = None  # only a successful sign-in or explicit status read can establish this
         self.renewing = False
         self.limited: int | None = None
         self.ending = self.deleted = self.closed = False
@@ -252,7 +278,7 @@ class _Entry:
     def state(self, status: str, tokens: Tokens | None = None) -> State:
         if status == 'signedIn':
             self.plan = bool(tokens and tokens.plan)
-        return State(self.records.label, status, status == 'signedIn' and self.plan, self.generation)
+        return State(self.records.label, status, status == 'signedIn' and bool(self.plan), self.generation)
 
     def check(self, cancel=None, generation=None) -> None:
         if self.closed or self.deleted or self.ending or cancel is not None and cancel.is_cancelled() or \
@@ -344,9 +370,11 @@ class _Entry:
         self.records.state = 'cleanup'
         self.records.mark('cleanup')
 
-    def end(self, delete: bool) -> bool:
+    def end(self, delete: bool, generation: int | None = None) -> bool:
         records = self.records
         with self.lock:
+            if generation is not None and generation != self.generation:
+                raise Failed('cancelled')
             if self.ending or self.closed:
                 raise Failed('busy')
             self.ending = True

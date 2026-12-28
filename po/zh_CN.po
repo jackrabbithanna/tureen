@@ -7419,6 +7419,94 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway 需要 {0}。"
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "请单独添加一个不带 API 密钥的 ChatGPT 主机。"
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "ChatGPT 必须使用固定地址并审批付费请求，不允许使用 API 密钥。"
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "ChatGPT 注册无效。请另加一个主机。"
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "请使用同一 ChatGPT 账户或另加一个主机。"
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "登录超时。请重试。"
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "无法连接到 OpenAI。请检查网络连接。"
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "为此账户或工作区命名。保存后即可登录。"
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "正在使用 ChatGPT 套餐"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "管理用量"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "受套餐限额约束。OpenAI 可能会扣除点数。Tureen 的美元预算无法限制此用量。"
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "关闭窗口后允许本次运行继续使用套餐"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "我已查看用量。允许新请求。"
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "启用套餐"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "检查登录状态"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "使用 ChatGPT 继续"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "已登录。套餐使用已关闭。"
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "符合条件的请求现已使用您的 ChatGPT 套餐。"
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "欢迎使用 ChatGPT 套餐"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "仅限本人工作使用。您须年满 13 周岁并达到当地数字同意年龄。登录时 OpenAI 会收到安装标识符。您可以拒绝使用套餐。"
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "使用套餐时，OpenAI 会处理请求及其中的历史记录、文件、指令和工具结果。Tureen 将历史记录保存在本地，凭据保存在桌面密钥环中。"
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "退出登录会停止本地使用。要在 ChatGPT 中撤销访问权限，请打开设置 → 安全与登录 → 使用 ChatGPT 登录 → 断开连接。"
+
 #: src/providers/chatgpt.py
 #, python-brace-format
 msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."

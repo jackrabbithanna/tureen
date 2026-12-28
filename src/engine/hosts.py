@@ -17,12 +17,14 @@ import concurrent.futures
 import functools
 import threading
 import time
+import uuid
 from concurrent.futures import TimeoutError as FutureTimeout
 from gettext import gettext as _
 from typing import Any, Optional
 
 from gi.repository import Gio
 
+from ..chatgpt_oauth import Failed
 from ..keys import CredentialError, check_key
 from ..providers import PROVIDERS, ProviderError, RequestCancelled, provider_class, public_url, validate_url
 from ..providers.base import routing_refusal
@@ -88,6 +90,24 @@ def wait_for(future, seconds: float, cancel=None):
         raise UnsupportedOperationError(_('This server does not offer this operation.')) from None
 
 
+def _sign_error(code):
+    if code == 'noKeyring':
+        return CredentialRefusedError(_('No keyring could be reached, and Tureen keeps a token nowhere else.'))
+    if code in ('keyringLocked', 'cleanup'):
+        return CredentialRefusedError(_('The keyring did not take the change. Unlock it and try again.'))
+    if code == 'busy':
+        return HostError(_('Another sign-in is under way: finish it in the browser, or give it up.'))
+    if code in ('registration', 'invalidClient', 'client'):
+        return HostError(_('Invalid ChatGPT registration. Add a separate host.'))
+    if code == 'differentAccount':
+        return HostError(_('Use the same ChatGPT account or add a separate host.'))
+    if code == 'timeout':
+        return HostError(_('Sign-in timed out. Try again.'))
+    if code == 'unreached':
+        return HostError(_('Could not reach OpenAI. Check your connection.'))
+    return HostError(_('Check your ChatGPT sign-in and permission to use the plan.'))
+
+
 class HostCalls(own.Part):
     """The engine's calls on hosts (`Engine` is made of this)."""
 
@@ -119,7 +139,6 @@ class HostCalls(own.Part):
                 'maxInputPrice': row.get('max_input_price'), 'maxOutputPrice': row.get('max_output_price'),
                 'hasKey': bool(row['credential_id']) or session, 'keyForSessionOnly': session}
         if made['provider'] == 'chatgpt' and self.context is not None:
-            from ..chatgpt_oauth import Failed
             try:
                 made['sessionGeneration'] = self.context.chatgpt.generation(row['id'])
             except Failed:
@@ -190,10 +209,99 @@ class HostCalls(own.Part):
         params = own.params('hosts/address', self._in(params))
         return self._out({'url': self._host_row(params['id'])['hostname']})
 
+    def _plan_state(self, host, state):
+        limited = state.plan and self.context.chatgpt.usage_paused(host, state.generation)
+        return dict(label=state.label, generation=state.generation, status=state.status,
+                    plan=state.plan, limited=limited)
+
+    def host_status(self, params: Any) -> dict:
+        given = own.params('hosts/status', self._in(params))
+        sessions, host = self._needs_context().chatgpt, given['id']
+        try:
+            before = sessions.snapshot(host)
+            state = sessions.state(host) if given.get('check') else before
+            if before.status == 'unchecked' and state.status == 'signedIn':
+                self._hosts_changed(host)
+            if state.status in ('keyringLocked', 'noKeyring', 'registration', 'timeout'):
+                raise _sign_error(state.status)
+            return self._out(self._plan_state(host, state))
+        except Failed as error:
+            raise _sign_error(error.code) from None
+
+    def sign_in_host(self, params: Any, holder=None) -> dict:
+        given = own.params('hosts/signIn', self._in(params))
+        host = given['id']
+        if holder is None or holder.gone:
+            raise _sign_error('cancelled')
+        try:
+            attempt = self._needs_context().chatgpt.start(host, given['consent'], given['generation'])
+        except Failed as error:
+            raise _sign_error(error.code) from None
+        key = str(uuid.uuid4())
+        with holder.lock:
+            if holder.gone:
+                attempt.cancel()
+                raise _sign_error('cancelled')
+            holder.signing = (host, key, attempt)
+        self._hosts_changed(host)
+        return self._out(dict(attemptId=key, opens=attempt.address))
+
+    def _attempt(self, method, params, holder):
+        given = own.params(method, self._in(params))
+        if holder is not None:
+            with holder.lock:
+                signing = holder.signing
+                if signing and signing[:2] == (given['id'], given['attemptId']):
+                    return signing
+        raise _sign_error('cancelled')
+
+    def finish_host_sign_in(self, params: Any, holder=None) -> dict:
+        signing = self._attempt('hosts/finishSignIn', params, holder)
+        host, _, attempt = signing
+        try:
+            state = attempt.finish()
+            return self._out(dict(self._plan_state(host, state), welcome=attempt.welcome and state.plan))
+        except Failed as error:
+            raise _sign_error(error.code) from None
+        finally:
+            with holder.lock:
+                if holder.signing is signing and not attempt.pending():
+                    holder.signing = None
+            self._hosts_changed(host)
+
+    def give_up_host_sign_in(self, params: Any, holder=None) -> dict:
+        signing = self._attempt('hosts/giveUpSignIn', params, holder)
+        signing[2].cancel()
+        with holder.lock:
+            if holder.signing is signing:
+                holder.signing = None
+        self._hosts_changed(signing[0])
+        return {}
+
+    def sign_out_host(self, params: Any) -> dict:
+        given = own.params('hosts/signOut', self._in(params))
+        try:
+            revoked = self._needs_context().chatgpt.sign_out(given['id'], given['generation'])
+            return self._out(dict(revoked=revoked))
+        except Failed as error:
+            raise _sign_error(error.code) from None
+        finally:
+            self._hosts_changed(given['id'])
+
+    def review_host_usage(self, params: Any) -> dict:
+        given = own.params('hosts/reviewUsage', self._in(params))
+        try:
+            self._needs_context().chatgpt.usage_limit(given['id'], given['generation'], reviewed=True)
+        except Failed as error:
+            raise _sign_error(error.code) from None
+        return {}
+
     def test_host(self, params: Any) -> dict:
         """`hosts/test`: whether a saved host (`id`), or one not saved (`provider`, `url`, `apiKey`), answers, with
         what it said (`message`) or why not (`error`). Within `HOST_SECONDS`; it stores nothing."""
         params = own.params('hosts/test', self._in(params))
+        if params.get('provider') == 'chatgpt':
+            raise invalid(_('Check your ChatGPT sign-in and permission to use the plan.'))
         return self._test_host(params)
 
     def _test_host(self, params, connection=None, cancel=None):
@@ -277,6 +385,8 @@ class HostCalls(own.Part):
     def _check_routing(self, provider, params):
         """Refuse a gateway's switch, region or price ceiling given to a host whose type does not have it, before anything
         of the host         is written. A type not known is refused as the host is saved."""
+        if provider == 'chatgpt' and any(field in params for field in ('apiKey', 'sessionOnly', 'clearKey')):
+            raise invalid(_('Add a separate ChatGPT host without an API key.'))
         kind = self._type_of(provider)
         found = routing_refusal(kind, params) if kind else None
         if found is not None:

@@ -72,7 +72,7 @@ from ..structured import InvalidSchema
 from ..tab import ChatEditor
 from ..tool_calling import InvalidTools
 from ..tools import host_search
-from . import feedback
+from . import chatgpt, feedback
 from . import timeline as tl
 from .answering import Answering, compacting, newest
 from .approval_card import ApprovalCard, CompactToolRow, chosen, executors, owners_picker, role_chosen, role_question
@@ -773,10 +773,11 @@ class ChatTab(Gtk.Box):
             button.set_visible(chat)
         # The conversation, and under it the editor, whose handle parts them; a chat reopened begins with the editor's
         # pages folded away, a new one or a draft with them open.
+        self.plan_use = chatgpt.Questions(self, context.directory)
         self.editor.lines.append(self.editing_bar)
         self.timeline.set_size_request(-1, RUN_AREA_LEAST)
         top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        for child in (self.empty, self.timeline, self.notice):
+        for child in (self.empty, self.timeline, self.notice, self.plan_use.using):
             top.append(child)
         self.editor.fold(saved is not None)
         self.append(self.editor.place_under(top))
@@ -1107,6 +1108,7 @@ class ChatTab(Gtk.Box):
         context = session or str(uuid.uuid4())
         chat = self.mode == 'chat'
         sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), replacing=replacing)
+        sending.expected = (self.context.directory.host(settings.target.host_id), settings.target.model)
         self.error = ''
         if self._estimate_source:
             GLib.source_remove(self._estimate_source)
@@ -1244,6 +1246,7 @@ class ChatTab(Gtk.Box):
             self.task_id, self.state = task['id'], rd.REJECTED if refused else rd.NEW
             self._stopping = not refused and sending.cancel.is_cancelled()
         if not self.closing and not self._shutting_down:
+            self.plan_use.follow(task['id'], getattr(sending, 'expected', None))
             self.timeline.follow(task['id'])
         if self.mode == 'chat':
             self.emit('chat-updated', session, self.title)
@@ -1531,6 +1534,7 @@ class ChatTab(Gtk.Box):
         self._again_after = (task_id, again) if again is not None else None
         self.task_id, self.state = task_id, rd.NEW
         self._live.add(task_id)
+        self.plan_use.follow(task_id)
         self.timeline.follow(task_id)
 
     def _read_turns(self, session):
@@ -2295,6 +2299,10 @@ class ChatTab(Gtk.Box):
         record = reader.root.fields.get('request') or {}
         self._read_hosts(record)
         last = newest(self.timeline)
+        if reader is last and self.sending is None and self.plan_use.task != task_id:
+            self.plan_use.follow(task_id)
+            target = record.get('target') or {}
+            self.plan_use.using.select(self.context.directory.host(target.get('hostId')), target.get('model'))
         state = reader.root.fields.get('state')
         if reader.root.fields.get('truncated') and state in (rd.NEW, rd.WORKING):
             # Cut off with the engine unknown (its connection lost): no longer working here, whatever it is now.
@@ -2687,6 +2695,7 @@ class ChatTab(Gtk.Box):
     def _changed(self):
         if self._disposed:
             return
+        self.plan_use.check()
         sending = self.sending is not None
         working = self.request is not None and not self.closing
         waiting = self.waiting
@@ -2929,6 +2938,7 @@ class ChatTab(Gtk.Box):
         self.closing, self._discard_on_close = True, delete
         self._again_after = self._again = None
         self._close_callback = on_done
+        self.plan_use.close()
         self.answers.close()
         self.editor.close()
         self._sizes_heard()

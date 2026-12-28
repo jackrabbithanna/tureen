@@ -7429,6 +7429,94 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway에는 {0}이(가) 필요합니다."
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "API 키 없이 별도의 ChatGPT 호스트를 추가하세요."
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "ChatGPT에는 고정 주소와 유료 사용 승인이 필요하며 API 키를 사용할 수 없습니다."
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "ChatGPT 등록이 유효하지 않습니다. 별도의 호스트를 추가하세요."
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "같은 ChatGPT 계정을 사용하거나 별도의 호스트를 추가하세요."
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "로그인 시간이 초과되었습니다. 다시 시도하세요."
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "OpenAI에 연결할 수 없습니다. 연결을 확인하세요."
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "계정이나 작업 공간의 이름을 지정하세요. 저장 후 로그인할 수 있습니다."
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "ChatGPT 요금제 사용 중"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "사용량 관리"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "요금제 한도가 적용됩니다. OpenAI가 크레딧을 사용할 수 있습니다. Tureen의 달러 예산으로는 이 사용량을 제한할 수 없습니다."
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "창을 닫은 후에도 이번 실행에서 요금제 사용 허용"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "사용량을 확인했습니다. 새 요청을 허용합니다."
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "요금제 사용 활성화"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "로그인 확인"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "ChatGPT로 계속하기"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "로그인했습니다. 요금제 사용이 꺼져 있습니다."
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "이제 조건에 맞는 요청에 ChatGPT 요금제가 사용됩니다."
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "ChatGPT 요금제 사용을 환영합니다"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "본인의 작업에만 사용하세요. 만 13세 이상이며 현지 디지털 동의 연령 이상이어야 합니다. 로그인 시 OpenAI에 설치 ID가 전송됩니다. 요금제 사용을 거부할 수 있습니다."
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "요금제 사용 시 OpenAI에서 기록, 파일, 지침, 도구 결과가 포함된 요청을 처리합니다. Tureen은 기록을 로컬에, 인증 정보를 데스크톱 키 모음에 저장합니다."
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "로그아웃하면 로컬 사용이 중단됩니다. ChatGPT에서 접근 권한을 취소하려면 설정 → 보안 및 로그인 → ChatGPT로 로그인 → 연결 해제를 여세요."
+
 #: src/providers/chatgpt.py
 #, python-brace-format
 msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."

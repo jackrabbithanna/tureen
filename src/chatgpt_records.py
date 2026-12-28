@@ -63,10 +63,14 @@ class Records:
         digest = hashlib.sha256(host.encode()).hexdigest()
         self.label = digest[:12].upper()
         self.path = folder / ('chatgpt-session-' + digest)
+        self.welcomed = False
         self.history_tag = secrets.token_hex(16)
         try:
             with self.path.open('rb') as saved:
                 slot, state, *tags = saved.read(64).decode('ascii').split()
+            if tags and tags[-1] == 'welcome':
+                self.welcomed = True
+                tags.pop()
             if tags:
                 self.history_tag, = tags
                 if not re.fullmatch('[0-9a-f]{32}', self.history_tag):
@@ -90,7 +94,8 @@ class Records:
         try:
             with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as temp:
                 try:
-                    temp.write(f'{slot} {state} {tag}'.encode())
+                    suffix = ' welcome' if self.welcomed else ''
+                    temp.write(f'{slot} {state} {tag}{suffix}'.encode())
                     temp.flush()
                     os.fsync(temp.fileno())
                     os.replace(temp.name, self.path)

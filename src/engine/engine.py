@@ -134,11 +134,12 @@ class Holder:
     to be asked (`Engine.reachable`), and, for a command, the sessions its runs make that are not kept (`keep:
     none`): such a session is deleted once its run has ended and its holder has let go (`Engine.let_go`, as the
     connection closes), so the command reads what the run left before it goes. `gone` once let go."""
-    __slots__ = ('gone', 'kind', 'notify', 'pending', 'discovery', 'lock')
+    __slots__ = ('gone', 'kind', 'notify', 'pending', 'discovery', 'signing', 'lock')
 
     def __init__(self, kind: str = 'command'):
         self.notify: Any = None
         self.pending: dict = {}
+        self.signing: Any = None
         self.discovery: set = set()
         self.lock = threading.Lock()
         self.gone = False
@@ -1678,6 +1679,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             with holder.lock:
                 holder.gone = True
                 holder.pending.clear()
+                signing, holder.signing = holder.signing, None
                 discovery = list(holder.discovery)
                 holder.notify = None
             active = [run for run in self._runs.values() if run.plan_access is not None
@@ -1690,6 +1692,10 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             for context_id in ended:
                 del self._unkept[context_id]
             stopped = self._stopped
+        if signing:
+            signing[2].cancel()
+            if not stopped:
+                self._hosts_changed(signing[0])
         for cancel in discovery:
             cancel.cancel()
         if stopped:

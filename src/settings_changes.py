@@ -503,6 +503,10 @@ def _host(here: _Here, index: int, entry: dict) -> Optional[Change]:
     place = _place('hosts', index)
     kind = here.held.types.get(entry['provider'])
     credentials = 'urlCredentials' in entry
+    if kind and entry['provider'] == 'chatgpt':
+        if credentials or 'apiKey' in entry or entry['url'] != kind.fixed_url or not entry['paid']:
+            return Change(place, 'host', CHANGE if found else ADD, named, None, {}, False,
+                          _('ChatGPT requires its fixed address, paid approvals and no API key.'))
     if len(found) > 1:
         return Change(place, 'host', CHANGE, named, None, {}, False,
                       _('Two hosts here have this name and type, so the file’s cannot be matched to one.'))

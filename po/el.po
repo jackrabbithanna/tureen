@@ -7651,6 +7651,94 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Το Vercel AI Gateway απαιτεί {0}."
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "Προσθέστε ξεχωριστό διακομιστή ChatGPT χωρίς κλειδί API."
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "Το ChatGPT απαιτεί τη σταθερή του διεύθυνση και έγκριση χρεώσεων. Δεν δέχεται κλειδί API."
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "Άκυρη εγγραφή ChatGPT. Προσθέστε ξεχωριστό διακομιστή."
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "Χρησιμοποιήστε τον ίδιο λογαριασμό ChatGPT ή προσθέστε ξεχωριστό διακομιστή."
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "Έληξε ο χρόνος σύνδεσης. Δοκιμάστε ξανά."
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "Αδύνατη η επικοινωνία με την OpenAI. Ελέγξτε τη σύνδεσή σας."
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "Ονομάστε τον λογαριασμό ή τον χώρο εργασίας. Αποθηκεύστε για σύνδεση."
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "Χρήση συνδρομής ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "Διαχείριση χρήσης"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "Ισχύουν τα όρια της συνδρομής. Η OpenAI μπορεί να καταναλώσει μονάδες. Ο προϋπολογισμός του Tureen σε δολάρια δεν περιορίζει αυτή τη χρήση."
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "Να επιτρέπεται η χρήση της συνδρομής σε αυτή την εκτέλεση αφού κλείσω το παράθυρο"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "Έλεγξα τη χρήση. Να επιτρέπονται νέα αιτήματα."
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "Ενεργοποίηση χρήσης συνδρομής"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "Έλεγχος σύνδεσης"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "Συνέχεια με ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "Συνδεθήκατε. Η χρήση της συνδρομής είναι ανενεργή."
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "Τα επιλέξιμα αιτήματα χρησιμοποιούν πλέον τη συνδρομή σας στο ChatGPT."
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "Καλώς ήρθατε στη χρήση της συνδρομής ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "Μόνο για δική σας εργασία, από 13 ετών και τουλάχιστον στην τοπική ηλικία ψηφιακής συναίνεσης. Η OpenAI λαμβάνει αναγνωριστικό εγκατάστασης κατά τη σύνδεση. Μπορείτε να αρνηθείτε τη χρήση της συνδρομής."
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "Όταν χρησιμοποιείτε τη συνδρομή, η OpenAI επεξεργάζεται τα αιτήματα με το ιστορικό, τα αρχεία, τις οδηγίες και τα αποτελέσματα εργαλείων. Το Tureen διατηρεί το ιστορικό τοπικά και τα διαπιστευτήρια στην κλειδοθήκη της επιφάνειας εργασίας."
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "Η αποσύνδεση σταματά την τοπική χρήση. Για ανάκληση πρόσβασης στο ChatGPT, ανοίξτε Ρυθμίσεις → Ασφάλεια και σύνδεση → Σύνδεση με ChatGPT → Αποσύνδεση."
+
 #: src/providers/chatgpt.py
 #, python-brace-format
 msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."
