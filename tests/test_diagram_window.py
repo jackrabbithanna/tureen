@@ -195,6 +195,10 @@ class ZoomTests(WindowCase):
         self.assertEqual(self.place(window), (800, 300))
 
     def test_the_picture_at_hand_stands_scaled_until_the_new_one_is_there(self):
+        # A key's scrolling is animated: a part asked for on its way would hold more above than one asked for at the end.
+        settings = Gtk.Settings.get_default()
+        self.addCleanup(settings.set_property, 'gtk-enable-animations', settings.get_property('gtk-enable-animations'))
+        settings.set_property('gtk-enable-animations', False)
         self.engine.size = (3000, 1500)
         window = self.shown(self.opened())
         view, before = window.view, window.view.sharp
