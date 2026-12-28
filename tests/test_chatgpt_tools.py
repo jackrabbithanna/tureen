@@ -63,6 +63,11 @@ def events(*output):
     return result
 
 
+def unlisted(stream):
+    """The same stream as a plan sends it: its final response lists no items."""
+    return [*stream[:-1], dict(stream[-1], response=dict(stream[-1]['response'], output=[]))]
+
+
 class Script(Transport):
     def __init__(self, case):
         super().__init__()
@@ -203,8 +208,9 @@ class ToolsTests(AgentCase):
             stream = events(call())
             stream[index].update(change)
             bad.append(stream)
+        bad.extend([unlisted(stream) for stream in bad])
         bad.append(events(call())[-1:])
-        for response in (dict(output=[]), dict(output=[dict(call(), arguments='{}')]), dict(status='in_progress'),
+        for response in (dict(output=[dict(call(), arguments='{}')]), dict(status='in_progress'),
                          dict(output=[dict(call(), namespace='other')])):
             stream = events(call())
             stream[-1]['response'].update(response)
@@ -322,6 +328,85 @@ class ToolsTests(AgentCase):
         self.assertEqual(end['webSources'], [SOURCE])
         self.assertEqual(end['citations'], [dict(web=True, start=5, end=10, text='', **SOURCE)])
         self.assertNotIn(SECRET, str(self.stored(key)))
+
+    def test_final_response_may_encrypt_reasoning_anew_and_name_more_sources(self):
+        """As OpenAI streams most replies where a search is offered, which were refused as failed."""
+        offered = [*TOOLS, host_search.entry(None)]
+        anew = dict(REASON, encrypted_content='opaque anew')
+        more = dict(SEARCH, action=dict(SEARCH['action'], sources=[
+            *SEARCH['action']['sources'], dict(type='url', url='https://example.org/more')]))
+        for streamed, last in (((REASON, call()), (anew, call())), ((REASON, SEARCH, CITED), (anew, more, CITED))):
+            with self.subTest(last=[item['type'] for item in last]):
+                stream = events(*streamed)
+                stream[-1]['response']['output'] = list(last)
+                self.transport.replies = [stream]
+                end = list(self.provider.chat(SLUG, USER, tools=offered))[-1]
+                self.assertTrue(end['done'])
+                kept = [part['value'] for part in end['message']['carried'] if part['type'] == 'reasoning']
+                self.assertEqual(kept, ['opaque anew'])  # what is sent back is the final response's
+                if last[-1]['type'] == 'function_call':
+                    self.assertEqual(end['message']['tool_calls'], [
+                        dict(id='read1', function=dict(name='read', arguments=READ))])
+                else:
+                    search, = end['message']['searches']
+                    self.assertEqual([found['url'] for found in search['results']],
+                                     [SOURCE['url'], 'https://example.org/more'])
+        # Another item at its place, or a call that is not the one streamed, is refused as before.
+        for last in ((dict(anew, id='other'), call()), (SEARCH, call()), (call(), anew), (anew,),
+                     (anew, dict(call(), arguments='{}'))):
+            with self.subTest(refused=[item['type'] for item in last]):
+                stream = events(REASON, call())
+                stream[-1]['response']['output'] = list(last)
+                self.transport.replies = [stream]
+                self.assertRaises(ProviderError, lambda: list(self.provider.chat(SLUG, USER, tools=offered)))
+
+    def test_final_response_may_list_no_items(self):
+        """As a plan ends every reply, which refused all of them as failed."""
+        offered = [*TOOLS, host_search.entry(None)]
+        for output in ((call(),), (REASON, call(), call(key='b')), (PHASE, call()), (REASON, SEARCH, CITED),
+                       (PHASE, dict(PHASE, id='msg2', phase='final_answer'))):
+            with self.subTest(output=[item['type'] for item in output]):
+                self.transport.replies = [events(*output), unlisted(events(*output))]
+                listed, plan = (list(self.provider.chat(SLUG, USER, tools=offered)) for _i in range(2))
+                self.assertTrue(plan[-1]['done'])
+                self.assertEqual(plan, listed)
+
+    def test_a_plan_s_run_with_no_items_listed_calls_its_tools_and_ends(self):
+        first, second = call('kit_read', 'a', dict(key='a')), call('kit_read', 'b', dict(key='b'))
+        self.transport.replies = [unlisted(events(first, second)), unlisted(events(CITED))]
+        task = self.run_agent(target=TARGET, tools=['kit_read'])
+        self.completed(task)
+        self.assertEqual([item['call_id'] for item in self.posts[-1]['input'][-4:]], ['a', 'b', 'a', 'b'])
+        self.assertEqual(len(self.ended(task['id'])), 2)
+
+    def test_a_reply_refused_says_which_check_it_did_not_pass(self):
+        other = events(dict(call(), namespace='other'))
+        final = events(REASON, call())
+        final[-1]['response']['output'] = [REASON, dict(call(), arguments=json.dumps(dict(path=SECRET)), added=SECRET)]
+        cut = unlisted(events(call()))
+        del cut[-2]
+        item = dict(type='function_call', name='read', namespace='other', status='in_progress')
+        both = ['reasoning', 'function_call']
+        for stream, place, expected in (
+                (other, 'take', dict(event='response.output_item.added', item=item, streamed=['function_call'], final=[])),
+                (final, 'finish', dict(event='response.completed', streamed=both, final=both,
+                                       differ={'1': ['added', 'arguments']})),
+                (cut, 'finish', dict(event='response.completed', streamed=['function_call'], final=[]))):
+            with self.subTest(place=place, expected=expected):
+                self.transport.replies = [stream]
+                with self.assertRaises(ProviderError) as raised:
+                    list(self.provider.chat(SLUG, USER, tools=TOOLS))
+                found = dict(raised.exception.diagnostics['check'])
+                self.assertRegex(found.pop('at'), f'^{place}:[0-9]+$')
+                self.assertEqual(found, expected)
+                for private in (SECRET, 'notes.txt', 'read1', 'opaque'):
+                    self.assertNotIn(private, str(raised.exception.diagnostics))
+        # It is kept with the run.
+        self.transport.replies = [events(dict(call('kit_read', 'a', dict(key='a')), namespace='other'))]
+        task = self.run_agent(target=TARGET, tools=['kit_read'])
+        self.assertEqual(task['status']['state'], rec.FAILED)
+        end = self.ours(self.stored_of(task['id'], ev.TEXT_MESSAGE_END)[0])
+        self.assertEqual(end['providerError']['check']['item'], dict(item, name='kit_read'))
 
     def test_plan_search_needs_a_separate_answer(self):
         self.transport.replies = [[DELTA, FINISH], [DELTA, FINISH]]

@@ -1,6 +1,7 @@
 """The two requests a local ChatGPT session can make. Permission belongs to the caller of this connection."""
 import re
 import time
+import traceback
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
 from gettext import gettext as _
@@ -165,7 +166,34 @@ class _Request:
         return (status == 403 or 'policy' in code or 'web_search' in code or code == UNSUPPORTED[0]
                 or param == 'tools' and self.search_index == 0)
 
-    def failure(self, status, decoded):
+    def check(self, error, event, round_):
+        """Which check of `functions.Round` a reply did not pass, for the run's record (`failure`'s `check`): its place
+        in the source, the event's type and its item's type, name, namespace and status, the types of the items
+        streamed and of the final response's, and the names of the fields in which those differ. Never a text, an
+        argument or an id the server sent."""
+        frames = [frame for frame in traceback.extract_tb(error.__traceback__)
+                  if frame.filename.endswith('chatgpt_tools.py') and frame.name != '_require']
+        item, output = table(event.get('item')), table(event.get('response')).get('output')
+        final = output if isinstance(output, list) else []
+
+        def types(items):
+            return [self._field(table(one).get('type')) for one in items][:20]
+
+        found = dict(at=f'{frames[-1].name}:{frames[-1].lineno}' if frames else None,
+                     event=self._field(event.get('type')), streamed=types(round_.parts.values()), final=types(final))
+        if item:
+            found['item'] = {name: self._field(item.get(name)) for name in ('type', 'name', 'namespace', 'status')}
+        differ = {}
+        for index, one in list(round_.finished.items())[:20]:
+            last = table(final[index]) if index < len(final) else {}
+            names = [self._field(name) for name in sorted({*one, *last}, key=str) if one.get(name) != last.get(name)]
+            if last and names:
+                differ[str(index)] = names[:20]
+        if differ:
+            found['differ'] = differ
+        return found
+
+    def failure(self, status, decoded, check=None):
         assert self.message is not None  # prepare ran before the send
         raw = table(decoded)
         response = table(raw.get('response'))
@@ -192,6 +220,8 @@ class _Request:
         counts = platform.counts(table(response.get('usage')), 0)
         if counts:
             info['metrics'] = counts
+        if check:
+            info['check'] = check
         if code == LIMIT:
             info.update(recovery='usage', url=USAGE)
             words = _limited()
@@ -362,7 +392,7 @@ class ChatGPTProvider(Provider):
         self.show_model(model, cancellable=cancel)
         self.guard(model, cancel)
         round_ = functions.Round(body)
-        invalid = False
+        unfit = None
         with self._request(model) as request:
             if round_.search:
                 request.search_index = len(body['tools']) - 1
@@ -374,22 +404,22 @@ class ChatGPTProvider(Provider):
                     if event is None:
                         continue
                     kind = event.get('type')
-                    if not invalid:
+                    if unfit is None:
                         try:
                             round_.take(event)
-                        except (TypeError, ValueError, KeyError):
+                        except (TypeError, ValueError, KeyError) as error:
                             # Keep streamed text and a subsequent failure's diagnostics, never partial calls.
-                            invalid = True
+                            unfit = request.check(error, event, round_)
                     if kind == 'response.output_text.delta' and event.get('delta'):
                         yield {'message': {'content': text(event.get('delta'))}}
                     elif kind == 'response.completed':
                         response = table(event.get('response'))
-                        if invalid or response.get('status') != 'completed' or response.get('incomplete_details'):
-                            raise request.failure(None, event)
+                        if unfit or response.get('status') != 'completed' or response.get('incomplete_details'):
+                            raise request.failure(None, event, unfit)
                         try:
                             message = round_.finish(response, request.secret, self.registration)
-                        except (TypeError, ValueError, KeyError, RecursionError):
-                            raise request.failure(None, event) from None
+                        except (TypeError, ValueError, KeyError, RecursionError) as error:
+                            raise request.failure(None, event, request.check(error, event, round_)) from None
                         self.guard(model, cancel)
                         figures = platform.counts(table(response.get('usage')), 0, len(message.get('searches', ())))
                         message['content'] = request.pending

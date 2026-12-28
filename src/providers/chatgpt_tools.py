@@ -77,8 +77,19 @@ def check_history(history):
     _require(not pending)
 
 
+def _same(last, item):
+    """Whether an item of the final response is the one streamed at its place. A call is run here, so every field of
+    it must be the same. Any other item is known by its type and id: OpenAI may encrypt a reply's reasoning anew in
+    its final response, as it mostly does where a search is offered, and name more sources of a search there (measured
+    on 2026-12-28)."""
+    if item['type'] == CALL:
+        return last == item
+    return isinstance(last, dict) and (last.get('type'), last.get('id')) == (item['type'], item['id'])
+
+
 class Round:
-    """Match streamed parts by output index and item id, then compare with the final response."""
+    """Match streamed parts by output index and item id, then compare with the final response (`_same`). A plan's final
+    response lists no items (measured on 2026-12-28): the reply is then the items streamed, each of them done."""
 
     def __init__(self, body):
         tools = body.get('tools', ())
@@ -161,9 +172,13 @@ class Round:
     def finish(self, response, secret, registration):
         output = response.get('output', [])
         _require(isinstance(output, list) and self.parts.keys() == self.finished.keys())
-        if self.arguments:
-            _require(len(output) == len(self.finished))
-        _require(all(index < len(output) and output[index] == item for index, item in self.finished.items()))
+        if output:
+            if self.arguments:
+                _require(len(output) == len(self.finished))
+            _require(all(index < len(output) and _same(output[index], item) for index, item in self.finished.items()))
+            items = list(enumerate(output))
+        else:
+            items = sorted(self.finished.items())
         calls: list = []
         kept: list = []
         waiting: list = []
@@ -172,7 +187,7 @@ class Round:
         marks: list = []
         offset = 0
         spans = []
-        for index, item in enumerate(output):
+        for index, item in items:
             _require(isinstance(item, dict))
             kind = item.get('type')
             if kind == CALL:
