@@ -334,8 +334,8 @@ class ChildTests(SubagentCase):
                        tools=['kit_read', 'kit_write', plans.NAME, *subagents.NAMES])
         task_id = task['id']
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        # Named tools narrowed to kit_read: the plan with them, the run having it.
-        self.assertEqual(self.offered(self.asked[a][0]), sorted(['kit_read', plans.NAME]))
+        # Named tools narrowed to kit_read: the plan with them, the run having it, and the diagrams under its switch.
+        self.assertEqual(self.offered(self.asked[a][0]), sorted(['kit_read', plans.NAME, 'draw_diagram']))
         child = self.child_id(task_id, 'a')
         written = [event for event in self.stored_of(task_id, ev.ACTIVITY_SNAPSHOT)
                    if event['activityType'] == plans.TYPE]

@@ -931,12 +931,12 @@ class MarkdownView(Gtk.Box):
                     i += 1
                 
                 block = {'type': 'code', 'lang': lang, 'content': "\n".join(code_lines)}
-                named = named_diagram(lang, block['content']) if self._names is not None else None
+                names = getattr(self, '_names', None)  # none where the parser is used without a view
+                named = named_diagram(lang, block['content']) if names is not None else None
                 if is_diagram(lang):
                     block.update(type='diagram', closed=closed)
                 elif named is not None:
-                    block.update(type='diagram', named=named,
-                                 lang='mermaid' if (self._names or {}).get(named) is not None else lang)
+                    block.update(type='diagram', named=named, lang='mermaid' if (names or {}).get(named) is not None else lang)
                 blocks.append(block)
                 continue
             
