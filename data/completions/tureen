@@ -15,7 +15,7 @@ _tureen_groups='agents collections history hosts memory recipe rules settings sk
 _tureen_actions()
 {
     case $1 in
-        '') echo 'agents chat collections decide history hosts image mcp memory models quick-ask recipe revert rules run search settings skills tools' ;;
+        '') echo 'agents chat collections decide diagram history hosts image mcp memory models quick-ask recipe revert rules run search settings skills tools' ;;
         'agents') echo 'list show import export delete' ;;
         'collections') echo 'list create add build delete' ;;
         'history') echo 'list show plan changes compact export' ;;
@@ -48,6 +48,7 @@ _tureen_options()
         'collections build') echo '-h --help' ;;
         'collections delete') echo '-h --help --yes-delete' ;;
         'decide') echo "-h --help --state --question --criteria --image --host --model --role $run" ;;
+        'diagram') echo '-h --help -o --output --check --dark --json' ;;
         'history') echo '-h --help' ;;
         'history list') echo '-h --help --activity --kind --limit --json' ;;
         'history show') echo '-h --help --json' ;;
@@ -195,6 +196,7 @@ _tureen_argument()
     case "$1:$2" in
         'search:0'|'collections add:0'|'collections build:0'|'collections delete:0') _tureen_names collections ;;
         'collections add:'*) _tureen_files '' ;;
+        'diagram:0') _tureen_files '' ;;
         'tools call:0') _tureen_names tools ;;
         'history show:0'|'history plan:0'|'history changes:0'|'history compact:0'|'history export:0'|'revert:0') _tureen_names sessions ;;
         'settings get:0') _tureen_names settings ;;

@@ -27,6 +27,7 @@ from src.agent import plan_document as documents
 from src.agent import create_skill, presets, skill_list, skill_tools
 from src.agent import recipe as recipes
 from src.agent import subagents
+from src.diagrams import files
 from src.engine import events as ev
 from src.engine import records as rec
 from src.mcp.client import Listed
@@ -518,6 +519,7 @@ TABLE = {
     'create_collection': ('ProductRows', 'a collection of the longest name; and, refused, the models of 5,000 on a host'),
     'add_to_collection': ('ProductRows', 'a stored text of 1 MB, the longest title, its embeddings scripted'),
     'read_resource': ('ProductRows', 'a resource of 1 MB of an outside server, scripted; and a list of 2,000'),
+    'render_diagram': ('ProductRows', 'a diagram with a title of 20,000 characters and a text form of 1 MB, scripted (WP-400)'),
     'fetch_url': ('ProductRows', 'a page of 1 MB of text, its fetch and resolving scripted'),
     'generate_text': ('ModelRows', 'a reply of 1 MB from a scripted host'),
     'decide': ('ModelRows', 'a decision of every question of the fixture, stored as decision#n'),
@@ -638,6 +640,14 @@ class ProductRows(Rows):
                                          'media_type': 'image/png'})
         self.both('view_image', [store_image], [call('view_image', {'image': {'ref': 'image#1'}})], 'image#1',
                   reader=False)
+
+    def test_render_diagram(self):
+        drawn = {'type': 'made', 'width': 40.0, 'height': 20.0, 'svg': '<svg/>', 'title': 'é' * 20_000, 'text': lines(MEGABYTE)}
+        engine = getattr(self.engine, 'inner', self.engine)
+        with patch.object(engine, 'draw_diagram', return_value=drawn), \
+                patch('src.tools.diagram.picture', return_value=files.File(b'\x89PNG\r\n\x1a\n', 80, 40)):
+            given, _without = self.both('render_diagram', [], [call('render_diagram', {'source': 'x'})], 'line 0 ')
+        self.assertIn('(cut here; the whole is text#', given.content)
 
     def test_read_result(self):
         # The tool reads only where the run has it: once, with it.

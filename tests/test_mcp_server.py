@@ -49,7 +49,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PNG = base64.b64decode(json.loads((ROOT / 'tests' / 'fixtures' / 'images_openrouter.json').read_text())
                        ['answer']['data'][0]['b64_json'])
 # The product's tools whose risk is `read` for every call, and so marked read-only for a client.
-READ_ONLY = ['search_collection', 'list_models', 'view_image', 'read_result', 'read_document']
+READ_ONLY = ['search_collection', 'list_models', 'view_image', 'read_result', 'read_document', 'render_diagram']
+# What a client is offered of the product: the tools anyone is, and the one for outside clients alone (WP-400).
+OFFERED = [*PRODUCT, 'render_diagram']
 # A call of each of the kit's tools under the `mcp` profile, and whether it is answered as a failure: the classes
 # that would ask are refused, there being nobody to ask.
 KIT_CALLS = {
@@ -240,7 +242,7 @@ class ListTests(McpCase):
     def test_every_tool_is_listed_with_its_title_schemas_and_whether_it_only_looks_things_up(self):
         tools = self.client().result('tools/list')['tools']
         kit = {**self.kit, **self.handles}
-        self.assertEqual([tool['name'] for tool in tools], [*PRODUCT, *kit])
+        self.assertEqual([tool['name'] for tool in tools], [*OFFERED, *kit])
         for tool in tools:
             with self.subTest(tool=tool['name']):
                 self.assertIsInstance(tool['title'], str)
@@ -250,7 +252,8 @@ class ListTests(McpCase):
                     self.assertEqual((tool['title'], tool['inputSchema'], tool.get('outputSchema')),
                                      (kit[tool['name']].title, kit[tool['name']].input_schema,
                                       kit[tool['name']].output_schema))
-        self.assertEqual(tools, self.engine.list_tools()['tools'])
+        self.assertEqual(tools, self.engine.list_tools({'clients': True})['tools'])
+        self.assertEqual([tool for tool in tools if tool['name'] != 'render_diagram'], self.engine.list_tools()['tools'])
 
     def test_another_mcp_server_s_tool_is_never_listed_nor_called(self):
         # An outside server's tool (step 6, `tools.mcp`), in the registry beside Tureen's own.
@@ -286,7 +289,7 @@ class ListTests(McpCase):
         client = self.client()
         self.db.settings.set(MCP_TOOLS, ['kit_read', 'generate_text', 'gone_tool'])
         names = [tool['name'] for tool in client.result('tools/list')['tools']]
-        self.assertEqual(names, [name for name in [*PRODUCT, *self.kit, *self.handles]
+        self.assertEqual(names, [name for name in [*OFFERED, *self.kit, *self.handles]
                                  if name not in ('kit_read', 'generate_text')])
         for name, arguments in (('kit_read', {'key': 'a'}), ('generate_text', {'prompt': 'Hi'})):
             with self.subTest(tool=name):

@@ -3109,6 +3109,10 @@ msgstr "Modifier le fichier"
 msgid "Export Diagram"
 msgstr "Exporter le diagramme"
 
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "Dessiner un diagramme"
+
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
 msgstr "Le texte à remplacer n’est pas dans le fichier tel qu’il est maintenant : la modification échouerait."
@@ -9767,6 +9771,58 @@ msgstr "sans réponse"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "réponse non valide"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Dessiner un diagramme Mermaid en texte ou en image"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Dessiner un diagramme Mermaid et l’afficher en caractères, ou l’écrire dans un fichier SVG ou PNG. Un diagramme erroné est signalé avec sa ligne. Aucun modèle n’est interrogé et rien n’est récupéré sur le web."
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Le fichier contenant le texte Mermaid, sans bloc de code Markdown. Avec - ou sans fichier, l’entrée standard"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "Écrire une image dans ce nouveau fichier, SVG ou PNG selon la fin de son nom, .svg ou .png"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "Seulement vérifier le diagramme, et ne rien afficher s’il peut être dessiné"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "Dessiner l’image dans les couleurs sombres"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "Afficher le résultat de l’appel en JSON, sans l’image"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "Donnez un diagramme : un fichier, ou son texte sur l’entrée standard."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0} n’est pas du texte UTF-8 : {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "Le diagramme compte plus de {0} caractères, le maximum que Tureen dessine."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o demande un fichier dont le nom se termine par .svg ou .png, pas {0}."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "Le diagramme n’a pas pu être dessiné. {0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"

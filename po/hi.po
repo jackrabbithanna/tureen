@@ -3054,6 +3054,10 @@ msgstr "फ़ाइल संपादित करें"
 msgid "Export Diagram"
 msgstr "आरेख निर्यात करें"
 
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "आरेख बनाएँ"
+
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
 msgstr "बदला जाने वाला पाठ फ़ाइल में अभी जैसा है उसमें नहीं है, इसलिए संपादन विफल होगा।"
@@ -9663,6 +9667,58 @@ msgstr "उत्तर नहीं मिला"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "मान्य उत्तर नहीं"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Mermaid आरेख को पाठ या चित्र के रूप में बनाएँ"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Mermaid आरेख बनाएँ और उसे अक्षरों में छापें, या उसे SVG या PNG फ़ाइल में लिखें। त्रुटिपूर्ण आरेख उसकी पंक्ति के साथ बताया जाता है। किसी मॉडल से नहीं पूछा जाता, और वेब से कुछ नहीं लाया जाता।"
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Mermaid पाठ वाली फ़ाइल, Markdown कोड ब्लॉक के बिना। - के साथ या इसके बिना, मानक इनपुट"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "इस नई फ़ाइल में चित्र लिखें, उसके नाम के अंत .svg या .png के अनुसार SVG या PNG"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "आरेख को केवल जाँचें, और बनाया जा सकता हो तो कुछ न छापें"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "चित्र को गहरे रंगों में बनाएँ"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "कॉल का परिणाम JSON के रूप में, चित्र के बिना, प्रिंट करें"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "एक आरेख दें: एक फ़ाइल, या मानक इनपुट पर उसका पाठ।"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0} UTF-8 पाठ नहीं है: {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "आरेख में {0} से अधिक अक्षर हैं, जो Tureen द्वारा बनाए जाने की अधिकतम सीमा है।"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o को ऐसी फ़ाइल चाहिए जिसका नाम .svg या .png पर समाप्त हो, {0} नहीं।"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "आरेख बनाया नहीं जा सका। {0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"

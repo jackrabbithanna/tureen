@@ -1242,7 +1242,7 @@ DEFS.update({
                        {'outputSchema': {'type': 'object'},
                         'annotations': _object({}, {'readOnlyHint': {'type': 'boolean'}}),
                         'outside': _object({'serverId': ID, 'server': TEXT, 'tool': TEXT, 'readOnly': FLAG})}),
-    'tools/list#params': _object({}, {'contextId': ID, 'preset': ID}),
+    'tools/list#params': _object({}, {'contextId': ID, 'preset': ID, 'clients': FLAG}),
     'tools/list#result': _object({'tools': {'type': 'array', 'items': _ref('McpTool')}}),
 })
 

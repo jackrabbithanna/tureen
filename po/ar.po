@@ -3063,6 +3063,10 @@ msgstr "تعديل ملف"
 msgid "Export Diagram"
 msgstr "تصدير المخطط"
 
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "رسم مخطط"
+
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
 msgstr "النص المراد استبداله غير موجود في الملف كما هو الآن، لذا سيفشل التعديل."
@@ -9736,6 +9740,58 @@ msgstr "بلا إجابة"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "إجابة غير صالحة"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "رسم مخطط Mermaid كنص أو كصورة"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "رسم مخطط Mermaid وطباعته بالأحرف، أو كتابته إلى ملف SVG أو PNG. يُذكر المخطط المعيب مع سطره. لا يُسأل أي نموذج، ولا يُجلب شيء من الويب."
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "الملف الذي يحوي نص Mermaid، من دون سياج Markdown. مع - أو من دونه، الإدخال القياسي"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "كتابة صورة إلى هذا الملف الجديد، بصيغة SVG أو PNG بحسب نهاية اسمه، ‎.svg أو ‎.png"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "التحقق من المخطط فقط، وعدم طباعة شيء إذا كان رسمه ممكنًا"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "رسم الصورة بالألوان الداكنة"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "اطبع نتيجة الاستدعاء بصيغة JSON، من دون الصورة"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "أعطِ مخططًا: ملفًا، أو نصه على الإدخال القياسي."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0} ليس نصًا بترميز UTF-8: {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "يحوي المخطط أكثر من {0} حرف، وهو أقصى ما يرسمه Tureen."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "يحتاج ‎-o إلى ملف ينتهي اسمه بـ ‎.svg أو ‎.png، وليس {0}."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "تعذّر رسم المخطط. {0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"

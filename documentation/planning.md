@@ -22,6 +22,7 @@ What holds for both:
 The orchestrator writes the document in Markdown with **Write a Plan** (`write_plan`): the goal, what it found, the approach and why, what will change, how it will be checked and what is still open. It is told to write one when you ask for a plan, or before large work that needs one, and none for a small task. With [Plan first](#plan-first) on, it is told to write one for every task it plans.
 
 - **One for each session, every version kept.** The orchestrator gives the whole document, or changes one passage of it, and each time a new version is kept, numbered from 1. How many, and how long one may be, is under [What is kept](#what-is-kept).
+- **Diagrams** in the document, written as Mermaid text, are drawn. When a version is kept, the orchestrator is told which of its new or changed diagrams are faulty, with the line and what is wrong, so that it can mend them in the next version: see [Diagrams in a plan](diagrams.md#diagrams-in-a-plan).
 - **In the timeline** it is one line, with the version's number and the document's title, such as **Plan written, version 2: Tidy the notes**, and **Open**, which opens [the plan window](#the-plan-window) at that version.
 - **A turn made again.** A version written in a turn that was replaced since is kept, but is no longer the session's document: that is the newest version of the turns that stand.
 - **Cleared by the orchestrator** when a new task is not part of it, as each later run is told to do: the session then has no document until another is written, the timeline says **Plan document cleared**, and the versions before are kept. A model may leave this undone.
@@ -54,14 +55,14 @@ While steps are left, the page's title says how many are done, such as **Plan 2/
 The plan window shows the document at full size, beside the main window, so that you can read it next to the run's timeline. Open it with **Open Plan** on the **Plan** page or on the card that asks for the plan's approval, or with **Open** on the timeline's line of a version. A tab has one: opened again, the same window comes forward, at the version you opened. It closes with its tab. A session shown in the [Activity window](agents.md#the-activity-window) has a plan window too, which takes no comments.
 
 - **Beside the document** is a column: **Contents**, the document's headings, each of which brings its part into view; **Steps**, the session's checklist; and your [comments](#comments). In a narrow window the column folds away, and **Toggle Sidebar** shows it.
-- **Copy** puts the version shown on the clipboard, in Markdown. **Save as Markdown…** asks where to save it, and writes it exactly as it was written.
+- **Copy** puts the version shown on the clipboard, in Markdown. **Save as Markdown…** asks where to save it, and writes it exactly as it was written. Where the version has a diagram that can be drawn, the button is a menu: **As Written** does that, and **With SVG Images** and **With PNG Images** ask for a folder and write the document there, with each diagram as a picture in a file beside it.
 - **A version written while you read** moves nothing: a banner says **Version 3 has been written.**, and **Show It** goes to it.
 
 ### Versions
 
 **Version** lists every version kept, each with what it is, such as **Version 3 (newest, approved)**: **newest**, **approved**, **from the answer** (Tureen kept it from the agent's answer, see [Approving the plan](#approving-the-plan)), **from a replaced turn**, or **cleared**, which shows **The plan was cleared here.** in place of a text.
 
-**Compare with** names another version. The document is then drawn block by block, a block being a heading, a paragraph, a whole list, a table or a block of code, and each that differs is marked in words, **Added**, **Removed** or **Changed**, with a bar at its side. **Before**, under a changed block, unfolds what it was. A line counts them, such as **Compared with version 1: 2 added, 1 changed**, or says **No differences**, and **Previous Change** and **Next Change** go from one to the next. **None** ends the comparing.
+**Compare with** names another version. The document is then drawn block by block, a block being a heading, a paragraph, a whole list, a table or a block of code, and each that differs is marked in words, **Added**, **Removed** or **Changed**, with a bar at its side. **Before**, under a changed block, unfolds what it was. A diagram is a block too: one that was changed is shown as it is now, and **Before** has the picture of what it was. A line counts them, such as **Compared with version 1: 2 added, 1 changed**, or says **No differences**, and **Previous Change** and **Next Change** go from one to the next. **None** ends the comparing.
 
 ### Answering from the window
 
@@ -72,6 +73,7 @@ While the run waits for the plan's approval, a bar at the bottom asks **Approve 
 You can comment on the document, and the agent revises it.
 
 - **On words of it:** select them and choose **Comment**, the button, Ctrl+Alt+M, or the menu of the selection. The words are taken from one part of the document at a time: a stretch of text, one block of code or one cell of a table. A comment keeps at most 600 characters of them, the heading they stand under and the version.
+- **On a diagram:** press **Comment** under it. The comment quotes the diagram's source.
 - **On all of it:** **Comment on the Whole Plan**, in the column.
 
 The comments collect under **Comments (2)** in the column, each with **Edit** and **Remove**. One whose words the version shown no longer has stays, and says **Not in version 3.** They are kept with the session's unsent text until you send them, so closing the window, the tab or Tureen loses none.

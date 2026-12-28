@@ -2986,6 +2986,10 @@ msgstr "编辑文件"
 msgid "Export Diagram"
 msgstr "导出图表"
 
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "绘制图表"
+
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
 msgstr "要替换的文本不在文件当前的内容中，因此编辑会失败。"
@@ -9483,6 +9487,58 @@ msgstr "未回答"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "无效回答"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "将 Mermaid 图表绘制为文本或图片"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "绘制 Mermaid 图表并以字符输出，或将其写入 SVG 或 PNG 文件。有错误的图表会连同所在行一起指出。不询问任何模型，也不从网络获取任何内容。"
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "包含 Mermaid 文本的文件，不带 Markdown 代码围栏。使用 - 或不指定时为标准输入"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "将图片写入此新文件，按名称结尾 .svg 或 .png 决定为 SVG 或 PNG"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "仅检查图表，能够绘制时不输出任何内容"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "使用深色配色绘制图片"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "以 JSON 形式输出调用结果，不含图片"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "请提供一个图表：一个文件，或通过标准输入提供其文本。"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0} 不是 UTF-8 文本：{1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "图表超过 {0} 个字符，这是 Tureen 能绘制的上限。"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o 需要名称以 .svg 或 .png 结尾的文件，而不是 {0}。"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "无法绘制图表。{0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"

@@ -105,7 +105,7 @@ Give a model a task, and it works on it in turns, calling tools and reading thei
 - Message the agent while it works, pause and continue, and get a desktop notification when it needs you, has something to tell you, or ends
 - The run and its settings are split by a handle you can drag, and the settings fold away to one line
 
-[Agent runs →](documentation/agents.md) · [Planning →](documentation/planning.md) · [Skills →](documentation/skills.md) · [Files, commands and git →](documentation/os-agent.md)
+[Agent runs →](documentation/agents.md) · [Planning →](documentation/planning.md) · [Diagrams →](documentation/diagrams.md) · [Skills →](documentation/skills.md) · [Files, commands and git →](documentation/os-agent.md)
 
 ### Sub-agents
 

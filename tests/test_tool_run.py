@@ -470,7 +470,7 @@ class ListTests(ToolCase):
             self.engine.list_tools({'contextId': 'any'})  # a session there is not
 
     def test_bad_params_are_refused(self):
-        for params in ({'contextId': 3}, {'contextId': ''}, {'more': 1}):
+        for params in ({'contextId': 3}, {'contextId': ''}, {'clients': 'yes'}, {'more': 1}):
             with self.subTest(params=params), self.assertRaises(InvalidParamsError):
                 self.engine.list_tools(params)
 

@@ -3,8 +3,8 @@
 search and read, and MCP over HTTP. Each reads and writes through the engine's calls on a lane of its own, one
 call after another in the order made, and reads again on the notice of a change made anywhere.
 
-- **Tools** (`McpTools`): a switch for each tool `tools/list` gives (`Directory.tools`), on unless the setting
-  `mcp_server.tools` names it; switching one writes the whole list of the names switched off (`settings/set`), names
+- **Tools** (`McpTools`): a switch for each of Tureen's own tools `tools/list` gives with `clients`, those for outside
+  clients alone among them, on unless the setting `mcp_server.tools` names it; switching one writes the whole list of the names switched off (`settings/set`), names
   the list does not hold kept as they are.
 - **Models** (`McpModels`): the `mcp` profile's allowed models (`allowedModels/list` and `allowedModels/set`, the
   window's alone), drawn as the session's panel draws its own (`session_guards`): a check for each host's every model,
@@ -25,6 +25,7 @@ from typing import Optional
 
 from gi.repository import Adw, GLib, Gtk
 
+from ..directory import view_tool
 from ..drafts import Lane
 from ..settings_registry import DEFAULT_HTTP_PORT, MCP_COLLECTIONS, MCP_HTTP, MCP_HTTP_PORT, MCP_TOOLS
 from .role_picker import RolePicker, entries_of
@@ -133,47 +134,35 @@ class McpTools(PageRead):
     def __init__(self, context) -> None:
         super().__init__(context)
         self.off: Optional[list] = None  # the names switched off, as stored; None until read
+        self.tools: Optional[list] = None  # the tools an outside client may be offered; None until read
         self.list = _boxed(_('Tools for MCP clients'))
         self.list.set_sensitive(False)
         self.switches = ToolSwitches(self.list, self._switched)
         self.row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.row.append(self.list)
         self.row.append(self.notice)
-        self._disconnect = [self.directory.connect('tools', lambda: self._tools()),
+        self._disconnect = [self.directory.connect('tools', self.refresh),
                             self.directory.connect('settings', self._settings)]
-        if self.directory.tools is None:
-            self.directory.reload_tools()
-        else:
-            self._tools()
         self.refresh()
 
     @property
     def loaded(self) -> bool:
-        return self.off is not None and self.directory.tools is not None
+        return self.off is not None
 
     def _read(self):
-        return self.engine.get_settings({'keys': [MCP_TOOLS]})['values'][MCP_TOOLS]['value'] or []
+        # Tureen's own tools: its MCP server never offers an outside server's (step 6).
+        tools = [view_tool(tool) for tool in self.engine.list_tools({'clients': True})['tools'] if 'outside' not in tool]
+        return self.engine.get_settings({'keys': [MCP_TOOLS]})['values'][MCP_TOOLS]['value'] or [], tools
 
     def _settings(self, keys) -> None:
         if MCP_TOOLS in (keys or ()):
             self.refresh()
 
-    def _tools(self) -> None:
-        if self.closed:
-            return
-        tools = self.directory.tools
-        # Tureen's own tools: its MCP server never offers an outside server's (step 6).
-        self.switches.set_tool_list(None if tools is None else [tool for tool in tools if 'outside' not in tool])
-        self._draw()
-
-    def _show(self, off) -> None:
-        self.off = list(off)
-        self._draw()
-
-    def _draw(self) -> None:
-        tools = self.directory.tools
-        if self.off is None or tools is None:
-            return
+    def _show(self, found) -> None:
+        self.off, tools = list(found[0]), found[1]
+        if tools != self.tools:
+            self.tools = tools
+            self.switches.set_tool_list(tools)
         self.switches.set_names([tool['name'] for tool in tools if tool['name'] not in self.off])
         self.list.set_sensitive(True)
 

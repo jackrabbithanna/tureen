@@ -35,6 +35,7 @@ src/cli/bridge.py
 src/cli/chat.py
 src/cli/collections.py
 src/cli/decide.py
+src/cli/diagram.py
 src/cli/files.py
 src/cli/folders.py
 src/cli/form.py
@@ -176,6 +177,7 @@ src/tab.ui
 src/tool_calling.py
 src/tool_run.py
 src/tools/collections.py
+src/tools/diagram.py
 src/tools/memory.py
 src/tools/notify.py
 src/tools/contain.py

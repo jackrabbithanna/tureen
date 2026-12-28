@@ -43,13 +43,13 @@ def _alone(svg: str, background: str) -> File:
     return File((opened + root[2] + behind + svg[root.end():]).encode('utf-8'), round(float(width)), round(float(height)))
 
 
-def made(result: dict, kind: str, scheme: str = settings.LIGHT) -> File:
-    """The file of a diagram drawn for `scheme` (`diagrams/draw`'s answer), of one of `KINDS`. `raster.Unavailable` for a PNG
-    without librsvg."""
+def made(result: dict, kind: str, scheme: str = settings.LIGHT, scale: float = raster.PNG_SCALE) -> File:
+    """The file of a diagram drawn for `scheme` (`diagrams/draw`'s answer), of one of `KINDS`, a PNG at `scale` times the
+    diagram's size. `raster.Unavailable` for a PNG without librsvg."""
     background = settings.COLOURS[scheme]['background']
     if kind == SVG:
         return _alone(result['svg'], background)
-    data = raster.png(result['svg'], result['width'], result['height'], background)
+    data = raster.png(result['svg'], result['width'], result['height'], background, scale)
     width, height = (int.from_bytes(data[at:at + 4], 'big') for at in (16, 20))  # its first chunk's
     return File(data, width, height)
 

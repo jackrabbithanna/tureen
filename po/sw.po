@@ -3084,6 +3084,10 @@ msgstr "Hariri faili"
 msgid "Export Diagram"
 msgstr "Hamisha mchoro"
 
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "Chora Mchoro"
+
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
 msgstr "Maandishi ya kubadilishwa hayamo kwenye faili jinsi lilivyo sasa, kwa hivyo uhariri ungeshindwa."
@@ -9721,6 +9725,58 @@ msgstr "halijajibiwa"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "si jibu halali"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Chora mchoro wa Mermaid kama maandishi au kama picha"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Chora mchoro wa Mermaid na uuchapishe kwa herufi, au uuandike kwenye faili ya SVG au PNG. Mchoro wenye kosa hutajwa pamoja na mstari wake. Hakuna modeli inayoulizwa, na hakuna kinacholetwa kutoka wavuti."
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Faili yenye maandishi ya Mermaid, bila uzio wa Markdown. Kwa - au bila hiyo, ingizo sanifu"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "Andika picha kwenye faili hii mpya, SVG au PNG kulingana na mwisho wa jina lake, .svg au .png"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "Kagua mchoro tu, na usichapishe chochote ikiwa unaweza kuchorwa"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "Chora picha kwa rangi nyeusi"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "Chapisha matokeo ya mwito kama JSON, bila picha"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "Toa mchoro: faili, au maandishi yake kwenye ingizo sanifu."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0} si maandishi ya UTF-8: {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "Mchoro una zaidi ya herufi {0}, kiwango cha juu ambacho Tureen huchora."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o inahitaji faili ambayo jina lake linaishia kwa .svg au .png, si {0}."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "Mchoro haukuweza kuchorwa. {0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"

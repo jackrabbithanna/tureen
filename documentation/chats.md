@@ -235,6 +235,7 @@ Switch on **Autocompact in chats** under **Compact Limits** on the **Tools** pag
 ## Reading responses
 
 - **Markdown and code**: responses render Markdown, with code syntax highlighting from GTKSourceView 5. Copy actions keep literal code, including fenced Markdown. **Preview Markdown** is an optional rendering of that source.
+- **Diagrams**: a block of Mermaid text in a reply is drawn as a picture, with its source a button away: see [Diagrams](diagrams.md).
 - **Links**: in a reply from any host, only an address that begins `http://` or `https://` is a link. Any other, such as a file's, a mail address or a path, is shown as its words alone.
 - **Citations**: on an **Anthropic** host, a finished reply about a PDF or your Knowledge sources can carry small numbered marks that open the words it rests on: see [Citations](#citations).
 - **Thinking**: models that think show their reasoning separately from the answer, with thinking controls that depend on the model. On **Anthropic** and **Google Gemini** hosts, **Off** is not offered on a model whose thinking cannot be turned off, and **Model default** means what the host makes of it: on Anthropic the host's adaptive thinking, also on a model whose own default is none; on Google Gemini the model's own default. See [Anthropic](hosts-and-providers.md#anthropic) and [Google Gemini](hosts-and-providers.md#google-gemini).

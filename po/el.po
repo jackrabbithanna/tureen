@@ -3096,6 +3096,10 @@ msgstr "Επεξεργασία αρχείου"
 msgid "Export Diagram"
 msgstr "Εξαγωγή διαγράμματος"
 
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "Σχεδίαση διαγράμματος"
+
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
 msgstr "Το κείμενο προς αντικατάσταση δεν υπάρχει στο αρχείο όπως είναι τώρα, οπότε η επεξεργασία θα αποτύγχανε."
@@ -9757,6 +9761,58 @@ msgstr "χωρίς απάντηση"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "μη έγκυρη απάντηση"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Σχεδίαση διαγράμματος Mermaid ως κειμένου ή ως εικόνας"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Σχεδίαση ενός διαγράμματος Mermaid και εκτύπωσή του με χαρακτήρες ή εγγραφή του σε αρχείο SVG ή PNG. Ένα εσφαλμένο διάγραμμα αναφέρεται με τη γραμμή του. Δεν ερωτάται κανένα μοντέλο και τίποτα δεν λαμβάνεται από τον ιστό."
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Το αρχείο με το κείμενο Mermaid, χωρίς περίφραξη Markdown. Με - ή χωρίς αυτό, η τυπική είσοδος"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "Εγγραφή εικόνας σε αυτό το νέο αρχείο, SVG ή PNG ανάλογα με την κατάληξη του ονόματός του, .svg ή .png"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "Μόνο έλεγχος του διαγράμματος, χωρίς εκτύπωση όταν μπορεί να σχεδιαστεί"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "Σχεδίαση της εικόνας με τα σκούρα χρώματα"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "Εκτύπωση του αποτελέσματος της κλήσης ως JSON, χωρίς την εικόνα"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "Δώστε ένα διάγραμμα: ένα αρχείο ή το κείμενό του στην τυπική είσοδο."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "Το {0} δεν είναι κείμενο UTF-8: {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "Το διάγραμμα έχει περισσότερους από {0} χαρακτήρες, το μέγιστο που σχεδιάζει το Tureen."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "Το -o χρειάζεται αρχείο του οποίου το όνομα τελειώνει σε .svg ή .png, όχι {0}."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "Δεν ήταν δυνατή η σχεδίαση του διαγράμματος. {0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"

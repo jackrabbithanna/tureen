@@ -2991,6 +2991,10 @@ msgstr "ファイルを編集"
 msgid "Export Diagram"
 msgstr "図をエクスポート"
 
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "図を描画"
+
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
 msgstr "置き換えるテキストが現在のファイルにないため、編集は失敗します。"
@@ -9497,6 +9501,58 @@ msgstr "未回答"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "無効な回答"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Mermaid の図をテキストまたは画像として描画する"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Mermaid の図を描画して文字で出力するか、SVG または PNG ファイルに書き込みます。誤りのある図は行番号とともに示します。モデルには問い合わせず、ウェブからは何も取得しません。"
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Mermaid テキストのファイル (Markdown のコードブロックの囲みなし)。- または指定なしの場合は標準入力"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "この新しいファイルに画像を書き込む。名前の末尾が .svg なら SVG、.png なら PNG"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "図の確認だけを行い、描画できる場合は何も出力しない"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "画像をダークの配色で描画する"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "呼び出しの結果を、画像を除いて JSON で出力"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "図を指定してください: ファイル、または標準入力のテキストで。"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0} は UTF-8 テキストではありません: {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "図が {0} 文字を超えています。これは Tureen が描画できる上限です。"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o には名前が .svg または .png で終わるファイルが必要です。{0} は使えません。"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "図を描画できませんでした。{0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"

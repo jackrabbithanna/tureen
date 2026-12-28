@@ -40,6 +40,8 @@ from src.settings_registry import MCP_COLLECTIONS, MCP_TOOLS, OWN_INSTRUCTIONS, 
 from src.tools import RISKS
 from src.widgets import setting_rows
 from src.widgets import mcp_clients
+from src.tools.diagram import client_tools
+from src.tools.registry import CLIENTS
 from src.widgets.mcp_clients import McpCollections, McpHttp, McpModels, McpTools
 from src.widgets.own_instructions import OwnInstructions
 from src.widgets.session_guards import ASKING
@@ -560,7 +562,7 @@ class PreferencesWindowTests(unittest.TestCase):
                                           'Autocompact in agents’ runs', 'Autocompact in chats',
                                           'Model for Compact', 'Recent work kept word for word (%)',
                                           'Memory',  # the Memory page's switch (WP-375); there is no note
-                                          *[tool['title'] for tool in self.context.directory.tools],
+                                          *[tool['title'] for tool in offered.tools],
                                           *[host['name'] for host in self.context.directory.hosts],
                                           *asking, 'Maximum tool calls', '', 'Cost budget', 'MCP over HTTP',
                                           'Port for MCP over HTTP', 'Status', 'Token', 'Make a New Token',
@@ -1732,6 +1734,11 @@ class McpClientsPageTests(PageCase):
         tools = self.column(McpTools)
         names = [tool['name'] for tool in self.context.directory.tools]
         self.assertEqual(list(tools.switches.switches), names)
+        # The one for outside clients alone (WP-400), which the window's other lists do not have.
+        self.context.tools.register(CLIENTS, client_tools())
+        tools.refresh()
+        pump_until(lambda: list(tools.switches.switches) == [*names, 'render_diagram'])
+        self.assertEqual([tool['name'] for tool in self.context.directory.tools], names)
         self.assertTrue(all(row.get_active() for row in tools.switches.switches.values()))
         self.assertTrue(tools.list.get_sensitive())
         self.assertEqual(self.stored(MCP_TOOLS), {})

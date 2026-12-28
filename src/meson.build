@@ -347,6 +347,7 @@ tureen_cli_sources = [
   'cli/collections.py',
   'cli/complete.py',
   'cli/decide.py',
+  'cli/diagram.py',
   'cli/files.py',
   'cli/folders.py',
   'cli/form.py',
@@ -380,6 +381,7 @@ install_data(tureen_cli_sources, install_dir: moduledir / 'cli')
 tureen_tools_sources = [
   'tools/__init__.py',
   'tools/collections.py',
+  'tools/diagram.py',
   'tools/memory.py',
   'tools/notify.py',
   'tools/commands.py',

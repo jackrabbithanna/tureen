@@ -3065,6 +3065,10 @@ msgstr "Dosyayı düzenle"
 msgid "Export Diagram"
 msgstr "Diyagramı dışa aktar"
 
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "Diyagram Çiz"
+
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
 msgstr "Değiştirilecek metin dosyanın şimdiki halinde yok, bu yüzden düzenleme başarısız olur."
@@ -9682,6 +9686,58 @@ msgstr "yanıtlanmadı"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "geçerli bir yanıt değil"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Bir Mermaid diyagramını metin ya da resim olarak çiz"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Bir Mermaid diyagramını çizip karakterlerle yazdır ya da bir SVG veya PNG dosyasına yaz. Hatalı bir diyagram satırıyla bildirilir. Hiçbir modele sorulmaz ve web’den hiçbir şey alınmaz."
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Mermaid metnini içeren dosya, Markdown kod bloğu işaretleri olmadan. - ile ya da verilmezse standart girdi"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "Bu yeni dosyaya bir resim yaz; adının sonuna göre SVG ya da PNG, .svg veya .png"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "Diyagramı yalnızca denetle ve çizilebiliyorsa hiçbir şey yazdırma"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "Resmi koyu renklerle çiz"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "Çağrının sonucunu, resim olmadan, JSON olarak yazdır"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "Bir diyagram verin: bir dosya ya da standart girdide metni."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0} UTF-8 metni değil: {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "Diyagramda, Tureen’in çizdiği en fazla sayı olan {0} karakterden fazlası var."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o için adı .svg ya da .png ile biten bir dosya gerekir, {0} değil."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "Diyagram çizilemedi. {0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"

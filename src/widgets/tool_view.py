@@ -588,7 +588,7 @@ def tool_renderers(read, submit, host_name=lambda host_id: None):
 
     def ran(fields):
         return ran_result(fields, read, submit, host_name)
-    return {'view_image': images, 'generate_image': images, 'search_collection': passages_result,
+    return {'view_image': images, 'generate_image': images, 'render_diagram': images, 'search_collection': passages_result,
             'read_document': document, 'read_resource': resource,
             'create_collection': text, 'add_to_collection': text, 'notify': message,
             'remember': text, 'recall': text, 'forget': text,

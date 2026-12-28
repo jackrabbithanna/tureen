@@ -158,6 +158,7 @@ The status under the timeline says **Working…**, **Waiting for an answer**, **
 
 - **Tell the orchestrator something** sends a message to the working run (**Send Message**). It is read at the next point between turns, after the current round of tool calls, and the model sees it as your message. It goes to the orchestrator, never to a [sub-agent](#sub-agents).
 - **A reply another model writes** for **Generate Text** is shown in the call's card as it is written: its latest part, about a kilobyte, twice a second for the first ten seconds and then once in five. While that model only thinks, the card says **Thinking...** and for how long, and nothing of the thinking is shown. Several calls at once each show their own. The result takes its place when the call ends; a call you stop keeps the part shown last. The agent reads only the result.
+- **A diagram** the agent writes in a message or in its plan is drawn as a picture: see [Diagrams](diagrams.md).
 - **Pause** stops the run at the end of its current turn (**Pausing after this turn…**). **Continue** carries it on from where it was, also after Tureen or its background service restarts. A pause does not expire.
 - **Stop** ends the run. What was already said is kept.
 

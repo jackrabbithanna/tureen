@@ -12,6 +12,7 @@ from typing import Any
 
 from ..agent import presets
 from ..agent.request import KIND as AGENT
+from ..tools.registry import CLIENTS
 from . import own
 from .errors import SessionNotFoundError
 
@@ -30,10 +31,12 @@ class ToolCalls(own.Part):
         every tool, and a session there is not is refused. With `preset`, the tools that preset has on by default
         (`agent.presets.default_tools`, with the loop's own it has on): `agent`'s, the one default, what a new agent
         session starts with with a working folder, and `conductor`'s, what an old session that names it has; a preset
-        there is not is refused. The search a model's host runs is listed with either alone, where it is on."""
+        there is not is refused. The search a model's host runs is listed with either alone, where it is on. With `clients`,
+        the tools for outside MCP clients alone (`registry.CLIENTS`) are listed too: what Tureen's MCP server offers, and
+        what the person switches on and off for it."""
         params = own.params('tools/list', self._in(params or {}))
         registry = self.context.tools if self.context is not None else None
-        names = registry.listed() if registry is not None else []
+        names = registry.listed((CLIENTS,) if params.get('clients') else ()) if registry is not None else []
         shell = presets.has_shell(self.containment)
         if 'preset' in params:
             if params['preset'] not in presets.PRESETS:

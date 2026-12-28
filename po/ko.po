@@ -2991,6 +2991,10 @@ msgstr "파일 편집"
 msgid "Export Diagram"
 msgstr "다이어그램 내보내기"
 
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "다이어그램 그리기"
+
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
 msgstr "바꿀 텍스트가 지금의 파일에 없으므로 편집이 실패합니다."
@@ -9500,6 +9504,58 @@ msgstr "답 없음"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "유효하지 않은 답"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Mermaid 다이어그램을 텍스트나 그림으로 그리기"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Mermaid 다이어그램을 그려 문자로 출력하거나 SVG 또는 PNG 파일로 씁니다. 잘못된 다이어그램은 해당 줄과 함께 알려 줍니다. 모델에 묻지 않으며 웹에서 아무것도 가져오지 않습니다."
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Mermaid 텍스트가 든 파일(Markdown 코드 블록 표시 없이). -이거나 지정하지 않으면 표준 입력"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "이 새 파일에 그림을 씁니다. 이름의 끝이 .svg이면 SVG, .png이면 PNG"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "다이어그램을 확인만 하고, 그릴 수 있으면 아무것도 출력하지 않기"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "그림을 어두운 색으로 그리기"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "호출 결과를 그림 없이 JSON으로 출력"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "다이어그램을 주세요: 파일로, 또는 표준 입력의 텍스트로."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0}: UTF-8 텍스트가 아닙니다: {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "다이어그램이 Tureen이 그리는 최대치인 {0}자를 넘습니다."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o에는 이름이 .svg 또는 .png로 끝나는 파일이 필요합니다. {0}은(는) 안 됩니다."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "다이어그램을 그릴 수 없습니다. {0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"

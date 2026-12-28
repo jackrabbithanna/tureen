@@ -223,6 +223,33 @@ It also takes the model options and the run options.
 With no model option, the tool's own role,
 .BR judge ,
 is used.
+.SS "tureen diagram [FILE] [\-o PATH | \-\-check] [\-\-dark]"
+Draw the Mermaid diagram in a file and print it in characters.
+.I FILE
+holds the Mermaid text without a Markdown fence; with
+.B \-
+or without it, the text is read from standard input.
+The background service draws, no model is asked, and nothing is fetched from the web.
+.IP
+A faulty diagram is said on standard error in the form
+.IR FILE : LINE : COLUMN ": message" ,
+with a hint on the next line where there is one, and the status is 1.
+A text over 50,000 characters, or a diagram that takes too long, ends with status 4, and with status 5 where no diagram can
+be drawn on this computer.
+A diagram of a type with no text form is said on standard error.
+.TP
+.BI "\-o, \-\-output" " PATH"
+Write a picture to this new file and print its path: SVG or PNG by the ending of its name, .svg or .png.
+A file that is there is never replaced: a name that is taken gets a number.
+.TP
+.B \-\-check
+Only check the diagram, and print nothing where it can be drawn.
+.TP
+.B \-\-dark
+Draw the picture in the dark colours.
+.PP
+.BR \-\-json ,
+the size, the type, the title and the text form, or what is wrong; never the picture.
 .SS "tureen history list"
 List the sessions of the history, newest first: the id that
 .BR show ,
@@ -1239,6 +1266,8 @@ or its answer did not fit its result; a host did not answer
 .RB ( "hosts test" ", " "hosts account" );
 a file was not added, or a document is not ready
 .RB ( collections );
+a diagram is faulty, or its picture could not be written
+.RB ( diagram );
 or the answer to
 .BR "skills add" ,
 .B update
@@ -1259,10 +1288,11 @@ the command was started by Tureen's agent; or a skill that may not be switched o
 A limit on the run was reached; or an agent's run
 .RB ( run ,
 .BR "recipe run" )
-was stuck, or its model's context was full.
+was stuck, or its model's context was full; or a diagram is too large or took too long.
 .TP
 .B 5
-The background service could not be reached, started or taken over, or was lost while the run was followed.
+The background service could not be reached, started or taken over, or was lost while the run was followed;
+or this computer cannot draw a diagram.
 .TP
 .B 130
 Stopped with Ctrl+C, or the run was stopped from elsewhere, such as the window's Stop.
@@ -1365,6 +1395,8 @@ tureen chat "Name three uses for a paper clip."
 git diff | tureen chat "Write a commit message for this change."
 tureen chat \-\-host lab \-\-model small\-model \-\-schema shape.json "..." > answer.json
 tureen decide \-\-state "The parcel arrived torn." \-\-question damaged=noul \-\-criteria "damaged=Is the parcel damaged?"
+tureen diagram login.mmd
+tureen diagram login.mmd \-o login.svg
 tureen image "A lighthouse at dawn" \-o pictures/
 tureen run \-\-tools list_models,generate_text "Which of my models can see images? Ask one to describe itself."
 tureen recipe run weekly\-report \-\-var topic=sales \-\-var notes=@notes.txt
