@@ -397,6 +397,10 @@ class LargeTests(FullSize, ToolCase):
                                               for n in range(1, 1000))
         self.addCleanup(setattr, db, '_drawings', None)
         db.tell(self.context.engine)
+        # A key's scrolling is animated: the place read before the next key would be one still moving.
+        settings = Gtk.Settings.get_default()
+        self.addCleanup(settings.set_property, 'gtk-enable-animations', settings.get_property('gtk-enable-animations'))
+        settings.set_property('gtk-enable-animations', False)
         parent = Adw.Window(default_width=300, default_height=300)
         self.addCleanup(parent.destroy)
         parent.present()
@@ -431,8 +435,12 @@ class LargeTests(FullSize, ToolCase):
                                       ('Page_Down', 0, 1), ('Home', 0, -1), ('<Shift>Home', -1, 0)):
                 before = self.place(window)
                 press(window, key)
-                pump_until(lambda: [(now > was) - (now < was) for now, was in zip(self.place(window), before)]
-                           == [across, down], timeout=WAIT)
+                try:
+                    pump_until(lambda: [(now > was) - (now < was) for now, was in zip(self.place(window), before)]
+                               == [across, down], timeout=WAIT)
+                except AssertionError:
+                    raise AssertionError(f'{key}: from {before} to {self.place(window)}, the corner '
+                                         f'{self.corner(window)}') from None
             pump_until(lambda: self.place(window) == (0, 0), timeout=WAIT)
             self.shown(window, 1.0, DRAWN)
             # By dragging alone, a hand's breadth at a time and then as far as it goes.
