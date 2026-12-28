@@ -86,6 +86,31 @@ class PlanTests(test_agent_view.AgentCase):
         self.answer_dialog(window, 'allow')
         pump_until(lambda: tab.plan_use.using.get_mapped(), timeout=WAIT)
 
+    def test_command_question_names_the_task_and_has_no_background_switch(self):
+        from src.engine.client import EngineClient
+        from src.engine.connection import Connection, hello
+        from test_chatgpt_commands import message
+        self.registered()
+        window, _tab = self.window()
+        # This test window has a socket but no reattachment, so register its listener explicitly.
+        engine = self.context.engine
+        engine.prepare_plan({'action': 'listen'})
+        client = EngineClient(Connection.open(engine.client.connection.path, hello('test', '0', 'command')))
+        self.addCleanup(client.close)
+        self.transport.replies = [[DELTA, FINISH]]
+        for response, state in [('cancel', rec.FAILED), ('allow', rec.COMPLETED)]:
+            task = client.send(message(askWindow=True))
+            dialog = self.alert(window)
+            self.assertIn(task['id'], dialog.get_body())
+            self.assertIn(SLUG, dialog.get_body())
+            self.assertIn(self.sessions.snapshot(HOST).label, dialog.get_body())
+            self.assertIsInstance(dialog.get_extra_child().get_first_child(), Gtk.LinkButton)
+            self.read_key.assert_not_called()
+            self.sent.assert_not_called()
+            self.answer_dialog(window, response)
+            pump_until(lambda: client.get_task({'id': task['id']})['status']['state'] == state, timeout=WAIT)
+        self.assertEqual(len(self.transport.posts), 1)
+
     def test_chat_turns_discovery_and_limit(self):
         self.registered()
         window, tab = self.window()

@@ -8530,6 +8530,10 @@ msgstr ""
 msgid "ChatGPT"
 msgstr ""
 
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr ""
+
 #: src/widgets/chatgpt.py
 msgid "Using ChatGPT plan"
 msgstr ""

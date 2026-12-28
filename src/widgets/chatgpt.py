@@ -174,6 +174,36 @@ class PlanBar(Gtk.Box):
                      lambda: self.get_root() is not None and self.host and self.host['id'] == host['id'])
 
 
+def command_question(window, item):
+    directory = window.context.directory
+    engine, host = directory.engine, directory.host(item['hostId'])
+    until = time.monotonic() + 120
+
+    def valid():
+        return (not window._shutting_down and window.get_visible() and directory.engine is engine
+                and host and host == directory.host(item['hostId']) and host.get('plan_state')
+                and host.get('session_generation') == item['generation'] and time.monotonic() < until)
+
+    def answer(yes, _after):
+        decision = 'allow' if yes and valid() else 'decline'
+        worker(directory, lambda: engine.answer_plan(dict(operationId=item['operationId'], decision=decision)),
+               lambda _result, _error: None)
+
+    if not valid():
+        answer(False, False)
+        return
+    body = '\n'.join((str(item['taskId']), account(host), item['model'], warning()))
+    dialog = confirm(window, _('Use the ChatGPT plan for this command?'), body, False, answer)
+
+    def expire():
+        nonlocal timer
+        timer = 0
+        dialog.close()
+        return False
+    timer = GLib.timeout_add_seconds(120, expire)
+    dialog.connect('closed', lambda *_args: GLib.source_remove(timer) if timer else None)
+
+
 class Questions:
     """Claim private questions by the task returned by Send or Compact, including a notice arriving first."""
 

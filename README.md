@@ -27,8 +27,9 @@ Whether you are developing, experimenting, or chatting with local models, Tureen
 Connect to any mix of local and cloud hosts, and pick a different one in every tab.
 
 - Local servers: Ollama, LM Studio, Ubuntu Inference Manager, and other OpenAI-compatible servers
+- [Sign in with ChatGPT](documentation/hosts-and-providers.md#chatgpt) in **Manage Hosts** to use an eligible plan for chats, coding agents and prompt recipes. Read the [privacy notice](documentation/hosts-and-providers.md#chatgpt-privacy-notice) before connecting. The OpenAI host still uses an API key and separate billing.
 - Cloud services: Ollama Cloud, OpenAI, Anthropic, Google Gemini, OpenRouter, and the Vercel AI Gateway
-- Prompt caching wherever a host takes it, and a model's reasoning carried between turns on OpenAI, Anthropic, and Google Gemini
+- Prompt caching wherever a host takes it, and a model's reasoning carried between turns on ChatGPT, OpenAI, Anthropic, and Google Gemini
 - [What Anthropic and Google say they keep](documentation/hosts-and-providers.md#what-each-company-keeps-and-sees) of what you send, from their own pages
 - API keys kept in the desktop keyring, never in the database or exports
 - Each model's capabilities (vision, tools, thinking) checked before sending
@@ -40,7 +41,7 @@ Connect to any mix of local and cloud hosts, and pick a different one in every t
 
 - Multi-turn chats, and single responses for prompt testing
 - Image attachments for vision models, including pasting from the clipboard
-- PDF attachments for any chat model: as the file to one that reads PDFs, on OpenAI, Anthropic, Google Gemini, OpenRouter and the Vercel AI Gateway, and as its text to any other
+- PDF attachments for any chat model: as the file to one that reads PDFs, on ChatGPT, OpenAI, Anthropic, Google Gemini, OpenRouter and the Vercel AI Gateway, and as its text to any other
 - Web search by the host on OpenAI, Anthropic and Google Gemini, with the sources as links
 - Markdown, syntax-highlighted code, and typeset TeX math
 - Separate thinking display, generation statistics, and logprobs

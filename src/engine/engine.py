@@ -134,10 +134,11 @@ class Holder:
     to be asked (`Engine.reachable`), and, for a command, the sessions its runs make that are not kept (`keep:
     none`): such a session is deleted once its run has ended and its holder has let go (`Engine.let_go`, as the
     connection closes), so the command reads what the run left before it goes. `gone` once let go."""
-    __slots__ = ('gone', 'kind', 'notify', 'pending', 'discovery', 'signing', 'lock')
+    __slots__ = ('gone', 'kind', 'notify', 'plan_listener', 'pending', 'discovery', 'signing', 'lock')
 
     def __init__(self, kind: str = 'command'):
         self.notify: Any = None
+        self.plan_listener = False
         self.pending: dict = {}
         self.signing: Any = None
         self.discovery: set = set()
@@ -1151,7 +1152,7 @@ class _Run:
                     self.plan_access.begin()
                 outcome = self.kind.run(RunContext(self)) if self.kind is not None else Fail(_('Error occurred.'))
             except ClientNotPermittedError as exc:
-                outcome = Fail(exc.message)
+                outcome = Fail(exc.message, names.LIMIT if (exc.data or {}).get('recovery') == 'usage' else names.REFUSED)
             except Stopped:
                 outcome = None
             except Paused as paused:
@@ -1965,7 +1966,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             for target in _targets(record):
                 if ((self.host_store.get_host(target['hostId']) or {}).get('provider') == 'chatgpt'
                         and not plans.permitted(record, holder, profile)):
-                    refusal, code = _('This model is not allowed.'), names.REFUSED
+                    refusal, code = plans.refused().message, names.REFUSED
                     break
                 if not self.settings_store.is_allowed(profile, target['hostId'], target['model'],
                                                    session=settings, recipe=recipe, request=layer):
@@ -2705,9 +2706,17 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
     def _check_owner(run, holder, resume=False):
         access = run.plan_access
         if access is not None and access.bound and access.holder is not holder:
-            if resume and access.holder is not None and access.holder.gone and plans.window(holder):
-                return
+            if resume and access.holder is not None and plans.window(holder):
+                if access.holder.kind == 'command':
+                    if access.responder is holder and not access.holder.gone:
+                        return
+                elif access.holder.gone:
+                    return
             raise plans.refused()
+
+    def _plan_listener(self):
+        with self._lock:
+            return next((h for h in self._attached if h.plan_listener and plans.window(h)), None)
 
     def _steer(self, sent, holder=None) -> dict:
         message = sent.message
@@ -2799,6 +2808,10 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             if current['state'] not in rec.WAITING or run.stretch_open or run.terminal:
                 raise UnsupportedOperationError('The run is not waiting for an answer')
             self._check_owner(run, holder, resume=True)
+            # A tool answer from a window never transfers a command's ownership.
+            if rec.profile_of(run.request) == COMMAND_PROFILE:
+                with self._lock:
+                    holder = self._starters.get(run.task_id)
             for target in _targets(run.request):
                 host_id = target['hostId']
                 if (self.host_store.get_host(host_id) or {}).get('provider') == 'chatgpt':

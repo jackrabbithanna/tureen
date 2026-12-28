@@ -193,7 +193,7 @@ from gi.repository import Gio
 from .. import flatpak, skill_choice
 from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, CannotSend, Spent, agui_tools, ask_model, asking,
                         attached_kinds, calls_as_text, chat_title, check_target, cited_on_end, close, context_of, counted,
-                        cut_reasoning, encoder, exported_runs, found_on_end, holds_files, page_figure, prepare,
+                        cut_reasoning, encoder, exported_runs, found_on_end, holds_files, page_figure, plan_failure, prepare,
                         reads_documents, reply_cost, reply_figures, round_end, said_nothing, search_offered,
                         summary_message, transcript, window_of, with_sizes, write_searches)
 from ..citations import Citable
@@ -1888,7 +1888,7 @@ class AgentKind(RunKind):
                 # A sub-agent's: its reason is kept, for its parent's model to read in English (`subagents`, WP-276).
                 return context.fail(str(exc), metadata=ev.tureen_metadata(asked=False if fresh else None,
                                                                           cannotSend=exc.reason))
-            return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
+            return context.fail(str(exc) or _('Error occurred.'), plan_failure(exc), metadata=not_asked)
         return host, connection, sees, details, wire, sizes
 
     def _taking(self, context, target, plain, search, claims: list) -> tuple:

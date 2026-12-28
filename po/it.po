@@ -7665,6 +7665,10 @@ msgstr "Dare un nome all’account o all’area di lavoro. Salvare per accedere.
 msgid "ChatGPT"
 msgstr "ChatGPT"
 
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "Usare il piano ChatGPT per questo comando?"
+
 #: src/widgets/chatgpt.py
 msgid "Using ChatGPT plan"
 msgstr "Piano ChatGPT in uso"

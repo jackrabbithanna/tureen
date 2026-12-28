@@ -7673,6 +7673,10 @@ msgstr "Dé un nombre a esta cuenta o espacio de trabajo. Guarde para iniciar se
 msgid "ChatGPT"
 msgstr "ChatGPT"
 
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "¿Usar el plan de ChatGPT para este comando?"
+
 #: src/widgets/chatgpt.py
 msgid "Using ChatGPT plan"
 msgstr "Usando el plan de ChatGPT"

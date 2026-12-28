@@ -7657,6 +7657,10 @@ msgstr "Ipe akaunti au nafasi hii ya kazi jina. Hifadhi ili uingie."
 msgid "ChatGPT"
 msgstr "ChatGPT"
 
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "Utumie mpango wa ChatGPT kwa amri hii?"
+
 #: src/widgets/chatgpt.py
 msgid "Using ChatGPT plan"
 msgstr "Unatumia mpango wa ChatGPT"

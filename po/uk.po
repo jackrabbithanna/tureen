@@ -7682,6 +7682,10 @@ msgstr "Назвіть цей обліковий запис або робочи�
 msgid "ChatGPT"
 msgstr "ChatGPT"
 
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "Використати тарифний план ChatGPT для цієї команди?"
+
 #: src/widgets/chatgpt.py
 msgid "Using ChatGPT plan"
 msgstr "Використовується тариф ChatGPT"

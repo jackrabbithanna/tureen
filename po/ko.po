@@ -7461,6 +7461,10 @@ msgstr "계정이나 작업 공간의 이름을 지정하세요. 저장 후 로�
 msgid "ChatGPT"
 msgstr "ChatGPT"
 
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "이 명령에 ChatGPT 요금제를 사용하시겠습니까?"
+
 #: src/widgets/chatgpt.py
 msgid "Using ChatGPT plan"
 msgstr "ChatGPT 요금제 사용 중"

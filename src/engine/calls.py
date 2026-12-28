@@ -159,7 +159,7 @@ def _stream(engine, subscribe, notice) -> Callable:
 OWN_ACCESS = {
     'hosts/status': WINDOW, 'hosts/signIn': WINDOW, 'hosts/finishSignIn': WINDOW,
     'hosts/giveUpSignIn': WINDOW, 'hosts/signOut': WINDOW, 'hosts/reviewUsage': WINDOW,
-    'plans/prepare': WINDOW, 'plans/answer': WINDOW,
+    'plans/prepare': WRITE, 'plans/answer': WRITE,
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
     # A session's own settings are a window's to change for any session, a command's for a command's session alone
     # (`sessions.settings_refusal`): the call is told who asks, as the session's role and allowed-model calls are.
@@ -386,7 +386,7 @@ class EngineService(Service):
         # a window, who is attached to be asked, and a command's sessions not kept. A marked one may only read.
         holder = None if caller.marked else self.engine.holder(caller.kind)
         if holder is not None:
-            if caller.kind == 'window':
+            if caller.kind in ('window', 'command'):
                 holder.notify = notify
             with self._holders_lock:
                 self._holders[id(caller)] = (caller, holder)

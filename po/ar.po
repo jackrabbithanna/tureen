@@ -7681,6 +7681,10 @@ msgstr "سمِّ هذا الحساب أو مساحة العمل. احفظ لتس
 msgid "ChatGPT"
 msgstr "ChatGPT"
 
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "هل تريد استخدام خطة ChatGPT لهذا الأمر؟"
+
 #: src/widgets/chatgpt.py
 msgid "Using ChatGPT plan"
 msgstr "خطة ChatGPT قيد الاستخدام"

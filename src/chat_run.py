@@ -1816,6 +1816,11 @@ def asking(context, spent, asked_at, base):
         historyDocumentsOmitted=base.get('historyDocumentsOmitted'), **carried))
 
 
+def plan_failure(error):
+    recovery = (getattr(error, 'diagnostics', None) or {}).get('recovery')
+    return {'usage': 'limit', 'session': 'refused', 'restricted': 'refused'}.get(recovery)
+
+
 def ask_model(app, context, connection, model, messages, sending, cancel, base, agent_turn=False):
     """(the reply, its last piece, the host's last chunk), the reply written all but its end; or the run's
     end when the host failed (`Fail`) or was stopped. `sending` is the wire with every tool offered: a stopped
@@ -1840,7 +1845,7 @@ def ask_model(app, context, connection, model, messages, sending, cancel, base, 
             if exc.diagnostics.get('metrics'):
                 refused['metrics'] = exc.diagnostics['metrics']
         reply.end(FAILED, error=error, **refused)
-        return context.fail(error, failure_code(exc))
+        return context.fail(error, plan_failure(exc) or failure_code(exc))
     reply.whole = True
     return reply, piece, done
 
@@ -2241,7 +2246,7 @@ class ChatKind(RunKind):
             context.check()
             return context.fail(_('Stopped'), 'cancelled', metadata=_not_asked() if first_ask else None)
         except (ValueError, ProviderError) as exc:
-            return context.fail(str(exc) or _('Error occurred.'), metadata=_not_asked() if first_ask else None)
+            return context.fail(str(exc) or _('Error occurred.'), plan_failure(exc), metadata=_not_asked() if first_ask else None)
         if starts:
             # The turn's other checks passed: the outside servers its tools need are started before the host is
             # asked, and those left out go from what it is offered (`tools.starting`).

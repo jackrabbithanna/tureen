@@ -336,6 +336,7 @@ tureen_cli_sources = [
   'cli/__init__.py',
   'cli/agents.py',
   'cli/approver.py',
+  'cli/chatgpt.py',
   'cli/bridge.py',
   'cli/chat.py',
   'cli/collections.py',

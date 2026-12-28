@@ -292,6 +292,10 @@ After a reply that is only reasoning, cut off at its length limit before the mod
 
 ## Cost and context
 
+On a [ChatGPT plan](hosts-and-providers.md#chatgpt), **Cost budget** cannot measure or cap usage or credits. Set a run time limit and a turn limit. The context estimate is local. Neither automatic reply caps nor a positive explicit reply cap can be sent. Leave the reply cap on **Automatic** or use zero. Reported token counts are usage figures, never a dollar balance.
+
+Confirm the plan for each run, including a saved agent or prompt recipe. Its follow-up turns on the same registration are covered. A planner, sub-agent, summary or tool adding plan use can ask separately. Tool approvals, folder grants and limits still apply. Continued use after closing a window needs a separate choice for that run. **Stop** and **Sign Out** override it. A waiting run needs a fresh decision after restart.
+
 The status shows what the run has spent, **Spent so far: $…**, with the budget when one is set. A reply's cost is what the host reports, or its tokens at the prices the model's details list. OpenRouter and the Vercel AI Gateway give one; elsewhere the cost is not known, which the status says, and an unknown cost never stops a run.
 
 **Cost budget does not count a host that gives no cost and lists no prices.** OpenAI, Anthropic and Google Gemini hosts are such hosts: they report no cost with a reply, and their model lists give no prices, so a run on them is never stopped by the budget, whatever it spends. Nor does the budget count a host's web searches, on which Tureen puts no price.

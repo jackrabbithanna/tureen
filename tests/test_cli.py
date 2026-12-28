@@ -776,7 +776,7 @@ COMMAND_MODULES = sorted(PARSER_MODULES + [
     'src.settings_policy',  # `SKIPPABLE`, for a request's `yes` (WP-82); it loads no more than its descriptors
     'src.skill_choice'])  # the form of a request's `skills` (WP-303), for the records; it loads nothing
 # What a command that starts a run loads besides (`tools call`): the runner, and the reader it follows the run with.
-RUN_MODULES = sorted(COMMAND_MODULES + ['src.artifact_ids', 'src.cli.runner', 'src.engine.reader'])
+RUN_MODULES = sorted(COMMAND_MODULES + ['src.artifact_ids', 'src.cli.chatgpt', 'src.cli.runner', 'src.engine.reader'])
 # What `tureen complete` loads besides the parser: itself, the socket's client half and the runtime folder's rules
 # (`attach`, never its start of a daemon); no command, no client, no reader, so no `gi`.
 COMPLETE_MODULES = sorted(PARSER_MODULES + [

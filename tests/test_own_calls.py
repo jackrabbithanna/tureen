@@ -143,7 +143,7 @@ SOME = {
     'storage/retry': {}}
 
 # The classes of the calls: these write (export too: it stores its text), and this one is the window's alone.
-WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
+WRITES = {'plans/prepare', 'plans/answer', 'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
           'sessions/undoCompact', 'sessions/export', 'drafts/save', 'drafts/delete', 'artifacts/write', 'models/unload',
           'models/load', 'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
@@ -155,7 +155,6 @@ WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
           'notes/list'}  # the list writes nothing, and is the person's: no command an agent runs is given it
 WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage',
-                'plans/prepare', 'plans/answer',
                 'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'notices/answer', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
@@ -703,6 +702,9 @@ class AccessTests(test_engine.EngineCase):
         client, checker = self.connect(False, kind='command')
         answers = self.answers(client)
         refused = {method for method, answer in answers.items() if answer == ClientNotPermittedError.code}
+        # A command may make the two plan calls only for its own operation.
+        self.assertEqual(refused.intersection(WRITES), {'plans/prepare', 'plans/answer'})
+        refused -= WRITES
         self.assertEqual(refused, WINDOW_CALLS | WINDOW_UNLESS_OWN, answers)
         self.assertEqual(refused - WINDOW_UNLESS_OWN, {method for method, access in OWN_ACCESS.items() if access == WINDOW})
         checker.assertClean(self)

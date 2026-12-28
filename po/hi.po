@@ -7604,6 +7604,10 @@ msgstr "इस खाते या कार्यस्थान को ना�
 msgid "ChatGPT"
 msgstr "ChatGPT"
 
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "इस कमांड के लिए ChatGPT प्लान का उपयोग करें?"
+
 #: src/widgets/chatgpt.py
 msgid "Using ChatGPT plan"
 msgstr "ChatGPT प्लान का उपयोग हो रहा है"

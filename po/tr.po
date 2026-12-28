@@ -7623,6 +7623,10 @@ msgstr "Bu hesaba veya çalışma alanına bir ad verin. Oturum açmak için kay
 msgid "ChatGPT"
 msgstr "ChatGPT"
 
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "Bu komut için ChatGPT planı kullanılsın mı?"
+
 #: src/widgets/chatgpt.py
 msgid "Using ChatGPT plan"
 msgstr "ChatGPT planı kullanılıyor"

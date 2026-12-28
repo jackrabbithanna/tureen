@@ -7451,6 +7451,10 @@ msgstr "为此账户或工作区命名。保存后即可登录。"
 msgid "ChatGPT"
 msgstr "ChatGPT"
 
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "为此命令使用 ChatGPT 套餐吗？"
+
 #: src/widgets/chatgpt.py
 msgid "Using ChatGPT plan"
 msgstr "正在使用 ChatGPT 套餐"

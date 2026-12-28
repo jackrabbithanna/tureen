@@ -7704,6 +7704,10 @@ msgstr "Nommez ce compte ou cet espace de travail. Enregistrez pour vous connect
 msgid "ChatGPT"
 msgstr "ChatGPT"
 
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "Utiliser le forfait ChatGPT pour cette commande ?"
+
 #: src/widgets/chatgpt.py
 msgid "Using ChatGPT plan"
 msgstr "Utilisation du forfait ChatGPT"

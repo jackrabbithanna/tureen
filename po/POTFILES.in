@@ -30,6 +30,7 @@ src/chat_run.py
 src/citations.py
 src/cli/agents.py
 src/cli/approver.py
+src/cli/chatgpt.py
 src/cli/bridge.py
 src/cli/chat.py
 src/cli/collections.py

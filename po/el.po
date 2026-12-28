@@ -7683,6 +7683,10 @@ msgstr "Ονομάστε τον λογαριασμό ή τον χώρο εργα
 msgid "ChatGPT"
 msgstr "ChatGPT"
 
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "Χρήση του προγράμματος ChatGPT για αυτή την εντολή;"
+
 #: src/widgets/chatgpt.py
 msgid "Using ChatGPT plan"
 msgstr "Χρήση συνδρομής ChatGPT"

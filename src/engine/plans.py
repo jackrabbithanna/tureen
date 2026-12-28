@@ -24,15 +24,22 @@ MOST = 32
 
 
 def refused():
-    return ClientNotPermittedError(_('Check your ChatGPT sign-in and permission to use the plan.'))
+    return ClientNotPermittedError(_('Check your ChatGPT sign-in and permission to use the plan.') + ' — ' +
+                                   _('Manage Hosts'), {'recovery': 'session'})
 
 
 def window(holder):
     return holder is not None and holder.kind == 'window' and not holder.gone and holder.notify is not None
 
 
+def command(holder):
+    return holder is not None and holder.kind == 'command' and not holder.gone and holder.notify is not None
+
+
 def permitted(record, holder, profile):
-    return (window(holder) and profile in ('tab', 'agent') and not record.get('quick') and not record.get('noPlan')
+    interactive = (profile == 'cli' and command(holder) and record['kind'] != 'compact'
+                   and (record.get('canAnswer') or record.get('askWindow')))
+    return ((interactive or window(holder) and profile in ('tab', 'agent')) and not record.get('quick') and not record.get('noPlan')
             and (record['kind'] in ('chat', 'agent', 'compact') or
                  record['kind'] == 'recipe' and 'prompt' in record.get('document', {})))
 
@@ -42,6 +49,7 @@ class Pending:
 
     def __init__(self, app, holder, row, generation, action, model=None, access=None, cancel=None, refresh=False):
         self.app, self.holder, self.row, self.generation = app, holder, row, generation
+        self.responder = access.responder if access else holder
         self.action, self.model, self.access, self.cancel, self.refresh = action, model, access, cancel, refresh
         self.id = str(uuid.uuid4())
         self.until = time.monotonic() + SECONDS
@@ -49,10 +57,14 @@ class Pending:
         self.allowed = False
         self.after_close = False
 
+    def present(self):
+        return ((command(self.holder) or window(self.holder))
+                and (self.allowed or self.responder is self.holder or window(self.responder)))
+
     def live(self):
         if self.access is not None and not self.access.active():
             return False
-        if not self.after_close and not window(self.holder) or self.cancel is not None and self.cancel.is_cancelled():
+        if not self.after_close and not self.present() or self.cancel is not None and self.cancel.is_cancelled():
             return False
         try:
             return (self.app.storage.get_host(self.row['id']) == self.row and
@@ -72,7 +84,7 @@ class Pending:
             raise refused() from None
 
     def unchecked(self):
-        if (self.access is None or not self.access.active() or not window(self.holder)
+        if (self.access is not None and not self.access.active() or not self.present()
                 or self.cancel is not None and self.cancel.is_cancelled()
                 or self.until <= time.monotonic() or self.app.storage.get_host(self.row['id']) != self.row):
             return False
@@ -80,7 +92,7 @@ class Pending:
         return state.status == 'unchecked' and state.generation == self.generation
 
     def offer(self):
-        if self.access is not None:
+        if self.access is not None or command(self.holder):
             try:
                 unchecked = self.unchecked()
             except Failed:
@@ -92,11 +104,13 @@ class Pending:
         return self._offer()
 
     def _offer(self):
-        holder = self.holder
+        holder = self.responder
+        if not self.present():
+            raise refused()
         with holder.lock:
             now = time.monotonic()
             holder.pending = {key: item for key, item in holder.pending.items() if item.until > now}
-            if not window(holder) or len(holder.pending) >= MOST:
+            if holder.gone or len(holder.pending) >= MOST:
                 raise refused()
             holder.pending[self.id] = self
         made = dict(operationId=self.id, hostId=self.row['id'], generation=self.generation, action=self.action)
@@ -105,14 +119,16 @@ class Pending:
         return made
 
     def ask(self):
-        holder = self.holder
+        holder = self.responder
         question = self.offer()
         try:
             notify = holder.notify
             if notify is None:
                 raise refused()
+            if command(self.holder):
+                question.update(command=True, hostName=self.row['name'])
             notify(names.PLAN_ASK, dict(question, taskId=self.access.run.task_id))
-            while time.monotonic() < self.until and self.access.active() and not holder.gone:
+            while time.monotonic() < self.until and self.access.active() and self.present():
                 if self.done.wait(.1) or self.cancel is not None and self.cancel.is_cancelled():
                     break
             if not self.allowed or not self.live():
@@ -138,6 +154,9 @@ class Access:
 
     def __init__(self, run, holder):
         self.run, self.holder = run, holder
+        self.responder = holder
+        if command(holder) and run.request.get('askWindow'):
+            self.responder = run.engine._plan_listener()
         self.app = run.engine.context
         self.selected: Pending | None = None
         self.used = False
@@ -156,7 +175,7 @@ class Access:
 
     def eligible(self):
         record = self.run.request
-        return permitted(record, self.holder, record.get('profile'))
+        return self.responder is not None and permitted(record, self.holder, record.get('profile'))
 
     def may_ask(self, host_id):
         if self.selected is None or host_id != self.selected.row['id']:
@@ -174,7 +193,10 @@ class Access:
 
     def carry(self, previous):
         """Same window answering a normal tool round. Never revive a prior stretch's connections."""
-        if previous is None or previous.holder is not self.holder or previous.selected is None:
+        if previous is None or previous.holder is not self.holder:
+            return
+        self.responder = previous.responder
+        if previous.selected is None:
             return
         prior = previous.selected
         if self.hosts.get(prior.row['id']) != (prior.row, prior.generation):
@@ -220,7 +242,7 @@ class Access:
                 item = bound
             return item.connection()
         except ClientNotPermittedError as exc:
-            raise ProviderError(exc.message) from None
+            raise ProviderError(exc.message, diagnostics=exc.data) from None
 
 
 class PlanCalls(own.Part):
@@ -232,30 +254,37 @@ class PlanCalls(own.Part):
 
     def prepare_plan(self, params: Any, holder=None) -> dict:
         given = own.params('plans/prepare', self._in(params))
+        if given['action'] == 'listen':
+            if not window(holder):
+                raise refused()
+            holder.plan_listener = True
+            return {}
         row = self.storage.get_host(given['hostId'])
-        if not window(holder) or not row or row.get('provider') != 'chatgpt':
+        if not (window(holder) or command(holder)) or not row or row.get('provider') != 'chatgpt':
             raise refused()
         try:
             generation = self.context.chatgpt.generation(row['id'])
         except Failed:
             raise refused() from None
+        if command(holder) and (given['action'] == 'get' or given.get('generation') != generation):
+            raise refused()
         return self._out(Pending(self.context, holder, row, generation, given['action'], given.get('model'),
                                  refresh=given.get('refresh', False)).offer())
 
     def answer_plan(self, params: Any, holder=None) -> dict:
         given = own.params('plans/answer', self._in(params))
-        if not window(holder):
+        if not (window(holder) or command(holder)):
             raise refused()
         with holder.lock:
             item = holder.pending.pop(given['operationId'], None)
         if item is None:
             raise refused()
         try:
-            if item.until <= time.monotonic() or item.access is None and 'afterClose' in given:
+            if item.until <= time.monotonic() or (item.access is None or not window(item.holder)) and 'afterClose' in given:
                 raise refused()
             if given['decision'] == 'decline':
                 return {}
-            if item.access is not None:
+            if item.access is not None or command(holder):
                 try:
                     sessions, host = self.context.chatgpt, item.row['id']
                     if item.unchecked():
@@ -265,7 +294,7 @@ class PlanCalls(own.Part):
                     raise refused() from None
             item.check()
             with holder.lock:
-                if holder.gone or item.until <= time.monotonic():
+                if not item.present() or item.until <= time.monotonic():
                     raise refused()
                 item.after_close = given.get('afterClose', False)
                 item.allowed = True
@@ -280,7 +309,15 @@ class PlanCalls(own.Part):
                 return self._test_host({'id': item.row['id']}, connection, item.cancel)
             if item.action == 'get':
                 return self._get_model({'model': item.model}, item.row, connection, item.cancel)
-            return self._list_models({'kind': 'chat', 'refresh': item.refresh}, connection, item.cancel)
+            found = self._list_models({'kind': 'chat', 'refresh': item.refresh}, connection, item.cancel)
+            if holder.kind == 'command':
+                item.check()
+                allowed = {m['name'] for m in found['models']
+                           if self.settings_store.is_allowed('cli', item.row['id'], m['name'])}
+                found['models'] = [m for m in found['models'] if m['name'] in allowed]
+                for key in ('details', 'capabilities'):
+                    found[key] = {k: v for k, v in found[key].items() if k in allowed}
+            return found
         finally:
             if item.access is None:
                 item.allowed = False

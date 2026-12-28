@@ -55,7 +55,7 @@ from .lanes import host_key, model_key
 log = logging.getLogger(__name__)
 
 # Notices a view may follow by name, and what its callback is given.
-SIGNALS = ('plan', 'hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
+SIGNALS = ('command-plan', 'plan', 'hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
            'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings', 'messages', 'changes', 'notes')
 # The profiles whose allowed models the `roles` notice names once attached again (`settings_descriptors.PROFILES`).
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
@@ -499,7 +499,9 @@ class Directory:
 
     def _notice(self, item):
         method, params = item['method'], item['params']
-        if method == own.PLAN_ASK:
+        if method == own.PLAN_ASK and params.get('command'):
+            self._emit('command-plan', params)
+        elif method == own.PLAN_ASK:
             # The worker may ask before SendMessage hands back the task id.
             now = time.monotonic()
             self.plan_questions = {key: value for key, value in self.plan_questions.items() if value[0] > now}

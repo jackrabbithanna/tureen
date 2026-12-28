@@ -67,6 +67,8 @@ class WindowLink:
         box.append(self.banner)
         box.append(content)
         window.toast_overlay.set_child(box)
+        from .widgets.chatgpt import command_question
+        self._disconnect_plan = self.context.directory.connect('command-plan', lambda item: command_question(window, item))
         self._listen()
         if self.context.runs_outlive:
             self.context.on_lost(lambda reason: GLib.idle_add(self._lost, reason))
@@ -78,6 +80,8 @@ class WindowLink:
         try:
             engine.listen_sessions(lambda item: GLib.idle_add(self._noticed, item.get('contextIds') or []))
             engine.listen(lambda item: GLib.idle_add(self._task_noticed, item))
+            if self.context.runs_outlive:
+                self.context.services.control.submit(lambda: engine.prepare_plan({'action': 'listen'}))
         except Exception:
             log.warning('The window does not follow the sessions', exc_info=True)
 
@@ -296,6 +300,7 @@ class WindowLink:
             self.context.services.control.submit(stop, task_id)
 
     def close(self):
+        self._disconnect_plan()
         self.closed = True
         self._hurry.set()
         if self._reload_source:

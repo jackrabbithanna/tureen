@@ -34,6 +34,14 @@ These rules hold for the whole task:
 - **What needs a paid request** says so in its row: a model's thinking levels and how it takes sampling were measured by sending each level and each setting to each model, and an image model's sizes by asking it for each. The source and the plans do not say what a measurement cost. It is done only on the person's word, after saying what it is expected to cost.
 - **The tests** run one file at a time, as `TUREEN_TEST_PATTERN=test_openai_platform.py meson test -C build --print-errorlogs` (see [Development](development.md#validation)); no test makes a request.
 
+## ChatGPT
+
+Check [models and inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference) and the [preview limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) separately from the API-key host. In `src/providers/chatgpt.py`, `GET /v1/models` reads visible entries (`visibility` equal to `list`) from `models` in server order. Show `display_name` and send `slug`. Check `describe` against the exact names in `openai_platform.MODELS` and context figures in `LIMITS`. Keep unfamiliar models text-only until verified.
+
+Check the streaming `POST /v1/responses` body with `store: false`, local history and functions grouped under the `tureen` namespace. Require `response.completed`. Omit sampling, reply and tool caps, background, conversation IDs, metadata and tier overrides. Keep the host comparison and [privacy notice](hosts-and-providers.md#chatgpt-privacy-notice) current.
+
+Before release, recheck the linked terms, disclosures and supported requests. Scripted tests leave live checks outstanding in both native and Flatpak builds. With the account owner's permission, check browser cancellation and return, desktop keyring, consent and refusal, model order, a follow-up and a tool round, usage review, sign-out, restart and remote disconnect. Live replies may spend allowance or credits. Keep identifying details out of test reports.
+
 ## OpenAI
 
 **`openai-limits`: each model's context and most for a reply.** `src/providers/openai_platform.py`: `LIMITS`, `DEFAULT_LIMITS`, `limits`

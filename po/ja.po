@@ -7458,6 +7458,10 @@ msgstr "アカウントまたはワークスペースに名前を付け、保存
 msgid "ChatGPT"
 msgstr "ChatGPT"
 
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "このコマンドに ChatGPT プランを使用しますか？"
+
 #: src/widgets/chatgpt.py
 msgid "Using ChatGPT plan"
 msgstr "ChatGPT プランを使用中"
