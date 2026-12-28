@@ -2076,8 +2076,8 @@ msgid "Host web searches in one request"
 msgstr "一次请求中主机的网页搜索次数"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "模型的主机为一次请求最多可进行多少次网页搜索，且绝不超过最大工具调用次数。默认为 5；值越大，一次回复可以搜索得越多，费用也越高。"
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "模型的主机为一次请求最多可进行多少次网页搜索，且绝不超过最大工具调用次数。默认为 5；值越大，一次回复可以搜索得越多，费用也越高。此限制不适用于 ChatGPT 套餐。"
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -2231,6 +2231,10 @@ msgstr "快速提问"
 #: src/quick_ask.ui
 msgid "Ask a question"
 msgstr "提个问题"
+
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "主机、账户或模型已更改。请检查所选内容并重新发送。"
 
 #: src/quick_ask.py
 msgid "Answer"
@@ -3291,6 +3295,11 @@ msgstr "{0} 上已有其他程序在监听。"
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "因更新到 Tureen {0} 而中断"
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "因 Tureen {0} 的另一个构建而中断"
 
 #: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
@@ -7414,6 +7423,129 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway 需要 {0}。"
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "请单独添加一个不带 API 密钥的 ChatGPT 主机。"
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "ChatGPT 必须使用固定地址并审批付费请求，不允许使用 API 密钥。"
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "ChatGPT 注册无效。请另加一个主机。"
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "请使用同一 ChatGPT 账户或另加一个主机。"
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "登录超时。请重试。"
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "无法连接到 OpenAI。请检查网络连接。"
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "为此账户或工作区命名。保存后即可登录。"
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "为此命令使用 ChatGPT 套餐吗？"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "正在使用 ChatGPT 套餐"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "管理用量"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "受套餐限额约束。OpenAI 可能会扣除点数。Tureen 的美元预算无法限制此用量。"
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "关闭窗口后允许本次运行继续使用套餐"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "我已查看用量。允许新请求。"
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "启用套餐"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "检查登录状态"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "使用 ChatGPT 继续"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "已登录。套餐使用已关闭。"
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "符合条件的请求现已使用您的 ChatGPT 套餐。"
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "欢迎使用 ChatGPT 套餐"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "仅限本人工作使用。您须年满 13 周岁并达到当地数字同意年龄。登录时 OpenAI 会收到安装标识符。您可以拒绝使用套餐。"
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "使用套餐时，OpenAI 会处理请求及其中的历史记录、文件、指令和工具结果。Tureen 将历史记录保存在本地，凭据保存在桌面密钥环中。"
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "退出登录会停止本地使用。要在 ChatGPT 中撤销访问权限，请打开设置 → 安全与登录 → 使用 ChatGPT 登录 → 断开连接。"
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "搜索会使用您的 ChatGPT 套餐。Tureen 无法限制单次回复中的搜索次数。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "允许 {0} 在此聊天中搜索网络吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "允许 {0} 在本次运行中搜索网络吗？"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "此模型或工作区不支持网络搜索。请关闭网络搜索后重试。"
+
+#: src/providers/chatgpt.py
+#, python-brace-format
+msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."
+msgstr "已达到 ChatGPT 套餐限额。请先在 {0} 管理用量，然后重试。"
+
+#: src/providers/chatgpt.py
+msgid "This account or workspace does not allow ChatGPT plan use."
+msgstr "此账号或工作区不允许使用 ChatGPT 套餐。"
+
+#: src/providers/chatgpt.py
+msgid "Check your ChatGPT sign-in and permission to use the plan."
+msgstr "请检查 ChatGPT 登录状态和套餐使用权限。"
+
 #: src/providers/openai_platform.py
 msgid "OpenAI"
 msgstr "OpenAI"
@@ -8084,6 +8216,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "较早版本的 Tureen {0} 正在运行且正在使用中（{1}）。请关闭它或等待，然后再试。"
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Tureen {0} 的另一个构建正在运行且正在使用中（{1}）：此命令将继续使用它。"
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Tureen {0} 的另一个构建正在运行：此命令将继续使用它。"
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "较早版本的 Tureen {0} 正在运行，未为此命令让位。请关闭它或等待，然后再试。"
 
@@ -8147,9 +8289,19 @@ msgstr "等待回答的运行会继续等待：再次打开 Tureen 时再回答�
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "在此窗口打开期间，Tureen 已更新到版本 {0}。请关闭 Tureen 并重新启动。"
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "在此窗口打开期间，安装了 Tureen {0} 的另一个构建。请关闭 Tureen 并重新启动。"
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Tureen 已更新：正在关闭版本 {0} 的后台服务…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Tureen {0} 的另一个构建正在运行：正在关闭其后台服务…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18175,6 +18327,10 @@ msgstr "已使用 {0} / {1} 个字符"
 #: src/preferences.py
 msgid "Notes"
 msgstr "笔记"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "正在运行的后台服务不认识此设置。"
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"

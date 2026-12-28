@@ -15,7 +15,7 @@ from ..notifications import plain
 from ..records import FAST, THINKING, VERBOSITIES
 from ..sending import is_document, is_image
 from .search import searchable
-from . import feedback
+from . import chatgpt, feedback
 from .composer import Composer  # noqa: F401 - registers the type chat_input.ui names
 
 # What a model may have and a request ask for besides its thinking, as the composer, a draft and a session name each, and
@@ -82,8 +82,11 @@ class ChatInput(Gtk.Box):
         self.pending_imports = 0
         self._image_generation = 0
         self.entry.set_placeholder_text(_('Type a message...'))
+        self.plan_bar: Optional[chatgpt.PlanBar] = None
         self._host = None
         self._host_identity = None
+        self._model_labels: dict[str, str] = {}
+        self._slugs: list[str] = []
         self.discovery_enabled = True
         # Which list of the host's models is offered: 'chat', or 'decision' or 'image', whose
         # models are each described by their entry in that list.
@@ -444,6 +447,9 @@ class ChatInput(Gtk.Box):
         placeholder = {'decision': _('Select a decision model'),
                        'image': _('Select an image model')}.get(self.kind) or _('Select a chat model')
         labels = [placeholder] + models if self._model_placeholder else models
+        self._slugs = labels if self._model_labels else []
+        if self._slugs:
+            labels = [self._model_labels.get(name, name) for name in labels]
         self._setting_models = True
         try:
             self.model_dropdown.set_model(Gtk.StringList.new(labels))
@@ -458,7 +464,7 @@ class ChatInput(Gtk.Box):
         model = self.model_dropdown.get_model()
         if model:
             for i in range(model.get_n_items()):
-                if model.get_item(i).get_string() == model_name:
+                if (self._slugs[i] if self._slugs else model.get_item(i).get_string()) == model_name:
                     self.model_dropdown.set_selected(i)
                     return
 
@@ -466,6 +472,8 @@ class ChatInput(Gtk.Box):
         if self._model_placeholder and self.model_dropdown.get_selected() == 0:
             return None
         item = self.model_dropdown.get_selected_item()
+        if item and self._slugs:
+            return self._slugs[self.model_dropdown.get_selected()]
         return item.get_string() if item else None
 
     def selected_details(self):
@@ -515,13 +523,18 @@ class ChatInput(Gtk.Box):
         if not self.discovery_enabled:
             return
         identity = host['id'] if host else None
+        if host and 'session_generation' in host:
+            identity = (identity, host['session_generation'])
         if identity == self._host_identity and not getattr(self, 'pending_model_selection', None):
             self.pending_model_selection = self.get_selected_model()
         self.cancel_fetches()
         self._host = host
         self._host_identity = identity
+        if self.plan_bar is not None:
+            self.plan_bar.select(host)
         request_id = self._fetch_id
         self._model_details = {}
+        self._model_labels, self._slugs = {}, []
         checking = {'decision': _('Checking decision models…'),
                     'image': _('Checking image models…')}.get(self.kind) or _('Checking chat models…')
         self._model_list_notice = checking if host else ''
@@ -536,12 +549,18 @@ class ChatInput(Gtk.Box):
         if refresh:
             self.directory.forget_models(host['id'])
         cancel = self._fetch_cancel = Gio.Cancellable()
+        generation = self.directory.model_generation(host)
 
-        def deliver(models, details, error, known):
+        def deliver(models, details, error, known, labels):
             if request_id == self._fetch_id and not cancel.is_cancelled():
-                for model, found in known.items():
-                    self.directory.remember_model(host['id'], model, found)
                 self._models_loading = False
+                if not self.directory.current_models(host, generation):
+                    self._model_list_notice = ''
+                    self.update_capability_controls()
+                    return False
+                for model, found in known.items():
+                    self.directory.remember_model(host['id'], model, found, generation)
+                self._model_labels = labels
                 self._model_details = details
                 self._model_list_notice = error or ('' if models else self._empty_model_notice())
                 self.set_models(models)
@@ -550,10 +569,12 @@ class ChatInput(Gtk.Box):
 
         params = {'hostId': host['id'], 'kind': self.kind, 'refresh': refresh}
 
-        def finished(future):
+        def finished(future=None, listing=None):
             models, details, known, error = [], {}, {}, None
+            labels = {}
             try:
-                listing = future.result()
+                if future is not None:
+                    listing = future.result()
                 for tag in listing['models']:
                     model = tag['name']
                     if self.kind != 'chat':
@@ -565,17 +586,30 @@ class ChatInput(Gtk.Box):
                     if self._not_chat(info) or self._not_chat(tag):
                         continue
                     models.append(model)
+                    if generation is not None:
+                        labels[model] = tag.get('display_name') or model
                     if info is not None:
                         details[model] = info
                         known[model] = {'details': info, 'capabilities': listing['capabilities'][model]}
             except RequestCancelled:
+                GLib.idle_add(deliver, [], {}, _('Request stopped'), {}, {})
                 return
             except Exception as exc:
                 error = str(exc)
             if cancel.is_cancelled():
                 return
-            # By name, whatever order the server lists them in.
-            GLib.idle_add(deliver, sorted(models, key=str.casefold), details, error, known)
+            if generation is None:
+                models.sort(key=str.casefold)
+            GLib.idle_add(deliver, models, details, error, known, labels)
+        if generation is not None:
+            saved = self.directory.plan_list(host) if self.plan_bar is not None else None
+            if saved:
+                finished(listing=saved)
+            else:
+                self._models_loading = False
+                self._model_list_notice = ''
+                self.update_capability_controls()
+            return
         # Tabs on one server asking the same list share one call, and its answer or its error.
         self.directory.shared(host, ('models/list', host['id'], self.kind, refresh),
                               lambda: self.directory.engine.list_models(params), cancel).add_done_callback(finished)
@@ -597,6 +631,9 @@ class ChatInput(Gtk.Box):
             return
         found = self.directory.model(host['id'], model) if host and model else None
         cached = found.get('details') if found else None
+        if host and host.get('provider') == 'chatgpt':
+            self.set_model_details(cached or self._model_details.get(model))
+            return
         if cached is not None:
             self.set_model_details(cached)
             return
@@ -604,17 +641,22 @@ class ChatInput(Gtk.Box):
         if not model or not host:
             return
         cancel = self._capability_cancel = Gio.Cancellable()
+        generation = self.directory.model_generation(host)
 
         def deliver(details, found):
             if request_id != self._capability_id or cancel.is_cancelled():
                 return False
+            if not self.directory.current_models(host, generation):
+                self.set_models([])
+                return False
             if found is not None:
-                self.directory.remember_model(host['id'], model, found)
+                self.directory.remember_model(host['id'], model, found, generation)
             self._model_details[model] = details
             if self._not_chat(details):
                 values = self.model_dropdown.get_model()
-                remaining = [values.get_string(i) for i in range(values.get_n_items())
-                             if values.get_string(i) != model and not (self._model_placeholder and i == 0)]
+                slugs = self._slugs or [values.get_string(i) for i in range(values.get_n_items())]
+                remaining = [slug for i, slug in enumerate(slugs)
+                             if slug != model and not (self._model_placeholder and i == 0)]
                 if self._selection_explicit:
                     self.pending_model_selection = model
                 self._model_list_notice = '' if remaining else self._empty_model_notice()
@@ -629,6 +671,7 @@ class ChatInput(Gtk.Box):
                 found = future.result()
                 details = found.get('details')
             except RequestCancelled:
+                GLib.idle_add(deliver, None, None)
                 return
             except Exception:
                 details = None  # Older hosts retain manual controls.

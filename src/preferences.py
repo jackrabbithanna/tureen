@@ -142,7 +142,8 @@ class ModelRow:
         descriptor = default_registry().get(self.setting)
         self.row = Adw.ActionRow(title=descriptor.label(), subtitle=descriptor.help())
         self.help = descriptor.help()
-        self.picker = RolePicker(self.directory, 'chat', descriptor.label(), self.none())
+        self.picker = RolePicker(self.directory, 'chat', descriptor.label(), self.none(),
+                                 explicit=self.setting == QUICK_ASK_MODEL)
         self.picker.connect('changed', lambda picker: self._write(picker.selection()))
         self.row.add_suffix(self.picker)
         self._disconnect = [self.directory.connect('settings', self._noticed),
@@ -974,19 +975,31 @@ class PreferencesDialog(Adw.PreferencesDialog):
         return self.profile_rows if profile else self.setting_rows
 
     def _load(self, keys, profile=None):
-        """Read the values of `keys` on a worker, for every profile or `profile`'s own, and show them."""
+        """Read the values of `keys` on a worker, for every profile or `profile`'s own, and show them. The engine refuses
+        the whole read for one key it does not know (a daemon of another build): that row says so, and the rest are read
+        again without it."""
         if not keys:
             return
-        params = {'keys': keys, **({'profile': profile} if profile else {})}
 
         def work():
-            try:
-                values = self.engine.get_settings(params)['values']
-            except Exception as exc:
-                log.exception('The settings could not be read')
-                GLib.idle_add(self._failed, keys, str(exc) or _('Error occurred.'), profile)
+            left = list(keys)
+            while left:  # each round shows what is left, or takes a key away
+                try:
+                    values = self.engine.get_settings({'keys': left, **({'profile': profile} if profile else {})})['values']
+                except Exception as exc:
+                    data = getattr(exc, 'data', None)
+                    unknown = data.get('key') if isinstance(data, dict) else None
+                    if unknown in left:
+                        log.warning('The setting %s is not known to the engine', unknown)
+                        left = [key for key in left if key != unknown]
+                        GLib.idle_add(self._failed, [unknown], _('The background service that is running does not know '
+                                                                 'this setting.'), profile)
+                        continue
+                    log.exception('The settings could not be read')
+                    GLib.idle_add(self._failed, left, str(exc) or _('Error occurred.'), profile)
+                    return
+                GLib.idle_add(self._refresh, values, profile)
                 return
-            GLib.idle_add(self._refresh, values, profile)
         self.lane.submit(work)  # after the writes asked before it, so it never shows an older value
 
     def _load_allowed(self):

@@ -157,6 +157,9 @@ def _stream(engine, subscribe, notice) -> Callable:
 # agents, skills, outside MCP servers, granted folders and knowledge, by class
 # (engine-protocol.md, "The calls, written out").
 OWN_ACCESS = {
+    'hosts/status': WINDOW, 'hosts/signIn': WINDOW, 'hosts/finishSignIn': WINDOW,
+    'hosts/giveUpSignIn': WINDOW, 'hosts/signOut': WINDOW, 'hosts/reviewUsage': WINDOW,
+    'plans/prepare': WRITE, 'plans/answer': WRITE,
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
     # A session's own settings are a window's to change for any session, a command's for a command's session alone
     # (`sessions.settings_refusal`): the call is told who asks, as the session's role and allowed-model calls are.
@@ -236,8 +239,9 @@ def _own(engine, name) -> Callable:
     return lambda _caller, params: call(params)
 
 
-def own_methods(engine) -> list:
+def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
     """Tureen's own calls: each is the engine's call of `own.CALLS`."""
+    held = {'hosts/signIn', 'hosts/giveUpSignIn', 'hosts/finishSignIn', 'sessions/compact', 'plans/prepare', 'plans/answer'}
     owned = {'artifacts/write': engine._write_artifact, 'documents/extract': engine._extract,
              'documents/fetch': engine._fetch, 'documents/preview': engine._read_preview,
              'documents/media': engine._document_media, 'documents/discard': engine._discard_preview,
@@ -254,7 +258,10 @@ def own_methods(engine) -> list:
              'skills/fetch': engine._fetch_skills, 'skills/preview': engine._preview_skill, 'skills/install': engine._install_skills,
              'skills/discard': engine._discard_skills}
     made = [Method(method, OWN_ACCESS[method], _own(engine, name)) for method, name in own.CALLS.items()
-            if method not in owned]
+            if method not in owned and method not in held]
+    made.extend(Method(method, OWN_ACCESS[method],
+                       lambda caller, params, call=getattr(engine, own.CALLS[method]): call(params, holder_of(caller)))
+                for method in held)
     # An upload, a preview, a named search and a named read of a server are their connection's: only it may use them,
     # and they are dropped when it closes (`EngineService.attached`). A role's binding and the allowed models for every session are the
     # window's to set, a session's own (and its settings) a window's or, for a command's session, a command's: the
@@ -316,7 +323,7 @@ class EngineService(Service):
         self.engine = engine
         self._holders: dict = {}  # id(caller) -> (caller, Holder), while the command's connection is open
         self._holders_lock = threading.Lock()
-        self.methods = Methods(engine_methods(engine, self._holder_of) + own_methods(engine))
+        self.methods = Methods(engine_methods(engine, self._holder_of) + own_methods(engine, self._holder_of))
         # The card offers the kinds a client's message may name: a compact is the engine's to start (`records.COMPACT`).
         self.card = agent_card([name for name in rec.KINDS if name != rec.COMPACT and engine.kind(name) is not None],
                                address, version)
@@ -379,6 +386,8 @@ class EngineService(Service):
         # a window, who is attached to be asked, and a command's sessions not kept. A marked one may only read.
         holder = None if caller.marked else self.engine.holder(caller.kind)
         if holder is not None:
+            if caller.kind in ('window', 'command'):
+                holder.notify = notify
             with self._holders_lock:
                 self._holders[id(caller)] = (caller, holder)
 

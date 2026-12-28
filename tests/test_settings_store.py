@@ -243,7 +243,7 @@ IMPORTS = {
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
         'ollama_cloud': True, 'openrouter': True, 'vercel': True, 'openai_official': True,
-        'anthropic': True, 'gemini': True}
+        'anthropic': True, 'gemini': True, 'chatgpt': True}
 
 
 def statements(sql):

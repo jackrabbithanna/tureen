@@ -87,9 +87,10 @@ class ModelCalls(own.Part):
             raise UnsupportedOperationError(_('This server does not offer this operation.'))
         return row, self._needs_context().connection(row)
 
-    def _catalog(self, request, *args, seconds=None):
+    def _catalog(self, request, *args, seconds=None, cancel=None):
         """A catalog request, answered within `seconds` (`HOST_SECONDS`)."""
-        cancel = Gio.Cancellable()
+        if cancel is None:
+            cancel = Gio.Cancellable()
         return wait_for(request(*args, cancel), hosts.HOST_SECONDS if seconds is None else seconds, cancel)
 
     def _embedding_models(self, connection, refresh) -> list:
@@ -136,8 +137,11 @@ class ModelCalls(own.Part):
         """`models/list`: the host's models of `kind`, and of those, the `details` the catalog holds and the
         `capabilities` each can be sent: a chat model's from its details, a decision model's from its entry."""
         params = own.params('models/list', self._in(params))
-        kind = params['kind']
         _row, connection = self._connection(params['hostId'])
+        return self._list_models(params, connection)
+
+    def _list_models(self, params, connection, cancel=None):
+        kind = params['kind']
         catalog = self._needs_context().services.catalog
         refresh = params.get('refresh', False)
         if kind == 'embedding':
@@ -145,12 +149,16 @@ class ModelCalls(own.Part):
         else:
             if refresh:
                 catalog.invalidate(connection)
-            models = _entries(self._catalog(getattr(catalog, LISTED[kind]), connection))
+            models = _entries(self._catalog(getattr(catalog, LISTED[kind]), connection, cancel=cancel))
         details, capabilities = {}, {}
         for entry in models:
             name = entry['name']
             if kind == 'chat':
-                found = catalog.cached_details(connection, name)
+                if connection.kind == 'chatgpt':
+                    from ..providers.chatgpt import describe
+                    found = describe(name)
+                else:
+                    found = catalog.cached_details(connection, name)
                 if found is not None:
                     details[name] = found
                 capabilities[name] = own.capabilities(connection.model_capabilities(found))
@@ -163,11 +171,14 @@ class ModelCalls(own.Part):
         use or held for an unload or delete, and what of the knowledge library its `digest` is used by."""
         params = own.params('models/get', self._in(params))
         row, connection = self._connection(params['hostId'])
+        return self._get_model(params, row, connection)
+
+    def _get_model(self, params, row, connection, cancel=None):
         name = params['model']
         context = self._needs_context()
         made: dict = {'model': name}
         if params.get('details', True):
-            found = self._catalog(context.services.catalog.request_details, connection, name)
+            found = self._catalog(context.services.catalog.request_details, connection, name, cancel=cancel)
             made['details'] = found if isinstance(found, dict) else None
             made['capabilities'] = own.capabilities(connection.model_capabilities(made['details']))
         made.update(self._use(row, name))

@@ -2080,8 +2080,8 @@ msgid "Host web searches in one request"
 msgstr "요청 하나에서 호스트의 웹 검색 수"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "모델의 호스트가 요청 하나에 할 수 있는 웹 검색 수이며, 최대 도구 호출 수를 넘지 않습니다. 기본값은 5이며, 값이 크면 응답 하나가 더 많이 검색하고 비용도 더 들 수 있습니다."
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "모델의 호스트가 요청 하나에 할 수 있는 웹 검색 수이며, 최대 도구 호출 수를 넘지 않습니다. 기본값은 5이며, 값이 크면 응답 하나가 더 많이 검색하고 비용도 더 들 수 있습니다. 이 제한은 ChatGPT 요금제에 적용되지 않습니다."
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -2235,6 +2235,10 @@ msgstr "빠른 질문"
 #: src/quick_ask.ui
 msgid "Ask a question"
 msgstr "질문하기"
+
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "호스트, 계정 또는 모델이 변경되었습니다. 선택 사항을 확인하고 다시 보내세요."
 
 #: src/quick_ask.py
 msgid "Answer"
@@ -3297,6 +3301,11 @@ msgstr "{0}에서 이미 다른 프로세스가 수신 대기 중입니다."
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Tureen {0}(으)로의 업데이트로 중단됨"
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "Tureen {0}의 다른 빌드로 중단됨"
 
 #: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
@@ -7424,6 +7433,129 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway에는 {0}이(가) 필요합니다."
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "API 키 없이 별도의 ChatGPT 호스트를 추가하세요."
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "ChatGPT에는 고정 주소와 유료 사용 승인이 필요하며 API 키를 사용할 수 없습니다."
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "ChatGPT 등록이 유효하지 않습니다. 별도의 호스트를 추가하세요."
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "같은 ChatGPT 계정을 사용하거나 별도의 호스트를 추가하세요."
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "로그인 시간이 초과되었습니다. 다시 시도하세요."
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "OpenAI에 연결할 수 없습니다. 연결을 확인하세요."
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "계정이나 작업 공간의 이름을 지정하세요. 저장 후 로그인할 수 있습니다."
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "이 명령에 ChatGPT 요금제를 사용하시겠습니까?"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "ChatGPT 요금제 사용 중"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "사용량 관리"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "요금제 한도가 적용됩니다. OpenAI가 크레딧을 사용할 수 있습니다. Tureen의 달러 예산으로는 이 사용량을 제한할 수 없습니다."
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "창을 닫은 후에도 이번 실행에서 요금제 사용 허용"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "사용량을 확인했습니다. 새 요청을 허용합니다."
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "요금제 사용 활성화"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "로그인 확인"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "ChatGPT로 계속하기"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "로그인했습니다. 요금제 사용이 꺼져 있습니다."
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "이제 조건에 맞는 요청에 ChatGPT 요금제가 사용됩니다."
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "ChatGPT 요금제 사용을 환영합니다"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "본인의 작업에만 사용하세요. 만 13세 이상이며 현지 디지털 동의 연령 이상이어야 합니다. 로그인 시 OpenAI에 설치 ID가 전송됩니다. 요금제 사용을 거부할 수 있습니다."
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "요금제 사용 시 OpenAI에서 기록, 파일, 지침, 도구 결과가 포함된 요청을 처리합니다. Tureen은 기록을 로컬에, 인증 정보를 데스크톱 키 모음에 저장합니다."
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "로그아웃하면 로컬 사용이 중단됩니다. ChatGPT에서 접근 권한을 취소하려면 설정 → 보안 및 로그인 → ChatGPT로 로그인 → 연결 해제를 여세요."
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "검색에는 ChatGPT 요금제가 사용됩니다. Tureen은 답변 하나당 검색 횟수를 제한할 수 없습니다."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "이 채팅에서 {0}의 웹 검색을 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "이번 실행에서 {0}의 웹 검색을 허용할까요?"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "이 모델 또는 작업 공간에서는 웹 검색을 사용할 수 없습니다. 웹 검색을 끄고 다시 시도하세요."
+
+#: src/providers/chatgpt.py
+#, python-brace-format
+msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."
+msgstr "ChatGPT 요금제 한도에 도달했습니다. 다시 시도하기 전에 {0}에서 사용량을 관리하세요."
+
+#: src/providers/chatgpt.py
+msgid "This account or workspace does not allow ChatGPT plan use."
+msgstr "이 계정 또는 작업 공간에서는 ChatGPT 요금제를 사용할 수 없습니다."
+
+#: src/providers/chatgpt.py
+msgid "Check your ChatGPT sign-in and permission to use the plan."
+msgstr "ChatGPT 로그인 상태와 요금제 사용 권한을 확인하세요."
+
 #: src/providers/openai_platform.py
 msgid "OpenAI"
 msgstr "OpenAI"
@@ -8094,6 +8226,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "이전 버전의 Tureen {0}이(가) 실행 중이며 사용 중입니다({1}). 닫거나 기다린 다음 다시 시도하세요."
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Tureen {0}의 다른 빌드가 실행 중이며 사용 중입니다({1}). 이 명령은 그 빌드로 계속합니다."
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Tureen {0}의 다른 빌드가 실행 중입니다. 이 명령은 그 빌드로 계속합니다."
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "이전 버전의 Tureen {0}이(가) 실행 중이며 이 명령을 위해 종료되지 않았습니다. 닫거나 기다린 다음 다시 시도하세요."
 
@@ -8157,9 +8299,19 @@ msgstr "답변을 기다리는 작업은 계속 기다립니다: Tureen을 다�
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "이 창이 열려 있는 동안 Tureen이 버전 {0}(으)로 업데이트되었습니다. Tureen을 닫고 다시 시작하세요."
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "이 창이 열려 있는 동안 Tureen {0}의 다른 빌드가 설치되었습니다. Tureen을 닫고 다시 시작하세요."
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Tureen이 업데이트되었습니다: 버전 {0}의 백그라운드 서비스를 종료하는 중…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Tureen {0}의 다른 빌드가 실행 중입니다: 해당 백그라운드 서비스를 종료하는 중…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18192,6 +18344,10 @@ msgstr "{1}자 중 {0}자 사용"
 #: src/preferences.py
 msgid "Notes"
 msgstr "메모"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "실행 중인 백그라운드 서비스가 이 설정을 알지 못합니다."
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"

@@ -2,9 +2,12 @@ import os
 import uuid
 from gettext import gettext as _
 from threading import RLock
+from pathlib import Path
 from typing import List, Dict, Any, Optional
 from gi.repository import GLib
 
+from .chatgpt_sessions import Sessions
+from .chatgpt_oauth import Failed
 from .database import DatabaseManager
 from .writer import OrderedWriter
 from .credentials import CredentialStore, CredentialError
@@ -29,6 +32,9 @@ class ChatStorage:
 
         # Initialize SQLite Database Manager
         self.db = DatabaseManager(self.db_path, progress=progress)
+        self.chatgpt = Sessions(Path(self.storage_dir), self.credentials, self.get_host)
+
+        self.chatgpt.changed = lambda host: self.hosts_changed(host)
 
         from .library_repository import LibraryRepository
         self.library = LibraryRepository(self.db, self.submit, self.get_all_hosts)
@@ -96,7 +102,11 @@ class ChatStorage:
     def update_host(self, host_id: str, name: str, hostname: str, is_default: bool = False) -> Optional[Dict[str, Any]]:
         """Updates an existing host configuration."""
         try:
-            self.db.hosts.update_host(host_id, name, hostname, is_default)
+            with self._host_lock:
+                previous = self.get_host(host_id)
+                if previous and previous['provider'] == 'chatgpt':
+                    provider_class('chatgpt').check_url(hostname)
+                self.db.hosts.update_host(host_id, name, hostname, is_default)
             if is_default:
                 self.db.hosts.set_default_host(host_id)
         finally:
@@ -108,7 +118,12 @@ class ChatStorage:
         try:
             with self._host_lock:
                 host = self.get_host(host_id)
-                if host:
+                if host and host["provider"] == "chatgpt":
+                    try:
+                        self.chatgpt.delete(host_id)
+                    except Failed:
+                        raise CredentialError(_("The keyring did not take the change. Unlock it and try again.")) from None
+                elif host:
                     self.credentials.clear(host.get('credential_id'))
                 self.db.hosts.delete_host(host_id)
                 self.credentials.forget_session(host_id)
@@ -137,6 +152,12 @@ class ChatStorage:
                 raise ValueError(_('This host was removed.'))
             host_id = host_id or new_id
             reference = previous.get('credential_id') if previous else None
+            if previous and (previous['provider'] == 'chatgpt') != (provider == 'chatgpt'):
+                raise ValueError(_('Add a separate ChatGPT host without an API key.'))
+            if provider == 'chatgpt':
+                provider_class(provider).check_url(hostname)
+                if api_key or clear_key or session_only or reference or self.credentials.has_session(host_id):
+                    raise ValueError(_('Add a separate ChatGPT host without an API key.'))
             hostname = validate_url(hostname)
             kind = provider_class(provider)
             if not name.strip():
@@ -208,6 +229,7 @@ class ChatStorage:
 
     def close(self):
         """Release the database connections, once the writer has shut down."""
+        self.chatgpt.close()
         self.db.close()
 
     @property

@@ -140,11 +140,20 @@ class Entry:
         return allowance.not_granted(engine, (self.folder, *self.others)) is None
 
 
+def _uses_plan(engine, found):
+    document = found['document']
+    targets = [document.get('target'), *(document.get('roles') or {}).values()]
+    if not document.get('target') and not (document.get('roles') or {}).get('orchestrator'):
+        targets.append(engine.settings_store.role_binding('orchestrator').value)
+    return any(target and (engine.host_store.get_host(target['hostId']) or {}).get('provider') == 'chatgpt'
+               for target in targets)
+
+
 def allowed(engine) -> list:
     """The entries of the setting whose agent is there, and has no more than when the person allowed it: one widened since
     is not what they allowed, and is allowed again in Preferences."""
     return [Entry(one.found, one.entry['folder'], list(one.entry['folders']))
-            for one in allowance.standings(engine) if one.allowed and one.found is not None]
+            for one in allowance.standings(engine) if one.allowed and one.found is not None and not _uses_plan(engine, one.found)]
 
 
 def no_agent(name: str, entries: list) -> str:
@@ -228,6 +237,8 @@ def title(client: str, agent: str) -> str:
 def request_of(engine, entry: Entry, profile: str, client: str) -> dict:
     """The request record of a run of the agent, as the module says, `client` the name of the client that starts it,
     which the record keeps beside the agent's (`startedFor`). Refused where it would have no limit of calls."""
+    if _uses_plan(engine, entry.found):
+        raise Refused('This model is not allowed.')
     found, document = entry.found, entry.found['document']
     around = allowance.Around(engine)
     lay = laying.laid(found, around.recipes)

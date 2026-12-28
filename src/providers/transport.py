@@ -22,12 +22,13 @@ CONNECTION, TIMEOUT, STATUS, ANSWER, PROTOCOL = 'connection', 'timeout', 'status
 class ProviderError(Exception):
     """A server, protocol, or connection error."""
 
-    def __init__(self, message='', status=None, kind=None, code=None):
+    def __init__(self, message='', status=None, kind=None, code=None, diagnostics=None):
         super().__init__(message)
         self.status = status
         self.kind = kind
         # The error's code where the host gave one beside its words (OpenAI's `context_length_exceeded`).
         self.code = code
+        self.diagnostics = diagnostics  # Only provider-approved, non-secret fields.
 
 
 class RequestCancelled(ProviderError):
@@ -150,6 +151,8 @@ def too_long(error, kind=None) -> bool:
     not be read (`PROTOCOL`)."""
     if not isinstance(error, ProviderError) or isinstance(error, RequestCancelled):
         return False
+    if kind == 'chatgpt':
+        return False  # A stream may have started. Never let the agent re-submit it.
     if error.kind in (CONNECTION, TIMEOUT, PROTOCOL):
         return False
     if error.status is not None and error.status not in _TOO_LONG_STATUSES:
@@ -190,7 +193,7 @@ class Transport:
 
     @contextmanager
     def response(self, url, data=None, method='POST', timeout=10, cancellable=None,
-                 prepare=None, explain=None):
+                 prepare=None, explain=None, failure=None):
         """Yield (stream, cancellable) for a successful response.
 
         `url` and `data` may be callables, evaluated once the request is tracked.
@@ -217,12 +220,15 @@ class Transport:
             stream = session.send(message, cancellable)
             if not 200 <= message.get_status() < 300:
                 body = read_all(stream, cancellable)
-                detail = None
+                decoded = None
                 try:
-                    detail = error_detail(json.loads(body))
+                    decoded = json.loads(body)
                 except (ValueError, UnicodeError):
                     pass
                 status = int(message.get_status())
+                if failure is not None:
+                    raise failure(status, decoded)
+                detail = error_detail(decoded)
                 code = error_code(detail)
                 if explain is not None:
                     detail = explain(status, detail)
@@ -233,7 +239,9 @@ class Transport:
             raise
         except ProviderError as exc:
             if secret:
-                raise ProviderError(str(exc).replace(secret, '[redacted]'), exc.status, exc.kind, exc.code) from None
+                code = exc.code.replace(secret, '[redacted]') if isinstance(exc.code, str) else exc.code
+                raise ProviderError(str(exc).replace(secret, '[redacted]'), exc.status, exc.kind,
+                                    code, exc.diagnostics) from None
             raise
         except GLib.Error as exc:
             if exc.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED):
@@ -250,10 +258,12 @@ class Transport:
             with self._lock:
                 self._active.discard(cancellable)
 
-    def request(self, url, data=None, method='GET', timeout=10, cancellable=None, **hooks):
+    def request(self, url, data=None, method='GET', timeout=10, cancellable=None, inspect_answer=None, **hooks):
         with self.response(url, data, method, timeout, cancellable, **hooks) as (stream, cancel):
             raw = read_all(stream, cancel)
             result = json_object(raw) if raw.strip() else {}
+            if inspect_answer:
+                inspect_answer(result)
             if result.get('error'):
                 raise ProviderError(error_text(result['error']), kind=ANSWER, code=error_code(result['error']))
             return result

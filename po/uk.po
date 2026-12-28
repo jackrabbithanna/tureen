@@ -2168,8 +2168,8 @@ msgid "Host web searches in one request"
 msgstr "Вебпошуки хоста в одному запиті"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "Скільки вебпошуків може зробити хост моделі для одного запиту, і ніколи не більше за найбільшу кількість викликів інструментів. Типове значення — 5; з більшим значенням одна відповідь може шукати більше й коштувати більше."
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "Скільки вебпошуків може зробити хост моделі для одного запиту, і ніколи не більше за найбільшу кількість викликів інструментів. Типове значення — 5; з більшим значенням одна відповідь може шукати більше й коштувати більше. Це обмеження не діє для тарифних планів ChatGPT."
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -2323,6 +2323,10 @@ msgstr "Швидке питання"
 #: src/quick_ask.ui
 msgid "Ask a question"
 msgstr "Поставте питання"
+
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "Хост, обліковий запис або модель змінилися. Перевірте вибір і надішліть ще раз."
 
 #: src/quick_ask.py
 msgid "Answer"
@@ -3399,6 +3403,11 @@ msgstr "На {0} вже слухає щось інше."
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Перервано оновленням до Tureen {0}"
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "Перервано іншою збіркою Tureen {0}"
 
 #: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
@@ -7645,6 +7654,129 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway потребує {0}."
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "Додайте окремий вузол ChatGPT без ключа API."
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "Для ChatGPT потрібні фіксована адреса та схвалення платних запитів. Ключ API не дозволено."
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "Недійсна реєстрація ChatGPT. Додайте окремий вузол."
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "Скористайтеся тим самим обліковим записом ChatGPT або додайте окремий вузол."
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "Час входу вичерпано. Повторіть спробу."
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "Не вдалося зв’язатися з OpenAI. Перевірте з’єднання."
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "Назвіть цей обліковий запис або робочий простір. Збережіть, щоб увійти."
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "Використати тарифний план ChatGPT для цієї команди?"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "Використовується тариф ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "Керувати використанням"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "Діють обмеження тарифу. OpenAI може списувати кредити. Доларовий бюджет Tureen не обмежує це використання."
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "Дозволити цьому запуску використовувати тариф після закриття вікна"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "Використання перевірено. Дозволити нові запити."
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "Увімкнути використання тарифу"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "Перевірити вхід"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "Продовжити з ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "Вхід виконано. Використання тарифу вимкнено."
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "Відповідні запити тепер використовують ваш тариф ChatGPT."
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "Вітаємо з початком використання тарифу ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "Лише для власної роботи, з 13 років і після досягнення місцевого віку цифрової згоди. Під час входу OpenAI отримує ідентифікатор встановлення. Ви можете відмовитися від використання тарифу."
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "Коли ви користуєтеся тарифом, OpenAI обробляє запити з історією, файлами, вказівками та результатами інструментів. Tureen зберігає історію локально, а облікові дані у сховищі ключів робочого середовища."
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "Вихід припиняє локальне використання. Щоб відкликати доступ у ChatGPT, відкрийте Налаштування → Безпека та вхід → Увійти з ChatGPT → Від’єднати."
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "Пошук використовує ваш тарифний план ChatGPT. Tureen не може обмежити кількість пошуків в одній відповіді."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "Дозволити {0} шукати в інтернеті в цьому чаті?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "Дозволити {0} шукати в інтернеті під час цього запуску?"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "Пошук в інтернеті недоступний для цієї моделі або робочого простору. Вимкніть пошук в інтернеті й повторіть спробу."
+
+#: src/providers/chatgpt.py
+#, python-brace-format
+msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."
+msgstr "Досягнуто ліміту тарифного плану ChatGPT. Перш ніж повторити спробу, перегляньте керування використанням на {0}."
+
+#: src/providers/chatgpt.py
+msgid "This account or workspace does not allow ChatGPT plan use."
+msgstr "Цей обліковий запис або робочий простір не дозволяє використовувати тарифний план ChatGPT."
+
+#: src/providers/chatgpt.py
+msgid "Check your ChatGPT sign-in and permission to use the plan."
+msgstr "Перевірте вхід у ChatGPT і дозвіл на використання тарифного плану."
+
 #: src/providers/openai_platform.py
 msgid "OpenAI"
 msgstr "OpenAI"
@@ -8315,6 +8447,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "Працює попередня версія Tureen, {0}, і вона використовується ({1}). Закрийте її або зачекайте, а потім спробуйте ще раз."
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Працює інша збірка Tureen {0}, і вона використовується ({1}): ця команда продовжує роботу з нею."
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Працює інша збірка Tureen {0}: ця команда продовжує роботу з нею."
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "Працює попередня версія Tureen, {0}, і вона не поступилася цій команді. Закрийте її або зачекайте, а потім спробуйте ще раз."
 
@@ -8378,9 +8520,19 @@ msgstr "Запуски, що чекають на відповідь, і далі
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Tureen оновлено до версії {0}, поки це вікно було відкрите. Закрийте Tureen і запустіть його знову."
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "Іншу збірку Tureen {0} встановлено, поки це вікно було відкрите. Закрийте Tureen і запустіть його знову."
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Tureen оновлено: закривається фонова служба версії {0}…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Працює інша збірка Tureen {0}: закривається її фонова служба…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18569,6 +18721,10 @@ msgstr "Використано {0} з {1} символів"
 #: src/preferences.py
 msgid "Notes"
 msgstr "Нотатки"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "Запущена фонова служба не знає цього параметра."
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"

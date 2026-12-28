@@ -2182,8 +2182,8 @@ msgid "Host web searches in one request"
 msgstr "Αναζητήσεις ιστού του διακομιστή σε ένα αίτημα"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "Πόσες αναζητήσεις στο διαδίκτυο μπορεί να κάνει ο διακομιστής ενός μοντέλου για ένα αίτημα, και ποτέ περισσότερες από τις μέγιστες κλήσεις εργαλείων. Η προεπιλογή είναι 5· με μια μεγαλύτερη τιμή μια απάντηση μπορεί να αναζητήσει περισσότερα και να κοστίσει περισσότερο."
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "Πόσες αναζητήσεις στο διαδίκτυο μπορεί να κάνει ο διακομιστής ενός μοντέλου για ένα αίτημα, και ποτέ περισσότερες από τις μέγιστες κλήσεις εργαλείων. Η προεπιλογή είναι 5· με μια μεγαλύτερη τιμή μια απάντηση μπορεί να αναζητήσει περισσότερα και να κοστίσει περισσότερο. Το όριο αυτό δεν ισχύει για τα προγράμματα ChatGPT."
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -2337,6 +2337,10 @@ msgstr "Γρήγορη ερώτηση"
 #: src/quick_ask.ui
 msgid "Ask a question"
 msgstr "Κάντε μια ερώτηση"
+
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "Ο κεντρικός υπολογιστής, ο λογαριασμός ή το μοντέλο άλλαξε. Ελέγξτε την επιλογή και στείλτε ξανά."
 
 #: src/quick_ask.py
 msgid "Answer"
@@ -3410,6 +3414,11 @@ msgstr "Κάτι άλλο ακούει ήδη στο {0}."
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Διακόπηκε από την ενημέρωση στο Tureen {0}"
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "Διακόπηκε από άλλο build του Tureen {0}"
 
 #: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
@@ -7646,6 +7655,129 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Το Vercel AI Gateway απαιτεί {0}."
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "Προσθέστε ξεχωριστό διακομιστή ChatGPT χωρίς κλειδί API."
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "Το ChatGPT απαιτεί τη σταθερή του διεύθυνση και έγκριση χρεώσεων. Δεν δέχεται κλειδί API."
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "Άκυρη εγγραφή ChatGPT. Προσθέστε ξεχωριστό διακομιστή."
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "Χρησιμοποιήστε τον ίδιο λογαριασμό ChatGPT ή προσθέστε ξεχωριστό διακομιστή."
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "Έληξε ο χρόνος σύνδεσης. Δοκιμάστε ξανά."
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "Αδύνατη η επικοινωνία με την OpenAI. Ελέγξτε τη σύνδεσή σας."
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "Ονομάστε τον λογαριασμό ή τον χώρο εργασίας. Αποθηκεύστε για σύνδεση."
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "Χρήση του προγράμματος ChatGPT για αυτή την εντολή;"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "Χρήση συνδρομής ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "Διαχείριση χρήσης"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "Ισχύουν τα όρια της συνδρομής. Η OpenAI μπορεί να καταναλώσει μονάδες. Ο προϋπολογισμός του Tureen σε δολάρια δεν περιορίζει αυτή τη χρήση."
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "Να επιτρέπεται η χρήση της συνδρομής σε αυτή την εκτέλεση αφού κλείσω το παράθυρο"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "Έλεγξα τη χρήση. Να επιτρέπονται νέα αιτήματα."
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "Ενεργοποίηση χρήσης συνδρομής"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "Έλεγχος σύνδεσης"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "Συνέχεια με ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "Συνδεθήκατε. Η χρήση της συνδρομής είναι ανενεργή."
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "Τα επιλέξιμα αιτήματα χρησιμοποιούν πλέον τη συνδρομή σας στο ChatGPT."
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "Καλώς ήρθατε στη χρήση της συνδρομής ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "Μόνο για δική σας εργασία, από 13 ετών και τουλάχιστον στην τοπική ηλικία ψηφιακής συναίνεσης. Η OpenAI λαμβάνει αναγνωριστικό εγκατάστασης κατά τη σύνδεση. Μπορείτε να αρνηθείτε τη χρήση της συνδρομής."
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "Όταν χρησιμοποιείτε τη συνδρομή, η OpenAI επεξεργάζεται τα αιτήματα με το ιστορικό, τα αρχεία, τις οδηγίες και τα αποτελέσματα εργαλείων. Το Tureen διατηρεί το ιστορικό τοπικά και τα διαπιστευτήρια στην κλειδοθήκη της επιφάνειας εργασίας."
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "Η αποσύνδεση σταματά την τοπική χρήση. Για ανάκληση πρόσβασης στο ChatGPT, ανοίξτε Ρυθμίσεις → Ασφάλεια και σύνδεση → Σύνδεση με ChatGPT → Αποσύνδεση."
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "Οι αναζητήσεις χρησιμοποιούν το πρόγραμμά σας στο ChatGPT. Το Tureen δεν μπορεί να περιορίσει τον αριθμό αναζητήσεων ανά απάντηση."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "Να επιτραπεί στο {0} να κάνει αναζήτηση στον ιστό σε αυτή τη συνομιλία;"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "Να επιτραπεί στο {0} να κάνει αναζήτηση στον ιστό σε αυτή την εκτέλεση;"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "Η αναζήτηση στον ιστό δεν είναι διαθέσιμη για αυτό το μοντέλο ή τον χώρο εργασίας. Απενεργοποιήστε την αναζήτηση στον ιστό και δοκιμάστε ξανά."
+
+#: src/providers/chatgpt.py
+#, python-brace-format
+msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."
+msgstr "Συμπληρώθηκε το όριο του προγράμματος ChatGPT. Διαχειριστείτε τη χρήση στο {0} πριν δοκιμάσετε ξανά."
+
+#: src/providers/chatgpt.py
+msgid "This account or workspace does not allow ChatGPT plan use."
+msgstr "Ο λογαριασμός ή ο χώρος εργασίας δεν επιτρέπει τη χρήση του προγράμματος ChatGPT."
+
+#: src/providers/chatgpt.py
+msgid "Check your ChatGPT sign-in and permission to use the plan."
+msgstr "Ελέγξτε τη σύνδεσή σας στο ChatGPT και την άδεια χρήσης του προγράμματος."
+
 #: src/providers/openai_platform.py
 msgid "OpenAI"
 msgstr "OpenAI"
@@ -8316,6 +8448,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "Εκτελείται μια προηγούμενη έκδοση του Tureen, η {0}, και είναι σε χρήση ({1}). Κλείστε τη ή περιμένετε και δοκιμάστε ξανά."
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Εκτελείται άλλο build του Tureen {0} και είναι σε χρήση ({1}): αυτή η εντολή συνεχίζει με αυτό."
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Εκτελείται άλλο build του Tureen {0}: αυτή η εντολή συνεχίζει με αυτό."
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "Εκτελείται μια προηγούμενη έκδοση του Tureen, η {0}, και δεν έκανε χώρο σε αυτή την εντολή. Κλείστε τη ή περιμένετε και δοκιμάστε ξανά."
 
@@ -8379,9 +8521,19 @@ msgstr "Οι εργασίες που περιμένουν απάντηση συ�
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Το Tureen ενημερώθηκε στην έκδοση {0} ενώ αυτό το παράθυρο ήταν ανοιχτό. Κλείστε το Tureen και ξεκινήστε το ξανά."
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "Εγκαταστάθηκε άλλο build του Tureen {0} ενώ αυτό το παράθυρο ήταν ανοιχτό. Κλείστε το Tureen και ξεκινήστε το ξανά."
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Το Tureen ενημερώθηκε: κλείνει η υπηρεσία παρασκηνίου της έκδοσης {0}…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Εκτελείται άλλο build του Tureen {0}: κλείνει η υπηρεσία παρασκηνίου του…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18520,6 +18672,10 @@ msgstr "Χρησιμοποιούνται {0} από {1} χαρακτήρες"
 #: src/preferences.py
 msgid "Notes"
 msgstr "Σημειώσεις"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "Η υπηρεσία παρασκηνίου που εκτελείται δεν γνωρίζει αυτή τη ρύθμιση."
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"

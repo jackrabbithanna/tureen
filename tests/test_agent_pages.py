@@ -4,6 +4,7 @@ kind of agent: a new tab's file tools on with Run waiting for a folder, the pres
 folder, a draft and a session opened with every value, an old Conductor's session as it was, and no New Conductor
 anywhere. Then the lower half folded to one line and opened again (WP-269): its button, the height it opens to, a
 drag to its lowest, Run folding it once sent, an approval card read whole folded, and the line's words, Run and Stop.
+And a new chat's editor, which has the same share of a tall window as an agent's (WP-384).
 A real window over a real engine, the host's chat scripted. Needs a display."""
 from gettext import gettext as _, ngettext
 import os
@@ -23,6 +24,7 @@ from src.engine import records as rec
 from src.settings_policy import CHAT_TOOL_ROUNDS, COST_BUDGET, MAX_MINUTES, MAX_TOOL_CALLS, MAX_TURNS, unstopped_words
 from src.settings_registry import (ASSUMED_CONTEXT, CHAT_AUTOCOMPACT, LIMIT_KEYS, LIMIT_ROWS, MAX_OUTPUT, MAX_RESULT,
                                    NOTIFY_AGENT_MESSAGE, READING_FACTOR, RESULT_SHARE)
+from src.widgets.run_split import OPEN_DRAG
 from src.widgets.session_guards import ASKING
 from src.window import TureenWindow
 from test_agent_view import WAIT, AgentCase, made, strings
@@ -98,6 +100,28 @@ class AgentPagesTests(AgentCase):
         window = self.sized()
         tab = self.ready(self.opened(window.new_agent_tab()))
         self.six_rows(window, tab)
+
+    def test_a_new_chat_s_editor_and_a_new_agent_s_have_the_same_share_of_a_tall_window(self):
+        window = self.sized()
+        chat = window.new_chat_tab()
+        self.tabs.append(chat)
+        test_ui.wait_for_model(chat)
+        found = [self.given_of(chat, chat.editor.split)]
+        agent = self.ready(self.opened(window.new_agent_tab()))
+        found.append(self.given_of(agent, agent.split))
+        self.assertEqual(found[0][1], found[1][1])
+        self.assertLessEqual(abs(found[0][0] - found[1][0]), 2, found)
+        for given, height, least in found:
+            self.assertLess(least + OPEN_DRAG, height * 0.45, found)  # so its least height does not decide
+            self.assertLessEqual(abs(given - height / 2), HANDLE, found)
+
+    def given_of(self, tab, split):
+        """The height a new tab's editor is given, its margins with it, the tab's height, and the editor's least."""
+        editor = tab.editor
+        pump_until(lambda: split.placed and split.get_height() > 0
+                   and split.get_start_child().get_height() == split.get_position(), timeout=WAIT)
+        return (editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom(), tab.get_height(),
+                editor.measure(Gtk.Orientation.VERTICAL, editor.get_width())[0])
 
     def test_a_saved_agent_s_long_name_chosen_costs_the_tools_page_none_of_its_six_rows(self):
         """WP-272: the agent's drop-down, with a saved agent chosen whose name is longer than it shows, ellipsized,

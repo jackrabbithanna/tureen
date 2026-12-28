@@ -55,7 +55,7 @@ from .lanes import host_key, model_key
 log = logging.getLogger(__name__)
 
 # Notices a view may follow by name, and what its callback is given.
-SIGNALS = ('hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
+SIGNALS = ('command-plan', 'plan', 'hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
            'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings', 'messages', 'changes', 'notes')
 # The profiles whose allowed models the `roles` notice names once attached again (`settings_descriptors.PROFILES`).
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
@@ -211,7 +211,9 @@ def view_host(record: dict) -> dict:
             'keep_nothing': record.get('keepNothing', False), 'no_training': record.get('noTraining', False),
             'region': record.get('region'),
             'max_input_price': record.get('maxInputPrice'), 'max_output_price': record.get('maxOutputPrice'),
-            'url_has_credentials': record.get('urlHasCredentials', False)}
+            'url_has_credentials': record.get('urlHasCredentials', False),
+            **({'plan_state': record['planState']} if 'planState' in record else {}),
+            **({'session_generation': record['sessionGeneration']} if 'sessionGeneration' in record else {})}
 
 
 class Directory:
@@ -219,11 +221,14 @@ class Directory:
 
     def __init__(self, engine, services) -> None:
         self.engine, self.services = engine, services
+        self.plan_questions: dict = {}
+        self.plan_lists: dict = {}
         self.hosts: list = []
         self.types: dict = {}
         self.keyring = 'available'
         self.loaded = False
-        self._models: dict = {}  # (host id, model) -> (when, what models/get gave)
+        self._models: dict = {}  # (host id, model, registration) -> (when, what models/get gave)
+        self._forgotten: dict = {}
         self._shared: dict = {}  # key -> the askers of the call being made
         # The models this window is unloading, by server and model (`unloading_key`): not to be sent to meanwhile,
         # through whichever host record names that server.
@@ -243,7 +248,16 @@ class Directory:
 
     def fetch(self) -> dict:
         """`hosts/list`, on the calling thread: never the main loop's."""
-        return self.engine.list_hosts()
+        listing = self.engine.list_hosts()
+        for row in listing['hosts']:
+            if row['provider'] == 'chatgpt':
+                try:
+                    state = self.engine.host_status({'id': row['id']})
+                except Exception:
+                    continue
+                if state['generation'] == row.get('sessionGeneration'):
+                    row['planState'] = state
+        return listing
 
     def apply(self, listing: dict, noticed=False):
         """Put a listing in place, on the main loop (or before the window is made); the views are told when the
@@ -254,7 +268,10 @@ class Directory:
         changed = self.loaded and (noticed or hosts != self.hosts or set(types) != set(self.types))
         self.hosts, self.types, self.keyring, self.loaded = hosts, types, listing['keyring'], True
         if changed:
-            self._models.clear()
+            self.plan_lists = {host['id']: self.plan_lists[host['id']] for host in hosts
+                               if host.get('plan_state', {}).get('plan') and host['id'] in self.plan_lists
+                               and host.get('session_generation') == self.plan_lists[host['id']][0]}
+            self.forget_models()
             self._emit('hosts')
 
     def load(self):
@@ -402,7 +419,11 @@ class Directory:
     def start(self):
         """Follow the engine's notices."""
         if self._subscription is None:
-            self._subscription = self.engine.listen_changes(lambda item: GLib.idle_add(self._notice, item))
+            def deliver(item):
+                if subscription == self._subscription:
+                    self._notice(item)
+            subscription = self.engine.listen_changes(lambda item: GLib.idle_add(deliver, item))
+            self._subscription = subscription
         return self
 
     def restart(self):
@@ -410,6 +431,9 @@ class Directory:
         and the library again: what changed while there was none was told to no one. So the views read again what
         they show of the settings, the rules, the roles and the allowed models, the outside servers and the granted
         folders: each is told as if all of it had changed (step 2's row 20, WP-229)."""
+        self.plan_questions.clear()
+        self.plan_lists.clear()
+        self.forget_models(registration=True)
         self._subscription = None
         self.start()
         self.reload(noticed=True)
@@ -475,10 +499,18 @@ class Directory:
 
     def _notice(self, item):
         method, params = item['method'], item['params']
-        if method == own.HOSTS_CHANGED:
+        if method == own.PLAN_ASK and params.get('command'):
+            self._emit('command-plan', params)
+        elif method == own.PLAN_ASK:
+            # The worker may ask before SendMessage hands back the task id.
+            now = time.monotonic()
+            self.plan_questions = {key: value for key, value in self.plan_questions.items() if value[0] > now}
+            self.plan_questions[params['operationId']] = (now + 120, params)
+            self._emit('plan')
+        elif method == own.HOSTS_CHANGED:
             # What the host's models say may change with it (a key replaced): asked again.
             for host_id in params['hostIds'] or [host['id'] for host in self.hosts]:
-                self.forget_models(host_id)
+                self.forget_models(host_id, registration=True)
             self.reload(noticed=True)
         elif method == own.MODELS_CHANGED:
             self.forget_models(params['hostId'])
@@ -554,22 +586,43 @@ class Directory:
     def capabilities(self, host) -> Capabilities:
         return self.type_of(host).capabilities
 
+    def model_generation(self, host):
+        """Also changes on a notice, before the worker brings the new host record."""
+        if host and host.get('provider') == 'chatgpt':
+            return host.get('session_generation'), self._forgotten.get(host['id'], 0)
+        return None
+
+    def current_models(self, host, generation):
+        return generation is None or generation == self.model_generation(self.host(host['id']))
+
+    def plan_list(self, host):
+        saved = self.plan_lists.get(host['id'])
+        if saved and host.get('session_generation') == saved[0] and time.monotonic() - saved[1] < MODEL_SECONDS:
+            return saved[2]
+        return None
+
     def model(self, host_id, name) -> Optional[dict]:
         """The copy of what `models/get` gave for the model, or None once it is `MODEL_SECONDS` old."""
-        kept = self._models.get((host_id, name))
+        kept = self._models.get((host_id, name, self.model_generation(self.host(host_id))))
         return kept[1] if kept and time.monotonic() - kept[0] < MODEL_SECONDS else None
 
-    def remember_model(self, host_id, name, found: dict):
-        self._models[(host_id, name)] = (time.monotonic(), found)
+    def remember_model(self, host_id, name, found: dict, generation=None):
+        if generation == self.model_generation(self.host(host_id)):
+            self._models[(host_id, name, generation)] = (time.monotonic(), found)
 
     def model_settings_changed(self, host_id, name):
         """Tell this window's views that it changed the own settings of the model `name` (`modelSettings/set`)."""
         self._emit('model_settings', host_id, name)
 
-    def forget_models(self, host_id=None):
+    def forget_models(self, host_id=None, *, registration=False):
         """Drop the copies of the host's models (every host's, with none): they changed, or the user asked the host
         again."""
         self._models = {key: value for key, value in self._models.items() if host_id is not None and key[0] != host_id}
+        if not registration:
+            return
+        for host in self.hosts:
+            if host.get('provider') == 'chatgpt' and host_id in (None, host['id']):
+                self._forgotten[host['id']] = self._forgotten.get(host['id'], 0) + 1
 
     # Calls, off the main loop.
 
@@ -694,6 +747,9 @@ class Directory:
         """A future of `call()`, made in the lane of `host`'s server, or of the same call (`key`) being made: every
         asker gets its answer or its error. An asker whose `cancel` is cancelled is given `RequestCancelled` at
         once; a call whose askers have all done so before it begins is not made."""
+        generation = self.model_generation(host)
+        if generation is not None:
+            key = host['id'], generation, key
         future: Future = Future()
         with self._lock:
             leader = key not in self._shared
@@ -719,6 +775,8 @@ class Directory:
                     return  # nobody waits for it
             result = error = None
             try:
+                if not self.current_models(host, generation):
+                    raise RequestCancelled()
                 result = call()
             except Exception as exc:
                 error = exc
@@ -728,7 +786,9 @@ class Directory:
                 if asker.done():
                     continue
                 try:
-                    if error is not None:
+                    if not self.current_models(host, generation):
+                        asker.set_exception(RequestCancelled())
+                    elif error is not None:
                         asker.set_exception(error)
                     else:
                         asker.set_result(result)

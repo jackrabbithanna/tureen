@@ -2151,8 +2151,8 @@ msgid "Host web searches in one request"
 msgstr "Bir istekte sunucunun web aramaları"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "Bir modelin sunucusunun bir istek için kaç web araması yapabileceği; hiçbir zaman en fazla araç çağrısından çok olamaz. Varsayılan 5’tir; daha büyük bir değer bir yanıtın daha çok arama yapmasına ve daha pahalı olmasına yol açabilir."
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "Bir modelin sunucusunun bir istek için kaç web araması yapabileceği; hiçbir zaman en fazla araç çağrısından çok olamaz. Varsayılan 5’tir; daha büyük bir değer bir yanıtın daha çok arama yapmasına ve daha pahalı olmasına yol açabilir. Bu sınır ChatGPT planları için geçerli değildir."
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -2306,6 +2306,10 @@ msgstr "Hızlı Soru"
 #: src/quick_ask.ui
 msgid "Ask a question"
 msgstr "Bir soru sorun"
+
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "Ana makine, hesap veya model değişti. Seçimi kontrol edip yeniden gönderin."
 
 #: src/quick_ask.py
 msgid "Answer"
@@ -3378,6 +3382,11 @@ msgstr "{0} üzerinde zaten başka bir şey dinliyor."
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Tureen {0} güncellemesiyle kesintiye uğradı"
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "Tureen {0} için başka bir derleme nedeniyle kesintiye uğradı"
 
 #: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
@@ -7586,6 +7595,129 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway için {0} gerekir."
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "API anahtarı olmadan ayrı bir ChatGPT sunucusu ekleyin."
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "ChatGPT sabit adresini ve ücretli kullanım onayı gerektirir. API anahtarı kabul etmez."
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "ChatGPT kaydı geçersiz. Ayrı bir sunucu ekleyin."
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "Aynı ChatGPT hesabını kullanın veya ayrı bir sunucu ekleyin."
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "Oturum açma süresi doldu. Yeniden deneyin."
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "OpenAI’a ulaşılamadı. Bağlantınızı denetleyin."
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "Bu hesaba veya çalışma alanına bir ad verin. Oturum açmak için kaydedin."
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "Bu komut için ChatGPT planı kullanılsın mı?"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "ChatGPT planı kullanılıyor"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "Kullanımı yönet"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "Plan sınırları geçerlidir. OpenAI kredi kullanabilir. Tureen’in dolar bütçesi bu kullanımı sınırlayamaz."
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "Pencereyi kapattıktan sonra bu çalıştırmanın planı kullanmasına izin ver"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "Kullanımı inceledim. Yeni isteklere izin ver."
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "Plan kullanımını etkinleştir"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "Oturumu denetle"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "ChatGPT ile devam et"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "Oturum açıldı. Plan kullanımı kapalı."
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "Uygun istekler artık ChatGPT planınızı kullanıyor."
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "ChatGPT planı kullanımına hoş geldiniz"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "Yalnızca kendi işleriniz içindir. En az 13 yaşında ve yerel dijital rıza yaşına ulaşmış olmalısınız. Oturum açarken OpenAI bir kurulum kimliği alır. Plan kullanımını reddedebilirsiniz."
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "Planı kullandığınızda OpenAI geçmiş, dosyalar, talimatlar ve araç sonuçları dahil istekleri işler. Tureen geçmişi yerel olarak, kimlik bilgilerini masaüstü anahtarlığında tutar."
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "Oturumu kapatmak yerel kullanımı durdurur. ChatGPT’de erişimi iptal etmek için Ayarlar → Güvenlik ve giriş → ChatGPT ile giriş yap → Bağlantıyı kes yolunu izleyin."
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "Aramalar ChatGPT planınızı kullanır. Tureen tek bir yanıtta yapılacak arama sayısını sınırlayamaz."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "{0} bu sohbette web’de arama yapabilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "{0} bu çalıştırmada web’de arama yapabilsin mi?"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "Bu model veya çalışma alanı için web araması kullanılamıyor. Web aramasını kapatıp yeniden deneyin."
+
+#: src/providers/chatgpt.py
+#, python-brace-format
+msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."
+msgstr "ChatGPT planı sınırına ulaşıldı. Yeniden denemeden önce {0} adresinden kullanımı yönetin."
+
+#: src/providers/chatgpt.py
+msgid "This account or workspace does not allow ChatGPT plan use."
+msgstr "Bu hesap veya çalışma alanı ChatGPT planının kullanımına izin vermiyor."
+
+#: src/providers/chatgpt.py
+msgid "Check your ChatGPT sign-in and permission to use the plan."
+msgstr "ChatGPT oturumunuzu ve planı kullanma izninizi denetleyin."
+
 #: src/providers/openai_platform.py
 msgid "OpenAI"
 msgstr "OpenAI"
@@ -8256,6 +8388,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "Tureen’in önceki bir sürümü, {0}, çalışıyor ve kullanımda ({1}). Kapatın ya da bekleyin, sonra yeniden deneyin."
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Tureen {0} için başka bir derleme çalışıyor ve kullanımda ({1}): bu komut onunla devam ediyor."
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Tureen {0} için başka bir derleme çalışıyor: bu komut onunla devam ediyor."
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "Tureen’in önceki bir sürümü, {0}, çalışıyor ve bu komuta yer açmadı. Kapatın ya da bekleyin, sonra yeniden deneyin."
 
@@ -8319,9 +8461,19 @@ msgstr "Yanıt bekleyen çalışmalar beklemeye devam eder: Tureen’i yeniden a
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Bu pencere açıkken Tureen {0} sürümüne güncellendi. Tureen’i kapatıp yeniden başlatın."
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "Bu pencere açıkken Tureen {0} için başka bir derleme kuruldu. Tureen’i kapatıp yeniden başlatın."
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Tureen güncellendi: {0} sürümünün arka plan hizmeti kapatılıyor…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Tureen {0} için başka bir derleme çalışıyor: arka plan hizmeti kapatılıyor…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18443,6 +18595,10 @@ msgstr "{0} / {1} karakter kullanıldı"
 #: src/preferences.py
 msgid "Notes"
 msgstr "Notlar"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "Çalışan arka plan hizmeti bu ayarı tanımıyor."
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"

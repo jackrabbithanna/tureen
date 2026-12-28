@@ -44,7 +44,7 @@ from typing import Optional
 import jsonschema
 from gi.repository import Gio
 
-from . import attached_text, citations, fallbacks, pdf_text
+from . import attached_text, citations, fallbacks, pdf_text, quick_model
 from .artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from .context import estimate_context
 from .engine import events as ev
@@ -297,13 +297,17 @@ def request_message(prompt, attachments=(), context_id=None, message_id=None, dr
 
 
 def send_params(settings, prompt, attachments=(), context_id=None, draft=None, supersedes=None, tool_names=None,
-                quick=False, names=None, ask_search=False):
+                quick=False, names=None, ask_search=False, quick_host=None):
     """`SendMessage` params that start a turn in the session `context_id`, or in a new one; `tool_names` are the
     tools of Tureen's the turn's model may call, `ask_search` is `request_record`'s, `names` the attachments' files' (`request_message`). With `quick`, the new session is a quick ask's (`quick`), which no
     list shows; a later turn in it needs no mark."""
     record = request_record(settings, supersedes, tool_names, ask_search)
     if quick:
         record['quick'] = True
+        if quick_host:
+            record['quickProvider'] = quick_host['provider']
+            if quick_host['provider'] == 'chatgpt':
+                record['quickGeneration'] = quick_host['session_generation']
     return rec.send_params(request_message(prompt, attachments, context_id, draft=draft, names=names), record)
 
 
@@ -470,7 +474,7 @@ class CannotSend(ValueError):
         self.reason = reason
 
 
-def check_target(app, target, wire, images=False, cancellable=None, documents=False):
+def check_target(app, target, wire, images=False, cancellable=None, documents=False, access=None, action=None):
     """(host, connection, sees images, the model's details or None) for the record's target, or ValueError
     (`CannotSend` for what has to change first, as the tab says it; ProviderError for an address that is not one, or
     a host that cannot say). `images` says whether this turn attaches any, `documents` whether it attaches a PDF.
@@ -480,6 +484,8 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
     host = app.storage.get_host(target['hostId']) if target.get('hostId') else None
     if not host:
         raise CannotSend(NO_HOST, _('No host configured.'))
+    if access is not None and access.run.request.get('quickProvider') and not quick_model.same_host(host, access.run.request):
+        raise CannotSend(NO_HOST, quick_model.changed())
     validate_url(host['hostname'])
     model = target.get('model')
     if not model:
@@ -488,7 +494,10 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
         raise CannotSend(LOADING, _('Wait for this model to finish loading before sending.'))
     if model_key(host, model) in app.services.models.reserved:
         raise CannotSend(UNLOADING, _('Wait for this model to finish unloading before sending.'))
-    connection = app.connection(host)
+    if access is not None and (host.get('provider') == 'chatgpt' or host['id'] in access.hosts):
+        connection = access.connection(host, model, action, cancellable)
+    else:
+        connection = app.connection(host)
     models = dict(app.services.catalog.models(connection, cancellable))
     if model not in models:
         raise CannotSend(GONE, _('Selected model is no longer available.'))
@@ -499,6 +508,8 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
         except RequestCancelled:
             raise
         except ProviderError:
+            if connection.kind == 'chatgpt':
+                raise
             details = None
     sees = supports(details, 'vision')
     if images and sees is False:
@@ -1048,6 +1059,8 @@ def _carried(found, own, summary):
         ours = event.get('ours') or {}
         part = {'value': event['value'], 'provider': ours.get('provider'), 'hostId': ours.get('hostId'),
                 'model': ours.get('model'), 'summarised': summary is not None and index < summary}
+        if isinstance(ours.get('registration'), str):
+            part['registration'] = ours['registration']
         if isinstance(ours.get('encryptedValueType'), str):
             part['type'] = ours['encryptedValueType']
         if 'call' in ours:
@@ -1537,9 +1550,9 @@ class _Reply:
             for part, call_id in self.carried:
                 if call_id is None or call_id in ids:
                     kind_of = part.get('type') if isinstance(part.get('type'), str) else None
+                    metadata = ev.carried_metadata(kind, host_id, model, kind_of, call_id, part.get('registration'))
                     self.context.emit(ev.reasoning_encrypted_value('message', self.message.id, part['value'],
-                                                                   metadata=ev.carried_metadata(kind, host_id, model,
-                                                                                                kind_of, call_id)))
+                                                                   metadata=metadata))
         self.message.end(metadata=self.metadata(status, **figures))
 
 
@@ -1691,7 +1704,8 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
         citable.documents = held
         citable.passages = [citations.passage(number, hit) for number, hit in enumerate(retrieval['hits'], 1)] \
             if apart and retrieval else []
-    messages = carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model)
+    messages = carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model,
+                           getattr(connection, 'registration', None))
     return messages, {'contextEstimate': estimate, 'historyImagesOmitted': True if omitted else None,
                       'historyDocumentsOmitted': True if left_out else None}
 
@@ -1808,6 +1822,11 @@ def asking(context, spent, asked_at, base):
         historyDocumentsOmitted=base.get('historyDocumentsOmitted'), **carried))
 
 
+def plan_failure(error):
+    recovery = (getattr(error, 'diagnostics', None) or {}).get('recovery')
+    return {'usage': 'limit', 'session': 'refused', 'restricted': 'refused'}.get(recovery)
+
+
 def ask_model(app, context, connection, model, messages, sending, cancel, base, agent_turn=False):
     """(the reply, its last piece, the host's last chunk), the reply written all but its end; or the run's
     end when the host failed (`Fail`) or was stopped. `sending` is the wire with every tool offered: a stopped
@@ -1827,8 +1846,12 @@ def ask_model(app, context, connection, model, messages, sending, cancel, base, 
         # stays as it was written; a request the model declined fails with its code (`providers.failure_code`).
         refused = {TOO_LONG: True, REFUSED_BY: {'hostId': connection.host_id, 'model': model}} \
             if too_long(exc, connection.kind) else {}
+        if isinstance(exc, ProviderError) and exc.diagnostics:
+            refused['providerError'] = exc.diagnostics
+            if exc.diagnostics.get('metrics'):
+                refused['metrics'] = exc.diagnostics['metrics']
         reply.end(FAILED, error=error, **refused)
-        return context.fail(error, failure_code(exc))
+        return context.fail(error, plan_failure(exc) or failure_code(exc))
     reply.whole = True
     return reply, piece, done
 
@@ -1917,6 +1940,8 @@ def search_offered(app, context, connection, details, tools, caller, earlier=lam
         return None, None
     allowed = app.executor.permitted(context, host_search.NAME)
     if allowed is None:
+        if connection.kind == 'chatgpt':
+            caller = dataclasses.replace(caller, plan_search=True)
         made = app.executor.permit(context, tools, host_search.NAME, caller, earlier())
         if made.ask is not None:
             return None, made.ask
@@ -2221,14 +2246,15 @@ class ChatKind(RunKind):
         parts = (context.message or {}).get('parts', [])
         images = attached_kinds(context.message)[0] if first_ask else False
         try:
-            host, connection, sees, details = check_target(app, record['target'], sending, images, cancel)
+            host, connection, sees, details = check_target(app, record['target'], sending, images, cancel,
+                                                            access=context.plan_access)
             if first_ask and knowledge.get('enabled') and choice != WITHOUT:
                 validate_rag(knowledge)
         except RequestCancelled:
             context.check()
             return context.fail(_('Stopped'), 'cancelled', metadata=_not_asked() if first_ask else None)
         except (ValueError, ProviderError) as exc:
-            return context.fail(str(exc) or _('Error occurred.'), metadata=_not_asked() if first_ask else None)
+            return context.fail(str(exc) or _('Error occurred.'), plan_failure(exc), metadata=_not_asked() if first_ask else None)
         if starts:
             # The turn's other checks passed: the outside servers its tools need are started before the host is
             # asked, and those left out go from what it is offered (`tools.starting`).

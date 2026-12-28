@@ -325,6 +325,23 @@ class SettingRowTests(unittest.TestCase):
         self.settle()
         self.assertEqual(self.stored('t.switch'), {'': True})
 
+    def test_a_setting_the_service_does_not_know_marks_its_row_alone(self):
+        words = 'The background service that is running does not know this setting.'
+        new = tuple(_shown(key, 'text', '', 'A newer one') for key in ('t.newer', 't.newest'))
+        for count in (1, 2):
+            with self.subTest(unknown=count):
+                self.dialog.force_close()
+                self.settle()
+                # The engine's registry has none of `new`: it refuses each read that names one, as an older build does.
+                self.dialog = PreferencesDialog(self.context, registry=Registry(new[:count], SHOWN, HIDDEN))
+                self.dialog.present(self.window)
+                known = [self.row(descriptor.key) for descriptor in SHOWN]
+                unknown = [self.row(descriptor.key) for descriptor in new[:count]]
+                pump_until(lambda: all(row.loaded for row in known) and all(row.error for row in unknown))
+                self.assertEqual([row.error for row in unknown], [words] * count)
+                self.assertEqual([row.error for row in known], [None] * len(known))
+                self.assertEqual(self.row('t.number').row.get_value(), 5)
+
     def test_a_value_told_meanwhile_leaves_an_edit_that_has_not_settled(self):
         number = self.row('t.number')
         with patch.object(setting_rows, 'SETTLE_MS', 5000):

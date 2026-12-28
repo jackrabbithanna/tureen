@@ -239,11 +239,12 @@ def reasoning_encrypted_value(subtype: str, entity_id: str, encrypted_value: str
                   encryptedValue=encrypted_value, subagentRunId=subagent_run_id)
 
 
-def carried_metadata(provider: str, host_id: Optional[str], model: str, value_type=None, call=None) -> dict:
+def carried_metadata(provider: str, host_id: Optional[str], model: str, value_type=None, call=None, registration=None) -> dict:
     """Tureen's metadata on a part a provider wants back (`REASONING_ENCRYPTED_VALUE`): the host type (`provider`),
     host and model that made it, the provider's own name for the kind of part (`encryptedValueType`, the field AG-UI's
     next draft gives the event itself), and the model's own id of the call it goes with, where it goes with one."""
-    return tureen_metadata(provider=provider, hostId=host_id, model=model, encryptedValueType=value_type, call=call)
+    return tureen_metadata(provider=provider, hostId=host_id, model=model, encryptedValueType=value_type, call=call,
+                           registration=registration)
 
 
 # Tool calls.

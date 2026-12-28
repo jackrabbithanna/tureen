@@ -1657,6 +1657,18 @@ msgid ""
 "or wait, then try again."
 msgstr ""
 
+#: src/attach_failure.py
+#, python-brace-format
+msgid ""
+"Another build of Tureen {0} is running and is in use ({1}): this command "
+"goes on with it."
+msgstr ""
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr ""
+
 #: src/attach_failure.py:62
 #, python-brace-format
 msgid ""
@@ -1679,6 +1691,13 @@ msgstr ""
 msgid ""
 "Tureen was updated to version {0} while this window was open. Close Tureen "
 "and start it again."
+msgstr ""
+
+#: src/window_link.py
+#, python-brace-format
+msgid ""
+"Another build of Tureen {0} was installed while this window was open. Close "
+"Tureen and start it again."
 msgstr ""
 
 #: src/attach_failure.py:84
@@ -5958,6 +5977,11 @@ msgstr ""
 msgid "Interrupted by the update to Tureen {0}"
 msgstr ""
 
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr ""
+
 #: src/database.py:193
 msgid ""
 "This database was created by a newer Tureen version. Update Tureen to open "
@@ -8474,6 +8498,129 @@ msgid ""
 "Available models: {0}"
 msgstr ""
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr ""
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr ""
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr ""
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr ""
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr ""
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr ""
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr ""
+
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr ""
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr ""
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr ""
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr ""
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr ""
+
+#: src/providers/chatgpt.py
+#, python-brace-format
+msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."
+msgstr ""
+
+#: src/providers/chatgpt.py
+msgid "This account or workspace does not allow ChatGPT plan use."
+msgstr ""
+
+#: src/providers/chatgpt.py
+msgid "Check your ChatGPT sign-in and permission to use the plan."
+msgstr ""
+
 #: src/providers/openai_platform.py:88
 msgid "OpenAI"
 msgstr ""
@@ -9051,6 +9198,10 @@ msgstr ""
 
 #: src/pull_model_dialog.ui:87
 msgid "Download Details"
+msgstr ""
+
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
 msgstr ""
 
 #: src/quick_ask.py:99
@@ -9862,7 +10013,7 @@ msgid "Host web searches in one request"
 msgstr ""
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
 msgstr ""
 
 #: src/settings_policy.py
@@ -14127,6 +14278,12 @@ msgstr ""
 #: src/window_context.py:176
 #, python-brace-format
 msgid "Tureen was updated: closing the background service of version {0}…"
+msgstr ""
+
+#: src/window_context.py
+#, python-brace-format
+msgid ""
+"Another build of Tureen {0} is running: closing its background service…"
 msgstr ""
 
 #: src/window_link.py:180
@@ -19950,6 +20107,10 @@ msgstr ""
 
 #: src/preferences.py
 msgid "Notes"
+msgstr ""
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
 msgstr ""
 
 #: src/widgets/memory_page.py

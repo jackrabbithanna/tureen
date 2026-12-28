@@ -35,7 +35,7 @@ from .connection import CALL_SECONDS, Connection, ConnectionClosed, hello
 from .errors import EngineError
 from .feed import ERROR, LOST, SLOW, STOPPED, UNSUBSCRIBED, Outbox
 # The names alone: the engine's calls bring the records' schemas, the knowledge library and the providers.
-from .names import CHANGES, CLIENT_KINDS, DELETE_ALL_SECONDS, LIST_CHANGED, SESSIONS_CHANGED
+from .names import PLAN_ASK, CHANGES, CLIENT_KINDS, DELETE_ALL_SECONDS, LIST_CHANGED, SESSIONS_CHANGED
 
 log = logging.getLogger(__name__)
 
@@ -90,7 +90,9 @@ SERVER_READ_SECONDS = 2 * 3600.0
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
             'sessions/countTokens': HOST_CALL_SECONDS,
-            'hosts/test': HOST_CALL_SECONDS, 'hosts/account': HOST_CALL_SECONDS,
+            'hosts/status': KEYRING_SECONDS, 'hosts/signIn': SIGN_IN_SECONDS, 'hosts/signOut': SIGN_IN_SECONDS,
+            'hosts/finishSignIn': 600.0 + KEYRING_SECONDS,
+            'plans/answer': HOST_CALL_SECONDS, 'hosts/test': HOST_CALL_SECONDS, 'hosts/account': HOST_CALL_SECONDS,
             'models/list': EMBEDDING_SECONDS + CALL_SECONDS,
             # A fallback model new to a model's own settings is looked for on its host.
             'modelSettings/set': HOST_CALL_SECONDS,
@@ -124,7 +126,9 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'listen_sessions', 'list_drafts', 'get_draft', 'save_draft', 'delete_draft', 'read_artifact', 'write_artifact',
             # On hosts, models, jobs and settings, and their notices.
             'list_hosts', 'get_host', 'host_address', 'test_host', 'host_account', 'add_host', 'update_host', 'delete_host',
-            'list_models',
+            'host_status', 'sign_in_host', 'finish_host_sign_in',
+            'give_up_host_sign_in', 'sign_out_host', 'review_host_usage',
+            'list_models', 'prepare_plan', 'answer_plan',
             'get_model', 'resolve_model', 'running_models', 'load_model', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'export_settings', 'listen_changes',
             # On importing the settings file.
@@ -236,6 +240,12 @@ NOT_TAKEN = {
     ('subscribe_events', 'replayed'): "The server's, to tell a client in the opened notice how many items are the "
                                       "replay; the client counts it itself.",
     ('subscribe_task', 'replayed'): 'The same.',
+    ('compact_session', 'holder'): "The connection that asked for the compact.",
+    ('sign_in_host', 'holder'): "The window that owns this attempt.",
+    ('finish_host_sign_in', 'holder'): "The window that owns this attempt.",
+    ('give_up_host_sign_in', 'holder'): "The window that owns this attempt.",
+    ('prepare_plan', 'holder'): "The connection that asked for discovery.",
+    ('answer_plan', 'holder'): "The connection answering its own pending operation.",
     ('send', 'holder'): "The server's, for the connection that sends (`Engine.holder`); a client's connection is "
                         "its own.",
     ('send', 'title'): "The daemon's MCP server's, in process, for the session it makes; no client sends a title.",
@@ -281,7 +291,7 @@ class EngineClient:
         connection.on(EXITING, self._exiting)
         connection.on(LIST_CHANGED, self._notice)
         connection.on(SESSIONS_CHANGED, self._session_notice)
-        for method in (*CHANGES, HTTP_CHANGED):
+        for method in (*CHANGES, PLAN_ASK, HTTP_CHANGED):
             connection.on(method, functools.partial(self._change_notice, method))
         connection.on_close(self._lost)
 
@@ -403,6 +413,30 @@ class EngineClient:
 
     def host_address(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('hosts/address', params, timeout)
+
+    def host_status(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/status', params, timeout)
+
+    def sign_in_host(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/signIn', params, timeout)
+
+    def finish_host_sign_in(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/finishSignIn', params, timeout)
+
+    def give_up_host_sign_in(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/giveUpSignIn', params, timeout)
+
+    def sign_out_host(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/signOut', params, timeout)
+
+    def review_host_usage(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/reviewUsage', params, timeout)
+
+    def prepare_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('plans/prepare', params, timeout)
+
+    def answer_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('plans/answer', params, timeout)
 
     def test_host(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('hosts/test', params, timeout)

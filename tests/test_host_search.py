@@ -60,6 +60,13 @@ def entry(most):
 
 
 class ModuleTests(unittest.TestCase):
+    def test_plan_search_cannot_be_injected_as_a_manual_tool(self):
+        definition = dict(host_search.entry(5, 1), function=dict(name='lookup', parameters=dict(type='object')))
+        tool = ev.tool('lookup', 'Test', dict(type='object'))
+        tool['metadata'] = ev.tureen_metadata(definition=definition)
+        with self.assertRaises(rec.InvalidRequest):
+            chat_run.ChatKind.check_record(dict(tools=[tool]))
+
     def test_the_tool_is_of_its_own_source_and_never_a_function(self):
         registry = kit_registry()
         registry.register(HOST, host_search.host_tools())

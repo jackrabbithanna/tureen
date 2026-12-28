@@ -379,6 +379,7 @@ class Caller:
     model: str
     sees_images: Optional[bool] = None
     context: Optional[int] = None
+    plan_search: bool = False  # the host's search permit needs the plan's terms
 
 
 @dataclass
@@ -492,6 +493,7 @@ class ToolContext:
     skill_places: Optional[Callable[..., tuple]] = None  # the places skills are kept in besides, real paths
     # the name of the agent whose call it is: a sub-agent's own, else the saved agent's its session was laid out from
     agent: Optional[str] = None
+    plan_access: Any = None  # daemon-only permission for this run, never part of a result
 
 
 def result_bytes(ctx: Optional[ToolContext]) -> int:

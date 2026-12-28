@@ -64,8 +64,9 @@ HTTP_CHANGED = 'notifications/daemon/http'
 # MCP client or a connection the daemon's own runs started.
 HTTP_TOKEN, NEW_HTTP_TOKEN = 'daemon/httpToken', 'daemon/newHttpToken'
 UPDATE = 'update'
-# Who may ask: a window of a later version, granted whatever is in progress (C41), and a command of a later version
-# that is not marked, granted only an idle daemon (decision 7 of step 3). A refusal is -32004 with `{reason, version}`:
+# Who may ask: a window of a later version, or of another build of the same version (WP-383: `build`, `BUILD`), granted
+# whatever is in progress (C41), and a command of either that is not marked, granted only an idle daemon (decision 7 of
+# step 3). A refusal is -32004 with `{reason, version}`:
 # `NOT_LATER`, or, to a command, `IN_USE` with `held`, a list of `HELD`, and `clients`, those attached by kind.
 TAKERS = ('window', 'command')
 NOT_LATER, IN_USE = 'notLater', 'inUse'
@@ -76,6 +77,19 @@ HELD = (CLIENTS, WORKING, WAITING, JOBS)
 TAKE_OVER_SECONDS = 40.0
 # A version: whole numbers joined by dots, and a label after them (`0.22.0`, `0.22.0-dev`).
 VERSION = re.compile(r'(\d+(?:\.\d+)*)(?:[-+~][0-9A-Za-z.+~-]*)?')
+
+
+# The stamp of the build this process runs: a hash of its installed sources (`tools/build_stamp.py`), read by the
+# launcher as the process starts. None in a checkout, a test or a tool. Stamps have no order: two are the same build or
+# they are not.
+BUILD: Optional[str] = None
+
+
+def another_build(answer) -> bool:
+    """Whether the daemon that answered `initialize` with `answer`, of this client's own version, is another build than
+    this process: both say their stamp and the two differ."""
+    found = answer.get('build') if isinstance(answer, dict) else None
+    return BUILD is not None and isinstance(found, str) and bool(found) and found != BUILD
 
 
 def compare_versions(first, second) -> Optional[int]:
@@ -109,8 +123,14 @@ class OtherVersion(RuntimeError):
         self.newer, self.unordered = order == 1, order is None
 
 
+class OtherBuild(OtherVersion):
+    """The daemon serving the data folder is another build of this client's own version, found as a window attached
+    again, which never asks it to go: the window is the one to be closed and started again."""
+
+
 class TakeOverFailed(RuntimeError):
-    """An older daemon serving the data folder did not make way for this version: it refused (`refused`, a
+    """An older daemon serving the data folder, or another build's, did not make way for this version: it refused
+    (`refused`, a
     daemon that has no `EXIT`), or did not close its connections within `TAKE_OVER_SECONDS`. A refusal to a command
     says what is in use (`held`, of `HELD`, and `clients`, those attached by kind); `permitted` is False when this
     client may not ask at all (a client Tureen started, which may only read)."""
@@ -135,15 +155,18 @@ def _refusal(served: str, error: EngineError) -> TakeOverFailed:
                           permitted=not isinstance(error, ClientNotPermittedError))
 
 
-def take_over(connection: Connection, version: str, served: str, bound: Optional[float] = None) -> dict:
-    """Ask the older daemon at the other end of `connection` (a window's or a command's, initialized) to exit for
-    `version`, and wait for it to close the connection, which it does once its runs are closed; it then lets go of
+def take_over(connection: Connection, version: str, served: str, bound: Optional[float] = None,
+              build: Optional[str] = None) -> dict:
+    """Ask the older daemon at the other end of `connection` (a window's or a command's, initialized), or with `build`
+    (this client's stamp) one of the same version and another build, to exit for `version`, and wait for it to
+    close the connection, which it does once its runs are closed; it then lets go of
     its locks, which the next `attach` waits for. Its answer (`{exiting, version, working}`), or {} when it went as it
     answered. `TakeOverFailed` when it refused or stayed: it is left as it is, never signalled."""
     bound = TAKE_OVER_SECONDS if bound is None else bound
     end = time.monotonic() + bound
     try:
-        answer = connection.call(EXIT, {'version': version, 'reason': UPDATE}, bound)
+        answer = connection.call(EXIT, {'version': version, 'reason': UPDATE,
+                                        **({'build': build} if build is not None else {})}, bound)
     except ConnectionClosed:
         answer = {}
     except TimeoutError:

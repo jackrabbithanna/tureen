@@ -27,6 +27,7 @@ import socket_daemon
 from engine_kind import until
 from mcp_client import McpClient
 from src.agent.request import send_params
+from src.attach_failure import explain
 from src.engine import attach as attaching
 from src.engine import events as ev
 from src.engine import lock as locks
@@ -1337,6 +1338,185 @@ class CommandTakeOverTests(Versions):
         Path(self.data, 'job-open').touch()
         until(lambda: client.call('GetTask', {'id': task['id']}, WAIT)['status']['state'] == rec.COMPLETED, WAIT,
               'The working run did not finish')
+
+
+class BuildTakeOverTests(Versions):
+    """Another build of one version (WP-383), told by the stamps of the daemon and of who asks: the daemon of another
+    build is `daemon_child` with another `--build` at the same `--version`, and this process's is `attach.BUILD`."""
+    HERE, THERE = 'aaaa1111', 'bbbb2222'
+
+    def built(self, stamp):
+        """This process of the build `stamp`, for the test."""
+        patcher = patch.object(attaching, 'BUILD', stamp)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def new(self, stamp=THERE, **options):
+        """A window's engine of this process, the daemon it would start of the build `stamp`."""
+        engine, took_over = engine_of(self.OLD, runtime=self.runtime, data=self.data, deadline=START,
+                                      command=self.command(GRACE, '--version', self.OLD, '--build', stamp), **options)
+        self.addCleanup(engine.close)
+        self.state(engine.connection)
+        return engine, took_over
+
+    def asker(self, kind='command', version=None):
+        made = Connection.open(self.path, hello('asker', version or self.OLD, kind))
+        self.addCleanup(made.close)
+        return made
+
+    def ask(self, asker, version=None, **build):
+        return asker.call(attaching.EXIT, {'version': version or self.OLD, 'reason': attaching.UPDATE, **build}, WAIT)
+
+    def refusal(self, asker, version=None, **build):
+        with self.assertRaises(EngineError) as refused:
+            self.ask(asker, version, **build)
+        self.assertEqual(refused.exception.code, -32004)
+        own.validator(f'{attaching.EXIT}#refused').validate(refused.exception.data)
+        return refused.exception.data
+
+    def waits(self, client):
+        task = client.call('SendMessage', started('pauses'), WAIT)['task']
+        until(lambda: client.call('GetTask', {'id': task['id']}, WAIT)['status']['state'] == rec.INPUT_REQUIRED,
+              WAIT, 'The run did not come to wait')
+        return task
+
+    def test_the_daemon_says_its_stamp_and_goes_for_another_or_a_later_version_alone(self):
+        process, client = self.old('--build', self.HERE)
+        self.assertEqual(client.server['build'], self.HERE)
+        not_later = {'reason': attaching.NOT_LATER, 'version': self.OLD}
+        window = self.asker('window')
+        self.assertEqual(self.refusal(window, build=self.HERE), not_later)
+        self.assertEqual(self.refusal(window), not_later)
+        self.assertEqual(self.refusal(window, version='0.0', build=self.THERE), not_later)  # one of no order
+        self.assertAlive(process.pid)
+        # A later version is granted it whatever its stamp: the same, or one of another form.
+        self.assertEqual(self.ask(window, version=self.NEW, build='v2:' + self.HERE)['exiting'], True)
+        self.assertEqual(process.wait(WAIT), daemons.TAKEN_OVER, self.said(process))
+
+    def test_an_earlier_version_of_another_build_is_refused(self):
+        process, _client = self.old('--build', self.HERE, version='0.2-test')
+        self.assertEqual(self.refusal(self.asker('window'), version='0.1-test', build=self.THERE),
+                         {'reason': attaching.NOT_LATER, 'version': '0.2-test'})
+        self.assertAlive(process.pid)
+
+    def test_a_daemon_with_no_stamp_says_none_and_goes_for_no_build(self):
+        process, client = self.old()
+        self.assertEqual(set(client.server), {'protocolVersion', 'serverInfo', 'serviceParameters',
+                                              'agUiProtocolVersion', 'agentCard', 'dataFolder'})
+        self.assertEqual(self.refusal(self.asker('window'), build=self.THERE),
+                         {'reason': attaching.NOT_LATER, 'version': self.OLD})
+        self.assertAlive(process.pid)
+
+    def test_a_window_of_another_build_takes_over_and_the_working_run_is_interrupted_by_it(self):
+        process, client = self.old('--build', self.HERE)
+        watcher = self.asker('window')
+        told: list = []
+        watcher.on(attaching.EXITING, told.append)
+        task, waiting = self.working(client, 'waits'), self.waits(client)
+        self.built(self.THERE)
+        progress: list = []
+        engine, took_over = self.new(progress=progress.append)
+        self.assertEqual(process.wait(WAIT), daemons.TAKEN_OVER, self.said(process))
+        self.assertEqual(took_over, {'exiting': True, 'version': self.OLD, 'working': 1})
+        self.assertIn('Another build of Tureen 0.0-test is running: closing its background service…', progress)
+        self.assertNotEqual(self.state(engine.connection)['pid'], process.pid)
+        self.assertEqual(engine.connection.server['build'], self.THERE)
+        until(watcher.closed.is_set, WAIT, 'The window of the other build was not let go')
+        self.assertEqual(told, [{'reason': attaching.UPDATE, 'version': self.OLD}])
+        own.validator(attaching.EXITING).validate(told[0])
+        log = Path(self.data, 'daemon.log').read_text()
+        self.assertIn('Another build of Tureen 0.0-test (tureen) takes this daemon over: exiting, 1 runs in progress. '
+                      f'Its build is {self.THERE}, this one {self.HERE}', log)
+        reason = 'Interrupted by another build of Tureen 0.0-test'
+        found = engine.get_task({'id': task['id']})
+        self.assertEqual((found['status']['state'], found['status']['message']['parts']),
+                         (rec.FAILED, [{'text': reason}]))
+        ended = [row['event'] for row in engine.read_events({'taskId': task['id']})
+                 if row['event']['type'] == ev.RUN_ERROR]
+        self.assertEqual([(event['code'], event['message']) for event in ended], [('interrupted', reason)])
+        self.assertEqual(engine.get_task({'id': waiting['id']})['status']['state'], rec.INPUT_REQUIRED)
+
+    def test_the_same_stamp_or_none_on_a_side_takes_nothing_over(self):
+        for there, here in ((self.HERE, self.HERE), (self.HERE, None), (None, self.HERE)):
+            with self.subTest(daemon=there, window=here):
+                process, client = self.old(*(('--build', there) if there else ()))
+                with patch.object(attaching, 'BUILD', here):
+                    engine, took_over = self.new()
+                self.assertIsNone(took_over)
+                self.assertEqual(self.state(engine.connection)['pid'], process.pid)
+                self.assertNotIn('take this daemon over', Path(self.data, 'daemon.log').read_text())
+                self.assertNotIn('takes this daemon over', Path(self.data, 'daemon.log').read_text())
+                engine.close()
+                client.close()
+                self.assertTrue(signal_exactly(process.pid, self.base, signal.SIGTERM))
+                self.assertEqual(process.wait(WAIT), daemons.OK, self.said(process))
+
+    def test_attaching_again_another_build_is_left_and_not_asked(self):
+        process, client = self.old('--build', self.HERE)
+        self.built(self.THERE)
+        with self.assertRaises(attaching.OtherBuild) as other:
+            engine_of(self.OLD, again=True, runtime=self.runtime, data=self.data, command=['false'], deadline=START)
+        self.assertEqual(other.exception.version, self.OLD)
+        self.assertEqual(self.state(client)['pid'], process.pid)
+        self.assertNotIn('takes this daemon over', Path(self.data, 'daemon.log').read_text())
+
+    def test_another_build_that_stays_or_comes_again_is_said_as_an_earlier_version_is(self):
+        process, client = self.old('--build', self.HERE, '--ignore-exit')
+        self.built(self.THERE)
+        with patch.object(attaching, 'TAKE_OVER_SECONDS', 1.0), self.assertRaises(attaching.TakeOverFailed) as failed:
+            engine_of(self.OLD, runtime=self.runtime, data=self.data, command=['false'], deadline=START)
+        self.assertIn('did not exit to make way', explain(failed.exception, self.data)[1])
+        self.assertEqual(self.state(client)['pid'], process.pid)
+        self.assertTrue(signal_exactly(process.pid, self.base, signal.SIGTERM))
+        process.wait(WAIT)
+        _process, client = self.old('--build', self.HERE)
+        client.close()
+        with self.assertRaises(OtherVersion) as other:
+            self.new('cccc3333')
+        self.assertNotIsInstance(other.exception, attaching.OtherBuild)
+        self.assertIn('Tureen 0.0-test is still running in the background', explain(other.exception, self.data)[1])
+
+    def test_an_idle_daemon_goes_for_a_command_of_another_build(self):
+        process, client = self.old('--build', self.HERE)
+        client.close()
+        asker = self.asker()
+        until(lambda: self.state(asker)['attached'] == 1, WAIT, 'Another client was still counted')
+        self.assertEqual(self.ask(asker, build=self.THERE), {'exiting': True, 'version': self.OLD, 'working': 0})
+        self.assertEqual(process.wait(WAIT), daemons.TAKEN_OVER, self.said(process))
+        self.assertLeftNothing()
+
+    def test_whatever_is_in_use_keeps_it_from_a_command_a_second_of_the_same_build_too(self):
+        process, client = self.old('--build', self.HERE)
+        asker = self.asker()
+
+        def held(what, **clients):
+            self.assertEqual(self.refusal(asker, build=self.THERE),
+                             {'reason': attaching.IN_USE, 'version': self.OLD, 'held': what, 'clients': clients})
+        job = client.call('test/job', {}, WAIT)['id']
+        task = self.working(client, 'gated')
+        client.close()
+        until(lambda: self.state(asker)['attached'] == 1, WAIT, 'Another client was still counted')
+        held([attaching.WORKING, attaching.JOBS])
+        Path(self.data, 'job-open').touch()
+        until(lambda: asker.call('jobs/get', {'id': job}, WAIT)['state'] == 'completed', WAIT, 'The job did not end')
+        held([attaching.WORKING])
+        Path(self.data, 'open').touch()
+        until(lambda: asker.call('GetTask', {'id': task['id']}, WAIT)['status']['state'] == rec.COMPLETED, WAIT,
+              'The working run did not finish')
+        # Nothing runs: another command of the asker's build, refused before and working on, is in the way.
+        second = self.asker()
+        held([attaching.CLIENTS], command=1)
+        window = self.asker('window')
+        outside = bridge.opening(self.OLD)(self.path, WAIT)[0]
+        self.addCleanup(outside.close)
+        held([attaching.CLIENTS], command=1, window=1, mcp=1)
+        for made in (second, window):
+            made.close()
+        outside.close()
+        until(lambda: self.state(asker)['attached'] == 1, WAIT, 'Another client was still counted')
+        self.waits(asker)
+        held([attaching.WAITING])
+        self.assertAlive(process.pid)
 
 
 class LifeTests(unittest.TestCase):

@@ -45,6 +45,10 @@ LARGEST_IMAGE = 50 * 1024 * 1024
 PNG = export_files.PNG
 # Calls with params any session may be given, for the access tables: each method's least valid params.
 SOME = {
+    'hosts/status': {'id': 'x'}, 'hosts/signIn': {'id': 'x', 'generation': 0, 'consent': False},
+    'hosts/giveUpSignIn': {'id': 'x', 'attemptId': 'a'}, 'hosts/finishSignIn': {'id': 'x', 'attemptId': 'a'},
+    'hosts/signOut': {'id': 'x', 'generation': 0}, 'hosts/reviewUsage': {'id': 'x', 'generation': 0},
+    'plans/prepare': {'hostId': 'x', 'action': 'list'}, 'plans/answer': {'operationId': 'x', 'decision': 'decline'},
     'sessions/get': {'contextId': 'x'}, 'sessions/overview': {}, 'sessions/list': {}, 'sessions/search': {'query': 'a'},
     'sessions/context': {'contextId': 'x'}, 'sessions/plan': {'contextId': 'x'},
     'sessions/planDocument': {'contextId': 'x'}, 'sessions/clearPlanDocument': {'contextId': 'x'},
@@ -139,7 +143,7 @@ SOME = {
     'storage/retry': {}}
 
 # The classes of the calls: these write (export too: it stores its text), and this one is the window's alone.
-WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
+WRITES = {'plans/prepare', 'plans/answer', 'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
           'sessions/undoCompact', 'sessions/export', 'drafts/save', 'drafts/delete', 'artifacts/write', 'models/unload',
           'models/load', 'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
@@ -149,7 +153,9 @@ WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
           'skills/install', 'skills/discard', 'skillsmp/search', 'modelSettings/set',
           'changes/revert',  # the window's and the person's terminal's (`tureen revert`, WP-377)
           'notes/list'}  # the list writes nothing, and is the person's: no command an agent runs is given it
-WINDOW_CALLS = {'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
+WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
+                'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage',
+                'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'notices/answer', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
                 'servers/log', 'servers/resources', 'servers/readResource', 'servers/prompts',
@@ -696,6 +702,9 @@ class AccessTests(test_engine.EngineCase):
         client, checker = self.connect(False, kind='command')
         answers = self.answers(client)
         refused = {method for method, answer in answers.items() if answer == ClientNotPermittedError.code}
+        # A command may make the two plan calls only for its own operation.
+        self.assertEqual(refused.intersection(WRITES), {'plans/prepare', 'plans/answer'})
+        refused -= WRITES
         self.assertEqual(refused, WINDOW_CALLS | WINDOW_UNLESS_OWN, answers)
         self.assertEqual(refused - WINDOW_UNLESS_OWN, {method for method, access in OWN_ACCESS.items() if access == WINDOW})
         checker.assertClean(self)

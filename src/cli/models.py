@@ -5,7 +5,8 @@ profile's allowed models), so this does too: printed as a table, a row a model, 
 is paid, the roles bound to it and what it takes. Where the tool lists fewer than met the call, standard error says
 how many of how many and how to narrow the list; where it gave each host's count in place of its models (too many to
 list, and no `--limit`), the counts too, as a small table. A host that did not answer is said on standard error. With
-`--json`, the run's events.
+`--json`, the run's events. A specifically named ChatGPT host uses private discovery instead (the tool never sees
+one). Its JSON is the structured list itself, or one RUN_ERROR.
 
 `--kind embedding` is no run: the tool lists no embedding models, and a collection, not a run, uses one. It makes plain
 Read calls (`embedding_models`): `hosts/list`, then `models/list` of kind `embedding` for each host whose type can
@@ -64,6 +65,12 @@ def list_models(arguments, service) -> int:
         return statuses.USAGE
     from ..engine import records as rec
     from . import approver
+    if arguments.host:
+        from .hosts import find
+        hosts = service.call(lambda engine: engine.list_hosts())['hosts']
+        host, _wrong = find(hosts, arguments.host)
+        if host and host['provider'] == 'chatgpt':
+            return plan_models(arguments, service, host)
     given = {'kind': arguments.kind}
     for key in ('host', 'query', 'limit'):
         if getattr(arguments, key) is not None:
@@ -71,6 +78,38 @@ def list_models(arguments, service) -> int:
     record = rec.request_record('tool', name='list_models', arguments=given, yes=list(chosen.yes) or None)
     return approver.run(service, record, [rec.text_part('list_models')], chosen,
                         answer=lambda result: table(result, service.output, counts=arguments.limit is None))
+
+
+def plan_models(arguments, service, host) -> int:
+    from . import chatgpt
+    from .service import Failed
+    from ..engine import events as ev
+    found = []
+    if arguments.kind == 'chat':
+        try:
+            listed = chatgpt.discover(service, host, 'list')
+        except Failed as failure:
+            if arguments.json:
+                code = 'limit' if failure.status == statuses.LIMIT else 'refused'
+                service.output.json(ev.run_error(_('Error occurred.'), code))
+            return failure.status
+        roles = service.call(lambda engine: engine.list_roles({'profile': 'cli'}))['roles']
+        query = (arguments.query or '').casefold().split()
+        for model in listed['models']:
+            name = model['name']
+            if all(word in name.casefold() for word in query):
+                bound = [role['name'] for role in roles if (role.get('applies') or {}).get('hostId') == host['id']
+                         and role['applies']['model'] == name]
+                found.append(dict(model, roles=bound, tools=listed['capabilities'][name].get('tools'),
+                                  vision='vision' in listed['details'][name].get('capabilities', [])))
+    shown = found[:arguments.limit]
+    group = dict(host=host['name'], hostId=host['id'], paid=True, count=len(found), models=shown)
+    result = dict(kind=arguments.kind, count=len(found), listed=len(shown), hosts=[group])
+    if arguments.json:
+        service.output.json(result)
+    else:
+        service.output.put(table({'structured': result}, service.output, counts=False))
+    return statuses.OK
 
 
 def takes(model: dict) -> str:

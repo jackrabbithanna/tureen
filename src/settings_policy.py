@@ -127,7 +127,8 @@ DESCRIPTORS = (
     Descriptor(HOST_SEARCHES, 'number', DEFAULT_HOST_SEARCHES, integer=True, minimum=1, maximum=20,
                label=lambda: _('Host web searches in one request'),
                help=lambda: _('How many web searches a model’s host may make for one request, and never more than Maximum '
-                              'tool calls. The default is 5; a larger value lets one reply search more, and cost more.'),
+                              'tool calls. The default is 5; a larger value lets one reply search more, and cost more. '
+                              'This limit does not apply to ChatGPT plans.'),
                per_profile=True, session=True, tighter='smaller', group=RUN_LIMITS, shown=True, imports='confirm'),
     Descriptor(RUNNING_COMMANDS, 'number', DEFAULT_RUNNING_COMMANDS, integer=True, minimum=1, maximum=16,
                label=lambda: _('Commands left running in a run'),

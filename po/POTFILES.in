@@ -30,6 +30,7 @@ src/chat_run.py
 src/citations.py
 src/cli/agents.py
 src/cli/approver.py
+src/cli/chatgpt.py
 src/cli/bridge.py
 src/cli/chat.py
 src/cli/collections.py
@@ -72,6 +73,7 @@ src/engine/changes.py
 src/engine/folders.py
 src/engine/notes.py
 src/engine/engine.py
+src/engine/plans.py
 src/engine/hosts.py
 src/engine/imports.py
 src/engine/jobs.py
@@ -133,6 +135,8 @@ src/providers/registry.py
 src/providers/ollama.py
 src/providers/openai.py
 src/providers/openai_platform.py
+src/providers/chatgpt.py
+src/providers/chatgpt_tools.py
 src/providers/inference_manager.py
 src/providers/lmstudio.py
 src/providers/imaging.py
@@ -149,6 +153,7 @@ src/too_long.py
 src/pull_model_dialog.ui
 src/quick_ask.py
 src/quick_ask.ui
+src/quick_model.py
 src/run_store.py
 src/sending.py
 src/services.py
@@ -192,6 +197,7 @@ src/tools/workspace.py
 src/vectors.py
 src/web_import.py
 src/web_store.py
+src/widgets/chatgpt.py
 src/widgets/chat_input.py
 src/widgets/chat_input.ui
 src/widgets/chat_view.py

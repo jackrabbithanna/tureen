@@ -8,18 +8,25 @@ import os
 import socket
 import tempfile
 import threading
+import time
 import unittest
 import uuid
 from contextlib import ExitStack
 from pathlib import Path
 from unittest.mock import patch
 
-from gi.repository import Gdk, Gio, Gtk
+from gi.repository import Adw, Gdk, Gio, Gtk
 
 import notify_service
 import store_reads
 import window_modes
 from provider_fixture import provider_patch
+from host_kit import MemoryKeys
+from src import chatgpt_oauth as oauth
+from src.chatgpt_records import Records, Registration
+from src.providers.chatgpt import LIMIT
+from test_chatgpt_provider import DELTA, FINISH, SECRET, SLUG, URL
+from test_chatgpt_tools import HOST, Script
 from src import flatpak
 from src import notifications as notes
 from src import window_notices
@@ -69,7 +76,7 @@ class ShortcutDouble:
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
-class QuickAskTests(unittest.TestCase):
+class QuickCase(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.runtime = Runtime(self.temp.name).start()
@@ -209,6 +216,277 @@ class QuickAskTests(unittest.TestCase):
         window.present()
         pump_until(lambda: self.context.services.idle, timeout=WAIT)
         return window
+
+    def plan(self, default=False):
+        self.keys = MemoryKeys()
+        self.storage.credentials = self.context.providers.credentials = self.keys
+        self.sessions = self.context.chatgpt
+        self.sessions._keys = self.keys
+        self.transport = self.context.providers.transport = Script(self)
+        self.sent = self.stack.enter_context(patch.object(self.transport, 'response', wraps=self.transport.response))
+        self.stack.enter_context(patch.object(oauth, 'fetch', side_effect=AssertionError('unscripted OAuth')))
+        self.stack.enter_context(patch.object(oauth, 'revoke', return_value=True))
+        self.storage.db.hosts.add_host(HOST, 'Work', URL, False, 'chatgpt')
+        records = Records(Path(self.temp.name), self.keys, HOST)
+        tokens = oauth.Tokens('test-id', SECRET, 'refresh-test', (oauth.PLAN,), time.time(), 3600, None)
+        records.save(records.slot, Registration(subject='subject', client_id='test-client', tokens=tokens))
+        records.mark('signedIn')
+        if default:
+            self.storage.set_default_host(HOST)
+            self.set_default_model(SLUG)
+        else:
+            self.choose(HOST)
+        self.context.directory.load()
+        self.read_key = self.stack.enter_context(patch.object(self.keys, 'chatgpt_record', wraps=self.keys.chatgpt_record))
+
+    def choose(self, host, model=SLUG):
+        self.runtime.engine.set_setting(dict(key=QUICK_ASK_MODEL, value=dict(hostId=host, model=model)))
+
+    def dialog(self, quick):
+        pump_until(lambda: isinstance(quick.get_visible_dialog(), Adw.AlertDialog)
+                   and quick.get_visible_dialog().get_mapped(), timeout=WAIT)
+        return quick.get_visible_dialog()
+
+    def confirm(self, quick, answer='allow'):
+        dialog = self.dialog(quick)
+        self.assertTrue(dialog.has_response(answer))
+        if answer == 'allow':
+            self.assertIn(self.sessions.snapshot(HOST).label, dialog.get_body())
+            self.assertIsInstance(dialog.get_extra_child().get_first_child(), Gtk.LinkButton)
+        dialog.emit('response', answer)
+        dialog.force_close()
+        pump_until(lambda: quick.get_visible_dialog() is not dialog, timeout=WAIT)
+
+
+class QuickAskTests(QuickCase):
+    def test_plan_reconnect_and_sign_out_between_turns(self):
+        from src.engine.client import EngineClient
+        from src.engine.connection import Connection, hello
+        self.plan()
+        path = self.runtime.engine.client.connection.path
+
+        def client():
+            return EngineClient(Connection.open(path, hello('test', '0', 'window')))
+
+        context = WindowContext(client(), connect=client)
+        self.addCleanup(context.close)
+        self.stack.enter_context(patch.object(self.app, 'open_context', return_value=context))
+        quick = self.opened()
+        self.transport.replies = [[DELTA, FINISH], [DELTA, FINISH]]
+        exchange = self.ask(quick, 'Before loss')
+        self.confirm(quick)
+        pump_until(lambda: exchange.state == rd.FINISHED_STATE and not exchange.follower, timeout=WAIT)
+        session = quick.session
+        context.engine.connection._sock.shutdown(socket.SHUT_RDWR)
+        pump_until(lambda: quick.lost and context.lost, timeout=WAIT)
+        quick.entry.set_text('After loss')
+        quick.send()
+        pump_until(lambda: not quick.lost and not quick.sending and 'changed' in quick.status_label.get_text(),
+                   timeout=WAIT)
+        self.assertEqual(quick.entry.get_text(), 'After loss')
+        self.assertEqual(len(self.transport.posts), 1)
+        second = self.ask(quick, 'After loss')
+        self.confirm(quick)
+        pump_until(lambda: second.state == rd.FINISHED_STATE, timeout=WAIT)
+        self.assertEqual(quick.session, session)
+        self.assertIn('Before loss', str(self.transport.posts[1]['input']))
+        self.runtime.engine.sign_out_host(dict(id=HOST, generation=0))
+        pump_until(lambda: 'Manage Hosts' in quick.plan_use.using.words.get_text(), timeout=WAIT)
+        quick.entry.set_text('Keep this')
+        quick.send()
+        pump_until(lambda: not quick.sending and 'Manage Hosts' in quick.status_label.get_text(), timeout=WAIT)
+        self.assertEqual(quick.entry.get_text(), 'Keep this')
+        self.assertEqual(len(self.transport.posts), 2)
+        self.assertEqual(len(self.tasks(session)), 2)
+        quick.close()
+        self.gone(quick)
+        self.assertEqual(self.quick_sessions(), [])
+
+    def test_plan_default_questions_and_continue(self):
+        self.plan(default=True)
+        quick = self.opened()
+        bar = quick.plan_use.using
+        pump_until(lambda: bar.get_mapped() and quick.picker.selection() is None, timeout=WAIT)
+        self.assertIn(self.sessions.snapshot(HOST).label, bar.words.get_text())
+        self.assertIn(SLUG, bar.words.get_text())
+        self.assertIn('Work', bar.words.get_text())
+        self.sent.assert_not_called()
+        self.read_key.assert_not_called()
+        self.transport.replies = [[DELTA, FINISH], [DELTA, FINISH]]
+        for index, question in enumerate(('First plan turn', 'Next turn')):
+            exchange = self.ask(quick, question)
+            self.dialog(quick)
+            self.assertEqual(len(self.transport.posts), index)
+            self.assertFalse(quick.continue_button.get_sensitive())
+            self.confirm(quick)
+            pump_until(lambda: exchange.state == rd.FINISHED_STATE and exchange.answer._text == 'hello'
+                       and bar.get_mapped() and 'Using ChatGPT plan' in bar.words.get_text(), timeout=WAIT)
+            post = self.transport.posts[index]
+            self.assertNotIn('tools', post)
+            self.assertNotIn('include', post)
+            self.assertIn('First plan turn', str(post['input']))
+            self.assertNotIn(self.sessions.snapshot(HOST).label, str(post))
+        self.assertIn('hello', str(post['input']))
+        session = quick.session
+        quick.continue_in_tureen()
+        quick.continue_in_tureen()
+        self.gone(quick)
+        pump_until(lambda: self.app.main_window() and session in self.app.main_window().chat_rows, timeout=WAIT)
+        self.assertEqual(self.listed(), [session])
+        self.assertEqual(len(self.tasks(session)), 2)
+        self.assertEqual(len(self.transport.posts), 2)
+
+    def test_plan_picker_preferences_and_limit_retry(self):
+        self.plan()
+        quick = self.opened()
+        bar = quick.plan_use.using
+        quick.open_preferences()
+        dialog = quick.preferences
+        pump_until(lambda: dialog.loaded, timeout=WAIT)
+        row, = [row for row in dialog.column_rows if getattr(row, 'setting', '') == QUICK_ASK_MODEL]
+        pump_until(lambda: row.picker.selection() == (HOST, SLUG) and row.picker.list_plan.get_visible(), timeout=WAIT)
+        self.read_key.assert_not_called()
+        self.sent.assert_not_called()
+        dialog.force_close()
+        pump_until(lambda: quick.preferences is None and quick.picker.list_plan.get_mapped(), timeout=WAIT)
+        quick.picker.list_plan.emit('clicked')
+        self.sent.assert_not_called()
+        self.confirm(quick)
+        pump_until(lambda: strings(quick.picker.models) == ['Choose a Model', 'Visible', 'Other'], timeout=WAIT)
+        self.transport.replies = [[DELTA, dict(type='error', code=LIMIT, message=SECRET)], [DELTA, FINISH]]
+        exchange = self.ask(quick, 'Limit')
+        self.confirm(quick)
+        pump_until(lambda: exchange.state == rd.FAILED and exchange.answer._text == 'hello'
+                   and exchange.retry.get_visible() and bar.link.has_css_class('suggested-action'), timeout=WAIT)
+        exchange.retry.emit('clicked')
+        pump_until(lambda: quick.sending is None and 'Manage usage' in quick.status_label.get_text(), timeout=WAIT)
+        self.assertEqual(exchange.answer._text, 'hello')
+        self.assertEqual(len(self.transport.posts), 1)
+        bar.button.emit('clicked')
+        self.assertFalse(self.dialog(quick).get_response_enabled('reviewed'))
+        self.confirm(quick, 'cancel')
+        self.runtime.engine.review_host_usage(dict(id=HOST, generation=0))
+        pump_until(lambda: not bar.host['plan_state']['limited'], timeout=WAIT)
+        self.assertEqual(len(self.transport.posts), 1)
+        exchange.retry.emit('clicked')
+        self.confirm(quick)
+        pump_until(lambda: exchange.state == rd.FINISHED_STATE, timeout=WAIT)
+        self.assertEqual(len(self.transport.posts), 2)
+        quick.close()
+        self.gone(quick)
+
+    def test_plan_change_while_pending_then_sign_out(self):
+        self.plan(default=True)
+        self.main_window()
+        quick = self.opened()
+        exchange = self.ask(quick, 'Keep my question')
+        self.dialog(quick)
+        self.storage.set_default_host(self.host['id'])
+        self.context.directory.load()
+        pump_until(lambda: not quick.plan_use.dialogs and exchange.retry.get_visible(), timeout=WAIT)
+        self.assertEqual(exchange.prompt, 'Keep my question')
+        self.sent.assert_not_called()
+        self.choose(HOST)
+        pump_until(lambda: quick.picker.selection() == (HOST, SLUG), timeout=WAIT)
+        self.runtime.engine.sign_out_host(dict(id=HOST, generation=0))
+        pump_until(lambda: 'Manage Hosts' in quick.plan_use.using.words.get_text(), timeout=WAIT)
+        exchange.retry.emit('clicked')
+        self.assertIn('changed', quick.status_label.get_text())
+        exchange.retry.emit('clicked')
+        pump_until(lambda: quick.sending is None and 'Manage Hosts' in quick.status_label.get_text(), timeout=WAIT)
+        self.assertEqual(self.calls, [])
+        self.sent.assert_not_called()
+        quick.close()
+        self.gone(quick)
+
+    def test_plan_stop_then_close_on_shared_connection(self):
+        self.plan()
+        window = self.main_window()
+        quick = self.opened()
+        self.transport.replies = [[DELTA, FINISH], [DELTA, FINISH]]
+        lines, cancels = self.transport.stream_lines, []
+
+        def held(url, data, timeout, cancel, **kw):
+            cancels.append(cancel)
+            stream = lines(url, data, timeout, cancel, **kw)
+            yield next(stream)
+            until = time.monotonic() + WAIT
+            while time.monotonic() < until and not cancel.is_cancelled():
+                time.sleep(.01)
+            stream.close()
+            raise RequestCancelled()
+
+        self.stack.enter_context(patch.object(self.transport, 'stream_lines', held))
+        exchange = self.ask(quick, 'Stop')
+        self.confirm(quick)
+        pump_until(lambda: exchange.answer._text == 'hello', timeout=WAIT)
+        quick.stop()
+        pump_until(lambda: exchange.state == rd.CANCELLED and cancels[0].is_cancelled(), timeout=WAIT)
+        self.assertEqual(exchange.answer._text, 'hello')
+        next_turn = self.ask(quick, 'Close')
+        self.confirm(quick)
+        pump_until(lambda: next_turn.answer._text == 'hello', timeout=WAIT)
+        quick.close()
+        self.gone(quick)
+        self.assertTrue(cancels[1].is_cancelled())
+        self.assertEqual(self.quick_sessions(), [])
+        self.assertEqual(self.listed(), [])
+        self.assertIs(self.app.main_window(), window)
+
+    def test_plan_early_notice_and_close_before_decision(self):
+        self.plan()
+        self.main_window()
+        quick = self.opened()
+        gate = threading.Event()
+        self.gates = [gate]
+        send = self.runtime.engine.send
+
+        def held(params):
+            task = send(params)
+            gate.wait(WAIT)
+            return task
+
+        self.stack.enter_context(patch.object(self.runtime.engine, 'send', side_effect=held))
+        quick.entry.set_text('Early')
+        quick.send()
+        pump_until(lambda: quick.sending is not None and self.context.directory.plan_questions, timeout=WAIT)
+        gate.set()
+        self.dialog(quick)
+        quick.close()
+        self.gone(quick)
+        self.assertFalse(quick.plan_use.dialogs)
+        self.assertEqual(self.quick_sessions(), [])
+        self.read_key.assert_not_called()
+        self.sent.assert_not_called()
+
+    def test_plan_to_key_and_back_needs_fresh_action(self):
+        from src.providers.openai_platform import OpenAIProvider
+        self.plan()
+        api = self.runtime.engine.add_host(dict(name='API', provider='openai_official', url=URL, apiKey='fake-key'))
+        self.choose(api['id'], 'gpt-4o')
+        listed = self.stack.enter_context(patch.object(OpenAIProvider, 'list_models', return_value=[dict(name='gpt-4o')]))
+        self.stack.enter_context(patch.object(OpenAIProvider, 'show_model', return_value={'capabilities': ['completion']}))
+        api_chat = self.stack.enter_context(patch.object(OpenAIProvider, 'chat', return_value=iter([piece('API'), done()])))
+        quick = self.opened()
+        pump_until(lambda: quick.target.get_mapped() and 'API' in quick.target.get_text(), timeout=WAIT)
+        listed.assert_not_called()
+        quick.entry.set_text('Hold this')
+        self.choose(HOST)
+        pump_until(lambda: quick.plan_use.using.get_mapped(), timeout=WAIT)
+        quick.send()
+        self.assertEqual(quick.entry.get_text(), 'Hold this')
+        self.assertIn('changed', quick.status_label.get_text())
+        self.choose(api['id'], 'gpt-4o')
+        pump_until(lambda: quick.target.get_mapped(), timeout=WAIT)
+        quick.send()
+        self.assertEqual(quick.entry.get_text(), 'Hold this')
+        api_chat.assert_not_called()
+        self.sent.assert_not_called()
+        self.assertEqual(self.answered(quick, 'Hold this').answer._text, 'API')
+        api_chat.assert_called_once()
+        self.sent.assert_not_called()
+        quick.close()
+        self.gone(quick)
 
     # Opening.
 

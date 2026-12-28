@@ -67,6 +67,8 @@ def _say_keyring(service, listed: dict):
 def list_hosts(arguments, service) -> int:
     listed = service.call(lambda engine: engine.list_hosts())
     if arguments.json:
+        for host in listed.get('hosts', []):
+            host.pop('sessionGeneration', None)
         service.output.json(listed)
     else:
         labels = {kind.get('provider'): kind.get('label') for kind in listed.get('types') or []}
@@ -115,15 +117,32 @@ def find(hosts: list, named: str) -> tuple:
 
 def test_hosts(arguments, service) -> int:
     hosts = service.call(lambda engine: engine.list_hosts()).get('hosts') or []
+    empty = not hosts
     if arguments.name is not None:
         host, wrong = find(hosts, arguments.name)
         if host is None:
             service.output.say(wrong)
             return statuses.USAGE
         hosts = [host]
+    else:
+        hosts = [host for host in hosts if host['provider'] != 'chatgpt']
     results = []
     for host in hosts:
-        answered = service.call(lambda engine, host=host: engine.test_host({'id': host['id']}))
+        if host['provider'] == 'chatgpt':
+            from . import chatgpt
+            from .service import Failed
+            try:
+                answered = chatgpt.discover(service, host, 'test')
+            except Failed as failure:
+                answered = {'ok': False, 'code': 'limit' if failure.status == statuses.LIMIT else 'refused'}
+            if not answered.get('ok'):
+                if answered.get('error'):
+                    service.output.say(answered['error'])
+                recovery = (answered.get('providerError') or {}).get('recovery')
+                code = answered.get('code') or ('limit' if recovery == 'usage' else 'error')
+                answered = {'ok': False, 'code': code}
+        else:
+            answered = service.call(lambda engine, host=host: engine.test_host({'id': host['id']}))
         results.append({'id': host.get('id'), 'name': host.get('name'), **answered})
     if arguments.json:
         service.output.json({'results': results})
@@ -132,7 +151,7 @@ def test_hosts(arguments, service) -> int:
                              [[result['name'], _('Yes') if result.get('ok') else _('No'),
                                result.get('message') if result.get('ok') else result.get('error')]
                               for result in results])
-    if not hosts:
+    if empty:
         service.output.say(_('No host is set up. Add one in Tureen’s window.'))
     # The keyring as the tests left it: a key they looked up may have found it locked.
     _say_keyring(service, service.call(lambda engine: engine.list_hosts()))

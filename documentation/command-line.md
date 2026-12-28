@@ -36,7 +36,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen mcp` | Serves Tureen's tools to an MCP client over standard input and output: see [MCP server](mcp-server.md) |
 | `tureen quick-ask` | Opens quick ask, a small window for a question, starting Tureen if it is not running; takes no arguments and prints nothing: see [Quick ask](desktop.md#quick-ask) |
 
-Hosts, settings, rules and notes are changed in the window only, but for the notification switches `settings import` sets at once and a model's context size and fallback models, which `settings model` sets, and recipes and saved agents are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models`, `tools call` and `history compact` start a *run* in the daemon and follow it to its end; the others, and `models --kind embedding`, make plain calls.
+Hosts, settings, rules and notes are changed in the window only, but for the notification switches `settings import` sets at once and a model's context size and fallback models, which `settings model` sets, and recipes and saved agents are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models`, `tools call` and `history compact` start a *run* in the daemon and follow it to its end; the others, `models --kind embedding` and [named ChatGPT listings](#chatgpt) make plain calls.
 
 ### Choosing a model
 
@@ -55,6 +55,25 @@ tureen models --host OpenAI --query luna
 ```
 
 `--kind embedding` lists the embedding models a collection can use (see [collections](#collections)). It starts no run: it asks each host whose type can embed for its list, as `hosts test` asks a host, and prints every model each gives, with its host and whether the host is paid. A host that did not answer is named on standard error. With `--json` it prints one JSON object, `{"hosts": [{"id", "name", "paid", "models": [...]}], "unavailable": [...]}`. `--trace`, `--no-stream`, `--yes`, `--ask-window`, `--save` and `--no-log`, and `--host`, `--query` and `--limit`, mean nothing here and are refused as bad arguments.
+
+### ChatGPT
+
+Connect in **Manage Hosts** after reading the [privacy notice](hosts-and-providers.md#chatgpt-privacy-notice). These examples assume a ChatGPT host named `Personal`. Replace `MODEL` with a listed model name. The saved agent and prompt recipe must already use the intended host, directly or through a role.
+
+```sh
+tureen hosts test Personal
+tureen models --host Personal
+tureen chat --host Personal --model MODEL "Explain a merge conflict."
+tureen run --host Personal --model MODEL "Suggest tests for an empty list."
+tureen run --agent Reviewer "Review the example."
+tureen recipe run Summary --ask-window
+```
+
+Only a named test or named model listing asks this account for its catalogue. Unqualified scans and shell completion skip plan requests. The named list respects the models allowed for commands, `--query` and `--limit`. Its `--json` result is one object with `kind`, `count`, `listed` and `hosts`, or a `RUN_ERROR`.
+
+Check the resolved host and model. Type **y** and Enter on the foreground terminal for this run, or **n** to decline. Piped text supplies only the prompt. Neither `--yes paid` nor a saved rule answers. With `--ask-window`, match the run ID in the open Tureen window and confirm there. No answer within 120 seconds means no plan request. Disconnecting the command ends its plan use. A restart requires a fresh command.
+
+For plan runs and runs that can add a plan through a role or tool, JSON shows the main assistant messages and run boundaries with inputs omitted. Trace omits reasoning and tool payloads. A refusal can give `RUN_ERROR` with code `refused` even before the run starts. A plan limit gives `limit`. Check standard error for **Manage Hosts** or **[Manage usage](https://chatgpt.com/settings/usage)**. Keep any partial answer and decide whether to retry after review.
 
 ### chat
 
@@ -368,7 +387,7 @@ Name     Short name  Type    Default  Paid  Key  Address
 Lab Box  lab         Ollama  Yes      No    No   http://192.168.1.20:11434
 ```
 
-`tureen hosts test` asks each host whether it answers, or only the one named. Its status is 0 when every host tested answered, 1 when one did not, and 2 for a name that is no host's. When the keyring is locked or cannot be reached, both say so on standard error, and that hosts that need no key still work.
+`tureen hosts test` asks each host except ChatGPT whether it answers. Name one host to ask only that one, including a ChatGPT host. Its status is 0 when every host tested answered, 1 when one did not, and 2 for a name that is no host's. When the keyring is locked or cannot be reached, both say so on standard error, and that hosts that need no key still work.
 
 `tureen hosts account NAME` asks an OpenRouter or a Vercel AI Gateway host what has been spent and what is left, in US dollars, and prints the lines its editor shows:
 
@@ -535,7 +554,7 @@ The answer goes to standard output, and everything else to standard error, after
 
 `--json` is the one stable format; plain output is for people and may change.
 
-- **A command that starts a run** prints the run's events, one JSON object a line, as they came, ending with `RUN_FINISHED` or `RUN_ERROR`. The run's id is said on standard error as `tureen: run ID`. A run refused before it started prints no events.
+- **A command that starts a run** prints the run's events, one JSON object a line, as they came, ending with `RUN_FINISHED` or `RUN_ERROR`. The run's id is said on standard error as `tureen: run ID`. A run refused before it started prints no events, with the [ChatGPT exception](#chatgpt).
 - **A command that makes plain calls** (`hosts`, `tools list`, `history`, `settings`, `rules`, `memory`, `collections list` and `create`, `agents list`, `show` and `import`, `skills`, `models --kind embedding`) prints the call's result as one JSON object. `hosts test --json` prints `{"results": [...]}`, each host's id and name with whether it answered. In `hosts account --json` a figure the host did not give is `null`.
 
 ```sh
@@ -591,7 +610,7 @@ How long it waits is the setting `approval.wait_seconds` (five minutes unless ch
 tureen: Nobody could be asked: no Tureen window is open, and no notification could be sent. The question was closed unanswered.
 ```
 
-On a terminal, `--ask-window` changes nothing of the question on the terminal; a window may answer it first. A run whose command has gone, its connection closed, goes on: with `--ask-window` its next question is still asked, for the window; without it, a call that would ask is refused.
+Apart from [ChatGPT plan permission](#chatgpt), `--ask-window` changes nothing of the question on the terminal; a window may answer it first. A run without plan use whose command has gone, its connection closed, goes on: with `--ask-window` its next question is still asked, for the window; without it, a call that would ask is refused.
 
 **Who may answer.** A question of a run is answered only by Tureen's window or by the command that started the run. Another command, or another program on the socket, is refused, and the question stays open. After the background service restarts, only the window may answer.
 
@@ -693,6 +712,8 @@ Then `systemctl --user daemon-reload` and `systemctl --user enable --now tureen-
 ## Another version running
 
 After an update, a daemon of the earlier version may still be running. A command asks it to make way only when nothing is using it: no window or other client, no run working or waiting for an answer, no import or other job. Otherwise the command says what is in the way and ends with status 5: close the window or wait, then try again. A daemon of a later version than the command is never asked.
+
+After another build of the same version was installed, a daemon of the build before may still be running. A command asks it to make way in the same way, only when nothing is using it. Otherwise the command goes on with the daemon that is running, and says so in one line on standard error; its output and its exit status are what they would have been. A command that Tureen's own agent started never makes a daemon go, and goes on with it too. What else an install of another build does is in [Development](development.md#installing-another-build).
 
 ## Session links and desktop actions
 

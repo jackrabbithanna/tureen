@@ -80,6 +80,12 @@ With quick ask already open, each of these brings the same window forward.
 
 **Its model** is the setting **Quick ask model** (`quick_ask.model`), any model of any host. With none chosen, it asks the **Default model** (`default_model`) on the default host. Both are in Preferences, on the **General** page, under **Models**. The picker in the quick ask window lists the models a chat tab may use and sets **Quick ask model**; its first entry, **Default model**, clears it. With neither set, the window says so: **No model is set for quick ask. Choose one below, or fill “Quick ask model” or “Default model” in Preferences, under General.**, with **Open Preferences**.
 
+**Using a ChatGPT plan.** Connect your account in [Manage Hosts](hosts-and-providers.md#chatgpt). Opening Quick Ask leaves the plan idle. Choose the host and **Refresh models list** to see its models. Check the host, the local label for your account and workspace, and the model beside your question. This also works with **Default model**. If the selection changes, check it before sending again.
+
+Choose **Allow Once** for each question, follow-up or **Retry**. Quick Ask sends text and the earlier turns, without tools, web search, Knowledge or files. At a limit, open **Manage usage** and review usage before trying again. If the model is unavailable, choose another in the picker. Sign in again only through **Manage Hosts**.
+
+Closing cancels plan use and removes Tureen’s temporary copy. A question already sent can still count against your plan. After the answer finishes or you stop it, **Continue in Tureen** keeps the exchange without sending it again. The next turn needs its own permission.
+
 **Asking:**
 
 - **Enter** sends the question. The answer streams in beneath it.

@@ -40,7 +40,7 @@ STARTS = ['src.main', 'src.window_context', 'src.window_link', 'src.engine.clien
 # sends, with what that imports (the run's kinds, the tools' targets and questions, the command line's output for a
 # tool's words: the start has the command line's package already, for its names, `cli.names`; and the model's context,
 # `agent.context`, for the model manager's row of it, WP-323); no tab of the main window's and no view.
-QUICK_ASK_LOADS = ['src.chat_run', 'src.cli.output', 'src.engine.run', 'src.quick_ask',
+QUICK_ASK_LOADS = ['src.chat_run', 'src.cli.output', 'src.engine.run', 'src.quick_ask', 'src.quick_model',
                    'src.run_derived', 'src.tools.executor', 'src.tools.questions', 'src.tools.running', 'src.tools.shared',
                    'src.tools.target', 'src.tools.tureen']
 

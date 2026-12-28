@@ -43,7 +43,7 @@ PNG = base64.b64encode(b'\x89PNG\r\n\x1a\n' + b'\0' * 16).decode()
 DOCUMENT = {'data': encoded(), 'pages': 2}
 QUESTION = 'What colour is the heron, and how much does the kettle hold? One line.'
 # The types whose capabilities say they read a PDF.
-READERS = ('anthropic', 'gemini', 'openai_official', 'openrouter', 'vercel')
+READERS = ('chatgpt', 'anthropic', 'gemini', 'openai_official', 'openrouter', 'vercel')
 # Those of them where only a model whose details say so reads one: silence is a no.
 GATEWAYS = ('openrouter', 'vercel')
 # What a model that reads a PDF has in its details, in both the forms a type gives them.
@@ -753,7 +753,7 @@ class LeftOutTests(unittest.TestCase):
                 reads = chat_run.reads_documents(connection, READING)
                 self.assertEqual(reads, kind in READERS)
                 # A model nothing is known of: the type's record, but on a gateway, where it is taken as reading none.
-                self.assertEqual(chat_run.reads_documents(connection, None), reads and kind not in GATEWAYS)
+                self.assertEqual(chat_run.reads_documents(connection, None), reads and kind not in (*GATEWAYS, 'chatgpt'))
                 messages, base = self.prepare(connection, reads)
                 held = [message.get('documents') for message in messages if message.get('documents')]
                 if reads:

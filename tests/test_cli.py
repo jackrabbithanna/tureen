@@ -501,12 +501,12 @@ class OlderDaemonTests(Folders):
     process id; the command's own daemon is the application's kinds at the command's version."""
     OLD, NEW = '0.1-test', '0.2-test'
 
-    def old(self, version=OLD):
-        """The earlier daemon, serving, and its log's path."""
+    def old(self, version=OLD, *extra):
+        """The earlier daemon, serving, and its log's path; `extra` are more of `daemon_child`'s options."""
         out = open(os.path.join(self.base, 'old.out'), 'w+')
         self.addCleanup(out.close)
         process = subprocess.Popen([sys.executable, str(CHILD), '--version', version, '--runtime', self.runtime,
-                                    '--data', self.data, '--grace', '30'], stdin=subprocess.DEVNULL, stdout=out,
+                                    '--data', self.data, '--grace', '30', *extra], stdin=subprocess.DEVNULL, stdout=out,
                                    stderr=out, cwd=ROOT)
         self.addCleanup(process.wait, WAIT)
         self.addCleanup(lambda: process.poll() is None and signal_exactly(process.pid, self.base, signal.SIGTERM))
@@ -636,6 +636,46 @@ class OlderDaemonTests(Folders):
         self.assertIsNone(process.poll())
         self.assertNotIn('takes this daemon over', self.log())
 
+    # Another build of the command's own version (WP-383), told by the stamps.
+
+    def built_run(self, build):
+        """`tureen tools list --json` of the build `build`, at the daemon's version."""
+        with patch.object(attaching, 'BUILD', None):
+            return run(['tools', 'list', '--json'], version=self.OLD, runtime=self.runtime, data=self.data, build=build,
+                       command=self.command('--version', self.OLD, '--build', build))
+
+    def test_an_idle_daemon_of_another_build_is_taken_over_and_nothing_is_said(self):
+        process = self.old(self.OLD, '--app', '--build', 'aaaa1111')
+        status, out, err = self.built_run('bbbb2222')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertTrue(json.loads(out)['tools'])
+        self.assertEqual(process.wait(WAIT), 7)  # the daemon's TAKEN_OVER
+        self.assertEqual(self.log().count(f'Tureen {self.OLD} daemon'), 2)  # and its own started after
+
+    def test_a_daemon_of_another_build_in_use_is_gone_on_with_and_said_in_one_line(self):
+        process = self.old(self.OLD, '--app', '--build', 'aaaa1111')
+        same = self.built_run('aaaa1111')
+        self.assertEqual((same[0], same[2]), (statuses.OK, ''))
+        held = self.client()
+        self.counted_with(1)
+        status, out, err = self.built_run('bbbb2222')
+        self.assertEqual((status, out), same[:2])
+        self.assertEqual(err, f'tureen: Another build of Tureen {self.OLD} is running and is in use (a window is '
+                              'open): this command goes on with it.\n')
+        self.assertEqual(held.call('test/state', {}, WAIT)['pid'], process.pid)
+        self.assertNotIn('takes this daemon over', self.log())
+
+    def test_a_command_tureen_started_goes_on_with_another_build_and_reads(self):
+        process = self.old(self.OLD, '--app', '--build', 'aaaa1111')
+        client = self.client()
+        found = client.call('test/command', {'version': self.OLD, 'build': 'bbbb2222'}, WAIT)
+        self.assertEqual(found['status'], statuses.OK)
+        self.assertTrue(found['out'])
+        self.assertEqual(found['err'], f'tureen: Another build of Tureen {self.OLD} is running: this command goes on '
+                                       'with it.\n')
+        self.assertEqual(client.call('test/state', {}, WAIT)['pid'], process.pid)
+        self.assertNotIn('takes this daemon over', self.log())
+
     def test_a_later_daemon_is_never_asked(self):
         process = self.old('0.3-test')
         status, out, err = self.command_run()
@@ -736,7 +776,7 @@ COMMAND_MODULES = sorted(PARSER_MODULES + [
     'src.settings_policy',  # `SKIPPABLE`, for a request's `yes` (WP-82); it loads no more than its descriptors
     'src.skill_choice'])  # the form of a request's `skills` (WP-303), for the records; it loads nothing
 # What a command that starts a run loads besides (`tools call`): the runner, and the reader it follows the run with.
-RUN_MODULES = sorted(COMMAND_MODULES + ['src.artifact_ids', 'src.cli.runner', 'src.engine.reader'])
+RUN_MODULES = sorted(COMMAND_MODULES + ['src.artifact_ids', 'src.cli.chatgpt', 'src.cli.runner', 'src.engine.reader'])
 # What `tureen complete` loads besides the parser: itself, the socket's client half and the runtime folder's rules
 # (`attach`, never its start of a daemon); no command, no client, no reader, so no `gi`.
 COMPLETE_MODULES = sorted(PARSER_MODULES + [

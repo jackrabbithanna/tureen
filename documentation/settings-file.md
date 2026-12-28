@@ -18,6 +18,8 @@ Without `-o` the file is printed on standard output. With `-o`, a file already t
 
 ## What the file holds
 
+A [ChatGPT](hosts-and-providers.md#chatgpt) host travels as an ordinary host choice. The file omits the installation identifier, account and registration data, credentials and permission to use the plan. A new imported host starts signed out. Import cannot reconnect an existing host or authorize a run.
+
 | Member | What |
 | --- | --- |
 | `settings` | Each setting you set, for every profile or for one: `key`, `profile` (empty for every profile, or `tab`, `cli`, `mcp` or `agent`) and `value`. A limit you left empty has the value `null`: no limit. A setting at its default is not written. Two values hold ids: `mcp_server.agents`, the saved agents outside clients may start, each with its folders and what you allowed it, and `mcp_server.collections`, the collections shared with outside clients |

@@ -16,7 +16,9 @@ a thread, starting a daemon when none is left, `ATTEMPTS` times, waiting longer 
 daemon of another version stops the attempts at once. A daemon that said, before it went, that a later version
 took it over (`EngineClient.exiting`) is not attached to again: the banner says Tureen was updated, to be closed
 and started again, and nothing more is tried, so this window never starts a daemon of its own version beside the
-later one. Once attached, what
+later one. So it is with another build of this window's own version, which the banner names as such: told of as the
+daemon went, by a version that is this window's, or found as the window attaches again (`attach.OtherBuild`), when it is
+left as it is. Once attached, what
 could not be written while there was no connection (a draft, a closed tab's too, a call of the history) is written,
 the sidebars read again, a write the store holds is read (`notices/get`), and each open tab reads its session again
 and follows the runs that have not ended (`rejoin`), and the settings file's imports that wait are read and offered
@@ -49,7 +51,8 @@ class WindowLink:
         self._reload_source = 0
         self._sessions: set = set()
         self._attaching = False
-        # The later version that took the daemon over, once it said so as it went: nothing is attached again.
+        # The later version that took the daemon over, or this window's own where another build did, once it said so as
+        # it went or was found: nothing is attached again.
         self.updated = None
         # Told whether the attempts under way attached (`attach_once`); whether the last attempts failed.
         self._then: list = []
@@ -64,6 +67,8 @@ class WindowLink:
         box.append(self.banner)
         box.append(content)
         window.toast_overlay.set_child(box)
+        from .widgets.chatgpt import command_question
+        self._disconnect_plan = self.context.directory.connect('command-plan', lambda item: command_question(window, item))
         self._listen()
         if self.context.runs_outlive:
             self.context.on_lost(lambda reason: GLib.idle_add(self._lost, reason))
@@ -75,6 +80,8 @@ class WindowLink:
         try:
             engine.listen_sessions(lambda item: GLib.idle_add(self._noticed, item.get('contextIds') or []))
             engine.listen(lambda item: GLib.idle_add(self._task_noticed, item))
+            if self.context.runs_outlive:
+                self.context.services.control.submit(lambda: engine.prepare_plan({'action': 'listen'}))
         except Exception:
             log.warning('The window does not follow the sessions', exc_info=True)
 
@@ -154,12 +161,16 @@ class WindowLink:
         return False
 
     def _updated(self, version):
-        """A later version took the daemon over: said, and nothing attached again; a quit with what could not be
+        """A later version, or another build of this window's own `version`, took the daemon over: said, and nothing
+        attached again; a quit with what could not be
         written offers to quit anyway, as after attempts that failed."""
         self.updated = version
         self.failed_once = True
-        self.banner.set_title(_('Tureen was updated to version {0} while this window was open. Close Tureen and '
-                                'start it again.').format(version))
+        own = version == getattr(self.window.get_application(), 'version', None)
+        self.banner.set_title((_('Another build of Tureen {0} was installed while this window was open. Close Tureen '
+                                 'and start it again.') if own
+                               else _('Tureen was updated to version {0} while this window was open. Close Tureen and '
+                                      'start it again.')).format(version))
         self.banner.set_button_label(None)
         self.banner.set_revealed(True)
         self._told(False)
@@ -219,6 +230,9 @@ class WindowLink:
     def _failed(self, error):
         self._attaching = False
         if self.closed:
+            return False
+        if isinstance(error, attach.OtherBuild):
+            self._updated(error.version)
             return False
         self.failed_once = True
         self.banner.set_title(_('Could not reconnect to Tureen’s background service: {0}').format(
@@ -286,6 +300,7 @@ class WindowLink:
             self.context.services.control.submit(stop, task_id)
 
     def close(self):
+        self._disconnect_plan()
         self.closed = True
         self._hurry.set()
         if self._reload_source:

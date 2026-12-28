@@ -36,12 +36,13 @@ from gi.repository import Gio
 
 from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
 from ..history import QUICK
+from .. import quick_model
 from ..providers import ProviderError, provider_class
 from ..run_store import KeptDetails, RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration
 from ..settings_registry import RECORD_COMMANDS
 from ..settings_descriptors import MalformedSettings, SettingRefused
 from . import events as ev
-from . import names, own
+from . import names, own, plans
 from . import records as rec
 from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, EngineError, SessionNotFoundError,
                      TaskGenerationMismatchError,
@@ -121,7 +122,7 @@ TITLE_LENGTH = 80
 # The kinds of session a compact is made in (`Engine.compact`).
 COMPACTED = ('agent', 'chat')
 # What a quick ask's session holds is a plain chat: a request naming any of these, with a value, is refused.
-NOT_QUICK = ('preset', 'recipeId', 'recipeName', 'document', 'tools', 'toolNames', 'knowledge')
+NOT_QUICK = ('preset', 'recipeId', 'recipeName', 'document', 'tools', 'toolNames', 'knowledge', 'askSearch')
 
 
 class EngineFault(EngineError):
@@ -134,9 +135,15 @@ class Holder:
     to be asked (`Engine.reachable`), and, for a command, the sessions its runs make that are not kept (`keep:
     none`): such a session is deleted once its run has ended and its holder has let go (`Engine.let_go`, as the
     connection closes), so the command reads what the run left before it goes. `gone` once let go."""
-    __slots__ = ('gone', 'kind')
+    __slots__ = ('gone', 'kind', 'notify', 'plan_listener', 'pending', 'discovery', 'signing', 'lock')
 
     def __init__(self, kind: str = 'command'):
+        self.notify: Any = None
+        self.plan_listener = False
+        self.pending: dict = {}
+        self.signing: Any = None
+        self.discovery: set = set()
+        self.lock = threading.Lock()
         self.gone = False
         self.kind = kind
 
@@ -316,6 +323,7 @@ class _Run:
         self.feed = feed
         self.lock = threading.RLock()
         self.stop = threading.Event()
+        self.plan_access: plans.Access | None = None
         self._pause = threading.Event()
         self._hooks: list = []
         # Hooks of one subagent (`RunContext.on_cancel(hook, subagent=)`), called when it alone, or one it descends
@@ -717,6 +725,9 @@ class _Run:
         """
         self._pause.clear()
         self.told = (None, None)
+        # Consent precedes the kind's own unsent marker, even when Stop opens this stretch.
+        if self.first_stretch and self.plan_access is not None and self.plan_access.bound:
+            self.told = (None, ev.tureen_metadata(asked=False))
         with self._hooks_lock:
             self._subagent_hooks, self._stopped_subagents = {}, set()
         self.stretch_id = str(uuid.uuid4())
@@ -1138,7 +1149,11 @@ class _Run:
                 return
         try:
             try:
+                if self.plan_access is not None:
+                    self.plan_access.begin()
                 outcome = self.kind.run(RunContext(self)) if self.kind is not None else Fail(_('Error occurred.'))
+            except ClientNotPermittedError as exc:
+                outcome = Fail(exc.message, names.LIMIT if (exc.data or {}).get('recovery') == 'usage' else names.REFUSED)
             except Stopped:
                 outcome = None
             except Paused as paused:
@@ -1199,7 +1214,7 @@ class _Timers:
                 log.exception('Something due later could not be done')
 
 
-class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
+class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
              SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, SkillCalls, SkillImportCalls, SkillUpdateCalls,
              SkillMakingCalls, SkillsMPCalls, ServerCalls, FolderCalls, ChangeCalls, NoteCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, MessageCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
@@ -1663,15 +1678,32 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         counts as attached, so each open question that nobody can now be told of is closed at once (`reachable`).
         Each session not kept whose run has ended is deleted, and each whose run has not is deleted when it ends."""
         with self._lock:
-            holder.gone = True
+            with holder.lock:
+                holder.gone = True
+                holder.pending.clear()
+                signing, holder.signing = holder.signing, None
+                discovery = list(holder.discovery)
+                holder.notify = None
+            active = [run for run in self._runs.values() if run.plan_access is not None
+                      and run.plan_access.holder is holder and run.plan_access.used and not run.plan_access.background
+                      and (run.stretch_open or run.pending_input is not None)]
             self._attached.discard(holder)
             for task_id in [task_id for task_id, held in self._starters.items() if held is holder]:
                 del self._starters[task_id]
             ended = [context_id for context_id, (held, done, _task) in self._unkept.items() if held is holder and done]
             for context_id in ended:
                 del self._unkept[context_id]
-            if self._stopped:
-                return
+            stopped = self._stopped
+        if signing:
+            signing[2].cancel()
+            if not stopped:
+                self._hosts_changed(signing[0])
+        for cancel in discovery:
+            cancel.cancel()
+        if stopped:
+            return
+        for run in active:
+            run.cancel(working_only=True)
         for context_id in ended:
             self._drop_unkept(context_id)
         self._close_unreachable()
@@ -1846,7 +1878,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         if sent.use == 'start':
             return self._out(self._start(sent, profile, holder, title))
         if sent.use == 'steer':
-            return self._out(self._steer(sent))
+            return self._out(self._steer(sent, holder))
         kind = holder.kind if holder is not None else names.IN_PROCESS_KINDS.get(profile, profile)
         return self._out(self._answer(sent, kind, holder))
 
@@ -1891,6 +1923,10 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         if quick:
             self._check_quick(record, message, session, caller)
             record = {**record, 'quick': True}
+            if 'quickProvider' in record and not quick_model.matches(self, record):
+                raise ClientNotPermittedError(quick_model.changed(), {'reason': 'quickModel'})
+        elif 'quickProvider' in record or 'quickGeneration' in record:
+            raise invalid('quick: only a quick ask names its displayed host', ('metadata', rec.EXT, 'quick'))
         kind = self.kind(record['kind'])
         if kind is None:
             raise invalid(f"kind: no run of kind {record['kind']!r} can be started here", ('metadata', rec.EXT, 'kind'))
@@ -1933,12 +1969,20 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         if refusal is None:
             layer = _request_layer(record)
             for target in _targets(record):
+                if ((self.host_store.get_host(target['hostId']) or {}).get('provider') == 'chatgpt'
+                        and not plans.permitted(record, holder, profile)):
+                    refusal, code = plans.refused().message, names.REFUSED
+                    break
                 if not self.settings_store.is_allowed(profile, target['hostId'], target['model'],
                                                    session=settings, recipe=recipe, request=layer):
                     refusal, code = _('This model is not allowed.'), names.REFUSED
                     break
         if refusal is None:
             refusal = kind.refuse(record, resolved)
+        # These callers share a window's settings profile. A later window answer
+        # must not promote their run, even after a daemon restart.
+        if caller.kind in ('search', 'notification'):
+            record = {**record, 'noPlan': True}
         typed = record['kind'] == 'tool' and profile == COMMAND_PROFILE
         record = rec.with_settings(record, resolved, profile, typed) if refusal is None else record
         # Named artifacts are checked before any bytes are written, so a refusal leaves no file behind.
@@ -1967,6 +2011,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             # Made and found before the run is stored, so a cancel or a steer that reads the new row finds
             # this one; its lock is held until the row is stored, so they wait for it.
             run = _Run(self, row, kind, feed, echoed)
+            run.plan_access = plans.Access(run, holder)
             run.pending_input = ([rec.user_message_from(echoed)], None)
         with self._lock:
             if self._stopped or context_id in self._deleted:
@@ -2055,7 +2100,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 self.unkept_ended(context_id)  # rejected: the run has ended
         return task
 
-    def compact_session(self, params: Any) -> dict:
+    def compact_session(self, params: Any, holder=None) -> dict:
         """`sessions/compact` (step 15, WP-337): the person's Compact of an agent's session or of a chat (WP-338), with their
         words on what to keep (`keepWords`). With no run of the session under way a run of the kind `compact` is `started` (`compact`),
         written by `target` or, without one, the model the settings name or the session's own
@@ -2108,7 +2153,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             raise UnsupportedOperationError('No run of kind compact can be started here')
         waits, rebuild = self.run_store.has_open_run(context_id), given.get('rebuild') is True
         if waits:
-            self._ask_compact(context_id, words, 'target' in given, dry or rebuild, session['kind'] == 'chat')
+            self._ask_compact(context_id, words, 'target' in given, dry or rebuild, session['kind'] == 'chat', holder)
             if rebuild:
                 raise UnsupportedOperationError(
                     _('A run of this session is under way. Wait for it or stop it, then rebuild from the full history.'),
@@ -2127,8 +2172,8 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                                  if rebuild else {})})
         if waits:
             return self._out({'state': 'waits'})
-        made = self.compact(context_id, given.get('target'), keep_words=words, rebuild=rebuild) if turn is None else \
-            self.compact(context_id, reason=kind.automatic, turn=turn)
+        made = self.compact(context_id, given.get('target'), keep_words=words, rebuild=rebuild, holder=holder) if turn is None else \
+            self.compact(context_id, reason=kind.automatic, turn=turn, holder=holder)
         if made['task'] is None:
             return self._out({'state': 'nothing', 'figures': made['nothing']})
         return self._out({'state': 'started', 'taskId': made['task']['id']})
@@ -2278,7 +2323,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         except (MalformedSettings, SettingRefused) as exc:
             raise UnsupportedOperationError(str(exc)) from None
 
-    def _ask_compact(self, context_id: str, words: Optional[str], targeted: bool, dry: bool, chat: bool):
+    def _ask_compact(self, context_id: str, words: Optional[str], targeted: bool, dry: bool, chat: bool, holder=None):
         """Hand a compact asked for to the session's run under way; with `dry`, only refuse as that would. A `chat`'s run is
         handed none."""
         busy = {'reason': names.SESSION_BUSY}
@@ -2309,11 +2354,12 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 raise waiting
             if run.terminal or run.stop.is_set() or state not in (rec.SUBMITTED, rec.WORKING):
                 raise UnsupportedOperationError(_('The run was just ending. Try again.'), busy)
+            self._check_owner(run, holder)
             run.ask_compact(words)
 
     def compact(self, context_id: str, target: Optional[dict] = None, outline: Optional[str] = None, share: Optional[int] = None,
                 reason: Optional[str] = None, keep_words: Optional[str] = None, turn: Optional[dict] = None,
-                rebuild: bool = False) -> dict:
+                rebuild: bool = False, holder=None) -> dict:
         """Compact the agent's session or chat `context_id` with no run of it under way (step 15, WP-336): a run of the kind
         `compact` (`agent.compact_run`) is started, given no message, in which the model `target` (`records.target`; None,
         the one `CompactKind.writer` chooses) summarises the session's earlier work for every later request. In process
@@ -2371,6 +2417,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
         feed = Feed(task_id, context_id, 0, 0, False)
         run = _Run(self, {'id': task_id, 'session_id': context_id, 'kind': rec.COMPACT, 'request': record,
                           'state': rec.SUBMITTED}, kind, feed)
+        run.plan_access = plans.Access(run, holder)
         run.pending_input = ([], None)
         with self._lock:
             if self._stopped or context_id in self._deleted:
@@ -2660,7 +2707,23 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 del self._runs[task_id]
         self.artifact_store.remove_files([file.id for file in files])
 
-    def _steer(self, sent) -> dict:
+    @staticmethod
+    def _check_owner(run, holder, resume=False):
+        access = run.plan_access
+        if access is not None and access.bound and access.holder is not holder:
+            if resume and access.holder is not None and plans.window(holder):
+                if access.holder.kind == 'command':
+                    if access.responder is holder and not access.holder.gone:
+                        return
+                elif access.holder.gone:
+                    return
+            raise plans.refused()
+
+    def _plan_listener(self):
+        with self._lock:
+            return next((h for h in self._attached if h.plan_listener and plans.window(h)), None)
+
+    def _steer(self, sent, holder=None) -> dict:
         message = sent.message
         row = self._row(message['taskId'])
         if message.get('contextId', row['session_id']) != row['session_id']:
@@ -2686,6 +2749,7 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             current = self._row(row['id'])
             if current['state'] != rec.WORKING:
                 raise UnsupportedOperationError('The run is not working')
+            self._check_owner(run, holder)
             self._guarded_change(run, RunChange(rec.message_update(row['id'], row['session_id'], message)),
                                  sent.if_generation_match, taken)
         return self._task(row['id'])
@@ -2748,6 +2812,22 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
                 raise TaskGenerationMismatchError('The task has moved on since the generation given')
             if current['state'] not in rec.WAITING or run.stretch_open or run.terminal:
                 raise UnsupportedOperationError('The run is not waiting for an answer')
+            self._check_owner(run, holder, resume=True)
+            # A tool answer from a window never transfers a command's ownership.
+            if rec.profile_of(run.request) == COMMAND_PROFILE:
+                with self._lock:
+                    holder = self._starters.get(run.task_id)
+            for target in _targets(run.request):
+                host_id = target['hostId']
+                if (self.host_store.get_host(host_id) or {}).get('provider') == 'chatgpt':
+                    profile = rec.profile_of(run.request)
+                    session = self.run_store.get_session(run.context_id)
+                    if not plans.permitted(run.request, holder, profile) or not self.settings_store.is_allowed(
+                            profile, host_id, target['model'], session=session['settings'] if session else None,
+                            recipe=run.request.get('recipeLayer'), request=_request_layer(run.request)):
+                        raise plans.refused()
+                elif run.plan_access is not None and host_id in run.plan_access.hosts:
+                    raise plans.refused()
             self._check_answers(run, entries, results)
             if self.stopped:  # a stop that came while the answer was checked leaves the run waiting
                 raise UnsupportedOperationError('The engine is not running')
@@ -2761,7 +2841,11 @@ class Engine(SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, Job
             taken = RunChange(rec.message_update(row['id'], row['session_id'], message))
             closing = run.feed.last_sequence
             try:
+                access = plans.Access(run, holder)
+                if not any(item.get('reason') == ev.PAUSED for item in run.last_asked):
+                    access.carry(run.plan_access)
                 run.open_stretch(results, entries or None, tools=tools, before=[taken], expected=current['generation'])
+                run.plan_access = access
             except StaleGeneration:
                 raise TaskGenerationMismatchError('The task has moved on since the generation given') from None
             except RunFinished:

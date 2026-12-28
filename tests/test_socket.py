@@ -58,7 +58,10 @@ NOT_CALLS = {'register', 'kind', 'start', 'stop', 'idle', 'stopped', 'write', 's
              'let_go', 'unkept_ended', 'start_sweeping', 'sweep_activity', 'starter_here', 'may_answer',
              'reachable', 'held_by_questions', 'artifact_held', 'window_reachable', 'answer_as_client',
              'server_moved', 'keep_server_tools', 'look_at_made', 'install_made', 'compact', 'tell_person'}
-WRITES = {'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessions/delete', 'SendStreamingMessage',
+WRITES = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
+                'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage',
+                'plans/prepare', 'plans/answer',
+          'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessions/delete', 'SendStreamingMessage',
           'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig', 'sessions/update',
           'sessions/clearPlanDocument', 'sessions/compact', 'sessions/undoCompact',
           'sessions/countTokens', 'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export',
@@ -146,7 +149,7 @@ class Checker:
                 rec.check('StreamResponse', params['update'])
             elif method == LIST_CHANGED:
                 assert set(params) == {'contextId', 'taskId'} and all(isinstance(v, str) for v in params.values())
-            elif method == own.SESSIONS_CHANGED or method in own.CHANGES:
+            elif method in (own.SESSIONS_CHANGED, own.PLAN_ASK) or method in own.CHANGES:
                 assert own.violation(method, params) is None, own.violation(method, params)
             elif method == 'notifications/cancelled':
                 assert set(params) == {'requestId'}

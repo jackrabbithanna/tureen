@@ -12,12 +12,13 @@ from .records import WireOptions
 from .sending import ComposerInput, ModelLimits, unavailable
 from .widgets.source_views import KnowledgeControl
 
+from .widgets.chatgpt import PlanBar
 from .widgets.chat_input import ChatInput
 from .widgets.options_panel import OptionsPanel
 from .widgets.run_split import RunSplit, page_scroller
 
-# What of the tab's height the editor has to begin with.
-SHARE = 1 / 3
+# What of the tab's height the editor has to begin with: half, as an agent's.
+SHARE = 1 / 2
 # How many frames a field just shown is waited for before it is scrolled to (`ChatEditor._show_field`).
 FRAMES = 60
 
@@ -92,6 +93,9 @@ class ChatEditor(Gtk.Box):
         # The offered line's words, and those of the message sent (`show_offer`, `show_sent`).
         self._offered = self._sent = ''
         self._draw_row()
+        if mode == 'chat':
+            self.chat_input.plan_bar = PlanBar(context.directory, self.on_host_changed)
+            self.insert_child_after(self.chat_input.plan_bar, self.row)
         self._make_pages()
         self.options_panel.show_field = self._show_field
         self.options_panel.update_hosts()

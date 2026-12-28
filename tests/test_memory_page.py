@@ -280,11 +280,9 @@ class RunTests(SkillsCase):
         self.assertEqual(shown[0], 'As this run read them. A note forgotten since is still in this session’s record.')
         self.assertEqual([shown[1], shown[2], shown[4]], ['For every folder', '<i>Gone</i> soon.', 'Sizes in cm.'])
         self.assertFalse(any(label.get_use_markup() for label in dialog.text))
-        dialog.open.emit('clicked')
-        self.assertIsNone(window.preferences)  # the click is the button's; its action opens the page
-        window.activate_action(dialog.open.get_action_name(), None)
+        dialog.open.emit('clicked')  # the click opens the page and closes the dialog
         pump_until(lambda: window.preferences is not None and window.preferences.get_visible_page_name() == 'memory', timeout=WAIT)
-        dialog.force_close()
+        pump_until(lambda: not dialog.get_mapped(), timeout=WAIT)
         page = next(row for row in window.preferences.column_rows if isinstance(row, MemoryNotes))
         pump_until(lambda: page.loaded and [list(group['rows']) for group in page.groups.values()] != [], timeout=WAIT)
         # A note corrected there is what the session's next run is sent.
@@ -395,9 +393,9 @@ class InTheActivityTests(AgentCase):
         said, dialog = RunTests.pressed(self, page.rows)
         self.assertEqual(said, 'Read 1 note')
         self.assertIn('Sizes in cm.', [label.get_text() for label in dialog.text])
-        activity.activate_action(dialog.open.get_action_name(), None)
+        dialog.open.emit('clicked')
         pump_until(lambda: window.preferences is not None and window.preferences.get_visible_page_name() == 'memory', timeout=WAIT)
-        dialog.force_close()
+        pump_until(lambda: not dialog.get_mapped(), timeout=WAIT)
         window.preferences.force_close()
 
 

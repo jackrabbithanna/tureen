@@ -166,6 +166,8 @@ Tried with Claude Code 2.1.337 over standard input and output, natively, with th
 
 ## What outside clients may use
 
+A [ChatGPT plan](hosts-and-providers.md#chatgpt) is excluded from both `tureen mcp` and MCP over HTTP, including via a wildcard, role, tool, sub-agent or saved agent. An approval cannot give a client access. In the other direction, Tureen's own interactive agent can call configured MCP servers under its ordinary rules. Tool results may be sent to OpenAI.
+
 The **MCP Clients** page of Preferences holds what every outside client gets. All clients get the same, but for an agent's run, which only the client that started it can wait for or stop. These settings are changed in Tureen's window only: no command and no client can change them.
 
 - **Tools:** a switch for each tool. A client that keeps the list it was given (the newer form lets it for up to a minute) sees a change within a minute.

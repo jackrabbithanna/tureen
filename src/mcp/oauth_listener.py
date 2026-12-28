@@ -1,7 +1,7 @@
 """Where the browser brings the answer of one sign-in (step 16, WP-357): a listener on 127.0.0.1, at the first of the
 ports given that is free, opened for that sign-in and closed as it ends. Headless, and only the standard library.
 
-It takes GET of `PATH` alone, from a request whose head comes whole within `HEAD_SECONDS` and `HEAD_MOST` bytes and
+It takes GET of its path (`PATH` for MCP) alone, from a request whose head comes whole within `HEAD_SECONDS` and `HEAD_MOST` bytes and
 whose `Host` is the listener's own; at most `MOST_CONNECTIONS` at once. What the query holds is given to `take`, which
 says which `PAGES` to answer with, and is in no log, no error and no page: a page is one translated sentence, with no
 script, no address and nothing of the request."""
@@ -55,8 +55,9 @@ class Listener:
     """The listener: open once made (SignInFailed where none of `ports` is free), until `close`. `take(query)` is
     called for each answer, on a thread of its own, with the query's fields, each a list."""
 
-    def __init__(self, ports: tuple, take: Callable[[dict], str]):
+    def __init__(self, ports: tuple, take: Callable[[dict], str], path: str = PATH):
         self.take = take
+        self.path = path
         self._sock = self._bound(ports)
         self.port: int = self._sock.getsockname()[1]
         self._closed = threading.Event()
@@ -84,7 +85,7 @@ class Listener:
 
     @property
     def url(self) -> str:
-        return way_back(self.port)
+        return way_back(self.port, self.path)
 
     def _serve(self):
         while not self._closed.is_set():
@@ -152,7 +153,7 @@ class Listener:
         if version not in ('HTTP/1.1', 'HTTP/1.0') or hosts != [f'{ADDRESS}:{self.port}']:
             return _response('400 Bad Request')
         path, _mark, query = target.partition('?')
-        if path != PATH:
+        if path != self.path:
             return _response('404 Not Found')
         if verb != 'GET':
             return _response('405 Method Not Allowed', more='Allow: GET\r\n')
@@ -176,6 +177,6 @@ class Listener:
             _shut(sock)
 
 
-def way_back(port: int) -> str:
+def way_back(port: int, path: str = PATH) -> str:
     """The address the browser is sent back to, as the client document lists it."""
-    return f'http://{ADDRESS}:{port}{PATH}'
+    return f'http://{ADDRESS}:{port}{path}'

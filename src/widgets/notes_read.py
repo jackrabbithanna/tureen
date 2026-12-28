@@ -37,14 +37,20 @@ class NotesRead(Adw.Dialog):
             for note in notes:
                 self._add(visible_line(note['words']))
                 self._add(plain(note.get('day')), 'dim-label', 'caption')
-        self.open = Gtk.Button(label=_('Open Memory'), action_name=OPEN_MEMORY, halign=Gtk.Align.CENTER)
-        self.open.connect('clicked', lambda *_args: self.close())
+        self.open = Gtk.Button(label=_('Open Memory'), halign=Gtk.Align.CENTER)
+        self.open.connect('clicked', self._open_memory)
         view = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=self.box, hscrollbar_policy=Gtk.PolicyType.NEVER))
         view.add_top_bar(Adw.HeaderBar())
         foot = Gtk.Box(halign=Gtk.Align.CENTER, margin_top=6, margin_bottom=6)
         foot.append(self.open)
         view.add_bottom_bar(foot)
         self.set_child(view)
+
+    def _open_memory(self, *_args: Any) -> None:
+        """The window's page of notes, then this dialog closed, in that order: a button's own action is looked for after
+        its handlers, and a dialog that is closing finds none of the window's."""
+        self.activate_action(OPEN_MEMORY, None)
+        self.close()
 
     def _add(self, words: str, *classes: str) -> None:
         label = Gtk.Label(label=words, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, selectable=True,

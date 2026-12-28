@@ -106,7 +106,7 @@ from ..engine.connection import ConnectionClosed
 from ..engine.errors import EngineError, TaskGenerationMismatchError, TaskNotCancelableError, TaskNotFoundError
 from ..engine.feed import STOPPED, UNCLOSED
 from ..engine.reader import Follower, RunReader
-from . import statuses
+from . import chatgpt, statuses
 from .options import Options
 from .output import INDENT, PROGRAM, Output, cell_text, clean, cut, json_line, visible, visible_line, width_of
 from .service import Failed, not_yours, not_yours_words
@@ -642,6 +642,7 @@ class Printer:
     def __init__(self, output: Output, options: Options, streams_answer: bool,
                  wake: Optional[Callable[[], Any]] = None, titles: Optional[dict] = None):
         self.output, self.options, self.streams_answer = output, options, streams_answer
+        self.private = False
         self.wake = wake or (lambda: None)
         # An agent's steps and calls as they come (`Steps`), with `titles`; never with --json, whose events hold them.
         self.steps = Steps(output, titles, output.person) if titles is not None and not options.json else None
@@ -717,7 +718,11 @@ class Printer:
             self._closed(kind, event, sequence)  # known before it is written, which may fail
         if _unattended(event):
             self.say(unattended_words())
-        if self.options.json and unapproved(event):
+        if self.options.json and self.private:
+            shown = chatgpt.public(event, self._replies)
+            if shown:
+                self._write(json_line(shown), terminal=False)
+        elif self.options.json and unapproved(event):
             self.held = event  # written at the run's end, with the plan document (`release`)
         elif self.options.json:
             self._write(json_line(event), terminal=False)
@@ -782,7 +787,7 @@ class Printer:
                 self.refusal = Refusal(name, arguments, dict(ours))
 
     def _show(self, kind, event):
-        trace = self.options.trace
+        trace = self.options.trace and not self.private
         if kind == ev.TEXT_MESSAGE_START:
             if event.get('role', 'assistant') == 'assistant' and 'subagentRunId' not in event:
                 self._answers.add(event['messageId'])
@@ -1022,6 +1027,7 @@ class Runner:
         self.service, self.output, self.options = service, service.output, options
         self.approver, self.answer, self.result = approver, answer, result
         self.named = named
+        self.plans: Optional[chatgpt.Questions] = None
         self.unread = False  # the answer `named` names could not be read
         self.printer = Printer(self.output, options, answer is None and named is None, self._poke, titles)
         self.engine: Any = None
@@ -1232,6 +1238,8 @@ class Runner:
         message_id = str(uuid.uuid4())  # known before it is sent: the words of a send given up name it
         message = rec.message(message_id, rec.ROLE_USER, parts, context_id=context_id,
                               metadata=rec.start_metadata(session_settings=session_settings))
+        if record.get('kind') in ('agent', 'chat', 'recipe'):
+            self.plans = chatgpt.Questions(self, record)
         params = rec.send_params(message, record)
         return self.follow(lambda engine: engine.send(params)['id'],
                            _('Stopped before Tureen’s background service answered: the run may have '
@@ -1284,7 +1292,7 @@ class Runner:
             self._react()  # a signal that came while the request was on its way stops the run now
             if self.task_id is None:
                 return self._interrupted() if self._stopping is not None else statuses.OK
-            if self.options.json or self.options.trace:
+            if self.options.json or self.options.trace or self.options.ask_window and self.printer.private:
                 self.printer.say(f'run {self.task_id}')
             task_id = self.task_id or ''
             try:
@@ -1312,6 +1320,8 @@ class Runner:
                 self._finishing()
                 if follower is not None:
                     self._stuck = not self._close(follower) or self._stuck
+                if self.plans and self.plans.subscription is not None:
+                    self.engine.unsubscribe(self.plans.subscription)
                 self.printer.release()  # one still held back, where the end was not come to
             finally:
                 self._restore()
@@ -1333,6 +1343,8 @@ class Runner:
 
     def _send(self, start: Callable[[Any], Optional[str]]):
         try:
+            if self.plans:
+                self.plans.listen(self.engine)
             self.task_id = start(self.engine)
         finally:
             self._sending = False
@@ -1352,6 +1364,8 @@ class Runner:
             if self._said_cancel_error():
                 self.failed = True
                 break
+            if self.plans and self._cancel_at is None:
+                self.plans.ask()
             question = self.printer.question
             if (question is not None and question is not self._handled and self._cancel_at is None
                     and not question.over.is_set()):
@@ -1637,6 +1651,8 @@ class Runner:
         code = closing.get('code') if closing.get('type') == ev.RUN_ERROR else None
         if task_state == rec.REJECTED:
             code = fields.get('statusCode')  # why it was refused before it started: a model not allowed
+            if self.options.json and printer.private:
+                self.output.json(ev.run_error(fields.get('statusMessage') or chatgpt.remedy(), code or names.REFUSED))
         if task_state == rec.COMPLETED:
             if self.result is not None:
                 self.result(closing.get('result'))

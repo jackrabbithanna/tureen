@@ -14,6 +14,7 @@ import test_ui
 from provider_fixture import provider_patch
 from src.context import full_words
 from src.providers import OllamaProvider
+from src.tab import SHARE
 from src.widgets.chat_input import ChatInput
 from src.widgets.chat_view import ChatTab, GenerateTab
 from src.widgets.comparison_view import ComparisonTab
@@ -56,7 +57,7 @@ class FoldedSplitTests(unittest.TestCase):
         self.top = Gtk.Box()
         self.top.set_size_request(-1, RUN_AREA_LEAST)
         self.dragged = []
-        self.split = RunSplit(self.top, editor, share=1 / 3, dragged=self.drag, opens=self.opens)
+        self.split = RunSplit(self.top, editor, share=SHARE, dragged=self.drag, opens=self.opens)
         self.window = Gtk.Window(child=self.split, default_width=700, default_height=900)
         self.window.present()
         self.addCleanup(self.window.destroy)
@@ -216,7 +217,7 @@ class FoldTests(ComposerCase):
             self.assertEqual(field.get_text(), value)
         self.assertEqual(tab.editor.pages.get_page(tab.editor.page_scrollers['knowledge']).get_title(), 'Knowledge: On')
 
-    def test_the_handle_starts_at_a_third_folds_at_the_lowest_and_the_button_opens_to_the_height_it_had(self):
+    def test_the_handle_starts_at_half_folds_at_the_lowest_and_the_button_opens_to_the_height_it_had(self):
         window, tab = self.window()
         split, editor = self.placed(tab), tab.editor
         height, opened = split.get_height(), 100 + editor.get_height()
@@ -225,7 +226,9 @@ class FoldTests(ComposerCase):
         test_ui.wait_for_model(fresh)
         first = self.placed(fresh)
         least = fresh.editor.measure(Gtk.Orientation.VERTICAL, fresh.editor.get_width())[0]
-        self.assertAlmostEqual(fresh.editor.get_height(), max(first.get_height() / 3, least + OPEN_DRAG), delta=2)
+        handle = first.get_height() - first.get_start_child().get_height() - fresh.editor.get_height()
+        self.assertAlmostEqual(fresh.editor.get_height(), max((first.get_height() - handle) / 2, least + OPEN_DRAG),
+                               delta=2)
         self.assertGreaterEqual(first.get_position(), RUN_AREA_LEAST)
         section = window.section_of(tab)
         section.tab_view.set_selected_page(section.tab_view.get_page(tab))

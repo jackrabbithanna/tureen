@@ -646,6 +646,8 @@ class TranslationTests(unittest.TestCase):
         from test_settings import RecordingTransport
 
         def sent(cls, *messages):
+            if cls.kind == 'chatgpt':
+                return json.dumps(cls.request_body('gpt-5.4', list(messages)))
             recording = RecordingTransport()
             list(cls(cls.fixed_url or 'http://localhost:9', 'host', transport=recording).chat('test', list(messages)))
             body, = recording.bodies

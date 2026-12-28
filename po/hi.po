@@ -2139,8 +2139,8 @@ msgid "Host web searches in one request"
 msgstr "एक अनुरोध में होस्ट की वेब खोजें"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "मॉडल का होस्ट एक अनुरोध के लिए कितनी वेब खोजें कर सकता है, और अधिकतम टूल कॉल से अधिक कभी नहीं। डिफ़ॉल्ट 5 है; बड़ा मान एक उत्तर को अधिक खोजने देता है, और उसका खर्च भी अधिक हो सकता है।"
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "मॉडल का होस्ट एक अनुरोध के लिए कितनी वेब खोजें कर सकता है, और अधिकतम टूल कॉल से अधिक कभी नहीं। डिफ़ॉल्ट 5 है; बड़ा मान एक उत्तर को अधिक खोजने देता है, और उसका खर्च भी अधिक हो सकता है। यह सीमा ChatGPT प्लान पर लागू नहीं होती।"
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -2294,6 +2294,10 @@ msgstr "त्वरित प्रश्न"
 #: src/quick_ask.ui
 msgid "Ask a question"
 msgstr "प्रश्न पूछें"
+
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "होस्ट, खाता या मॉडल बदल गया है। चयन जाँचें और फिर से भेजें।"
 
 #: src/quick_ask.py
 msgid "Answer"
@@ -3366,6 +3370,11 @@ msgstr "{0} पर पहले से कुछ और सुन रहा ह�
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Tureen {0} में अपडेट के कारण बाधित"
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "Tureen {0} के दूसरे बिल्ड के कारण बाधित"
 
 #: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
@@ -7567,6 +7576,129 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway के लिए {0} आवश्यक है।"
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "बिना API कुंजी के अलग ChatGPT होस्ट जोड़ें।"
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "ChatGPT के लिए इसका तय पता और सशुल्क उपयोग की मंज़ूरी ज़रूरी है। API कुंजी की अनुमति नहीं है।"
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "ChatGPT पंजीकरण अमान्य है। अलग होस्ट जोड़ें।"
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "उसी ChatGPT खाते का उपयोग करें या अलग होस्ट जोड़ें।"
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "साइन इन का समय समाप्त हुआ। फिर कोशिश करें।"
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "OpenAI से संपर्क नहीं हो सका। अपना कनेक्शन जाँचें।"
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "इस खाते या कार्यस्थान को नाम दें। साइन इन करने के लिए सहेजें।"
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "इस कमांड के लिए ChatGPT प्लान का उपयोग करें?"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "ChatGPT प्लान का उपयोग हो रहा है"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "उपयोग प्रबंधित करें"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "प्लान की सीमाएँ लागू हैं। OpenAI क्रेडिट खर्च कर सकता है। Tureen का डॉलर बजट इस उपयोग को सीमित नहीं कर सकता।"
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "विंडो बंद करने के बाद भी इस कार्य को प्लान इस्तेमाल करने दें"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "मैंने उपयोग देख लिया है। नए अनुरोधों की अनुमति दें।"
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "प्लान का उपयोग सक्षम करें"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "साइन इन की स्थिति जाँचें"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "ChatGPT के साथ जारी रखें"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "साइन इन हो गया। प्लान का उपयोग बंद है।"
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "पात्र अनुरोध अब आपका ChatGPT प्लान इस्तेमाल करते हैं।"
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "ChatGPT प्लान के उपयोग में आपका स्वागत है"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "केवल अपने काम के लिए। आपकी आयु कम से कम 13 वर्ष और स्थानीय डिजिटल सहमति की आयु जितनी होनी चाहिए। साइन इन पर OpenAI को स्थापना आईडी मिलती है। आप प्लान का उपयोग अस्वीकार कर सकते हैं।"
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "प्लान के उपयोग पर OpenAI इतिहास, फ़ाइलों, निर्देशों और टूल के परिणामों सहित अनुरोधों को संसाधित करता है। Tureen इतिहास स्थानीय रूप से और लॉगिन विवरण डेस्कटॉप कीरिंग में रखता है।"
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "साइन आउट करने से स्थानीय उपयोग रुकता है। ChatGPT में पहुँच रद्द करने के लिए सेटिंग → सुरक्षा और लॉगिन → ChatGPT से साइन इन करें → डिस्कनेक्ट करें खोलें।"
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "खोज के लिए आपके ChatGPT प्लान का उपयोग होता है। Tureen एक जवाब में खोजों की संख्या सीमित नहीं कर सकता।"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "क्या इस चैट में {0} को वेब पर खोजने दें?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "क्या इस रन में {0} को वेब पर खोजने दें?"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "इस मॉडल या कार्यस्थान के लिए वेब खोज उपलब्ध नहीं है। वेब खोज बंद करके फिर से कोशिश करें।"
+
+#: src/providers/chatgpt.py
+#, python-brace-format
+msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."
+msgstr "ChatGPT प्लान की सीमा पूरी हो गई है। दोबारा कोशिश करने से पहले {0} पर उपयोग प्रबंधित करें।"
+
+#: src/providers/chatgpt.py
+msgid "This account or workspace does not allow ChatGPT plan use."
+msgstr "यह खाता या कार्यक्षेत्र ChatGPT प्लान के उपयोग की अनुमति नहीं देता।"
+
+#: src/providers/chatgpt.py
+msgid "Check your ChatGPT sign-in and permission to use the plan."
+msgstr "ChatGPT में अपना साइन-इन और प्लान इस्तेमाल करने की अनुमति जाँचें।"
+
 #: src/providers/openai_platform.py
 msgid "OpenAI"
 msgstr "OpenAI"
@@ -8237,6 +8369,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "Tureen का एक पिछला संस्करण, {0}, चल रहा है और उपयोग में है ({1})। उसे बंद करें या प्रतीक्षा करें, फिर से प्रयास करें।"
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Tureen {0} का दूसरा बिल्ड चल रहा है और उपयोग में है ({1}): यह कमांड उसी के साथ आगे बढ़ता है।"
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Tureen {0} का दूसरा बिल्ड चल रहा है: यह कमांड उसी के साथ आगे बढ़ता है।"
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "Tureen का एक पिछला संस्करण, {0}, चल रहा है और उसने इस कमांड के लिए जगह नहीं छोड़ी। उसे बंद करें या प्रतीक्षा करें, फिर से प्रयास करें।"
 
@@ -8300,9 +8442,19 @@ msgstr "उत्तर की प्रतीक्षा कर रहे र�
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "यह विंडो खुली रहते हुए Tureen को संस्करण {0} में अपडेट किया गया। Tureen बंद करें और फिर से शुरू करें।"
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "यह विंडो खुली रहते हुए Tureen {0} का दूसरा बिल्ड इंस्टॉल किया गया। Tureen बंद करें और फिर से शुरू करें।"
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Tureen अपडेट हुआ: संस्करण {0} की पृष्ठभूमि सेवा बंद की जा रही है…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Tureen {0} का दूसरा बिल्ड चल रहा है: उसकी पृष्ठभूमि सेवा बंद की जा रही है…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18424,6 +18576,10 @@ msgstr "{1} में से {0} वर्ण उपयोग में"
 #: src/preferences.py
 msgid "Notes"
 msgstr "नोट"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "चल रही पृष्ठभूमि सेवा इस सेटिंग को नहीं जानती।"
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"

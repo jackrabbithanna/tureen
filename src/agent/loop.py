@@ -193,7 +193,7 @@ from gi.repository import Gio
 from .. import flatpak, skill_choice
 from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, CannotSend, Spent, agui_tools, ask_model, asking,
                         attached_kinds, calls_as_text, chat_title, check_target, cited_on_end, close, context_of, counted,
-                        cut_reasoning, encoder, exported_runs, found_on_end, holds_files, page_figure, prepare,
+                        cut_reasoning, encoder, exported_runs, found_on_end, holds_files, page_figure, plan_failure, prepare,
                         reads_documents, reply_cost, reply_figures, round_end, said_nothing, search_offered,
                         summary_message, transcript, window_of, with_sizes, write_searches)
 from ..citations import Citable
@@ -644,12 +644,14 @@ def ready_writer(app, context, target, asked: WireOptions, spent, cancel) -> Any
     """The model of `target` ready to write a summary (`agent.summary.Writer`), its request sent with `asked` and the
     settings' size of context for it; `agent.summary.Unmade` where it cannot be asked (`chat_run.check_target`)."""
     try:
-        _host, connection, _sees, details = check_target(app, target, asked, cancellable=cancel)
+        _host, connection, _sees, details = check_target(app, target, asked, cancellable=cancel,
+                                                         access=getattr(context, 'plan_access', None), action='summary')
         wire, sizes = with_sizes(app, connection, target['model'], details, asked, context.settings, cancel)
     except RequestCancelled:
         raise
     except (ValueError, ProviderError) as exc:
-        return summaries.Unmade(str(exc) or _('Error occurred.'))
+        host = app.storage.get_host(target['hostId']) if target.get('hostId') else None
+        return summaries.Unmade(str(exc) or _('Error occurred.'), fallback=not host or host.get('provider') != 'chatgpt')
     return summaries.Writer(connection, target['model'], details, wire, sent_thinking(False, details), spent,
                             window_of(connection, details, wire, sizes).limit)
 
@@ -1554,6 +1556,10 @@ class AgentKind(RunKind):
         host = self.app.storage.get_host(host_id)
         if not host:
             return None
+        if host.get('provider') == 'chatgpt':
+            # Previews run before the tool policy. No catalogue or credential lookup.
+            from ..providers.chatgpt import describe
+            return self.app.connection(host), describe(model)
         connection, catalog = self.app.connection(host), self.app.services.catalog
         details = dict(catalog.models(connection, cancel)).get(model)
         return connection, catalog.details(connection, model, cancel) if details is None else details
@@ -1860,8 +1866,15 @@ class AgentKind(RunKind):
         stretch's window cannot differ."""
         not_asked = ev.tureen_metadata(asked=False) if fresh else None
         try:
-            host, connection, sees, details = check_target(self.app, target, wire, images, cancel, documents)
+            action = 'subagent' if owners.of(context) is not None else None
+            if action is None and self.planning(context) and isinstance(self._planner(context), dict):
+                action = 'planner'
+            host, connection, sees, details = check_target(
+                self.app, target, wire, images, cancel, documents, getattr(context, 'plan_access', None),
+                action)
             wire, sizes = with_sizes(self.app, connection, target['model'], details, wire, context.settings, cancel)
+            if connection.kind == 'chatgpt' and context.settings.get(MAX_OUTPUT):
+                connection.capabilities.require(WireOptions(options={'num_predict': context.settings[MAX_OUTPUT]}), host)
             wire = self._sending(context, connection, wire, details, sizes)
             connection.check(wire, host, target['model'], details)
             if connection.capabilities.cache_hour:
@@ -1875,7 +1888,7 @@ class AgentKind(RunKind):
                 # A sub-agent's: its reason is kept, for its parent's model to read in English (`subagents`, WP-276).
                 return context.fail(str(exc), metadata=ev.tureen_metadata(asked=False if fresh else None,
                                                                           cannotSend=exc.reason))
-            return context.fail(str(exc) or _('Error occurred.'), metadata=not_asked)
+            return context.fail(str(exc) or _('Error occurred.'), plan_failure(exc), metadata=not_asked)
         return host, connection, sees, details, wire, sizes
 
     def _taking(self, context, target, plain, search, claims: list) -> tuple:
@@ -2172,7 +2185,8 @@ class AgentKind(RunKind):
         connection, model = stretch.connection, stretch.model
 
         def given(messages):
-            return carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model)
+            return carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model,
+                               getattr(connection, 'registration', None))
         return _Request(messages, dict(base, **{CONTEXT: size.figures(), NEAR_FULL: True if near else None}), size,
                         failed, again, notes, given, found, trimming.left(details, found, owner), warn, citable)
 
@@ -2365,7 +2379,7 @@ class AgentKind(RunKind):
         choice = summaries.chosen(context.settings, stretch.target, lambda *model: self.app.executor.allows(context, *model))
         claims: list = []
         others: list = []
-        named = self.named_writer(context, choice, stretch.spent, cancel, claims, others) if choice is not None else None
+        named = self.named_writer(context, choice, stretch.spent, cancel, claims, others, stretch.target) if choice is not None else None
         try:
             whole = self._whole(stretch, request, limit if reason not in summaries.EARLY else
                                 summaries.early_limit(request.size))
@@ -2384,7 +2398,7 @@ class AgentKind(RunKind):
             return helpless()
         return ended(made.words) if isinstance(made, summaries.Unmade) else made
 
-    def named_writer(self, context, choice, spent, cancel, claims: list, others: list) -> summaries.Named:
+    def named_writer(self, context, choice, spent, cancel, claims: list, others: list, own=None) -> summaries.Named:
         """The model the setting names to write a summary (`agent.summary.chosen`), as `agent.summary.make` asks it: loaded
         as its own settings say, its request within its own context. One the session may not use, whose host or model is
         not there, or whose context is not known, is not asked. Its claim is added to `claims`, its writer to `others`."""
@@ -2399,7 +2413,12 @@ class AgentKind(RunKind):
             if isinstance(by, summaries.Writer):
                 others.append(by)
             return by
-        return summaries.Named(target, ready)
+        access = getattr(context, 'plan_access', None)
+        involved = (choice.target, own)
+        plan = any(named and ((access and named['hostId'] in access.hosts) or
+                             (self.app.storage.get_host(named['hostId']) or {}).get('provider') == 'chatgpt')
+                   for named in involved)
+        return summaries.Named(target, ready, fallback=not plan)
 
     @staticmethod
     def _whole(stretch, request, limit) -> summaries.Whole:
@@ -2502,7 +2521,10 @@ class AgentKind(RunKind):
         stretch.first, stretch.own_asked = False, True
         given = ask_model(app, context, stretch.connection, stretch.model, request.messages, stretch.wire, cancel, base,
                           agent_turn=True)
+        plan = stretch.connection.kind == 'chatgpt'
         if isinstance(given, Fail):
+            if plan:
+                return given  # Never submit an uncertain request again.
             # A refusal as too long is summarised for, not asked again as it was (`_refused`).
             found = replies(context, owner=owners.of(context))
             if found and found[-1][1].get(TOO_LONG):
@@ -2527,11 +2549,12 @@ class AgentKind(RunKind):
             # Said to a telling after the parent's answer, it is nothing to add: neither (WP-258).
             empty = unsaid and not reasoned and not reply.thought and done.get('done_reason') != 'length'
             quiet = empty and stretch.telling
-            nudge = empty and again != EMPTY and not quiet
+            nudge = empty and again != EMPTY and not quiet and not plan
             if nudge or quiet:
                 failure = None
             elif empty and failure is None:
-                failure = _('The model gave no answer and called no tool, even when told to.')
+                failure = _('The response failed.') if plan else _(
+                    'The model gave no answer and called no tool, even when told to.')
             # Reasoning alone, cut off at its length: told once (the words stay after it), then a failure. Nothing in
             # the reasoning is run.
             cutting = cut_reasoning(reply, done)

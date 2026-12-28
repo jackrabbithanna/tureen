@@ -8,11 +8,11 @@ import unittest
 import uuid
 from types import SimpleNamespace
 from unittest.mock import patch
-from gi.repository import Adw, Gdk, Gio
+from gi.repository import Adw, Gdk, Gio, GLib
 from src import startup
 from src.engine import attach
 from src.engine.errors import VersionNotSupportedError
-from src.window_context import OtherVersion
+from src.window_context import OtherVersion, engine_of
 from test_ui import pump_until
 
 
@@ -94,6 +94,26 @@ class StartupTests(unittest.TestCase):
                 pump_until(lambda: window.page.get_description() == 'Upgrading the database to version 20…')
                 pump(1.3)  # the slow line's timer has passed: it says nothing over it
                 self.assertEqual(window.page.get_description(), 'Upgrading the database to version 20…')
+            finally:
+                release.set()
+            pump_until(lambda: not window.busy)
+
+    def test_the_closing_of_another_builds_service_is_shown(self):
+        # The words as `engine_of` says them, over a daemon that then refuses.
+        words = 'Another build of Tureen 0.0-test is running: closing its background service…'
+        connection = SimpleNamespace(server={'serverInfo': {'version': '0.0-test'}, 'build': 'aaaa1111'})
+        engine = SimpleNamespace(connection=connection, close=lambda: None)
+        release = threading.Event()
+
+        def held(*args, **named):
+            release.wait(4)
+            raise attach.TakeOverFailed('0.0-test', True)
+        with patch.object(attach, 'BUILD', 'bbbb2222'), patch('src.engine.client.attached', return_value=engine), \
+                patch('src.window_context.take_over', held):
+            window = self.open_window(lambda: engine_of(
+                '0.0-test', progress=lambda said: GLib.idle_add(lambda: self.window.show_progress(said))))
+            try:
+                pump_until(lambda: window.page.get_description() == words)
             finally:
                 release.set()
             pump_until(lambda: not window.busy)

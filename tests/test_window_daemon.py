@@ -358,6 +358,58 @@ class WindowDaemonTests(DaemonCase):
         pump_until(lambda: old._allow_close, timeout=WAIT)
         self.quit_now(new)
 
+    def built(self, stamp):
+        """This process, so each window started from here on, of the build `stamp`."""
+        patcher = patch.object(attaching, 'BUILD', stamp)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    OTHER_BUILD = ('Another build of Tureen 0.0-test was installed while this window was open. Close Tureen and start '
+                   'it again.')
+
+    def test_a_window_of_another_build_takes_over_and_the_open_one_says_so_and_attaches_to_nothing(self):
+        self.built('aaaa1111')
+        old = self.window(self.start(extra=('--build', 'aaaa1111')))
+        pid = self.daemon_pid(old)
+        task_id = self.send(old, 'rebuilt-' + uuid.uuid4().hex)
+        self.built('bbbb2222')
+        toasts, add = [], Adw.ToastOverlay.add_toast
+        with patch.object(Adw.ToastOverlay, 'add_toast', lambda overlay, toast: toasts.append(toast.get_title())
+                          or add(overlay, toast)):
+            new = self.window(self.start(extra=('--build', 'bbbb2222')))
+        self.assertTrue(gone(pid))
+        self.assertNotEqual(self.daemon_pid(new), pid)
+        self.assertEqual(new.context.engine.connection.server['build'], 'bbbb2222')
+        self.assertIn('Runs interrupted by the update: 1', toasts)
+        self.assertEqual(new.context.engine.get_task({'id': task_id, 'historyLength': 0})['status']['state'],
+                         rec.FAILED)
+        pump_until(lambda: old.link.updated is not None, timeout=WAIT)
+        self.assertEqual(old.link.banner.get_title(), self.OTHER_BUILD)
+        self.assertIsNone(old.link.banner.get_button_label())
+        self.assertTrue(old.link.banner.get_revealed())
+        self.assertFalse(old.link._attaching)
+        self.quit_now(old)
+        self.quit_now(new)
+
+    def test_a_window_attaching_again_leaves_a_daemon_of_another_build_and_says_so(self):
+        self.built('aaaa1111')
+        window = self.window(self.start(extra=('--build', 'aaaa1111')))
+        pid = self.daemon_pid(window)
+        other = self.other_client()  # which keeps the daemon
+        # The daemon it finds as it attaches again is of another build than this window.
+        self.built('bbbb2222')
+        self.drop(window)
+        pump_until(lambda: window.link.updated is not None, timeout=WAIT)
+        self.assertEqual(window.link.banner.get_title(), self.OTHER_BUILD)
+        self.assertIsNone(window.link.banner.get_button_label())
+        self.assertFalse(window.link._attaching)
+        answered: list = []
+        window.link.attach_once(answered.append)
+        self.assertEqual(answered, [False])
+        self.assertEqual(other.connection.call('test/state', {}, WAIT)['pid'], pid)
+        self.assertNotIn('takes this daemon over', Path(self.data, 'daemon.log').read_text())
+        self.quit_now(window)
+
     def test_a_data_folder_another_daemon_holds_is_said(self):
         window = self.window(self.start())
         # Another runtime folder, as another session's: its daemon finds the data folder held.

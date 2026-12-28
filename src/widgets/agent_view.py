@@ -125,7 +125,7 @@ from .chat_input import CHOICES, STAYS, ChatInput
 from .chat_view import ChatReplyRow, ChatUserRow, find_sent
 from .decision_answers import CARDS, answer_card
 from .model_target import TargetPicker
-from . import feedback, reverting
+from . import chatgpt, feedback, reverting
 from .run_changes import RunChanges, changed_calls
 from .run_split import FORM_LEAST, RUN_AREA_LEAST, RunSplit, page_scroller
 from .reverting import FILE_TOOLS, Reverting
@@ -1001,6 +1001,7 @@ class AgentTab(Gtk.Box):
         self.context, self.engine, self.mode = context, engine, 'agent'
         # In recipe mode (`recipe`, a stored recipe as `recipes/get` gives it, and `checked`, what `recipes/check`
         # found of it): the editor is the recipe's form (`recipe_form.RecipeForm`), and Run runs it.
+        self.plan_use = chatgpt.Questions(self, context.directory)
         self.recipe, self.form = recipe, None
         # The preset whose default the tools are while none is named (`_kind`): the one default, but Conductor's for a
         # draft kept from before that names it; a saved session's is read with its settings; in recipe mode the one
@@ -1237,6 +1238,10 @@ class AgentTab(Gtk.Box):
         # Thinking, right of the model: the composer's own list, for a model that offers more than its default. What is
         # chosen is the composer's `thinking`, None for Model default.
         chosen = self.picker.input
+        self.plan_bar = chatgpt.PlanBar(context.directory, self.picker.refresh if recipe is None else None)
+        if recipe is None:
+            chosen.plan_bar = self.plan_bar
+            self.plan_bar.select(self.picker.panel.get_selected_host())
         self.thinking_row = chosen.thinking_dropdown.get_parent()
         self.thinking_cell = self.thinking_row.get_parent()
         self.thinking_cell.set_visible(False)
@@ -1427,6 +1432,7 @@ class AgentTab(Gtk.Box):
                 pages.append(child)
             self.editor.append(pages)
             self._unfolded = [self.agent_box, self.picker, self.chat_input, pages]
+        self.editor.insert_child_after(self.plan_bar, self.line)
         for note in (self.folders.note, self.guards.notice):
             note.connect('notify::visible', self._note_shown)
         self._show_menu()
@@ -1436,6 +1442,7 @@ class AgentTab(Gtk.Box):
         for child in (self.timeline, self.notice, self.progress, self.spending, self.steer_box, self.controls):
             self.remove(child)
             top.append(child)
+        top.append(self.plan_use.using)
         self.timeline.set_size_request(-1, RUN_AREA_LEAST)
         self.split = RunSplit(top, self.editor, share=1 / 2 if recipe is None else None,
                               dragged=lambda folded: self.fold(folded, dragged=True))
@@ -2273,7 +2280,7 @@ class AgentTab(Gtk.Box):
             self._take_agent(None if agent_id is None else small_model())  # the model chosen stays
             return
         asked, engine = self._choosing, self.engine
-        hosts = {host['id'] for host in self.context.directory.hosts or ()}
+        hosts = {host['id']: host['provider'] for host in self.context.directory.hosts or ()}
 
         def work():
             found = engine.get_agent({'id': agent_id})
@@ -2289,10 +2296,11 @@ class AgentTab(Gtk.Box):
             if isinstance(target, dict):
                 try:
                     listed = engine.list_models({'hostId': target['hostId'], 'kind': 'chat'})['models'] \
-                        if target['hostId'] in hosts else []
+                        if target['hostId'] in hosts and hosts[target['hostId']] != 'chatgpt' else []
                 except Exception:
                     listed = []
-                here = any(model.get('name') == target['model'] for model in listed)
+                here = hosts.get(target['hostId']) == 'chatgpt' or any(
+                    model.get('name') == target['model'] for model in listed)
                 place = ('target' if here else 'missing', {'host_id': target['hostId'], 'model': target['model']})
             else:
                 bound = _bound(document.get('roles')).get(ORCHESTRATOR) or next(
@@ -2724,7 +2732,7 @@ class AgentTab(Gtk.Box):
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
         # A new session's id is chosen here, so that a send whose answer is lost can be looked for in it.
         context = session or str(uuid.uuid4())
-        sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable())
+        sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), expected=(host, value['model']))
         self.error = ''
         self._changed()
 
@@ -2822,6 +2830,7 @@ class AgentTab(Gtk.Box):
         if self.draft.dirty:
             self.draft.flush()
         if not self.closing:
+            self.plan_use.follow(task['id'], getattr(sending, 'expected', None))
             self.timeline.follow(task['id'])
         self._fold_sent(sending, refused)
         self.emit('chat-updated', session, self.title)
@@ -3012,6 +3021,8 @@ class AgentTab(Gtk.Box):
         self.rows.runs_changed()
         reader = self._newest()
         live = self._live()
+        if live and not self.sending and self._status(live) in ('running', 'waiting', 'paused'):
+            self.plan_use.follow(live.task_id)
         state = (live.task_id, self._status(live), len(live.root.children)) if live is not None else None
         changed = state != self._shown_state
         if changed:
@@ -3247,6 +3258,7 @@ class AgentTab(Gtk.Box):
             if error is not None:
                 self._not_compacted(error)
             elif result['state'] == 'started':
+                self.plan_use.follow(result['taskId'])
                 self.timeline.follow(result['taskId'])
             elif result['state'] == 'waits':
                 self._compact_waits = told
@@ -3427,6 +3439,16 @@ class AgentTab(Gtk.Box):
         if hasattr(window, 'say'):
             window.say(_('Recipe saved'))
 
+    def _recipe_target(self):
+        if self.form is None or 'prompt' not in self.form.document:
+            return None
+        binding = ((self.form.document.get('roles') or {}).get(ORCHESTRATOR)
+                   or self.form.bindings().get(ORCHESTRATOR)
+                   or next((role.get('applies') for role in self.form.roles or () if role['name'] == ORCHESTRATOR), None))
+        if binding:
+            return self.context.directory.host(binding['hostId']), binding['model']
+        return None
+
     def _start_recipe(self):
         """Run the recipe with the form's values, once it is read again and is still what the form shows: its files
         sent with the run, a role's model chosen here written as the session's own. The session's tools are its
@@ -3457,7 +3479,7 @@ class AgentTab(Gtk.Box):
             chosen = {name: binding for name, binding in bindings.items() if binding}
             if chosen:
                 carried['roles'] = chosen
-        sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable())
+        sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), expected=self._recipe_target())
         self.error = ''
         self.form.say('')
         self._changed()
@@ -3593,6 +3615,7 @@ class AgentTab(Gtk.Box):
         else:
             self._stopping = sending.cancel.is_cancelled()
         if not self.closing:
+            self.plan_use.follow(task['id'], getattr(sending, 'expected', None))
             self.timeline.follow(task['id'])
         self._fold_sent(sending, refused)
         self.emit('chat-updated', session, self.title)
@@ -3729,6 +3752,20 @@ class AgentTab(Gtk.Box):
         if self._disposed:
             return
         self._form_tools()
+        if self.form is not None:
+            self.plan_bar.select(*(self._recipe_target() or (None, None)))
+            if host_search.NAME in (self.form.document.get('tools') or ()) and self.form.tools.rows:
+                self.form.tools.rows[0].set_subtitle(host_search.plan_notice() if self.plan_bar.get_visible() else '')
+        else:
+            search = self.switches.switches.get(host_search.NAME)
+            if search is not None:
+                plan = self.plan_bar.get_visible()
+                notice = host_search.listing(plan)['description']
+                search.set_subtitle(notice if plan else '')
+                search.set_tooltip_text(notice)
+                search.set_sensitive(not plan or bool(self.picker.input.get_selected_model()
+                                                      and self.picker.capabilities().web_search))
+        self.plan_use.check()
         reader = None if self.loading else self._newest()
         status = self._status(reader) if reader is not None else None
         sending = self.sending is not None
@@ -3798,7 +3835,15 @@ class AgentTab(Gtk.Box):
             text = f'{text}\n{count}' if text else count
         self.progress.set_text(text)
         self.progress.set_visible(bool(text))
-        said = spending_words(reader) if reader is not None else ''
+        target = ((reader.root.fields.get('request') or {}).get('target') or {}) if reader is not None else {}
+        if reader is not None and not self.plan_use.using.get_visible():
+            for chosen in (target, run_words.first_model(reader.root) or {}):
+                host = self.context.directory.host(chosen.get('hostId'))
+                if host and host.get('provider') == 'chatgpt':
+                    self.plan_use.using.select(host, chosen.get('model'))
+                    break
+        plan = self.plan_use.using.get_visible() or (not target and self.plan_bar.get_visible())
+        said = spending_words(reader) if reader is not None and not plan else ''
         self.spending.set_text(said)
         self.spending.set_visible(bool(said))
         for dropdown in (self.picker.input.thinking_dropdown, self.picker.input.speed_dropdown,
@@ -3972,6 +4017,7 @@ class AgentTab(Gtk.Box):
         self.folders.close()
         if self.folder_notes is not None:
             self.folder_notes.close()
+        self.plan_use.close()
         self.answers.close()
         self.rows.close()
         if self.form is not None:

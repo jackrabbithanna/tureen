@@ -1110,6 +1110,18 @@ class Terminal:
         finally:
             self.restore()
 
+    def plan(self, asked, item) -> bool:
+        try:
+            if foreground(self.fd) != FRONT or not self._line_mode():
+                return False
+            self._say(_('Use the ChatGPT plan for this command?'))
+            self._say(_('Host') + ' — ' + visible_line(item['hostName']))
+            self._say(_('Model') + ' — ' + visible_line(item['model']))
+            self._say(_('Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use.'))
+            return self._yes(asked, _('Allow for This Run')) is True and foreground(self.fd) == FRONT
+        finally:
+            self.restore()
+
     def _in_front(self, asked):
         """Wait, without touching the terminal, while this process is in the background there: `FRONT` once it is in
         front, `_OVER` once the answer is no longer wanted, `_GONE` when the terminal went."""

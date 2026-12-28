@@ -74,6 +74,7 @@ tureen_sources = [
   'session_links.py',
   'open_files.py',
   'quick_ask.py',
+  'quick_model.py',
   'global_shortcut.py',
   'tab.py',
   'records.py',
@@ -118,6 +119,10 @@ tureen_sources = [
   'origin_store.py',
   'web_import.py',
   'credentials.py',
+  'chatgpt_sign_in.py',
+  'chatgpt_oauth.py',
+  'chatgpt_records.py',
+  'chatgpt_sessions.py',
   'keys.py',
   'directory.py',
   'storage.py',
@@ -219,6 +224,7 @@ tureen_widget_sources = [
   'widgets/recipe_form.py',
   'widgets/recipe_list.py',
   'widgets/agent_list.py',
+  'widgets/chatgpt.py',
   'widgets/chat_input.py',
   'widgets/options_panel.py',
   'widgets/json_view.py',
@@ -263,6 +269,8 @@ tureen_provider_sources = [
   'providers/ollama.py',
   'providers/openai.py',
   'providers/openai_platform.py',
+  'providers/chatgpt.py',
+  'providers/chatgpt_tools.py',
   'providers/openrouter.py',
   'providers/registry.py',
   'providers/systemone.py',
@@ -281,6 +289,7 @@ tureen_engine_sources = [
   'engine/connection.py',
   'engine/drafts.py',
   'engine/engine.py',
+  'engine/plans.py',
   'engine/errors.py',
   'engine/events.py',
   'engine/feed.py',
@@ -328,6 +337,7 @@ tureen_cli_sources = [
   'cli/__init__.py',
   'cli/agents.py',
   'cli/approver.py',
+  'cli/chatgpt.py',
   'cli/bridge.py',
   'cli/chat.py',
   'cli/collections.py',
@@ -507,6 +517,20 @@ tureen_engine_schema = [
 ]
 
 install_data(tureen_engine_schema, install_dir: moduledir / 'engine' / 'schema')
+
+# The stamp of this build (WP-383): a hash of every file installed above, from these lists and not from the installed
+# folder, where an earlier install may have left a file. The launcher reads it as a process starts.
+custom_target('build-stamp',
+  input: [
+    tureen_sources, tureen_widget_sources, tureen_provider_sources, tureen_engine_sources, tureen_cli_sources,
+    tureen_tools_sources, tureen_agent_sources, tureen_skills_sources, tureen_builtin_skills, tureen_mcp_sources,
+    tureen_engine_schema,
+  ],
+  output: 'build-stamp',
+  command: [py3, files('../tools/build_stamp.py'), meson.current_source_dir(), '@OUTPUT@', '@INPUT@'],
+  install: true,
+  install_dir: moduledir,
+)
 
 # Bytecode beside the installed sources, written at install: a native install's folder is not the user's to write
 # at run time, and the Flatpak's files all have the time 0, so each .pyc is checked by its source's hash, not its

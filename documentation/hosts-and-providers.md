@@ -1,10 +1,10 @@
 # Hosts and providers
 
-A *host* is where Tureen sends requests: a model server on your computer or network, or a cloud service reached with an API key. You can add as many hosts as you like, mix local and cloud hosts, and choose a different host in every tab.
+A *host* is where Tureen sends requests: a model server on your computer or network, or a cloud service reached with an API key or a ChatGPT sign-in. You can add as many hosts as you like, mix local and cloud hosts, and choose a different host in every tab.
 
 ## Adding a host
 
-Open **Manage Hosts**, add a host, and choose its type. Give it a name you will recognize in the host selectors, fill in the address if the type needs one, and save. Select any host in a Chat, Response, Comparison, Model Conversation, Decision, or Image tab. One host can be marked as the default for new tabs.
+Open **Manage Hosts**, add a host, and choose its type. Give it a name you will recognize in the host selectors, fill in the address if the type needs one, and save. The type determines which tabs can use it. One host can be marked as the default for new tabs.
 
 | Host type | Address | API key | Where to get a key |
 | --- | --- | --- | --- |
@@ -13,6 +13,7 @@ Open **Manage Hosts**, add a host, and choose its type. Give it a name you will 
 | **Ubuntu Inference Manager** | `http://localhost:8400` by default | None | — |
 | **OpenAI-Compatible Server** | Your server, e.g. `http://localhost:8080` (`/v1` is added if needed) | Optional | Whatever your server expects |
 | **Ollama Cloud** | Filled in automatically | Required | [ollama.com/settings/keys](https://ollama.com/settings/keys) |
+| **ChatGPT** | Fixed at <https://api.openai.com> | None | [Continue with ChatGPT](#chatgpt) |
 | **OpenAI** | Filled in automatically | Required | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) |
 | **OpenRouter** | Filled in automatically | Required | [openrouter.ai/keys](https://openrouter.ai/keys) |
 | **Vercel AI Gateway** | Filled in automatically | Required | Your Vercel dashboard, under **AI Gateway → API Keys** |
@@ -27,33 +28,34 @@ Host records keep their name and address labels, validate the address as you typ
 
 ## What each host type supports
 
-| | Ollama Server | LM Studio | Ubuntu Inference Manager | OpenAI-Compatible | Ollama Cloud | OpenAI | OpenRouter | Vercel AI Gateway | Anthropic | Google Gemini |
-| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| Chat, tools, thinking | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Structured output | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Single responses (`/api/generate`) | ✓ | | | | ✓ | | | | | |
-| Embeddings for Knowledge | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ | | ✓ |
-| Image embeddings | ✓ | | | ✓ | | | ✓ | | | ✓ |
-| Decisions | ✓ | ✓ | ✓ | | | ✓ | ✓ | ✓ | | ✓ |
-| Image generation | | | | | | ✓ | ✓ | ✓ | | ✓ |
-| Download and delete models | ✓ | | | | | | | | | |
-| [See which models are loaded, and unload them](#managing-models-on-ollama-servers) | ✓ | ✓ | | | | | | | | |
-| [Load a model with the context size you give it](#loading-models-on-lm-studio) | | ✓ | | | | | | | | |
-| Model retention | ✓ | | | | | | | | | |
-| [Reasoning carried between turns](#reasoning-carried-between-turns) | | | | | | ✓ | | | ✓ | ✓ |
-| [PDFs in a chat](chats.md#attaching-a-pdf), as the file or as its text | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| [PDFs sent as the file](chats.md#sent-as-the-file), to a model that reads them | | | | | | ✓ | ✓ | ✓ | ✓ | ✓ |
-| [Web search by the host](chats.md#web-search-by-the-host) | | | | | | ✓ | | | ✓ | ✓ |
-| [An exact count of a request](chats.md#an-exact-count) | | | | | | ✓ | | | | |
-| [Citations of PDFs and sources](chats.md#citations) | | | | | | | | | ✓ | |
-| [Another model answers a declined request](chats.md#a-request-the-model-declines) | | | | | | | | | ✓ | |
-| [A fast speed](#speed), on the models that have one | | | | | | ✓ | | | ✓ | |
-| [Reply detail](#reply-detail), on the models that take it | | | | | | ✓ | | | | |
-| [A cache kept for an hour](#a-cache-kept-for-an-hour), in an agent's run | | | | | | | | | ✓ | |
-| [Which providers a gateway may use](#which-providers-a-gateway-may-use); a region on the Vercel AI Gateway alone | | | | | | | ✓ | ✓ | | |
-| [A price ceiling](#a-price-ceiling) | | | | | | | ✓ | | | |
-| [Fallback models](#fallback-models) | | | | | | | ✓ | ✓ | | |
-| [What is left on the account](#what-is-left-on-the-account) | | | | | | | ✓ | ✓ | | |
+| | Ollama Server | LM Studio | Ubuntu Inference Manager | OpenAI-Compatible | Ollama Cloud | OpenAI | OpenRouter | Vercel AI Gateway | Anthropic | Google Gemini | ChatGPT |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| Chat, tools, thinking | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [Quick Ask](desktop.md#quick-ask) (text) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Structured output | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ | ✓ | ✓ |  |
+| Single responses (`/api/generate`) | ✓ | | | | ✓ | | | | | |  |
+| Embeddings for Knowledge | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ | ✓ | | ✓ |  |
+| Image embeddings | ✓ | | | ✓ | | | ✓ | | | ✓ |  |
+| Decisions | ✓ | ✓ | ✓ | | | ✓ | ✓ | ✓ | | ✓ |  |
+| Image generation | | | | | | ✓ | ✓ | ✓ | | ✓ |  |
+| Download and delete models | ✓ | | | | | | | | | |  |
+| [See which models are loaded, and unload them](#managing-models-on-ollama-servers) | ✓ | ✓ | | | | | | | | |  |
+| [Load a model with the context size you give it](#loading-models-on-lm-studio) | | ✓ | | | | | | | | |  |
+| Model retention | ✓ | | | | | | | | | |  |
+| [Reasoning carried between turns](#reasoning-carried-between-turns) | | | | | | ✓ | | | ✓ | ✓ | ✓ |
+| [PDFs in a chat](chats.md#attaching-a-pdf), as the file or as its text | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [PDFs sent as the file](chats.md#sent-as-the-file), to a model that reads them | | | | | | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| [Web search by the host](chats.md#web-search-by-the-host) | | | | | | ✓ | | | ✓ | ✓ | ✓ |
+| [An exact count of a request](chats.md#an-exact-count) | | | | | | ✓ | | | | |  |
+| [Citations of PDFs and sources](chats.md#citations) | | | | | | | | | ✓ | |  |
+| [Another model answers a declined request](chats.md#a-request-the-model-declines) | | | | | | | | | ✓ | |  |
+| [A fast speed](#speed), on the models that have one | | | | | | ✓ | | | ✓ | |  |
+| [Reply detail](#reply-detail), on the models that take it | | | | | | ✓ | | | | |  |
+| [A cache kept for an hour](#a-cache-kept-for-an-hour), in an agent's run | | | | | | | | | ✓ | |  |
+| [Which providers a gateway may use](#which-providers-a-gateway-may-use); a region on the Vercel AI Gateway alone | | | | | | | ✓ | ✓ | | |  |
+| [A price ceiling](#a-price-ceiling) | | | | | | | ✓ | | | |  |
+| [Fallback models](#fallback-models) | | | | | | | ✓ | ✓ | | |  |
+| [What is left on the account](#what-is-left-on-the-account) | | | | | | | ✓ | ✓ | | |  |
 
 Model names come directly from each host. Image input, tool calling, and thinking controls follow each model's reported capabilities. OpenAI-compatible servers don't report these, so Tureen doesn't check them there; hosts without capability metadata keep manual image support, marked as unknown. If a tab uses a setting the selected host can't take, such as structured output on Ollama Cloud or Temperature on an Anthropic host, Tureen names it instead of sending the request. The setting stays saved in the tab for hosts that support it.
 
@@ -83,6 +85,29 @@ The service listens only on its own computer by default. There are two ways to r
 Tureen learns what a model can do from files on the computer the service runs on, so on another computer the models' image, tool, and thinking support is not checked, and embedding models also appear in chat model lists. Through an SSH tunnel the address is `localhost`, but the files are still on the other computer. If this computer has Inference Manager installed too, its own catalogue fills in for models served under their catalogue name, such as SmolLM2 or Clef Flash, and its own providers for the models they serve.
 
 A provider's server sizes the model's context to the memory that is free, so a model can take far more memory than its size on disk: on a 16 GB computer, Qwen 3.5 4B took 12 GB. Installing a provider installs its default model; choose a smaller one with the provider's own command, for example `sudo qwen3-5 use-model qwen3.5-0.8b`, then `qwen3-5 prune-cache`.
+
+### ChatGPT
+
+Read the [privacy notice](#chatgpt-privacy-notice) first. In **Manage Hosts**, add **ChatGPT**, give it a distinctive local name and save. Choose **Continue with ChatGPT**. A working desktop keyring is required. Finish in your browser within ten minutes or choose **Cancel**. Never paste tokens, cookies or passwords into Tureen.
+
+Signing in identifies you. You can decline plan use and choose **Enable plan use** later. After restarting, **Check sign-in** verifies the saved connection. Give each account or workspace registration its own host. Check the name and local label even if two registrations share an email address.
+
+When you see **Using ChatGPT plan**, choose **Refresh models list** and pick a model from the account's list. **Test Connection** reads that list without sending a prompt. Availability depends on the model, account and workspace. It can change between the test and your next message.
+
+Use a chat, an [agent](agents.md#cost-and-context) or a prompt recipe. Check the host and model before **Allow for This Run**. [Interactive commands](command-line.md#chatgpt) ask separately. Supported models take local tools, thinking levels, images and inline PDFs. An unfamiliar model starts with text only. In [Quick Ask](desktop.md#quick-ask), check the account and workspace label and choose **Allow Once** for each text question, including retries. Closing cancels the exchange and deletes Tureen’s temporary copy. A question already sent can still use your allowance. The plan currently excludes comparisons, model conversations, single responses, Decisions, image generation and embeddings.
+
+[Web search by the host](chats.md#web-search-by-the-host) is available for recognized models on the account’s list that support it, subject to workspace policy. The [plan interface](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) accepts no limit on searches in a single reply. **Host web searches in one request** still applies on the separate OpenAI API-key host. **Maximum tool calls** counts every reported search on either host, including failed searches. When the count runs out, later requests in that run omit search.
+
+Eligible requests use your existing allowance and may spend credits under your ChatGPT settings. Tureen charges no fee and requires no upgrade for plan use. At a limit, open **[Manage usage](https://chatgpt.com/settings/usage)** first. After review choose **I reviewed usage. Allow new requests.** and decide whether to try again. A partial answer can still count. Tureen never repeats a started stream automatically or switches to an API key. The separate **OpenAI** host keeps its own key, models and billing.
+
+### ChatGPT privacy notice
+
+- **Who can use it.** Use only your own connected account for your own work in Tureen. No sharing, pooling, proxy use or bypassing limits. Exclude personal data of children under 13 or below the applicable age of digital consent.
+- **Connecting.** OpenAI receives a random installation identifier shared across your local ChatGPT hosts. It stays across upgrades and sign-outs. Your browser returns to a temporary listener on this computer. The daemon verifies your identity. The desktop keyring keeps the registration, verified identity, permissions and tokens. Local files hold the installation identifier and session markers. Connecting imports no ChatGPT history, memories or API key.
+- **Sending.** Tureen sends requests directly to OpenAI, including the chosen model and, as needed, instructions, conversation history, attachments, retrieved passages, tool definitions and results such as file contents. Encrypted reasoning and reply phases go back only for the originating registration and model. Tureen keeps session history locally according to the way you started the run. Deleting it or signing out cannot withdraw data already sent. `store: false` alone establishes no retention period or training policy. Check the terms and controls for your account or workspace.
+- **Searching.** When your **Network access** rules allow search, OpenAI can use details of the request in web queries. Tureen keeps the reported queries, results and citations with the reply locally. Opening a citation takes you to that site in your browser.
+- **Stopping.** **Stop** ends a run. Only check **Let this run use the plan after I close the window** if you want that window run to continue. **Sign Out** stops local use and attempts remote revocation. Check the result and retry failed keyring cleanup. Deleting the host also forgets the registration. To revoke access in ChatGPT, choose **Settings → Security and login → Sign in with ChatGPT → Disconnect**. See [profiles and sessions](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions).
+- **Security.** Keep credentials, browser return URLs and private content out of reports. Project maintainers handle security reports and should promptly alert OpenAI to vulnerabilities or breaches that may affect users. See the [Sign in with ChatGPT Terms](https://openai.com/policies/sign-in-with-chatgpt-terms/) and [interface guidelines](https://developers.openai.com/siwc/ui-ux-guidelines).
 
 ### OpenAI
 
@@ -235,6 +260,8 @@ On **OpenAI**, **Anthropic** and **Google Gemini** hosts, a model's reasoning co
 A cloud host is sent everything a request holds: the system prompt, the conversation so far, its images and PDFs (each as the file or as its text), the tools offered, and in an agent's run each tool's result, such as a file the agent read. What a company keeps of it, and for how long, is that company's own: Tureen cannot change it. Below is what the companies' pages said when they were read, Anthropic's and Google's on 17 December 2026, OpenAI's, OpenRouter's and Vercel's on 26 December 2026; pages change, so read them again before sending anything private. For anything that must stay on your computer, use a local host.
 
 ### What OpenAI keeps and sees
+
+This section covers the **OpenAI** API-key host. For plan use, read the [ChatGPT privacy notice](#chatgpt-privacy-notice).
 
 - **Training.** "As of March 1, 2023, data sent to the OpenAI API is not used to train or improve OpenAI models (unless you explicitly opt in to share data with us)." ([OpenAI's page on your data](https://developers.openai.com/api/docs/guides/your-data), no date shown, read on 26 December 2026.)
 - **How long.** "By default, abuse monitoring logs are generated for all API feature usage and retained for up to 30 days, unless longer retention is required by law..." ([OpenAI's page on your data](https://developers.openai.com/api/docs/guides/your-data), no date shown, read on 26 December 2026.) Another page says it so: "Except for certain endpoints and features listed in our platform documentation, OpenAI may securely retain API inputs and outputs for up to 30 days to provide the services and to identify abuse." ([OpenAI's page on enterprise privacy](https://openai.com/enterprise-privacy/), updated January 8, 2026, read on 26 December 2026.)

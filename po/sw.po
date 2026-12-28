@@ -2170,8 +2170,8 @@ msgid "Host web searches in one request"
 msgstr "Utafutaji wa wavuti wa seva kwa ombi moja"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "Ni utafutaji mara ngapi wa wavuti ambao seva ya modeli inaweza kufanya kwa ombi moja, na kamwe si zaidi ya idadi ya juu ya miito ya zana. Chaguo-msingi ni 5; thamani kubwa huruhusu jibu moja kutafuta zaidi, na kugharimu zaidi."
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "Ni utafutaji mara ngapi wa wavuti ambao seva ya modeli inaweza kufanya kwa ombi moja, na kamwe si zaidi ya idadi ya juu ya miito ya zana. Chaguo-msingi ni 5; thamani kubwa huruhusu jibu moja kutafuta zaidi, na kugharimu zaidi. Kikomo hiki hakitumiki kwa mipango ya ChatGPT."
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -2325,6 +2325,10 @@ msgstr "Swali la haraka"
 #: src/quick_ask.ui
 msgid "Ask a question"
 msgstr "Uliza swali"
+
+#: src/quick_model.py:8
+msgid "The host, account or model changed. Check the selection and send again."
+msgstr "Seva pangishi, akaunti au modeli imebadilika. Hakiki chaguo lako na utume tena."
 
 #: src/quick_ask.py
 msgid "Answer"
@@ -3397,6 +3401,11 @@ msgstr "Kitu kingine tayari kinasikiliza kwenye {0}."
 #, python-brace-format
 msgid "Interrupted by the update to Tureen {0}"
 msgstr "Yamekatizwa na sasisho kwenda Tureen {0}"
+
+#: src/daemon.py
+#, python-brace-format
+msgid "Interrupted by another build of Tureen {0}"
+msgstr "Yamekatizwa na muundo mwingine wa Tureen {0}"
 
 #: src/daemon.py
 msgid "Interrupted: Tureen’s background service was ended, as at a logout or a shutdown"
@@ -7620,6 +7629,129 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway inahitaji {0}."
 
+#: src/storage.py src/engine/hosts.py src/host_manager.py
+msgid "Add a separate ChatGPT host without an API key."
+msgstr "Ongeza seva tofauti ya ChatGPT bila ufunguo wa API."
+
+#: src/settings_changes.py
+msgid "ChatGPT requires its fixed address, paid approvals and no API key."
+msgstr "ChatGPT inahitaji anwani yake maalumu na idhini ya matumizi ya kulipia. Haitumii ufunguo wa API."
+
+#: src/engine/hosts.py src/widgets/chatgpt.py
+msgid "Invalid ChatGPT registration. Add a separate host."
+msgstr "Usajili wa ChatGPT si halali. Ongeza seva tofauti."
+
+#: src/engine/hosts.py
+msgid "Use the same ChatGPT account or add a separate host."
+msgstr "Tumia akaunti ileile ya ChatGPT au ongeza seva tofauti."
+
+#: src/engine/hosts.py
+msgid "Sign-in timed out. Try again."
+msgstr "Muda wa kuingia umeisha. Jaribu tena."
+
+#: src/engine/hosts.py
+msgid "Could not reach OpenAI. Check your connection."
+msgstr "Imeshindikana kufikia OpenAI. Angalia muunganisho wako."
+
+#: src/host_manager.py
+msgid "Name this account or workspace. Save to sign in."
+msgstr "Ipe akaunti au nafasi hii ya kazi jina. Hifadhi ili uingie."
+
+#: src/widgets/chatgpt.py
+msgid "ChatGPT"
+msgstr "ChatGPT"
+
+#: src/widgets/chatgpt.py src/cli/approver.py
+msgid "Use the ChatGPT plan for this command?"
+msgstr "Utumie mpango wa ChatGPT kwa amri hii?"
+
+#: src/widgets/chatgpt.py
+msgid "Using ChatGPT plan"
+msgstr "Unatumia mpango wa ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Manage usage"
+msgstr "Dhibiti matumizi"
+
+#: src/widgets/chatgpt.py
+msgid "Plan limits apply. OpenAI may use credits. Tureen’s dollar budget cannot limit this use."
+msgstr "Vikomo vya mpango vinatumika. OpenAI inaweza kutumia salio. Bajeti ya dola ya Tureen haiwezi kuzuia matumizi haya."
+
+#: src/widgets/chatgpt.py
+msgid "Let this run use the plan after I close the window"
+msgstr "Ruhusu kazi hii itumie mpango baada ya kufunga dirisha"
+
+#: src/widgets/chatgpt.py
+msgid "I reviewed usage. Allow new requests."
+msgstr "Nimekagua matumizi. Ruhusu maombi mapya."
+
+#: src/widgets/chatgpt.py
+msgid "Enable plan use"
+msgstr "Washa matumizi ya mpango"
+
+#: src/widgets/chatgpt.py
+msgid "Check sign-in"
+msgstr "Angalia hali ya kuingia"
+
+#: src/widgets/chatgpt.py
+msgid "Continue with ChatGPT"
+msgstr "Endelea kwa kutumia ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Signed in. Plan use is off."
+msgstr "Umeingia. Matumizi ya mpango yamezimwa."
+
+#: src/widgets/chatgpt.py
+msgid "Eligible requests now use your ChatGPT plan."
+msgstr "Maombi yanayostahiki sasa yanatumia mpango wako wa ChatGPT."
+
+#: src/widgets/chatgpt.py
+msgid "Welcome to ChatGPT plan use"
+msgstr "Karibu kutumia mpango wa ChatGPT"
+
+#: src/widgets/chatgpt.py
+msgid "Only for your own work, age 13 or older and at least the local age of digital consent. OpenAI receives an installation ID at sign-in. You may decline plan use."
+msgstr "Kwa kazi yako binafsi pekee. Lazima uwe na angalau miaka 13 na ufikie umri wa kutoa idhini ya kidijitali katika eneo lako. OpenAI hupokea kitambulisho cha usakinishaji unapoingia. Unaweza kukataa kutumia mpango."
+
+#: src/widgets/chatgpt.py
+msgid "When you use the plan, OpenAI processes requests including history, files, instructions and tool results. Tureen keeps history locally and credentials in the desktop keyring."
+msgstr "Unapotumia mpango, OpenAI huchakata maombi pamoja na historia, faili, maagizo na matokeo ya zana. Tureen huhifadhi historia kwenye kifaa na vitambulisho katika hifadhi ya funguo ya eneo-kazi."
+
+#: src/widgets/chatgpt.py
+msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
+msgstr "Kuondoka husitisha matumizi kwenye kifaa. Ili kubatilisha ufikiaji katika ChatGPT, fungua Mipangilio → Usalama na kuingia → Ingia kwa ChatGPT → Tenganisha."
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "Utafutaji unatumia mpango wako wa ChatGPT. Tureen haiwezi kuweka kikomo cha idadi ya utafutaji kwa jibu moja."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "Unaruhusu {0} kutafuta kwenye wavuti katika gumzo hili?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "Unaruhusu {0} kutafuta kwenye wavuti katika utekelezaji huu?"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "Utafutaji kwenye wavuti haupatikani kwa modeli hii au nafasi hii ya kazi. Zima utafutaji kwenye wavuti na ujaribu tena."
+
+#: src/providers/chatgpt.py
+#, python-brace-format
+msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."
+msgstr "Umefikia kikomo cha mpango wa ChatGPT. Dhibiti matumizi kwenye {0} kabla ya kujaribu tena."
+
+#: src/providers/chatgpt.py
+msgid "This account or workspace does not allow ChatGPT plan use."
+msgstr "Akaunti hii au nafasi hii ya kazi hairuhusu matumizi ya mpango wa ChatGPT."
+
+#: src/providers/chatgpt.py
+msgid "Check your ChatGPT sign-in and permission to use the plan."
+msgstr "Angalia hali yako ya kuingia katika ChatGPT na ruhusa ya kutumia mpango."
+
 #: src/providers/openai_platform.py
 msgid "OpenAI"
 msgstr "OpenAI"
@@ -8290,6 +8422,16 @@ msgid "An earlier version of Tureen, {0}, is running and is in use ({1}). Close 
 msgstr "Toleo la awali la Tureen, {0}, linaendeshwa na linatumika ({1}). Lifunge au usubiri, kisha ujaribu tena."
 
 #: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running and is in use ({1}): this command goes on with it."
+msgstr "Muundo mwingine wa Tureen {0} unaendeshwa na unatumika ({1}): amri hii inaendelea nao."
+
+#: src/attach_failure.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: this command goes on with it."
+msgstr "Muundo mwingine wa Tureen {0} unaendeshwa: amri hii inaendelea nao."
+
+#: src/attach_failure.py
 msgid "An earlier version of Tureen, {0}, is running and did not make way for this command. Close it or wait, then try again."
 msgstr "Toleo la awali la Tureen, {0}, linaendeshwa na halikupisha amri hii. Lifunge au usubiri, kisha ujaribu tena."
 
@@ -8353,9 +8495,19 @@ msgstr "Kazi zinazosubiri jibu zitaendelea kusubiri: zijibu utakapofungua Tureen
 msgid "Tureen was updated to version {0} while this window was open. Close Tureen and start it again."
 msgstr "Tureen ilisasishwa hadi toleo {0} dirisha hili likiwa wazi. Funga Tureen kisha uianzishe tena."
 
+#: src/window_link.py
+#, python-brace-format
+msgid "Another build of Tureen {0} was installed while this window was open. Close Tureen and start it again."
+msgstr "Muundo mwingine wa Tureen {0} ulisakinishwa dirisha hili likiwa wazi. Funga Tureen kisha uianzishe tena."
+
 #: src/window_context.py
 msgid "Tureen was updated: closing the background service of version {0}…"
 msgstr "Tureen imesasishwa: inafunga huduma ya chinichini ya toleo {0}…"
+
+#: src/window_context.py
+#, python-brace-format
+msgid "Another build of Tureen {0} is running: closing its background service…"
+msgstr "Muundo mwingine wa Tureen {0} unaendeshwa: inafunga huduma yake ya chinichini…"
 
 #: src/directory.py
 msgid "Tureen’s background service stopped while this was in progress. Try again."
@@ -18482,6 +18634,10 @@ msgstr "Herufi {0} kati ya {1} zimetumika"
 #: src/preferences.py
 msgid "Notes"
 msgstr "Madokezo"
+
+#: src/preferences.py
+msgid "The background service that is running does not know this setting."
+msgstr "Huduma ya chinichini inayoendeshwa haiujui mpangilio huu."
 
 #: src/widgets/memory_page.py
 msgid "Search Notes"

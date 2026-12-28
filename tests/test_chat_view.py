@@ -725,14 +725,16 @@ class ChatViewTests(ViewCase):
         self.assertEqual(store_reads.get_draft(self.storage, tab.draft.id)['text'], 'Kept through a failure')
 
     def test_edits_made_while_the_writer_holds_an_error_are_stored_after_retry(self):
-        _window, tab = self.window()
+        window, tab = self.window()
         writer, presented = self.storage.writer, []
         with patch('src.window.Adw.AlertDialog.present', lambda dialog, parent: presented.append(dialog)):
             writer.submit(self.failing_write())
             pump_until(lambda: writer.error is not None, timeout=WAIT)
             self.type(tab, 'Typed while the disk was full')
             tab.draft.flush()
-            pump_until(lambda: tab.draft.failing, timeout=WAIT)
+            # The window was told of the draft, which is told after the draft fails: a Retry of the dialog the
+            # writer's own error brought, answered before that, would make no write of the draft.
+            pump_until(lambda: tab.draft.failing and tab.draft in window._failed_drafts, timeout=WAIT)
             self.save_error(presented).emit('response', 'retry')
             pump_until(lambda: not tab.draft.failing and store_reads.settled(self.storage), timeout=WAIT)
         self.assertEqual(store_reads.get_draft(self.storage, tab.draft.id)['text'], 'Typed while the disk was full')
@@ -2273,7 +2275,7 @@ class ChatViewTests(ViewCase):
         self.result(tab, 0, 'Rain')
         entered = threading.Event()
 
-        def checking(app, target, wire, attached, cancel, documents=False):
+        def checking(app, target, wire, attached, cancel, documents=False, access=None):
             entered.set()
             until(cancel.is_cancelled, timeout=WAIT, message='The continuation was never stopped')
             raise RequestCancelled()
@@ -2331,7 +2333,7 @@ class ChatViewTests(ViewCase):
             checked.wait(WAIT)
             return task
 
-        def checking(app, target, wire, attached, cancel, documents=False):  # the run's check, until it is stopped
+        def checking(app, target, wire, attached, cancel, documents=False, access=None):  # until it is stopped
             checked.set()
             until(cancel.is_cancelled, timeout=WAIT, message='The turn was never stopped')
             raise RequestCancelled()

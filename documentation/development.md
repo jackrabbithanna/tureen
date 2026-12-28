@@ -43,6 +43,15 @@ meson install -C build
 
 Run `tureen` to start the application.
 
+### Installing another build
+
+Each build carries a stamp, a hash of the Python sources, schemas and built-in skills it installs. The next time Tureen starts, it closes a background service of another build with the same version number and starts its own, so the code just installed is what runs.
+
+- **Close Tureen's window before you install.** A window open during an install keeps its old code, and starting Tureen again only raises that window.
+- **Runs that are working are closed as interrupted;** those waiting for an answer stay as they wait. A command never interrupts a run: see [Another version running](command-line.md#another-version-running).
+- **The `tureen mcp` connections of outside MCP clients end** with the background service. Each client connects again by its own means.
+- **The same code installed again interrupts nothing:** its stamp is the same.
+
 ## Validation
 
 Run `meson test -C build --print-errorlogs` after building.

@@ -29,8 +29,21 @@ class MemoryKeys(CredentialStore):
         self.refusing: Optional[str] = None
         self.token_reads = 0
         self.server_secrets: dict = {}
+        self.chatgpt: dict = {}
         self.folder_secrets: dict = {}
         self.skillsmp: Optional[str] = None
+
+    def chatgpt_record(self, host_id, slot, cancellable=None):
+        self._server_refused("read")
+        return self.chatgpt.get((host_id, slot))
+
+    def save_chatgpt_record(self, host_id, slot, value, cancellable=None):
+        self._server_refused("save")
+        self.chatgpt[host_id, slot] = value
+
+    def clear_chatgpt_record(self, host_id, slot, cancellable=None):
+        self._server_refused("clear")
+        self.chatgpt.pop((host_id, slot), None)
 
     def http_token(self, cancellable=None):
         self.token_reads += 1

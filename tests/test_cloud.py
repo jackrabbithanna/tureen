@@ -549,8 +549,11 @@ class NoCacheMarkerTests(unittest.TestCase):
             with self.subTest(kind=kind):
                 recording = RecordingTransport()
                 provider = cls(cls.fixed_url or 'http://localhost:11434', 'host', transport=recording)
-                list(provider.chat('test', messages, tools=tools))
-                body, = recording.bodies
+                if kind == 'chatgpt':
+                    body = provider.request_body('gpt-5.4', messages, tools=tools)
+                else:
+                    list(provider.chat('test', messages, tools=tools))
+                    body, = recording.bodies
                 self.assertIn('Be brief.', json.dumps(body))
                 self.assertIn('lookup', json.dumps(body))
                 self.assertNotIn('cache_control', json.dumps(body))
@@ -980,7 +983,7 @@ class HostEditorTests(OptionalKeyFixture, unittest.TestCase):
                         lmstudio=('LM Studio', 'http://localhost:1234'), openrouter=('OpenRouter', ''),
                         inference_manager=('Ubuntu Inference Manager', 'http://localhost:8400'),
                         vercel=('Vercel AI Gateway', ''), openai_official=('OpenAI', ''),
-                        anthropic=('Anthropic', ''), gemini=('Google Gemini', ''),
+                        anthropic=('Anthropic', ''), gemini=('Google Gemini', ''), chatgpt=('ChatGPT', ''),
                         required_key=('For example: Local Ollama', 'http://localhost:11434'),  # Inherited.
                         optional_key=('', ''))
         self.assertEqual(set(expected), set(PROVIDERS))

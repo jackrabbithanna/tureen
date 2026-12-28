@@ -82,10 +82,14 @@ def host_tools() -> list:
     return [WebSearch()]
 
 
-def listing() -> dict:
+def plan_notice() -> str:
+    return _('Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes.')
+
+
+def listing(plan: bool = False) -> dict:
     """The search as an agent's view lists it for a switch of its own, in a person's words."""
     return {'name': NAME, 'title': _('Web search by the host'),
-            'description': _('The host runs each search and charges for it beside the tokens.')}
+            'description': plan_notice() if plan else _('The host runs each search and charges for it beside the tokens.')}
 
 
 def most_searches(values: Any) -> int:
@@ -161,4 +165,4 @@ def searches(given) -> list:
 
 
 __all__ = ['LEFT', 'MOST_SOURCES', 'MOST_SUGGESTIONS', 'TITLE_MOST', 'UNSAID', 'URL_MOST', 'NAME', 'OUTSIDE', 'PERMITTED', 'SOURCE', 'WebSearch', 'arguments', 'called', 'entry',
-           'failure', 'host_tools', 'listing', 'most_searches', 'results', 'searches', 'sources', 'unsaid', 'words']
+           'failure', 'host_tools', 'listing', 'most_searches', 'plan_notice', 'results', 'searches', 'sources', 'unsaid', 'words']

@@ -30,6 +30,7 @@ FOLDER_SCHEMA = 'io.github.jackrabbithanna.Tureen.FolderSecret'
 # SkillsMP's one token (step 13, WP-309), the person's own, for its searches alone: under a schema of its own too.
 SKILLSMP_SCHEMA = 'io.github.jackrabbithanna.Tureen.SkillsMPToken'
 SKILLSMP_ATTRIBUTES = {'service': 'skillsmp'}
+CHATGPT_SCHEMA = 'io.github.jackrabbithanna.Tureen.ChatGPT'
 
 
 def _state(error):
@@ -45,6 +46,8 @@ class CredentialStore:
         self._lock = RLock()
         # Learnt from the keyring's answers, never by asking it for nothing: until it is first asked, available.
         self.keyring = AVAILABLE
+        self.chatgpt_schema = Secret.Schema.new(CHATGPT_SCHEMA, Secret.SchemaFlags.NONE,
+                                                {key: Secret.SchemaAttributeType.STRING for key in ("host", "slot")})
         self.schema = Secret.Schema.new(
             'io.github.jackrabbithanna.Tureen.ApiKey', Secret.SchemaFlags.NONE,
             {'credential': Secret.SchemaAttributeType.STRING})
@@ -312,3 +315,46 @@ class CredentialStore:
         self.keyring = LOCKED if remaining else AVAILABLE
         if remaining:
             raise CredentialError('The keyring could not remove the token')
+
+    def chatgpt_record(self, host_id, slot, cancellable=None):
+        """Read one ChatGPT record. A locked or ambiguous entry must never look like a new registration."""
+        attributes = {'host': host_id, 'slot': slot}
+        try:
+            found = Secret.password_search_sync(self.chatgpt_schema, attributes, Secret.SearchFlags.ALL, cancellable)
+            if not found:
+                if not self._default_locked(cancellable):
+                    self.keyring = AVAILABLE
+                    return None
+            elif len(found) == 1 and not (isinstance(found[0], Secret.Item) and found[0].get_locked()):
+                value = Secret.password_lookup_sync(self.chatgpt_schema, attributes, cancellable)
+                if value:
+                    self.keyring = AVAILABLE
+                    return value
+            self.keyring = LOCKED
+        except GLib.Error as error:
+            self.keyring = _state(error)
+        raise CredentialError(self.keyring)
+
+    def save_chatgpt_record(self, host_id, slot, value, cancellable=None):
+        attributes = {'host': host_id, 'slot': slot}
+        try:
+            if Secret.password_store_sync(self.chatgpt_schema, attributes, Secret.COLLECTION_DEFAULT,
+                                          'Tureen ChatGPT', value, cancellable):
+                self.keyring = AVAILABLE
+                return
+            self.keyring = LOCKED
+        except GLib.Error as error:
+            self.keyring = _state(error)
+        raise CredentialError(self.keyring)
+
+    def clear_chatgpt_record(self, host_id, slot, cancellable=None):
+        attributes = {'host': host_id, 'slot': slot}
+        try:
+            Secret.password_clear_sync(self.chatgpt_schema, attributes, cancellable)
+            remaining = Secret.password_search_sync(self.chatgpt_schema, attributes, Secret.SearchFlags.ALL, cancellable)
+            self.keyring = LOCKED if remaining else AVAILABLE
+            if not remaining:
+                return
+        except GLib.Error as error:
+            self.keyring = _state(error)
+        raise CredentialError(self.keyring)

@@ -202,7 +202,7 @@ class McpModels(PageRead):
         self.paid = _label('warning')
         self.paid.set_text(_('A paid model is allowed: the user of an outside client may approve its use, which may '
                              'cost money.'))
-        self.adding = RolePicker(self.directory, 'chat', _('the model to add'))
+        self.adding = RolePicker(self.directory, 'chat', _('the model to add'), plans=False)
         self.adding.connect('changed', lambda *_args: self._addable())
         self.add_button = Gtk.Button(label=_('Add Model'), sensitive=False, valign=Gtk.Align.CENTER)
         self.add_button.connect('clicked', self._add)
@@ -245,7 +245,7 @@ class McpModels(PageRead):
         """Whether an entry allowed is on a paid host: any host, for an entry of every host."""
         for host_id, _model in self.allowed or ():
             hosts = self.directory.hosts if host_id is None else [self.directory.host(host_id) or {}]
-            if any(host.get('paid') for host in hosts):
+            if any(host.get('paid') and host.get('provider') != 'chatgpt' for host in hosts):
                 return True
         return False
 
@@ -261,6 +261,10 @@ class McpModels(PageRead):
                 self._removable((None, None), _('Every model of every host'), '')
             for host in self.directory.hosts:
                 name = plain(host.get('name') or host['id'])
+                if host.get('provider') == 'chatgpt':
+                    if (host['id'], None) in allowed:
+                        self._removable((host['id'], None), name, _('Every model'))
+                    continue
                 check = Gtk.CheckButton(active=(host['id'], None) in allowed, valign=Gtk.Align.CENTER)
                 check.connect('toggled', lambda button, host_id=host['id']: self._whole(host_id, button.get_active()))
                 check.update_property([Gtk.AccessibleProperty.LABEL], [_('Every model of {0}').format(name)])
