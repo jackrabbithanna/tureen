@@ -2315,6 +2315,79 @@ class SearchPermitTests(QuestionCase):
             self.assertFalse(any(tool.get('type') == 'web_search' for tool in request.get('tools') or ()))
         self.assertWellFormed(task['id'])
 
+    def settled_off_the_lock(self):
+        """Every permit's settling looks first, from another thread, whether the lock of the run's agents is free, and
+        fails the run where it is held: its tool's thread could never end, and the run, its stop and the engine's stop
+        would wait for ever. The list of what was found, one for each permit settled."""
+        found: list = []
+        settle = Executor._settle
+
+        def look(executor, context, tools, calls, *args, **kwargs):
+            if any(one.written.permit for one in calls):
+                lock = owners.held(context).lock
+
+                def probe():
+                    free = lock.acquire(timeout=5)
+                    if free:
+                        lock.release()
+                    found.append(free)
+                thread = threading.Thread(target=probe, daemon=True)
+                thread.start()
+                thread.join(WAIT)
+                if found[-1:] != [True]:
+                    raise AssertionError('The permit is settled with the lock of the run\'s agents held')
+            return settle(executor, context, tools, calls, *args, **kwargs)
+        patched = patch.object(Executor, '_settle', look)
+        patched.start()
+        self.addCleanup(patched.stop)
+        return found
+
+    def assertLet(self, task_id):
+        """The run has one permit, let with nothing asked, its result written."""
+        permit, = [event for event in self.stored_of(task_id, ev.TOOL_CALL_START) if self.ours(event).get('permit')]
+        result, = [event for event in self.stored_of(task_id, ev.TOOL_CALL_RESULT)
+                   if event['toolCallId'] == permit['toolCallId']]
+        self.assertEqual(self.ours(result)['ending'], ev.ENDED_OK)
+        self.assertEqual(len(self.stored_of(task_id, ev.RUN_STARTED)), 1)  # nobody was asked
+
+    def test_the_search_s_permit_let_with_nothing_asked_holds_up_no_run_with_agents(self):
+        """A run with the tools of sub-agents on and Network access at never hung before its first request: the permit's
+        round waited, with the lock of the run's agents held, for its tool's thread, which takes that lock to end."""
+        self.db.settings.set('approval.network', 'never')
+        patched = patch.object(OllamaProvider, 'model_capabilities',
+                               lambda provider, details: replace(LOCAL_SERVER, web_search=True))
+        patched.start()
+        self.addCleanup(patched.stop)
+        found = self.settled_off_the_lock()
+        task = self.go([piece('Done.'), done()], tools=[*ON, 'web_search'])
+        self.assertEqual((task['status']['state'], found), (rec.COMPLETED, [True]))
+        self.assertLet(task['id'])
+        request, = self.calls
+        self.assertTrue(any(tool.get('type') == 'web_search' for tool in request['tools']))
+        self.assertWellFormed(task['id'])
+
+    def test_the_search_s_permit_let_with_nothing_asked_is_one_for_two_children(self):
+        self.db.settings.set('approval.network', 'never')
+        able = replace(LOCAL_SERVER, web_search=True)
+
+        def capabilities(provider, details):  # the children's model can search; the parent's cannot
+            return able if threading.current_thread().name == 'TureenSubagent' else LOCAL_SERVER
+        patched = patch.object(OllamaProvider, 'model_capabilities', capabilities)
+        patched.start()
+        self.addCleanup(patched.stop)
+        found = self.settled_off_the_lock()
+        self.child('Task A.', answering(piece('A.'), done()))
+        self.child('Task B.', answering(piece('B.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a'), spawn('Task B.', name='b')]), done()],
+                       [piece(calls=[wait('a', seconds=30)]), done()], [piece(calls=[wait('b', seconds=30)]), done()],
+                       [piece('Done.'), done()], tools=[*ON, 'web_search'])
+        self.assertEqual((task['status']['state'], found), (rec.COMPLETED, [True]))
+        self.assertLet(task['id'])
+        for name in ('Task A.', 'Task B.'):
+            request, = self.asked[name]
+            self.assertTrue(any(tool.get('type') == 'web_search' for tool in request['tools']))
+        self.assertWellFormed(task['id'])
+
     def test_a_permit_answered_before_an_agent_takes_the_lock_is_waited_for_by_nobody(self):
         """CI's fault in WP-259 (fixed in 5113a5c): another agent's permit was answered between this agent's look at
         the log and the lock; the wait loop then waited `PERMIT_WAIT` for a result already written. Called directly,

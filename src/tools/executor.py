@@ -1526,8 +1526,10 @@ class Executor:
         agent of the run asks it already (its permit written, with no result), nothing is written and nothing asked
         (an empty `Round`) once its result is written or the stretch ends: looked at and written under the lock of the
         run's agents (`agent.owner.Held`), so two agents never ask it at once, and one does not go on without the
-        answer another agent's question was given. `earlier`, (the option a person chose, the id of the run it was chosen
-        in), of the chat's turn before, stands in for the question where the policy would ask one."""
+        answer another agent's question was given. The call is settled once the lock is let go: its tool runs on a
+        thread that takes the lock as it ends (`_leave`), which the round waits for (`_run`). `earlier`, (the option a
+        person chose, the id of the run it was chosen in), of the chat's turn before, stands in for the question where
+        the policy would ask one."""
         holding = owners.held(context)
         with holding.lock if holding is not None else contextlib.nullcontext():
             state = self._permit_of(context, name) if holding is not None else _PERMIT_NONE
@@ -1550,8 +1552,8 @@ class Executor:
                 return Round()
             written = self.write_calls(context, [{'function': {'name': name, 'arguments': {}}}], tools=tools,
                                        permit=True)
-            calls = [_Call(one, earlier=earlier) for one in written]
-            return self._settle(context, tools, calls, self._read(context), caller=caller)
+        calls = [_Call(one, earlier=earlier) for one in written]
+        return self._settle(context, tools, calls, self._read(context), caller=caller)
 
     def _permit_of(self, context, name: str) -> str:
         """The state of the run's permit for the host's tool `name`, read in one pass of the log: none written
