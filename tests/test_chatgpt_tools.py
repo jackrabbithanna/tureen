@@ -72,6 +72,7 @@ class Script(Transport):
     def __init__(self, case):
         super().__init__()
         self.case = case
+        self.lists = 0
         self.posts = []
         self.replies = []
         self.child = []
@@ -83,6 +84,7 @@ class Script(Transport):
         prepare(message, cancellable)
         self.case.assertEqual(message.get_request_headers().get_one('Authorization'), 'Bearer ' + SECRET)
         if method == 'GET':
+            self.lists += 1
             raw = json.dumps(LIST)
         else:
             self.posts.append(data)
@@ -147,7 +149,8 @@ class ToolsTests(AgentCase):
         self.assertEqual(path.read_text(), 'two' if allow else 'one')
         self.assertEqual([ask['taskId'] for ask in self.questions], [key])
         first, second, third = self.posts
-        self.assertEqual(set(first), {'model', 'input', 'stream', 'store', 'tools'})
+        self.assertEqual(set(first), {'model', 'input', 'stream', 'store', 'tools', 'prompt_cache_key'})
+        self.assertEqual(self.transport.lists, 1)  # for the three replies
         self.assertEqual([row['role'] for row in first['input']], ['developer', 'user'])
         group, = first['tools']
         self.assertEqual((group['type'], group['name']), ('namespace', 'tureen'))
@@ -282,6 +285,11 @@ class ToolsTests(AgentCase):
         self.assertNotIn(subagents.SPAWN, [entry['name'] for entry in child['tools'][0]['tools']])
         self.assertIn('Child answer.', str(self.posts[-1]))
         self.assertTrue(all('max_output_tokens' not in body for body in self.posts))
+        # The run's replies share a cache key, the sub-agent's has its own, and neither holds an id of Tureen's.
+        key, = {body['prompt_cache_key'] for body in self.posts if body is not child}
+        self.assertNotEqual(child['prompt_cache_key'], key)
+        self.assertFalse({key, child['prompt_cache_key']} & {task['id'], task['contextId'], HOST})
+        self.assertEqual(self.transport.lists, 1)
 
     def test_configured_reply_cap(self):
         self.db.settings.set('approval.network', 'never')

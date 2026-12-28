@@ -15,7 +15,7 @@ from gi.repository import Gio
 from host_kit import MemoryKeys
 from src.chatgpt_oauth import PLAN, Tokens
 from src.chatgpt_records import Records, Registration
-from src.chatgpt_sessions import Sessions
+from src.chatgpt_sessions import Learned, Sessions
 from src.agent import loop, summary
 from src.chat_run import Spent, ask_model, check_target, reply_cost, usage_of
 from src.directory import Directory
@@ -24,7 +24,7 @@ from src.engine.events import TUREEN
 from src.engine.hosts import HostCalls
 from src.engine.run import Fail
 from src.providers import ProviderError, RequestCancelled, Transport, too_long
-from src.providers.chatgpt import ChatGPTProvider, LIMIT, USAGE
+from src.providers.chatgpt import ChatGPTProvider, LIMIT, OFFERED_SECONDS, USAGE, cache_key
 from src.records import WireOptions
 from src.sent_files import FILE_NAME
 from src.services import Services
@@ -56,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
             case.started.set()
             case.release.wait(5)
         else:
-            status, content = case.answer
+            status, content = case.answer(case.calls[-1][-1]) if callable(case.answer) else case.answer
         self.send_response(status)
         self.send_header('x-request-id', case.request_id)
         if status == 307:
@@ -120,6 +120,109 @@ class PlanTests(unittest.TestCase):
     def chat(self, model=SLUG, messages=USER, **kwargs):
         return list(self.provider.chat(model, messages, **kwargs))
 
+    def pass_time(self, seconds=OFFERED_SECONDS):
+        seen = self.sessions.learned('one', 0).models
+        for model in seen:
+            seen[model] -= seconds
+
+    def asked(self):
+        """The methods of the requests since it was last called."""
+        methods = [call[0] for call in self.calls]
+        self.calls.clear()
+        return methods
+
+    def test_one_model_list_serves_the_replies_that_follow(self):
+        for _turn in range(3):
+            self.chat()
+        self.chat('alpha')  # in the same list
+        self.assertEqual(self.asked(), ['GET'] + ['POST'] * 4)
+        # Each reply shows the model again, however long the run goes on.
+        for _turn in range(3):
+            self.pass_time(OFFERED_SECONDS - 10)
+            self.chat()
+        self.assertEqual(self.asked(), ['POST'] * 3)
+        self.pass_time()
+        self.chat()
+        self.assertEqual(self.asked(), ['GET', 'POST'])
+        # A list read for the window serves too, and what a newer one leaves out is refused at once.
+        self.pass_time()
+        self.provider.list_models()
+        self.chat()
+        self.assertEqual(self.asked(), ['GET', 'POST'])
+        self.lists = [(200, dict(models=[dict(VISIBLE, slug='new')]))] * 2
+        self.provider.list_models()
+        self.assertRaisesRegex(ProviderError, 'no longer available', self.chat)
+        self.assertEqual(self.asked(), ['GET', 'GET'])
+
+    def test_model_list_is_read_again_after_a_failure_or_a_new_sign_in(self):
+        self.chat()
+        self.answer = 404, dict(error=dict(code='model_not_found', param='model'))
+        self.assertRaises(ProviderError, self.chat)
+        self.assertEqual(self.asked(), ['GET', 'POST', 'POST'])
+        self.lists = [(200, dict(models=[]))]
+        self.assertRaisesRegex(ProviderError, 'no longer available', self.chat)
+        self.assertEqual(self.asked(), ['GET'])
+        self.answer = 200, [DELTA, FINISH]
+        self.chat()
+        list(replace(self.provider, host_id='two').chat(SLUG, USER))
+        self.assertEqual(self.asked(), ['GET', 'POST'] * 2)
+        late = self.sessions.learned('one', 0)
+        entry = self.sessions._entry('one')
+        with entry.lock:
+            entry.generation += 1
+        self.assertRaises(ProviderError, self.chat)
+        self.assertFalse(self.calls)
+        list(replace(self.provider, generation=1).chat(SLUG, USER))
+        self.assertEqual(self.asked(), ['GET', 'POST'])
+        self.assertIsNot(self.sessions.learned('one', 1), late)
+
+    def test_kept_model_list_grants_nothing(self):
+        self.chat()
+        self.asked()
+        self.read.reset_mock()
+        for denied in (None, lambda host, generation, model: model is None):
+            self.assertRaises(ProviderError, list, replace(self.provider, allows=denied).chat(SLUG, USER))
+        self.assertFalse(self.calls)
+        self.read.assert_not_called()
+
+    def test_cache_key_is_one_for_a_conversation(self):
+        brief = [dict(role='system', content='brief')]
+        more = [dict(role='assistant', content='hello'), dict(role='user', content='again')]
+        for messages in (brief + USER, brief + USER + more, brief + more[1:], USER):
+            self.chat(messages=messages)
+        first, second, other, bare = [call[-1]['prompt_cache_key'] for call in self.calls if call[0] == 'POST']
+        self.assertEqual(first, second)
+        self.assertEqual(len({first, other, bare}), 3)
+        for key in (first, other, bare):
+            self.assertRegex(key, '^[0-9a-f]{32}$')
+
+    def test_refused_cache_key_is_left_out_from_then_on(self):
+        code = 'subscription_sharing_unsupported_capability'
+        for refusal in (dict(error=dict(code=code, param='prompt_cache_key')),
+                        dict(detail='Unsupported parameter: prompt_cache_key')):
+            with self.subTest(refusal=refusal):
+                self.answer = lambda body, no=refusal: (
+                    (400, no) if 'prompt_cache_key' in body else (200, [DELTA, FINISH]))
+                with self.assertLogs('src.providers.chatgpt', 'WARNING') as logged:
+                    self.assertEqual(self.chat()[0], dict(message=dict(content='hello')))
+                self.assertNotIn(SECRET, str(logged.output))
+                self.chat()
+                sent = [call[-1] for call in self.calls if call[0] == 'POST']
+                self.assertEqual(['prompt_cache_key' in body for body in sent], [True, False, False])
+                self.assertEqual({**sent[0], 'prompt_cache_key': None}, {**sent[1], 'prompt_cache_key': None})
+                self.assertEqual(self.asked()[0], 'GET')
+                self.sessions._entry('one').learned = Learned(0)
+
+    def test_only_a_refusal_of_the_cache_key_is_sent_again(self):
+        named = dict(code='subscription_sharing_unsupported_capability', param='prompt_cache_key')
+        for answer, posts in (((400, dict(error=dict(named, param='input'))), 1), ((400, dict(detail='No.')), 1),
+                              ((200, [DELTA, dict(type='error', status=400, **named)]), 1),
+                              ((400, dict(error=named)), 2)):
+            with self.subTest(answer=answer):
+                self.answer = answer
+                self.assertRaises(ProviderError, self.chat)
+                self.assertEqual(self.asked(), ['GET'] + ['POST'] * posts)
+
     def test_probe_and_two_turns(self):
         self.assertIn('2', self.provider.probe())
         self.assertEqual(self.calls, [('GET', '/v1/models', 'Bearer ' + SECRET, None)])
@@ -136,7 +239,7 @@ class PlanTests(unittest.TestCase):
         extra = [dict(role='assistant', content='hello'), dict(role='user', content='again')]
         self.chat(messages=messages + extra, thinking='medium')
         items = [dict(role='developer', content='brief'), *USER]
-        body = dict(model=SLUG, input=items, store=False, stream=True)
+        body = dict(model=SLUG, input=items, store=False, stream=True, prompt_cache_key=cache_key(items))
         self.assertEqual([call for call in self.calls if call[0] == 'POST'], [
             ('POST', '/v1/responses', 'Bearer ' + SECRET, body),
             ('POST', '/v1/responses', 'Bearer ' + SECRET, dict(body, input=items + extra, reasoning=dict(effort='medium')))])
@@ -144,6 +247,7 @@ class PlanTests(unittest.TestCase):
 
     def test_disappeared_or_unlisted_slug_has_no_post(self):
         self.services.catalog.request_models(self.provider).result(5)
+        self.pass_time()
         self.lists = [(200, dict(models=[], data=[dict(id=SLUG)]))]
         for model in (SLUG, 'hidden', 'absent', 'key'):
             self.assertRaisesRegex(ProviderError, 'no longer available', self.chat, model)
@@ -185,7 +289,7 @@ class PlanTests(unittest.TestCase):
         self.assertFalse(self.calls)
         self.chat(tools=tools)
         self.assertEqual(self.calls[-1][-1], dict(input=USER, model=SLUG, store=False, stream=True,
-                                                 tools=[dict(type='web_search')],
+                                                 prompt_cache_key=cache_key(USER), tools=[dict(type='web_search')],
                                                  include=['web_search_call.action.sources']))
 
     def test_plan_search_errors_do_not_replay(self):

@@ -1,4 +1,7 @@
 """The two requests a local ChatGPT session can make. Permission belongs to the caller of this connection."""
+import hashlib
+import json
+import logging
 import re
 import time
 import traceback
@@ -17,12 +20,16 @@ from .base import OPTION_LABELS, SEARCHES_LEFT, WEB_SEARCH, Capabilities, Provid
 from .openai import find, table, text
 from .transport import ANSWER, STATUS, ProviderError, RequestCancelled, Soup
 
+log = logging.getLogger(__name__)
+
 USAGE = 'https://chatgpt.com/settings/usage'
 LIMIT = 'subscription_sharing_usage_limit_exceeded'
 RESTRICTED = ('subscription_sharing_user_not_eligible', 'chatpass_v2_scope_not_authorized')
 IDENTITY = ('chatpass_v2_invalid_authorization_context', 'subscription_sharing_invalid_user')
 TEMPORARY = ('subscription_sharing_usage_unavailable', 'subscription_sharing_user_unavailable')
 UNSUPPORTED = ('subscription_sharing_unsupported_capability', 'subscription_sharing_route_not_supported')
+CACHE_KEY = 'prompt_cache_key'
+OFFERED_SECONDS = 60  # as long as `services.ModelCatalog` keeps a list
 
 
 def _limited():
@@ -62,6 +69,13 @@ def describe(model):
     if details['thinking_levels']:
         known.append('thinking')
     return details
+
+
+def cache_key(items):
+    """One key for every request of a conversation, by which the server finds what it read before: a digest of the
+    input through the person's first message. A sub-agent's begins with its own task. No id of Tureen's is in it."""
+    first = next((index for index, item in enumerate(items) if item.get('role') == 'user'), 0)
+    return hashlib.sha256(json.dumps(items[:first + 1]).encode()).hexdigest()[:32]
 
 
 def responses_body(model, messages, options=None, thinking=None, logprobs=False, top_logprobs=None,
@@ -116,7 +130,7 @@ def responses_body(model, messages, options=None, thinking=None, logprobs=False,
                 if part['type'] == 'input_file' and not re.fullmatch(
                         r'data:application/pdf;base64,[A-Za-z0-9+/]+=*', part['file_data']):
                     raise _refused('input_file')
-    body: dict = {'model': model, 'input': items, 'stream': True, 'store': False}
+    body: dict = {'model': model, 'input': items, 'stream': True, 'store': False, CACHE_KEY: cache_key(items)}
     if group:
         body['tools'] = [group]
     if search is not None:
@@ -210,6 +224,8 @@ class _Request:
 
         code = self._field(get('code'))
         param = self._field(get('param'))
+        if param is None and CACHE_KEY in text(raw.get('detail')):
+            param = CACHE_KEY  # refused before the Responses API, which names no field apart from its words
         request = self._field(self.message.get_response_headers().get_one('x-request-id') or
                               get('request_id') or response.get('request_id'))
         kind = STATUS if status else ANSWER
@@ -358,6 +374,12 @@ class ChatGPTProvider(Provider):
     request_body = staticmethod(responses_body)
     list_embedding_models = embedding_context = Provider._unavailable
 
+    def _learned(self):
+        try:
+            return self.sessions.learned(self.host_id, self.generation)
+        except Failed as exc:
+            raise _local_error(exc) from None
+
     def list_models(self, timeout=10, cancellable=None):
         cancel = cancellable or Gio.Cancellable()
         for attempt in range(2):
@@ -368,9 +390,11 @@ class ChatGPTProvider(Provider):
                                                  cancellable=cancel, prepare=request.prepare, failure=request.failure,
                                                  inspect_answer=request.inspect)
                     self.guard(cancel=cancel)
-                    return [{'name': entry['slug'], 'display_name': text(entry.get('display_name')) or entry['slug']}
-                            for entry in platform.entries(raw.get('models'))
-                            if entry.get('visibility') == 'list' and text(entry.get('slug')).strip()]
+                    found = [{'name': entry['slug'], 'display_name': text(entry.get('display_name')) or entry['slug']}
+                             for entry in platform.entries(raw.get('models'))
+                             if entry.get('visibility') == 'list' and text(entry.get('slug')).strip()]
+                    self._learned().models = dict.fromkeys((model['name'] for model in found), time.monotonic())
+                    return found
             except ProviderError as error:
                 if attempt or (error.diagnostics or {}).get('recovery') != 'temporary':
                     raise
@@ -389,8 +413,27 @@ class ChatGPTProvider(Provider):
         body = self.request_body(model, messages, options, thinking, logprobs, top_logprobs, images, format,
                                  keep_alive, tools, **extra)
         self.guard(model, cancel)
-        self.show_model(model, cancellable=cancel)
-        self.guard(model, cancel)
+        learned = self._learned()
+        seen = learned.models.get(model)
+        if seen is None or time.monotonic() - seen >= OFFERED_SECONDS:
+            self.show_model(model, cancellable=cancel)
+            self.guard(model, cancel)
+        if not learned.cache_key:
+            del body[CACHE_KEY]
+        while True:
+            try:
+                yield from self._reply(model, body, timeout, cancel)
+                return
+            except ProviderError as error:
+                if error.kind != STATUS or CACHE_KEY not in body or (error.diagnostics or {}).get('param') != CACHE_KEY:
+                    learned.models.pop(model, None)  # the next request asks for the list again
+                    raise
+            # Refused before any reply, for a field the request can do without. This sign-in's requests leave it out.
+            log.warning('The ChatGPT plan refused %s: requests are sent without it', CACHE_KEY)
+            learned.cache_key = False
+            del body[CACHE_KEY]
+
+    def _reply(self, model, body, timeout, cancel):
         round_ = functions.Round(body)
         unfit = None
         with self._request(model) as request:
@@ -424,6 +467,7 @@ class ChatGPTProvider(Provider):
                         figures = platform.counts(table(response.get('usage')), 0, len(message.get('searches', ())))
                         message['content'] = request.pending
                         reason = 'tool_calls' if 'tool_calls' in message else 'stop'
+                        self._learned().models[model] = time.monotonic()  # a reply shows it as well as the list
                         yield dict(message=message, done=True, done_reason=reason, **figures)
                         return
                 raise ProviderError(_('Response ended before completion.'))

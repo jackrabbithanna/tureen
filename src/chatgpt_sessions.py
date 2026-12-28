@@ -2,7 +2,7 @@
 import threading
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterator
 
@@ -21,6 +21,14 @@ class State:
     status: str
     plan: bool
     generation: int
+
+
+@dataclass
+class Learned:
+    """What the requests of one sign-in have shown, kept in memory only."""
+    generation: int
+    models: dict[str, float] = field(default_factory=dict)  # each model the account offers: when that was last seen
+    cache_key: bool = True  # False once the plan has refused the field
 
 
 class Sessions:
@@ -106,6 +114,15 @@ class Sessions:
         with entry.lock:
             entry.check(generation=generation)
             return entry.records.history_tag
+
+    def learned(self, host: str, generation: int) -> Learned:
+        """Another account or a changed grant begins with nothing. A late request writes to what was dropped."""
+        entry = self._entry(host)
+        with entry.lock:
+            entry.check(generation=generation)
+            if entry.learned.generation != generation:
+                entry.learned = Learned(generation)
+            return entry.learned
 
     def usage_paused(self, host: str, generation: int) -> bool:
         entry = self._entry(host)
@@ -270,6 +287,7 @@ class _Entry:
         self.plan: bool | None = None  # only a successful sign-in or explicit status read can establish this
         self.renewing = False
         self.limited: int | None = None
+        self.learned = Learned(0)
         self.ending = self.deleted = self.closed = False
 
     def waiting(self) -> bool:
