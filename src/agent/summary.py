@@ -757,6 +757,7 @@ class Named:
     makes it ready to be asked: its `Writer`, or `Unmade` where it cannot be."""
     target: dict
     ready: Callable[[], Any]
+    fallback: bool = True
 
 
 @dataclass(frozen=True)
@@ -938,7 +939,7 @@ def _in_passes(app, context, own: Callable[[], Any], passes: Passes, whole: Whol
         if isinstance(by, Writer):
             end = passes.end(start, by.limit if by.limit is not None else whole.limit, by.most, earlier)
         answer = _by(app, context, by, earlier, passes.older[start:end], whole, way, cancel)
-        if isinstance(answer, Unmade) and answer.fallback and named is not None:
+        if isinstance(answer, Unmade) and answer.fallback and named is not None and named.fallback:
             wrote, named, by = _instead(named, answer), None, None
             continue
         if not isinstance(answer, tuple):
@@ -989,7 +990,7 @@ def make(app, context, details, found: Optional[Summary], task_id: Optional[str]
         else:
             answer, wrote = _by(app, context, _readied(context, named.ready), found, made.older, whole, way,
                                 cancel), {'writer': named.target}
-            if isinstance(answer, Unmade) and answer.fallback:
+            if isinstance(answer, Unmade) and answer.fallback and named.fallback:
                 wrote = _instead(named, answer)
                 answer = _by(app, context, _readied(context, own), found, made.older, whole, way, cancel)
         if not isinstance(answer, tuple):

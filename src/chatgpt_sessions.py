@@ -79,6 +79,13 @@ class Sessions:
         """For caches and queued requests. Does not ask the keyring."""
         return self._entry(host).generation
 
+    def connected(self, host: str, generation: int) -> bool:
+        """Preflight without looking up a token. The grant itself is checked at send time."""
+        entry = self._entry(host)
+        with entry.lock:
+            entry.check(generation=generation)
+            return entry.plan and (entry.records.state == 'signedIn' or entry.renewing)
+
     def history_tag(self, host: str, generation: int) -> str:
         """Local to this sign-in, stable across a restart and ordinary token rotation. Grants no access."""
         entry = self._entry(host)
@@ -100,10 +107,13 @@ class Sessions:
             entry.limited = None if reviewed else generation
 
     @contextmanager
-    def authorization(self, host: str, cancellable: Gio.Cancellable, generation: int) -> Iterator[str]:
+    def authorization(self, host: str, cancellable: Gio.Cancellable, generation: int,
+                      check: Callable | None = None) -> Iterator[str]:
         """Hold the request cancellable from the last check through the end of the response."""
         entry = self._entry(host)
         with entry.held(cancellable, generation):
+            if check is not None:
+                check()  # the operation may have ended while waiting for another renewal
             saved = entry.records.read()
             with entry.lock:
                 entry.check(cancellable, generation)
@@ -111,6 +121,8 @@ class Sessions:
                     raise Failed(entry.records.state)
                 if not saved.tokens.plan:
                     raise Failed('planOff')
+            if check is not None:
+                check()
             tokens = entry.current(saved, saved.tokens)
             with entry.lock:
                 entry.check(cancellable, generation)
@@ -229,6 +241,8 @@ class _Entry:
         self.pending: SignIn | None = None
         self.active: set[Gio.Cancellable] = set()
         self.generation = 0
+        self.plan = False  # only a successful sign-in or explicit status read can establish this
+        self.renewing = False
         self.limited: int | None = None
         self.ending = self.deleted = self.closed = False
 
@@ -236,7 +250,9 @@ class _Entry:
         return self.pending is not None and (self.pending.finishing or not self.pending._attempt.ended)
 
     def state(self, status: str, tokens: Tokens | None = None) -> State:
-        return State(self.records.label, status, status == 'signedIn' and bool(tokens and tokens.plan), self.generation)
+        if status == 'signedIn':
+            self.plan = bool(tokens and tokens.plan)
+        return State(self.records.label, status, status == 'signedIn' and self.plan, self.generation)
 
     def check(self, cancel=None, generation=None) -> None:
         if self.closed or self.deleted or self.ending or cancel is not None and cancel.is_cancelled() or \
@@ -271,6 +287,14 @@ class _Entry:
         with self.lock:
             self.check()
             self.records.mark('reconnect')
+            self.renewing = True
+        try:
+            return self._renew(saved, old)
+        finally:
+            with self.lock:
+                self.renewing = False
+
+    def _renew(self, saved: Registration, old: Tokens) -> Tokens:
         try:
             if not old.refresh_token:
                 raise Failed('invalidGrant')
@@ -293,6 +317,7 @@ class _Entry:
             with self.lock:
                 self.check()
                 self.records.mark('signedIn', new_history=fresh.scopes != old.scopes)
+                self.plan = fresh.plan
                 if fresh.scopes != old.scopes:
                     self.generation += 1
             return fresh

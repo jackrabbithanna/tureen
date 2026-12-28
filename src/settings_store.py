@@ -528,7 +528,8 @@ class SettingsDatabase(Repository):
         on hosts that exist. The one list the policy checks (`is_allowed`) and an agent's prompt names."""
         _check_profile(profile)
         with self._get_conn() as conn:
-            hosts = {row[0] for row in conn.execute('SELECT id FROM hosts')}
+            hosts = {row[0] for row in conn.execute('SELECT id, provider FROM hosts')
+                     if profile != 'mcp' or row[1] != 'chatgpt'}
             rows = conn.execute('SELECT host_id, model FROM allowed_models WHERE profile=? ORDER BY id',
                                 (profile,)).fetchall()
         found = merged([(row[0], row[1]) for row in rows], *(entries_of(values) for values in (session, recipe, request)))
@@ -537,7 +538,8 @@ class SettingsDatabase(Repository):
     def is_allowed(self, profile, host_id, model, session=None, recipe=None, request=None):
         """Whether a configured host's model is allowed by the profile's list and each narrowing list given."""
         with self._get_conn() as conn:
-            if not conn.execute('SELECT 1 FROM hosts WHERE id=?', (host_id,)).fetchone():
+            row = conn.execute('SELECT provider FROM hosts WHERE id=?', (host_id,)).fetchone()
+            if row is None or profile == 'mcp' and row[0] == 'chatgpt':
                 _check_profile(profile)
                 return False
         return any(_matches(entry[0], entry[1], host_id, model)

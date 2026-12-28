@@ -287,6 +287,7 @@ tureen_engine_sources = [
   'engine/connection.py',
   'engine/drafts.py',
   'engine/engine.py',
+  'engine/plans.py',
   'engine/errors.py',
   'engine/events.py',
   'engine/feed.py',

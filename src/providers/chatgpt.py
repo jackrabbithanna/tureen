@@ -121,7 +121,7 @@ class _Request:
         connection = self.connection
         connection.guard(self.model, cancel)
         self.secret = self.stack.enter_context(connection.sessions.authorization(
-            connection.host_id, cancel, connection.generation))
+            connection.host_id, cancel, connection.generation, lambda: connection.guard(self.model, cancel)))
         connection.guard(self.model, cancel)
         self.message = message
         message.add_flags(Soup.MessageFlags.NO_REDIRECT)

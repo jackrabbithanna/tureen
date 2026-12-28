@@ -170,6 +170,9 @@ class ModelCatalog:
         key = self.connection_key(connection)
         future: Future = Future()
         plan = connection.kind == 'chatgpt'
+        # A plan job's live guard belongs to one operation. Only its completed
+        # cache entry can safely serve a different permission.
+        owner = id(connection.allows) if plan else None
         if plan:
             try:
                 connection.guard(cancel=cancel)
@@ -181,7 +184,7 @@ class ModelCatalog:
                 future.set_exception(RequestCancelled())
                 return future
             if refresh:
-                current = self._pending.get(((key, kind, name, ''), self._generation(key)))
+                current = self._pending.get(((key, kind, name, ''), self._generation(key), owner))
                 if current is None or current['cancel'].is_cancelled():
                     self.invalidate(connection)
             digest = self._digests.get((key, name), '')
@@ -191,7 +194,7 @@ class ModelCatalog:
                 future.set_result(copy.deepcopy(cached[1]))
                 return future
             generation = self._generation(key)
-            pending_key = (cache_key, generation)
+            pending_key = (cache_key, generation, owner)
             job: Any = self._pending.get(pending_key)
             leader = job is None or job['cancel'].is_cancelled()
             if leader:

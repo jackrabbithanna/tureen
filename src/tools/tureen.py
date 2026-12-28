@@ -469,11 +469,14 @@ class ListModels(Tool):
             return none
         every = any(row['host_id'] is None for row in rows)
         named = {row['host_id'] for row in rows}
-        stored = self.app.storage.get_all_hosts()
+        # Never scan plan catalogues from a tool, including a wildcard list.
+        stored = [host for host in self.app.storage.get_all_hosts() if host.get('provider') != 'chatgpt']
         wanted, where = None, ''
         if args.get('host') is not None:
             try:
                 wanted = targets.host_id(stored, settings.host_by_short_name, args['host'])
+                if not any(host['id'] == wanted for host in stored):
+                    raise targets.NoTarget(targets.UNKNOWN_HOST, args['host'])
             except targets.NoTarget as missing:
                 return ToolResult(error=_no_host(missing, _usable(settings, stored, ctx)))
             where = ' on ' + next((host['name'] for host in stored if host['id'] == wanted), args['host'])
@@ -883,6 +886,7 @@ def _usable(settings, hosts: list, ctx: ToolContext) -> list:
     may use that model. None without a profile: a host the run may not use is never named."""
     if ctx.profile is None or ctx.is_allowed is None:
         return []
+    hosts = [host for host in hosts if host.get('provider') != 'chatgpt']
     rows = settings.allowed_models(ctx.profile)
     if any(row['host_id'] is None for row in rows):
         return hosts
@@ -1011,6 +1015,12 @@ class _AsksAModel(Tool):
             if missing.reason == targets.UNBOUND:
                 raise RoleUnbound(self._missing(missing, ctx), missing.named, self.model_kind) from None
             raise ToolError(self._missing(missing, ctx)) from None
+        host = self.app.storage.get_host(host_id)
+        if host and (host.get('provider') == 'chatgpt' or ctx.plan_access and host_id in ctx.plan_access.hosts):
+            if (ctx.profile == 'mcp' or self.model_kind != 'chat' or not ctx.plan_access
+                    or not ctx.plan_access.may_ask(host_id)):
+                raise ToolError('This run may not use that model.')
+            return host_id, model, None
         if args.get('model') is None or not self.near_names:
             return host_id, model, None
         found = self.near_name(host_id, model, ctx)
@@ -1020,7 +1030,7 @@ class _AsksAModel(Tool):
         """(host record, connection, the catalogue's list, the catalogue's request for it) of the host `host_id`;
         None for a host there is not, or an address that is not one."""
         host = self.app.storage.get_host(host_id)
-        if host is None:
+        if host is None or host.get('provider') == 'chatgpt':
             return None
         kind, method = NAME_LISTS[self.model_kind]
         try:
@@ -1045,6 +1055,8 @@ class _AsksAModel(Tool):
                                       named['host'])
         except targets.NoTarget:
             return  # `risk` says so
+        if ctx.plan_access and host_id in ctx.plan_access.hosts:
+            return
         found = self._listing(host_id)
         if found is None:
             return
@@ -1114,6 +1126,8 @@ class _AsksAModel(Tool):
     def _missing(self, missing: targets.NoTarget, ctx: ToolContext) -> str:
         """Why the call names no model, in words a model reads."""
         kind, named = self.model_kind, missing.named
+        if missing.reason == targets.TWO_HOSTS and any(host.get('provider') == 'chatgpt' for host in missing.found):
+            missing = targets.NoTarget(targets.UNKNOWN_HOST, missing.named)
         if missing.reason in (targets.TWO_HOSTS, targets.UNKNOWN_HOST):
             return _no_host(missing, _usable(self.settings, self.app.storage.get_all_hosts(), ctx))
         if missing.reason == targets.NO_ROLE:
@@ -1257,7 +1271,8 @@ class GenerateText(_AsksAModel):
         who, said = _asked(model, named, ctx), _with_named(ctx)
         try:
             _found, connection, sees, details = chat_run.check_target(self.app, {'hostId': host_id, 'model': model},
-                                                                      wire, False, cancel)
+                                                                      wire, False, cancel, access=ctx.plan_access,
+                                                                      action='tool')
         except RequestCancelled:
             return self.stopped(host, model, ctx)
         except chat_run.CannotSend as exc:

@@ -644,7 +644,8 @@ def ready_writer(app, context, target, asked: WireOptions, spent, cancel) -> Any
     """The model of `target` ready to write a summary (`agent.summary.Writer`), its request sent with `asked` and the
     settings' size of context for it; `agent.summary.Unmade` where it cannot be asked (`chat_run.check_target`)."""
     try:
-        _host, connection, _sees, details = check_target(app, target, asked, cancellable=cancel)
+        _host, connection, _sees, details = check_target(app, target, asked, cancellable=cancel,
+                                                         access=getattr(context, 'plan_access', None), action='summary')
         wire, sizes = with_sizes(app, connection, target['model'], details, asked, context.settings, cancel)
     except RequestCancelled:
         raise
@@ -1555,6 +1556,10 @@ class AgentKind(RunKind):
         host = self.app.storage.get_host(host_id)
         if not host:
             return None
+        if host.get('provider') == 'chatgpt':
+            # Previews run before the tool policy. No catalogue or credential lookup.
+            from ..providers.chatgpt import describe
+            return self.app.connection(host), describe(model)
         connection, catalog = self.app.connection(host), self.app.services.catalog
         details = dict(catalog.models(connection, cancel)).get(model)
         return connection, catalog.details(connection, model, cancel) if details is None else details
@@ -1861,7 +1866,9 @@ class AgentKind(RunKind):
         stretch's window cannot differ."""
         not_asked = ev.tureen_metadata(asked=False) if fresh else None
         try:
-            host, connection, sees, details = check_target(self.app, target, wire, images, cancel, documents)
+            host, connection, sees, details = check_target(
+                self.app, target, wire, images, cancel, documents, getattr(context, 'plan_access', None),
+                'subagent' if owners.of(context) is not None else None)
             wire, sizes = with_sizes(self.app, connection, target['model'], details, wire, context.settings, cancel)
             if connection.kind == 'chatgpt' and context.settings.get(MAX_OUTPUT):
                 connection.capabilities.require(WireOptions(options={'num_predict': context.settings[MAX_OUTPUT]}), host)
@@ -2369,7 +2376,7 @@ class AgentKind(RunKind):
         choice = summaries.chosen(context.settings, stretch.target, lambda *model: self.app.executor.allows(context, *model))
         claims: list = []
         others: list = []
-        named = self.named_writer(context, choice, stretch.spent, cancel, claims, others) if choice is not None else None
+        named = self.named_writer(context, choice, stretch.spent, cancel, claims, others, stretch.target) if choice is not None else None
         try:
             whole = self._whole(stretch, request, limit if reason not in summaries.EARLY else
                                 summaries.early_limit(request.size))
@@ -2388,7 +2395,7 @@ class AgentKind(RunKind):
             return helpless()
         return ended(made.words) if isinstance(made, summaries.Unmade) else made
 
-    def named_writer(self, context, choice, spent, cancel, claims: list, others: list) -> summaries.Named:
+    def named_writer(self, context, choice, spent, cancel, claims: list, others: list, own=None) -> summaries.Named:
         """The model the setting names to write a summary (`agent.summary.chosen`), as `agent.summary.make` asks it: loaded
         as its own settings say, its request within its own context. One the session may not use, whose host or model is
         not there, or whose context is not known, is not asked. Its claim is added to `claims`, its writer to `others`."""
@@ -2403,7 +2410,12 @@ class AgentKind(RunKind):
             if isinstance(by, summaries.Writer):
                 others.append(by)
             return by
-        return summaries.Named(target, ready)
+        access = getattr(context, 'plan_access', None)
+        involved = (choice.target, own)
+        plan = any(named and ((access and named['hostId'] in access.hosts) or
+                             (self.app.storage.get_host(named['hostId']) or {}).get('provider') == 'chatgpt')
+                   for named in involved)
+        return summaries.Named(target, ready, fallback=not plan)
 
     @staticmethod
     def _whole(stretch, request, limit) -> summaries.Whole:

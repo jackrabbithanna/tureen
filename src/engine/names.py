@@ -86,6 +86,8 @@ IMPORT_WAITING = 'notifications/settings/import_waiting'
 # Told to a window's connections alone when an agent sends the person a message (`{noticeId, title, body, contextId}`,
 # step 17, WP-372): the window sends it as a desktop notification, or not, and says which with `notices/answer`.
 MESSAGE = 'notifications/agents/message'
+# Private to the initiating connection. Never put this in the broadcast list.
+PLAN_ASK = 'notifications/plans/ask'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
 CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
            RECIPES_CHANGED, AGENTS_CHANGED, SERVERS_CHANGED, TOOLS_CHANGED, STORAGE_FAILED, FOLDERS_CHANGED,

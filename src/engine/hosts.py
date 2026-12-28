@@ -194,10 +194,14 @@ class HostCalls(own.Part):
         """`hosts/test`: whether a saved host (`id`), or one not saved (`provider`, `url`, `apiKey`), answers, with
         what it said (`message`) or why not (`error`). Within `HOST_SECONDS`; it stores nothing."""
         params = own.params('hosts/test', self._in(params))
+        return self._test_host(params)
+
+    def _test_host(self, params, connection=None, cancel=None):
         context = self._needs_context()
         try:
             if 'id' in params:
-                connection = context.connection(self._host_row(params['id']))
+                if connection is None:
+                    connection = context.connection(self._host_row(params['id']))
             else:
                 kind = provider_class(params['provider'])
                 url = validate_url(params['url'])
@@ -206,7 +210,7 @@ class HostCalls(own.Part):
                 connection = kind(url, None, 'unsaved' if given else None, credentials=_OneKey(given),
                                   transport=context.transport)
             message = self.on_host(connection, lambda cancel: connection.probe(cancellable=cancel),
-                                   lane=None if 'id' in params else UNSAVED)
+                                   lane=None if 'id' in params else UNSAVED, cancel=cancel)
         except (HostError, HostTimedOutError, CredentialRefusedError, UnsupportedOperationError) as exc:
             diagnostic = {'providerError': exc.data} if isinstance(exc, HostError) and exc.data else {}
             return self._out({'ok': False, 'error': exc.message, **diagnostic})

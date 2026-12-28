@@ -3,6 +3,7 @@ import json
 import tempfile
 import time
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -97,14 +98,26 @@ class ToolsTests(AgentCase):
         self.posts = self.transport.posts
         self.provider = chatgpt.ChatGPTProvider(URL, HOST, sessions=sessions, generation=0, transport=self.transport,
                                                allows=lambda host, generation, model: host == HOST and generation == 0)
-        self.enterContext(patch.object(self.context, 'connection', return_value=self.provider))
+        self.context.chatgpt = sessions
+        self.assertTrue(sessions.state(HOST).plan)
+        self.context.providers.transport = self.transport
+        holder = self.engine.holder('window')
+        self.addCleanup(self.engine.let_go, holder)
+        self.questions = []
+
+        def approve(method, ask):
+            self.questions.append(ask)
+            self.engine.answer_plan(dict(operationId=ask['operationId'], decision='allow'), holder)
+        holder.notify = approve
+        for name in ('send', 'compact_session'):
+            self.enterContext(patch.object(self.engine, name, partial(getattr(self.engine, name), holder=holder)))
         self.context.services.catalog.models.side_effect = lambda *args, **kw: [(SLUG, chatgpt.describe(SLUG))]
         self.plan = RequestSettings(target=ModelTarget(HOST, None, SLUG), wire=WireOptions(), view=ViewState())
 
     def completed(self, task):
         self.assertEqual(task['status']['state'], rec.COMPLETED, self.closing(task['id']))
 
-    def coding(self, allow):
+    def coding(self, allow, target=TARGET):
         root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         work = root / 'project'
         work.mkdir()
@@ -113,13 +126,15 @@ class ToolsTests(AgentCase):
         path = work / 'notes.txt'
         path.write_text('one')
         self.transport.replies = [events(PHASE, REASON, call()), events(call('edit', 'edit1', EDIT)), [DELTA, FINISH]]
-        task = self.run_agent(target=TARGET, tools=['read', 'edit'], folder=str(work))
+        task = self.run_agent(target=target, tools=['read', 'edit'], folder=str(work))
         key = task['id']
         self.assertIn(task['status']['state'], rec.WAITING, self.closing(key))
         self.assertEqual(path.read_text(), 'one')
         self.assertEqual(len(self.posts), 2)
+        run = self.engine._runs[key]
         self.completed(self.respond(key, 'allow_once' if allow else 'reject_once'))
         self.assertEqual(path.read_text(), 'two' if allow else 'one')
+        self.assertEqual([ask['taskId'] for ask in self.questions], [key])
         first, second, third = self.posts
         self.assertEqual(set(first), {'model', 'input', 'stream', 'store', 'tools'})
         self.assertEqual([row['role'] for row in first['input']], ['developer', 'user'])
@@ -138,6 +153,13 @@ class ToolsTests(AgentCase):
         self.assertNotIn(SECRET, str(self.stored(key)))
         self.assertNotIn('test-client', str(self.stored(key)))
         self.assertWellFormed(key)
+        return run
+
+    def test_role_coding_approval(self):
+        self.db.settings.bind_role('orchestrator', HOST, SLUG)
+        run = self.coding(True, None)
+        self.assertNotIn('target', run.request)
+        self.assertTrue(run.plan_access.bound)
 
     def test_coding_refusal(self):
         self.coding(False)

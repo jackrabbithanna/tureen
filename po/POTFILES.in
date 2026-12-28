@@ -72,6 +72,7 @@ src/engine/changes.py
 src/engine/folders.py
 src/engine/notes.py
 src/engine/engine.py
+src/engine/plans.py
 src/engine/hosts.py
 src/engine/imports.py
 src/engine/jobs.py

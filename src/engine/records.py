@@ -643,14 +643,14 @@ COMMON: dict = {
     'overrides': _object, 'allowedModels': lambda v: isinstance(v, list) and all(isinstance(i, dict) for i in v),
     'roles': _object, 'settings': _is_resolved, 'profile': lambda v: v in PROFILES,
     'canAnswer': lambda v: isinstance(v, bool), 'askWindow': lambda v: isinstance(v, bool), 'yes': _is_yes,
-    'typed': lambda v: v is True,
+    'typed': lambda v: v is True, 'noPlan': lambda v: v is True,
     # The hosts whose switch for a cache kept an hour (`hosts.cache_hour`) was on as an agent's or a recipe's run began,
     # by id; left out where none was. A later stretch and a restart go by it, whatever the switch says by then.
     'cacheHourHosts': _strings,
     'keep': lambda v: v in KEEPS, 'askClient': lambda v: v is True, 'quick': lambda v: v is True,
 }
 # What the daemon writes into a request record, and a client may not send.
-DAEMON_FIELDS = ('settings', 'profile', 'typed', 'cacheHourHosts')
+DAEMON_FIELDS = ('settings', 'profile', 'typed', 'cacheHourHosts', 'noPlan')
 # What only a client of kind `command` may send (the `cli` profile, `names.CLIENT_KINDS`); from any other the
 # request is refused (`engine`). `runGrants` among them (WP-184): an agent's run's, and that of a recipe that works in
 # a folder (WP-230).
@@ -777,7 +777,7 @@ def request_record(kind: str, **fields) -> dict:
 def check_request(record: Any, from_client: bool = True) -> dict:
     """Refuse a request record that is unknown or malformed; return it if not.
 
-    From a client it may not carry `settings`, `profile`, `typed` or `cacheHourHosts`: the daemon writes what
+    From a client it may not carry `settings`, `profile`, `typed`, `noPlan` or `cacheHourHosts`: the daemon writes what
     the run started with. Whether the client may send `canAnswer`, `askWindow`, `yes` and `keep` depends on its kind, which only the engine knows. A chat's, a comparison's or a
     conversation's `editor` is client state, kept and echoed, which no reader but its client reads; it may hold no more than
     `EDITOR_BYTES`.

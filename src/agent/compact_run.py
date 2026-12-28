@@ -197,7 +197,7 @@ class CompactKind(RunKind):
         named = None
         if choice is not None and (summaries.same_model(choice.target, target) or
                                    not choice.allowed and summaries.same_model(own, target)):
-            named = self.agent.named_writer(context, choice, spent, cancel, claims, writers)
+            named = self.agent.named_writer(context, choice, spent, cancel, claims, writers, own)
             writes = own  # where the one named cannot
 
         def ready():
@@ -279,7 +279,9 @@ class CompactKind(RunKind):
         if look.cut is None or look.whole is None:
             return 0
         whole, limit, most = _early(look.whole), look.whole.limit, None
-        if target is not None and not summaries.same_model(look.target, target):
+        if target is not None and not summaries.same_model(look.target, target) and not any(
+                named and (self.app.storage.get_host(named['hostId']) or {}).get('provider') == 'chatgpt'
+                for named in (target, look.target)):
             cancel = Gio.Cancellable()
             timer = threading.Timer(HOST_SECONDS, cancel.cancel)
             timer.daemon = True
@@ -499,7 +501,10 @@ class CompactKind(RunKind):
             connection = None  # an address that is no address
         if connection is None or target is None:
             return 0, lambda messages: carried_for(messages, Capabilities(), None, None, None)
-        if read is None:
+        if connection.kind == 'chatgpt':
+            # A dry run has no permission, even to read a cached catalogue.
+            pages = connection.capabilities.page_tokens if read is not False else 0
+        elif read is None:
             pages = page_figure(connection, self.app.services.catalog.cached_details(connection, target['model']))
         else:
             pages = connection.capabilities.page_tokens if read else 0

@@ -470,7 +470,7 @@ class CannotSend(ValueError):
         self.reason = reason
 
 
-def check_target(app, target, wire, images=False, cancellable=None, documents=False):
+def check_target(app, target, wire, images=False, cancellable=None, documents=False, access=None, action=None):
     """(host, connection, sees images, the model's details or None) for the record's target, or ValueError
     (`CannotSend` for what has to change first, as the tab says it; ProviderError for an address that is not one, or
     a host that cannot say). `images` says whether this turn attaches any, `documents` whether it attaches a PDF.
@@ -488,7 +488,10 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
         raise CannotSend(LOADING, _('Wait for this model to finish loading before sending.'))
     if model_key(host, model) in app.services.models.reserved:
         raise CannotSend(UNLOADING, _('Wait for this model to finish unloading before sending.'))
-    connection = app.connection(host)
+    if access is not None and (host.get('provider') == 'chatgpt' or host['id'] in access.hosts):
+        connection = access.connection(host, model, action, cancellable)
+    else:
+        connection = app.connection(host)
     models = dict(app.services.catalog.models(connection, cancellable))
     if model not in models:
         raise CannotSend(GONE, _('Selected model is no longer available.'))
@@ -2230,7 +2233,8 @@ class ChatKind(RunKind):
         parts = (context.message or {}).get('parts', [])
         images = attached_kinds(context.message)[0] if first_ask else False
         try:
-            host, connection, sees, details = check_target(app, record['target'], sending, images, cancel)
+            host, connection, sees, details = check_target(app, record['target'], sending, images, cancel,
+                                                            access=context.plan_access)
             if first_ask and knowledge.get('enabled') and choice != WITHOUT:
                 validate_rag(knowledge)
         except RequestCancelled:

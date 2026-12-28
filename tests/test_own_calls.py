@@ -45,6 +45,7 @@ LARGEST_IMAGE = 50 * 1024 * 1024
 PNG = export_files.PNG
 # Calls with params any session may be given, for the access tables: each method's least valid params.
 SOME = {
+    'plans/prepare': {'hostId': 'x', 'action': 'list'}, 'plans/answer': {'operationId': 'x', 'decision': 'decline'},
     'sessions/get': {'contextId': 'x'}, 'sessions/overview': {}, 'sessions/list': {}, 'sessions/search': {'query': 'a'},
     'sessions/context': {'contextId': 'x'}, 'sessions/plan': {'contextId': 'x'},
     'sessions/planDocument': {'contextId': 'x'}, 'sessions/clearPlanDocument': {'contextId': 'x'},
@@ -149,7 +150,8 @@ WRITES = {'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
           'skills/install', 'skills/discard', 'skillsmp/search', 'modelSettings/set',
           'changes/revert',  # the window's and the person's terminal's (`tureen revert`, WP-377)
           'notes/list'}  # the list writes nothing, and is the person's: no command an agent runs is given it
-WINDOW_CALLS = {'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
+WINDOW_CALLS = {'plans/prepare', 'plans/answer',
+                'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'notices/answer', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
                 'servers/log', 'servers/resources', 'servers/readResource', 'servers/prompts',

@@ -269,6 +269,7 @@ class RunContext:
 
     def __init__(self, run):
         self._run = run
+        self.plan_access = getattr(run, 'plan_access', None)
         self.task_id: str = run.task_id
         self.context_id: str = run.context_id
         self.stretch_id: str = run.stretch_id
