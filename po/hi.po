@@ -1657,6 +1657,66 @@ msgstr "इस आरेख को बनाने में बहुत अध
 msgid "This diagram could not be drawn."
 msgstr "यह आरेख बनाया नहीं जा सका।"
 
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "आरेख"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "छोटा करें (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "छोटा करें"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "बड़ा करें (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "बड़ा करें"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "फ़िट करें"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "विंडो में फ़िट करें (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "वास्तविक आकार (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "इस रूप में सहेजें… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "स्रोत और पाठ"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "स्रोत और पाठ (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "स्रोत"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "पाठ रूप"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "इस आरेख का कोई पाठ रूप नहीं है।"
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Markdown पूर्वावलोकन"

@@ -85,3 +85,5 @@
 .diff-view { padding: 4px 8px; }
 .diff-added { color: var(--success-color); background-color: alpha(var(--success-bg-color), 0.12); }
 .diff-removed { color: var(--error-color); background-color: alpha(var(--error-bg-color), 0.12); }
+/* A diagram at full size: where the keys that move it go. */
+.diagram-view:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }

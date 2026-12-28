@@ -1606,6 +1606,66 @@ msgstr "この図の描画に時間がかかりすぎました。"
 msgid "This diagram could not be drawn."
 msgstr "この図を描画できませんでした。"
 
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "図"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "縮小 (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "縮小"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "拡大 (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "拡大"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "全体表示"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "ウィンドウに合わせる (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "実際のサイズ (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "名前を付けて保存… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "ソースとテキスト"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "ソースとテキスト (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "ソース"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "テキスト形式"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "この図にはテキスト形式がありません。"
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Markdownをプレビュー"

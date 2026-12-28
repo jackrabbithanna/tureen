@@ -26,6 +26,7 @@ from src.export import diagram_file_name
 from src.markdown_view import MarkdownView
 from src.widgets import feedback
 from src.widgets import timeline as tl
+from src.widgets.diagram_window import DiagramWindow
 from test_chat_view import ToolCase, answer, calls, done, find, piece
 from test_plan_window import PlanWindowCase, write
 from test_quick_ask import QuickCase
@@ -459,6 +460,17 @@ def six_drawn(widget):
     return [block.source for block in found] == list(SIX.values()) and all(pictured(block) for block in found)
 
 
+def opens_and_closes_with(window, block):
+    """Open shows the block's diagram at full size over `window`, and closing that closes it."""
+    block.open.emit('clicked')
+    found = [each for each in Gtk.Window.list_toplevels() if isinstance(each, DiagramWindow) and not each.closed]
+    if [(each.source, each.get_transient_for()) for each in found] != [(block.source, window)]:
+        raise AssertionError(f'Opened: {found}')
+    pump_until(lambda: found[0].get_mapped() and found[0].view.ready, timeout=DRAWN)
+    window.close()
+    pump_until(lambda: found[0].closed and not found[0].get_mapped(), timeout=WAIT)
+
+
 class ChatTests(ToolCase):
     def test_the_six_types_are_drawn_in_a_chat_kept_and_exported(self):
         window, tab = self.window()
@@ -515,6 +527,7 @@ class PlanAndAgentTests(PlanWindowCase):
         pump_until(lambda: row() is not None and six_drawn(row()), timeout=DRAWN)
         plan = self.open_from_page(tab, 1)
         pump_until(lambda: six_drawn(plan.view), timeout=DRAWN)
+        opens_and_closes_with(plan, blocks(plan.view)[0])
 
 
 class QuickAskTests(QuickCase):
@@ -525,6 +538,7 @@ class QuickAskTests(QuickCase):
         quick.present()
         exchange = self.answered(quick, 'Draw them.')
         pump_until(lambda: six_drawn(exchange.answer), timeout=DRAWN)
+        opens_and_closes_with(quick, blocks(exchange.answer)[0])
 
 
 if __name__ == '__main__':

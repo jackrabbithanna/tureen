@@ -1696,6 +1696,66 @@ msgstr "Η σχεδίαση αυτού του διαγράμματος διήρ�
 msgid "This diagram could not be drawn."
 msgstr "Δεν ήταν δυνατή η σχεδίαση αυτού του διαγράμματος."
 
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "Διάγραμμα"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "Σμίκρυνση (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "Σμίκρυνση"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "Μεγέθυνση (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "Μεγέθυνση"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "Προσαρμογή"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "Προσαρμογή στο παράθυρο (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "Πραγματικό μέγεθος (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "Αποθήκευση ως… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "Πηγαίο κείμενο και μορφή κειμένου"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "Πηγαίο κείμενο και μορφή κειμένου (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "Πηγαίο κείμενο"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "Μορφή κειμένου"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "Αυτό το διάγραμμα δεν έχει μορφή κειμένου."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Προεπισκόπηση Markdown"

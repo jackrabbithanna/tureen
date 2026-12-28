@@ -1668,6 +1668,66 @@ msgstr "Bu diyagramın çizilmesi çok uzun sürdü."
 msgid "This diagram could not be drawn."
 msgstr "Bu diyagram çizilemedi."
 
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "Diyagram"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "Uzaklaştır (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "Uzaklaştır"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "Yakınlaştır (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "Yakınlaştır"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "Sığdır"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "Pencereye Sığdır (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "Gerçek Boyut (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "Farklı Kaydet… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "Kaynak ve Metin"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "Kaynak ve Metin (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "Kaynak"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "Metin Biçimi"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "Bu diyagramın metin biçimi yok."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Markdown Önizlemesi"

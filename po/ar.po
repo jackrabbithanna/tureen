@@ -1657,6 +1657,66 @@ msgstr "استغرق رسم هذا المخطط وقتًا طويلًا جدًا
 msgid "This diagram could not be drawn."
 msgstr "تعذّر رسم هذا المخطط."
 
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "مخطط"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "تصغير (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "تصغير"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "تكبير (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "تكبير"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "ملاءمة"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "ملاءمة النافذة (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "الحجم الفعلي (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "حفظ باسم… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "المصدر والنص"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "المصدر والنص (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "المصدر"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "الشكل النصي"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "ليس لهذا المخطط شكل نصي."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "معاينة Markdown"

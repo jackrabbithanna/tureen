@@ -1681,6 +1681,66 @@ msgstr "Малювання цієї діаграми тривало надто �
 msgid "This diagram could not be drawn."
 msgstr "Не вдалося намалювати цю діаграму."
 
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "Діаграма"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "Зменшити (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "Зменшити"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "Збільшити (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "Збільшити"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "Вмістити"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "Вмістити у вікно (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "Справжній розмір (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "Зберегти як… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "Джерело і текст"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "Джерело і текст (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "Джерело"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "Текстова форма"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "Ця діаграма не має текстової форми."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Перегляд Markdown"

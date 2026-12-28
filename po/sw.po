@@ -1685,6 +1685,66 @@ msgstr "Mchoro huu ulichukua muda mrefu mno kuchorwa."
 msgid "This diagram could not be drawn."
 msgstr "Mchoro huu haukuweza kuchorwa."
 
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "Mchoro"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "Punguza Ukubwa (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "Punguza Ukubwa"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "Ongeza Ukubwa (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "Ongeza Ukubwa"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "Tosheza"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "Tosheza Kwenye Dirisha (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "Ukubwa Halisi (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "Hifadhi Kama… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "Chanzo na Maandishi"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "Chanzo na Maandishi (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "Chanzo"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "Umbo la Maandishi"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "Mchoro huu hauna umbo la maandishi."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Hakiki Markdown"

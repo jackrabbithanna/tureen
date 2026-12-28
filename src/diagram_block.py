@@ -8,6 +8,8 @@ window). With none told, a block stays code.
 once there is nothing left to draw; the main loop only takes the result. Whoever asked may go meanwhile (`withdraw`): a
 block does as it leaves the screen, and asks again as it comes back.
 
+**At full size** a diagram is seen in a window of its own (`widgets.diagram_window`), which **Open** opens.
+
 **What is kept,** so that a row bound again has its height, and mostly its picture, at once: the size of each diagram drawn,
 or what is wrong with it (`PLACES`), and the pictures shown last (`KEPT_BYTES`). A block lets go of its own picture when it
 leaves the screen, so that views that have closed hold none."""
@@ -98,6 +100,17 @@ def label_of(result: dict) -> str:
     return result.get('title') or _('Diagram ({0})').format(re.sub(r'(?:-v\d+|Diagram)$', '', result['type']))
 
 
+def said_of(result: dict) -> str:
+    """What a screen reader says of a diagram: its description and its text form, where it has them."""
+    return '\n'.join(text for text in (result.get('description'), result.get('text')) if text)
+
+
+def texture_of(surface: Any) -> Gdk.Texture:
+    """A cairo surface as a texture; off the main loop too."""
+    return Gdk.MemoryTexture.new(surface.get_width(), surface.get_height(), Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED,
+                                 GLib.Bytes.new(bytes(surface.get_data())), surface.get_stride())
+
+
 class Asked:
     """A drawing on its way, and who waits for it."""
 
@@ -173,12 +186,8 @@ class Drawings:
         if error is None:
             try:
                 surface = raster.pixels(result['svg'], result['width'], result['height'], scale, PICTURE_PIXELS)
-                texture = Gdk.MemoryTexture.new(
-                    surface.get_width(), surface.get_height(), Gdk.MemoryFormat.B8G8R8A8_PREMULTIPLIED,
-                    GLib.Bytes.new(bytes(surface.get_data())), surface.get_stride())
-                said = '\n'.join(text for text in (result.get('description'), result.get('text')) if text)
-                return Picture(texture, math.ceil(result['width']), math.ceil(result['height']), result.get('title', ''),
-                               label_of(result), said)
+                return Picture(texture_of(surface), math.ceil(result['width']), math.ceil(result['height']),
+                               result.get('title', ''), label_of(result), said_of(result))
             except raster.Unavailable:
                 error = {'reason': 'unavailable'}
             except Exception:
@@ -285,6 +294,52 @@ class DiagramPicture(Gtk.Widget):
                 Graphene.Rect().init((width - wide) / 2, 0, wide, high))
 
 
+def save_diagram(root: Any, kind: str, source: str, title: str, failed: Callable[[str], None]) -> None:
+    """Save As…: a diagram written where the person chooses, as `svg` (the engine's answer for light, unchanged), `png` (that
+    drawn at twice its size) or `mmd` (the source). What came of it is said in the window, `root`; where it has no toasts,
+    `failed` is told why a saving failed, or '' for one that did not."""
+    from .export import choose_save, diagram_file_name
+    from .widgets.feedback import toast
+    known = drawings()
+    if known is None:
+        return
+    engine = known.engine
+
+    def data() -> bytes:
+        if kind == 'mmd':
+            return source.encode('utf-8', 'replace')
+        result = engine.draw_diagram({'source': source, 'scheme': 'light'})
+        if 'error' in result:
+            raise ValueError(fault_words(result['error']))
+        if kind == 'svg':
+            return result['svg'].encode('utf-8')
+        return raster.png(result['svg'], result['width'], result['height'])
+
+    def done(error: Optional[str]) -> None:
+        words = _('Diagram saved') if error is None else _('The diagram could not be saved: {0}').format(error)
+        if getattr(root, 'toast_overlay', None) is None:
+            failed(words if error is not None else '')
+        elif root.get_mapped():  # else closed meanwhile
+            toast(root, words)
+    choose_save(root, lambda work: known.submit('save', work), _('Save Diagram'), diagram_file_name(title, kind), data, done)
+
+
+class SaveAs(Gtk.MenuButton):
+    """**Save As…**, with a menu of the three kinds; `save(kind)` is told of the one chosen."""
+    __gtype_name__ = 'TureenDiagramSaveAs'
+
+    def __init__(self, save: Callable[[str], None]) -> None:
+        menu = Gio.Menu()
+        for words, kind in ((_('SVG Image'), 'svg'), (_('PNG Image'), 'png'), (_('Mermaid Text'), 'mmd')):
+            menu.append(words, f'diagram.save::{kind}')
+        super().__init__(label=_('Save As…'), menu_model=menu)
+        action = Gio.SimpleAction.new('save', GLib.VariantType.new('s'))
+        action.connect('activate', lambda _action, kind: save(kind.get_string()))
+        actions = Gio.SimpleActionGroup()
+        actions.add_action(action)
+        self.insert_action_group('diagram', actions)
+
+
 class DiagramBlock(Gtk.Box):
     """See the module. `code` is the source as the code block it would have been, made by the view, and `update_code` puts
     another source into it; `toolbar` is that block's own, which gives way to the diagram's while there is one."""
@@ -309,17 +364,11 @@ class DiagramBlock(Gtk.Box):
         self.copy_source = Gtk.Button(label=_('Copy Source'))
         from .widgets.feedback import copy_text
         self.copy_source.connect('clicked', lambda button: copy_text(button, self.source))
-        menu = Gio.Menu()
-        for words, kind in ((_('SVG Image'), 'svg'), (_('PNG Image'), 'png'), (_('Mermaid Text'), 'mmd')):
-            menu.append(words, f'diagram.save::{kind}')
-        self.save_as = Gtk.MenuButton(label=_('Save As…'), menu_model=menu)
-        save = Gio.SimpleAction.new('save', GLib.VariantType.new('s'))
-        save.connect('activate', lambda _action, kind: self.save(kind.get_string()))
-        actions = Gio.SimpleActionGroup()
-        actions.add_action(save)
-        self.insert_action_group('diagram', actions)
+        self.save_as = SaveAs(self.save)
+        self.open = Gtk.Button(label=_('Open'))
+        self.open.connect('clicked', lambda _button: self._open())
         self.bar = Adw.WrapBox(child_spacing=6, line_spacing=6, halign=Gtk.Align.END)
-        for button in (self.show_source, self.copy_source, self.save_as):
+        for button in (self.show_source, self.copy_source, self.save_as, self.open):
             self.bar.append(button)
         for widget in (self.picture, self.code, self.note, self.bar):
             self.append(widget)
@@ -433,37 +482,21 @@ class DiagramBlock(Gtk.Box):
         for name, wanted in (('dim-label', quiet), ('error', not quiet)):
             (self.note.add_css_class if wanted else self.note.remove_css_class)(name)
 
-    # Saving.
+    # What its buttons do.
+
+    def _open(self) -> None:
+        from .widgets.diagram_window import open_diagram
+        open_diagram(self.open, self.source or '', self.title)
 
     def save(self, kind: str) -> None:
-        """Save As…: the diagram written where the person chooses, as `svg` (the engine's answer for light, unchanged),
-        `png` (that drawn at twice its size) or `mmd` (the source)."""
-        from .export import choose_save, diagram_file_name
-        from .widgets.feedback import toast
-        known, source = drawings(), self.source or ''
-        if known is None:
-            return
-        engine, root = known.engine, self.get_root()
+        source = self.source or ''
 
-        def data() -> bytes:
-            if kind == 'mmd':
-                return source.encode('utf-8', 'replace')
-            result = engine.draw_diagram({'source': source, 'scheme': 'light'})
-            if 'error' in result:
-                raise ValueError(fault_words(result['error']))
-            if kind == 'svg':
-                return result['svg'].encode('utf-8')
-            return raster.png(result['svg'], result['width'], result['height'])
-
-        def done(error: Optional[str]) -> None:
-            words = _('Diagram saved') if error is None else _('The diagram could not be saved: {0}').format(error)
-            if getattr(root, 'toast_overlay', None) is not None:
-                toast(root, words)
-            elif source == self.source:  # Quick Ask has no toasts: a failure stands under the diagram
-                self._failure = words if error is not None else ''
+        def failed(words: str) -> None:
+            if source == self.source:
+                self._failure = words
                 self._arrange()
-        choose_save(root, lambda work: known.submit('save', work), _('Save Diagram'), diagram_file_name(self.title, kind),
-                    data, done)
+        save_diagram(self.get_root(), kind, source, self.title, failed)
 
 
-__all__ = ['DiagramBlock', 'DiagramPicture', 'Drawings', 'drawings', 'fault_words', 'tell']
+__all__ = ['DiagramBlock', 'DiagramPicture', 'Drawings', 'SaveAs', 'drawings', 'fault_words', 'label_of', 'said_of',
+           'save_diagram', 'scheme', 'tell', 'texture_of']

@@ -1605,6 +1605,66 @@ msgstr "이 다이어그램을 그리는 데 시간이 너무 오래 걸렸습�
 msgid "This diagram could not be drawn."
 msgstr "이 다이어그램을 그릴 수 없습니다."
 
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "다이어그램"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "축소 (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "축소"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "확대 (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "확대"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "맞춤"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "창에 맞춤 (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "실제 크기 (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "다른 이름으로 저장… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "소스 및 텍스트"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "소스 및 텍스트 (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "소스"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "텍스트 형식"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "이 다이어그램에는 텍스트 형식이 없습니다."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Markdown 미리 보기"

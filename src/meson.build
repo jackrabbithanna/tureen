@@ -242,6 +242,7 @@ tureen_widget_sources = [
   'widgets/plan_question.py',
   'widgets/plan_window.py',
   'widgets/changes_window.py',
+  'widgets/diagram_window.py',
   'widgets/run_changes.py',
   'widgets/run_split.py',
   'widgets/ask_question.py',
