@@ -69,7 +69,7 @@ from . import agents, chat, folders, model_options, options, statuses
 # with no working folder may not name, named here so that a command loads nothing of the agent; the role a run with no
 # model uses (`settings_store.ORCHESTRATOR`).
 KIND, DEFAULT, ORCHESTRATOR = 'agent', 'agent', 'orchestrator'
-FILE_TOOLS = ('ls', 'find', 'grep', 'read', 'write', 'edit', 'shell', 'command', 'git')
+FILE_TOOLS = ('ls', 'find', 'grep', 'read', 'write', 'edit', 'export_diagram', 'shell', 'command', 'git')
 # The result whose text is an agent's answer (`chat_run.HANDLE`, the first).
 ANSWER = 'text#1'
 # What `--tools` takes besides names.

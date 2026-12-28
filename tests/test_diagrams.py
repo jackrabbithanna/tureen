@@ -18,6 +18,7 @@ import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from xml.etree import ElementTree
 
 import test_client
 from engine_kind import until
@@ -172,6 +173,62 @@ class DrawingTests(Case):
                 self.assertIn('svg', drawn)
                 for part in never:
                     self.assertNotIn(part, drawn['svg'])
+
+
+class AddressTests(Case):
+    """No drawing asks a viewer for anything: no address of the web, no file, whatever the source says (WP-399)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.shared = Renderer()
+        cls.addClassCleanup(cls.shared.close)
+
+    def addresses(self, source):
+        """What the elements of a drawing point to, in every attribute that a viewer reads an address from."""
+        svg = self.shared.draw(source, 'light')['svg']
+        found = []
+        for element in ElementTree.fromstring(svg).iter():
+            for name, value in element.attrib.items():
+                if name.rpartition('}')[2] in ('href', 'src') or re.search(r'url\(\s*[^#\s]', value):
+                    found.append(value)
+            self.assertNotIn(element.tag.rpartition('}')[2], ('script', 'foreignObject', 'use', 'iframe'))
+            self.assertNotRegex(element.text or '' if element.tag.endswith('}style') else '', r'@import|url\(')
+        return found
+
+    def test_a_picture_from_an_address_or_a_file_is_not_named_and_one_in_the_source_stays(self):
+        dot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+        for place in ('https://example.invalid/x.png', 'http://example.invalid/x.svg', '../x.png', '/etc/x.png',
+                      '//example.invalid/x.png', 'file:///etc/x.png'):
+            with self.subTest(place=place):
+                self.assertEqual(self.addresses(f'flowchart TD\n  A@{{ img: "{place}", label: "One", w: 60, h: 60 }}'), [])
+        self.assertEqual(self.addresses(f'flowchart TD\n  A@{{ img: "{dot}", label: "One", w: 60, h: 60 }}'), [dot])
+
+    def test_a_link_leaves_its_words_and_no_address(self):
+        place = 'https://example.invalid/x'
+        for source in (f'flowchart TD\n  A[Words] --> B\n  click A href "{place}" "Tip" _blank',
+                       f'flowchart TD\n  A["`[Words]({place})`"]',
+                       f'classDiagram\n  class Words\n  click Words href "{place}"',
+                       f'stateDiagram-v2\n  Words --> B\n  click Words href "{place}"',
+                       f'gantt\n  dateFormat YYYY-MM-DD\n  section S\n  Words : a1, 2024-01-01, 3d\n  click a1 href "{place}"'):
+            with self.subTest(source=source):
+                self.assertEqual(self.addresses(source), [])
+                self.assertIn('Words', self.shared.draw(source, 'light')['svg'])
+
+    def test_a_style_that_names_an_address_is_refused_or_leaves_nothing(self):
+        for line in ('style A fill:url(https://example.invalid/x)', 'classDef c fill:url(https://example.invalid/x)',
+                     'style A background-image:url(https://example.invalid/x)', 'linkStyle 0 stroke:url(//example.invalid/x)'):
+            with self.subTest(line=line):
+                found = self.shared.draw(f'{FLOW}\n  {line}', 'light')
+                self.assertEqual([] if 'error' in found else self.addresses(f'{FLOW}\n  {line}'), [])
+        css = '%%{init: {"themeCSS": "@import url(https://example.invalid/x.css);", "fontFamily": "url(https://example.invalid/f)"}}%%\n'
+        self.assertEqual(self.addresses(css + FLOW), [])
+        self.assertNotIn('example.invalid', self.shared.draw(css + FLOW, 'light')['svg'])
+
+    def test_what_is_taken_out_whatever_the_engine_writes(self):
+        said = ('<svg xmlns:xlink="x"><a href="https://example.invalid/" class="k" xlink:href="x.svg"><text>href="a"</text></a>'
+                '<image src="x" href="#here"/><image href="data:image/png;base64,AA"/><a href="data:text/html,x"/></svg>')
+        self.assertEqual(renderer_module._own_only(said), '<svg xmlns:xlink="x"><a class="k"><text>href="a"</text></a>'
+                         '<image href="#here"/><image href="data:image/png;base64,AA"/><a/></svg>')
 
 
 class BoundTests(Case):

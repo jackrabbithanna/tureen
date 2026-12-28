@@ -1,7 +1,7 @@
 """How the Markdown of a reply is read, by what draws it (`markdown_view`, `math_render`) and by what finds the places a
 citation's mark may stand in it (`citations`): fences, the diagrams in them, tables and equations. Headless; it loads nothing of Tureen's."""
 import re
-from typing import List, Optional
+from typing import List, NamedTuple, Optional
 
 TABLE_DELIMITER = re.compile(r'^ {0,3}\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?$')
 FENCE = re.compile(r'^\s*(`{3,}|~{3,})')
@@ -28,28 +28,45 @@ def is_diagram(language: str) -> bool:
     return language.lower().split()[:1] == ['mermaid']
 
 
-def diagrams(text: str) -> List[str]:
-    """The sources of a text's Mermaid diagrams, in order, as `markdown_view` reads them; one whose fence is not closed goes
-    on to the end."""
-    found: List[str] = []
-    fence = ''  # what opened the block a line is in
+class DiagramText(NamedTuple):
+    """A Mermaid diagram of a text: its source, the lines it takes with its fences (from 0, `end` the first after it), and
+    how far its fence stands in."""
+    source: str
+    start: int
+    end: int
+    lead: str
+
+
+def diagram_blocks(text: str) -> List[DiagramText]:
+    """A text's Mermaid diagrams, in order, as `markdown_view` reads them; one whose fence is not closed goes on to the
+    end."""
+    found: List[DiagramText] = []
+    fence = lead = ''  # what opened the block a line is in
+    start = 0
     source: Optional[List[str]] = None  # its lines, where it is a diagram
-    for line in text.split('\n'):
+    lines = text.split('\n')
+    for number, line in enumerate(lines):
         if fence:
             close = FENCE_CLOSE.match(line)
             if close is not None and close[2][0] == fence[0] and len(close[2]) >= len(fence):
                 if source is not None:
-                    found.append('\n'.join(source))
+                    found.append(DiagramText('\n'.join(source), start, number + 1, lead))
                 fence, source = '', None
             elif source is not None:
                 source.append(line)
             continue
         opening = FENCE_OPEN.match(line)
         if opening is not None:
-            fence, source = opening[2], [] if is_diagram(opening[3]) else None
+            lead, fence, source = opening[1], opening[2], [] if is_diagram(opening[3]) else None
+            start = number
     if source is not None:
-        found.append('\n'.join(source))
+        found.append(DiagramText('\n'.join(source), start, len(lines), lead))
     return found
+
+
+def diagrams(text: str) -> List[str]:
+    """The sources of a text's Mermaid diagrams, in order (`diagram_blocks`)."""
+    return [block.source for block in diagram_blocks(text)]
 
 
 def diagram_type(source: str) -> Optional[str]:

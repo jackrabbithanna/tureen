@@ -1,17 +1,23 @@
 """Diagrams in the plan's window (step 20, WP-398): one that changed between two versions as two pictures, each turned to its
 source, and a comment on a diagram: made in its bar, listed, gone to, sent, and marked where a later version has it no
-longer. A real window over a real engine with the real renderer, the host's chat scripted. Needs a display and
+longer; and the plan saved with its diagrams as pictures in files (WP-399). A real window over a real engine with the real renderer, the host's chat scripted. Needs a display and
 JavaScriptCore."""
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
+import os
+from pathlib import Path
+import shutil
+import tempfile
 import unittest
+from unittest.mock import patch
 
-from gi.repository import Gdk, Gtk
+from gi.repository import Gdk, Gio, GLib, Gtk
 
 from src import plan_comments, plan_compare
 from src.diagram_block import DiagramBlock
 from src.drafts import read_draft
 from src.markdown_syntax import diagrams
 from src.markdown_view import MarkdownView
+from src.widgets import plan_window as pw
 from src.widgets.plan_comment_list import pieces, selectable
 from test_agent_view import WAIT
 from test_chat_view import find
@@ -139,6 +145,58 @@ class PlanDiagramTests(PlanWindowCase):
         block = self.block(plan.view, FLOW)
         self.assertIsNone(block.offered)
         self.assertEqual(find(block.bar, Gtk.Button)[-1].get_label(), _('Open'))
+
+    def test_a_version_with_a_diagram_that_is_drawn_is_saved_with_pictures_beside_it(self):
+        first = FIRST.replace(TALK, FAULTY)
+        tab, plan = self.written(first, f'# Tidy\n\n{fenced(FAULTY)}', '# Tidy\n\nNo diagram.')
+        # Neither a version with no diagram nor one whose only diagram is faulty has the menu.
+        for version, offered in ((3, False), (2, False), (1, True)):
+            self.choose(plan.choice, version)
+            self.shows(tab, version)
+            pump_until(lambda version=version: version in plan._draws and plan.save_menu.get_visible() == plan._draws[version],
+                       timeout=DRAWN)
+            self.assertEqual((plan.save_menu.get_visible(), plan.save.get_visible()), (offered, not offered))
+        kinds = plan.save_menu.get_menu_model()
+        self.assertEqual([kinds.get_item_attribute_value(at, 'label').get_string() for at in range(kinds.get_n_items())],
+                         [_('As Written'), _('With SVG Images'), _('With PNG Images')])
+        folder = tempfile.mkdtemp(prefix='tureen-plan-', dir=os.environ['HOME'])
+        self.addCleanup(shutil.rmtree, folder, True)
+        place, said, asked = [folder], [], []
+
+        def select(dialog, parent, cancel, done):
+            asked.append(parent)
+            done(dialog, None)
+
+        def selected(dialog, result):
+            if place[0] is None:
+                raise GLib.Error('Dismissed by user')
+            return Gio.File.new_for_path(place[0])
+
+        def save(kind, count):
+            self.assertTrue(plan.save_menu.activate_action('saving.save', GLib.Variant('s', kind)))
+            pump_until(lambda: len(said) == count, timeout=DRAWN)
+        left = ngettext('{0} diagram stays as Mermaid text.', '{0} diagrams stay as Mermaid text.', 1).format(1)
+        where = os.path.basename(folder)
+        with patch.object(Gtk.FileDialog, 'select_folder', select), patch.object(
+                Gtk.FileDialog, 'select_folder_finish', selected), \
+                patch.object(pw, 'toast', lambda widget, words: said.append(words)):
+            save('svg', 2)
+            save('png', 4)
+            self.assertEqual(said, [_('Plan saved as {0} in {1}').format('Tidy.md', where), left,
+                                    _('Plan saved as {0} in {1}').format('Tidy-2.md', where), left])
+            self.assertEqual(sorted(os.listdir(folder)), ['Tidy-1.svg', 'Tidy-2-1.png', 'Tidy-2.md', 'Tidy.md'])
+            self.assertEqual((Path(folder) / 'Tidy.md').read_text(encoding='utf-8'),
+                             first.replace(fenced(FLOW), '![Diagram (flowchart)](Tidy-1.svg)'))
+            # A folder that is not there is said in words, and a choice walked away from says nothing.
+            place[0] = os.path.join(folder, 'none such')
+            save('svg', 5)
+            self.assertTrue(said[4].startswith(_('The plan could not be saved: {0}').split('{')[0]))
+            place[0] = None
+            save('svg', 5)
+        self.assertEqual(asked, [plan] * 4)
+        with patch.object(plan, 'save_as') as plain:
+            plan.save_menu.activate_action('saving.save', GLib.Variant('s', ''))
+        plain.assert_called_once_with()
 
 
 if __name__ == '__main__':

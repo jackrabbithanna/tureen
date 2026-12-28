@@ -290,9 +290,9 @@ def _texts(parts: list) -> List[Gtk.Widget]:
 
 
 def edit_parts(fields: dict, arguments: dict) -> List[Gtk.Widget]:
-    """Where a change has no diff to show (`tooLarge`: the file is large; `failed`), what the call itself asks: an
-    edit's old and new text, a write's content (its first lines) and size; cleaned and bounded as a diff is. Never for
-    a file that holds secrets (`change_parts`)."""
+    """Where a change has no diff to show (`tooLarge`: the file is large; `picture`; `failed`), what the call itself
+    asks: an edit's old and new text, a write's content (its first lines) and size, a diagram's source; cleaned and
+    bounded as a diff is. Never for a file that holds secrets (`change_parts`)."""
     tool = (fields.get('metadata') or {}).get('tool')
     if tool == 'edit' and isinstance(arguments.get('old_text'), str) and isinstance(arguments.get('new_text'), str):
         return _texts([(_('Text to Replace'), arguments['old_text']), (_('Replacement'), arguments['new_text'])])
@@ -300,6 +300,8 @@ def edit_parts(fields: dict, arguments: dict) -> List[Gtk.Widget]:
         size = len(arguments['content'].encode('utf-8'))
         return [_line(ngettext('The new content is {0} byte.', 'The new content is {0} bytes.', size).format(size),
                       'dim-label'), *_texts([(_('New Content'), arguments['content'])])]
+    if tool == 'export_diagram' and isinstance(arguments.get('source'), str):
+        return _texts([(_('Mermaid Text'), arguments['source'])])
     return []
 
 
@@ -307,8 +309,8 @@ def change_parts(fields: dict, arguments: dict) -> List[Gtk.Widget]:
     """What a file tool's question shows of its change (`change`, `tools.os_write`'s preview): the warnings its facts
     carry that its question's words do not (outside the run's folders; a protected place; the file was not text);
     that the edit would fail and why, or that the file is new; the lines it adds and removes and how many more there
-    are than shown, then its diff; where no diff is shown, why, and for a large file or a failed edit what the call
-    itself asks (`edit_parts`); for a file that holds secrets, neither. Each a line; warnings in the warning style."""
+    are than shown, then its diff; where no diff is shown, why, and for a large file, a picture or a failed edit what the
+    call itself asks (`edit_parts`); for a file that holds secrets, neither. Each a line; warnings in the warning style."""
     ours = fields.get('metadata') or {}
     found = ours.get('change')
     change: dict = found if isinstance(found, dict) else {}
@@ -336,6 +338,8 @@ def change_parts(fields: dict, arguments: dict) -> List[Gtk.Widget]:
     elif hidden == 'tooLarge':
         made.append(_line(_('The file is too large to show the change line by line: what the call asks is shown '
                             'instead.'), 'warning'))
+        made += edit_parts(fields, arguments)
+    elif hidden == 'picture':
         made += edit_parts(fields, arguments)
     elif diff:
         total = change.get('lines')

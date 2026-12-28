@@ -33,6 +33,12 @@ Every other type of Mermaid is drawn too, such as a Gantt chart or a mind map.
 - **Ids and labels are two things.** An id is short, of letters and digits, and is never shown where there is a label. One of Mermaid's own words, such as "end", "class" or "style", cannot be an id: use another, such as "styleAgent", and give the name as the label.
 - Set no colours, themes or fonts: Tureen's own suit the light and the dark window.
 
+## In the project's files
+
+- **In a Markdown file,** put the same fenced block. `write` and `edit` name each new or changed diagram that is faulty in their result, as `write_plan` does.
+- **As a picture,** where a page cannot draw Mermaid, call `export_diagram` with the text in `export_diagram.source` and a file ending in .svg or .png in `export_diagram.path`. The result gives the line of Markdown that shows it.
+- **Choose SVG for an AgentFlow diagram:** a site with an older Mermaid may not draw that type from its text.
+
 ## Mend it
 
 The result of `write_plan` names each new or changed diagram that is faulty, with the line in the diagram, what is wrong and often what to write instead. The plan is kept all the same, and the person sees the source in place of the picture.

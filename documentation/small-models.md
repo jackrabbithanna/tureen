@@ -132,9 +132,10 @@ Tools that came after these measurements are not in the table. What follows is r
 | **Save Note** (`remember`) | 728 | 182 |
 | **Find Notes** (`recall`) | 341 | 86 |
 | **Forget Note** (`forget`) | 285 | 72 |
+| **Export Diagram** (`export_diagram`), in a working folder | 997 | 250 |
 | **Read Resource** (`read_resource`), only while a server has **Resources and Prompts** on | 1,030 | 258 |
 
-The agent a new tab starts with has all but the last, and they made its first request about 1,300 tokens longer, `search_collection`'s growth included. What you or your agents wrote comes on top: the [notes](agents.md#memory) a run is sent, about 1,000 tokens at most and about 190 for six short ones, and [Your Instructions](agents.md#your-instructions), about 2,100 at most. Reckoned the same way, all its tools take about 8,600 tokens in a working folder and 5,900 with none, and the instructions it starts with about 1,400 and 1,000, Tureen's own three skills named among them. **Small Model** has none of the tools in this list.
+The agent a new tab starts with has all but the last, and they made its first request in a working folder about 1,550 tokens longer, `search_collection`'s growth included. What you or your agents wrote comes on top: the [notes](agents.md#memory) a run is sent, about 1,000 tokens at most and about 190 for six short ones, and [Your Instructions](agents.md#your-instructions), about 2,100 at most. Reckoned the same way, all its tools take about 8,850 tokens in a working folder and 5,900 with none, and the instructions it starts with about 1,400 and 1,000, Tureen's own three skills named among them. **Small Model** has none of the tools in this list.
 
 ## What a small model does badly, whatever is set
 

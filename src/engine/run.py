@@ -492,6 +492,10 @@ class RunContext:
         tool that writes one tells its model."""
         return self._run.engine.draw_diagram({'source': source, 'scheme': 'light', 'check': True})
 
+    def draw_diagram(self, source: str, scheme: str) -> dict:
+        """A Mermaid source drawn (`Engine.draw_diagram`), for a tool that makes a file of it."""
+        return self._run.engine.draw_diagram({'source': source, 'scheme': scheme})
+
     def plan_document_cleared(self) -> bool:
         """Whether the agent cleared the run's session's plan document and wrote none since (WP-334)."""
         return self._run.engine.run_store.plan_document_cleared(self.context_id)

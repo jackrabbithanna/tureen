@@ -530,6 +530,7 @@ TABLE = {
     'read': ('FileRows', 'a file past its cap of lines and bytes'),
     'write': ('FileRows', 'a new file of 5,000 lines: a diff too long to show'),
     'edit': ('FileRows', 'an edit that adds 5,000 lines: a diff too long to show'),
+    'export_diagram': ('FileRows', 'a new picture of a diagram with a title of 20,000 characters (WP-399)'),
     'shell': ('FileRows', 'an output of 1 MB, its command scripted (the sandbox is not here): `os_shell`\'s result'),
     'command': ('FileRows', 'a kept command\'s report of an output of 1 MB, scripted: the same result as `shell`\'s'),
     'git': ('FileRows', 'an output of 1 MB, git scripted: the runner\'s words as the git tool gives them'),
@@ -862,6 +863,13 @@ class FileRows(Rows):
         self.both('edit', [call('read', {'path': 'small.txt'})],
                   [call('edit', {'path': 'small.txt', 'old_text': 'first', 'new_text': 'first\n' + lines(300_000, 50)})],
                   'Edited', names=('read',), folder=True)
+
+    def test_export_diagram(self):
+        given = {'type': 'pie', 'width': 40, 'height': 20, 'title': 'word ' * 4000,
+                 'svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"/>'}
+        with patch.object(self.engine, 'draw_diagram', return_value=given):
+            self.both('export_diagram', [], lambda reads: [call('export_diagram', {'path': f'new-{reads}.svg', 'source': 'pie'})],
+                      'This line shows it', folder=True, reader=False)
 
     def ran(self, ctx, size=MEGABYTE):
         """How a command of an output of `size` went, its whole kept as the run's artifact, its tail and end as the

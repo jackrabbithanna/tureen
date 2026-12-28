@@ -1627,7 +1627,7 @@ msgstr "आरेख सहेजा गया"
 msgid "The diagram could not be saved: {0}"
 msgstr "आरेख सहेजा नहीं जा सका: {0}"
 
-#: src/diagram_block.py
+#: src/diagrams/files.py
 #, python-brace-format
 msgid "Diagram ({0})"
 msgstr "आरेख ({0})"
@@ -3049,6 +3049,10 @@ msgstr "फ़ाइल लिखें"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "फ़ाइल संपादित करें"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "आरेख निर्यात करें"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -16765,6 +16769,19 @@ msgstr "कॉपी करें"
 msgid "Save as Markdown…"
 msgstr "Markdown के रूप में सहेजें…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "जैसी लिखी गई"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "SVG छवियों के साथ"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "PNG छवियों के साथ"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "इसे दिखाएँ"
@@ -16935,6 +16952,18 @@ msgstr "योजना सहेजी गई"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "योजना सहेजी नहीं जा सकी: {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "योजना {1} में {0} नाम से सहेजी गई"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "{0} आरेख Mermaid पाठ के रूप में रहता है।"
+msgstr[1] "{0} आरेख Mermaid पाठ के रूप में रहते हैं।"
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

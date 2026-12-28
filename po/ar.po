@@ -1627,7 +1627,7 @@ msgstr "حُفظ المخطط"
 msgid "The diagram could not be saved: {0}"
 msgstr "تعذّر حفظ المخطط: {0}"
 
-#: src/diagram_block.py
+#: src/diagrams/files.py
 #, python-brace-format
 msgid "Diagram ({0})"
 msgstr "مخطط ({0})"
@@ -3058,6 +3058,10 @@ msgstr "كتابة ملف"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "تعديل ملف"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "تصدير المخطط"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -17038,6 +17042,19 @@ msgstr "نسخ"
 msgid "Save as Markdown…"
 msgstr "حفظ بصيغة Markdown…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "كما كُتبت"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "مع صور SVG"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "مع صور PNG"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "عرضه"
@@ -17212,6 +17229,22 @@ msgstr "حُفظت الخطة"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "تعذّر حفظ الخطة: {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "حُفظت الخطة باسم {0} في {1}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "لم يبقَ أي مخطط ({0}) كنص Mermaid."
+msgstr[1] "بقي مخطط واحد ({0}) كنص Mermaid."
+msgstr[2] "بقي مخططان ({0}) كنص Mermaid."
+msgstr[3] "بقيت {0} مخططات كنص Mermaid."
+msgstr[4] "بقي {0} مخططًا كنص Mermaid."
+msgstr[5] "بقي {0} مخطط كنص Mermaid."
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

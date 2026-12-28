@@ -1638,7 +1638,7 @@ msgstr "Diyagram kaydedildi"
 msgid "The diagram could not be saved: {0}"
 msgstr "Diyagram kaydedilemedi: {0}"
 
-#: src/diagram_block.py
+#: src/diagrams/files.py
 #, python-brace-format
 msgid "Diagram ({0})"
 msgstr "Diyagram ({0})"
@@ -3060,6 +3060,10 @@ msgstr "Dosyaya yaz"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "Dosyayı düzenle"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "Diyagramı dışa aktar"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -16784,6 +16788,19 @@ msgstr "Kopyala"
 msgid "Save as Markdown…"
 msgstr "Markdown Olarak Kaydet…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "Yazıldığı Gibi"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "SVG Görselleriyle"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "PNG Görselleriyle"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "Göster"
@@ -16954,6 +16971,18 @@ msgstr "Plan kaydedildi"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "Plan kaydedilemedi: {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "Plan {1} içine {0} olarak kaydedildi"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "{0} diyagram Mermaid metni olarak kalıyor."
+msgstr[1] "{0} diyagram Mermaid metni olarak kalıyor."
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

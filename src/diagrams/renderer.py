@@ -10,6 +10,11 @@ Threads. Each caller waits on its own thread, first for its turn and then for th
 deadline; nothing else waits. Whoever has the turn alone reads, writes and ends the helper, so that `reaper.end` is
 called by one thread at a time; a thread beside each helper takes the turn to end it once it is idle.
 
+**No address leaves the SVG** (`_own_only`), so that a file made of it asks nothing of another computer, whoever opens it.
+Mermaid lets a source leave one in two places alone: the picture of a node (`img`) and a link (`click`, a Markdown link, a
+link of a Gantt chart). In styles it takes no `url(…)` and no `@import`, and it writes no `<style>`, `<use>` or script of a
+source's; `tests/test_diagrams.py` holds an update of Mermaid to that.
+
 The memory limit is a look at what the helper holds (`VmRSS`), not one the system sets: JavaScriptCore reserves some
 70 GB of addresses, and does not start under a limit on them."""
 import copy
@@ -57,6 +62,21 @@ KEPT_REASONS = (SYNTAX, UNSUPPORTED, LIMIT)
 HELPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'helper.py')
 # The title and description of the source's `accTitle` and `accDescr`, first in Mermaid's SVG.
 _SAID = re.compile(r'<svg[^>]*>(?:<title[^>]*>([^<]*)</title>)?(?:<desc[^>]*>([^<]*)</desc>)?')
+# A tag with its attributes, whose values hold no quote; and an attribute that gives an address.
+_TAG = re.compile(r'<([A-Za-z][\w:-]*)((?:\s+[\w:-]+="[^"]*")+)')
+_ADDRESS = re.compile(r'\s+(?:[\w-]+:)?(?:href|src)="([^"]*)"', re.IGNORECASE)
+
+
+def _own_only(svg: str) -> str:
+    """The SVG without the addresses that lead out of it. One of its own parts (`#…`) stays, and so does a picture whose
+    bytes are in it (`data:image/…`)."""
+    def tag(found: re.Match) -> str:
+        def address(given: re.Match) -> str:
+            value = given[1].strip().lower()
+            inside = value.startswith('#') or found[1] == 'image' and value.startswith('data:image/')
+            return given[0] if inside else ''
+        return f'<{found[1]}{_ADDRESS.sub(address, found[2])}'
+    return _TAG.sub(tag, svg)
 
 
 def error(reason: str, message: str, line: Optional[int] = None, column: Optional[int] = None,
@@ -324,7 +344,7 @@ class Renderer:
             if text:
                 made[name] = html.unescape(text)
         if not check:
-            made['svg'] = svg
+            made['svg'] = _own_only(svg)
             text = reply.get('text')
             if isinstance(text, str) and text and len(text) <= TEXT_LIMIT:
                 made['text'] = text

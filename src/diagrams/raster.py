@@ -8,8 +8,6 @@ import io
 import math
 from typing import Any, Optional, Tuple
 
-# The light window's colour (`settings.COLOURS`), which a file is drawn on.
-LIGHT_WINDOW = '#fafafb'
 # A PNG is drawn at twice the diagram's size.
 PNG_SCALE = 2.0
 # The most pixels a file has, four bytes each while it is drawn, and the longest side: cairo's own is 32,767.
@@ -70,8 +68,8 @@ def part(svg: str, width: float, height: float, scale: float, x: int, y: int, wi
     return _drawn(svg, (-x, width * scale), (-y, height * scale), wide, high, background)
 
 
-def png(svg: str, width: float, height: float, scale: float = PNG_SCALE, background: Optional[str] = LIGHT_WINDOW) -> bytes:
-    """A PNG file of the SVG, whose natural size is `width` by `height`."""
+def png(svg: str, width: float, height: float, background: str, scale: float = PNG_SCALE) -> bytes:
+    """A PNG file of the SVG, whose natural size is `width` by `height`, on `background`."""
     file = io.BytesIO()
     pixels(svg, width, height, scale, PNG_PIXELS, background).write_to_png(file)
     return file.getvalue()

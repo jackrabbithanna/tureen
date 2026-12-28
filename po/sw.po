@@ -1655,7 +1655,7 @@ msgstr "Mchoro umehifadhiwa"
 msgid "The diagram could not be saved: {0}"
 msgstr "Mchoro haukuweza kuhifadhiwa: {0}"
 
-#: src/diagram_block.py
+#: src/diagrams/files.py
 #, python-brace-format
 msgid "Diagram ({0})"
 msgstr "Mchoro ({0})"
@@ -3079,6 +3079,10 @@ msgstr "Andika faili"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "Hariri faili"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "Hamisha mchoro"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -16823,6 +16827,19 @@ msgstr "Nakili"
 msgid "Save as Markdown…"
 msgstr "Hifadhi kama Markdown…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "Kama ulivyoandikwa"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "Pamoja na picha za SVG"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "Pamoja na picha za PNG"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "Lionyeshe"
@@ -16993,6 +17010,18 @@ msgstr "Mpango umehifadhiwa"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "Mpango haukuweza kuhifadhiwa: {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "Mpango umehifadhiwa kama {0} ndani ya {1}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "Mchoro {0} unabaki kama maandishi ya Mermaid."
+msgstr[1] "Michoro {0} inabaki kama maandishi ya Mermaid."
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

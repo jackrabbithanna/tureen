@@ -16,7 +16,9 @@ bar at its side; one changed with its text of before folded under it; a line cou
 go from one to the next.
 
 **What moves.** Nothing the person chose, and not the place they read at: a version written meanwhile is offered in a banner.
-**Copy** and **Save as Markdown…** take the version shown, as it was written.
+**Copy** and **Save as Markdown…** take the version shown, as it was written. Of a version with a diagram that can be drawn,
+which is asked of the engine once it is shown, the second is a menu: as written, or with the diagrams as SVG or PNG images in
+files beside the document, in a folder the person chooses (WP-399, `plan_pictures`).
 
 **The plan's question,** while it waits, is answered here as on its card, through the same `Answering`: the bar's buttons send
 the timeline's `answer`, and may be pressed when the card's may. They are offered at the version the question asks about
@@ -42,8 +44,10 @@ from gi.repository import Adw, Gio, GLib, GObject, Graphene, Gtk, Pango
 from .. import diagram_block, plan_comments, plan_compare, run_words
 from ..engine import events as ev
 from ..engine import reader as rd
+from ..diagrams import files
 from ..export import choose_save, plan_file_name
 from ..history import display_chat_title
+from ..markdown_syntax import diagrams as diagrams_of
 from ..markdown_view import Heading, MarkdownView
 from . import timeline as tl
 from .answering import newest, open_questions, waits
@@ -61,6 +65,8 @@ FOLDS = 'max-width: 700sp'
 MOST_HEADINGS = 500
 # How far each level of heading stands in, in pixels.
 INDENT = 12
+# The most diagrams of a version looked at for one that can be drawn.
+MOST_CHECKED = 20
 # The shortcut that opens the form for a comment on the words selected, or with none on the whole plan.
 COMMENT_KEYS = '<Control><Alt>m'
 
@@ -190,6 +196,7 @@ class PlanWindow(Adw.Window):
         self._subscription: Optional[int] = None
         self._views: List[MarkdownView] = []  # the version shown as it is drawn, and its text
         self._drawn_text = ''
+        self._draws: Dict[int, bool] = {}  # whether a version has a diagram that can be drawn, once that is known
         self._looking = 0  # the source that looks at what is selected
         rows.answers.failure = ''  # one said before is the owner's
         self.comments = rows.comments
@@ -229,11 +236,23 @@ class PlanWindow(Adw.Window):
         self.copy.connect('clicked', lambda button: copy_text(button, self.text()))
         self.save = Gtk.Button(label=_('Save as Markdown…'), sensitive=False)
         self.save.connect('clicked', lambda _button: self.save_as())
+        # In its place where the version shown has a diagram that is drawn.
+        kinds = Gio.Menu()
+        # Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+        for words, kind in ((_('As Written'), ''), (_('With SVG Images'), files.SVG), (_('With PNG Images'), files.PNG)):
+            kinds.append(words, f'saving.save::{kind}')
+        self.save_menu = Gtk.MenuButton(label=_('Save as Markdown…'), menu_model=kinds, visible=False)
+        action = Gio.SimpleAction.new('save', GLib.VariantType.new('s'))
+        action.connect('activate', lambda _action, kind: self.save_pictures(kind.get_string()) if kind.get_string()
+                       else self.save_as())
+        saving = Gio.SimpleActionGroup()
+        saving.add_action(action)
+        self.save_menu.insert_action_group('saving', saving)
         tools = Adw.WrapBox(child_spacing=12, line_spacing=6, margin_start=12, margin_end=12, margin_bottom=6)
         # Translators: a button that opens a form to comment on the words selected in a plan document.
         self.comment = Gtk.Button(label=_('Comment'), sensitive=False, visible=False)
         self.comment.connect('clicked', lambda _button: self._comment())
-        for child in (self.choice, compared, self.copy, self.save, self.comment):
+        for child in (self.choice, compared, self.copy, self.save, self.save_menu, self.comment):
             tools.append(child)
         view.add_top_bar(tools)
         self.banner = Adw.Banner(button_label=_('Show It'), revealed=False)
@@ -607,6 +626,7 @@ class PlanWindow(Adw.Window):
         self._draw_place()
         self.copy.set_sensitive(bool(text))
         self.save.set_sensitive(bool(text))
+        self._offer_pictures()
         self.scrolled.get_vadjustment().set_value(0)
         self.contents.remove_all()
         self.headings = [heading for view in views for heading in view.headings()][:MOST_HEADINGS]
@@ -881,6 +901,73 @@ class PlanWindow(Adw.Window):
         self.rows.timeline.emit('answer', reader.task_id, item.fields.get('interruptId') or '', payload)
 
     # Saving, and the end.
+
+    def _offer_pictures(self) -> None:
+        """Offer the version shown with its pictures where one of its diagrams can be drawn, once that is known."""
+        version, sources = self.shown, list(dict.fromkeys(diagrams_of(self.text())))
+        known, engine = diagram_block.drawings(), self.engine
+        if not sources:
+            self._draws[version] = False
+        offered = self._draws.get(version, False)
+        self.save.set_visible(not offered)
+        self.save_menu.set_visible(offered)
+        if version in self._draws or known is None:
+            return
+
+        def work():
+            try:
+                found = any('error' not in engine.draw_diagram({'source': source, 'scheme': 'light', 'check': True})
+                            for source in sources[:MOST_CHECKED])
+            except Exception:
+                log.debug('Whether a plan’s diagrams are drawn could not be asked', exc_info=True)
+                return
+            GLib.idle_add(done, found)
+
+        def done(found) -> bool:
+            if not self.closed:
+                self._draws[version] = found
+                if self.shown == version:
+                    self._offer_pictures()
+            return False
+        known.submit('check', work)
+
+    def save_pictures(self, kind: str) -> None:
+        """The version shown, its diagrams as images of `kind`, written into a folder the person chooses. A folder, since a
+        sandboxed Tureen given one file could write nothing beside it."""
+        text, known, engine = self.text(), diagram_block.drawings(), self.engine
+        name = plan_file_name(run_words.plan_title(text)).removesuffix('.md')
+        dialog = Gtk.FileDialog(title=_('Choose Folder'))
+
+        def done(words: List[str]) -> bool:
+            if not self.closed:
+                for each in words:
+                    toast(self.scrolled, each)
+            return False
+
+        def chosen(dialog, result) -> None:
+            try:
+                folder = dialog.select_folder_finish(result)
+            except GLib.Error:
+                return
+
+            def work() -> None:
+                from .. import plan_pictures
+                try:
+                    found = plan_pictures.drawn(text, kind, lambda source: engine.draw_diagram(
+                        {'source': source, 'scheme': 'light'}))
+                    saved = plan_pictures.save(found, folder, name)
+                    words = [_('Plan saved as {0} in {1}').format(saved, folder.get_basename())]
+                    if found.left:
+                        words.append(ngettext('{0} diagram stays as Mermaid text.', '{0} diagrams stay as Mermaid text.',
+                                              found.left).format(found.left))
+                except Exception as exc:
+                    log.debug('A plan could not be saved with its pictures', exc_info=True)
+                    said = (exc.message if isinstance(exc, GLib.Error) else str(exc)) or _('Error occurred.')
+                    words = [_('The plan could not be saved: {0}').format(said)]
+                GLib.idle_add(done, words)
+            if known is not None:
+                known.submit('save', work)
+        dialog.select_folder(self, None, chosen)
 
     def save_as(self) -> None:
         """Save as Markdown…: the version shown written where the person chooses, byte for byte."""

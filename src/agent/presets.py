@@ -94,7 +94,7 @@ GIT = 'git'
 NO_SHELL = 'no_shell'
 # The file tools by name, the tools registered under `OS` (`tools.os`, `tools.os_write`, `tools.os_shell`,
 # `tools.git`): what a recipe's document is read with, which has no registry to ask (`agent.recipe.works_in_folder`).
-FILE_TOOLS = ('ls', 'find', 'grep', 'read', 'write', 'edit', SHELL, COMMAND, GIT)
+FILE_TOOLS = ('ls', 'find', 'grep', 'read', 'write', 'edit', 'export_diagram', SHELL, COMMAND, GIT)
 
 
 @dataclass(frozen=True)

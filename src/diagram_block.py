@@ -17,14 +17,14 @@ from gettext import gettext as _
 import hashlib
 import logging
 import math
-import re
 import time
 from collections import OrderedDict
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple, Union
 
 from gi.repository import Adw, Gdk, Gio, GLib, Graphene, Gsk, Gtk, Pango
 
-from .diagrams import raster
+from .diagrams import files, raster
+from .diagrams.files import label_of
 from .lanes import HostLanes
 
 log = logging.getLogger(__name__)
@@ -93,11 +93,6 @@ def fault_words(error: dict) -> str:
     if reason == 'timeout':
         return _('This diagram took too long to draw.')
     return _('This diagram could not be drawn.')
-
-
-def label_of(result: dict) -> str:
-    """What a screen reader calls a diagram: its title, else the word for one with its type."""
-    return result.get('title') or _('Diagram ({0})').format(re.sub(r'(?:-v\d+|Diagram)$', '', result['type']))
 
 
 def said_of(result: dict) -> str:
@@ -295,8 +290,8 @@ class DiagramPicture(Gtk.Widget):
 
 
 def save_diagram(root: Any, kind: str, source: str, title: str, failed: Callable[[str], None]) -> None:
-    """Save As…: a diagram written where the person chooses, as `svg` (the engine's answer for light, unchanged), `png` (that
-    drawn at twice its size) or `mmd` (the source). What came of it is said in the window, `root`; where it has no toasts,
+    """Save As…: a diagram written where the person chooses, as `svg` or `png`, in light (`diagrams.files`), or
+    `mmd` (the source). What came of it is said in the window, `root`; where it has no toasts,
     `failed` is told why a saving failed, or '' for one that did not."""
     from .export import choose_save, diagram_file_name
     from .widgets.feedback import toast
@@ -311,9 +306,7 @@ def save_diagram(root: Any, kind: str, source: str, title: str, failed: Callable
         result = engine.draw_diagram({'source': source, 'scheme': 'light'})
         if 'error' in result:
             raise ValueError(fault_words(result['error']))
-        if kind == 'svg':
-            return result['svg'].encode('utf-8')
-        return raster.png(result['svg'], result['width'], result['height'])
+        return files.made(result, kind).data
 
     def done(error: Optional[str]) -> None:
         words = _('Diagram saved') if error is None else _('The diagram could not be saved: {0}').format(error)

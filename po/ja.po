@@ -1576,7 +1576,7 @@ msgstr "図を保存しました"
 msgid "The diagram could not be saved: {0}"
 msgstr "図を保存できませんでした: {0}"
 
-#: src/diagram_block.py
+#: src/diagrams/files.py
 #, python-brace-format
 msgid "Diagram ({0})"
 msgstr "図 ({0})"
@@ -2986,6 +2986,10 @@ msgstr "ファイルを書く"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "ファイルを編集"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "図をエクスポート"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -16549,6 +16553,19 @@ msgstr "コピー"
 msgid "Save as Markdown…"
 msgstr "Markdown として保存…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "書かれたまま"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "SVG 画像付き"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "PNG 画像付き"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "表示"
@@ -16718,6 +16735,17 @@ msgstr "計画を保存しました"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "計画を保存できませんでした: {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "計画を {1} に {0} として保存しました"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "{0} 個の図は Mermaid テキストのままです。"
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

@@ -455,6 +455,9 @@ class ToolContext:
     `skill_places()` gives the folders, beside those told by their name (`paths.SKILLS`), where skills are kept outside
     a project, and those at the top of each folder of the run, as given and as each ends: what asks about a write into one
     (`tools.os_write`); `skill_places(True)` those outside a project alone, which a sandbox hides (`tools.contain`).
+    `check_diagram(source)` says whether a Mermaid source can be drawn, and `draw_diagram(source, scheme)` gives it drawn, as
+    `diagrams/draw` answers (step 20, WP-399): what a tool that writes a Markdown file tells its model of the diagrams in it,
+    and what the file of one is made of (`tools.os_write`). A call a person typed has the second alone.
     `skill_scripts.shown()` gives the skills a sandbox shows, and `skill_scripts.unshown(why, name, most)` the words that
     refuse a command which names one it does not (`tools.os_shell`)."""
     profile: Optional[str] = None
@@ -493,6 +496,8 @@ class ToolContext:
     skill_places: Optional[Callable[..., tuple]] = None  # the places skills are kept in besides, real paths
     # the name of the agent whose call it is: a sub-agent's own, else the saved agent's its session was laid out from
     agent: Optional[str] = None
+    check_diagram: Optional[Callable[[str], dict]] = None  # whether a diagram can be drawn, and if not why
+    draw_diagram: Optional[Callable[[str, str], dict]] = None  # a diagram drawn, in the colours of a scheme
     plan_access: Any = None  # daemon-only permission for this run, never part of a result
 
 

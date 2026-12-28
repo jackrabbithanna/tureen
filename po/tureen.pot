@@ -7976,7 +7976,7 @@ msgstr ""
 msgid "The diagram could not be saved: {0}"
 msgstr ""
 
-#: src/diagram_block.py
+#: src/diagrams/files.py
 #, python-brace-format
 msgid "Diagram ({0})"
 msgstr ""
@@ -11659,6 +11659,10 @@ msgstr ""
 
 #: src/tools/os_write.py:759
 msgid "Edit File"
+msgstr ""
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
 msgstr ""
 
 #: src/tools/portal.py:184
@@ -18267,6 +18271,19 @@ msgstr ""
 msgid "Save as Markdown…"
 msgstr ""
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr ""
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr ""
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr ""
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr ""
@@ -18437,6 +18454,18 @@ msgstr ""
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr ""
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr ""
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

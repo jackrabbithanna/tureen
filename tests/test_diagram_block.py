@@ -408,7 +408,10 @@ class ButtonTests(BlockCase):
             self.assertEqual(said, [(window, _('Diagram saved'))] * 3)
             self.assertEqual(self.engine.calls, [('titled', 'dark'), ('titled', 'light'), ('titled', 'light')])
             files = {kind: (Path(folder) / f'A_B.{kind}').read_bytes() for kind in ('svg', 'png', 'mmd')}
-            self.assertEqual(files['svg'].decode(), self.engine.replies['titled']['svg'])
+            # An SVG that stands alone: its own size, and the light window's colour behind it.
+            background = settings.COLOURS[settings.LIGHT]['background']
+            self.assertIn(b' width="200" height="100" ', files['svg'])
+            self.assertIn(f'<rect x="0" y="0" width="200" height="100" fill="{background}"/>'.encode(), files['svg'])
             self.assertEqual(files['mmd'], b'titled')
             self.assertEqual(files['png'][:8], b'\x89PNG\r\n\x1a\n')
             self.assertEqual([int.from_bytes(files['png'][at:at + 4], 'big') for at in (16, 20)], [400, 200])
@@ -429,11 +432,10 @@ class ButtonTests(BlockCase):
 class RasterTests(unittest.TestCase):
     SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20" width="100%"><rect width="4" height="4"/></svg>'
 
-    def test_a_png_is_twice_the_size_on_the_light_window_s_colour(self):
+    def test_a_png_is_twice_the_size_on_the_colour_given(self):
         import cairo
         import io
-        self.assertEqual(raster.LIGHT_WINDOW, settings.COLOURS[settings.LIGHT]['background'])
-        surface = cairo.ImageSurface.create_from_png(io.BytesIO(raster.png(self.SVG, 40, 20)))
+        surface = cairo.ImageSurface.create_from_png(io.BytesIO(raster.png(self.SVG, 40, 20, '#fafafb')))
         self.assertEqual((surface.get_width(), surface.get_height()), (80, 40))
         data = bytes(surface.get_data())
         self.assertEqual((data[:3], data[-4:-1]), (b'\0\0\0', bytes((0xfb, 0xfa, 0xfa))))

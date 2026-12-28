@@ -1573,7 +1573,7 @@ msgstr "图表已保存"
 msgid "The diagram could not be saved: {0}"
 msgstr "无法保存图表：{0}"
 
-#: src/diagram_block.py
+#: src/diagrams/files.py
 #, python-brace-format
 msgid "Diagram ({0})"
 msgstr "图表（{0}）"
@@ -2981,6 +2981,10 @@ msgstr "写入文件"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "编辑文件"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "导出图表"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -16535,6 +16539,19 @@ msgstr "复制"
 msgid "Save as Markdown…"
 msgstr "另存为 Markdown…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "按原文"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "使用 SVG 图像"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "使用 PNG 图像"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "显示"
@@ -16704,6 +16721,17 @@ msgstr "计划已保存"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "无法保存计划：{0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "计划已另存为 {1} 中的 {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "{0} 个图表保留为 Mermaid 文本。"
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

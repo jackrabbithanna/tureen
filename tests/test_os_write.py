@@ -1395,20 +1395,20 @@ class McpRevertTests(McpCase):
             with self.subTest(method=method):
                 self.assertEqual(client.call(method, {'runId': 'x'})['error']['code'], -32601)
         listed = [tool['name'] for tool in client.result('tools/list')['tools']]
-        self.assertFalse({'write', 'edit'} & set(listed))
+        self.assertFalse({'write', 'edit', 'export_diagram'} & set(listed))
 
 
 class WhereTheyAreTests(OsCase):
     def test_a_run_in_a_folder_has_them_and_no_other_list_no_run_without_one_and_no_chat(self):
         for params in ({}, {'preset': presets.CONDUCTOR}):
             listed = [tool['name'] for tool in self.engine.list_tools(params)['tools']]
-            self.assertFalse({'write', 'edit'} & set(listed), params)
+            self.assertFalse({'write', 'edit', 'export_diagram'} & set(listed), params)
         listed = [tool['name'] for tool in self.engine.list_tools({'preset': presets.AGENT})['tools']]
-        self.assertLessEqual({'write', 'edit'}, set(listed))
+        self.assertLessEqual({'write', 'edit', 'export_diagram'}, set(listed))
         agent = AgentKind(self.runtime.context)
-        self.assertLessEqual({'write', 'edit'}, set(agent.tool_set({'folder': self.work, 'tools': ['write', 'edit']})
+        self.assertLessEqual({'write', 'edit', 'export_diagram'}, set(agent.tool_set({'folder': self.work, 'tools': ['write', 'edit', 'export_diagram']})
                                                     .names()))
-        self.assertFalse({'write', 'edit'} & set(agent.tool_set({'preset': presets.AGENT}).every()))
+        self.assertFalse({'write', 'edit', 'export_diagram'} & set(agent.tool_set({'preset': presets.AGENT}).every()))
         self.assertEqual(agent.refuse({'tools': ['edit']}, {}), agent._unfoldered({}))
         self.assertEqual(ChatKind(self.runtime.context).refuse({'toolNames': ['write']}, {}),
                          'There is no tool named write.')

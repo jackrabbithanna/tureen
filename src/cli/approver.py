@@ -560,8 +560,8 @@ def os_lines(facts: dict, call: Optional[dict], width: int = WIDTH, room: Option
     """What an OS tool's question shows beyond the daemon's words, as the window's card shows it: (the lines before
     the long part, the long part's lines, the lines after it), each fitted to `width`. The file or the folder and a
     command's time limit; a change's warnings, whether it is new, its counts, then its diff, `room` rows at most (and
-    the engine's bound), how many more lines are not shown said above it; where its diff is hidden for size or the
-    edit would fail, the call's own text, bounded, for a file that may hold secrets neither; a command whole, with its
+    the engine's bound), how many more lines are not shown said above it; where its diff is hidden for size, it is a
+    picture or the edit would fail, the call's own text, bounded, for a file that may hold secrets neither; a command whole, with its
     line count when it has more than one, and the prefix a rule would cover; a git operation and its fields. Warnings
     start with `WARN`. What came from the run is `visible`: a path on one line, every mark and control as its code
     point."""
@@ -605,6 +605,8 @@ def os_lines(facts: dict, call: Optional[dict], width: int = WIDTH, room: Option
             elif hidden == 'tooLarge':
                 item(WARN, _('The file is too large to show the change line by line: what the call asks is shown '
                              'instead.'))
+                body = _edit_texts(facts, call, width, room, item)
+            elif hidden == 'picture':
                 body = _edit_texts(facts, call, width, room, item)
             elif diff:
                 lines = diff.split('\n')
@@ -686,7 +688,7 @@ def _arguments_of(call: Optional[dict]) -> dict:
 
 def _edit_texts(facts: dict, call: Optional[dict], width: int, room: Optional[int], item) -> list:
     """Where a change has no diff to show (the file is large, or the edit would fail), what the call itself asks:
-    an edit's old and new text, a write's size and content; each bounded (`bounded`, and `room` rows shared), how many
+    an edit's old and new text, a write's size and content, a diagram's source; each bounded (`bounded`, and `room` rows shared), how many
     more lines there are said above it. Its rows; the lines before them through `item`."""
     arguments = _arguments_of(call)
     tool = facts.get('tool')
@@ -696,6 +698,8 @@ def _edit_texts(facts: dict, call: Optional[dict], width: int, room: Optional[in
         size = len(arguments['content'].encode('utf-8'))
         item(INDENT, ngettext('The new content is {0} byte.', 'The new content is {0} bytes.', size).format(size))
         parts = [(_('New Content'), arguments['content'])]
+    elif tool == 'export_diagram' and isinstance(arguments.get('source'), str):
+        parts = [(_('Mermaid Text'), arguments['source'])]
     else:
         return []
     share = max(FEWEST_ROWS // 2, room // len(parts)) if room is not None else None
