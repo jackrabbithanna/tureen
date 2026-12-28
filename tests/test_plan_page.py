@@ -6,9 +6,9 @@ orchestrator gives a sub-agent (WP-284), in its group and on the page before the
 ended with its plan's steps left (WP-286), said under the count and under its last reply, or after Stopped. Copy Plan
 (WP-287), which copies what an export writes of the plan, and is not shown with none. The model bound to the role
 planner (WP-289): named on the plan's card beside the run's own, the note where the run's own took over, each reply's
-model, and the role's row on the Models page. Clear Plan… (WP-322b), and the page drawn again from the engine's notice. A
-real window over a
-real engine, the host's chat scripted and held turn by turn. Needs a display."""
+model, and the role's row on the Models page. Clear Plan… (WP-322b), and the page drawn again from the engine's notice. The
+page's order (WP-411). A real window over a real engine, the host's chat scripted and held turn by turn. Needs a
+display."""
 from gettext import gettext as _, ngettext
 import threading
 import unittest
@@ -16,6 +16,7 @@ from unittest.mock import patch
 
 from gi.repository import Adw, Gdk, Gtk
 
+from src import run_words
 from src.agent import plan as plans
 from src.engine import events as ev
 from src.engine import reader as rd
@@ -416,6 +417,43 @@ class PlanPageTests(AgentCase):
         # A draft with no session reads nothing.
         self.assertIsNone(tab._plan_key)
         self.assertEqual(tab._plan_asked, 0)
+
+    def test_the_steps_stand_over_the_buttons_and_the_buttons_over_the_document(self):
+        # WP-411: the page given each plan and read at once, as its own widgets stand in it.
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        self.show_page(tab, 'plan')
+        switches = texts(page.list)
+        at = '2026-12-28T10:00:00Z'
+        plan = {'steps': [{'step': 'Count', 'status': 'completed'}, {'step': 'Tell', 'status': 'pending'}]}
+        count = _('{0} of {1} done')
+        steps = [_('Plan'), count.format(1, 2), '✓', 'Count', '○', 'Tell']
+        copy, others = _('Copy Plan'), [_('Open Plan'), _('Clear Plan…')]
+        approved = [_('This session’s plan was approved.'), _('Plan Again')]
+        # A document with steps, changed since it was approved; a diagram and a sub-agent's steps under all of it.
+        page.show(plan, True, [('a', 'alpha', 'working', {'steps': [{'step': 'Look', 'status': 'in_progress'}]})])
+        page.show_ended('Ended early.')
+        page.show_document({'version': 2, 'text': 'Two lists.'}, {'at': at, 'version': 1}, 'One list.', True)
+        page.show_diagrams([{'name': 'flow', 'title': 'The flow', 'version': 1, 'versions': [{'version': 1}]}])
+        self.assertEqual(texts(page), [
+            *switches, *approved, _(EARLIER), *steps[:2], 'Ended early.', *steps[2:], copy, *others,
+            _('Changed since you approved it (version {n} approved)').format(n=1), _('Show the Approved Version'),
+            'Two lists.', _('Diagrams'), 'The flow', _('{0} · version {1}').format('flow', 1), _('Open'),
+            'alpha', count.format(0, 1), _('Working'), '▶', 'Look'])
+        self.assertTrue(all(shown.get_mapped() for shown in (page.drawing, page.copy, page.document_text)))
+        # Steps alone.
+        page.show(plan)
+        page.show_ended('')
+        page.show_document(None, None, None, True)
+        page.show_diagrams(None)
+        self.assertEqual(texts(page), [*switches, *steps, copy])
+        # A document alone, as it was approved.
+        page.show(None)
+        page.show_document({'version': 1, 'text': 'One list.'}, {'at': at, 'version': 1}, 'One list.', True)
+        self.assertEqual(texts(page), [
+            *switches, *approved, copy, *others, _('Approved: version {n}').format(n=1),
+            _('Approved on {date}').format(date=run_words.when(at)), 'One list.'])
 
     def test_a_plan_document_written_is_a_line_of_the_timeline_and_drawn_on_the_page_and_no_tool_of_the_tab_s_lists(self):
         # WP-330: `write_plan`, on by the plan's switch, which no list of the tab names.

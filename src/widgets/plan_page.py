@@ -14,13 +14,16 @@ switch is off, a line says that instead, and a plan that stands is still shown u
 Plan first is on and the session's plan was approved, a line says so, with **Plan Again** (`plan_again()`, which the
 tab answers with `sessions/update`'s `planAgain`).
 
-**The plan document** (WP-331) is drawn over the steps as a reply is drawn, with steps or without (`show_document`): the
+**The order** of the session's plan (WP-411): the steps, then the buttons, then the document, so that a long document pushes
+neither out of sight. Without steps the buttons come first.
+
+**The plan document** (WP-331) is drawn under the buttons as a reply is drawn, with steps or without (`show_document`): the
 session's, its newest version. Where a version was approved, a line over it says so, "Approved: version N", or, where the
 newest is another, "Changed since you approved it (version N approved)", with a button that shows the approved version in
 its place and goes back. Over the approved text a line says when it was approved. Where the document was cleared
 (WP-334) none is drawn, nor the approved text, and the line on the approval goes: the next run plans first again.
 
-**Copy Plan** (WP-287), under the session's plan and shown with it, puts the plan on the clipboard, the document as it is
+**Copy Plan** (WP-287), under the steps and shown with the session's plan, puts the plan on the clipboard, the document as it is
 drawn and then the steps as an export writes them in Markdown (`markdown`), and says so as the app's other copies do (`feedback.copy_text`).
 **Open Plan** (WP-332), beside it where the session has a document, opens the plan's window (`plan_window`) at the version
 drawn: `open_plan(version)`, the tab's. **Clear Plan…** (WP-322b), beside them where the session has a document and no run
@@ -65,8 +68,8 @@ class PlanPage(Gtk.Box):
         self.list.append(self.switch)
         # Where there is no plan, or the switch is off.
         self.line = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=['dim-label'])
-        # The session's plan, under the line that says it is of an earlier run where it is: the plan document
-        # (WP-331), then the steps.
+        # The session's plan (WP-411): the steps, under the line that says they are of an earlier run where they are, then
+        # the buttons, then the plan document (WP-331).
         self.plan_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
         self.earlier = Gtk.Label(label=_('From an earlier run.'), xalign=0, wrap=True,
                                  css_classes=['dim-label', 'caption'], visible=False)
@@ -79,8 +82,6 @@ class PlanPage(Gtk.Box):
         self.approved_on = Gtk.Label(xalign=0, wrap=True, css_classes=['dim-label', 'caption'], visible=False)
         self.document_text = MarkdownView()
         self.document_text.set_visible(False)
-        for child in (self.version_line, self.swap, self.approved_on, self.document_text, self.earlier, self.drawing):
-            self.plan_box.append(child)
         # Copy Plan (WP-287): the plan as an export writes it, shown with the plan.
         self.copy = Gtk.Button(label=_('Copy Plan'))
         self.copy.connect('clicked', lambda button: copy_text(button, self.markdown()))
@@ -94,7 +95,9 @@ class PlanPage(Gtk.Box):
         self.clear.connect('clicked', self._ask_clear)
         self.question: Optional[Adw.AlertDialog] = None  # Clear Plan's, while it is open
         buttons.append(self.clear)
-        self.plan_box.append(buttons)
+        for child in (self.earlier, self.drawing, buttons, self.version_line, self.swap, self.approved_on,
+                      self.document_text):
+            self.plan_box.append(child)
         # Where Plan first is on and the session's plan was approved: the line, and Plan Again.
         self.approved_box = Gtk.Box(spacing=12, visible=False)
         self.approved_line = Gtk.Label(label=_('This session’s plan was approved.'), xalign=0, wrap=True,
