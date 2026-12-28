@@ -2181,8 +2181,8 @@ msgid "Host web searches in one request"
 msgstr "Pesquisas web do servidor numa solicitação"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "Quantas pesquisas na web o servidor de um modelo pode fazer para uma solicitação, e nunca mais do que o máximo de chamadas de ferramentas. O valor predefinido é 5; com um valor maior uma resposta pode pesquisar mais e custar mais."
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "Quantas pesquisas na web o servidor de um modelo pode fazer para uma solicitação, e nunca mais do que o máximo de chamadas de ferramentas. O valor predefinido é 5; com um valor maior uma resposta pode pesquisar mais e custar mais. Este limite não se aplica aos planos do ChatGPT."
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -7725,6 +7725,24 @@ msgstr "Ao usar o plano, a OpenAI processa solicitações com histórico, arquiv
 #: src/widgets/chatgpt.py
 msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
 msgstr "Sair interrompe o uso local. Para revogar o acesso no ChatGPT, abra Configurações → Segurança e login → Entrar com ChatGPT → Desconectar."
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "As pesquisas usam seu plano do ChatGPT. O Tureen não pode limitar o número de pesquisas por resposta."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "Permitir que {0} pesquise na web nesta conversa?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "Permitir que {0} pesquise na web nesta execução?"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "A pesquisa na web não está disponível para este modelo ou espaço de trabalho. Desative a pesquisa na web e tente novamente."
 
 #: src/providers/chatgpt.py
 #, python-brace-format

@@ -28,6 +28,7 @@ from src.providers.chatgpt import ChatGPTProvider, LIMIT, USAGE
 from src.records import WireOptions
 from src.sent_files import FILE_NAME
 from src.services import Services
+from src.tools.host_search import entry
 
 URL = 'https://api.openai.com'
 SLUG = 'gpt-5.4'
@@ -155,7 +156,8 @@ class PlanTests(unittest.TestCase):
         self.assertTrue(self.provider.model_capabilities(known).documents)
         self.assertFalse(self.provider.model_capabilities(unknown).documents)
         self.assertFalse(self.provider.capabilities.exact_count)
-        self.assertFalse(self.provider.capabilities.web_search)
+        self.assertTrue(self.provider.model_capabilities(known).web_search)
+        self.assertFalse(self.provider.model_capabilities(unknown).web_search)
         self.assertIn('num_predict', self.provider.capabilities.left_out)
         self.chat(messages=[dict(USER[0], images=['YQ=='], documents=[{'data': 'Yg=='}])])
         self.assertEqual(self.calls[-1][-1]['input'], [dict(role='user', content=[
@@ -173,6 +175,44 @@ class PlanTests(unittest.TestCase):
         self.assertRaises(ProviderError, self.chat, images=['data:text/plain;base64,YQ=='])
         self.assertRaises(ProviderError, self.chat, messages=[dict(role='user', content=[dict(type='input_image')])])
         self.assertFalse(self.calls)
+
+    def test_plan_search_alone_and_unavailable_models(self):
+        tools = [entry(7, 1)]
+        for model in ('alpha', 'gpt-4.1-nano', SLUG + '-future'):
+            self.assertRaisesRegex(ProviderError, 'Turn off web search', self.chat, model, tools=tools)
+        self.assertRaises(ProviderError, self.chat, tools=[entry(1, 0)])
+        self.assertRaises(ProviderError, self.chat, tools=tools * 2)
+        self.assertFalse(self.calls)
+        self.chat(tools=tools)
+        self.assertEqual(self.calls[-1][-1], dict(input=USER, model=SLUG, store=False, stream=True,
+                                                 tools=[dict(type='web_search')],
+                                                 include=['web_search_call.action.sources']))
+
+    def test_plan_search_errors_do_not_replay(self):
+        tools = [entry(None)]
+        refused = dict(error=dict(code='subscription_sharing_unsupported_capability', param='tools[0]', message=SECRET))
+        denied = dict(type='response.failed', response=dict(error=dict(code='workspace_policy', message=SECRET)))
+        limit = dict(type='error', code=LIMIT, message=SECRET)
+        for status, response, words in ((400, refused, 'Turn off web search'), (200, [denied], 'Turn off web search'),
+                                        (200, [DELTA], 'before completion'), (200, [DELTA, limit], 'Manage usage')):
+            self.calls.clear()
+            self.answer = status, response
+            chunks = []
+            with self.assertRaisesRegex(ProviderError, words) as caught:
+                chunks.extend(self.provider.chat(SLUG, USER, tools=tools))
+            self.assertNotIn(SECRET, str(vars(caught.exception)))
+            self.assertEqual([row[0] for row in self.calls], ['GET', 'POST'])
+            self.assertEqual(chunks, [dict(message=dict(content='hello'))] if status == 200 and DELTA in response else [])
+        self.assertTrue(self.sessions.usage_paused('one', 0))
+
+    def test_plan_search_mixed_namespace_refusal(self):
+        parameter = 'tools[0].tools[0].parameters'
+        self.answer = 400, dict(error=dict(code='subscription_sharing_unsupported_capability', param=parameter))
+        local = dict(type='function', function=dict(name='read', parameters=dict(type='object')))
+        with self.assertRaises(ProviderError) as caught:
+            self.chat(tools=[entry(3), local])
+        self.assertIn(parameter, str(caught.exception))
+        self.assertEqual(caught.exception.diagnostics['recovery'], 'unsupported')
 
     def test_refused_before_cache_and_token_and_again_at_transport(self):
         catalog = self.services.catalog

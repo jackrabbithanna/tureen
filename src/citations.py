@@ -5,6 +5,7 @@ The record is a list, `citations` under Tureen's key on the reply's end, in the 
 
 - `start` and `end`: the characters of the reply's text the citation stands for;
 - `text`: the words quoted, and `cut` where they were cut (`QUOTE_MOST`);
+- of a hosted web search, `web`, `url` and `title` (no quoted text);
 - of a document, `artifact` (the attachment's id), `name` (its file's, where the message that held it gave one) and
   `pages`, the first and the last cited, counted from 1, or `characters` for a document of plain text;
 - of a passage of a knowledge search, `passage` (its number in the list of sources, the 2 of S2), `title`, and `url` where it
@@ -53,13 +54,21 @@ def _at(items, index):
 
 def record(given: Any, citable: Citable, names: Callable[[list], dict], text: str) -> dict:
     """What a reply's end keeps of its citations as its provider gave them (`given`: each with `start`, `end` and `quoted`,
-    and `document` with `pages` or `characters`, or `passage`, by its place in the request): `CITATIONS` and `DROPPED`, each
+    and `document` with `pages` or `characters`, or `passage`, by its place in the request, or `web` with `url` and
+    `title` and an empty quote for a web annotation): `CITATIONS` and `DROPPED`, each
     None for none. `text` is the reply's as kept; `names` gives the file names of attachments by their ids. One that names
     nothing the request held, or whose place is not in the text, is left out."""
     found = []
     for each in given if isinstance(given, list) else ():
         place = _pair((each.get('start'), each.get('end'))) if isinstance(each, dict) else None
-        if place is None or place[0] == place[1] or place[1] > len(text) or not isinstance(each.get('quoted'), str):
+        if place is None or place[1] > len(text):
+            continue
+        if web_link(each):
+            title = each.get('title')
+            found.append(dict(start=place[0], end=place[1], web=True, url=each['url'], text='',
+                              title=title[:NAME_MOST] if isinstance(title, str) else ''))
+            continue
+        if place[0] == place[1] or not isinstance(each.get('quoted'), str):
             continue
         entry = {'start': place[0], 'end': place[1], 'text': each['quoted'][:QUOTE_MOST]}
         if len(each['quoted']) > QUOTE_MOST:
@@ -118,8 +127,19 @@ class Mark(NamedTuple):
     entries: tuple
 
 
+def web_link(entry: dict) -> Optional[str]:
+    """A web citation can open only a web address, including when read back from history."""
+    url = entry.get('url')
+    if (entry.get('web') is True and isinstance(url, str) and len(url) <= URL_MOST
+            and re.fullmatch(r'https?://[^\s/][^\s]*', url, re.I) and url.isprintable()):
+        return url
+    return None
+
+
 def _what(entry) -> Optional[tuple]:
     """What an entry cites, the same for the same place: pages of a document, or a passage. None for no entry."""
+    if web_link(entry):
+        return 'web', entry['url']
     if type(entry.get('passage')) is int:
         return 'passage', entry['passage']
     if isinstance(entry.get('artifact'), str):
@@ -190,7 +210,9 @@ def token(secret: str) -> 're.Pattern':
 
 def heading(entry: dict, translated: bool = True) -> str:
     """What an entry cites, in words: a document's name and its pages, or a passage's title and its label."""
-    if 'passage' in entry:
+    if web_link(entry):
+        words = [entry.get('title') or entry['url']]
+    elif 'passage' in entry:
         words = [entry.get('title'), f'S{entry["passage"]}']
     else:
         one, several = (_('Page {0}'), _('Pages {0} to {1}')) if translated else ('Page {0}', 'Pages {0} to {1}')
@@ -202,7 +224,7 @@ def heading(entry: dict, translated: bool = True) -> str:
 
 def quotes(entries) -> list:
     """The words entries quote, each once, in order: (the words, whether they were cut)."""
-    return list(dict.fromkeys((entry['text'], entry.get('cut') is True) for entry in entries))
+    return list(dict.fromkeys((entry['text'], entry.get('cut') is True) for entry in entries if not web_link(entry)))
 
 
 def listed(found: List[Mark], translated: bool = True) -> list:

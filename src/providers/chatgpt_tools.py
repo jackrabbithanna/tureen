@@ -1,9 +1,11 @@
-"""Local functions on a ChatGPT plan. No call leaves the stream until its entire round agrees."""
+"""Local functions and hosted searches on a ChatGPT plan. Wait for the completed round before releasing either."""
 import json
 import re
+from gettext import gettext as _
 
 from ..structured import parse_json
 from . import openai_platform as platform
+from .transport import ProviderError
 
 NAMESPACE = 'tureen'
 CALL = 'function_call'
@@ -11,6 +13,11 @@ ADDED = 'response.output_item.added'
 DONE = 'response.output_item.done'
 DELTA = 'response.function_call_arguments.delta'
 ARGUMENTS = 'response.function_call_arguments.done'
+
+
+def search_refused():
+    return ProviderError(_('Web search is unavailable for this model or workspace. Turn off web search and try again.'),
+                         diagnostics=dict(recovery='restricted'))
 
 
 def _require(condition):
@@ -74,7 +81,10 @@ class Round:
     """Match streamed parts by output index and item id, then compare with the final response."""
 
     def __init__(self, body):
-        self.offered = {function['name'] for group in body.get('tools', ()) for function in group['tools']}
+        tools = body.get('tools', ())
+        self.search = any(tool['type'] == platform.SEARCH_TOOL for tool in tools)
+        self.offered = {function['name'] for group in tools if group['type'] == 'namespace'
+                        for function in group['tools']}
         self.used = {item['call_id'] for item in body['input'] if item.get('type') == CALL}
         self.parts: dict = {}
         self.ids: set = set()
@@ -96,12 +106,17 @@ class Round:
             return
         if kind not in (ADDED, DONE, DELTA, ARGUMENTS):
             return
-        _require(type(index) is int and index >= 0 and index not in self.finished)
+        _require(type(index) is int and index >= 0)
         if kind in (ADDED, DONE):
             item = event.get('item')
-            _require(isinstance(item, dict) and item.get('type') in ('message', 'reasoning', CALL))
+            _require(isinstance(item, dict) and item.get('type') in ('message', 'reasoning', CALL, platform.SEARCH_CALL))
             key = item.get('id')
             _require(_id(key) and ('item_id' not in event or event['item_id'] == key))
+            if item['type'] == platform.SEARCH_CALL:
+                _require(self.search and index not in self.lengths)
+                if (self.parts if kind == ADDED else self.finished).get(index) == item:
+                    return  # Repeated notification of the same hosted action.
+            _require(index not in self.finished)
             if item['type'] == CALL:
                 _require(index not in self.lengths)
                 _require(all(event[field] == item.get(field) for field in ('name', 'namespace', 'call_id')
@@ -128,7 +143,7 @@ class Round:
                 _require(index in self.sealed and item.get('arguments') == ''.join(self.arguments[index]))
             self.finished[index] = item
             return
-        _require(index in self.arguments and index not in self.sealed)
+        _require(index not in self.finished and index in self.arguments and index not in self.sealed)
         first = self.parts[index]
         _require(event.get('item_id') == first['id'])
         _require(all(event[field] == first[field] for field in ('name', 'namespace', 'call_id') if field in event))
@@ -152,6 +167,10 @@ class Round:
         calls: list = []
         kept: list = []
         waiting: list = []
+        hosted: dict = {}
+        cited: list = []
+        marks: list = []
+        offset = 0
         spans = []
         for index, item in enumerate(output):
             _require(isinstance(item, dict))
@@ -167,8 +186,15 @@ class Round:
                     part['call'] = len(calls)
                 waiting.clear()
                 calls.append(call)
+            elif kind == platform.SEARCH_CALL:
+                key = item.get('id')
+                _require(self.search and _id(key) and hosted.setdefault(key, item) == item)
             elif kind == 'message':
                 waiting.clear()
+                if self.search:
+                    cited.extend(platform.cited_in(item))
+                    marks.extend(_citations(item, offset))
+                offset += self.lengths.get(index, 0)
                 phase = item.get('phase')
                 _require(phase in (None, 'commentary', 'final_answer'))
                 if index in self.lengths:
@@ -188,4 +214,33 @@ class Round:
             result['tool_calls'] = calls
         if kept:
             result['carried'] = kept
+        if hosted or cited:
+            sources = platform.sources_of(cited)
+            searches, opened = platform.searches_of(hosted.values(), sources)
+            for search in searches:
+                if 'error' in search:
+                    search['error'] = 'failed'  # Never persist the server's diagnostic text.
+            sources.extend(page for page in opened if all(source['url'] != page['url'] for source in sources))
+            _require(json.dumps(secret, ensure_ascii=False)[1:-1] not in json.dumps(
+                [searches, sources, marks], ensure_ascii=False))
+            if searches:
+                result['searches'] = searches
+            if sources:
+                result['sources'] = sources
+            if marks:
+                result['citations'] = marks
         return result
+
+
+def _citations(item, offset):
+    """Annotation indices are relative to the output text part, including in a reply with several phases."""
+    for part in platform.entries(item.get('content')):
+        if part.get('type') != 'output_text' or not isinstance(part.get('text'), str):
+            continue
+        for note in platform.entries(part.get('annotations')):
+            start, end = note.get('start_index'), note.get('end_index')
+            if (note.get('type') == 'url_citation' and type(start) is int and type(end) is int
+                    and 0 <= start <= end <= len(part['text'])):
+                yield dict(start=offset + start, end=offset + end, web=True, url=note.get('url'),
+                           title=note.get('title'), quoted='')
+        offset += len(part['text'])

@@ -121,6 +121,26 @@ class CommandTests(Fixture, Case):
                 self.assertIn('hello', out)
                 self.assertEqual(len(self.transport.posts), 1)
 
+    def test_plan_search_terminal_question_is_separate(self):
+        self.agent(target=TARGET, tools=['web_search'])
+        self.transport.replies = [[DELTA, FINISH]]
+        send = Screen.type
+
+        def accept_then_decline(screen, typed):
+            send(screen, typed)
+            screen.wait_for('Your answer [')
+            send(screen, b'n\n')
+
+        with patch.object(Screen, 'type', accept_then_decline):
+            status, out, err = self.cli('run', '--agent', 'Reviewer', '--json', PROMPT, typed=b'y\n')
+        self.assertEqual(status, 0, err)
+        shown = ' '.join(self.screen.text().split())
+        self.assertIn('Searches use your ChatGPT plan.', shown)
+        self.assertIn('Tureen cannot limit how many searches a single reply makes.', shown)
+        self.assertNotIn('web_search', out)
+        post, = self.transport.posts
+        self.assertNotIn('include', post)
+
     def test_partial_quota_and_paused_discovery(self):
         self.transport.replies = [[DELTA, dict(type='response.failed', response=dict(error=dict(
             message=SECRET, code=LIMIT)))]]

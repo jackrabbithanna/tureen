@@ -373,7 +373,7 @@ def table_data(text: str) -> Optional[Dict[str, Any]]:
 MARK_LINK = 'tureen-citation:'
 
 
-def linked_marks(markup: str, token: 're.Pattern') -> str:
+def linked_marks(markup: str, token: 're.Pattern', marks=()) -> str:
     """Markup with the marks `token` finds in it (`citations.drawn`) as small links, each after the link, the code or the
     equation it is found in, which are not a mark's place."""
     made: List[str] = []
@@ -383,7 +383,12 @@ def linked_marks(markup: str, token: 're.Pattern') -> str:
         made.append(markup[last:match.start()])
         last = match.end()
         if match[1] is not None:
-            waiting.append(f"<a href='{MARK_LINK}{match[1]}'><small>[{match[2]}]</small></a>")
+            index = int(match[1])
+            url = citations.web_link(marks[index].entries[0]) if index < len(marks) else None
+            if url:
+                waiting.append(f"<a href='{html.escape(url)}'><b>[{match[2]}]</b></a>")
+            else:
+                waiting.append(f"<a href='{MARK_LINK}{match[1]}'><small>[{match[2]}]</small></a>")
         else:
             depth += -1 if match[3] or match[0] == '\ue003' else 1
             made.append(match[0])
@@ -814,7 +819,7 @@ class MarkdownView(Gtk.Box):
         return self._token.sub('', text) if self._token is not None else text
 
     def _linked(self, markup: str) -> str:
-        return linked_marks(markup, self._token) if self._token is not None else markup
+        return linked_marks(markup, self._token, self._marks) if self._token is not None else markup
 
     def headings(self) -> List[Heading]:
         """The headings drawn that say something, in order."""

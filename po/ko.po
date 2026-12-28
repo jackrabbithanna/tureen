@@ -2080,8 +2080,8 @@ msgid "Host web searches in one request"
 msgstr "요청 하나에서 호스트의 웹 검색 수"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "모델의 호스트가 요청 하나에 할 수 있는 웹 검색 수이며, 최대 도구 호출 수를 넘지 않습니다. 기본값은 5이며, 값이 크면 응답 하나가 더 많이 검색하고 비용도 더 들 수 있습니다."
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "모델의 호스트가 요청 하나에 할 수 있는 웹 검색 수이며, 최대 도구 호출 수를 넘지 않습니다. 기본값은 5이며, 값이 크면 응답 하나가 더 많이 검색하고 비용도 더 들 수 있습니다. 이 제한은 ChatGPT 요금제에 적용되지 않습니다."
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -7520,6 +7520,24 @@ msgstr "요금제 사용 시 OpenAI에서 기록, 파일, 지침, 도구 결과�
 #: src/widgets/chatgpt.py
 msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
 msgstr "로그아웃하면 로컬 사용이 중단됩니다. ChatGPT에서 접근 권한을 취소하려면 설정 → 보안 및 로그인 → ChatGPT로 로그인 → 연결 해제를 여세요."
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "검색에는 ChatGPT 요금제가 사용됩니다. Tureen은 답변 하나당 검색 횟수를 제한할 수 없습니다."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "이 채팅에서 {0}의 웹 검색을 허용할까요?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "이번 실행에서 {0}의 웹 검색을 허용할까요?"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "이 모델 또는 작업 공간에서는 웹 검색을 사용할 수 없습니다. 웹 검색을 끄고 다시 시도하세요."
 
 #: src/providers/chatgpt.py
 #, python-brace-format

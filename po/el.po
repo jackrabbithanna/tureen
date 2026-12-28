@@ -2182,8 +2182,8 @@ msgid "Host web searches in one request"
 msgstr "Αναζητήσεις ιστού του διακομιστή σε ένα αίτημα"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "Πόσες αναζητήσεις στο διαδίκτυο μπορεί να κάνει ο διακομιστής ενός μοντέλου για ένα αίτημα, και ποτέ περισσότερες από τις μέγιστες κλήσεις εργαλείων. Η προεπιλογή είναι 5· με μια μεγαλύτερη τιμή μια απάντηση μπορεί να αναζητήσει περισσότερα και να κοστίσει περισσότερο."
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "Πόσες αναζητήσεις στο διαδίκτυο μπορεί να κάνει ο διακομιστής ενός μοντέλου για ένα αίτημα, και ποτέ περισσότερες από τις μέγιστες κλήσεις εργαλείων. Η προεπιλογή είναι 5· με μια μεγαλύτερη τιμή μια απάντηση μπορεί να αναζητήσει περισσότερα και να κοστίσει περισσότερο. Το όριο αυτό δεν ισχύει για τα προγράμματα ChatGPT."
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -7742,6 +7742,24 @@ msgstr "Όταν χρησιμοποιείτε τη συνδρομή, η OpenAI �
 #: src/widgets/chatgpt.py
 msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
 msgstr "Η αποσύνδεση σταματά την τοπική χρήση. Για ανάκληση πρόσβασης στο ChatGPT, ανοίξτε Ρυθμίσεις → Ασφάλεια και σύνδεση → Σύνδεση με ChatGPT → Αποσύνδεση."
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "Οι αναζητήσεις χρησιμοποιούν το πρόγραμμά σας στο ChatGPT. Το Tureen δεν μπορεί να περιορίσει τον αριθμό αναζητήσεων ανά απάντηση."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "Να επιτραπεί στο {0} να κάνει αναζήτηση στον ιστό σε αυτή τη συνομιλία;"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "Να επιτραπεί στο {0} να κάνει αναζήτηση στον ιστό σε αυτή την εκτέλεση;"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "Η αναζήτηση στον ιστό δεν είναι διαθέσιμη για αυτό το μοντέλο ή τον χώρο εργασίας. Απενεργοποιήστε την αναζήτηση στον ιστό και δοκιμάστε ξανά."
 
 #: src/providers/chatgpt.py
 #, python-brace-format

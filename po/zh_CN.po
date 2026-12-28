@@ -2076,8 +2076,8 @@ msgid "Host web searches in one request"
 msgstr "一次请求中主机的网页搜索次数"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "模型的主机为一次请求最多可进行多少次网页搜索，且绝不超过最大工具调用次数。默认为 5；值越大，一次回复可以搜索得越多，费用也越高。"
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "模型的主机为一次请求最多可进行多少次网页搜索，且绝不超过最大工具调用次数。默认为 5；值越大，一次回复可以搜索得越多，费用也越高。此限制不适用于 ChatGPT 套餐。"
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -7510,6 +7510,24 @@ msgstr "使用套餐时，OpenAI 会处理请求及其中的历史记录、文�
 #: src/widgets/chatgpt.py
 msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
 msgstr "退出登录会停止本地使用。要在 ChatGPT 中撤销访问权限，请打开设置 → 安全与登录 → 使用 ChatGPT 登录 → 断开连接。"
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "搜索会使用您的 ChatGPT 套餐。Tureen 无法限制单次回复中的搜索次数。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "允许 {0} 在此聊天中搜索网络吗？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "允许 {0} 在本次运行中搜索网络吗？"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "此模型或工作区不支持网络搜索。请关闭网络搜索后重试。"
 
 #: src/providers/chatgpt.py
 #, python-brace-format

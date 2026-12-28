@@ -2151,8 +2151,8 @@ msgid "Host web searches in one request"
 msgstr "Bir istekte sunucunun web aramaları"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "Bir modelin sunucusunun bir istek için kaç web araması yapabileceği; hiçbir zaman en fazla araç çağrısından çok olamaz. Varsayılan 5’tir; daha büyük bir değer bir yanıtın daha çok arama yapmasına ve daha pahalı olmasına yol açabilir."
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "Bir modelin sunucusunun bir istek için kaç web araması yapabileceği; hiçbir zaman en fazla araç çağrısından çok olamaz. Varsayılan 5’tir; daha büyük bir değer bir yanıtın daha çok arama yapmasına ve daha pahalı olmasına yol açabilir. Bu sınır ChatGPT planları için geçerli değildir."
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -7682,6 +7682,24 @@ msgstr "Planı kullandığınızda OpenAI geçmiş, dosyalar, talimatlar ve ara�
 #: src/widgets/chatgpt.py
 msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
 msgstr "Oturumu kapatmak yerel kullanımı durdurur. ChatGPT’de erişimi iptal etmek için Ayarlar → Güvenlik ve giriş → ChatGPT ile giriş yap → Bağlantıyı kes yolunu izleyin."
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "Aramalar ChatGPT planınızı kullanır. Tureen tek bir yanıtta yapılacak arama sayısını sınırlayamaz."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "{0} bu sohbette web’de arama yapabilsin mi?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "{0} bu çalıştırmada web’de arama yapabilsin mi?"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "Bu model veya çalışma alanı için web araması kullanılamıyor. Web aramasını kapatıp yeniden deneyin."
 
 #: src/providers/chatgpt.py
 #, python-brace-format

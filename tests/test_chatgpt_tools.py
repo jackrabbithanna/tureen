@@ -21,6 +21,7 @@ from src.providers import chatgpt, openai_platform
 from src.providers.transport import Soup
 from src.records import ModelTarget, RequestSettings, ViewState, WireOptions
 from src.settings_registry import MAX_OUTPUT
+from src.tools import host_search
 from test_agent_loop import AgentCase
 from test_chatgpt_provider import DELTA, FINISH, LIST, SECRET, SLUG, URL, USER
 
@@ -32,6 +33,11 @@ EDIT = dict(path='notes.txt', old_text='one', new_text='two')
 TOOLS = [dict(type='function', function=dict(name='read', parameters=dict(type='object')))]
 PHASE = dict(type='message', id='msg', role='assistant', phase='commentary', status='completed')
 REASON = dict(type='reasoning', id='rs', encrypted_content='opaque', summary=[])
+SOURCE = dict(url='https://example.org/hello', title='Greetings')
+SEARCH = dict(type='web_search_call', id='ws', status='completed',
+              action=dict(type='search', queries=['greeting', 'hello'], sources=[dict(url=SOURCE['url'])]))
+CITED = dict(PHASE, id='answer', phase='final_answer', content=[dict(type='output_text', text='hello',
+             annotations=[dict(type='url_citation', start_index=0, end_index=5, **SOURCE)])])
 
 
 def call(name='read', key='read1', args=READ):
@@ -236,6 +242,9 @@ class ToolsTests(AgentCase):
         session = None
         for i in range(4):
             task = self.made(str(i) + ' hello' * 1200, session, self.plan, tool_names=['fetch_url', 'web_search'])
+            if not i:
+                self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+                task = self.respond(task['id'], 'reject_once')
             self.completed(task)
             session = task['contextId']
         group, = self.posts[0]['tools']
@@ -257,6 +266,8 @@ class ToolsTests(AgentCase):
                                   events(call(subagents.WAIT, 'w', dict(agents=['a'], seconds=5))), [DELTA, FINISH]]
         self.transport.child = [[dict(DELTA, delta='Child answer.'), FINISH]]
         task = self.run_agent(target=TARGET)
+        self.assertEqual(self.ours(self.asked(task['id']))['tool'], 'web_search')
+        task = self.respond(task['id'], 'reject_once')
         self.assertEqual(self.ours(self.asked(task['id']))['tool'], subagents.SPAWN)
         self.assertEqual(len(self.posts), 1)
         self.completed(self.respond(task['id'], 'allow_once'))
@@ -267,6 +278,7 @@ class ToolsTests(AgentCase):
         self.assertTrue(all('max_output_tokens' not in body for body in self.posts))
 
     def test_configured_reply_cap(self):
+        self.db.settings.set('approval.network', 'never')
         self.db.settings.set(MAX_OUTPUT, 77)
         task = self.run_agent(target=TARGET)
         self.assertEqual(task['status']['state'], rec.FAILED)
@@ -276,6 +288,62 @@ class ToolsTests(AgentCase):
         self.transport.replies = [[DELTA, FINISH]]
         self.completed(self.run_agent(target=TARGET))
         self.assertNotIn('max_output_tokens', self.posts[0])
+
+    def test_plan_search_counts_once_and_exhausts_run(self):
+        self.db.settings.set('limits.max_tool_calls', 1)
+        self.db.settings.set('limits.host_searches', 1)
+        opened = dict(SEARCH, id='opened', action=dict(type='open_page', url='https://example.org/more'))
+        failed = dict(SEARCH, id='failed', status='failed', action=dict(type='search', query='other'),
+                      error=dict(code=SECRET))
+        # update_plan is uncounted, so the follow-up can still go ahead after the two hosted calls.
+        stream = events(PHASE, SEARCH, opened, failed, CITED, call('update_plan', 'p', dict(plan=[])))
+        stream[5:5] = [*stream[3:5], dict(type='response.web_search_call.completed', item_id='ws', output_index=1)]
+        self.transport.replies = [stream, [DELTA, FINISH]]
+        task = self.run_agent(target=TARGET, tools=['update_plan', 'web_search'])
+        key = task['id']
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        self.assertFalse(self.posts)
+        self.assertIn(host_search.plan_notice(), self.asked(key)['message'])
+        self.completed(self.respond(key, 'allow_once'))
+        first, second = self.posts
+        namespace, search = first['tools']
+        self.assertEqual(search, {'type': 'web_search'})
+        self.assertEqual(second['tools'], [namespace])
+        self.assertNotIn('include', second)
+        self.assertNotIn('web_search_call', str(second))
+        self.assertEqual([part.get('call_id') for part in second['input'][-2:]], ['p', 'p'])
+        results = [self.ours(event) for event in self.stored_of(key, ev.TOOL_CALL_RESULT)]
+        hosted = [row for row in results if row.get('hosted')]
+        self.assertEqual([row['ending'] for row in hosted], [ev.ENDED_OK, ev.ENDED_ERROR])
+        self.assertEqual([row['structured']['query'] for row in hosted], ['greeting; hello', 'other'])
+        self.assertEqual(hosted[0]['structured']['results'], [SOURCE, dict(title='', url=opened['action']['url'])])
+        end = self.ours(self.stored_of(key, ev.TEXT_MESSAGE_END)[0])
+        self.assertEqual(end['metrics']['web_search_count'], 2)
+        self.assertEqual(end['webSources'], [SOURCE])
+        self.assertEqual(end['citations'], [dict(web=True, start=5, end=10, text='', **SOURCE)])
+        self.assertNotIn(SECRET, str(self.stored(key)))
+
+    def test_plan_search_needs_a_separate_answer(self):
+        self.transport.replies = [[DELTA, FINISH], [DELTA, FINISH]]
+        self.completed(self.made('Off', None, self.plan))
+        task = self.made('No answer', None, self.plan, tool_names=['web_search'])
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        self.assertEqual(len(self.posts), 1)
+        self.completed(self.respond(task['id'], None))
+        for post in self.posts:
+            self.assertNotIn('tools', post)
+            self.assertNotIn('include', post)
+
+    def test_plan_search_rejects_unoffered_calls_and_echoes(self):
+        offered = [host_search.entry(None)]
+        for stream, tools in [(events(SEARCH), TOOLS), (events(SEARCH)[-1:], TOOLS),
+                              (events(call()), offered), (events(call('web_search')), offered + TOOLS),
+                              (events(dict(SEARCH, action=dict(type='search', query=SECRET))), offered),
+                              (events(dict(SEARCH, action=dict(type='search', sources=[dict(url=SECRET)]))), offered)]:
+            self.transport.replies = [stream]
+            with self.assertRaises(ProviderError) as error:
+                list(self.provider.chat(SLUG, USER, tools=tools))
+            self.assertNotIn(SECRET, str(vars(error.exception)))
 
     def test_phase_boundaries_with_held_prefix(self):
         stream = events(PHASE, dict(PHASE, id='msg2', phase='final_answer'))

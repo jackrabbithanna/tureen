@@ -5,6 +5,7 @@ from typing import Dict, Any, Callable, List, Optional
 from gi.repository import Adw, Gtk, GObject, GLib, Pango
 from ..structured import request_format
 from ..tools.host_search import NAME as WEB_SEARCH
+from ..tools.host_search import listing as search_listing
 from .json_view import SchemaEditor
 from .tool_switches import ToolSwitches
 from .tool_view import ToolsEditor
@@ -80,8 +81,7 @@ class OptionsPanel(Gtk.Box):
         # The host's search (WP-254): a switch of its own, on in a new chat, shown for a model whose host can search
         # alone; on, the turn's tools name it (`tools.host_search`), and the chat asks once as Network access says.
         self.web_search_row = Adw.SwitchRow(title=_('Let the host search the web'),
-                                            subtitle=_('The host runs each search and charges for it beside the '
-                                                       'tokens.'))
+                                            subtitle=search_listing()['description'])
         self.web_search_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'],
                                            visible=False)
         self.web_search_list.append(self.web_search_row)
@@ -127,6 +127,8 @@ class OptionsPanel(Gtk.Box):
         self.tureen_tools_list.set_sensitive(capabilities.tools)
         self.tureen_tools_list.set_tooltip_text(None if capabilities.tools else self._why('tools'))
         self.web_search_list.set_visible(bool(capabilities.web_search))
+        plan = (self.get_selected_host() or {}).get('provider') == 'chatgpt'
+        self.web_search_row.set_subtitle(search_listing(plan)['description'])
         self.update_tools_notice()
         self.provider_notice.set_text(_(capabilities.options_notice) if capabilities.options_notice else '')
         self.provider_notice.set_visible(bool(capabilities.options_notice))

@@ -379,6 +379,7 @@ class Caller:
     model: str
     sees_images: Optional[bool] = None
     context: Optional[int] = None
+    plan_search: bool = False  # the host's search permit needs the plan's terms
 
 
 @dataclass

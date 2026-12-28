@@ -2081,8 +2081,8 @@ msgid "Host web searches in one request"
 msgstr "1 回のリクエストでのホストのウェブ検索"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "モデルのホストが 1 回のリクエストで行えるウェブ検索の数。ツール呼び出しの上限を超えることはありません。既定は 5 です。大きい値では 1 つの返信がより多く検索でき、費用も増えます。"
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "モデルのホストが 1 回のリクエストで行えるウェブ検索の数。ツール呼び出しの上限を超えることはありません。既定は 5 です。大きい値では 1 つの返信がより多く検索でき、費用も増えます。この制限は ChatGPT プランには適用されません。"
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -7517,6 +7517,24 @@ msgstr "プランを使うと、OpenAI が履歴、ファイル、指示、ツ�
 #: src/widgets/chatgpt.py
 msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
 msgstr "ログアウトするとローカルでの使用が停止します。ChatGPT でアクセスを取り消すには、設定 → セキュリティとログイン → ChatGPT でログイン → 接続解除を開いてください。"
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "検索には ChatGPT プランを使用します。Tureen では 1 回の回答での検索回数を制限できません。"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "このチャットで {0} にウェブ検索を許可しますか？"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "今回の実行で {0} にウェブ検索を許可しますか？"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "このモデルまたはワークスペースではウェブ検索を利用できません。ウェブ検索をオフにして再試行してください。"
 
 #: src/providers/chatgpt.py
 #, python-brace-format

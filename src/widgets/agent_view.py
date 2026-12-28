@@ -3754,6 +3754,17 @@ class AgentTab(Gtk.Box):
         self._form_tools()
         if self.form is not None:
             self.plan_bar.select(*(self._recipe_target() or (None, None)))
+            if host_search.NAME in (self.form.document.get('tools') or ()) and self.form.tools.rows:
+                self.form.tools.rows[0].set_subtitle(host_search.plan_notice() if self.plan_bar.get_visible() else '')
+        else:
+            search = self.switches.switches.get(host_search.NAME)
+            if search is not None:
+                plan = self.plan_bar.get_visible()
+                notice = host_search.listing(plan)['description']
+                search.set_subtitle(notice if plan else '')
+                search.set_tooltip_text(notice)
+                search.set_sensitive(not plan or bool(self.picker.input.get_selected_model()
+                                                      and self.picker.capabilities().web_search))
         self.plan_use.check()
         reader = None if self.loading else self._newest()
         status = self._status(reader) if reader is not None else None

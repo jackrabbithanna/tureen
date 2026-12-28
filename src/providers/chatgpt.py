@@ -12,7 +12,7 @@ from ..chatgpt_oauth import Failed
 from ..structured import parse_json
 from . import chatgpt_tools as functions
 from . import openai_platform as platform
-from .base import OPTION_LABELS, Capabilities, Provider, supports
+from .base import OPTION_LABELS, SEARCHES_LEFT, WEB_SEARCH, Capabilities, Provider, function_tools, host_search, supports
 from .openai import find, table, text
 from .transport import ANSWER, STATUS, ProviderError, RequestCancelled, Soup
 
@@ -44,12 +44,18 @@ def _efforts(model):
     return platform.MODELS[model][0] if model in platform.MODELS else ()
 
 
+def _searchable(model):
+    return model in platform.MODELS and model not in platform.NO_SEARCH
+
+
 def describe(model):
     """No guesses about an unrecognised slug, even if it looks like a known model."""
     known = ['completion']
     details: dict = {'capabilities': known, 'thinking_levels': platform.thinking_levels(_efforts(model))}
     if model in platform.MODELS:
         known.extend(('vision', 'documents', 'tools'))
+        if _searchable(model):
+            known.append(WEB_SEARCH)
         if model in platform.LIMITS:
             details['context_length'] = platform.LIMITS[model][0]
     if details['thinking_levels']:
@@ -83,7 +89,16 @@ def responses_body(model, messages, options=None, thinking=None, logprobs=False,
     platform.check_documents(history)
     try:
         functions.check_history(history)
-        group = functions.namespace(tools) if tools else None
+        if tools and not isinstance(tools, (list, tuple)):
+            raise ValueError
+        local, search = function_tools(tools), host_search(tools)
+        group = functions.namespace(local) if local else None
+        if search is not None:
+            left = search.get(SEARCHES_LEFT)
+            if (len(local) + 1 != len(tools) or set(search) != {'type', 'max_uses', SEARCHES_LEFT}
+                    or type(search['max_uses']) is not int or search['max_uses'] < 1
+                    or left is not None and (type(left) is not int or left < 1)):
+                raise ValueError
     except (ValueError, TypeError, RecursionError):
         raise _refused('tools') from None
     if group and model not in platform.MODELS:
@@ -103,6 +118,11 @@ def responses_body(model, messages, options=None, thinking=None, logprobs=False,
     body: dict = {'model': model, 'input': items, 'stream': True, 'store': False}
     if group:
         body['tools'] = [group]
+    if search is not None:
+        if not _searchable(model):
+            raise functions.search_refused()
+        body.setdefault('tools', []).append({'type': platform.SEARCH_TOOL})
+        body['include'] = [platform.SEARCH_SOURCES]
     if thinking is not None:
         body['reasoning'] = {'effort': platform.effort(thinking, _efforts(model))}
     return body
@@ -116,6 +136,7 @@ class _Request:
         self.message = None
         self.secret = ''
         self.pending = ''
+        self.search_index = None
 
     def prepare(self, message, cancel):
         connection = self.connection
@@ -133,6 +154,16 @@ class _Request:
                 and self.secret not in value and not value.startswith(('sk-', 'eyJ'))):
             return value
         return None
+
+    def _search_denied(self, status, code, param):
+        if (self.search_index is None or status == 401 or code in (*IDENTITY, *RESTRICTED, *TEMPORARY)
+                or 'scope' in code):
+            return False
+        if param and param != 'tools':
+            return ('web_search' in param or param.startswith(f'tools[{self.search_index}]')
+                    or param.startswith(f'tools.{self.search_index}'))
+        return (status == 403 or 'policy' in code or 'web_search' in code or code == UNSUPPORTED[0]
+                or param == 'tools' and self.search_index == 0)
 
     def failure(self, status, decoded):
         assert self.message is not None  # prepare ran before the send
@@ -164,6 +195,9 @@ class _Request:
         if code == LIMIT:
             info.update(recovery='usage', url=USAGE)
             words = _limited()
+        elif self._search_denied(status, code or '', param or ''):
+            info.update(recovery='restricted')
+            words = str(functions.search_refused())
         elif code in UNSUPPORTED:
             info.update(recovery='unsupported')
             words = str(_refused(param or self.message.get_uri().get_path()))
@@ -229,7 +263,7 @@ class ChatGPTProvider(Provider):
     fixed_url = platform.URL
     label = default_name = name_example = 'ChatGPT'
     is_paid = True
-    capabilities = Capabilities(tools=True, carries_reasoning=True, thinking_levels=True, documents=True,
+    capabilities = Capabilities(tools=True, web_search=True, carries_reasoning=True, thinking_levels=True, documents=True,
                                 page_tokens=platform.PAGE_TOKENS, left_out=tuple(OPTION_LABELS))
     sessions: Any = field(default=None, repr=False, compare=False)
     generation: int | None = None
@@ -283,6 +317,7 @@ class ChatGPTProvider(Provider):
 
     def model_capabilities(self, details):
         return replace(self.capabilities, tools=supports(details, 'tools') is True,
+                       web_search=supports(details, WEB_SEARCH) is True,
                        documents=supports(details, 'documents') is True,
                        thinking_levels=supports(details, 'thinking') is True)
 
@@ -329,6 +364,8 @@ class ChatGPTProvider(Provider):
         round_ = functions.Round(body)
         invalid = False
         with self._request(model) as request:
+            if round_.search:
+                request.search_index = len(body['tools']) - 1
             lines = self.transport.stream_lines(platform.URL + '/v1/responses', body, timeout, cancel,
                                                 decode=request.decode, prepare=request.prepare, failure=request.failure)
             try:
@@ -349,12 +386,12 @@ class ChatGPTProvider(Provider):
                         response = table(event.get('response'))
                         if invalid or response.get('status') != 'completed' or response.get('incomplete_details'):
                             raise request.failure(None, event)
-                        figures = platform.counts(table(response.get('usage')), 0)
                         try:
                             message = round_.finish(response, request.secret, self.registration)
                         except (TypeError, ValueError, KeyError, RecursionError):
                             raise request.failure(None, event) from None
                         self.guard(model, cancel)
+                        figures = platform.counts(table(response.get('usage')), 0, len(message.get('searches', ())))
                         message['content'] = request.pending
                         reason = 'tool_calls' if 'tool_calls' in message else 'stop'
                         yield dict(message=message, done=True, done_reason=reason, **figures)

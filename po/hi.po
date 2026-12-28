@@ -2139,8 +2139,8 @@ msgid "Host web searches in one request"
 msgstr "एक अनुरोध में होस्ट की वेब खोजें"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "मॉडल का होस्ट एक अनुरोध के लिए कितनी वेब खोजें कर सकता है, और अधिकतम टूल कॉल से अधिक कभी नहीं। डिफ़ॉल्ट 5 है; बड़ा मान एक उत्तर को अधिक खोजने देता है, और उसका खर्च भी अधिक हो सकता है।"
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "मॉडल का होस्ट एक अनुरोध के लिए कितनी वेब खोजें कर सकता है, और अधिकतम टूल कॉल से अधिक कभी नहीं। डिफ़ॉल्ट 5 है; बड़ा मान एक उत्तर को अधिक खोजने देता है, और उसका खर्च भी अधिक हो सकता है। यह सीमा ChatGPT प्लान पर लागू नहीं होती।"
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -7663,6 +7663,24 @@ msgstr "प्लान के उपयोग पर OpenAI इतिहास,
 #: src/widgets/chatgpt.py
 msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
 msgstr "साइन आउट करने से स्थानीय उपयोग रुकता है। ChatGPT में पहुँच रद्द करने के लिए सेटिंग → सुरक्षा और लॉगिन → ChatGPT से साइन इन करें → डिस्कनेक्ट करें खोलें।"
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "खोज के लिए आपके ChatGPT प्लान का उपयोग होता है। Tureen एक जवाब में खोजों की संख्या सीमित नहीं कर सकता।"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "क्या इस चैट में {0} को वेब पर खोजने दें?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "क्या इस रन में {0} को वेब पर खोजने दें?"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "इस मॉडल या कार्यस्थान के लिए वेब खोज उपलब्ध नहीं है। वेब खोज बंद करके फिर से कोशिश करें।"
 
 #: src/providers/chatgpt.py
 #, python-brace-format

@@ -2168,8 +2168,8 @@ msgid "Host web searches in one request"
 msgstr "Вебпошуки хоста в одному запиті"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "Скільки вебпошуків може зробити хост моделі для одного запиту, і ніколи не більше за найбільшу кількість викликів інструментів. Типове значення — 5; з більшим значенням одна відповідь може шукати більше й коштувати більше."
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "Скільки вебпошуків може зробити хост моделі для одного запиту, і ніколи не більше за найбільшу кількість викликів інструментів. Типове значення — 5; з більшим значенням одна відповідь може шукати більше й коштувати більше. Це обмеження не діє для тарифних планів ChatGPT."
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -7741,6 +7741,24 @@ msgstr "Коли ви користуєтеся тарифом, OpenAI оброб
 #: src/widgets/chatgpt.py
 msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
 msgstr "Вихід припиняє локальне використання. Щоб відкликати доступ у ChatGPT, відкрийте Налаштування → Безпека та вхід → Увійти з ChatGPT → Від’єднати."
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "Пошук використовує ваш тарифний план ChatGPT. Tureen не може обмежити кількість пошуків в одній відповіді."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "Дозволити {0} шукати в інтернеті в цьому чаті?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "Дозволити {0} шукати в інтернеті під час цього запуску?"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "Пошук в інтернеті недоступний для цієї моделі або робочого простору. Вимкніть пошук в інтернеті й повторіть спробу."
 
 #: src/providers/chatgpt.py
 #, python-brace-format

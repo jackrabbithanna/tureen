@@ -91,7 +91,7 @@ class NarrowingTests(unittest.TestCase):
         for kind, cls in PROVIDERS.items():
             with self.subTest(kind=kind):
                 if kind == 'chatgpt':
-                    self.assertEqual(record(['temperature'], cls), replace(cls.capabilities, tools=False,
+                    self.assertEqual(record(['temperature'], cls), replace(cls.capabilities, tools=False, web_search=False,
                                                                           thinking_levels=False, documents=False))
                 elif issubclass(cls, OpenAICompatibleProvider) and cls.fixed_url:
                     self.assertEqual(record(['temperature'], cls).left_out, ('top_p', 'seed', 'stop', 'num_predict'))

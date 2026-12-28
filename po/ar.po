@@ -2141,8 +2141,8 @@ msgid "Host web searches in one request"
 msgstr "عمليات بحث المضيف في الويب لكل طلب"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "كم عملية بحث في الويب قد يجريها مضيف النموذج لطلب واحد، ولا تزيد أبدًا على الحد الأقصى لاستدعاءات الأدوات. الافتراضي 5؛ والقيمة الأكبر تتيح للرد الواحد بحثًا أكثر وتكلفة أكبر."
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "كم عملية بحث في الويب قد يجريها مضيف النموذج لطلب واحد، ولا تزيد أبدًا على الحد الأقصى لاستدعاءات الأدوات. الافتراضي 5؛ والقيمة الأكبر تتيح للرد الواحد بحثًا أكثر وتكلفة أكبر. لا ينطبق هذا الحد على خطط ChatGPT."
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -7740,6 +7740,24 @@ msgstr "عند استخدام الخطة تعالج OpenAI الطلبات بما
 #: src/widgets/chatgpt.py
 msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
 msgstr "يوقف تسجيل الخروج الاستخدام المحلي. لإلغاء الوصول في ChatGPT، افتح الإعدادات ← الأمان وتسجيل الدخول ← تسجيل الدخول باستخدام ChatGPT ← قطع الاتصال."
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "تستخدم عمليات البحث خطة ChatGPT الخاصة بك. لا يستطيع Tureen تحديد عدد عمليات البحث في رد واحد."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "هل تسمح لـ {0} بالبحث في الويب في هذه الدردشة؟"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "هل تسمح لـ {0} بالبحث في الويب في هذا التشغيل؟"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "البحث في الويب غير متاح لهذا النموذج أو مساحة العمل هذه. أوقف البحث في الويب وأعِد المحاولة."
 
 #: src/providers/chatgpt.py
 #, python-brace-format

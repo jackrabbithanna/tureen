@@ -2170,8 +2170,8 @@ msgid "Host web searches in one request"
 msgstr "Utafutaji wa wavuti wa seva kwa ombi moja"
 
 #: src/settings_policy.py
-msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more."
-msgstr "Ni utafutaji mara ngapi wa wavuti ambao seva ya modeli inaweza kufanya kwa ombi moja, na kamwe si zaidi ya idadi ya juu ya miito ya zana. Chaguo-msingi ni 5; thamani kubwa huruhusu jibu moja kutafuta zaidi, na kugharimu zaidi."
+msgid "How many web searches a model’s host may make for one request, and never more than Maximum tool calls. The default is 5; a larger value lets one reply search more, and cost more. This limit does not apply to ChatGPT plans."
+msgstr "Ni utafutaji mara ngapi wa wavuti ambao seva ya modeli inaweza kufanya kwa ombi moja, na kamwe si zaidi ya idadi ya juu ya miito ya zana. Chaguo-msingi ni 5; thamani kubwa huruhusu jibu moja kutafuta zaidi, na kugharimu zaidi. Kikomo hiki hakitumiki kwa mipango ya ChatGPT."
 
 #: src/settings_policy.py
 msgid "Commands left running in a run"
@@ -7716,6 +7716,24 @@ msgstr "Unapotumia mpango, OpenAI huchakata maombi pamoja na historia, faili, ma
 #: src/widgets/chatgpt.py
 msgid "Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → Sign in with ChatGPT → Disconnect."
 msgstr "Kuondoka husitisha matumizi kwenye kifaa. Ili kubatilisha ufikiaji katika ChatGPT, fungua Mipangilio → Usalama na kuingia → Ingia kwa ChatGPT → Tenganisha."
+
+#: src/tools/host_search.py
+msgid "Searches use your ChatGPT plan. Tureen cannot limit how many searches a single reply makes."
+msgstr "Utafutaji unatumia mpango wako wa ChatGPT. Tureen haiwezi kuweka kikomo cha idadi ya utafutaji kwa jibu moja."
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this chat?"
+msgstr "Unaruhusu {0} kutafuta kwenye wavuti katika gumzo hili?"
+
+#: src/tools/executor.py
+#, python-brace-format
+msgid "Allow {0} to search the web in this run?"
+msgstr "Unaruhusu {0} kutafuta kwenye wavuti katika utekelezaji huu?"
+
+#: src/providers/chatgpt_tools.py
+msgid "Web search is unavailable for this model or workspace. Turn off web search and try again."
+msgstr "Utafutaji kwenye wavuti haupatikani kwa modeli hii au nafasi hii ya kazi. Zima utafutaji kwenye wavuti na ujaribu tena."
 
 #: src/providers/chatgpt.py
 #, python-brace-format

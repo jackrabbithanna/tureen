@@ -1934,6 +1934,8 @@ def search_offered(app, context, connection, details, tools, caller, earlier=lam
         return None, None
     allowed = app.executor.permitted(context, host_search.NAME)
     if allowed is None:
+        if connection.kind == 'chatgpt':
+            caller = dataclasses.replace(caller, plan_search=True)
         made = app.executor.permit(context, tools, host_search.NAME, caller, earlier())
         if made.ask is not None:
             return None, made.ask

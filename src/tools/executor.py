@@ -2359,10 +2359,15 @@ class Executor:
                     clean(caller.model), clean(self._host_name(caller.host_id)))})
         elif call.tool.by_host and caller is not None:
             # A chat's answer holds for the turns after it too (`permit`).
-            words = (_('Allow {0} to search the web as the model answers, in this chat? The host charges for each '
-                       'search beside the tokens.') if context.kind == 'chat'
-                     else _('Allow {0} to search the web as the model answers, in this run? The host charges for each '
-                            'search beside the tokens.'))
+            if caller.plan_search:
+                from .host_search import plan_notice
+                words = (_('Allow {0} to search the web in this chat?') if context.kind == 'chat'
+                         else _('Allow {0} to search the web in this run?')) + ' ' + plan_notice()
+            else:
+                words = (_('Allow {0} to search the web as the model answers, in this chat? The host charges for each '
+                           'search beside the tokens.') if context.kind == 'chat'
+                         else _('Allow {0} to search the web as the model answers, in this run? The host charges for each '
+                                'search beside the tokens.'))
             message = words.format(clean(self._host_name(caller.host_id)))
         elif verdict.site and verdict.always_ask:
             message = _('Allow {0} to reach {1}? This address is on this computer or your local network.').format(

@@ -18,11 +18,12 @@ from src.credentials import ABSENT
 from src.engine import records as rec
 from src.host_manager import HostEditDialog, HostManagerDialog
 from src.settings_policy import PLAN_FIRST
-from src.widgets import chatgpt
+from src.tools import host_search
+from src.widgets import chatgpt, timeline
 from src.widgets.mcp_clients import McpModels
 from test_chatgpt_provider import DELTA, FINISH, SECRET, SLUG, URL
-from test_chatgpt_tools import HOST, Script, call, events
-from test_ui import pump_until
+from test_chatgpt_tools import CITED, HOST, SEARCH, SOURCE, Script, call, events
+from test_ui import pump_until, shown_row
 
 WAIT = 15
 
@@ -115,14 +116,25 @@ class PlanTests(test_agent_view.AgentCase):
         self.registered()
         window, tab = self.window()
         self.pick_plan(window, tab.options_panel, tab.chat_input)
+        tab.editor.show_page('tools')
+        panel = tab.options_panel
+        pump_until(lambda: panel.web_search_row.get_mapped() and panel.web_search_row.get_active(), timeout=WAIT)
+        self.assertEqual(panel.web_search_row.get_subtitle(), host_search.plan_notice())
+        tab.chat_input.select_model('alpha')
+        pump_until(lambda: not panel.web_search_list.get_visible(), timeout=WAIT)
+        tab.chat_input.select_model(SLUG)
+        pump_until(lambda: panel.web_search_row.get_mapped(), timeout=WAIT)
         self.transport.replies = [[DELTA, FINISH], [DELTA, FINISH]]
         for i, text in enumerate(('First turn', 'Follow-up')):
             self.send(tab, text)
             self.allow_task(window, tab)
+            if not i:
+                self.allow_search(tab)
             test_chat_view.ViewCase.settled(self, tab)
             self.assertEqual(self.task(tab)['status']['state'], rec.COMPLETED)
             self.assertEqual(len(self.transport.posts), i + 1)
             self.assertEqual(self.transport.posts[-1]['model'], SLUG)
+            self.assertIn(dict(type='web_search'), self.transport.posts[-1]['tools'])
             self.assertIn('First turn', str(self.transport.posts[-1]['input']))
             self.assertTrue(tab.editor.folded and tab.chat_input.plan_bar.get_mapped())
         self.sessions.usage_limit(HOST, 0)
@@ -135,19 +147,81 @@ class PlanTests(test_agent_view.AgentCase):
         self.assertEqual(len(self.transport.posts), 2)
         self.launcher.assert_not_called()
 
+    def allow_search(self, tab):
+        def offered():
+            for row in tab.timeline.store:
+                if row.kind == timeline.TOOL and row.fields.get('name') == host_search.NAME:
+                    card = shown_row(tab.timeline, row.id)
+                    if card and host_search.plan_notice() in card.question.get_text():
+                        return next((button for button in card.buttons if button.get_label() == 'Allow Once'
+                                     and button.get_sensitive() and button.get_mapped()), None)
+            return None
+        pump_until(offered, timeout=WAIT)
+        self.assertFalse(self.transport.posts)
+        offered().emit('clicked')
+
+    def test_plan_search_citations_reopen(self):
+        import store_reads
+
+        self.storage.db.settings.set('approval.network', 'never')
+        self.registered()
+        window, tab = self.window()
+        self.pick_plan(window, tab.options_panel, tab.chat_input)
+        pump_until(lambda: tab.options_panel.searches() and tab.options_panel.web_search_list.get_visible(),
+                   timeout=WAIT)
+        self.transport.replies = [events(SEARCH, CITED)]
+        self.send(tab, 'Greet.')
+        self.allow_task(window, tab)
+        test_chat_view.ViewCase.settled(self, tab)
+        self.assertEqual(self.task(tab)['status']['state'], rec.COMPLETED)
+        self.assertIn(dict(type='web_search'), self.transport.posts[0]['tools'])
+        session = tab.session_id
+
+        def linked(widget):
+            if isinstance(widget, Gtk.Label):
+                return 'hello[1]' == widget.get_text() and SOURCE['url'] in widget.get_label()
+            return any(linked(child) for child in widget)
+
+        def found():
+            replies = self.shown(tab, timeline.ASSISTANT)
+            if replies and len(self.shown(tab, timeline.TOOL)) == 2:
+                row = shown_row(tab.timeline, replies[0])
+                return (row and row.bubble and linked(row.bubble.markdown_view)
+                        and test_chat_view.link_buttons(row.bubble.bubble_box) == [(SOURCE['title'], SOURCE['url'])])
+
+        pump_until(found, timeout=WAIT)
+        self.close_tab(tab)
+        tab = window.open_chat_tab(store_reads.conversation_page(self.storage, session))
+        self.tabs.append(tab)
+        pump_until(found, timeout=WAIT)
+        self.assertEqual(len(self.transport.posts), 1)
+        self.launcher.assert_not_called()
+
     def test_agent_uses_one_grant_for_tool_follow_up(self):
         self.registered()
         window, _first = self.window()
         tab = self.conductor(window)
         self.pick_plan(window, tab.picker.panel, tab.picker.input)
+        self.show_page(tab, 'tools')
+        search = tab.switches.switches[host_search.NAME]
+        pump_until(lambda: search.get_mapped() and search.get_subtitle() == host_search.plan_notice(), timeout=WAIT)
+        tab.picker.input.select_model('alpha')
+        pump_until(lambda: not search.get_sensitive(), timeout=WAIT)
+        tab.picker.input.select_model(SLUG)
+        pump_until(search.get_sensitive, timeout=WAIT)
         self.transport.replies = [events(call('kit_read', args={'key': 'a'})), [DELTA, FINISH]]
         self.begin(tab, 'Read.', tools=('kit_read',))
         self.allow_task(window, tab)
+        self.reach(tab, rec.AUTH_REQUIRED)
+        self.assertIn(host_search.plan_notice(), self.question(tab).large.message.get_text())
+        self.press(self.question(tab).large, 'Allow Once')
         self.settled(tab)
         self.assertTrue(tab.folded and tab.plan_bar.get_mapped())
         self.assertEqual(self.reach(tab, *rec.TERMINAL)['status']['state'], rec.COMPLETED)
         self.assertIn('function_call_output', str(self.transport.posts[1]))
         self.assertFalse(tab.spending.get_visible())
+        tab.picker.panel.host_dropdown.set_selected(0)
+        pump_until(lambda: search.get_tooltip_text() == host_search.listing()['description'], timeout=WAIT)
 
     def test_planner_asks_separately_from_local_orchestrator(self):
         self.registered()
@@ -213,6 +287,19 @@ class PlanTests(test_agent_view.AgentCase):
         self.assertTrue(tab.folded and tab.plan_bar.get_mapped())
         self.assertEqual(self.reach(tab, *rec.TERMINAL)['status']['state'], rec.COMPLETED)
         self.assertEqual(self.transport.posts[0]['model'], SLUG)
+
+    def test_plan_search_recipe_lists_terms(self):
+        self.registered()
+        window, _tab = self.window()
+        self.runtime.engine.put_recipe({'document': {'format': 1, 'name': 'Look up', 'prompt': 'Check.',
+                                                     'tools': ['fetch_url', 'web_search'],
+                                                     'roles': {'orchestrator': {'hostId': HOST, 'model': SLUG}}}})
+        self.listed = test_recipe_view.RecipeViewTests.listed.__get__(self)
+        tab = test_recipe_view.RecipeViewTests.run_recipe(self, window, 'Look up')
+        pump_until(lambda: tab.form.tools.rows and tab.form.tools.rows[0].get_mapped()
+                   and tab.form.tools.rows[0].get_subtitle() == host_search.plan_notice(), timeout=WAIT)
+        self.assertIn('Web search by the host', tab.form.tools.rows[0].get_title())
+        self.sent.assert_not_called()
 
     def test_browser_wait_cancel_failure_and_grant(self):
         window, _tab = self.window()
