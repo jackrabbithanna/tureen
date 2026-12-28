@@ -250,7 +250,8 @@ class StoredSettingsTests(unittest.TestCase):
                       tools=[{'type': 'function', 'name': 'lookup', 'parameters': {'type': 'object'}}],
                       response_format={'type': 'text', 'mime_type': 'application/json', 'schema': SCHEMA}))
         plan = dict(kinds=('chat',), wire=WireOptions(system='Be brief.'),
-                    names={'model', 'input', 'stream', 'store'}, sent={'store': False, 'stream': True})
+                    names={'model', 'input', 'stream', 'store', 'prompt_cache_key'},
+                    sent={'store': False, 'stream': True})
         cases = dict(chatgpt=plan, ollama=ollama, ollama_cloud=ollama, openai=openai, lmstudio=lmstudio, openrouter=openrouter,
                      vercel=vercel, openai_official=official, anthropic=anthropic, gemini=gemini,
                      # LM Studio's wire, but llama.cpp behind the proxy switches thinking in the chat template.
