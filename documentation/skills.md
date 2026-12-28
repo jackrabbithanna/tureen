@@ -328,7 +328,7 @@ Tureen has four skills of its own. They are on, have no scripts, and can be swit
 
 | Skill | What it is for |
 | --- | --- |
-| `tureen-diagrams` | Drawing [diagrams](diagrams.md) in a plan, a reply or a project's files, and mending one that is faulty |
+| `tureen-diagrams` | Drawing [diagrams](diagrams.md) in a plan, a reply or a project's files, or [under a name](diagrams.md#named-diagrams), and mending one that is faulty |
 | `tureen-skill-author` | Writing a skill that Tureen reads without a warning and an agent finds |
 | `tureen-sub-agents` | Giving parts of a task to sub-agents, and when not to |
 | `tureen-tools` | Using Tureen's tools for asking other models, searching and passing results on |

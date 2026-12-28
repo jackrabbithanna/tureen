@@ -25,6 +25,8 @@ Tureen draws such a block wherever it shows a model's Markdown:
 - in a [plan document](planning.md#the-plan-document): on the **Plan** page, in the plan window, and on the card that asks for the plan's approval;
 - in **Preview Markdown**, under a block of Markdown in a reply.
 
+An agent can also keep a diagram under a name and revise it: see [Named diagrams](#named-diagrams). And Tureen can draw [an agent or a run](#a-diagram-of-an-agent-or-a-run) by itself.
+
 You need not write Mermaid yourself: ask the model for a diagram, or say what the diagram should show. While the block is still being written you see its source. Once it is whole, the picture takes its place.
 
 ### The kinds of diagram
@@ -82,7 +84,7 @@ The picture is sharp at every zoom, up to eight times its size.
 
 **Source and Text** opens a pane beside the diagram with the Mermaid text and the diagram's *text form*, the same diagram drawn in characters, each with **Copy**. The text form can be pasted where a picture cannot go, such as an e-mail or a comment in code. Where a kind has none, the pane says **This diagram has no text form.**
 
-The window's title is the one the diagram gives itself with `accTitle`. A line `title`, which some kinds draw over the picture, is part of the drawing and not the window's title.
+The window's title is the one the diagram gives itself with `accTitle`, or else the title of a [named diagram](#named-diagrams), the agent's name or the session's title. A line `title`, which some kinds draw over the picture, is part of the drawing and not the window's title.
 
 ## Saving a diagram
 
@@ -105,6 +107,71 @@ An agent that writes a [plan document](planning.md#the-plan-document) can put di
 - **To comment on a diagram,** press **Comment** under it in the plan window. The comment quotes the diagram's source, so the agent knows which one you mean: see [Comments](planning.md#comments).
 - **To save the plan with its pictures,** choose **Save as Markdown…** in the plan window, then **With SVG Images** or **With PNG Images**. You choose a folder. Tureen writes the document there, with each diagram that can be drawn, 20 at most, as a picture in a file beside it. The others stay Mermaid text, and nothing that is in the folder already is replaced. **As Written** saves the document alone, with its Mermaid text.
 
+## Named diagrams
+
+Most diagrams are drawn once, as a `mermaid` block in a reply or a plan. A diagram that changes as the work goes on can have a name instead, such as `report-calls`. The agent then revises that one diagram, each version is kept, and you can compare any two.
+
+The agent decides which of the two fits. You can also ask for one in your own words, such as "Keep a diagram of how a report is made, and revise it as the design changes."
+
+- **Which agents can draw one.** Any whose **Plan tool** is on, the switch at the head of the tab's **Plan** page. It turns on the tool **Draw a Diagram** (`draw_diagram`) with the plan's own. **Small Model** starts with the switch off. A chat and a recipe's run do not have the tool.
+- **Sub-agents.** A [sub-agent](agents.md#sub-agents) can draw one too, for the whole session, unless it runs a recipe.
+- **No question is asked.** Drawing one changes no file, so it needs no approval, and an agent can do it while it [plans first](planning.md#plan-first).
+- **A faulty one is kept too.** The agent is told what is wrong and can mend it in the next version. Until then the diagram window says what is wrong in the picture's place.
+
+A named diagram belongs to its session, and is deleted with it.
+
+### Where you see them
+
+- **On the Plan page,** under the plan, the list **Diagrams** has them all, the one drawn last first. Each has its title, its name and the number of its newest version, such as **report-calls · version 2**, and the sub-agent that drew that version, if one did. **Open** shows it.
+- **In the timeline,** a line says **Diagram drawn, version 2: How a report is made**, with **Open**. A diagram drawn several times in one run has one line there, for its newest version in that run. A session in the [Activity window](agents.md#the-activity-window) has these lines too.
+- **In a plan,** where the plan names it: see [A named diagram in a plan](#a-named-diagram-in-a-plan).
+
+### Its versions
+
+**Open** shows a named diagram in [the diagram window](#the-diagram-window), which then has two drop-downs more:
+
+- **Version** lists every version kept, each with what it is, such as **Version 3 (newest)**: **newest**, **approved** (your approved plan shows it), **removed**, or **from a replaced turn**.
+- **Compare with** puts another version beside the one shown: at its left, or above it in a narrow window. Both have the same zoom, and moving one moves the other. In the pane of **Source and Text**, **Changes in the Source** has the lines that differ, or **No differences**. **None** ends the comparing.
+
+If the agent draws a new version while you look, the picture stays as it is. A banner says **Version 3 has been written.**, and **Show It** goes to it.
+
+**Save As…** saves the version chosen under **Version**, not the one it is compared with.
+
+### A named diagram in a plan
+
+A [plan document](planning.md#the-plan-document) can show a named diagram. The agent writes a block whose language is `diagram` and whose one line is the name:
+
+````markdown
+```diagram
+report-calls
+```
+````
+
+On the **Plan** page and in [the plan window](planning.md#the-plan-window) you see the picture in its place. **Open** under it shows the diagram with its versions.
+
+- **The newest version is shown,** also after the plan was written, so the plan need not be changed when the diagram is.
+- **In an approved plan,** you see each diagram as it was when you approved the plan. Where there is a newer one, a line under it says so: **As approved: version 2. Version 3 is newer.**
+- **To comment on one,** press **Comment** under it in the plan window. The comment names the diagram and does not quote its source, so it still fits once the diagram is drawn again.
+- **When you save the plan,** the file has the diagram itself, as Mermaid text or as a picture, so the file needs nothing from Tureen: see [Diagrams in a plan](#diagrams-in-a-plan).
+- **If the session has no diagram of that name,** the block stays as text, with **This session has no diagram named report-calls.** under it. The agent is told when it writes such a name.
+
+### Removing one
+
+There is no button to remove a named diagram: ask the agent. The timeline then says **Diagram removed: How a report is made**, and the diagram leaves the list on the **Plan** page. An approved plan that shows it still does.
+
+Its versions are kept. To see them, press **Open** on its line in an earlier run. A diagram drawn and removed in one run has no such line. If the agent draws a diagram under the same name again, the numbers go on from there.
+
+### In a later run
+
+A later run of the session is told the name, the title and the version of each diagram, but not its source. The agent reads the source when it wants to revise one. A new session begins with none.
+
+### How many are kept
+
+- **Versions:** the newest 50 of each diagram, removals counted among them. The oldest goes when the 51st is written, but never the one your approved plan shows.
+- **Diagrams:** at most 50 in a session. A removed one does not count.
+- **Source:** at most 50,000 characters and 64 KiB. A longer one is refused, and nothing is kept of it.
+- **Names and titles:** a name has lower-case letters, digits and hyphens, begins with a letter and is at most 64 characters long. A title is cut at 120.
+
 ## Diagrams in a project's files
 
 An agent with a [working folder](os-agent.md) can put diagrams into a project's documentation in two ways:
@@ -115,6 +182,48 @@ An agent with a [working folder](os-agent.md) can put diagrams into a project's 
 Either way the change is kept: it is listed in the [Changes window](os-agent.md#what-a-run-changed), and [Revert](os-agent.md#revert) puts it back.
 
 Ask for what you want in your own words, such as "Add a diagram of the sign-in steps to docs/login.md."
+
+## A diagram of an agent or a run
+
+Tureen can draw one of your agents, or a run that has ended. It writes the diagram by itself: no model is asked, it costs nothing, and nothing is kept unless you save it.
+
+| To draw | Choose |
+| --- | --- |
+| A saved agent | **Show as Diagram** in the agent's menu, in the Agents sidebar |
+| The agent chosen in a tab, also **Agent** and **Small Model** | **Show Agent as Diagram** in the tab's **More Actions** |
+| The newest run of a session, once it has ended | **Show as Diagram** in the tab's **More Actions**, or at the foot of the session's page in the [Activity window](agents.md#the-activity-window) |
+
+Either opens in [the diagram window](#the-diagram-window), where you can zoom in and save it. It is an AgentFlow diagram.
+
+### An agent
+
+The agent is drawn as it is saved, without what you changed in the tab since. It is a box that holds:
+
+- its model, or **The model bound to the role orchestrator** where it names none;
+- its tools, by their titles. **Keep a Plan** stands for all three tools of that switch.
+
+Beside the box is each MCP server the agent has tools of, with a dotted line from each of them. A line goes from **Start a Sub-agent** to each recipe its sub-agents may run. Its instructions, skills and limits are not shown.
+
+### A run
+
+Each agent of the run is a box, and a sub-agent's box is inside that of the agent that started it. A box holds:
+
+- the tools the agent used, by the names a model calls them by, each with how often, such as `read ×12`;
+- how many calls failed, such as **shell ×3, 1 failed**, with a line to **Failed calls**. A call that was refused or stopped is counted, but not as failed;
+- how the agent ended, such as **completed** or **cancelled**.
+
+In the first agent's box, **Task** only marks where the run begins.
+
+A run with more than 12 sub-agents is drawn in a shorter form. Sub-agents of one agent are drawn as one, with their number, such as `links ×8`, where they have the same name but for a number at its end, used the same tools and ended the same way.
+
+A very large agent or run is not drawn whole. At most 60 tools are shown, 12 for a sub-agent, and at most 24 sub-agents. A box then says how many are left out, such as **4 more tools** or **6 more sub-agents**. A name longer than 60 characters is cut.
+
+### Before you share one
+
+These diagrams are made to be shared. They hold names, numbers and how each agent ended. They never hold your task, an agent's instructions, a file's path, what a tool was given or what it gave back. Look at two things first:
+
+- **The names.** You named your agents, recipes and servers, and the model named the sub-agents. Such a name can say something about the work.
+- **The file's name.** For a run, **Save As…** offers the session's title, which is usually the beginning of your first task. The picture itself does not show it.
 
 ## The command
 
@@ -162,10 +271,16 @@ Tureen's own chats and agents do not have this tool: they write a diagram where 
 - **A drawing takes at most 10 seconds.** Most take well under one.
 - **Memory.** A process apart from Tureen's window draws the diagrams, one at a time. It is ended if it takes more than 512 MiB, and by itself after 60 seconds with nothing to draw.
 - **What is kept.** Tureen holds the last 64 diagrams drawn, or fewer large ones, and the pictures you saw last, in memory only. No picture is stored: a session keeps the Mermaid text, and the picture is drawn again when you open it.
-- **What it costs.** Drawing costs nothing. A diagram's text is part of the reply or the plan, and is paid for as any text is.
+- **What it costs.** Drawing costs nothing. A diagram's text is part of the reply, the plan or the call that draws a named one, and is paid for as any text is.
 
 ## What Tureen does not do
 
 - **Edit a diagram in its window.** Ask the model to change it, or comment on it in a plan.
+- **Show a named diagram everywhere.** The card that asks you to approve a plan shows the `diagram` block as text: press **Open Plan** there to see the picture. In a reply such a block is text too.
+- **Export a named diagram with its session.** A session's [export](chats.md#export), `tureen history plan`, **Copy Plan** and **Copy** in the plan window give the block as it was written, with the name alone. Save the plan, or the diagram, to have it in a file.
+- **Remove the diagrams with the plan.** **Clear Plan…** leaves them.
+- **Mark a named diagram as changed in a plan.** Two versions of a plan that show the same name count as the same there, even if the diagram was drawn again in between. Compare the versions of the diagram in its own window.
+- **Change a title alone.** The agent gives a new title only together with the whole source.
+- **Draw an earlier run.** Only the newest run of a session can be shown as a diagram.
 - **Follow links.** A link inside a diagram leaves its words and does nothing, and a picture the text names by an address is not shown.
 - **Mark today in a Gantt chart.** A chart is drawn the same on every day, so it has no line for today.

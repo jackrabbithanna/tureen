@@ -1,15 +1,18 @@
-"""The user's page on diagrams (`documentation/diagrams.md`, step 20, WP-400) and what other pages say of them, held to the
-source: the page's own diagram is drawn by the commands the pages give, and what they show is what is printed; the command's
-options, statuses and the bounds are the source's; the words quoted from the app are its own; the files `development.md`
+"""The user's page on diagrams (`documentation/diagrams.md`, step 20, WP-400, WP-403) and what other pages say of them, held to
+the source: the page's own diagram is drawn by the commands the pages give, and what they show is what is printed; the command's
+options, statuses and the bounds are the source's, those of named diagrams and of an agent's or a run's drawing among them; the words quoted from the app are its own; the files `development.md`
 names are there; every link reaches a heading. Needs JavaScriptCore; no picture's file is made."""
 import os
 import re
 import shlex
 import unittest
 
-from src.agent import diagram_faults
+from src import diagram_store
+from src.agent import diagram_faults, draw_diagram, presets
+from src.agent.saved import SMALL
 from src.cli import statuses
-from src.diagrams import raster, renderer, settings
+from src.diagrams import agentflow, raster, renderer, settings
+from src.markdown_syntax import named_blocks
 from src.tools import diagram, os_write
 from test_cli_commands import Case, setUpModule, tearDownModule  # noqa: F401  (the commands' folders)
 from test_step9_documentation import (BLOCK, BOLD, DOCS, LINK, ROOT, Words, anchors, blocks, options, prose, reached,
@@ -86,6 +89,41 @@ class SourceTests(unittest.TestCase):
         self.assertIn(f'`{diagram.NAME}`', section(NAME, "A program that uses Tureen's MCP server"))
         self.assertIn(f'(`{os_write.ExportDiagram.name}`)', section(NAME, "Diagrams in a project's files"))
 
+    def test_a_named_diagram_s_tool_block_and_bounds_are_the_source_s(self):
+        said = section(NAME, 'Named diagrams')
+        self.assertIn(f'**{draw_diagram.DrawDiagram().title}** (`{draw_diagram.NAME}`)', said)
+        for name in ('agents.md', 'planning.md', 'tool-calling.md'):
+            self.assertIn(f'**{draw_diagram.DrawDiagram().title}** (`{draw_diagram.NAME}`)', prose(name))
+        self.assertEqual(presets.with_document([presets.PLAN]), [presets.PLAN, presets.WRITE_PLAN, presets.DRAW_DIAGRAM],
+                         'the page says one switch and three tools')
+        self.assertNotIn(presets.PLAN, SMALL['tools'], 'the page says Small Model starts with the switch off')
+        name, = blocks(NAME, 'diagram')
+        self.assertEqual([block.source for block in named_blocks(f'```diagram\n{name}```')], [name.strip()])
+        self.assertTrue(draw_diagram.is_name(name.strip()))
+        self.assertIn(f'`{name.strip()}`', said)
+        kept = section(NAME, 'How many are kept')
+        most = diagram_store.MOST_VERSIONS
+        for words in (f'the newest {most} of each', f'when the {most + 1}st is written',
+                      f'at most {diagram_store.MOST_DIAGRAMS} in a session',
+                      f'at most {diagram_store.MOST_CHARACTERS:,} characters and {diagram_store.MOST_BYTES // 1024} KiB',
+                      f'at most {draw_diagram.NAME_MOST} characters long', f'cut at {draw_diagram.TITLE_CHARS}.'):
+            with self.subTest(words=words):
+                self.assertIn(words, kept)
+
+    def test_the_bounds_of_an_agent_s_and_a_run_s_drawing_are_the_source_s(self):
+        said = section(NAME, 'A diagram of an agent or a run')
+        for words in (f'more than {agentflow.WHOLE} sub-agents',
+                      f'At most {agentflow.TOOLS} tools are shown, {agentflow.CHILD_TOOLS} for a sub-agent, and at most '
+                      f'{agentflow.CHILDREN} sub-agents', f'longer than {agentflow.LABEL} characters'):
+            with self.subTest(words=words):
+                self.assertIn(words, said)
+
+    def test_a_saved_agent_s_menu_is_listed_as_it_is(self):
+        source = (ROOT / 'src/widgets/agent_list.py').read_text(encoding='utf-8')
+        entries = re.findall(r"\(_\('([^']+)'\), 'agent_\w+'\)", source)
+        self.assertIn('Show as Diagram', entries)
+        self.assertEqual(re.findall(r'^- \*\*([^*]+)\*\*', section('agents.md', 'In the sidebar'), re.M), entries)
+
     def test_the_words_quoted_are_the_app_s(self):
         """A bold span that begins a paragraph or an item is the page's own emphasis where it ends in a mark; every other
         is the app's."""
@@ -134,7 +172,8 @@ class LinkTests(unittest.TestCase):
         self.assertLessEqual({'README.md', 'documentation/README.md', 'documentation/chats.md', 'documentation/agents.md',
                               'documentation/planning.md', 'documentation/skills.md', 'documentation/os-agent.md',
                               'documentation/command-line.md', 'documentation/mcp-server.md',
-                              'documentation/development.md'}, linking)
+                              'documentation/development.md', 'documentation/tool-calling.md',
+                              'documentation/data-and-upgrades.md'}, linking)
 
 
 if __name__ == '__main__':

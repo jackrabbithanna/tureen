@@ -68,6 +68,6 @@ Upgrades run automatically on startup, with progress and a recoverable error scr
 | 53 | Adds where a document came from, for one saved from an MCP server: nothing for the documents there are |
 | 54 | Keeps what the agent's `write` and `edit` wrote to a file beside what it held before, until the session is deleted, and, for an agent's run in a git repository, the names of the files that commands or git changed: nothing for the changes there are |
 | 55 | Adds the notes agents keep between sessions (see [Memory](agents.md#memory)): none to begin with. No session's deletion takes one away |
-| 56 | Adds the diagrams an agent draws under a name, with their versions, kept until the session is deleted: none to begin with |
+| 56 | Adds the diagrams an agent draws under a name (see [Named diagrams](diagrams.md#named-diagrams)), with their versions, kept until the session is deleted: none to begin with |
 
 Versions 15 and 16 don't change existing chats or documents. In a benchmark with 50,000 vectors, the one-time version 7 migration and backup took about 68 seconds.
