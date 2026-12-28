@@ -10,7 +10,8 @@ no part of any, so that their number is no change. The fences and tables are tol
 **Comparing** (`compare`) finds the blocks that are the same, character for character, with `line_diff`'s matcher. In a
 stretch that is not, a block of the one text and one of the other are the same block **changed** where they are of one kind
 and share at least `LEAST` of their words, in order; and where what is then left between two such has as many blocks before
-as after, they are paired in turn, those of one kind. Every other block was added or removed. Each entry is what a person is
+as after, they are paired in turn, those of one kind. Two diagrams of one type (`markdown_syntax.diagram_type`) are one
+changed however few words they share, where neither is more like another block. Every other block was added or removed. Each entry is what a person is
 shown: a stretch that is the same (joined in one), or a block added, removed or changed, with its text of before. Past `MOST`
 entries, blocks beside each other with one mark are joined too, so that a text of thousands of short blocks can still be
 drawn, and where that leaves too many, all from the first to the last is one entry changed; the counts are of the blocks. A
@@ -22,11 +23,15 @@ import time
 from typing import List, NamedTuple, Optional, Tuple
 
 from . import line_diff
+from .markdown_syntax import FENCE_OPEN, diagram_type, diagrams, is_diagram
 
 SAME, ADDED, REMOVED, CHANGED = 'same', 'added', 'removed', 'changed'
 HEADING, LIST, TABLE, CODE, RULE, TEXT = 'heading', 'list', 'table', 'code', 'rule', 'text'
 # The least two blocks share of their words, counted over both, to be one block changed.
 LEAST = 0.4
+# What two diagrams of one type that share fewer count for: so little that however many are paired, none is in place of two
+# blocks that are alike.
+OF_ONE_TYPE = 1e-5
 # The most pairs of blocks of one stretch whose words are compared.
 MOST_PAIRS = 2500
 # The most entries before those with one mark are joined, and the longest the comparing goes on, in seconds.
@@ -176,6 +181,12 @@ def drawable(text: str, links: str) -> str:
     return f'{text}\n\n{links}' if links and '[' in text else text
 
 
+def _drawn_as(block: Block) -> Optional[str]:
+    """The type of the diagram a block is; None for any other block."""
+    opening = FENCE_OPEN.match(block.text.split('\n', 1)[0]) if block.kind == CODE else None
+    return diagram_type(diagrams(block.text)[0]) if opening is not None and is_diagram(opening[3]) else None
+
+
 def _pairs(old: List[Block], new: List[Block]) -> List[Tuple[Optional[Block], Optional[Block]]]:
     """The blocks of a stretch that is not the same, in order: (before, after) for one changed, one of them None for one
     removed or added."""
@@ -194,13 +205,14 @@ def _pairs(old: List[Block], new: List[Block]) -> List[Tuple[Optional[Block], Op
         return found
     words = [[Counter(block.text.split()) for block in side] for side in (old, new)]
     sizes = [[sum(counted.values()) for counted in side] for side in words]
+    types = [[_drawn_as(block) for block in side] for side in (old, new)]
 
     def alike(i: int, j: int) -> float:
         total = sizes[0][i] + sizes[1][j]
         if old[i].kind != new[j].kind or not total:
             return 0.0
         share = 2 * sum((words[0][i] & words[1][j]).values()) / total
-        return share if share >= LEAST else 0.0
+        return share if share >= LEAST else OF_ONE_TYPE if types[0][i] is not None and types[0][i] == types[1][j] else 0.0
     # The best of what follows each pair, the most alike in order.
     shares = [[alike(i, j) for j in range(len(new))] for i in range(len(old))]
     best = [[0.0] * (len(new) + 1) for _row in range(len(old) + 1)]

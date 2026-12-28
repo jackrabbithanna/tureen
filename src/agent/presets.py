@@ -71,6 +71,8 @@ PLAN = 'update_plan'
 # The plan document's tool (`agent.plan_document`, WP-330): under `update_plan`'s one switch, so in no default and no
 # stored list; a run that has `update_plan` on is given it as its tools are settled (`with_document`).
 WRITE_PLAN = 'write_plan'
+# The tool that draws a diagram under a name (`agent.draw_diagram`, step 20, WP-401): under the same switch, as `write_plan`.
+DRAW_DIAGRAM = 'draw_diagram'
 # The agent's question to the person (WP-290): the run's first agent alone has it, never a sub-agent.
 ASK = 'ask_user'
 # The tools of an agent's loop's own that a default has, in the order it lists them.
@@ -82,7 +84,7 @@ CREATE_SKILL = 'create_skill'
 # until the person switches one on.
 ASKED_FOR = (CREATE_SKILL,)
 # Every tool of the loop's own, and those of its notes: never a recipe's, nor a step of one saved from a run.
-LOOP_TOOLS = (*OWN_TOOLS, WRITE_PLAN, *ASKED_FOR, *MEMORY_TOOLS)
+LOOP_TOOLS = (*OWN_TOOLS, WRITE_PLAN, DRAW_DIAGRAM, *ASKED_FOR, *MEMORY_TOOLS)
 # The tools of an agent's run that has a list of skills (`agent.skill_tools`, WP-299), by name: in no registry and no
 # default, and never a step of a recipe saved from a run.
 SKILL_TOOLS = ('load_skill', 'read_skill_resource', 'search_skills')
@@ -94,7 +96,7 @@ GIT = 'git'
 NO_SHELL = 'no_shell'
 # The file tools by name, the tools registered under `OS` (`tools.os`, `tools.os_write`, `tools.os_shell`,
 # `tools.git`): what a recipe's document is read with, which has no registry to ask (`agent.recipe.works_in_folder`).
-FILE_TOOLS = ('ls', 'find', 'grep', 'read', 'write', 'edit', SHELL, COMMAND, GIT)
+FILE_TOOLS = ('ls', 'find', 'grep', 'read', 'write', 'edit', 'export_diagram', SHELL, COMMAND, GIT)
 
 
 @dataclass(frozen=True)
@@ -214,16 +216,16 @@ def names(value: Any) -> Optional[list]:
 
 
 def tool_names(value: Any) -> Optional[list]:
-    """`value` as a run's or a session's list of tools (`names`): one that names `write_plan`, by hand, names the switch
-    it is under, `update_plan`."""
+    """`value` as a run's or a session's list of tools (`names`): one that names `write_plan` or `draw_diagram`, by
+    hand, names the switch they are under, `update_plan`."""
     found = names(value)
-    return None if found is None else list(dict.fromkeys(PLAN if name == WRITE_PLAN else name for name in found))
+    return None if found is None else list(dict.fromkeys(PLAN if name in (WRITE_PLAN, DRAW_DIAGRAM) else name for name in found))
 
 
 def with_document(tools: list) -> list:
-    """The tools a run has on, of a list of them that names the plan's switch by `update_plan` alone: `write_plan` after
-    it."""
-    return [made for name in tools for made in ((name, WRITE_PLAN) if name == PLAN else (name,))]
+    """The tools a run has on, of a list of them that names the plan's switch by `update_plan` alone: `write_plan` and
+    `draw_diagram` after it."""
+    return [made for name in tools for made in ((name, WRITE_PLAN, DRAW_DIAGRAM) if name == PLAN else (name,))]
 
 
 def memory_of(member: Any, agent: Any) -> Optional[dict]:

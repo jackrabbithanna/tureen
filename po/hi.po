@@ -1590,6 +1590,175 @@ msgstr "तालिका कॉपी करें"
 msgid "Copy TeX"
 msgstr "TeX कॉपी करें"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "स्रोत दिखाएँ"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "स्रोत कॉपी करें"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "इस रूप में सहेजें…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "SVG छवि"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "PNG छवि"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Mermaid पाठ"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "आरेख सहेजें"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "आरेख सहेजा गया"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "आरेख सहेजा नहीं जा सका: {0}"
+
+#: src/diagrams/files.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "आरेख ({0})"
+
+#: src/activity_window.py
+#: src/widgets/agent_list.py
+#: src/widgets/agent_view.py
+msgid "Show as Diagram"
+msgstr "आरेख के रूप में दिखाएँ"
+
+#: src/widgets/agent_view.py
+msgid "Show Agent as Diagram"
+msgstr "एजेंट को आरेख के रूप में दिखाएँ"
+
+#. Translators: a tool, or an equal sub-agent, and how many times: "read ×12".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} ×{1}"
+msgstr "{0} ×{1}"
+
+#. Translators: {0} is a tool with how often it was used, {1} how many of those calls failed: "shell ×3, 1 failed".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0}, {1} failed"
+msgid_plural "{0}, {1} failed"
+msgstr[0] "{0}, {1} विफल"
+msgstr[1] "{0}, {1} विफल"
+
+#: src/diagrams/agentflow.py
+msgid "Failed calls"
+msgstr "विफल कॉल"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more tool"
+msgid_plural "{0} more tools"
+msgstr[0] "{0} और टूल"
+msgstr[1] "{0} और टूल"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more sub-agent"
+msgid_plural "{0} more sub-agents"
+msgstr[0] "{0} और उप-एजेंट"
+msgstr[1] "{0} और उप-एजेंट"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "पंक्ति {0}: {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "इस इंस्टॉलेशन पर आरेख नहीं बनाए जा सकते।"
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Tureen इस प्रकार का आरेख नहीं बना सकता।"
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "यह आरेख बनाने के लिए बहुत बड़ा है।"
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "इस आरेख को बनाने में बहुत अधिक समय लगा।"
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "यह आरेख बनाया नहीं जा सका।"
+
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "आरेख"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "छोटा करें (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "छोटा करें"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "बड़ा करें (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "बड़ा करें"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "फ़िट करें"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "विंडो में फ़िट करें (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "वास्तविक आकार (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "इस रूप में सहेजें… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "स्रोत और पाठ"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "स्रोत और पाठ (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "स्रोत"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "पाठ रूप"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "इस आरेख का कोई पाठ रूप नहीं है।"
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Markdown पूर्वावलोकन"
@@ -2922,6 +3091,14 @@ msgstr "फ़ाइल लिखें"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "फ़ाइल संपादित करें"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "आरेख निर्यात करें"
+
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "आरेख बनाएँ"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -9532,6 +9709,58 @@ msgstr "उत्तर नहीं मिला"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "मान्य उत्तर नहीं"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Mermaid आरेख को पाठ या चित्र के रूप में बनाएँ"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Mermaid आरेख बनाएँ और उसे अक्षरों में छापें, या उसे SVG या PNG फ़ाइल में लिखें। त्रुटिपूर्ण आरेख उसकी पंक्ति के साथ बताया जाता है। किसी मॉडल से नहीं पूछा जाता, और वेब से कुछ नहीं लाया जाता।"
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Mermaid पाठ वाली फ़ाइल, Markdown कोड ब्लॉक के बिना। - के साथ या इसके बिना, मानक इनपुट"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "इस नई फ़ाइल में चित्र लिखें, उसके नाम के अंत .svg या .png के अनुसार SVG या PNG"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "आरेख को केवल जाँचें, और बनाया जा सकता हो तो कुछ न छापें"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "चित्र को गहरे रंगों में बनाएँ"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "कॉल का परिणाम JSON के रूप में, चित्र के बिना, प्रिंट करें"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "एक आरेख दें: एक फ़ाइल, या मानक इनपुट पर उसका पाठ।"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0} UTF-8 पाठ नहीं है: {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "आरेख में {0} से अधिक अक्षर हैं, जो Tureen द्वारा बनाए जाने की अधिकतम सीमा है।"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o को ऐसी फ़ाइल चाहिए जिसका नाम .svg या .png पर समाप्त हो, {0} नहीं।"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "आरेख बनाया नहीं जा सका। {0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"
@@ -16638,6 +16867,19 @@ msgstr "कॉपी करें"
 msgid "Save as Markdown…"
 msgstr "Markdown के रूप में सहेजें…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "जैसी लिखी गई"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "SVG छवियों के साथ"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "PNG छवियों के साथ"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "इसे दिखाएँ"
@@ -16725,6 +16967,69 @@ msgstr "यह संस्करण अब रखा नहीं गया ह
 msgid "The plan was cleared here."
 msgstr "योजना यहाँ साफ़ की गई।"
 
+#: src/run_words.py
+msgid "Draw a Diagram"
+msgstr "आरेख बनाएँ"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram drawn, version {0}: {1}"
+msgstr "आरेख बनाया गया, संस्करण {0}: {1}"
+
+#. Translators: a line in an agent's run: the agent removed a diagram of the session's; {0} is its title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram removed: {0}"
+msgstr "आरेख हटाया गया: {0}"
+
+#: src/widgets/diagram_list.py
+msgid "Diagrams"
+msgstr "आरेख"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number and {2} the name of the sub-agent that drew it.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}, by {2}"
+msgstr "{0} · संस्करण {1}, {2} द्वारा"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}"
+msgstr "{0} · संस्करण {1}"
+
+#. Translators: a version of a diagram with which the agent took the diagram away.
+#: src/widgets/diagram_versions.py
+msgid "removed"
+msgstr "हटाया गया"
+
+#: src/widgets/diagram_versions.py
+msgid "The diagram was removed here."
+msgstr "आरेख यहाँ हटाया गया।"
+
+#: src/widgets/diagram_versions.py
+#, python-brace-format
+msgid "The diagram could not be read: {0}"
+msgstr "आरेख पढ़ा नहीं जा सका: {0}"
+
+#. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
+#: src/widgets/diagram_window.py
+msgid "Changes in the Source"
+msgstr "स्रोत में बदलाव"
+
+#. Translators: under a block of a plan that names a diagram of the session's which is not there; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This session has no diagram named {0}."
+msgstr "इस सत्र में {0} नाम का कोई आरेख नहीं है।"
+
+#. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "As approved: version {0}. Version {1} is newer."
+msgstr "जैसा स्वीकृत हुआ: संस्करण {0}। संस्करण {1} नया है।"
+
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".
 #: src/widgets/plan_window.py
@@ -16808,6 +17113,18 @@ msgstr "योजना सहेजी गई"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "योजना सहेजी नहीं जा सकी: {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "योजना {1} में {0} नाम से सहेजी गई"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "{0} आरेख Mermaid पाठ के रूप में रहता है।"
+msgstr[1] "{0} आरेख Mermaid पाठ के रूप में रहते हैं।"
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

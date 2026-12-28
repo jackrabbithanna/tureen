@@ -15,9 +15,9 @@ PERSISTENCE = {'storage.py', 'database.py', 'library_repository.py', 'history.py
 CONNECTORS = {'connections.py', 'database.py', 'search_reader.py'}
 # The modules outside src/widgets/ that use GTK or libadwaita. Every other module runs without widgets, and imports
 # without the application entry point (HEADLESS): a new one needs no entry here.
-WITH_GTK = {'activity_window.py', 'bubbles.py', 'cli/run.py', 'host_manager.py', 'main.py', 'markdown_view.py',
-            'math_render.py', 'model_manager.py', 'preferences.py', 'quick_ask.py', 'startup.py', 'tab.py', 'window.py',
-            'window_link.py', 'window_notices.py'}
+WITH_GTK = {'activity_window.py', 'bubbles.py', 'cli/run.py', 'diagram_block.py', 'host_manager.py', 'main.py',
+            'markdown_view.py', 'math_render.py', 'model_manager.py', 'preferences.py', 'quick_ask.py', 'startup.py',
+            'tab.py', 'window.py', 'window_link.py', 'window_notices.py'}
 HEADLESS = [name for name in (path.relative_to(ROOT / 'src').as_posix() for path in SOURCES)
             if not name.startswith('widgets/') and name not in WITH_GTK and name != '__init__.py']
 # The only modules that start processes: the reaper's spawn, which names each child before the daemon's reaper can

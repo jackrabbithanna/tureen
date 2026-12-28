@@ -25,6 +25,7 @@ from typing import Any, Iterable, Optional
 from . import events as ev
 from . import records as rec
 from .reader import RunReader
+from ..markdown_syntax import named_blocks
 
 
 class Stopped(Exception):
@@ -465,7 +466,14 @@ class RunContext:
         engine = self._run.engine
         approval = {'at': time.time(), 'taskId': self.task_id, 'text': text,
                     **({'version': version} if version is not None else {})}
-        changed = engine.write(lambda: engine.run_store.approve_plan(self.context_id, approval))
+        names = {block.source for block in named_blocks(text)}
+
+        def write():
+            # The version each diagram the text names is approved at (WP-401): its newest, with the approval.
+            shown = {row['name']: row['version'] for row in engine.diagram_store.listed(self.context_id)
+                     if row['name'] in names} if names else {}
+            return engine.run_store.approve_plan(self.context_id, {**approval, 'diagrams': shown} if shown else approval)
+        changed = engine.write(write)
         if changed:
             engine._sessions_changed([self.context_id])
         return bool(changed)
@@ -482,10 +490,40 @@ class RunContext:
                                                         () if approved is None else (approved,))
         return engine.write(write)
 
+    def write_diagram(self, name: str, make, agent_id: Optional[str] = None, agent_name: Optional[str] = None) -> tuple:
+        """Write the next version of the run's session's diagram `name` (WP-401, `diagram_store.write`) on the storage
+        writer, as this run's, by its sub-agent `agent_id` where one drew it: (the version without its source, whether it was
+        written now). The version the session's approval names is never removed for it. What `make` raised is raised here."""
+        engine = self._run.engine
+
+        def write():
+            approval = (engine.run_store.get_session(self.context_id) or {}).get('plan_approval') or {}
+            approved = (approval.get('diagrams') or {}).get(name)
+            return engine.diagram_store.write(self.context_id, self.task_id, name, make, agent_id, agent_name,
+                                              () if approved is None else (approved,))
+        return engine.write(write)
+
+    def named_diagram(self, name: str) -> Optional[dict]:
+        """The newest version of the run's session's diagram `name`, with its source; None for none, or a removed one."""
+        return self._run.engine.diagram_store.get(self.context_id, name)
+
+    def named_diagrams(self) -> list:
+        """The run's session's diagrams that are not removed (`diagram_store.listed`)."""
+        return self._run.engine.diagram_store.listed(self.context_id)
+
     def plan_document(self, version: Optional[int] = None) -> Optional[dict]:
         """The run's session's plan document with its text, its newest version that is not superseded or the one numbered
         `version` (`RunStore.plan_document`); None for none, or for one cleared."""
         return self._run.engine.run_store.plan_document(self.context_id, version)
+
+    def check_diagram(self, source: str) -> dict:
+        """Whether a Mermaid source can be drawn, and if not why (`Engine.draw_diagram`, its form that only checks): what a
+        tool that writes one tells its model."""
+        return self._run.engine.draw_diagram({'source': source, 'scheme': 'light', 'check': True})
+
+    def draw_diagram(self, source: str, scheme: str) -> dict:
+        """A Mermaid source drawn (`Engine.draw_diagram`), for a tool that makes a file of it."""
+        return self._run.engine.draw_diagram({'source': source, 'scheme': scheme})
 
     def plan_document_cleared(self) -> bool:
         """Whether the agent cleared the run's session's plan document and wrote none since (WP-334)."""

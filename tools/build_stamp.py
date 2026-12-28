@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The stamp of a build: a hash of what it installs under `tureen` (the Python sources, the engine's schema, the skills
-of its own), by which a daemon and its client tell whether they are the same build of one version (`engine.attach.BUILD`).
+of its own, Mermaid), by which a daemon and its client tell whether they are the same build of one version (`engine.attach.BUILD`).
 
     python3 tools/build_stamp.py SOURCES OUTPUT FILE...
 

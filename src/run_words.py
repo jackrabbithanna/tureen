@@ -46,6 +46,8 @@ _CANCELLED, _CLOSED = 'cancelled', 'closed'
 PLAN = 'plan'
 # The type of the activity a written version of the session's plan document leaves (`agent.plan_document.TYPE`, WP-330).
 PLAN_DOCUMENT = 'planDocument'
+# The type of the one a version of a session's named diagram leaves (`agent.draw_diagram.TYPE`, WP-401).
+NAMED_DIAGRAM = 'namedDiagram'
 # What such a version says it is `from` where Tureen kept a planning run's answer as one (WP-331).
 PLAN_FROM_ANSWER = 'answer'
 # The kind of a compact between runs (`engine.records.COMPACT`), and the reason of a summary the person asked for
@@ -608,6 +610,29 @@ def plan_written_words(fields: dict) -> Optional[str]:
     return words.format(content.get('version'), content.get('title') or '')
 
 
+def diagram_written_words(fields: dict) -> Optional[str]:
+    """What a person reads of a version of a named diagram drawn in a run (WP-401), from the activity's fields; None for any
+    other."""
+    content = fields.get('content')
+    if fields.get('activityType') != NAMED_DIAGRAM or not isinstance(content, dict):
+        return None
+    if content.get('size') == 0:
+        # Translators: a line in an agent's run: the agent removed a diagram of the session's; {0} is its title.
+        return _('Diagram removed: {0}').format(content.get('title') or '')
+    # Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
+    return _('Diagram drawn, version {0}: {1}').format(content.get('version'), content.get('title') or '')
+
+
+def diagram_version_written(fields: dict) -> Optional[tuple]:
+    """(The name, the number) of the version of a named diagram an activity's fields say was drawn; None for any other, and for
+    one that removed the diagram."""
+    content = fields.get('content')
+    if fields.get('activityType') != NAMED_DIAGRAM or not isinstance(content, dict) or content.get('size') == 0:
+        return None
+    name, version = content.get('name'), content.get('version')
+    return (name, version) if isinstance(name, str) and type(version) is int else None
+
+
 def _heading_words(line: str) -> str:
     """The words of a heading's line, without the marks before them and after."""
     words = line.strip().lstrip('#').strip()
@@ -661,6 +686,11 @@ def plan_version_words(row: dict, approval: Optional[dict] = None) -> str:
 def write_plan_title() -> str:
     """The title of the tool that writes the plan document (`write_plan`), which no list of tools gives."""
     return _('Write a Plan')
+
+
+def draw_diagram_title() -> str:
+    """The title of the tool that draws a diagram under a name (`draw_diagram`), which no list of tools gives."""
+    return _('Draw a Diagram')
 
 
 def plan_at_end(run) -> Optional[dict]:

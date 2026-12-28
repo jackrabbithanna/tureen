@@ -52,6 +52,7 @@ SOME = {
     'sessions/get': {'contextId': 'x'}, 'sessions/overview': {}, 'sessions/list': {}, 'sessions/search': {'query': 'a'},
     'sessions/context': {'contextId': 'x'}, 'sessions/plan': {'contextId': 'x'},
     'sessions/planDocument': {'contextId': 'x'}, 'sessions/clearPlanDocument': {'contextId': 'x'},
+    'sessions/diagrams': {'contextId': 'x'}, 'sessions/diagram': {'contextId': 'x', 'name': 'flow'},
     'sessions/compact': {'contextId': 'x'},
     'sessions/undoCompact': {'contextId': 'x'}, 'sessions/countTokens': {'message': {}, 'metadata': {}},
     'sessions/export': {'contextId': 'x', 'format': 'json'},
@@ -73,7 +74,8 @@ SOME = {
     # Importing it (`test_settings_import` makes them work): no artifact of this id, no import of that one.
     'settings/import': {'artifactId': '00000000-0000-4000-8000-000000000000', 'filename': 'tureen-settings.json'},
     'settings/imports': {}, 'settings/confirmImport': {'importId': 'x', 'accept': []},
-    'rules/list': {}, 'rules/delete': {'id': '999'}, 'tools/list': {},
+    'runs/outline': {'taskId': 'none'},
+    'rules/list': {}, 'rules/delete': {'id': '999'}, 'tools/list': {}, 'diagrams/draw': {'source': 'pie', 'scheme': 'light'},
     # For every session, so the window's alone (`test_role_calls` has a session's own).
     'roles/list': {}, 'roles/set': {'name': 'writer', 'hostId': 'x', 'model': 'm'}, 'roles/clear': {'name': 'poet'},
     'allowedModels/list': {}, 'allowedModels/set': {'models': [{'hostId': 'x', 'model': None}]},
@@ -809,6 +811,9 @@ class AccessTests(test_engine.EngineCase):
         client.set_model_settings({'hostId': 'a41d', 'model': 'one', 'editFormat': 'block'})
         self.assertEqual(client.get_model_settings({'hostId': 'a41d', 'model': 'one'}),
                          {'editFormat': 'block', 'layer': 'model', 'contextSize': None, 'fallbacks': []})
+        with self.assertRaises(EngineError):
+            client.run_outline({'taskId': 'none'})
+        client.draw_diagram({'source': 'graph TD\n  A --> B', 'scheme': 'dark', 'check': True})
         client.delete_all_sessions({})
         until(lambda: len(notices) >= 2, WAIT)
         self.assertEqual(self.answers(client)['sessions/get'], 'ok')

@@ -1539,6 +1539,172 @@ msgstr "表をコピー"
 msgid "Copy TeX"
 msgstr "TeX をコピー"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "ソースを表示"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "ソースをコピー"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "名前を付けて保存…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "SVG 画像"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "PNG 画像"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Mermaid テキスト"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "図を保存"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "図を保存しました"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "図を保存できませんでした: {0}"
+
+#: src/diagrams/files.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "図 ({0})"
+
+#: src/activity_window.py
+#: src/widgets/agent_list.py
+#: src/widgets/agent_view.py
+msgid "Show as Diagram"
+msgstr "図として表示"
+
+#: src/widgets/agent_view.py
+msgid "Show Agent as Diagram"
+msgstr "エージェントを図として表示"
+
+#. Translators: a tool, or an equal sub-agent, and how many times: "read ×12".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} ×{1}"
+msgstr "{0} ×{1}"
+
+#. Translators: {0} is a tool with how often it was used, {1} how many of those calls failed: "shell ×3, 1 failed".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0}, {1} failed"
+msgid_plural "{0}, {1} failed"
+msgstr[0] "{0}、失敗 {1} 件"
+
+#: src/diagrams/agentflow.py
+msgid "Failed calls"
+msgstr "失敗した呼び出し"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more tool"
+msgid_plural "{0} more tools"
+msgstr[0] "ほか {0} 個のツール"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more sub-agent"
+msgid_plural "{0} more sub-agents"
+msgstr[0] "ほか {0} 件のサブエージェント"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "{0} 行目: {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "このインストールでは図を描画できません。"
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Tureen はこの種類の図を描画できません。"
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "この図は大きすぎて描画できません。"
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "この図の描画に時間がかかりすぎました。"
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "この図を描画できませんでした。"
+
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "図"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "縮小 (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "縮小"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "拡大 (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "拡大"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "全体表示"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "ウィンドウに合わせる (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "実際のサイズ (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "名前を付けて保存… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "ソースとテキスト"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "ソースとテキスト (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "ソース"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "テキスト形式"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "この図にはテキスト形式がありません。"
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Markdownをプレビュー"
@@ -2859,6 +3025,14 @@ msgstr "ファイルを書く"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "ファイルを編集"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "図をエクスポート"
+
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "図を描画"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -9366,6 +9540,58 @@ msgstr "未回答"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "無効な回答"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Mermaid の図をテキストまたは画像として描画する"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Mermaid の図を描画して文字で出力するか、SVG または PNG ファイルに書き込みます。誤りのある図は行番号とともに示します。モデルには問い合わせず、ウェブからは何も取得しません。"
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Mermaid テキストのファイル (Markdown のコードブロックの囲みなし)。- または指定なしの場合は標準入力"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "この新しいファイルに画像を書き込む。名前の末尾が .svg なら SVG、.png なら PNG"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "図の確認だけを行い、描画できる場合は何も出力しない"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "画像をダークの配色で描画する"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "呼び出しの結果を、画像を除いて JSON で出力"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "図を指定してください: ファイル、または標準入力のテキストで。"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0} は UTF-8 テキストではありません: {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "図が {0} 文字を超えています。これは Tureen が描画できる上限です。"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o には名前が .svg または .png で終わるファイルが必要です。{0} は使えません。"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "図を描画できませんでした。{0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"
@@ -16422,6 +16648,19 @@ msgstr "コピー"
 msgid "Save as Markdown…"
 msgstr "Markdown として保存…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "書かれたまま"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "SVG 画像付き"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "PNG 画像付き"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "表示"
@@ -16509,6 +16748,69 @@ msgstr "このバージョンはもう保存されていません。"
 msgid "The plan was cleared here."
 msgstr "計画はここで消去されました。"
 
+#: src/run_words.py
+msgid "Draw a Diagram"
+msgstr "図を描く"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram drawn, version {0}: {1}"
+msgstr "図を描きました、バージョン {0}: {1}"
+
+#. Translators: a line in an agent's run: the agent removed a diagram of the session's; {0} is its title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram removed: {0}"
+msgstr "図を削除しました: {0}"
+
+#: src/widgets/diagram_list.py
+msgid "Diagrams"
+msgstr "図"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number and {2} the name of the sub-agent that drew it.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}, by {2}"
+msgstr "{0} · バージョン {1}、作成: {2}"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}"
+msgstr "{0} · バージョン {1}"
+
+#. Translators: a version of a diagram with which the agent took the diagram away.
+#: src/widgets/diagram_versions.py
+msgid "removed"
+msgstr "削除済み"
+
+#: src/widgets/diagram_versions.py
+msgid "The diagram was removed here."
+msgstr "図はここで削除されました。"
+
+#: src/widgets/diagram_versions.py
+#, python-brace-format
+msgid "The diagram could not be read: {0}"
+msgstr "図を読み取れませんでした: {0}"
+
+#. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
+#: src/widgets/diagram_window.py
+msgid "Changes in the Source"
+msgstr "ソースの変更点"
+
+#. Translators: under a block of a plan that names a diagram of the session's which is not there; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This session has no diagram named {0}."
+msgstr "このセッションには {0} という名前の図はありません。"
+
+#. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "As approved: version {0}. Version {1} is newer."
+msgstr "承認時のもの: バージョン {0}。バージョン {1} の方が新しいです。"
+
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".
 #: src/widgets/plan_window.py
@@ -16591,6 +16893,17 @@ msgstr "計画を保存しました"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "計画を保存できませんでした: {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "計画を {1} に {0} として保存しました"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "{0} 個の図は Mermaid テキストのままです。"
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

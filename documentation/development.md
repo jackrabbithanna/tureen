@@ -13,11 +13,15 @@ How to build Tureen natively, run its checks, and understand how it is put toget
 - sqlite-vec 0.1.9, and SQLite 3.41+ with extension loading
 - [PyYAML](https://pyyaml.org) 6.0 (MIT), to read the header of a skill's `SKILL.md`
 - [GTKSourceView](https://wiki.gnome.org/Projects/GtkSourceView) 5, for code highlighting
-- [ziamath](https://ziamath.readthedocs.io) (in `requirements.lock`), with the librsvg introspection data (Rsvg 2.0) and pycairo, for math rendering
+- The librsvg introspection data (Rsvg 2.0) and pycairo, for equations and for diagrams
+- [ziamath](https://ziamath.readthedocs.io) (in `requirements.lock`), for equations
+- JavaScriptCore 6.0 with its introspection data (part of WebKitGTK), for diagrams
 
 Without ziamath, display equations are shown as TeX source and simple inline equations as plain text. Without librsvg or pycairo, equations are drawn through GTK's image loader, which can fail inside a sandbox.
 
-The Flatpak manifest uses GNOME 51 and builds the current checkout. It bundles checksum-pinned dependencies for aarch64 and x86_64, including sqlite-vec 0.1.9 and pypdf 6.18.0. librsvg and pycairo come from the GNOME runtime.
+A diagram needs JavaScriptCore to be drawn at all, and librsvg and pycairo to be shown or made a PNG. Without JavaScriptCore, diagrams are shown as their Mermaid source. With JavaScriptCore alone, `tureen diagram` still prints one in characters, checks one and writes an SVG.
+
+The Flatpak manifest uses GNOME 51 and builds the current checkout. It bundles checksum-pinned dependencies for aarch64 and x86_64, including sqlite-vec 0.1.9 and pypdf 6.18.0. librsvg, pycairo and JavaScriptCore come from the GNOME runtime.
 
 ### Building
 
@@ -27,11 +31,14 @@ On a Debian/Ubuntu installation whose GTK and libadwaita packages meet the minim
 sudo apt-get install meson ninja-build gettext desktop-file-utils python3-venv python3-gi \
   libgtk-4-dev libadwaita-1-dev libsoup-3.0-dev libsecret-1-dev \
   gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-soup-3.0 gir1.2-secret-1 \
-  libgtksourceview-5-dev gir1.2-gtksource-5 gir1.2-rsvg-2.0 python3-gi-cairo
+  libgtksourceview-5-dev gir1.2-gtksource-5 gir1.2-rsvg-2.0 python3-gi-cairo \
+  gir1.2-javascriptcoregtk-6.0
 python3 -m venv --system-site-packages .venv
 . .venv/bin/activate
 python -m pip install -r requirements.lock
 ```
+
+On Fedora, the package with JavaScriptCore and its introspection data is `javascriptcoregtk6.0`.
 
 Then build and install:
 
@@ -45,7 +52,7 @@ Run `tureen` to start the application.
 
 ### Installing another build
 
-Each build carries a stamp, a hash of the Python sources, schemas and built-in skills it installs. The next time Tureen starts, it closes a background service of another build with the same version number and starts its own, so the code just installed is what runs.
+Each build carries a stamp, a hash of the Python sources, schemas, built-in skills and Mermaid file it installs. The next time Tureen starts, it closes a background service of another build with the same version number and starts its own, so the code just installed is what runs.
 
 - **Close Tureen's window before you install.** A window open during an install keeps its old code, and starting Tureen again only raises that window.
 - **Runs that are working are closed as interrupted;** those waiting for an answer stay as they wait. A command never interrupts a run: see [Another version running](command-line.md#another-version-running).
@@ -74,6 +81,28 @@ Translations have their own checks; see the [translation guide](../po/README.md)
 ### Keeping up with new models
 
 Most of what Tureen knows of a model comes from the host's list at run time, but some tables and figures are kept by hand in the source, and go stale as providers ship models and change their APIs. [What to update as new models come out](model-updates.md) lists each one, where its truth is and how to check it without cost, with a prompt to give Claude Code from time to time to check them all.
+
+### Updating Mermaid
+
+Mermaid, which draws the [diagrams](diagrams.md), is in the source tree, in `src/diagrams/mermaid/`:
+
+| File | What it is |
+| --- | --- |
+| `mermaid.min.js`, `LICENSE`, `THIRD_PARTY_NOTICES` | Mermaid's own, copied unchanged from its npm package |
+| `SOURCE` | Which version they are, where the package came from, and its hashes |
+| `adwaita-sans.json` | Tureen's own: the widths of the letters of Adwaita Sans, by which Mermaid measures text without the font |
+
+For a new version:
+
+1. **Fetch the package** from the npm registry, check its SHA-512 against the `integrity` the registry gives for that version, and unpack it outside the source tree.
+2. **Copy the three files,** unchanged. Write the version, the address, the date and the new hashes into `SOURCE`, and the version and the address into `THIRD-PARTY-NOTICES` at the top of the source tree.
+3. **Make the font table again** with `tools/mermaid_font_table.mjs`, which needs Node.js. Its first lines have the command, and `SOURCE` says which font file it takes.
+4. **Look at the configuration.** `SECURE` in `src/diagrams/settings.py` lists every key of Mermaid's configuration, so that a diagram's text can set none. Compare it with the keys of the new version, and add the new ones.
+5. **Draw the test set anew** with `python3 -B tests/test_diagram_set.py write`, in the environment Tureen runs in, and read what `git diff` shows under `tests/fixtures/diagrams`. Look at the pictures that changed: each change should be one you can explain.
+6. **Run the tests of the renderer, the hints and the skill:** `test_diagrams.py`, `test_diagram_set.py`, `test_diagram_faults.py` and `test_builtin_skills.py`. They hold the hints of `src/diagrams` and the examples and rules of the built-in skill `tureen-diagrams` to what this Mermaid takes. Mend the hint or the skill's page where Mermaid now says something else.
+7. **Read Mermaid's list of changes** for new kinds of diagram, and for anything that loads a file or an address.
+
+What must stay true: Mermaid's bytes are the package's own, held to the hash in `SOURCE` by a test; nothing is downloaded when Tureen is built or run; and no address a diagram's text names is fetched or left in its picture.
 
 ## Architecture
 

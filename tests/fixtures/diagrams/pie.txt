@@ -1,0 +1,5 @@
+Birds counted
+Sparrows [42]  ████████              42%
+Tits [31]      ██████                31%
+Robins [9]     ██                    9%
+Others [18]    ████                  18%

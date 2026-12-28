@@ -1,0 +1,17 @@
+sequenceDiagram
+  accTitle: A parcel sent
+  autonumber
+  participant S as Sender
+  participant P as Post office
+  actor R as Receiver
+  S->>+P: Hand over the parcel
+  P-->>-S: Receipt, with a number
+  Note over P,R: One to three days
+  loop Until someone is home
+    P-)R: Ring the bell
+  end
+  alt at home
+    R->>P: Sign
+  else away
+    P--xR: Leave a card
+  end

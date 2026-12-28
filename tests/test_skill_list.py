@@ -197,7 +197,7 @@ class RunTests(RunCase):
             task = self.respond(task['id'], 'allow_once')
         looked.assert_not_called()
         self.assertEqual((task['status']['state'], len(self.calls)), (rec.COMPLETED, 3))
-        self.assertEqual((value['form'], value['count'], value['left'], value['text']), (WHOLE, 3, 0, 'Offered 3 skills.'))
+        self.assertEqual((value['form'], value['count'], value['left'], value['text']), (WHOLE, 4, 0, 'Offered 4 skills.'))
         self.assertEqual([skill['name'] for skill in value['skills']], BUILT_IN_NAMES)
         self.assertEqual({skill['place'] for skill in value['skills']}, {places.BUILTIN})
         system = self.system(0)

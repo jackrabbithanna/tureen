@@ -99,11 +99,12 @@ from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.artifacts import read_whole
 from ..engine.connection import ConnectionClosed
+from ..history import display_chat_title
 from ..image_generation import OPTIONS as IMAGE_OPTIONS
 from ..import_words import thinking_line
 from ..model_summary import amount
 from ..records import MODEL_DEFAULT, WireOptions, chosen_thinking
-from .. import run_words, skill_choice
+from .. import named_diagrams, run_words, skill_choice
 from ..run_words import ours as _ours, spending, walk as _walk
 from ..sending import check_target
 from ..settings_registry import AGENT_PROMPT
@@ -632,7 +633,8 @@ class AgentRows:
     The session's plan document at full size is a window of its own (`plan_window.PlanWindow`, WP-332), one at a time,
     opened by the timeline's `open-plan` and the tab's Plan page (`open_plan`); so are the files its runs changed
     (`changes_window.ChangesWindow`, WP-377), opened by a run's line of them (`run_changes`, the timeline's `open-changes`) and
-    the owner's Show Changes (`open_changes`). They are the owner's as the timeline is: the owner calls `plan_moved()` as its
+    the owner's Show Changes (`open_changes`); and each named diagram of the session (`diagram_versions`, WP-401), opened by the
+    timeline's `open-diagram`, the tab's Plan page and a plan that shows it (`open_diagram`). They are the owner's as the timeline is: the owner calls `plan_moved()` as its
     runs or its answers move, `rejoined()` once attached again, `close_windows()` as it ends, and `close()` for good. The person's comments on the document (`comments`, WP-333) are the agent tab's, which has a
     draft to keep them in and a composer; the Activity window's page has none, and its plan's window takes no comment."""
 
@@ -662,6 +664,8 @@ class AgentRows:
         self.changes_read: Optional[Callable[[], None]] = None
         # The window of the session's plan document (WP-332), while it is open.
         self.plan_window: Any = None
+        # The windows of the session's named diagrams (WP-401) that are open, by name.
+        self.diagram_windows: dict = {}
         self.comments: Optional[PlanComments] = None
         # The session's compacts that were undone, each with the run that undid it (WP-342), and the agent tab's Undo of the
         # latest; None on the Activity window's page, where a compact is not made either.
@@ -734,6 +738,7 @@ class AgentRows:
         self.timeline = tl.Timeline(renderers=renderers, labels=self.labels, hide=self.hidden,
                                     row_widgets=ROW_WIDGETS, **kwargs)
         self.timeline.connect('open-plan', lambda _timeline, version: self.open_plan(version))
+        self.timeline.connect('open-diagram', lambda _timeline, name, version: self.open_diagram(name, version))
         self.timeline.connect('open-changes', lambda _timeline, run_id: self.open_changes(run_id))
         self.timeline.connect('open-notes', lambda _timeline, fields: self.show_notes(fields))
         self.timeline.connect_after('answer', lambda *_args: self.plan_moved())  # once the owner has taken it
@@ -757,7 +762,43 @@ class AgentRows:
             window.show_version(version)
         window.present()
 
+    def open_diagram(self, name: str, version: Optional[int] = None) -> None:
+        """The window of one of the session's named diagrams at a version of it, or at its newest: the one open, or a new
+        one."""
+        session_id = self._session_id()
+        if self.timeline is None or session_id is None:
+            return
+        window = self.diagram_windows.get(name)
+        if window is None:
+            from .diagram_versions import named_window
+            window = self.diagram_windows[name] = named_window(self, session_id, name, version)
+        else:
+            window.named.show_version(version)
+        window.present()
+
+    def diagram_run(self) -> Optional[str]:
+        """The newest run once it has ended, an agent's or a recipe's: what the owner's Show as Diagram draws (WP-402)."""
+        reader = newest(self.timeline)
+        kind = (reader.root.fields.get('request') or {}).get('kind') if reader is not None else None
+        return reader.task_id if kind in ('agent', RECIPE) and reverting.ended(reader) else None
+
+    def show_run(self, opener: Gtk.Widget, said: Callable[[str], None]) -> None:
+        """That run as a diagram in its window, titled as the session is; `said(words)` where it could not be read."""
+        run_id, session_id, engine = self.diagram_run(), self._session_id(), self.engine
+        if run_id is None:
+            return
+        from ..diagrams.agentflow import of_run
+        from .diagram_window import show_flow
+
+        def read():
+            session = engine.get_session({'contextId': session_id}) or {}
+            return (tl.plain(display_chat_title(session.get('title') or '')),
+                    of_run(engine.run_outline({'taskId': run_id})))
+        show_flow(opener, self.call, read, run_id, lambda _found, error: said(str(error)))
+
     def plan_moved(self) -> None:
+        for window in list(self.diagram_windows.values()):
+            window.named.moved()
         if self.comments is not None and self.timeline is not None:
             self.comments.moved(self.timeline.session)
         if self.plan_window is not None:
@@ -771,9 +812,11 @@ class AgentRows:
         for window in (self.plan_window, self.changes_window):
             if window is not None:
                 window.rejoin()
+        for window in list(self.diagram_windows.values()):
+            window.named.rejoin()
 
     def close_windows(self) -> None:
-        for window in (self.plan_window, self.changes_window):
+        for window in (*self.diagram_windows.values(), self.plan_window, self.changes_window):
             if window is not None:
                 window.close()
 
@@ -1212,12 +1255,17 @@ class AgentTab(Gtk.Box):
         self.revert_all_button = Gtk.Button(label=_('Revert All…'), css_classes=['flat'], visible=False)
         # What the run at work has changed so far (WP-377); once it has ended its line in the timeline offers it.
         self.show_changes_button = Gtk.Button(label=_('Show Changes'), css_classes=['flat'], visible=False)
+        # The newest run, once it has ended, and the agent chosen, as it is stored, drawn by Tureen (WP-402): the built-in
+        # agents have no row in the sidebar, so this is where theirs is.
+        self.run_diagram_button = Gtk.Button(label=_('Show as Diagram'), css_classes=['flat'], visible=False)
+        self.agent_diagram_button = Gtk.Button(label=_('Show Agent as Diagram'), css_classes=['flat'])
         self.actions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.menu_button = Gtk.MenuButton(icon_name='view-more-symbolic', tooltip_text=_('More Actions'),
                                           valign=Gtk.Align.CENTER, popover=Gtk.Popover(child=self.actions))
         self.menu_button.update_property([Gtk.AccessibleProperty.LABEL], [_('More Actions')])
         for button in (self.save_agent_button, self.save_changes_button, self.discard_button, self.compact_button,
-                       self.save_run_button, self.save_task_button, self.show_changes_button, self.revert_all_button):
+                       self.save_run_button, self.save_task_button, self.run_diagram_button, self.agent_diagram_button,
+                       self.show_changes_button, self.revert_all_button):
             button.get_child().set_xalign(0)
             button.connect('clicked', lambda _button: self.menu_button.popdown())
             button.connect('notify::visible', lambda *_args: self._show_menu())
@@ -1231,6 +1279,8 @@ class AgentTab(Gtk.Box):
         self.revert_all_button.connect('clicked', lambda *args: self.rows.reverting.revert_all(self._newest()))
         self.show_changes_button.connect('clicked',
                                          lambda *_args: self.rows.open_changes(self.rows.show_changes_run()))
+        self.run_diagram_button.connect('clicked', lambda *_args: self.rows.show_run(self.menu_button, self._diagram_failed))
+        self.agent_diagram_button.connect('clicked', lambda *_args: self.show_agent_diagram())
         self.rows.changes_read = self._changed
         # The agent's row: its host and model, Thinking beside the model, the model's prices and context, the menu.
         target = ((draft or {}).get('settings') or {}).get('target')
@@ -1316,7 +1366,8 @@ class AgentTab(Gtk.Box):
         # `sessions/plan` asked, and the newest answer with what it was asked for.
         self.agents_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.agent_switches = AgentSwitches(self.agents_list, self._agents_switched)
-        self.plan_page = PlanPage(self._agents_switched, self._plan_again, self.rows.open_plan, self._clear_plan)
+        self.plan_page = PlanPage(self._agents_switched, self._plan_again, self.rows.open_plan, self._clear_plan,
+                                  self.rows.open_diagram)
         self._plan_key = None
         self._plan_asked = 0
         self._plan_reading = False  # a read is on its way, and the session's change was noticed meanwhile
@@ -1391,7 +1442,7 @@ class AgentTab(Gtk.Box):
             from .recipe_form import RecipeForm
             self.form = RecipeForm(engine, self.titled, self._call, recipe, checked, changed=self._changed)
             for button in (self.save_agent_button, self.save_changes_button, self.discard_button,
-                           self.compact_button, self.save_run_button, self.save_task_button):
+                           self.compact_button, self.save_run_button, self.save_task_button, self.agent_diagram_button):
                 button.set_visible(False)
             # The form and the folder picker scroll together in what Run leaves of the editor's height (WP-237).
             self.form_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -3058,10 +3109,13 @@ class AgentTab(Gtk.Box):
         # An answer to the plan's question (WP-285) is read again too: the session's approval is written before it.
         answers = sum(1 for item in _walk(reader.root) if item.kind == rd.CUSTOM
                       and item.fields.get('name') == ev.PLAN_ANSWERED) if reader is not None else 0
-        # And so is a version of the plan document as it is written (WP-331).
+        # And so is a version of the plan document as it is written (WP-331), and of a named diagram (WP-401).
         version = max((int((item.fields.get('content') or {}).get('version') or 0) for item in _walk(reader.root)
                        if item.fields.get('activityType') == run_words.PLAN_DOCUMENT), default=0) if reader is not None else 0
-        key = (session, reader.task_id, self._status(reader) in UNDER_WAY, answers, version) \
+        drawn = tuple(sorted((str(item.fields['content'].get('name')), item.fields['content'].get('version') or 0)
+                             for item in _walk(reader.root) if item.fields.get('activityType') == run_words.NAMED_DIAGRAM
+                             and isinstance(item.fields.get('content'), dict))) if reader is not None else ()
+        key = (session, reader.task_id, self._status(reader) in UNDER_WAY, answers, version, drawn) \
             if session is not None and reader is not None else None
         if key != self._plan_key:
             self._plan_key = key
@@ -3081,8 +3135,8 @@ class AgentTab(Gtk.Box):
             self._read_plan(self._plan_key, document_alone=True)
 
     def _read_plan(self, key, document_alone=False):
-        """`sessions/plan` for the session of `key`, and its plan document (`document`), on a worker; its answer kept
-        with `key` and drawn, unless another
+        """`sessions/plan` for the session of `key`, its plan document (`document`) and its named diagrams (`diagrams`), on a
+        worker; its answer kept with `key` and drawn, unless another
         read was asked since or the tab holds another session. With `document_alone` the document's call alone, its answer
         put over the one kept. A failure leaves the page as it was, and so does a session that is gone."""
         if self.recipe is not None:
@@ -3090,6 +3144,7 @@ class AgentTab(Gtk.Box):
         self._plan_asked += 1
         self._plan_reading = True
         asked, engine = self._plan_asked, self.engine
+        last = self._plan_read[1] if document_alone and isinstance(self._plan_read[1], dict) else {}
 
         def read(result, error):
             if asked != self._plan_asked:
@@ -3115,8 +3170,13 @@ class AgentTab(Gtk.Box):
             read = engine.session_plan_document({'contextId': key[0]})
             versions = read.get('versions') or []
             stands = next((row for row in versions if not row.get('superseded')), None)
-            return {**found, 'document': read.get('document'), 'versions': versions,
-                    'cleared': stands is not None and not stands.get('size')}
+            plan = {**last, **found}
+            names = {'document': named_diagrams.read(engine, key[0], (read.get('document') or {}).get('text')),
+                     'approved': named_diagrams.read(engine, key[0], plan.get('text'),
+                                                     (plan.get('approval') or {}).get('diagrams'))}
+            return {**found, 'names': names, 'document': read.get('document'), 'versions': versions,
+                    'cleared': stands is not None and not stands.get('size'),
+                    'diagrams': engine.session_diagrams({'contextId': key[0]}).get('diagrams') or []}
         self._call(asks, read)
 
     def _clear_plan(self):
@@ -3181,7 +3241,8 @@ class AgentTab(Gtk.Box):
             and key[0] == self._plan_key[0] else {}
         self.plan_page.show_document(read.get('document'), read.get('approval'), read.get('text'),
                                      self.guards.plan_first.row.get_active(), bool(read.get('cleared')),
-                                     reader is not None and self._status(self._live()) in UNDER_WAY)
+                                     reader is not None and self._status(self._live()) in UNDER_WAY, read.get('names'))
+        self.plan_page.show_diagrams(read.get('diagrams'))
         self.plan_tab.set_title(self.plan_page.title())
 
     def _loaded(self):
@@ -3801,6 +3862,7 @@ class AgentTab(Gtk.Box):
             self.compact_button.set_sensitive(why is None and not sending and editing)
             self.compact_button.set_tooltip_text(why or None)
         self.show_changes_button.set_visible(self.rows.show_changes_run() is not None)
+        self.run_diagram_button.set_visible(self.rows.diagram_run() is not None)
         can, left = self.rows.reverting.run_state(reader)
         self.revert_all_button.set_visible(bool(left))
         self.revert_all_button.set_sensitive(can and not sending)
@@ -3858,7 +3920,22 @@ class AgentTab(Gtk.Box):
         """The menu, shown while one of its actions is and the lower half is open."""
         self.menu_button.set_visible(self.fold_button.get_active() and any(button.get_visible() for button in (
             self.save_agent_button, self.save_changes_button, self.discard_button, self.compact_button,
-            self.save_run_button, self.save_task_button, self.show_changes_button, self.revert_all_button)))
+            self.save_run_button, self.save_task_button, self.run_diagram_button, self.agent_diagram_button,
+            self.show_changes_button, self.revert_all_button)))
+
+    def show_agent_diagram(self) -> None:
+        """The agent chosen in the drop-down, as it is stored, as a diagram in its window."""
+        from ..diagrams.agentflow import read_agent
+        from .diagram_window import show_flow
+        engine, agent_id = self.engine, (self._agent or {}).get('id')
+        show_flow(self.menu_button, self._call, lambda: read_agent(engine, agent_id), agent_id or 'agent',
+                  lambda _found, error: self._diagram_failed(
+                      str(error) if error is not None else _('This agent no longer exists.')))
+
+    def _diagram_failed(self, words: str) -> None:
+        if not self._disposed:
+            self.error = words
+            self._changed()
 
     # The lower half folded to one line and opened again (WP-269).
 

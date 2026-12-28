@@ -594,7 +594,8 @@ class AgentViewTests(AgentCase):
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         # The plan (WP-265) and its document's tool (WP-330), the loop's own and no switch of the list's, after them.
-        self.assertEqual(self.offered(), [*self.functions(tab), presets.PLAN, presets.WRITE_PLAN])
+        self.assertEqual(self.offered(), [*self.functions(tab), presets.PLAN, presets.WRITE_PLAN,
+                                          presets.DRAW_DIAGRAM])
         self.assertNotIn('kit_read', self.offered())
         session = tab.strategy.chat_id
         # Nothing switched: the session names no tools, its mark kept, and its list is the preset's default.
@@ -622,7 +623,8 @@ class AgentViewTests(AgentCase):
         self.begin(again, 'Read.', answer('Read.'))
         self.reach(again, rec.COMPLETED)
         self.settled(again)
-        self.assertEqual(self.offered(), [*self.functions(again), presets.PLAN, presets.WRITE_PLAN])
+        self.assertEqual(self.offered(), [*self.functions(again), presets.PLAN, presets.WRITE_PLAN,
+                                          presets.DRAW_DIAGRAM])
         self.assertIn('kit_read', self.offered())
 
     def test_a_call_that_asks_is_answered_from_its_row(self):

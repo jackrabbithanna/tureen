@@ -24,9 +24,11 @@ from src.agent import ask_user as asks
 from src.agent import context as contexts
 from src.agent import plan as plans
 from src.agent import plan_document as documents
+from src.agent import draw_diagram as drawing
 from src.agent import create_skill, presets, skill_list, skill_tools
 from src.agent import recipe as recipes
 from src.agent import subagents
+from src.diagrams import files
 from src.engine import events as ev
 from src.engine import records as rec
 from src.mcp.client import Listed
@@ -518,6 +520,7 @@ TABLE = {
     'create_collection': ('ProductRows', 'a collection of the longest name; and, refused, the models of 5,000 on a host'),
     'add_to_collection': ('ProductRows', 'a stored text of 1 MB, the longest title, its embeddings scripted'),
     'read_resource': ('ProductRows', 'a resource of 1 MB of an outside server, scripted; and a list of 2,000'),
+    'render_diagram': ('ProductRows', 'a diagram with a title of 20,000 characters and a text form of 1 MB, scripted (WP-400)'),
     'fetch_url': ('ProductRows', 'a page of 1 MB of text, its fetch and resolving scripted'),
     'generate_text': ('ModelRows', 'a reply of 1 MB from a scripted host'),
     'decide': ('ModelRows', 'a decision of every question of the fixture, stored as decision#n'),
@@ -530,11 +533,13 @@ TABLE = {
     'read': ('FileRows', 'a file past its cap of lines and bytes'),
     'write': ('FileRows', 'a new file of 5,000 lines: a diff too long to show'),
     'edit': ('FileRows', 'an edit that adds 5,000 lines: a diff too long to show'),
+    'export_diagram': ('FileRows', 'a new picture of a diagram with a title of 20,000 characters (WP-399)'),
     'shell': ('FileRows', 'an output of 1 MB, its command scripted (the sandbox is not here): `os_shell`\'s result'),
     'command': ('FileRows', 'a kept command\'s report of an output of 1 MB, scripted: the same result as `shell`\'s'),
     'git': ('FileRows', 'an output of 1 MB, git scripted: the runner\'s words as the git tool gives them'),
     'update_plan': ('AgentRows', 'its one sentence (`plan.UPDATED`): a plan is not given back'),
-    'write_plan': ('AgentRows', 'its one sentence (`plan_document.KEPT`): the document is not given back'),
+    'write_plan': ('AgentRows', 'its one sentence (`plan_document.KEPT`) for a document with no faulty diagram: the document is not given back'),
+    'draw_diagram': ('AgentRows', 'a diagram read by its name whose source is at its bound (WP-401)'),
     'notify': ('AgentRows', 'the longest of its five sentences (WP-372): the message is not given back'),
     'remember': ('AgentRows', 'its longest sentence (WP-374): the note is not given back'),
     'recall': ('AgentRows', 'four hundred notes at their longest, all of which hold the word (WP-374)'),
@@ -637,6 +642,14 @@ class ProductRows(Rows):
                                          'media_type': 'image/png'})
         self.both('view_image', [store_image], [call('view_image', {'image': {'ref': 'image#1'}})], 'image#1',
                   reader=False)
+
+    def test_render_diagram(self):
+        drawn = {'type': 'made', 'width': 40.0, 'height': 20.0, 'svg': '<svg/>', 'title': 'é' * 20_000, 'text': lines(MEGABYTE)}
+        engine = getattr(self.engine, 'inner', self.engine)
+        with patch.object(engine, 'draw_diagram', return_value=drawn), \
+                patch('src.tools.diagram.picture', return_value=files.File(b'\x89PNG\r\n\x1a\n', 80, 40)):
+            given, _without = self.both('render_diagram', [], [call('render_diagram', {'source': 'x'})], 'line 0 ')
+        self.assertIn('(cut here; the whole is text#', given.content)
 
     def test_read_result(self):
         # The tool reads only where the run has it: once, with it.
@@ -863,6 +876,13 @@ class FileRows(Rows):
                   [call('edit', {'path': 'small.txt', 'old_text': 'first', 'new_text': 'first\n' + lines(300_000, 50)})],
                   'Edited', names=('read',), folder=True)
 
+    def test_export_diagram(self):
+        given = {'type': 'pie', 'width': 40, 'height': 20, 'title': 'word ' * 4000,
+                 'svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"/>'}
+        with patch.object(self.engine, 'draw_diagram', return_value=given):
+            self.both('export_diagram', [], lambda reads: [call('export_diagram', {'path': f'new-{reads}.svg', 'source': 'pie'})],
+                      'This line shows it', folder=True, reader=False)
+
     def ran(self, ctx, size=MEGABYTE):
         """How a command of an output of `size` went, its whole kept as the run's artifact, its tail and end as the
         runner makes them (`runner._result`)."""
@@ -1071,6 +1091,11 @@ class AgentRows(Rows):
         said = documents.KEPT.format(10 ** 6)
         stand = Stand('write_plan', lambda args, ctx: ToolResult(summary=said))
         self.both('write_plan', [], [call('write_plan')], said, stands=[stand], reader=False)
+
+    def test_draw_diagram(self):
+        found = {'version': 10 ** 6, 'title': 'x' * 120, 'source': lines(drawing.MOST_BYTES)}
+        tool = drawing.DrawDiagram(SimpleNamespace(named_diagram=lambda name: found))
+        self.both('draw_diagram', [], [call('draw_diagram', {'name': 'flow'})], 'line 0 ', stands=[tool])
 
     def test_update_plan(self):
         stand = Stand('update_plan', lambda args, ctx: ToolResult(summary=plans.UPDATED))

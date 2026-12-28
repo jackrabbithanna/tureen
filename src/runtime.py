@@ -21,6 +21,7 @@ from .agent.player import RecipeKind
 from .agent.compact_run import CompactKind
 from .agent.ask_user import ask_tools
 from .agent.create_skill import create_tools
+from .agent.draw_diagram import diagram_tools
 from .agent.plan import plan_tools
 from .agent.plan_document import document_tools
 from .agent.subagents import agent_tools
@@ -33,8 +34,9 @@ from .tools import running
 from .tools import tureen as tureen_tools
 from .tools import documents as library_tools
 from .tools import web as web_tools
-from .tools.registry import AGENTS, COLLECTIONS, MEMORY, NOTICES, SERVERS
+from .tools.registry import AGENTS, CLIENTS, COLLECTIONS, MEMORY, NOTICES, SERVERS
 from .tools.collections import collection_tools
+from .tools.diagram import client_tools
 from .tools.memory import memory_tools
 from .tools.notify import notify_tools
 from .tools.resources import resource_tools
@@ -120,7 +122,7 @@ class Runtime:
         # The search a model's host runs (WP-254): listed for an agent's run alone, never offered as a function.
         self._context.tools.register(host_search.SOURCE, host_search.host_tools())
         # The placeholders of an agent's loop's own tools (WP-257, WP-265, WP-290, WP-312): the loop puts its own in their place.
-        self._context.tools.register(AGENTS, [*plan_tools(), *document_tools(), *ask_tools(), *create_tools(), *agent_tools()])
+        self._context.tools.register(AGENTS, [*plan_tools(), *document_tools(), *diagram_tools(), *ask_tools(), *create_tools(), *agent_tools()])
         # The OS tools (step 7), listed only for a run with a working folder and offered to no MCP client: a typed
         # call reaches them (`ToolRegistry.listed`).
         storage = self._context.storage
@@ -144,6 +146,8 @@ class Runtime:
         self._context.tools.register(NOTICES, notify_tools(context, db.settings, db.runs))
         # The tools of the notes an agent keeps between sessions (WP-374), an agent's run's alone.
         self._context.tools.register(MEMORY, memory_tools(context))
+        # The tools for outside MCP clients alone (WP-400).
+        self._context.tools.register(CLIENTS, client_tools())
         # And the outside MCP servers' tools the user accepted, from the lists kept: no server is started.
         self._context.outside_tools.register_all()
         kinds = [kind if isinstance(kind, RunKind) else kind(self._context) for kind in self.kinds]

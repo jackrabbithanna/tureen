@@ -23,6 +23,16 @@ class PlanCommentTests(unittest.TestCase):
             '4. On "The notes":\nAll of them?\n\n'
             'Revise the plan document with write_plan to answer these comments.'))
 
+    def test_one_on_a_diagram_says_so_and_is_kept_so(self):
+        source = 'flowchart TD\n  A --> B'
+        one = comment(source, 'Steps', 1, 'And back?', diagram=True)
+        self.assertEqual(one, {'quote': source, 'heading': 'Steps', 'version': 1, 'text': 'And back?', 'diagram': True})
+        self.assertIn('1. On the diagram "flowchart TD A --> B" (under "Steps"):\nAnd back?', message([one], 1, source))
+        self.assertIn('1. On the diagram "flowchart TD A --> B" (under "Steps", written on version 1 and not in version 2):\n',
+                      message([one], 2, DRAWN))
+        self.assertEqual(kept([one, {**one, 'diagram': 'yes'}]), [one, comment(source, 'Steps', 1, 'And back?')])
+        self.assertTrue(comment('A --> B\n' * 200, '', 1, 'x', diagram=True)['quote'].endswith('…'))
+
     def test_the_last_line_is_left_out_where_the_run_cannot_write_the_plan(self):
         one = [comment('', '', 1, 'Go on.')]
         self.assertEqual(message(one, 1, DRAWN, writes=False),

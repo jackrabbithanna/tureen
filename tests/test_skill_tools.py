@@ -14,6 +14,7 @@ import threading
 import time
 import unittest
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -1046,6 +1047,17 @@ class RunTests(RunCase):
                          {(LOAD, 'ok'), (RESOURCE, 'ok')})
         self.assertEqual([event for event in self.stored_of(task['id'], ev.RUN_FINISHED)
                           if (event.get('outcome') or {}).get('type') == 'interrupt'], [])
+
+    def test_the_skill_of_diagrams_is_listed_loaded_and_each_page_it_names_read(self):
+        name = 'tureen-diagrams'
+        with built_in():
+            folder = Path(places.BUILTIN_FOLDER) / name
+            pages = sorted(str(path.relative_to(folder)) for path in (folder / 'references').iterdir())
+            _task, results = self.use(loading(name), *(call(RESOURCE, skill=name, path=page) for page in pages))
+        self.assertIn(f'- {name}: ', self.calls[0]['messages'][0]['content'])
+        for page, said in zip(pages, results[1:], strict=True):
+            self.assertIn(page, results[0])
+            self.assertEqual(between(said, name).strip(), (folder / page).read_text(encoding='utf-8').strip())
 
     def test_refusals_a_second_load_and_the_results_as_the_model_reads_them(self):
         self.add('sums')

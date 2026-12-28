@@ -1,0 +1,12 @@
+A garden in spring
+                          01 Mar 03 Mar  05 Mar 07 Mar  09 Mar 11 Mar 13 Mar
+                          ┴──────┴───────┴──────┴───────┴──────┴──────┴────
+Beds
+Dig over [done]           ██████████████████████ 2027-03-01 .. 2027-03-07
+Sow peas [active]                               ███████████
+2027-03-07 .. 2027-03-10
+Trees
+Prune [critical]                     ███████████████████
+2027-03-04 .. 2027-03-09
+First leaves [milestone]                                                  ◆
+2027-03-14

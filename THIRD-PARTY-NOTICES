@@ -16,6 +16,18 @@ Commit:     ed94ca4a3240527d3ef20fd0f0cc63501f44e469 (2026-11-23)
 Use:        The daemon checks every AG-UI event it writes against it.
 
 
+Mermaid 13.0.0
+--------------
+
+File:       src/diagrams/mermaid/mermaid.min.js
+Licence:    MIT, in src/diagrams/mermaid/LICENSE; the licences of what the file holds of
+            other projects are in src/diagrams/mermaid/THIRD_PARTY_NOTICES
+Source:     https://registry.npmjs.org/mermaid/-/mermaid-13.0.0.tgz, package/dist/mermaid.min.js
+Commit:     none: the npm package, version 13.0.0, fetched 2026-12-27; its checksums are in
+            src/diagrams/mermaid/SOURCE
+Use:        A process of the daemon draws diagrams with it.
+
+
 Model Context Protocol schema, revision 2025-11-25
 --------------------------------------------------
 

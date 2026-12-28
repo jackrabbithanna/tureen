@@ -194,6 +194,20 @@ class DiffCardTests(unittest.TestCase):
         self.assertIn('warning', styled(card.details, sentence))
         self.assertFalse([text for text in texts(card) if 'old-secret' in text or 'new-secret' in text])
 
+    def test_a_picture_shows_its_file_and_the_diagram_s_text_and_no_line_of_it(self):
+        source = 'flowchart TD\n  A --> B'
+        for name, counts in (('flow.svg', {'added': 12, 'removed': 0}), ('flow.png', {})):
+            with self.subTest(name=name):
+                fields = approval('export_diagram', 'Allow Export Diagram to change it?', path=f'{WORK}/{name}',
+                                  change={'created': True, 'diff': '', 'cut': False, 'lines': 0, 'warnings': [],
+                                          'hidden': 'picture', **counts})
+                card = self.card(fields, {'path': name, 'source': source})
+                self.assertIsNone(self.diff_of(card))
+                self.assertEqual([text for text in texts(card.details) if text not in ('flowchart TD', '  A --> B', source)],
+                                 [_('A new file.'), *([counts_words(12, 0)] if counts else []), _('Mermaid Text')])
+                self.assertIn('  A --> B', '\n'.join(texts(card.details)))
+                self.assertFalse(card.arguments.get_visible())
+
     def test_a_change_too_large_shows_its_counts_why_and_what_the_edit_asks_bounded(self):
         new_text = ''.join(f'new line {index}\n' for index in range(300))
         fields = approval('edit', 'Allow Edit to change /home/someone/work/notes.txt?', path=f'{WORK}/notes.txt',

@@ -79,6 +79,20 @@ class CompareTests(unittest.TestCase):
         # The other way round, what was added was removed.
         self.assertEqual(counts(new, OLD), (1, 2, 1))
 
+    def test_two_diagrams_of_one_type_are_one_changed_however_few_words_they_share(self):
+        def fence(source):
+            return f'```mermaid\n{source}\n```'
+        one, other = fence('graph TD\n  A --> B'), fence('%% Drawn anew\nflowchart LR\n  shop[Shop] ==> bank[Bank]')
+        talk = fence('sequenceDiagram\n  A->>B: Hello')
+        self.assertEqual(marks(f'# Plan\n\n{one}\n\nThe end.', f'# Plan\n\nFirst this.\n\n{other}\n\nThe end.'), [
+            (SAME, '# Plan', None), (ADDED, 'First this.', None), (CHANGED, other, one), (SAME, 'The end.', None)])
+        # Of another type, or code of another language, it is not.
+        for before in (talk, one.replace('mermaid', 'text')):
+            self.assertEqual(counts(before, f'First this.\n\n{other}'), (2, 1, 0))
+        # One more like it is chosen before it.
+        nearer = one.replace('B', 'C')
+        self.assertEqual(marks(one, f'{other}\n\n{nearer}'), [(ADDED, other, None), (CHANGED, nearer, one)])
+
     def test_a_block_is_the_one_changed_that_it_shares_its_words_with(self):
         old = 'Read every note in the box.\n\nX'
         new = 'Something wholly new here.\n\nRead every old note in the box.\n\nX'

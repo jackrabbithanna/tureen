@@ -7,6 +7,7 @@ import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -283,6 +284,75 @@ class SessionsTests(unittest.TestCase):
             self.connect()
             self.assertEqual(self.query['client_id'], [CLIENT + 'one'])
             self.now += 101
+
+    def test_the_window_reads_a_sign_in_being_renewed_as_signed_in(self):
+        before = self.connect()
+        told = []
+        self.sessions.changed = lambda host: told.append(self.sessions.snapshot(host).status)
+        self.now += 101
+        self.begin.clear()
+        self.release.clear()
+        with ThreadPoolExecutor(1) as pool:
+            asked = pool.submit(self.token)
+            try:
+                self.assertTrue(self.begin.wait(4))
+                self.assertEqual(self.sessions.snapshot('one'), before)
+                marker = next(self.folder.glob('chatgpt-session-*')).read_text()
+                self.assertEqual(marker.split()[1], 'reconnect')  # what a crash here would leave
+            finally:
+                self.release.set()
+            self.assertEqual(asked.result(4), 'new-access-' + CLIENT + 'one')
+        self.assertEqual(self.sessions.snapshot('one'), before)
+        self.assertEqual(told, [])
+        self.now += 101
+        self.status, self.error = 400, 'invalid_grant'
+        with self.assertRaisesRegex(oauth.Failed, 'invalidGrant'):
+            self.token()
+        self.assertEqual(told, ['reconnect'])
+
+    def test_granted_plan_use_is_known_after_a_restart_without_the_keyring(self):
+        first = self.connect()
+        marker = next(self.folder.glob('chatgpt-session-*'))
+        self.restart()
+        self.keys.refusing = 'locked'
+        self.assertEqual(self.sessions.snapshot('one'), replace(first, generation=0))
+        self.assertTrue(self.sessions.connected('one', 0))
+        with self.assertRaisesRegex(oauth.Failed, 'keyringLocked'):
+            self.token()
+        self.keys.refusing = None
+        self.assertEqual(self.token(), 'access-' + CLIENT + 'one')
+        # An earlier build reads 64 bytes and knows four words. What it writes says nothing of the grant.
+        whole = marker.read_bytes()
+        self.assertEqual((len(whole[:64].split()), whole[64:]), (4, b'plan'))
+        marker.write_bytes(whole[:64])
+        self.restart()
+        self.assertEqual(self.sessions.snapshot('one').status, 'unchecked')
+        self.assertTrue(self.sessions.state('one').plan)
+        self.now += 101
+        self.token()
+        self.assertTrue(self.refresh)
+        self.restart()
+        self.assertTrue(self.sessions.snapshot('one').plan)
+        self.sessions.sign_out('one')
+        self.assertNotIn(b'plan', marker.read_bytes())
+        self.restart()
+        self.assertEqual((self.sessions.snapshot('one').status, self.sessions.snapshot('one').plan), ('out', False))
+
+    def test_a_remembered_grant_that_the_tokens_lack_is_forgotten(self):
+        self.connect()
+        records = self.sessions._entry('one').records
+        saved = records.read()
+        records.save(records.slot, replace(saved, tokens=replace(saved.tokens, scopes=('openid', 'offline_access'))))
+        self.restart()
+        self.assertTrue(self.sessions.snapshot('one').plan)
+        told = []
+        self.sessions.changed = lambda host: told.append(self.sessions.snapshot(host).plan)
+        with self.assertRaisesRegex(oauth.Failed, 'planOff'):
+            self.token()
+        self.assertEqual(told, [False])
+        self.assertFalse(self.sessions.connected('one', 0))
+        self.restart()
+        self.assertEqual(self.sessions.snapshot('one').status, 'unchecked')
 
     def test_grant_loss_disables_use_until_deliberate_consent(self):
         before = self.connect()

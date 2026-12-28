@@ -99,13 +99,15 @@ A project may hold instructions for agents in a file `AGENTS.md` at the top of i
 | `read` | **Read File** | Gives a file, or a range of its lines; a PDF's text, a range of its pages at a time; an image is kept as a handle the model looks at with **View Image** | The same; and a file that may hold secrets, every time |
 | `write` | **Write File** | Creates or replaces a file | By the folder's trust level; outside the folders, every time |
 | `edit` | **Edit File** | Replaces one exact piece of a file's text | The same |
+| `export_diagram` | **Export Diagram** | Draws a Mermaid diagram into an SVG or PNG file, new or replaced | The same |
 | `shell` | **Run Command** | Runs a command line in the working folder | See [Commands](#commands) |
 | `git` | **Git** | Works on the working folder's repository | See [The git tool](#the-git-tool) |
 
 - **One more, beside `shell`:** `command` (**Running Commands**) waits for, reads, sends input to or stops a command that was still running when its `shell` call returned. It is offered wherever `shell` is, and is on in a new session: see [Commands that keep running](#commands-that-keep-running).
 
-- **What a question says.** A read that names a path says where its content goes: **What it holds will be sent to {model} on {host}.** A write or an edit shows the file, its counts of lines added and removed, and the diff, and warns when a write shrinks a file sharply or an edit only deletes. A command shows the command whole, its folder, its time limit and where it would run.
+- **What a question says.** A read that names a path says where its content goes: **What it holds will be sent to {model} on {host}.** A write or an edit shows the file, its counts of lines added and removed, and the diff, and warns when a write shrinks a file sharply or an edit only deletes. An exported diagram shows the file and the diagram's Mermaid text. A command shows the command whole, its folder, its time limit and where it would run.
 - **Limits.** How much `read`, `ls`, `find` and `grep` give a call follows the model's context: see [What a tool gives a model](#what-a-tool-gives-a-model). `read` says where to go on. A longer list is kept whole under a handle such as `text#1`, which **Read Stored Result** (`read_result`) pages. `read` reads files alone: a call of it with a handle is refused, in words that name `read_result`. `write` and `edit` change no file over 16 MiB.
+- **Diagrams.** `write` and `edit` say in their result which new or changed Mermaid diagrams of a Markdown file are faulty, with the line and what is wrong; the file is written all the same. `export_diagram` writes nothing for a faulty diagram, and says what to mend. See [Diagrams in a project's files](diagrams.md#diagrams-in-a-projects-files).
 - **A PDF** is read as its text, by `pages`, such as `"3"` or `"1-5"`, in place of the lines of other files. A call says how many pages the file has, which it gives and which of them have no text, and the pages to go on with. It gives whole pages while they fit what `read` gives a call; one page longer than that is cut, and `read` cannot give the rest of it.
   - **Its bounds:** at most 100 pages and 30 seconds a call. A PDF over 50 MiB is only described, and one with a password is refused.
   - **What is lost:** tables, columns and figures may be lost or out of order, and the model is shown no picture of a page. A scan is not read: the call says that the pages have "no text that can be read" and that "it may be a scan".
@@ -277,7 +279,7 @@ The window follows a run at work, and what is put back in another window or from
 
 `tureen history changes` lists the same from a terminal: see [history](command-line.md#history).
 
-**What is kept for it.** Tureen keeps in its database what a file held before each change by `write` or `edit`, and what was written, until you delete the session. So a run that rewrites large files makes the database larger.
+**What is kept for it.** Tureen keeps in its database what a file held before each change by `write`, `edit` or `export_diagram`, and what was written, until you delete the session. So a run that rewrites large files makes the database larger.
 
 ### What commands changed
 
@@ -289,7 +291,7 @@ Tureen does not see what a command does to a file. So it asks git which files of
 
 ## Revert
 
-What `write` and `edit` changed can be put back, from the window and from a terminal. Each file step in the timeline has **Revert**, and **Revert All…**, in a tab's **More Actions** and at the foot of a session's page in the Activity window, puts back every change of the newest run of the session, its sub-agents' among them, the last first. The [Changes window](#what-a-run-changed) puts back one file, any run or the whole session. Each asks first, and a revert is off while a run of the session is working or waiting for an answer.
+What `write`, `edit` and `export_diagram` changed can be put back, from the window and from a terminal. Each file step in the timeline has **Revert**, and **Revert All…**, in a tab's **More Actions** and at the foot of a session's page in the Activity window, puts back every change of the newest run of the session, its sub-agents' among them, the last first. The [Changes window](#what-a-run-changed) puts back one file, any run or the whole session. Each asks first, and a revert is off while a run of the session is working or waiting for an answer.
 
 - Reverting one change also puts back the run's later changes of that file.
 - **A file changed since** by something else, a later run of the session among it, is not put back without asking: **Files Changed Since** names it, and **Revert Anyway** puts it back, losing what changed since.

@@ -5,6 +5,7 @@ import threading
 import time
 from concurrent.futures import Future
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -18,7 +19,7 @@ from host_kit import MemoryKeys
 from src import chat_run
 from src.agent import request, subagents, summary
 from src.chatgpt_oauth import PLAN, Tokens
-from src.chatgpt_records import Records, Registration
+from src.chatgpt_records import READ, Records, Registration
 from src.chatgpt_sessions import Sessions
 from src.engine import names, own, plans
 from src.engine import records as rec
@@ -88,6 +89,15 @@ class Fixture:
         catalog.models.side_effect = lambda connection, *args, **kw: (
             ModelCatalog.models(catalog, connection, *args, **kw) if connection.kind == 'chatgpt'
             else other(connection, *args, **kw))
+
+    def cold(self):
+        """The daemon started again on markers of an earlier build, which do not say whether plan use was granted."""
+        for marker in Path(self.folder).glob('chatgpt-session-*'):
+            marker.write_bytes(marker.read_bytes()[:READ])
+        self.sessions = self.context.chatgpt = Sessions(Path(self.folder), self.keys, self.storage.get_host)
+        self.addCleanup(self.sessions.close)
+        self.assertEqual(self.sessions.snapshot(HOST).status, 'unchecked')
+        self.clear()
 
     def clear(self):
         self.read.reset_mock()
@@ -434,6 +444,30 @@ class OperationTests(Fixture, Case):
         self.assertRaises(ClientNotPermittedError, self.first.prepare_plan, dict(hostId='second', action='list'))
         self.silent()
 
+    def test_a_remembered_grant_asks_as_before_and_a_check_that_finds_it_gone_tells_the_window(self):
+        self.sessions = self.context.chatgpt = Sessions(Path(self.folder), self.keys, self.storage.get_host)
+        self.addCleanup(self.sessions.close)
+        self.context.chatgpt.changed = self.storage.hosts_changed
+        self.clear()
+        shown = self.first.host_status(dict(id=HOST))
+        self.assertEqual((shown['status'], shown['plan']), ('signedIn', True))
+        task = self.first.send(chat_run.send_params(self.plan, PROMPT))
+        item = self.question(task, 'chat')
+        self.silent()
+        self.first.answer_plan(answer(item, 'decline'))
+        self.reach(task['id'], rec.FAILED)
+        self.silent()
+        told = queue.Queue()
+        self.first.listen_changes(lambda event: told.put(event['params']) if event['method'] == own.HOSTS_CHANGED else None)
+        self.assertTrue(self.first.host_status(dict(id=HOST, check=True))['plan'])
+        records = self.sessions._entry(HOST).records
+        saved = records.read()
+        records.save(records.slot, replace(saved, tokens=replace(saved.tokens, scopes=())))
+        self.assertTrue(told.empty())
+        self.assertFalse(self.first.host_status(dict(id=HOST, check=True))['plan'])
+        self.assertEqual(told.get(timeout=WAIT), {'hostIds': [HOST]})
+        self.assertFalse(self.first.host_status(dict(id=HOST))['plan'])
+
     def test_pause_restart_needs_a_fresh_operation(self):
         task = self.first.send(request.send_params(PROMPT, TARGET, tools=[]))
         item = self.question(task, 'agent')
@@ -542,8 +576,7 @@ class OperationTests(Fixture, Case):
         self.assertNotIn(extra['operationId'], str(self.stored(task['id'])))
 
     def test_nested_role_on_a_cold_registration(self):
-        self.sessions = self.context.chatgpt = Sessions(Path(self.folder), self.keys, self.storage.get_host)
-        self.addCleanup(self.sessions.close)
+        self.cold()
         self.db.settings.set('approval.paid', 'never')
         self.db.rules.add('tool', tool='generate_text', host_id=HOST, model=SLUG)
         self.db.settings.bind_role('writer', HOST, SLUG)

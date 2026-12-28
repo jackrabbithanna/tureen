@@ -74,6 +74,7 @@ _tureen() {
         'chat:ask a model, as a chat does'
         'collections:list, create, fill, build and delete collections'
         'decide:ask a decision model questions about a text'
+        'diagram:draw a Mermaid diagram as text or as a picture'
         'history:list, show, compact and export sessions'
         'hosts:list and test the hosts'
         'image:make images from a prompt'
@@ -237,6 +238,18 @@ _tureen__decide() {
     '--model=[the model]:model: ' \
     '--role=[a role whose model to use]:role:_tureen_roles decision judge' \
     $_tureen_run
+}
+
+_tureen__diagram() {
+  _arguments \
+    '(- : *)-h[show this help and exit]' \
+    '(- : *)--help[show this help and exit]' \
+    '(-o --output --check)-o+[a new SVG or PNG file to write to]:path:_files' \
+    '(-o --output --check)--output=[a new SVG or PNG file to write to]:path:_files' \
+    '(-o --output)--check[only check the diagram]' \
+    '--dark[draw the picture in the dark colours]' \
+    '--json[print the result as JSON, without the picture]' \
+    '1:file with the Mermaid text:_files'
 }
 
 _tureen__history() {

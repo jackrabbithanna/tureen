@@ -35,6 +35,7 @@ src/cli/bridge.py
 src/cli/chat.py
 src/cli/collections.py
 src/cli/decide.py
+src/cli/diagram.py
 src/cli/files.py
 src/cli/folders.py
 src/cli/form.py
@@ -67,6 +68,9 @@ src/daemon.py
 src/database.py
 src/decision.py
 src/decision_run.py
+src/diagram_block.py
+src/diagrams/agentflow.py
+src/diagrams/files.py
 src/engine/agents.py
 src/engine/drafts.py
 src/engine/changes.py
@@ -174,6 +178,7 @@ src/tab.ui
 src/tool_calling.py
 src/tool_run.py
 src/tools/collections.py
+src/tools/diagram.py
 src/tools/memory.py
 src/tools/notify.py
 src/tools/contain.py
@@ -235,6 +240,10 @@ src/widgets/plan_comment_list.py
 src/widgets/plan_question.py
 src/widgets/plan_window.py
 src/widgets/changes_window.py
+src/widgets/diagram_list.py
+src/widgets/diagram_versions.py
+src/widgets/diagram_window.py
+src/widgets/versions.py
 src/widgets/ask_question.py
 src/widgets/create_skill_card.py
 src/widgets/tool_view.py

@@ -1614,6 +1614,178 @@ msgstr "Копіювати таблицю"
 msgid "Copy TeX"
 msgstr "Копіювати TeX"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "Показати джерело"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "Копіювати джерело"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "Зберегти як…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "Зображення SVG"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "Зображення PNG"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Текст Mermaid"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "Зберегти діаграму"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "Діаграму збережено"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "Не вдалося зберегти діаграму: {0}"
+
+#: src/diagrams/files.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "Діаграма ({0})"
+
+#: src/activity_window.py
+#: src/widgets/agent_list.py
+#: src/widgets/agent_view.py
+msgid "Show as Diagram"
+msgstr "Показати як діаграму"
+
+#: src/widgets/agent_view.py
+msgid "Show Agent as Diagram"
+msgstr "Показати агента як діаграму"
+
+#. Translators: a tool, or an equal sub-agent, and how many times: "read ×12".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} ×{1}"
+msgstr "{0} ×{1}"
+
+#. Translators: {0} is a tool with how often it was used, {1} how many of those calls failed: "shell ×3, 1 failed".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0}, {1} failed"
+msgid_plural "{0}, {1} failed"
+msgstr[0] "{0}, {1} невдалий"
+msgstr[1] "{0}, {1} невдалі"
+msgstr[2] "{0}, {1} невдалих"
+
+#: src/diagrams/agentflow.py
+msgid "Failed calls"
+msgstr "Невдалі виклики"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more tool"
+msgid_plural "{0} more tools"
+msgstr[0] "ще {0} інструмент"
+msgstr[1] "ще {0} інструменти"
+msgstr[2] "ще {0} інструментів"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more sub-agent"
+msgid_plural "{0} more sub-agents"
+msgstr[0] "ще {0} субагент"
+msgstr[1] "ще {0} субагенти"
+msgstr[2] "ще {0} субагентів"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "Рядок {0}: {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "У цьому встановленні неможливо малювати діаграми."
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Tureen не може намалювати діаграму цього типу."
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "Ця діаграма завелика, щоб її намалювати."
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "Малювання цієї діаграми тривало надто довго."
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "Не вдалося намалювати цю діаграму."
+
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "Діаграма"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "Зменшити (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "Зменшити"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "Збільшити (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "Збільшити"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "Вмістити"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "Вмістити у вікно (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "Справжній розмір (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "Зберегти як… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "Джерело і текст"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "Джерело і текст (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "Джерело"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "Текстова форма"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "Ця діаграма не має текстової форми."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Перегляд Markdown"
@@ -2952,6 +3124,14 @@ msgstr "Записати файл"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "Редагувати файл"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "Експортувати діаграму"
+
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "Намалювати діаграму"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -9608,6 +9788,58 @@ msgstr "без відповіді"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "недійсна відповідь"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Намалювати діаграму Mermaid як текст або як зображення"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Намалювати діаграму Mermaid і вивести її символами або записати у файл SVG чи PNG. Про помилкову діаграму повідомляється з її рядком. Жодну модель не запитують, і нічого не завантажується з інтернету."
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Файл із текстом Mermaid, без огорожі Markdown. Із - або без нього — стандартний ввід"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "Записати зображення в цей новий файл, SVG або PNG за закінченням його назви, .svg чи .png"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "Лише перевірити діаграму й нічого не виводити, якщо її можна намалювати"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "Намалювати зображення темними кольорами"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "Вивести результат виклику як JSON, без зображення"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "Дайте діаграму: файл або її текст у стандартний ввід."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0} не є текстом UTF-8: {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "Діаграма має понад {0} символів — найбільше, що малює Tureen."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o потребує файлу, назва якого закінчується на .svg або .png, а не {0}."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "Не вдалося намалювати діаграму. {0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"
@@ -16764,6 +16996,19 @@ msgstr "Копіювати"
 msgid "Save as Markdown…"
 msgstr "Зберегти як Markdown…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "Як написано"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "Із зображеннями SVG"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "Із зображеннями PNG"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "Показати"
@@ -16851,6 +17096,69 @@ msgstr "Ця версія більше не зберігається."
 msgid "The plan was cleared here."
 msgstr "Тут план очищено."
 
+#: src/run_words.py
+msgid "Draw a Diagram"
+msgstr "Намалювати діаграму"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram drawn, version {0}: {1}"
+msgstr "Діаграму намальовано, версія {0}: {1}"
+
+#. Translators: a line in an agent's run: the agent removed a diagram of the session's; {0} is its title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram removed: {0}"
+msgstr "Діаграму вилучено: {0}"
+
+#: src/widgets/diagram_list.py
+msgid "Diagrams"
+msgstr "Діаграми"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number and {2} the name of the sub-agent that drew it.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}, by {2}"
+msgstr "{0} · версія {1}, автор: {2}"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}"
+msgstr "{0} · версія {1}"
+
+#. Translators: a version of a diagram with which the agent took the diagram away.
+#: src/widgets/diagram_versions.py
+msgid "removed"
+msgstr "вилучено"
+
+#: src/widgets/diagram_versions.py
+msgid "The diagram was removed here."
+msgstr "Тут діаграму вилучено."
+
+#: src/widgets/diagram_versions.py
+#, python-brace-format
+msgid "The diagram could not be read: {0}"
+msgstr "Не вдалося прочитати діаграму: {0}"
+
+#. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
+#: src/widgets/diagram_window.py
+msgid "Changes in the Source"
+msgstr "Зміни у джерелі"
+
+#. Translators: under a block of a plan that names a diagram of the session's which is not there; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This session has no diagram named {0}."
+msgstr "У цьому сеансі немає діаграми з назвою {0}."
+
+#. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "As approved: version {0}. Version {1} is newer."
+msgstr "Як схвалено: версія {0}. Версія {1} новіша."
+
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".
 #: src/widgets/plan_window.py
@@ -16935,6 +17243,19 @@ msgstr "План збережено"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "Не вдалося зберегти план: {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "План збережено як {0} у {1}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "{0} діаграма залишається текстом Mermaid."
+msgstr[1] "{0} діаграми залишаються текстом Mermaid."
+msgstr[2] "{0} діаграм залишається текстом Mermaid."
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

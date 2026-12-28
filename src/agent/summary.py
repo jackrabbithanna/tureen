@@ -55,6 +55,9 @@ its own (`STEP`, no turn). Its `value`:
   whole where it fits what the model reads of one result, else the words that name its stored handle and how to read it,
   with `planTextHeld` beside the member (`agent.loop.HELD`). A record of before has the approved plan's text in its place,
   `planText`, with `plan`, and is sent as it was;
+- `diagrams`, where the session has named diagrams and the agent may draw them (step 20, WP-401,
+  `agent.loop.AgentKind._kept_diagrams`): `{diagrams, content}`, each one's name, title and version, and the words sent after
+  the plan document's; not there where the run's own note of them is still sent;
 - `skills`, where the part it took in, or the earlier summary, held the text of skills the agent had loaded (WP-300):
   their text read again as the summary is made, whole, the newest load first, while all of it together is within what
   the model reads of one result, and by name those it is not (`agent.skill_tools.again`). It is
@@ -225,6 +228,12 @@ class Summary:
         return found if isinstance(found, dict) and isinstance(found.get('content'), str) else None
 
     @property
+    def diagrams(self) -> Optional[dict]:
+        """The session's named diagrams as the summary names them (`diagrams`, WP-401), or None."""
+        found = self.value.get('diagrams')
+        return found if isinstance(found, dict) and isinstance(found.get('content'), str) else None
+
+    @property
     def skills(self) -> Optional[dict]:
         """The skills the summary gives again or names (`skills`, WP-300), or None."""
         found = self.value.get('skills')
@@ -326,12 +335,13 @@ def without(details, summary: Optional[Summary], owner=None):
 
 def note(text: str, truncated: bool = False, joined: bool = False, plan: Optional[dict] = None,
          plan_text: Optional[str] = None, skills: Optional[dict] = None, document: Optional[dict] = None,
-         prefix: str = PREFIX) -> dict:
+         prefix: str = PREFIX, diagrams: Optional[dict] = None) -> dict:
     """The summary as the model is sent it: a message in the user's role, the summary fenced between fixed marker lines
     (marker lines in its text made harmless) and said to be a record, not an instruction; then, where it keeps the
     agent's plan (`plan`, `Summary.plan`), a blank line, `PLAN` and the plan as compact JSON, word for word, and after
     it, in a summary of before WP-334, a blank line, `agent.plan.APPROVED` and the approved text (`plan_text`); then, where
-    it keeps the plan document (`document`, `Summary.document`), a blank line and its words; then, where it keeps skills
+    it keeps the plan document (`document`, `Summary.document`), a blank line and its words; then the same of the session's diagrams
+    (`diagrams`, `Summary.diagrams`); then, where it keeps skills
     (`skills`, `Summary.skills`), a blank line and their words as the record holds them. `joined`
     (`JOINED`) marks it as a note (`chat_run.NOTE`), to be joined to the user's message after it. `prefix` is its first
     line (a chat's, `CHAT_PREFIX`)."""
@@ -347,6 +357,8 @@ def note(text: str, truncated: bool = False, joined: bool = False, plan: Optiona
             lines += ['', plans.APPROVED, plan_text]
     if document is not None:
         lines += ['', document['content']]
+    if diagrams is not None:
+        lines += ['', diagrams['content']]
     if skills is not None:
         lines += ['', skills['content']]
     message: dict = {'role': 'user', 'content': '\n'.join(lines)}
@@ -540,7 +552,7 @@ def older_size(made: Cut, summary: Optional[Summary], scale: float = 1.0, page_t
     page at `page_tokens`."""
     return (sum(_size(item.message, scale, page_tokens) for item in made.older)
             + (_size(note(summary.text, summary.truncated, plan=summary.plan, plan_text=summary.plan_text,
-                          skills=summary.skills, document=summary.document), scale) if summary else 0))
+                          skills=summary.skills, document=summary.document, diagrams=summary.diagrams), scale) if summary else 0))
 
 
 def worth(made: Cut, summary: Optional[Summary], size: int, scale: float = 1.0, page_tokens: int = 0) -> bool:
@@ -627,7 +639,8 @@ def request(previous: Optional[Summary], older: list, room: Optional[int], scale
 
 
 def value(text: str, truncated: bool, reason: str, made: Cut, figures: dict, fitted: dict, spent: dict,
-          plan: Optional[dict] = None, document: Optional[dict] = None, skills: Optional[dict] = None) -> dict:
+          plan: Optional[dict] = None, document: Optional[dict] = None, skills: Optional[dict] = None,
+          diagrams: Optional[dict] = None) -> dict:
     """The summary event's value (see the module)."""
     found: dict = {'text': text, 'reason': reason, 'runs': list(made.runs)}
     if truncated:
@@ -636,6 +649,8 @@ def value(text: str, truncated: bool, reason: str, made: Cut, figures: dict, fit
         found['plan'] = plan
     if document is not None:
         found['document'] = document
+    if diagrams is not None:
+        found['diagrams'] = diagrams
     if skills is not None:
         found['skills'] = skills
     if made.task_id is not None and made.through is not None:
@@ -735,11 +750,12 @@ class Whole:
 @dataclass(frozen=True)
 class Beside:
     """What goes with a summary after its text (`note`), as its record keeps it: the agent's `plan`, its plan
-    `document`, its `skills`; and `more`, members of the record that no model is sent."""
+    `document`, its `skills`, the session's `diagrams`; and `more`, members of the record that no model is sent."""
     plan: Optional[dict] = None
     document: Optional[dict] = None
     skills: Optional[dict] = None
     more: dict = field(default_factory=dict)
+    diagrams: Optional[dict] = None
 
 
 @dataclass(frozen=True)
@@ -1000,7 +1016,7 @@ def make(app, context, details, found: Optional[Summary], task_id: Optional[str]
 
         def noted(kept: Beside) -> int:
             return math.ceil(contexts.estimate([note(text, truncated, plan=kept.plan, skills=kept.skills,
-                                                     document=kept.document)]) * scale)
+                                                     document=kept.document, diagrams=kept.diagrams)]) * scale)
         # What the request holds beside the note, and its reply: skills given again never make it too large.
         rest = max(0, whole.size.used - older) + whole.output
         kept = beside(made, lambda kept: rest + noted(kept) <= limit)
@@ -1008,7 +1024,8 @@ def make(app, context, details, found: Optional[Summary], task_id: Optional[str]
         figures = {'summarised': older, 'summary': shown,
                    'before': whole.size.used if rebuild is None else rebuild.before,
                    'after': max(0, whole.size.used - older + shown)}
-        record = value(text, truncated, way.reason, made, figures, fitted, spent, kept.plan, kept.document, kept.skills)
+        record = value(text, truncated, way.reason, made, figures, fitted, spent, kept.plan, kept.document, kept.skills,
+                       kept.diagrams)
         record.update(wrote)
         record.update(kept.more)
         with (hold or context.holding)():

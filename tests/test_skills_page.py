@@ -152,7 +152,7 @@ class PageTests(SkillsCase):
             self.assertEqual(found[2], ('~/.claude/skills', [], [('lint', 'What lint does.', True),
                                                                 ('sums', hidden.format('~/.agents/skills'), False)]))
             self.assertEqual((found[3][0], [name for name, _words, _on in found[3][2]]),
-                             (_('Built in'), ['tureen-skill-author', 'tureen-sub-agents', 'tureen-tools']))
+                             (_('Built in'), ['tureen-diagrams', 'tureen-skill-author', 'tureen-sub-agents', 'tureen-tools']))
             self.assertEqual(strings(self.row(page, 'poems').choice),
                              [_('Off'), _('Model Chooses'), _('Always Loaded')])
             self.assertEqual([self.row(page, name).choice.get_selected() for name in ('poems', 'gone', 'asleep')],
@@ -653,7 +653,7 @@ class CompletionTests(SkillsCase):
         self.assertIsNone(tab.skills_page.found)
         self.typing(tab, '/tu')
         # Read at the first slash, the page never shown; what begins so first, then what holds it.
-        every = ['tureen-skill-author', 'tureen-sub-agents', 'tureen-tools', 'my-tureen']
+        every = ['tureen-diagrams', 'tureen-skill-author', 'tureen-sub-agents', 'tureen-tools', 'my-tureen']
         pump_until(lambda: completion.open and completion.offers == every, timeout=WAIT)
         self.assertIs(completion.popover.get_parent(), entry)
         self.offers(tab, '/tureen-t', ['tureen-tools'])
@@ -677,12 +677,12 @@ class CompletionTests(SkillsCase):
     def test_the_list_s_keys_are_its_own_while_it_is_open_and_the_field_s_when_it_is_closed(self):
         tab = self.tab()
         entry, completion = tab.chat_input.entry, tab.completion
-        self.offers(tab, '/tu', ['tureen-skill-author', 'tureen-sub-agents', 'tureen-tools', 'my-tureen'])
+        self.offers(tab, '/tu', ['tureen-diagrams', 'tureen-skill-author', 'tureen-sub-agents', 'tureen-tools', 'my-tureen'])
         marked = lambda: completion.list.get_selected_row().get_index()  # noqa: E731
         self.assertEqual(marked(), 0)
         self.assertTrue(self.press(tab, Gdk.KEY_Up))
         self.assertEqual(marked(), 0)
-        for expected in (1, 2, 3, 3):
+        for expected in (1, 2, 3, 4, 4):
             self.assertTrue(self.press(tab, Gdk.KEY_Down))
             self.assertEqual(marked(), expected)
         # A key with a modifier, and any other key, is the field's.
@@ -730,7 +730,7 @@ class CompletionTests(SkillsCase):
         pump_until(lambda: page.project()['state'] == 'no' and not page.reading, timeout=WAIT)
         self.offers(tab, '/my', ['my-tureen'])
         with patch.object(skills_page, 'OFFERS', 2):
-            self.offers(tab, '/', ['my-tureen', 'tureen-skill-author'])
+            self.offers(tab, '/', ['my-tureen', 'tureen-diagrams'])
         # Skills off for the session: a name loads nothing.
         page.switch.set_active(False)
         self.offers(tab, '/tu', [])

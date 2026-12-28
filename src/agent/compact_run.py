@@ -436,7 +436,7 @@ class CompactKind(RunKind):
             messages = [item.message for item in summaries.sent(summaries.without(details, found), None, notes, given)]
             if found is not None:
                 messages.insert(0, summaries.note(found.text, found.truncated, plan=found.plan, plan_text=found.plan_text,
-                                                  skills=found.skills, document=found.document))
+                                                  skills=found.skills, document=found.document, diagrams=found.diagrams))
             return contexts.estimate(messages, page_tokens=pages)
         now = size(details, found)
         fixed, scale, output, limit = 0, 1.0, 0, None
@@ -513,7 +513,7 @@ class CompactKind(RunKind):
             getattr(connection, 'registration', None))
 
     def _beside(self, context, look: Look, row: dict, cut, fits) -> summaries.Beside:
-        """The plan, the plan document and the skills that go with the summary, as an agent's run keeps them; `row` is
+        """The plan, the plan document, the diagrams and the skills that go with the summary, as an agent's run keeps them; `row` is
         the session's last agent's run. A chat's has none."""
         if look.chat:
             return summaries.Beside()
@@ -528,9 +528,10 @@ class CompactKind(RunKind):
         document, held = agent._kept_document(run, reads, cut)
         if document is not None and run.plan_document(document['version']) is None:
             document = held = None  # the line of a finished plan, given from the log alone
+        diagrams = agent._kept_diagrams(run, reads, cut)
         skills = agent._kept_skills(last, reads, look.details, cut, look.found,
-                                    lambda skills: fits(summaries.Beside(plan, document, skills)))
-        return summaries.Beside(plan, document, skills, {HELD: held} if held is not None else {})
+                                    lambda skills: fits(summaries.Beside(plan, document, skills, diagrams=diagrams)))
+        return summaries.Beside(plan, document, skills, {HELD: held} if held is not None else {}, diagrams)
 
 
 def _chat_measured(rows: list, runs: Any) -> Optional[tuple]:

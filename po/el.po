@@ -1629,6 +1629,175 @@ msgstr "Αντιγραφή πίνακα"
 msgid "Copy TeX"
 msgstr "Αντιγραφή TeX"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "Εμφάνιση πηγαίου κειμένου"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "Αντιγραφή πηγαίου κειμένου"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "Αποθήκευση ως…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "Εικόνα SVG"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "Εικόνα PNG"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Κείμενο Mermaid"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "Αποθήκευση διαγράμματος"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "Το διάγραμμα αποθηκεύτηκε"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "Δεν ήταν δυνατή η αποθήκευση του διαγράμματος: {0}"
+
+#: src/diagrams/files.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "Διάγραμμα ({0})"
+
+#: src/activity_window.py
+#: src/widgets/agent_list.py
+#: src/widgets/agent_view.py
+msgid "Show as Diagram"
+msgstr "Εμφάνιση ως διάγραμμα"
+
+#: src/widgets/agent_view.py
+msgid "Show Agent as Diagram"
+msgstr "Εμφάνιση πράκτορα ως διάγραμμα"
+
+#. Translators: a tool, or an equal sub-agent, and how many times: "read ×12".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} ×{1}"
+msgstr "{0} ×{1}"
+
+#. Translators: {0} is a tool with how often it was used, {1} how many of those calls failed: "shell ×3, 1 failed".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0}, {1} failed"
+msgid_plural "{0}, {1} failed"
+msgstr[0] "{0}, {1} απέτυχε"
+msgstr[1] "{0}, {1} απέτυχαν"
+
+#: src/diagrams/agentflow.py
+msgid "Failed calls"
+msgstr "Αποτυχημένες κλήσεις"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more tool"
+msgid_plural "{0} more tools"
+msgstr[0] "{0} ακόμη εργαλείο"
+msgstr[1] "{0} ακόμη εργαλεία"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more sub-agent"
+msgid_plural "{0} more sub-agents"
+msgstr[0] "{0} ακόμη υποπράκτορας"
+msgstr[1] "{0} ακόμη υποπράκτορες"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "Γραμμή {0}: {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "Δεν είναι δυνατή η σχεδίαση διαγραμμάτων σε αυτήν την εγκατάσταση."
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Το Tureen δεν μπορεί να σχεδιάσει αυτόν τον τύπο διαγράμματος."
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "Αυτό το διάγραμμα είναι πολύ μεγάλο για να σχεδιαστεί."
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "Η σχεδίαση αυτού του διαγράμματος διήρκεσε πάρα πολύ."
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "Δεν ήταν δυνατή η σχεδίαση αυτού του διαγράμματος."
+
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "Διάγραμμα"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "Σμίκρυνση (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "Σμίκρυνση"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "Μεγέθυνση (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "Μεγέθυνση"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "Προσαρμογή"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "Προσαρμογή στο παράθυρο (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "Πραγματικό μέγεθος (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "Αποθήκευση ως… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "Πηγαίο κείμενο και μορφή κειμένου"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "Πηγαίο κείμενο και μορφή κειμένου (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "Πηγαίο κείμενο"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "Μορφή κειμένου"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "Αυτό το διάγραμμα δεν έχει μορφή κειμένου."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Προεπισκόπηση Markdown"
@@ -2964,6 +3133,14 @@ msgstr "Εγγραφή αρχείου"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "Επεξεργασία αρχείου"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "Εξαγωγή διαγράμματος"
+
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "Σχεδίαση διαγράμματος"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -9626,6 +9803,58 @@ msgstr "χωρίς απάντηση"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "μη έγκυρη απάντηση"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Σχεδίαση διαγράμματος Mermaid ως κειμένου ή ως εικόνας"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Σχεδίαση ενός διαγράμματος Mermaid και εκτύπωσή του με χαρακτήρες ή εγγραφή του σε αρχείο SVG ή PNG. Ένα εσφαλμένο διάγραμμα αναφέρεται με τη γραμμή του. Δεν ερωτάται κανένα μοντέλο και τίποτα δεν λαμβάνεται από τον ιστό."
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Το αρχείο με το κείμενο Mermaid, χωρίς περίφραξη Markdown. Με - ή χωρίς αυτό, η τυπική είσοδος"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "Εγγραφή εικόνας σε αυτό το νέο αρχείο, SVG ή PNG ανάλογα με την κατάληξη του ονόματός του, .svg ή .png"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "Μόνο έλεγχος του διαγράμματος, χωρίς εκτύπωση όταν μπορεί να σχεδιαστεί"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "Σχεδίαση της εικόνας με τα σκούρα χρώματα"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "Εκτύπωση του αποτελέσματος της κλήσης ως JSON, χωρίς την εικόνα"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "Δώστε ένα διάγραμμα: ένα αρχείο ή το κείμενό του στην τυπική είσοδο."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "Το {0} δεν είναι κείμενο UTF-8: {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "Το διάγραμμα έχει περισσότερους από {0} χαρακτήρες, το μέγιστο που σχεδιάζει το Tureen."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "Το -o χρειάζεται αρχείο του οποίου το όνομα τελειώνει σε .svg ή .png, όχι {0}."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "Δεν ήταν δυνατή η σχεδίαση του διαγράμματος. {0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"
@@ -16734,6 +16963,19 @@ msgstr "Αντιγραφή"
 msgid "Save as Markdown…"
 msgstr "Αποθήκευση ως Markdown…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "Όπως γράφτηκε"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "Με εικόνες SVG"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "Με εικόνες PNG"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "Εμφάνιση"
@@ -16821,6 +17063,69 @@ msgstr "Αυτή η έκδοση δεν διατηρείται πλέον."
 msgid "The plan was cleared here."
 msgstr "Το σχέδιο εκκαθαρίστηκε εδώ."
 
+#: src/run_words.py
+msgid "Draw a Diagram"
+msgstr "Σχεδίαση διαγράμματος"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram drawn, version {0}: {1}"
+msgstr "Το διάγραμμα σχεδιάστηκε, έκδοση {0}: {1}"
+
+#. Translators: a line in an agent's run: the agent removed a diagram of the session's; {0} is its title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram removed: {0}"
+msgstr "Το διάγραμμα αφαιρέθηκε: {0}"
+
+#: src/widgets/diagram_list.py
+msgid "Diagrams"
+msgstr "Διαγράμματα"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number and {2} the name of the sub-agent that drew it.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}, by {2}"
+msgstr "{0} · έκδοση {1}, από {2}"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}"
+msgstr "{0} · έκδοση {1}"
+
+#. Translators: a version of a diagram with which the agent took the diagram away.
+#: src/widgets/diagram_versions.py
+msgid "removed"
+msgstr "αφαιρέθηκε"
+
+#: src/widgets/diagram_versions.py
+msgid "The diagram was removed here."
+msgstr "Το διάγραμμα αφαιρέθηκε εδώ."
+
+#: src/widgets/diagram_versions.py
+#, python-brace-format
+msgid "The diagram could not be read: {0}"
+msgstr "Δεν ήταν δυνατή η ανάγνωση του διαγράμματος: {0}"
+
+#. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
+#: src/widgets/diagram_window.py
+msgid "Changes in the Source"
+msgstr "Αλλαγές στο πηγαίο κείμενο"
+
+#. Translators: under a block of a plan that names a diagram of the session's which is not there; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This session has no diagram named {0}."
+msgstr "Αυτή η συνεδρία δεν έχει διάγραμμα με όνομα {0}."
+
+#. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "As approved: version {0}. Version {1} is newer."
+msgstr "Όπως εγκρίθηκε: έκδοση {0}. Η έκδοση {1} είναι νεότερη."
+
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".
 #: src/widgets/plan_window.py
@@ -16904,6 +17209,18 @@ msgstr "Το σχέδιο αποθηκεύτηκε"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "Δεν ήταν δυνατή η αποθήκευση του σχεδίου: {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "Το σχέδιο αποθηκεύτηκε ως {0} στο {1}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "{0} διάγραμμα παραμένει κείμενο Mermaid."
+msgstr[1] "{0} διαγράμματα παραμένουν κείμενο Mermaid."
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

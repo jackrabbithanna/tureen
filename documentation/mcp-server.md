@@ -1,6 +1,6 @@
 # MCP server
 
-Programs that speak the Model Context Protocol (MCP), such as an editor, a coding assistant or another agent, can use Tureen's tools: list your models, ask one of them for text, a decision or an image, look at an image or fetch a web page. Such a program can also list the collections of your [knowledge library](knowledge.md) that you share, search them, and read their documents whole; and it can start a saved agent of yours, once you allow that agent. The program is the *client*; Tureen is the *server*. The client's calls go through Tureen's hosts and keys, under rules you set for outside clients alone on the **MCP Clients** page of Preferences.
+Programs that speak the Model Context Protocol (MCP), such as an editor, a coding assistant or another agent, can use Tureen's tools: list your models, ask one of them for text, a decision or an image, look at an image, fetch a web page or draw a diagram. Such a program can also list the collections of your [knowledge library](knowledge.md) that you share, search them, and read their documents whole; and it can start a saved agent of yours, once you allow that agent. The program is the *client*; Tureen is the *server*. The client's calls go through Tureen's hosts and keys, under rules you set for outside clients alone on the **MCP Clients** page of Preferences.
 
 A client reaches Tureen in one of two ways:
 
@@ -13,7 +13,7 @@ Nothing an outside client asks for can go beyond what you set: until you add a m
 
 ### The tools
 
-These nine are what a client gets as Tureen starts. Three more are offered once you allow an agent: see [Starting an agent](#starting-an-agent).
+These ten are what a client gets as Tureen starts. Three more are offered once you allow an agent: see [Starting an agent](#starting-an-agent).
 
 | Tool | What it does | Asked about, as Tureen starts |
 | --- | --- | --- |
@@ -26,6 +26,7 @@ These nine are what a client gets as Tureen starts. Three more are offered once 
 | `decide` | Asks a decision model questions about a text or an image | On a paid host, every time |
 | `generate_image` | Asks an image model for images | On a paid host, every time |
 | `fetch_url` | Fetches a web page and reads its text | Every time, for each site; an address on this computer or your local network every time, whatever you answered before |
+| `render_diagram` | Draws a [Mermaid diagram](diagrams.md) and gives it back as a PNG picture, with its kind, its size and its text form; or says what is wrong with it and on which line | Never |
 
 Each tool has a switch on the **MCP Clients** page, all on to start with. A tool switched off is not listed, and a call to it is refused as a call to a tool that does not exist. `generate_text`, `decide` and `generate_image` can only use a model you have allowed for outside clients (see [What outside clients may use](#what-outside-clients-may-use)).
 
@@ -33,7 +34,7 @@ A call's result is text the client's model can read, with a JSON object beside i
 
 **What a result keeps.** A tool's text, decision or image is stored in the session as a *handle*, such as `text#1` or `image#2`, and a later call of the same session can use it: `{"ref": "image#2"}` passes an image on, and `{{text#1}}` puts a text into a prompt. A handle means nothing in another session.
 
-**Images** come inline in the result up to 1 MiB. A larger one comes as a link, `tureen:artifact/<id>`, which the client reads with `resources/read`. Tureen gives no file path.
+**Images** come inline in the result up to 1 MiB. A larger one comes as a link, `tureen:artifact/<id>`, which the client reads with `resources/read`. Tureen gives no file path. The picture of `render_diagram` is always inline: it is at most 1,600 pixels on its longer side, and is drawn smaller where it would be over 1 MiB.
 
 ### Collections and documents as resources
 
@@ -49,7 +50,7 @@ The answers of `search_collection` and `read_document` link to the documents the
 ### What is not offered
 
 - **Prompts, logging, completions and resource subscriptions** are not served. The only resources are the collections you share with their documents, and the links to a session's own images and files.
-- **None of the nine tools changes your files or runs a command.** The tools that read and change files, run commands and use git (see [Files, commands and git](os-agent.md)) are never listed to an outside client, and a call of one is refused as a call to a tool that does not exist. They are an agent's, in a working folder you granted it, with its sandbox and its questions in Tureen's window. **So nothing a client does through Tureen changes a file or runs a command until you allow an agent that has those tools.** From then on a client can have that agent do it, in the folders you chose for it: see [Starting an agent](#starting-an-agent).
+- **None of the ten tools changes your files or runs a command.** The tools that read and change files, run commands and use git (see [Files, commands and git](os-agent.md)) are never listed to an outside client, and a call of one is refused as a call to a tool that does not exist. They are an agent's, in a working folder you granted it, with its sandbox and its questions in Tureen's window. **So nothing a client does through Tureen changes a file or runs a command until you allow an agent that has those tools.** From then on a client can have that agent do it, in the folders you chose for it: see [Starting an agent](#starting-an-agent).
 - **Nothing a client does adds to your Knowledge Library.** **Create Collection** and **Add to Collection** are your own agents' alone: they are not listed to a client, and an agent a client started does not have them either.
 - **Nothing a client does sends you a message of its own.** **Send Notification** (`notify`) is your own agents' alone in the same way. A question a client's agent asks is told as any question is.
 - **Nothing a client does reads or keeps a note.** The [notes your agents keep](agents.md#memory) are your own agents' alone: `remember`, `recall` and `forget` are not listed to a client, and an agent a client started is sent no note and does not have them either.
@@ -151,7 +152,7 @@ claude mcp add --scope user --transport http tureen http://127.0.0.1:7750/mcp --
 
 This puts the token on a command line, so it is in your shell's history and in Claude Code's own configuration file. Standard input and output needs no token, and is the simpler choice for Claude Code.
 
-In a new Claude Code session, `/mcp` shows whether `tureen` is connected and lists its nine tools, named `mcp__tureen__fetch_url` and so on, and three more once you allow an agent. Claude Code asks you, as it does for any tool, whether its model may call one. Tureen's own question about one of the nine comes after that: Claude Code can ask its user, so Tureen's question appears in Claude Code too, and not on Tureen's card (see [A client that can ask its own user](#a-client-that-can-ask-its-own-user)). What an agent asks is always asked in Tureen's window. `claude mcp remove --scope user tureen` takes Tureen out again.
+In a new Claude Code session, `/mcp` shows whether `tureen` is connected and lists its ten tools, named `mcp__tureen__fetch_url` and so on, and three more once you allow an agent. Claude Code asks you, as it does for any tool, whether its model may call one. Tureen's own question about one of the ten comes after that: Claude Code can ask its user, so Tureen's question appears in Claude Code too, and not on Tureen's card (see [A client that can ask its own user](#a-client-that-can-ask-its-own-user)). What an agent asks is always asked in Tureen's window. `claude mcp remove --scope user tureen` takes Tureen out again.
 
 Tried with Claude Code 2.1.337 over standard input and output, natively, with the eight tools: it uses the newer form of the protocol (revision 2026-07-28).
 
@@ -353,7 +354,7 @@ Tureen answers each request, and not the notification. The version is your Turee
 
 ```json server
 {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{"listChanged":false},"resources":{}},"serverInfo":{"name":"tureen","title":"Tureen","version":"0.21.0"}}}
-{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"search_collection","title":"Search Collection","annotations":{"readOnlyHint":true}},{"name":"list_models","title":"List Models","annotations":{"readOnlyHint":true}},{"name":"view_image","title":"View Image","annotations":{"readOnlyHint":true}},{"name":"read_result","title":"Read Stored Result","annotations":{"readOnlyHint":true}},{"name":"generate_text","title":"Generate Text"},{"name":"decide","title":"Decide"},{"name":"generate_image","title":"Generate Image"},{"name":"read_document","title":"Read Document","annotations":{"readOnlyHint":true}},{"name":"fetch_url","title":"Fetch Web Page"}]}}
+{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"search_collection","title":"Search Collection","annotations":{"readOnlyHint":true}},{"name":"list_models","title":"List Models","annotations":{"readOnlyHint":true}},{"name":"view_image","title":"View Image","annotations":{"readOnlyHint":true}},{"name":"read_result","title":"Read Stored Result","annotations":{"readOnlyHint":true}},{"name":"generate_text","title":"Generate Text"},{"name":"decide","title":"Decide"},{"name":"generate_image","title":"Generate Image"},{"name":"read_document","title":"Read Document","annotations":{"readOnlyHint":true}},{"name":"fetch_url","title":"Fetch Web Page"},{"name":"render_diagram","title":"Render Diagram","annotations":{"readOnlyHint":true}}]}}
 {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"No models are allowed for this run. The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page.\n{\"kind\":\"chat\",\"count\":0,\"listed\":0,\"hosts\":[]}"}],"isError":false,"structuredContent":{"kind":"chat","count":0,"listed":0,"hosts":[],"_tureen":{"note":"No models are allowed for this run. The user allows the models outside clients may use in Tureen’s Preferences, on the MCP Clients page."}}}}
 ```
 

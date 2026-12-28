@@ -14,6 +14,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | --- | --- |
 | `tureen chat [PROMPT]` | Asks a model one turn of a chat and prints the answer as it arrives |
 | `tureen decide` | Asks a decision model questions about a text and prints one answer a line |
+| `tureen diagram [FILE]` | Draws a Mermaid diagram as text, or as an SVG or PNG file |
 | `tureen image PROMPT` | Makes images and writes each to a file |
 | `tureen run [PROMPT]` | Gives a model a task to work on with Tureen's tools and prints its answer; with `--folder`, a task in a folder of yours; with `--agent`, a saved agent's |
 | `tureen recipe list`, `show NAME`, `run NAME\|FILE`, `import FILE`, `export NAME` | Lists, shows, runs, imports and exports recipes |
@@ -121,6 +122,41 @@ tone: annoyed
 
 A question is `NAME=TYPE`. `noul` is yes or no, answered with the probability of yes; `box` is a region of an image; `choice` and `score` take their choices after a colon, parted by commas. `--criteria NAME=TEXT` says what is asked of the question `NAME`, of any type, once a question; the text is all after the first `=`. Some hosts refuse a `noul` question without it. `--image FILE` adds an image the questions are also about, up to eight.
 
+### diagram
+
+```sh
+tureen diagram login.mmd
+tureen diagram login.mmd -o login.svg
+tureen diagram --check login.mmd
+```
+
+The file holds [Mermaid](diagrams.md) text, without a Markdown fence. With `-` or no file, the text is read from standard input. The diagram is printed in characters; a kind of diagram that has no such form is said on standard error. No model is asked, no run is started, and nothing is fetched from the web.
+
+- **`-o PATH`** writes a picture instead, and prints its path: SVG or PNG, by the ending of the name, `.svg` or `.png`. The name must end in one of the two; a folder is not taken. A name that is taken gets a number, as for [every file a command writes](#files-in-and-out).
+- **`--dark`** draws the picture in the dark colours. Without it, it is drawn in the light ones.
+- **`--check`** draws nothing, and prints nothing where the diagram can be drawn.
+- **`--json`** prints the kind, the size, the title and the text form as one JSON object, or `error` with the reason, the line, the message and the hint. The picture is not in it: ask for that with `-o`.
+
+A faulty diagram is said on standard error in the form a compiler uses, which many editors can jump to, with a hint on the next line for some mistakes. The words are in English:
+
+```sh
+tureen diagram --check broken.mmd
+```
+
+```text
+broken.mmd:4:21: Unclosed node label: the `[` has no closing `]`. Add `]` to close it.
+```
+
+| Status | When |
+| --- | --- |
+| 0 | The diagram can be drawn |
+| 1 | It is faulty, or the picture's file could not be written |
+| 2 | Bad arguments, a file that is not there or not UTF-8 text among them |
+| 4 | Its text has more than 50,000 characters, or it is too large or takes too long to draw |
+| 5 | Diagrams cannot be drawn on this computer, or the background service did not answer |
+
+With `--check`, status 1 is a faulty diagram's alone, so a script can check every diagram of a project.
+
 ### image
 
 ```sh
@@ -184,7 +220,7 @@ tureen run --plan-first --folder ~/projects/site "Plan the move to one styleshee
 
 The file then holds a line with the version, **Plan document, version 1**, an empty line, the document as the model wrote it, another empty line, and the run's answer, often one sentence that the plan is ready. Where the model wrote no document and its answer was kept as one, it is printed once. With `--json`, the run's last event, its `RUN_FINISHED`, has the document as `planDocument`, `{"version", "text"}`, in its `result`, and every other event is as it came. The status is 3 either way. `tureen history plan` prints the plan again later.
 
-**Sub-agents, the plan and the instructions file.** Each line of a [sub-agent](agents.md#sub-agents)'s work starts with its name, its trace lines too, and its ending is said in a word, such as **Ended** or **Failed**. The [plan](planning.md#the-plan)'s steps are printed whole under **Plan:**, a step a line with its mark, `[x]` done, `[>]` in progress and `[ ]` pending, when they change, and otherwise only the steps whose mark changed; a sub-agent's under its name. A version of the plan document is one line, such as **Plan written, version 1: Tidy the notes**, and never its text. A run that read the project's [`AGENTS.md`](os-agent.md#the-projects-instructions-file) says so, with its size and never its text. In a pipe:
+**Sub-agents, the plan and the instructions file.** Each line of a [sub-agent](agents.md#sub-agents)'s work starts with its name, its trace lines too, and its ending is said in a word, such as **Ended** or **Failed**. The [plan](planning.md#the-plan)'s steps are printed whole under **Plan:**, a step a line with its mark, `[x]` done, `[>]` in progress and `[ ]` pending, when they change, and otherwise only the steps whose mark changed; a sub-agent's under its name. A version of the plan document is one line, such as **Plan written, version 1: Tidy the notes**, and never its text, and so is a [named diagram](diagrams.md#named-diagrams), such as **Diagram drawn, version 1: How a report is made**. A run that read the project's [`AGENTS.md`](os-agent.md#the-projects-instructions-file) says so, with its size and never its text. In a pipe:
 
 ```text
 tureen: Read the project’s instructions, AGENTS.md (1.4 KiB).
@@ -416,7 +452,7 @@ tureen tools call list_models --args '{"kind": "image"}'
 
 The tools of [outside MCP servers](mcp-client.md) you accepted and left on are listed and called by their `server__tool` names, such as `tureen tools call example__echo`.
 
-The tools an agent's run keeps to itself, `update_plan`, `write_plan`, `ask_user`, `create_skill` and the five of [sub-agents](agents.md#sub-agents), are not listed, and a call of one ends in words: they work only inside an agent's run. The tools for files and commands, `ls`, `find`, `grep`, `read`, `write`, `edit`, `shell` and `git`, are not listed by `tools list`, and are called by those names (see [A call you type](os-agent.md#a-call-you-type)):
+The tools an agent's run keeps to itself, `update_plan`, `write_plan`, `draw_diagram`, `ask_user`, `create_skill` and the five of [sub-agents](agents.md#sub-agents), are not listed, and a call of one ends in words: they work only inside an agent's run. The tools for files and commands, `ls`, `find`, `grep`, `read`, `write`, `edit`, `export_diagram`, `shell` and `git`, are not listed by `tools list`, and are called by those names (see [A call you type](os-agent.md#a-call-you-type)):
 
 ```sh
 tureen tools call shell --folder ~/projects/site --args '{"command": "make check"}'
@@ -555,7 +591,7 @@ The answer goes to standard output, and everything else to standard error, after
 `--json` is the one stable format; plain output is for people and may change.
 
 - **A command that starts a run** prints the run's events, one JSON object a line, as they came, ending with `RUN_FINISHED` or `RUN_ERROR`. The run's id is said on standard error as `tureen: run ID`. A run refused before it started prints no events, with the [ChatGPT exception](#chatgpt).
-- **A command that makes plain calls** (`hosts`, `tools list`, `history`, `settings`, `rules`, `memory`, `collections list` and `create`, `agents list`, `show` and `import`, `skills`, `models --kind embedding`) prints the call's result as one JSON object. `hosts test --json` prints `{"results": [...]}`, each host's id and name with whether it answered. In `hosts account --json` a figure the host did not give is `null`.
+- **A command that makes plain calls** (`hosts`, `tools list`, `history`, `settings`, `rules`, `memory`, `collections list` and `create`, `agents list`, `show` and `import`, `skills`, `diagram`, `models --kind embedding`) prints the call's result as one JSON object. `hosts test --json` prints `{"results": [...]}`, each host's id and name with whether it answered. In `hosts account --json` a figure the host did not give is `null`.
 
 ```sh
 tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT") | .delta'
@@ -566,11 +602,11 @@ tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT")
 | Status | Meaning |
 | --- | --- |
 | 0 | Done |
-| 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a recipe's step failed, its answer did not fit its result or its check failed, a host did not answer (`hosts test`, `hosts account`), a file was not added or a document is not ready (`collections`), a file was not put back (`revert`), or you answered no (`skills add`, `update` and `remove`, and `revert`) |
+| 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a recipe's step failed, its answer did not fit its result or its check failed, a host did not answer (`hosts test`, `hosts account`), a file was not added or a document is not ready (`collections`), a file was not put back (`revert`), a diagram is faulty or its file was not written (`diagram`), or you answered no (`skills add`, `update` and `remove`, and `revert`) |
 | 2 | Bad arguments, found by the command or by the daemon before a run started; or `skills add`, `update` or `remove` had nobody to ask |
 | 3 | Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because Tureen's agent started the command; or a skill was not installed, updated, removed or switched as asked, or a search or a check was refused (`skills`) |
-| 4 | A limit on the run was reached, such as the most turns of `run`; or the model of `run` or `recipe run` was stuck or its context full |
-| 5 | The background service could not be reached, started or taken over, or was lost during the run |
+| 4 | A limit on the run was reached, such as the most turns of `run`; or the model of `run` or `recipe run` was stuck or its context full; or a diagram is too large or took too long (`diagram`) |
+| 5 | The background service could not be reached, started or taken over, or was lost during the run; or diagrams cannot be drawn on this computer (`diagram`) |
 | 130 | Stopped with Ctrl+C, or the run was stopped from elsewhere, such as the window's **Stop** |
 | 128 + N | Stopped by signal N: 143 for a terminate, 129 for a hangup |
 
@@ -646,7 +682,7 @@ Two settings, under **Command Line** on the **General** page of Preferences, cha
 
 ## A command started by Tureen's agent
 
-A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `hosts account`, `history list`, `show`, `plan` and `changes`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, and `skills list` and `show` work; `hosts test`, `hosts account` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `revert`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3, as `memory list` does, which only reads: an agent finds the notes of its own folder with its own tool. The command says:
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `hosts account`, `history list`, `show`, `plan` and `changes`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, `skills list` and `show`, and `diagram` work; `hosts test`, `hosts account` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `revert`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3, as `memory list` does, which only reads: an agent finds the notes of its own folder with its own tool. The command says:
 
 ```text
 tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.

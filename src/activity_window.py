@@ -225,6 +225,11 @@ class SessionPage(Adw.NavigationPage):
         self.show_changes_button = Gtk.Button(label=_('Show Changes'), visible=False)
         self.show_changes_button.connect('clicked',
                                          lambda *_args: self.rows.open_changes(self.rows.show_changes_run()))
+        # The newest run, once it has ended, drawn by Tureen (WP-402).
+        self.run_diagram_button = Gtk.Button(label=_('Show as Diagram'), visible=False)
+        self.run_diagram_button.connect('clicked', lambda *_args: self.rows.show_run(
+            self.run_diagram_button, self._diagram_failed))
+        actions.append(self.run_diagram_button)
         actions.append(self.show_changes_button)
         actions.append(self.revert_all_button)
         self.keep_button = Gtk.Button(label=_('Keep in History'), visible=False)
@@ -262,6 +267,11 @@ class SessionPage(Adw.NavigationPage):
 
     def _said(self, words):
         self.error = words
+
+    def _diagram_failed(self, words):
+        if not self.closed:
+            self._said(words)
+            self._refresh()
 
     def _cancel(self, task_id):
         def stopped(_result, error):
@@ -329,6 +339,7 @@ class SessionPage(Adw.NavigationPage):
         self.timeline.relabel()
         self.rows.plan_moved()
         self.show_changes_button.set_visible(self.rows.show_changes_run() is not None)
+        self.run_diagram_button.set_visible(self.rows.diagram_run() is not None)
         can, left = self.rows.reverting.run_state(newest(self.timeline))
         self.revert_all_button.set_visible(bool(left))
         self.revert_all_button.set_sensitive(can)

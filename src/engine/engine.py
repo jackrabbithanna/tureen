@@ -50,6 +50,7 @@ from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, Engi
 from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
 from .agents import AgentCalls
 from .artifacts import ArtifactCalls
+from .diagrams import DiagramCalls
 from .drafts import DraftCalls
 from .changes import ChangeCalls
 from .folders import FolderCalls
@@ -1216,14 +1217,15 @@ class _Timers:
 
 class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
              SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, SkillCalls, SkillImportCalls, SkillUpdateCalls,
-             SkillMakingCalls, SkillsMPCalls, ServerCalls, FolderCalls, ChangeCalls, NoteCalls, ToolCalls, LibraryCalls, ImportCalls, NoticeCalls, MessageCalls, UpkeepCalls):
+             SkillMakingCalls, SkillsMPCalls, ServerCalls, FolderCalls, ChangeCalls, NoteCalls, ToolCalls, LibraryCalls, ImportCalls, DiagramCalls, NoticeCalls,
+             MessageCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, saved agents,
-    skills, outside MCP servers, granted folders, file changes, notes, tools, the knowledge library and the store itself are
+    skills, outside MCP servers, granted folders, file changes, notes, tools, the knowledge library, diagrams and the store itself are
     its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`,
     `recipes`, `agents`, `skills`, `skill_imports`, `skill_updates`, `skill_making`, `skillsmp`, `servers`, `folders`, `changes`, `notes`, `tools`,
-    `library`, `imports`, `messages`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
+    `library`, `imports`, `diagrams`, `messages`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
 
@@ -1236,7 +1238,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self.connections, self.host_store, self.rule_store = stores.connections, stores.hosts, stores.rules
         self.recipe_store, self.server_store, self.folder_store = stores.recipes, stores.servers, stores.folders
         self.agent_store, self.skill_store = stores.agents, stores.skills
-        self.change_store, self.note_store = stores.changes, stores.notes
+        self.change_store, self.note_store, self.diagram_store = stores.changes, stores.notes, stores.diagrams
         self.note_store.changed = self._notes_changed
         if hasattr(self.folder_store, 'changed'):
             self.folder_store.changed = self._folders_changed
@@ -1297,6 +1299,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self._init_skill_updates()
         self._init_skillsmp()
         self._init_servers()
+        self._init_diagrams()
         self._init_messages()
         self._init_upkeep()
         if context is not None:
@@ -1384,6 +1387,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self._sweep_previews(every=True)
         self._sweep_imports(every=True)
         self._stop_skillsmp()
+        self._stop_diagrams()
         self._cancel_searches(every=True)
         if self.storage.writer.error is None:
             self._drop_exports()  # the timer that would have removed them has stopped

@@ -272,8 +272,8 @@ class KeptDetails:
 
 
 def plan_approval(value) -> Optional[dict]:
-    """A session's approval of its plan as its row keeps it (`{at, taskId, text, version?}`, `version` the plan document's
-    it approved, WP-331), or None: none, or one not in that shape."""
+    """A session's approval of its plan as its row keeps it (`{at, taskId, text, version?, diagrams?}`, `version` the plan
+    document's it approved, WP-331, and `diagrams` the version of each diagram that names, by name, WP-401), or None: none, or one not in that shape."""
     if isinstance(value, str):
         try:
             value = json.loads(value)
@@ -415,8 +415,8 @@ class RunDatabase(Repository):
         return True
 
     def approve_plan(self, session_id, approval):
-        """Mark a session's plan approved (WP-285): `approval` is `{at, taskId, text, version?}`, the version of
-        the plan document approved and its text (WP-331). Only the run that asked writes it; no settings part can.
+        """Mark a session's plan approved (WP-285): `approval` is `{at, taskId, text, version?, diagrams?}`, the version of
+        the plan document approved and its text (WP-331), and the versions of the diagrams it names (WP-401). Only the run that asked writes it; no settings part can.
         Returns whether the session exists."""
         with self._get_conn() as conn:
             changed = conn.execute('UPDATE sessions SET plan_approval=? WHERE id=?',
@@ -1162,6 +1162,16 @@ class RunDatabase(Repository):
         return [{'run_id': row['run_id'], 'id': row['id'], 'tool': row['tool'],
                  'agent': (names.get(row['owner']) or row['owner']) if row['owner'] else None}
                 for row in rows if row['type'] == events.TOOL_CALL_START]
+
+    def outline_events(self, run_id, kinds) -> list:
+        """The run's events of the types `kinds`, in order, a tool result's text left out: what says which tools were used and
+        how each agent ended (`engine.outline`), without what a long run read and wrote."""
+        with self._get_conn() as conn:
+            rows = conn.execute(f'''SELECT CASE e.type WHEN ? THEN json_set(e.event, '$.content', '') ELSE e.event END AS event
+                FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
+                WHERE r.id=? AND e.type IN ({','.join('?' * len(kinds))}) ORDER BY e.sequence''',
+                                (events.TOOL_CALL_RESULT, run_id, *kinds)).fetchall()
+        return [json.loads(row['event']) for row in rows]
 
     def get_run(self, run_id):
         with self._get_conn() as conn:

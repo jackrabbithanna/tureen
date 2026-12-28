@@ -369,14 +369,15 @@ def agent_tools(service, document: dict, given: Optional[str], folder: bool, out
     is sent, and said; so are those it names that Tureen does not list here (gone with their server, say). (False,
     None, None) once what is wrong has been said."""
     from ..agent.laying import own_tools
-    from ..agent.presets import CREATE_SKILL, WRITE_PLAN
-    from ..run_words import create_skill_title, write_plan_title
+    from ..agent.presets import CREATE_SKILL, DRAW_DIAGRAM, WRITE_PLAN
+    from ..run_words import create_skill_title, draw_diagram_title, write_plan_title
     from .run import ALL, FILE_TOOLS, NONE, file_tool_words
     listed, default = listed_tools(service)
     titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in [*listed, *default]
               if tool.get('name')}
     titles[CREATE_SKILL] = create_skill_title()  # in no list: an agent has it where it names it
     titles[WRITE_PLAN] = write_plan_title()  # nor this: it is under `update_plan`'s switch
+    titles[DRAW_DIAGRAM] = draw_diagram_title()  # the same
     own, unlisted = own_tools(document, titles)
     has = own if own is not None else [tool.get('name') for tool in default if tool.get('name')]
     kept = None if own is None else [name for name in own if folder or name not in FILE_TOOLS]

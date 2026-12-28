@@ -87,6 +87,8 @@ SIGN_IN_SECONDS = KEYRING_SECONDS + 30.0
 # What a server offers is listed or read within the server's own times, which a person may set long (an hour for a call):
 # the engine ends it by those, and whoever waits gives it up (`cancel_search`).
 SERVER_READ_SECONDS = 2 * 3600.0
+# A diagram waits for those before it `diagrams.renderer.TURN_SECONDS` at most, and is drawn within its `DRAW_SECONDS`.
+DIAGRAM_SECONDS = 60.0 + 10.0 + CALL_SECONDS
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
             'sessions/countTokens': HOST_CALL_SECONDS,
@@ -110,6 +112,7 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'servers/prompts': SERVER_READ_SECONDS, 'servers/getPrompt': SERVER_READ_SECONDS,
             'servers/completePrompt': SERVER_READ_SECONDS,
             'servers/signIn': SIGN_IN_SECONDS, 'servers/signOut': SIGN_IN_SECONDS,
+            'diagrams/draw': DIAGRAM_SECONDS,
             'changes/revert': REVERT_SECONDS, 'workspace/export': EXPORT_SECONDS,
             'settings/confirmImport': CONFIRM_IMPORT_SECONDS, 'skills/remove': REMOVE_SKILL_SECONDS,
             'skills/unpack': UNPACK_SKILLS_SECONDS, 'skills/install': INSTALL_SKILLS_SECONDS,
@@ -122,6 +125,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # Tureen's own calls on sessions, drafts and artifacts.
             'sessions_overview', 'list_sessions', 'search_sessions', 'update_session', 'delete_all_sessions',
             'export_session', 'session_context', 'session_plan', 'session_plan_document', 'clear_plan_document',
+            'session_diagrams', 'session_diagram', 'run_outline',
             'compact_session', 'undo_compact', 'count_tokens',
             'listen_sessions', 'list_drafts', 'get_draft', 'save_draft', 'delete_draft', 'read_artifact', 'write_artifact',
             # On hosts, models, jobs and settings, and their notices.
@@ -159,6 +163,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'list_changes', 'diff_changes', 'revert_changes',
             # On the notes agents keep between sessions.
             'list_notes', 'add_note', 'change_note', 'forget_note', 'forget_all_notes',
+            # On diagrams.
+            'draw_diagram',
             # On Tureen's tools.
             'list_tools',
             # On the knowledge library.
@@ -194,7 +200,7 @@ NOT_MIRRORED = {
     'server_store': 'A view never opens the store.',
     'folder_store': 'A view never opens the store.',
     'change_store': 'A view never opens the store.',
-    'note_store': 'A view never opens the store.',
+    'note_store': 'A view never opens the store.', 'diagram_store': 'A view never opens the store.',
     'max_running': "The daemon's pool of workers.",
     'round_trip': 'A test mode of the in-process engine; over the socket every message is JSON.',
     'context': "The application's services the daemon made its engine with.",
@@ -371,6 +377,15 @@ class EngineClient:
 
     def session_plan_document(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/planDocument', params, timeout)
+
+    def session_diagrams(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/diagrams', params, timeout)
+
+    def session_diagram(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/diagram', params, timeout)
+
+    def run_outline(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('runs/outline', params, timeout)
 
     def clear_plan_document(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/clearPlanDocument', params, timeout)
@@ -723,6 +738,11 @@ class EngineClient:
 
     def forget_all_notes(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('notes/forgetAll', params, timeout)
+
+    # On diagrams (`engine.diagrams`).
+
+    def draw_diagram(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('diagrams/draw', params, timeout)
 
     # On Tureen's tools (`engine.tools`).
 

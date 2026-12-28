@@ -31,7 +31,7 @@ from typing import Any, Callable, Optional
 
 from gi.repository import Adw, GLib, Gtk
 
-from . import chat_run, quick_model
+from . import chat_run, diagram_block, quick_model
 from .directory import view_host
 from .widgets import chatgpt
 from .attach_failure import explain
@@ -212,6 +212,7 @@ class QuickAskWindow(Adw.ApplicationWindow):
 
     def _ready(self, context):
         self.context = context
+        diagram_block.tell(context.engine)
         self.plan_use = chatgpt.Questions(self, context.directory, quick=True)
         self.content_box.insert_child_after(self.plan_use.using, self.entry)
         self.target = Gtk.Label(wrap=True, xalign=0, visible=False)

@@ -533,7 +533,7 @@ class SecretPatternTests(unittest.TestCase):
 class WhereTheyAreTests(OsCase):
     def test_a_run_in_a_folder_has_them_and_no_other_list_no_run_without_one_and_no_chat_but_a_typed_call_does(self):
         registry = self.runtime.context.tools
-        self.assertEqual(registry.names(os_tools.SOURCE), [*NAMES, 'write', 'edit', 'command', 'git'])
+        self.assertEqual(registry.names(os_tools.SOURCE), [*NAMES, 'write', 'edit', 'export_diagram', 'command', 'git'])
         self.assertEqual(registry.source('read'), 'os')
         for params in ({}, {'preset': presets.CONDUCTOR}):
             listed = [tool['name'] for tool in self.engine.list_tools(params)['tools']]

@@ -1053,7 +1053,7 @@ class OwnServerTests(test_daemon.DaemonCase):
         until(lambda: daemon.call('daemon/http', {}, WAIT)['state'] == 'open', WAIT, 'HTTP did not open')
         folder = tempfile.mkdtemp(prefix='tmcpo')
         self.addCleanup(shutil.rmtree, folder, True)
-        listed = daemon.call('tools/list', {}, WAIT)
+        listed = daemon.call('tools/list', {'clients': True}, WAIT)  # with those for outside clients alone (WP-400)
         expected = sorted(found['name'] for found in listed['tools'] if found.get('isEnabled', True))
 
         def row(**fields) -> dict:

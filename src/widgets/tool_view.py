@@ -568,7 +568,7 @@ def skill_result(fields, host_name=lambda host_id: None):
 
 def tool_renderers(read, submit, host_name=lambda host_id: None):
     """What shows the result of each of Tureen's tools on its card, by the tool's name (`Timeline.renderers`), the OS
-    tools' (`write`, `edit`, `shell`, `git`) and the tools of skills among them:
+    tools' (`write`, `edit`, `export_diagram`, `shell`, `git`) and the tools of skills among them:
     `read(artifact_id)` gives an artifact's bytes on a worker that `submit` runs, and `host_name(host_id)` a host's
     name, or None."""
     def images(fields):
@@ -588,10 +588,10 @@ def tool_renderers(read, submit, host_name=lambda host_id: None):
 
     def ran(fields):
         return ran_result(fields, read, submit, host_name)
-    return {'view_image': images, 'generate_image': images, 'search_collection': passages_result,
+    return {'view_image': images, 'generate_image': images, 'render_diagram': images, 'search_collection': passages_result,
             'read_document': document, 'read_resource': resource,
             'create_collection': text, 'add_to_collection': text, 'notify': message,
             'remember': text, 'recall': text, 'forget': text,
             'fetch_url': page_result, 'web_search': search_result, 'generate_text': text, 'decide': text, 'list_models': text,
-            'write': changed, 'edit': changed, 'shell': ran, 'git': ran, 'command': command_result,
+            'write': changed, 'edit': changed, 'export_diagram': changed, 'shell': ran, 'git': ran, 'command': command_result,
             **dict.fromkeys(SKILL_TOOLS, skill_result)}

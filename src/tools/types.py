@@ -283,9 +283,8 @@ ORIGINS = 'origins'
 ORIGINS_MOST = 8 * 1024
 
 
-# The mark a result keeps in its `facts` when its call kept the agent's plan (`update_plan`, WP-265, `agent.plan`, or its
-# document, `write_plan`, WP-330): not
-# counted toward Maximum tool calls (`Executor._fold`); for the stuck check a call as any.
+# The mark a result keeps in its `facts` when its call kept the agent's plan (`update_plan`, WP-265, `agent.plan`), its
+# document (`write_plan`, WP-330) or a diagram of the session's (`draw_diagram`, WP-401): not counted toward Maximum tool calls (`Executor._fold`); for the stuck check a call as any.
 PLAN = 'plan'
 
 
@@ -455,6 +454,9 @@ class ToolContext:
     `skill_places()` gives the folders, beside those told by their name (`paths.SKILLS`), where skills are kept outside
     a project, and those at the top of each folder of the run, as given and as each ends: what asks about a write into one
     (`tools.os_write`); `skill_places(True)` those outside a project alone, which a sandbox hides (`tools.contain`).
+    `check_diagram(source)` says whether a Mermaid source can be drawn, and `draw_diagram(source, scheme)` gives it drawn, as
+    `diagrams/draw` answers (step 20, WP-399): what a tool that writes a Markdown file tells its model of the diagrams in it,
+    and what the file of one is made of (`tools.os_write`). A call a person typed has the second alone.
     `skill_scripts.shown()` gives the skills a sandbox shows, and `skill_scripts.unshown(why, name, most)` the words that
     refuse a command which names one it does not (`tools.os_shell`)."""
     profile: Optional[str] = None
@@ -493,6 +495,8 @@ class ToolContext:
     skill_places: Optional[Callable[..., tuple]] = None  # the places skills are kept in besides, real paths
     # the name of the agent whose call it is: a sub-agent's own, else the saved agent's its session was laid out from
     agent: Optional[str] = None
+    check_diagram: Optional[Callable[[str], dict]] = None  # whether a diagram can be drawn, and if not why
+    draw_diagram: Optional[Callable[[str, str], dict]] = None  # a diagram drawn, in the colours of a scheme
     plan_access: Any = None  # daemon-only permission for this run, never part of a result
 
 
@@ -566,13 +570,13 @@ class Tool:
     leaves it false. `server_id` is the outside MCP server a tool is from (`tools.mcp`); None for Tureen's own.
     `by_host` marks a tool a model's host runs as it answers (`tools.host_search`): its definition is never offered as
     a function, and a call of it is never run. `unasked` marks a tool of an agent's loop's own that changes nothing but
-    the run's own record (`update_plan`, WP-265; `write_plan`, WP-330; `ask_user`, WP-290): the policy lets its call
+    the run's own record (`update_plan`, WP-265; `write_plan`, WP-330; `draw_diagram`, WP-401; `ask_user`, WP-290): the policy lets its call
     run unasked, before the limits (`policy.BY_OWN`), and the executor does not count it toward Maximum tool calls. `as_written` marks a tool
     whose arguments are its own text (`create_skill`, WP-312): no `{{handle}}` in them is replaced, so that what the log
     has of a call, which a question's card shows, is what the tool gets. `declined`, where given, is what the model reads
     of a call a person answered no to, in place of the executor's words. `withheld` marks a tool that is never offered,
     though a call of it is known and ends in the tool's own words (a sub-agent's `write_plan`, WP-330). `in_turn` marks a
-    tool whose calls of one reply run one after another, in their order (`write_plan`). `live_output` marks a tool whose
+    tool whose calls of one reply run one after another, in their order (`write_plan`, `draw_diagram`). `live_output` marks a tool whose
     `output` a person is shown as it comes (`ToolContext.progress`): a command's, git's, and a model's reply; never an
     outside server's."""
     name: str = ''

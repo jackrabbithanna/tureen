@@ -21,6 +21,7 @@ from src.engine import records as rec
 from src.engine.errors import AgentRefusedError
 from src.settings_registry import AUTO_OUTPUT_SHARE, OWN_INSTRUCTIONS_BYTES, READING_FACTOR, default_registry
 from src.tools import contain
+from src.tools.os_write import ExportDiagram
 from src.tools.types import (ADD_TO_COLLECTION, CREATE_COLLECTION, FORGET, NOTIFY, READ_DOCUMENT, READ_RESOURCE, RECALL,
                              REMEMBER)
 from test_chat_run import done, piece
@@ -30,6 +31,7 @@ from test_new_agent import BY_RULE, NewAgentCase
 
 PAGE = Path(__file__).resolve().parents[1] / 'documentation' / 'small-models.md'
 TOOLS = ['ls', 'read', 'grep', 'edit', 'write']
+EXPORT_DIAGRAM = ExportDiagram.name
 SETTINGS = {'limits.max_turns': 20, 'limits.max_tool_calls': 40, 'limits.parallel_tool_calls': 1,
             'approval.plan_first': False, 'agent.instructions_kib': 4, 'agent.assumed_context': 8192}
 SYSTEM = """You help the user with a task in their folder, one step at a time: call a tool, read its result, then decide \
@@ -289,14 +291,15 @@ class CostTests(NewAgentCase):
         named = set(re.findall(r'\| `(\w+)` \| \d+', text))
         # Commands and git, which the measured build did not offer, are not in the table, nor are `read_document` and the
         # two that keep something in the library and the one that sends a notification, which came after it (WP-362,
-        # WP-370, WP-372) and have a table of their own, with the three of an agent's notes (WP-374).
+        # WP-370, WP-372) and have a table of their own, with the three of an agent's notes (WP-374) and the one that draws
+        # a diagram into a file (WP-399).
         registry = self.runtime.context.tools
         self.assertEqual({*registry.names('tureen'), *registry.names('os'), *presets.OWN_TOOLS}
-                         - {'shell', 'command', 'git', 'read_document'}, named)
+                         - {'shell', 'command', 'git', 'read_document', EXPORT_DIAGRAM}, named)
         self.assertIn('**Read Document** (`read_document`)', text)
         for later in ('**Create Collection** (`create_collection`)', '**Add to Collection** (`add_to_collection`)',
                       '**Send Notification** (`notify`)', '**Save Note** (`remember`)', '**Find Notes** (`recall`)',
-                      '**Forget Note** (`forget`)', '**Read Resource** (`read_resource`)'):
+                      '**Forget Note** (`forget`)', '**Export Diagram** (`export_diagram`)', '**Read Resource** (`read_resource`)'):
             self.assertIn(later, text)
         for title, name in re.findall(r'\*\*([^*|]+)\*\* \(`(\w+)`\)', text):
             if name in listed and name != 'shell':
@@ -307,7 +310,7 @@ class CostTests(NewAgentCase):
         text = PAGE.read_text(encoding='utf-8')
         rows = re.findall(r'^\| \*\*[^*|]+\*\* \(`(\w+)`\)[^|]*\| ([\d,]+) \| ([\d,]+) \|$', text, re.M)
         self.assertEqual([name for name, *_figures in rows], [READ_DOCUMENT, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY,
-                                                              REMEMBER, RECALL, FORGET, READ_RESOURCE])
+                                                              REMEMBER, RECALL, FORGET, EXPORT_DIAGRAM, READ_RESOURCE])
         for name, size, tokens in rows:
             wire, = self.runtime.context.tools.tool_set([name]).wire_tools()
             said = json.dumps(wire, ensure_ascii=False)

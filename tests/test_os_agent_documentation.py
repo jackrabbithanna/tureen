@@ -167,7 +167,7 @@ class SourceTests(unittest.TestCase):
     def test_the_tools_table_names_the_os_tools_by_their_names_and_titles(self):
         from src.tools import git, os as os_tools, os_shell, os_write
         tools = (os_tools.List, os_tools.Find, os_tools.Grep, os_tools.Read, os_write.Write, os_write.Edit,
-                 os_shell.Shell, git.Git)
+                 os_write.ExportDiagram, os_shell.Shell, git.Git)
         names = [tool.name for tool in tools]
         rows = table('The tools')
         self.assertEqual([row[0].strip('`') for row in rows], names)

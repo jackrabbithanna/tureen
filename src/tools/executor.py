@@ -530,7 +530,7 @@ NOT_RUN_WORDS = ('This call did not run: it was waiting its turn behind a call o
                  'same files when the run stopped to wait (for the user, or a pause). Nothing was done by it; make the '
                  'call again if it is still needed.')
 # The calls by which an agent has seen a file (`_seen`): the file tools of the source `os` that read or change one.
-_SEEN = ('read', 'edit', 'write')
+_SEEN = ('read', 'edit', 'write', 'export_diagram')
 
 
 @dataclass
@@ -1526,8 +1526,10 @@ class Executor:
         agent of the run asks it already (its permit written, with no result), nothing is written and nothing asked
         (an empty `Round`) once its result is written or the stretch ends: looked at and written under the lock of the
         run's agents (`agent.owner.Held`), so two agents never ask it at once, and one does not go on without the
-        answer another agent's question was given. `earlier`, (the option a person chose, the id of the run it was chosen
-        in), of the chat's turn before, stands in for the question where the policy would ask one."""
+        answer another agent's question was given. The call is settled once the lock is let go: its tool runs on a
+        thread that takes the lock as it ends (`_leave`), which the round waits for (`_run`). `earlier`, (the option a
+        person chose, the id of the run it was chosen in), of the chat's turn before, stands in for the question where
+        the policy would ask one."""
         holding = owners.held(context)
         with holding.lock if holding is not None else contextlib.nullcontext():
             state = self._permit_of(context, name) if holding is not None else _PERMIT_NONE
@@ -1550,8 +1552,8 @@ class Executor:
                 return Round()
             written = self.write_calls(context, [{'function': {'name': name, 'arguments': {}}}], tools=tools,
                                        permit=True)
-            calls = [_Call(one, earlier=earlier) for one in written]
-            return self._settle(context, tools, calls, self._read(context), caller=caller)
+        calls = [_Call(one, earlier=earlier) for one in written]
+        return self._settle(context, tools, calls, self._read(context), caller=caller)
 
     def _permit_of(self, context, name: str) -> str:
         """The state of the run's permit for the host's tool `name`, read in one pass of the log: none written
@@ -1871,6 +1873,9 @@ class Executor:
                                    planning=found.planning,
                                    result_bytes=kept if kept is not None else self._result_bytes(context, caller),
                                    context_known=known if kept is not None else _known(caller),
+                                   # The one call of a `tool` run was typed: no model reads what is wrong with a diagram.
+                                   check_diagram=getattr(context, 'check_diagram', None) if context.kind != 'tool' else None,
+                                   draw_diagram=getattr(context, 'draw_diagram', None),
                                    skill_scripts=self._skill_scripts(context, found), agent=_agent_of(context, session))
         tool_context = replace(tool_context, skill_places=lambda outside=False: self.skill_places(
             None if outside else tool_context.folders))
@@ -2930,7 +2935,7 @@ class Executor:
 
     def _seen(self, context, folders: Optional[paths.Folders], call_id: str) -> Callable[[str], Optional[tuple]]:
         """What the agent of `context` last saw of a file, read from the run's log when a tool asks
-        (`ToolContext.seen`, WP-260): for a resolved path, (when its latest call of `read`, `edit` or `write` of
+        (`ToolContext.seen`, WP-260): for a resolved path, (when its latest call of `read`, `edit`, `write` or `export_diagram` of
         that path that ended ok was written, the call `call_id` left out; the ids of every call of this agent's in the
         run), or None where it has no such call."""
         owner = owners.of(context)

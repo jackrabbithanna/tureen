@@ -1640,6 +1640,175 @@ msgstr "Copier le tableau"
 msgid "Copy TeX"
 msgstr "Copier le TeX"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "Afficher la source"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "Copier la source"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "Enregistrer sous…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "Image SVG"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "Image PNG"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Texte Mermaid"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "Enregistrer le diagramme"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "Diagramme enregistré"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "Le diagramme n’a pas pu être enregistré : {0}"
+
+#: src/diagrams/files.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "Diagramme ({0})"
+
+#: src/activity_window.py
+#: src/widgets/agent_list.py
+#: src/widgets/agent_view.py
+msgid "Show as Diagram"
+msgstr "Afficher comme diagramme"
+
+#: src/widgets/agent_view.py
+msgid "Show Agent as Diagram"
+msgstr "Afficher l’agent comme diagramme"
+
+#. Translators: a tool, or an equal sub-agent, and how many times: "read ×12".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} ×{1}"
+msgstr "{0} ×{1}"
+
+#. Translators: {0} is a tool with how often it was used, {1} how many of those calls failed: "shell ×3, 1 failed".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0}, {1} failed"
+msgid_plural "{0}, {1} failed"
+msgstr[0] "{0}, {1} échoué"
+msgstr[1] "{0}, {1} échoués"
+
+#: src/diagrams/agentflow.py
+msgid "Failed calls"
+msgstr "Appels échoués"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more tool"
+msgid_plural "{0} more tools"
+msgstr[0] "{0} outil de plus"
+msgstr[1] "{0} outils de plus"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more sub-agent"
+msgid_plural "{0} more sub-agents"
+msgstr[0] "{0} sous-agent de plus"
+msgstr[1] "{0} sous-agents de plus"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "Ligne {0} : {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "Les diagrammes ne peuvent pas être dessinés sur cette installation."
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Tureen ne peut pas dessiner ce type de diagramme."
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "Ce diagramme est trop grand pour être dessiné."
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "Ce diagramme a pris trop de temps à dessiner."
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "Ce diagramme n’a pas pu être dessiné."
+
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "Diagramme"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "Zoom arrière (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "Zoom arrière"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "Zoom avant (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "Zoom avant"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "Ajuster"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "Ajuster à la fenêtre (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "Taille réelle (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "Enregistrer sous… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "Source et texte"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "Source et texte (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "Source"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "Forme textuelle"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "Ce diagramme n’a pas de forme textuelle."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Aperçu Markdown"
@@ -2977,6 +3146,14 @@ msgstr "Écrire le fichier"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "Modifier le fichier"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "Exporter le diagramme"
+
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "Dessiner un diagramme"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -9636,6 +9813,58 @@ msgstr "sans réponse"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "réponse non valide"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Dessiner un diagramme Mermaid en texte ou en image"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Dessiner un diagramme Mermaid et l’afficher en caractères, ou l’écrire dans un fichier SVG ou PNG. Un diagramme erroné est signalé avec sa ligne. Aucun modèle n’est interrogé et rien n’est récupéré sur le web."
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Le fichier contenant le texte Mermaid, sans bloc de code Markdown. Avec - ou sans fichier, l’entrée standard"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "Écrire une image dans ce nouveau fichier, SVG ou PNG selon la fin de son nom, .svg ou .png"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "Seulement vérifier le diagramme, et ne rien afficher s’il peut être dessiné"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "Dessiner l’image dans les couleurs sombres"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "Afficher le résultat de l’appel en JSON, sans l’image"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "Donnez un diagramme : un fichier, ou son texte sur l’entrée standard."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0} n’est pas du texte UTF-8 : {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "Le diagramme compte plus de {0} caractères, le maximum que Tureen dessine."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o demande un fichier dont le nom se termine par .svg ou .png, pas {0}."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "Le diagramme n’a pas pu être dessiné. {0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"
@@ -16743,6 +16972,19 @@ msgstr "Copier"
 msgid "Save as Markdown…"
 msgstr "Enregistrer en Markdown…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "Tel qu’il est écrit"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "Avec des images SVG"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "Avec des images PNG"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "L’afficher"
@@ -16830,6 +17072,69 @@ msgstr "Cette version n’est plus conservée."
 msgid "The plan was cleared here."
 msgstr "Le plan a été effacé ici."
 
+#: src/run_words.py
+msgid "Draw a Diagram"
+msgstr "Dessiner un diagramme"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram drawn, version {0}: {1}"
+msgstr "Diagramme dessiné, version {0} : {1}"
+
+#. Translators: a line in an agent's run: the agent removed a diagram of the session's; {0} is its title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram removed: {0}"
+msgstr "Diagramme supprimé : {0}"
+
+#: src/widgets/diagram_list.py
+msgid "Diagrams"
+msgstr "Diagrammes"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number and {2} the name of the sub-agent that drew it.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}, by {2}"
+msgstr "{0} · version {1}, par {2}"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}"
+msgstr "{0} · version {1}"
+
+#. Translators: a version of a diagram with which the agent took the diagram away.
+#: src/widgets/diagram_versions.py
+msgid "removed"
+msgstr "supprimé"
+
+#: src/widgets/diagram_versions.py
+msgid "The diagram was removed here."
+msgstr "Le diagramme a été supprimé ici."
+
+#: src/widgets/diagram_versions.py
+#, python-brace-format
+msgid "The diagram could not be read: {0}"
+msgstr "Le diagramme n’a pas pu être lu : {0}"
+
+#. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
+#: src/widgets/diagram_window.py
+msgid "Changes in the Source"
+msgstr "Modifications de la source"
+
+#. Translators: under a block of a plan that names a diagram of the session's which is not there; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This session has no diagram named {0}."
+msgstr "Cette session n’a pas de diagramme nommé {0}."
+
+#. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "As approved: version {0}. Version {1} is newer."
+msgstr "Tel qu’approuvé : version {0}. La version {1} est plus récente."
+
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".
 #: src/widgets/plan_window.py
@@ -16913,6 +17218,18 @@ msgstr "Plan enregistré"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "Le plan n’a pas pu être enregistré : {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "Plan enregistré sous le nom {0} dans {1}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "{0} diagramme reste en texte Mermaid."
+msgstr[1] "{0} diagrammes restent en texte Mermaid."
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

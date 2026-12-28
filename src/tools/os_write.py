@@ -1,5 +1,5 @@
-"""Tureen's tools that change the user's files (step 7, WP-174): `write` and `edit`, of the source `os` beside the
-reading tools (`tools.os`), each of the `write` class. Headless; no process. Registered with the reading tools, listed
+"""Tureen's tools that change the user's files (step 7, WP-174): `write` and `edit`, and `export_diagram` (step 20, WP-399),
+of the source `os` beside the reading tools (`tools.os`), each of the `write` class. Headless; no process. Registered with the reading tools, listed
 only for a run with a working folder, never offered to an outside MCP client: a typed call reaches them, and tests.
 
 **Where and who asks.** A call's risk is `Risk(WRITE, where=…)`, the path taken against the run's working folder and
@@ -18,7 +18,7 @@ well, the home folder's and those at the top of each granted folder; a single sk
 is not: a write that names that folder by its own path is any write. A question
 about a call carries what it would change (`preview`, kept under `change` in the question's facts), and nothing of it
 is stored: the diff cut at `DIFF_LINES` lines or `DIFF_BYTES` (`diff`, `cut`, `lines`, the whole diff's length), its
-counts (`added`, `removed`), `hidden` (`secret`, or `tooLarge` past `DIFF_MOST_LINES` lines or `DIFF_MOST_BYTES`,
+counts (`added`, `removed`), `hidden` (`secret`, `picture`, or `tooLarge` past `DIFF_MOST_LINES` lines or `DIFF_MOST_BYTES`,
 when no lines are shown), whether the file is `created`, the `warnings` (`shrinks`: a `write` leaving an existing file of `SHRINK_LINES` lines or more with under
 half its lines or bytes; `onlyDeletes`: an `edit` that removes lines and adds none; `hardLinks`: the file has other
 names, which keep the old content; `binary`: what it replaces is not text), `hardLinks` (how many other names), and
@@ -62,6 +62,15 @@ and changed with LF taken as CRLF, so it keeps its line endings; `write` over su
 has no CR. Three edits of one path in a row whose old_text did not match (not found, or found more than once) stop the
 run, which asks to allow more (`policy.edit_limit`); an edit of it that is made starts the count again. The matching
 looks at bounded windows and stops when the call is stopped (`Stopped`).
+
+**Diagrams** (step 20, WP-399). A Markdown file (`MARKDOWN`) that `write` or `edit` changed has the Mermaid diagrams it did
+not hold before checked, once the file's lock is let go, and the result names those that are faulty, in the words
+`write_plan` has (`agent.diagram_faults`); the file is written either way. Nothing is checked of a file that holds secrets,
+nor where the context gives no way to (`ToolContext.check_diagram`: a typed call's), and nothing is said where no diagram is
+drawn on this computer. **`export_diagram`** writes one as an SVG or a PNG file (`diagrams.files`) by everything above that
+`write` goes by. It is drawn before the lock is taken, and before the call is checked (`before_check`), so that a faulty one is
+answered with what is wrong and nobody is asked about it. A question about it, and its result, show no line of the file
+(`hidden`: `picture`): an SVG gives its counts, a PNG none, and the question shows the source in their place.
 
 **The result** says what changed in counts of lines, then the diff (unified, three lines of context), or past its
 bounds the counts alone; the whole diff is kept as `text#n` (the result's artifact). A shrink or a delete-only edit is
@@ -116,8 +125,16 @@ OTHERS_CHANGED = ('{path} was changed by another agent of this run since you rea
                   'change.')
 # The warnings a change may carry (see the module).
 SHRINKS, ONLY_DELETES, HARD_LINKS, BINARY = 'shrinks', 'onlyDeletes', 'hardLinks', 'binary'
-# Why a change's lines are not shown: a file that holds secrets; a change too large to diff.
-SECRET, TOO_LARGE = 'secret', 'tooLarge'
+# Why a change's lines are not shown: a file that holds secrets; a change too large to diff; a picture.
+SECRET, TOO_LARGE, PICTURE = 'secret', 'tooLarge', 'picture'
+# The ends of the names of the files whose diagrams are checked, and what tells the model to mend them.
+MARKDOWN = ('.md', '.markdown')
+MEND_DIAGRAMS = 'The file was written all the same. Mend each in it with edit.'
+# What `export_diagram` says where it draws nothing.
+FAULTY = 'The diagram is faulty, so nothing was written:\n{0}\nMend source and call export_diagram again.'
+NOT_DRAWN = 'The diagram could not be drawn, so nothing was written: {0}'
+NONE_HERE = ('Diagrams cannot be drawn on this computer, so nothing was written. Put the source in a Markdown file in its '
+             'place, in a fenced block whose language is mermaid.')
 _CRLF, _LF, _MIXED = 'crlf', 'lf', 'mixed'
 
 
@@ -404,8 +421,8 @@ def _counts(old: list, new: list) -> tuple:
 @dataclass
 class _Change:
     """What one call would do to a file: its bytes after, whether it is made, the diff's lines (none when it is not
-    shown: `hidden` says why, `SECRET` or `TOO_LARGE`), its counts, its warnings (codes) and the sentences the model
-    reads beside them."""
+    shown: `hidden` says why, `SECRET`, `TOO_LARGE` or `PICTURE`), its counts (`counted` False for a file that is not
+    text), its warnings (codes) and the sentences the model reads beside them."""
     after: bytes
     created: bool
     diff: list
@@ -417,6 +434,7 @@ class _Change:
     after_lines: int = 0
     links: int = 0
     hidden: Optional[str] = None
+    counted: bool = True
 
 
 def diff_counts(diff: list) -> tuple:
@@ -436,12 +454,12 @@ def header(path: str, working: Optional[str]) -> str:
 
 
 def _changed(before: Optional[bytes], after: bytes, shown: str, links: int, said: list, deletes: bool,
-             secret: bool, named: Optional[str] = None) -> _Change:
+             secret: bool, named: Optional[str] = None, picture: bool = False) -> _Change:
     """The `_Change` from `before` (None: no file) to `after`. `deletes`: an edit's, flagged when it only deletes.
     `secret`: a file that holds secrets, whose lines are neither shown nor kept. Past `DIFF_MOST_LINES` lines or
-    `DIFF_MOST_BYTES`, no diff is made: only its counts. `named`: the diff's name for the file (`header`), else
-    `shown`."""
-    old, new = _text_of(before), after.decode('utf-8', 'replace')
+    `DIFF_MOST_BYTES`, no diff is made: only its counts; nor of a `picture`. `named`: the diff's name for the file
+    (`header`), else `shown`."""
+    old, new = _text_of(before), _text_of(after) if picture else after.decode('utf-8', 'replace')
     warnings: list = []
     if old is None:
         warnings.append(BINARY)
@@ -449,10 +467,10 @@ def _changed(before: Optional[bytes], after: bytes, shown: str, links: int, said
         old_lines: list = []
     else:
         old_lines = clean(old).splitlines()
-    new_lines = clean(new).splitlines()
+    new_lines = clean(new or '').splitlines()
     large = (max(len(before or b''), len(after)) > DIFF_MOST_BYTES
              or max(len(old_lines), len(new_lines)) > DIFF_MOST_LINES)
-    hidden = SECRET if secret else TOO_LARGE if large else None
+    hidden = SECRET if secret else PICTURE if picture else TOO_LARGE if large else None
     if hidden is not None:
         diff: list = []
         added, removed = _counts(old_lines, new_lines)
@@ -465,7 +483,7 @@ def _changed(before: Optional[bytes], after: bytes, shown: str, links: int, said
     elif hidden == TOO_LARGE:
         said.append(f'The change is too large to show line by line (over {DIFF_MOST_LINES} lines or '
                     f'{DIFF_MOST_BYTES // 1024 // 1024} MiB), so only its counts are given.')
-    if before is not None and old is not None and len(old_lines) >= SHRINK_LINES and not deletes and (
+    if before is not None and old is not None and len(old_lines) >= SHRINK_LINES and not deletes and not picture and (
             2 * len(new_lines) < len(old_lines) or 2 * len(after) < len(before)):
         warnings.append(SHRINKS)
         said.append(f'The file shrinks sharply: from {_plural(len(old_lines), "line")} to {len(new_lines)}. If that '
@@ -481,7 +499,7 @@ def _changed(before: Optional[bytes], after: bytes, shown: str, links: int, said
     if before is not None and hidden is None and not diff and before != after:
         said.append('Only line endings, or the last line break, differ.')
     return _Change(after, before is None, diff, added, removed, warnings, said, len(old_lines), len(new_lines), links,
-                   hidden)
+                   hidden, new is not None)
 
 
 def _cut(lines: list) -> tuple:
@@ -521,6 +539,7 @@ class _FileTool(Tool):
     its writes on the storage writer, guarded and bounded (`writer.write_guarded`), and gives its value (None: in
     place)."""
     makes = False  # whether folders on the way are made
+    picture = False  # whether what it writes is a picture, whose lines are never shown
 
     def __init__(self, changes: Any = None, submit: Optional[Callable] = None):
         self.changes = changes
@@ -544,6 +563,10 @@ class _FileTool(Tool):
         `whole_lines`: the call is a search/replace block's (`ToolContext.whole_lines`)."""
         raise NotImplementedError
 
+    def _ready(self, args: dict, ctx: ToolContext, cancel: Any, asking: bool = False) -> dict:
+        """The arguments with what is made of them before the file is read or locked; `asking`: for a question. _Failed."""
+        return args
+
     def _open(self, where: paths.Where) -> tuple:
         """(the folder's descriptor, the name) of a checked path; _Failed in words."""
         shown = reading._name(where.path)
@@ -557,8 +580,8 @@ class _FileTool(Tool):
             folder = reading._name(posixpath.dirname(where.path))
             if not self.makes:
                 raise _Failed(f'There is no file {shown}.') from None
-            raise _Failed(f'The folder {folder} does not exist, and write makes folders only inside the folders this '
-                          'run may use.') from None
+            raise _Failed(f'The folder {folder} does not exist, and {self.name} makes folders only inside the folders '
+                          'this run may use.') from None
         except NotADirectoryError:
             raise _Failed(f'A part of {shown} is a file, not a folder.') from None
         except OSError as exc:
@@ -594,6 +617,7 @@ class _FileTool(Tool):
             parent = None
         before = info = None
         try:
+            args = self._ready(args, ctx, None, asking=True)
             if parent is not None:
                 before, info = self._read(parent, name, shown)
             after, said = self._plan(args, before, shown, secret, None, ctx.whole_lines)
@@ -607,11 +631,12 @@ class _FileTool(Tool):
             if parent is not None:
                 os.close(parent)
         change = _changed(before, after, shown, info.st_nlink - 1 if info is not None else 0, said,
-                          self.name == EDIT_TOOL, secret, header(where.path, reading._folders(ctx).working))
+                          self.name == EDIT_TOOL, secret, header(where.path, reading._folders(ctx).working), self.picture)
         shown_lines, cut = _cut(change.diff)
         facts = {'created': change.created, 'diff': '\n'.join(shown_lines), 'cut': cut, 'lines': len(change.diff),
-                 'added': change.added, 'removed': change.removed, 'warnings': change.warnings,
-                 'hidden': change.hidden}
+                 'warnings': change.warnings, 'hidden': change.hidden}
+        if change.counted:
+            facts.update(added=change.added, removed=change.removed)
         if change.links:
             facts['hardLinks'] = change.links
         words = []
@@ -637,6 +662,7 @@ class _FileTool(Tool):
             return ToolResult(error=f'{shown} has a name that is not UTF-8, which {self.name} does not change.')
         secret = _secret(args['path'], where, ctx)  # asked again: a folder of skills is asked every time and is none
         try:
+            args = self._ready(args, ctx, cancel)
             with files.held(where.path):
                 done = self._change(args, ctx, where, shown, cancel, secret)
         except _Failed as exc:
@@ -649,7 +675,13 @@ class _FileTool(Tool):
             return ToolResult(summary=done)
         before, after, info, said = done
         change = _changed(before, after, shown, info.st_nlink - 1 if info is not None else 0, said,
-                          self.name == EDIT_TOOL, secret, header(where.path, reading._folders(ctx).working))
+                          self.name == EDIT_TOOL, secret, header(where.path, reading._folders(ctx).working), self.picture)
+        # For a person's view of the step (`tureen history`, a command's run, WP-184): which file, and how much.
+        facts = {'path': where.path, 'created': change.created}
+        if change.counted:
+            facts.update(added=change.added, removed=change.removed)
+        if self.picture:
+            return ToolResult(summary=self._pictured(args, where.path, shown, change.said), facts=facts)
         handle = _store(ctx, change.diff)
         shown_lines, cut = _cut(change.diff)
         words = f'{"Wrote" if self.name != EDIT_TOOL else "Edited"} {shown}:'
@@ -660,10 +692,13 @@ class _FileTool(Tool):
             notes.append(f'The diff has {_plural(len(change.diff), "line")}, too many to show here'
                          + (f'; the whole is kept as {handle}. {how_to_read(handle, ctx)}' if handle else '.'))
         body = '' if cut or not shown_lines else '\n\n' + '\n'.join(shown_lines)
-        summary = head + (' ' + ' '.join(notes) if notes else '') + body
-        # For a person's view of the step (`tureen history`, a command's run, WP-184): which file, and how much.
-        facts = {'path': where.path, 'created': change.created, 'added': change.added, 'removed': change.removed}
+        faults = '' if secret else _diagram_faults(ctx, where.path, before, after, cancel)
+        summary = head + (' ' + ' '.join(notes) if notes else '') + faults + body
         return ToolResult(artifact=handle, summary=summary, facts=facts)
+
+    def _pictured(self, args: dict, path: str, shown: str, said: list) -> str:
+        """The result's words for a picture written, `args` as `_ready` gave them."""
+        raise NotImplementedError
 
     def _change(self, args: dict, ctx: ToolContext, where: paths.Where, shown: str, cancel: Any,
                 secret: bool) -> Any:
@@ -741,6 +776,19 @@ def _secret(path: str, where: paths.Where, ctx: ToolContext) -> bool:
     with the user's patterns), as `read` asks."""
     extra = reading._added(ctx)
     return reading.secret(where.path, extra) or reading.secret(reading._given(path, ctx), extra)
+
+
+def _diagram_faults(ctx: ToolContext, path: str, before: Optional[bytes], after: bytes, cancel: Any) -> str:
+    """What the result of a change of a Markdown file says of the diagrams it did not hold before, on lines of its own; ''
+    for nothing (see the module)."""
+    text = _text_of(after) if ctx.check_diagram is not None and path.lower().endswith(MARKDOWN) else None
+    if text is None or ctx.check_diagram is None:
+        return ''
+    from ..agent import diagram_faults  # here: Quick Ask loads this module, and no agent's
+    old = _text_of(before) or ''
+    said = diagram_faults.words(text.replace('\r\n', '\n'), old.replace('\r\n', '\n'), ctx.check_diagram, MEND_DIAGRAMS,
+                                cancel, undrawn='')
+    return '\n' + said.replace('\n\n', '\n') if said else ''  # an empty line begins the diff, for who draws the step
 
 
 def in_skills_words() -> str:
@@ -839,13 +887,121 @@ class Edit(_FileTool):
         return edited.text.encode('utf-8'), list(said.get(edited.rung, []))
 
 
+class ExportDiagram(_FileTool):
+    """`export_diagram`: a Mermaid diagram drawn into a picture's file (see the module)."""
+    name = 'export_diagram'
+    description = ('Draw a Mermaid diagram into a picture file, SVG or PNG by the ending of path, or replace that file. The '
+                   'result gives the line of Markdown that shows it. A Markdown file takes a diagram as it is, in a fenced '
+                   'block whose language is mermaid: use this tool only where a picture is wanted. Choose SVG for an '
+                   'AgentFlow diagram, since a site with an older Mermaid may not draw that type from its source. A faulty '
+                   'diagram writes nothing, and the result says what to mend.')
+    input_schema = {
+        'type': 'object',
+        'properties': {
+            'source': {'type': 'string', 'minLength': 1, 'description': 'The Mermaid text, without a fence.'},
+            'path': {'type': 'string', 'minLength': 1, 'description': 'The file to write; it ends in .svg or .png.'},
+            'scheme': {'type': 'string', 'enum': ['light', 'dark'],
+                       'description': 'The colours, with a background of their own. Default: light.'},
+        },
+        'required': ['source', 'path'],
+        'additionalProperties': False,
+    }
+    kind = 'text'
+    makes = True
+    picture = True
+    as_written = True  # `{{…}}` is a shape of Mermaid's
+
+    def __init__(self, changes: Any = None, submit: Optional[Callable] = None):
+        super().__init__(changes, submit)
+        self.title = _('Export Diagram')
+
+    @staticmethod
+    def _kind(path: str) -> Optional[str]:
+        ending = posixpath.splitext(path)[1].lower()
+        return ending[1:] if ending in ('.svg', '.png') else None
+
+    def _ending(self, path: str) -> str:
+        return (f'{reading._name(path)} ends in neither .svg nor .png, and {self.name} writes these two alone: give path one '
+                'of these endings.')
+
+    def before_check(self, args, ctx, cancel):
+        if self._kind(args['path']) is None or ctx.shared is None:
+            return
+        try:
+            self._drawn(args, ctx, cancel)
+        except _Failed as exc:
+            ctx.shared[self.name, ctx.call_id] = str(exc)
+        except Stopped:
+            pass  # the run ends
+
+    def risk(self, args, ctx):
+        if self._kind(args['path']) is None:
+            raise ToolError(self._ending(args['path']))
+        failed = (ctx.shared or {}).get((self.name, ctx.call_id))
+        if failed is not None:
+            raise ToolError(failed)
+        return super().risk(args, ctx)
+
+    @staticmethod
+    def _drawn(args: dict, ctx: ToolContext, cancel: Any) -> dict:
+        """The diagram drawn, as `diagrams/draw` answers; _Failed for one that is not, Stopped."""
+        from ..agent import diagram_faults
+        draw = ctx.draw_diagram
+        if draw is None:
+            raise _Failed(NONE_HERE)
+        scheme = args.get('scheme', 'light')
+        found = diagram_faults.drawn(args['source'], lambda source: draw(source, scheme), cancel)
+        _stop(cancel)
+        if found is None:
+            raise _Failed(NOT_DRAWN.format('it took too long, or the process that draws did not answer.'))
+        error = found.get('error')
+        if error is None:
+            return found
+        if error['reason'] == 'unavailable':
+            raise _Failed(NONE_HERE)
+        raise _Failed((NOT_DRAWN if error['reason'] == 'failed' else FAULTY).format(diagram_faults.fault(error)))
+
+    def _ready(self, args, ctx, cancel, asking=False):
+        from ..diagrams import files as pictures
+        from ..diagrams import raster
+        kind = self._kind(args['path'])
+        if kind is None:
+            raise _Failed(self._ending(args['path']))
+        result = self._drawn(args, ctx, cancel)
+        if asking and kind == pictures.PNG:  # a question shows nothing of it: it is not made, and is told from text
+            return {**args, 'drawn': result, 'file': pictures.File(b'\x89PNG\r\n\x1a\n', 0, 0)}
+        try:
+            return {**args, 'drawn': result, 'file': pictures.made(result, kind, args.get('scheme', 'light'))}
+        except raster.Unavailable:
+            raise _Failed(NONE_HERE) from None
+        except Exception as exc:
+            log.warning('A diagram could not be made a file', exc_info=True)
+            raise _Failed(NOT_DRAWN.format(f'{str(exc) or type(exc).__name__}.')) from None
+
+    def _plan(self, args, before, shown, secret, cancel, whole_lines=False):
+        data = args['file'].data
+        if len(data) > FILE_BYTES:
+            raise _Failed(f'The picture is {_plural(len(data), "byte")}, larger than the {FILE_BYTES // 1024 // 1024} MiB '
+                          f'{self.name} writes, so nothing was written.')
+        return data, []
+
+    def _pictured(self, args, path, shown, said):
+        from ..diagrams.files import SVG, picture_line, type_word
+        found, file = args['drawn'], args['file']
+        kind = 'an SVG' if self._kind(args['path']) == SVG else 'a PNG'
+        line = picture_line(found.get('title') or f'Diagram ({type_word(found)})', posixpath.basename(path))
+        return '\n'.join((' '.join((f'Wrote {shown}: {kind} picture of {file.width} by {file.height} pixels.', *said)),
+                          'This line shows it in a Markdown file in the same folder:', line))
+
+
 def write_tools(changes: Any = None, submit: Optional[Callable] = None) -> list:
     """The OS tools that change files, over the store that keeps what they replace (`file_changes`), registered under
     `tools.os.SOURCE` with the reading tools."""
-    return [Write(changes, submit), Edit(changes, submit)]
+    return [Write(changes, submit), Edit(changes, submit), ExportDiagram(changes, submit)]
 
 
 __all__ = ['BINARY', 'BLANK_ENDS', 'DIFF_BYTES', 'DIFF_LINES', 'DIFF_MOST_BYTES', 'DIFF_MOST_LINES', 'EMPTY', 'EXACT',
-           'Edit', 'EditFailed', 'Edited', 'FILE_BYTES', 'HARD_LINKS', 'INDENT', 'KEEP_SECONDS', 'MISSING',
-           'ONLY_DELETES', 'OTHERS_CHANGED', 'RUNGS', 'SAME', 'SECRET', 'SHRINKS', 'SHRINK_LINES', 'Stopped',
+           'Edit', 'EditFailed', 'Edited', 'ExportDiagram', 'FAULTY', 'FILE_BYTES', 'HARD_LINKS', 'INDENT', 'KEEP_SECONDS', 'MARKDOWN',
+           'MEND_DIAGRAMS', 'MISSING', 'NONE_HERE', 'NOT_DRAWN',
+           'ONLY_DELETES', 'OTHERS_CHANGED', 'PICTURE', 'RUNGS', 'SAME', 'SECRET', 'SHRINKS', 'SHRINK_LINES', 'Stopped',
            'TOO_LARGE', 'TWICE', 'Write', 'matched', 'write_tools']

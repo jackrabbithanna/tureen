@@ -42,8 +42,8 @@ the order they came, on a thread of the session's own; each is answered as it en
 `MOST_CALLS` may wait behind the one running.
 
 `tools/list` is the engine's own call (`engine.tools`): every registered tool in MCP's shape, the same for every
-connection, but for those the user switched off for outside clients (`mcp_server.tools`, read at each request, so a
-switch reaches the next list and call with no restart), and never another MCP server's tool (`tools.mcp`, step 6)
+connection, those for outside clients alone among them (`registry.CLIENTS`, WP-400), but for those the user switched off for
+outside clients (`mcp_server.tools`, read at each request, so a switch reaches the next list and call with no restart), and never another MCP server's tool (`tools.mcp`, step 6)
 nor an OS tool (`tools.os`, step 7), nor the search a model's host runs (`tools.host_search`, WP-254), nor an agent's
 loop's own (`agent.subagents`, WP-257), which are neither listed nor called. A tool switched off is not listed, and a
 call to it is refused as one of a tool not registered is; the executor refuses it too, for a run of the `mcp` profile however it
@@ -677,7 +677,7 @@ class Connection:
         """The tools offered: every registered tool but those switched off, and never another MCP server's, an OS tool
         nor one a model's host runs; then those for the agents the person allowed, where there are any."""
         off = self._switched_off()
-        return [tool for tool in self.engine.list_tools({})['tools']
+        return [tool for tool in self.engine.list_tools({'clients': True})['tools']
                 if tool['name'] not in off and not self._outside(tool['name'])] + self.agents.tools(off)
 
     def _outside(self, name: str) -> bool:
@@ -696,8 +696,8 @@ class Connection:
     def _carries(self, name) -> bool:
         """Whether the object of the tool `name` may hold `CARRIED`: the tool declares no output schema, or one with that
         member; any other the object must fit as it is."""
-        schema = next((tool.get('outputSchema') for tool in self.engine.list_tools({})['tools'] if tool['name'] == name),
-                      None)
+        schema = next((tool.get('outputSchema') for tool in self.engine.list_tools({'clients': True})['tools']
+                       if tool['name'] == name), None)
         return schema is None or CARRIED in schema.get('properties', {})
 
     def _complete(self, method: str, result: dict, kind: str = COMPLETE, hint: Optional[tuple] = None) -> dict:

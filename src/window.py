@@ -23,6 +23,7 @@ import time
 from datetime import datetime, timezone
 from gi.repository import Adw, Gtk, Gio, GLib, Gdk, GObject
 from collections import ChainMap
+from . import diagram_block
 from .drafts import read_draft, writing
 from .engine.errors import InvalidParamsError, SessionNotFoundError
 from .history import display_chat_title, is_activity, is_listed
@@ -76,6 +77,7 @@ class TureenWindow(Adw.ApplicationWindow):
         # The window's engine and what it holds of it (`window_context`): a client of the daemon, which closing
         # the window lets go of.
         self.context = context
+        diagram_block.tell(context.engine)
         # Chats, decisions, images and agents each have a section: its own sidebar and tabs.
         from .widgets.workspace_section import KINDS, WorkspaceSection
         self.sections = {}

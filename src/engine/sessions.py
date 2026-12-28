@@ -17,9 +17,11 @@ from ..export import export_json, export_markdown, session_snapshot
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
 from ..settings_registry import KEEP_DAYS, MOST_DAYS
 from . import own
-from .errors import ClientNotPermittedError, SessionNotFoundError, UnsupportedOperationError, invalid
+from .errors import (ClientNotPermittedError, SessionNotFoundError, TaskNotFoundError, UnsupportedOperationError,
+                     invalid)
 from .names import NOT_COMMANDS, SESSION_BUSY, WINDOW
 from .feed import STOPPED, UNSUBSCRIBED, Outbox
+from .outline import KINDS, outline
 
 log = logging.getLogger(__name__)
 
@@ -173,6 +175,41 @@ class SessionCalls(own.Part):
         found = runs.plan_document(context_id, params.get('version'))
         return self._out({'document': own.plan_version(found) if found is not None else None,
                           'versions': [own.plan_version(row) for row in runs.plan_document_versions(context_id)]})
+
+    def session_diagrams(self, params: Any) -> dict:
+        """`sessions/diagrams`: the session's named diagrams (`diagram_store`, WP-401) that are not removed, the one written
+        last first, each with every version kept, without their sources. Read-only, as `sessions/plan` is."""
+        params = own.params('sessions/diagrams', self._in(params))
+        return self._out({'diagrams': [
+            {'name': row['name'], 'title': row['title'], 'version': row['version'],
+             'versions': [own.diagram_version(each) for each in row['versions']]}
+            for row in self.diagram_store.listed(params['contextId'])]})
+
+    def session_diagram(self, params: Any) -> dict:
+        """`sessions/diagram`: one of the session's named diagrams: its newest version that is not superseded, or the one
+        numbered `version`, with its source (`diagram`; null for none, or where it was removed), and every version kept
+        without its source (`versions`), newest first, one that removed it with the size 0. Read-only."""
+        params = own.params('sessions/diagram', self._in(params))
+        context_id, name = params['contextId'], params['name']
+        found = self.diagram_store.get(context_id, name, params.get('version'))
+        return self._out({'diagram': own.diagram_version(found) if found is not None else None,
+                          'versions': [own.diagram_version(row) for row in self.diagram_store.versions(context_id, name)]})
+
+    def run_outline(self, params: Any) -> dict:
+        """`runs/outline`: what a run came to by names and numbers alone (`engine.outline`, WP-402): the tools each of its
+        agents used, how often, and how many of those calls failed, and how each agent ended; `ended` says whether the run
+        has, and `name` what its first agent is called, where it has a name: its recipe's, the one an outside client started,
+        or the saved agent's the session took its settings from. Read-only."""
+        task_id = own.params('runs/outline', self._in(params))['taskId']
+        run = self.run_store.get_run(task_id)
+        if run is None:
+            raise TaskNotFoundError(f'No task {task_id}')
+        request, session = run['request'] or {}, self.run_store.get_session(run['session_id']) or {}
+        name = next((found[field] for found, field in (
+            (request.get('document'), 'name'), (request.get('startedFor'), 'agent'),
+            ((session.get('settings') or {}).get('agent'), 'name'))
+            if isinstance(found, dict) and isinstance(found.get(field), str) and found[field]), None)
+        return self._out({**outline(run, self.run_store.outline_events(task_id, KINDS)), **({'name': name} if name else {})})
 
     def export_session(self, params: Any) -> dict:
         """`sessions/export`: a listed session written out as a file is, in Markdown or JSON, stored as an artifact

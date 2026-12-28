@@ -43,7 +43,7 @@ from . import timeline as tl
 log = logging.getLogger(__name__)
 
 # The file tools whose changes are kept (`tools.os_write`).
-FILE_TOOLS = ('write', 'edit')
+FILE_TOOLS = ('write', 'edit', 'export_diagram')
 # A run's states in which nothing of its session is put back: it works, or waits for an answer.
 LIVE = (rd.NEW, rd.WORKING, rd.WAITING, rd.PENDING)
 # The most characters of a run's prompt Revert All's question names it by.

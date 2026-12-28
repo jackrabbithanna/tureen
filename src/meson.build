@@ -103,6 +103,8 @@ tureen_sources = [
   'tool_calling.py',
   'decision.py',
   'decision_run.py',
+  'diagram_block.py',
+  'diagram_store.py',
   'tool_run.py',
   'image_run.py',
   'image_bounds.py',
@@ -144,6 +146,7 @@ tureen_sources = [
   'line_diff.py',
   'plan_comments.py',
   'plan_compare.py',
+  'plan_pictures.py',
   'change_words.py',
   'skill_choice.py',
   'recipe_store.py',
@@ -162,6 +165,7 @@ tureen_sources = [
   'import_words.py',
   'markdown_view.py',
   'markdown_syntax.py',
+  'named_diagrams.py',
   'citations.py',
   'fallbacks.py',
   'host_account.py',
@@ -241,6 +245,10 @@ tureen_widget_sources = [
   'widgets/plan_question.py',
   'widgets/plan_window.py',
   'widgets/changes_window.py',
+  'widgets/diagram_list.py',
+  'widgets/diagram_versions.py',
+  'widgets/diagram_window.py',
+  'widgets/versions.py',
   'widgets/run_changes.py',
   'widgets/run_split.py',
   'widgets/ask_question.py',
@@ -287,8 +295,10 @@ tureen_engine_sources = [
   'engine/calls.py',
   'engine/client.py',
   'engine/connection.py',
+  'engine/diagrams.py',
   'engine/drafts.py',
   'engine/engine.py',
+  'engine/outline.py',
   'engine/plans.py',
   'engine/errors.py',
   'engine/events.py',
@@ -343,6 +353,7 @@ tureen_cli_sources = [
   'cli/collections.py',
   'cli/complete.py',
   'cli/decide.py',
+  'cli/diagram.py',
   'cli/files.py',
   'cli/folders.py',
   'cli/form.py',
@@ -376,6 +387,7 @@ install_data(tureen_cli_sources, install_dir: moduledir / 'cli')
 tureen_tools_sources = [
   'tools/__init__.py',
   'tools/collections.py',
+  'tools/diagram.py',
   'tools/memory.py',
   'tools/notify.py',
   'tools/commands.py',
@@ -420,6 +432,8 @@ tureen_agent_sources = [
   'agent/by_name.py',
   'agent/context.py',
   'agent/create_skill.py',
+  'agent/diagram_faults.py',
+  'agent/draw_diagram.py',
   'agent/instructions.py',
   'agent/laying.py',
   'agent/loop.py',
@@ -475,6 +489,13 @@ install_data(tureen_skills_sources, install_dir: moduledir / 'skills')
 # Tureen's own skills (step 13, WP-297), found beside `skills/places.py`: each file by its path in `skills/builtin`,
 # which `preserve_path` keeps.
 tureen_builtin_skills = [
+  'skills/builtin/tureen-diagrams/SKILL.md',
+  'skills/builtin/tureen-diagrams/references/agentflow.md',
+  'skills/builtin/tureen-diagrams/references/class.md',
+  'skills/builtin/tureen-diagrams/references/er.md',
+  'skills/builtin/tureen-diagrams/references/flowchart.md',
+  'skills/builtin/tureen-diagrams/references/sequence.md',
+  'skills/builtin/tureen-diagrams/references/state.md',
   'skills/builtin/tureen-skill-author/SKILL.md',
   'skills/builtin/tureen-skill-author/references/example.md',
   'skills/builtin/tureen-skill-author/references/header.md',
@@ -518,13 +539,38 @@ tureen_engine_schema = [
 
 install_data(tureen_engine_schema, install_dir: moduledir / 'engine' / 'schema')
 
+# Diagrams (step 20): the renderer, and beside it Mermaid, vendored with its licence and its notices, with the font
+# table that is Tureen's own.
+tureen_diagram_sources = [
+  'diagrams/__init__.py',
+  'diagrams/agentflow.py',
+  'diagrams/files.py',
+  'diagrams/helper.py',
+  'diagrams/hints.py',
+  'diagrams/raster.py',
+  'diagrams/renderer.py',
+  'diagrams/settings.py',
+]
+
+install_data(tureen_diagram_sources, install_dir: moduledir / 'diagrams')
+
+tureen_mermaid = [
+  'diagrams/mermaid/mermaid.min.js',
+  'diagrams/mermaid/LICENSE',
+  'diagrams/mermaid/THIRD_PARTY_NOTICES',
+  'diagrams/mermaid/SOURCE',
+  'diagrams/mermaid/adwaita-sans.json',
+]
+
+install_data(tureen_mermaid, install_dir: moduledir / 'diagrams' / 'mermaid')
+
 # The stamp of this build (WP-383): a hash of every file installed above, from these lists and not from the installed
 # folder, where an earlier install may have left a file. The launcher reads it as a process starts.
 custom_target('build-stamp',
   input: [
     tureen_sources, tureen_widget_sources, tureen_provider_sources, tureen_engine_sources, tureen_cli_sources,
     tureen_tools_sources, tureen_agent_sources, tureen_skills_sources, tureen_builtin_skills, tureen_mcp_sources,
-    tureen_engine_schema,
+    tureen_engine_schema, tureen_diagram_sources, tureen_mermaid,
   ],
   output: 'build-stamp',
   command: [py3, files('../tools/build_stamp.py'), meson.current_source_dir(), '@OUTPUT@', '@INPUT@'],

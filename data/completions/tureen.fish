@@ -104,6 +104,7 @@ complete -c tureen -n '__tureen_at ""' -a agents -d 'List, show, import, export 
 complete -c tureen -n '__tureen_at ""' -a chat -d 'Ask a model, as a chat does'
 complete -c tureen -n '__tureen_at ""' -a collections -d 'List, create, fill, build and delete collections'
 complete -c tureen -n '__tureen_at ""' -a decide -d 'Ask a decision model questions about a text'
+complete -c tureen -n '__tureen_at ""' -a diagram -d 'Draw a Mermaid diagram as text or as a picture'
 complete -c tureen -n '__tureen_at ""' -a history -d 'List, show, compact and export sessions'
 complete -c tureen -n '__tureen_at ""' -a hosts -d 'List and test the hosts'
 complete -c tureen -n '__tureen_at ""' -a image -d 'Make images from a prompt'
@@ -131,7 +132,7 @@ for command in chat decide image models 'recipe run' run search 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -l no-log -d 'Keep nothing of this'
 end
 # What every command and every command of a group takes.
-for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide history 'history list' 'history show' 'history plan' 'history changes' 'history compact' 'history export' hosts 'hosts list' 'hosts test' 'hosts account' image memory 'memory list' models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' revert rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
+for command in agents 'agents list' 'agents show' 'agents import' 'agents export' 'agents delete' chat collections 'collections list' 'collections create' 'collections add' 'collections build' 'collections delete' decide diagram history 'history list' 'history show' 'history plan' 'history changes' 'history compact' 'history export' hosts 'hosts list' 'hosts test' 'hosts account' image memory 'memory list' models recipe 'recipe list' 'recipe show' 'recipe run' 'recipe import' 'recipe export' revert rules 'rules list' run search settings 'settings list' 'settings get' 'settings model' 'settings export' 'settings import' skills 'skills list' 'skills show' 'skills on' 'skills off' 'skills add' 'skills update' 'skills remove' 'skills check' 'skills search' tools 'tools list' 'tools call'
     complete -c tureen -n "__tureen_at '$command'" -s h -l help -d 'Show the help and exit'
 end
 
@@ -188,6 +189,13 @@ complete -c tureen -n '__tureen_at "decide"' -l image -r -F -d 'An image the que
 complete -c tureen -n '__tureen_at "decide"' -l host -x -a '(__tureen_names hosts)' -d 'The host of the model'
 complete -c tureen -n '__tureen_at "decide"' -l model -x -d 'The model'
 complete -c tureen -n '__tureen_at "decide"' -l role -x -a 'judge (__tureen_names decision-roles)' -d 'A role whose model to use'
+
+# tureen diagram
+complete -c tureen -n '__tureen_at "diagram" 0' -F
+complete -c tureen -n '__tureen_at "diagram"' -s o -l output -r -F -d 'A new SVG or PNG file to write to'
+complete -c tureen -n '__tureen_at "diagram"' -l check -d 'Only check the diagram'
+complete -c tureen -n '__tureen_at "diagram"' -l dark -d 'Draw the picture in the dark colours'
+complete -c tureen -n '__tureen_at "diagram"' -l json -d 'Print the result as JSON, without the picture'
 
 # tureen history
 complete -c tureen -n '__tureen_at "history"' -a list -d 'List the sessions, newest first'

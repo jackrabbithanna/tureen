@@ -1538,6 +1538,172 @@ msgstr "표 복사"
 msgid "Copy TeX"
 msgstr "TeX 복사"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "소스 보기"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "소스 복사"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "다른 이름으로 저장…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "SVG 이미지"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "PNG 이미지"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Mermaid 텍스트"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "다이어그램 저장"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "다이어그램을 저장했습니다"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "다이어그램을 저장할 수 없습니다: {0}"
+
+#: src/diagrams/files.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "다이어그램({0})"
+
+#: src/activity_window.py
+#: src/widgets/agent_list.py
+#: src/widgets/agent_view.py
+msgid "Show as Diagram"
+msgstr "다이어그램으로 표시"
+
+#: src/widgets/agent_view.py
+msgid "Show Agent as Diagram"
+msgstr "에이전트를 다이어그램으로 표시"
+
+#. Translators: a tool, or an equal sub-agent, and how many times: "read ×12".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} ×{1}"
+msgstr "{0} ×{1}"
+
+#. Translators: {0} is a tool with how often it was used, {1} how many of those calls failed: "shell ×3, 1 failed".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0}, {1} failed"
+msgid_plural "{0}, {1} failed"
+msgstr[0] "{0}, 실패 {1}회"
+
+#: src/diagrams/agentflow.py
+msgid "Failed calls"
+msgstr "실패한 호출"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more tool"
+msgid_plural "{0} more tools"
+msgstr[0] "도구 {0}개 더"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more sub-agent"
+msgid_plural "{0} more sub-agents"
+msgstr[0] "하위 에이전트 {0}개 더"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "{0}번째 줄: {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "이 설치에서는 다이어그램을 그릴 수 없습니다."
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Tureen은 이 유형의 다이어그램을 그릴 수 없습니다."
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "이 다이어그램은 너무 커서 그릴 수 없습니다."
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "이 다이어그램을 그리는 데 시간이 너무 오래 걸렸습니다."
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "이 다이어그램을 그릴 수 없습니다."
+
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "다이어그램"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "축소 (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "축소"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "확대 (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "확대"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "맞춤"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "창에 맞춤 (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "실제 크기 (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "다른 이름으로 저장… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "소스 및 텍스트"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "소스 및 텍스트 (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "소스"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "텍스트 형식"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "이 다이어그램에는 텍스트 형식이 없습니다."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Markdown 미리 보기"
@@ -2859,6 +3025,14 @@ msgstr "파일 쓰기"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "파일 편집"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "다이어그램 내보내기"
+
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "다이어그램 그리기"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -9369,6 +9543,58 @@ msgstr "답 없음"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "유효하지 않은 답"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Mermaid 다이어그램을 텍스트나 그림으로 그리기"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Mermaid 다이어그램을 그려 문자로 출력하거나 SVG 또는 PNG 파일로 씁니다. 잘못된 다이어그램은 해당 줄과 함께 알려 줍니다. 모델에 묻지 않으며 웹에서 아무것도 가져오지 않습니다."
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Mermaid 텍스트가 든 파일(Markdown 코드 블록 표시 없이). -이거나 지정하지 않으면 표준 입력"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "이 새 파일에 그림을 씁니다. 이름의 끝이 .svg이면 SVG, .png이면 PNG"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "다이어그램을 확인만 하고, 그릴 수 있으면 아무것도 출력하지 않기"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "그림을 어두운 색으로 그리기"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "호출 결과를 그림 없이 JSON으로 출력"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "다이어그램을 주세요: 파일로, 또는 표준 입력의 텍스트로."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0}: UTF-8 텍스트가 아닙니다: {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "다이어그램이 Tureen이 그리는 최대치인 {0}자를 넘습니다."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o에는 이름이 .svg 또는 .png로 끝나는 파일이 필요합니다. {0}은(는) 안 됩니다."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "다이어그램을 그릴 수 없습니다. {0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"
@@ -16425,6 +16651,19 @@ msgstr "복사"
 msgid "Save as Markdown…"
 msgstr "Markdown으로 저장…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "작성된 그대로"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "SVG 이미지 포함"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "PNG 이미지 포함"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "보기"
@@ -16512,6 +16751,69 @@ msgstr "이 버전은 더 이상 보관되지 않습니다."
 msgid "The plan was cleared here."
 msgstr "여기에서 계획이 지워졌습니다."
 
+#: src/run_words.py
+msgid "Draw a Diagram"
+msgstr "다이어그램 그리기"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram drawn, version {0}: {1}"
+msgstr "다이어그램 그려짐, 버전 {0}: {1}"
+
+#. Translators: a line in an agent's run: the agent removed a diagram of the session's; {0} is its title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram removed: {0}"
+msgstr "다이어그램 제거됨: {0}"
+
+#: src/widgets/diagram_list.py
+msgid "Diagrams"
+msgstr "다이어그램"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number and {2} the name of the sub-agent that drew it.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}, by {2}"
+msgstr "{0} · 버전 {1}, 작성: {2}"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}"
+msgstr "{0} · 버전 {1}"
+
+#. Translators: a version of a diagram with which the agent took the diagram away.
+#: src/widgets/diagram_versions.py
+msgid "removed"
+msgstr "제거됨"
+
+#: src/widgets/diagram_versions.py
+msgid "The diagram was removed here."
+msgstr "여기에서 다이어그램이 제거되었습니다."
+
+#: src/widgets/diagram_versions.py
+#, python-brace-format
+msgid "The diagram could not be read: {0}"
+msgstr "다이어그램을 읽을 수 없습니다: {0}"
+
+#. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
+#: src/widgets/diagram_window.py
+msgid "Changes in the Source"
+msgstr "소스의 변경 사항"
+
+#. Translators: under a block of a plan that names a diagram of the session's which is not there; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This session has no diagram named {0}."
+msgstr "이 세션에는 이름이 {0}인 다이어그램이 없습니다."
+
+#. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "As approved: version {0}. Version {1} is newer."
+msgstr "승인된 버전: {0}. 버전 {1}이(가) 더 최신입니다."
+
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".
 #: src/widgets/plan_window.py
@@ -16594,6 +16896,17 @@ msgstr "계획을 저장했습니다"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "계획을 저장할 수 없습니다: {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "계획을 {1}에 {0}(으)로 저장했습니다"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "다이어그램 {0}개는 Mermaid 텍스트로 남습니다."
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

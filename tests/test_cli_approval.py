@@ -1434,6 +1434,16 @@ class OsCardTests(unittest.TestCase):
         self.assertFalse(any('more line' in line for line in lines))
         self.assertEqual(lines[-3:], ['  y = yes, once', '  a = yes, for the rest of this run', '  n = no'])
 
+    def test_a_picture_shows_its_file_and_the_diagram_s_text(self):
+        call = {'name': 'export_diagram', 'arguments': json.dumps({'path': 'a.svg', 'source': 'flowchart TD\n  A --> B'})}
+        lines = approver.question_lines(os_question(tool='export_diagram', risk='write', path='/w/a.svg', change={
+            'created': True, 'diff': '', 'cut': False, 'lines': 0, 'warnings': [], 'hidden': 'picture'}), call, width=100)
+        self.assertIn('  File: /w/a.svg', lines)
+        self.assertIn('  A new file.', lines)
+        at = next(at for at, line in enumerate(lines) if 'Mermaid Text' in line)
+        self.assertEqual([line.strip() for line in lines[at + 1:at + 3]], ['flowchart TD', 'A --> B'])
+        self.assertFalse(any('line' in line and 'added' in line for line in lines), lines)
+
     def test_a_long_diff_is_cut_to_the_terminal_s_height_the_count_not_shown_said_above_it(self):
         diff = '\n'.join(['--- a/f', '+++ b/f', '@@ -1,200 +1,200 @@', *(f'+line {n}' for n in range(200))])
         change = {'diff': diff, 'cut': True, 'lines': 300, 'added': 300, 'removed': 0, 'warnings': []}

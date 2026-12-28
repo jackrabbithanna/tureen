@@ -148,6 +148,8 @@ PROGRESS = 'progress'
 PLAN = 'plan'
 # The same of a written version of the session's plan document (`run_words.PLAN_DOCUMENT`, WP-330).
 PLAN_DOCUMENT = 'planDocument'
+# And of a version of a named diagram (`run_words.NAMED_DIAGRAM`, WP-401).
+NAMED_DIAGRAM = 'namedDiagram'
 # Each piece's type, and the field that names what it belongs to.
 _PIECES = {piece: key for piece, key in ev.CONTENT.values()}
 # What each end closes: its pieces' type.
@@ -352,7 +354,8 @@ def step_lead(name) -> str:
 
 
 # The OS tools whose steps say what they changed or ran (`ran_words`), named here so that a command loads none of them.
-FILE_TOOLS, SHELL_TOOL, GIT_TOOL, COMMAND_TOOL = ('write', 'edit'), 'shell', 'git', 'command'
+FILE_TOOLS, DIAGRAM_TOOL = ('write', 'edit'), 'export_diagram'
+SHELL_TOOL, GIT_TOOL, COMMAND_TOOL = 'shell', 'git', 'command'
 # The tools of skills (`agent.presets.SKILL_TOOLS`, WP-299), whose steps say the skill, the file or the search.
 SKILL_TOOLS = ('load_skill', 'read_skill_resource', 'search_skills')
 # The most characters of a command a step's line shows (its head and tail, `approver.middle_cut`).
@@ -390,8 +393,8 @@ def skill_words(facts: dict) -> Optional[str]:
 
 def ran_words(name, arguments, facts) -> Optional[str]:
     """An OS tool's step on one line, as a run's steps and `tureen history` say it (step 7, WP-184): a file's
-    change, its path and its counts; a command, the skill whose file it names and how it ended; a git operation, and how
-    it ended; and a call of a tool of skills (`skill_words`). `arguments` are the call's (JSON text, or a dict), `facts` its result's (`ToolResult.facts`). None for any other call, or one whose
+    change, its path and its counts (a picture's path alone); a command, the skill whose file it names and
+    how it ended; a git operation, and how it ended; and a call of a tool of skills (`skill_words`). `arguments` are the call's (JSON text, or a dict), `facts` its result's (`ToolResult.facts`). None for any other call, or one whose
     result says nothing of it (it failed before it ran). What came from the run is shown on one line, every mark and
     control as its code point (`output.visible_line`)."""
     from ..rule_words import skill_file_words
@@ -401,6 +404,8 @@ def ran_words(name, arguments, facts) -> Optional[str]:
         return skill_words(facts)
     if name == COMMAND_TOOL:  # only what the command it works with names of a skill (WP-301)
         return ' · '.join(skill_file_words(facts, visible_line)) or None
+    if name == DIAGRAM_TOOL:  # a picture: its lines tell nothing
+        return visible_line(facts['path']) if isinstance(facts.get('path'), str) else None
     if name in FILE_TOOLS:
         path, added, removed = facts.get('path'), facts.get('added'), facts.get('removed')
         if not isinstance(path, str) or not isinstance(added, int) or not isinstance(removed, int):
@@ -521,6 +526,11 @@ the step under way, and the call under way in
             self._say(cell_text(plan_written_words(event) or ''))
             if self.in_place and self.step is not None:
                 self._place(self.step)
+        elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == NAMED_DIAGRAM:
+            from ..run_words import diagram_written_words
+            self._say(cell_text(diagram_written_words(event) or ''))
+            if self.in_place and self.step is not None:
+                self._place(self.step)
         elif note_text(event) is not None:
             self._say(note_text(event) or '')
             if self.in_place and self.step is not None:
@@ -554,6 +564,9 @@ the step under way, and the call under way in
         elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN:
             for line in self._plan(agent_id, event.get('content')):
                 self._agent_say(name, line)
+        elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == NAMED_DIAGRAM:
+            from ..run_words import diagram_written_words
+            self._agent_say(name, cell_text(diagram_written_words(event) or ''))
         elif kind in (ev.SUBAGENT_FINISHED, ev.SUBAGENT_ERROR):
             state = agent_state({'state': 'failed' if kind == ev.SUBAGENT_ERROR else
                                  'suspended' if (event.get('outcome') or {}).get('type') == 'suspended' else 'finished',

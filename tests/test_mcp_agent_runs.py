@@ -37,7 +37,7 @@ CALLS, MINUTES = 'limits.max_tool_calls', 'limits.max_minutes'
 NOBODY = 'needs approval, and nobody is there to approve it'
 TASKS = {'extensions': {jsonrpc.TASKS: {}}}
 PRODUCT = ['search_collection', 'list_models', 'view_image', 'read_result', 'generate_text', 'decide', 'generate_image',
-           'read_document', 'fetch_url']
+           'read_document', 'fetch_url', 'render_diagram']
 
 
 def answers(text, tokens=(10, 5)):

@@ -1,0 +1,13 @@
+flowchart TD
+  accTitle: Baking bread
+  accDescr: From flour & water to a loaf, with one check on the way
+  start([Weigh the flour]) --> mix[Mix and knead]
+  mix --> rest{Has it risen?}
+  rest -- yes --> bake[/Bake for 40 minutes/]
+  rest -- not yet --> wait[Wait 20 minutes] --> rest
+  subgraph oven [In the oven]
+    bake --> brown["Crust is <b>brown</b>"]
+  end
+  brown -.-> shelf[(Cooling shelf)]
+  classDef done fill:#26a269,color:#ffffff
+  class shelf done

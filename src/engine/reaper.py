@@ -36,9 +36,10 @@ KILL_SECONDS = 5.0
 INPUT, TERMINATE, KILL, STUCK = 'input', 'terminate', 'kill', 'stuck'
 
 # For a module that starts a child through `spawn` and must not import `subprocess` itself (a test of the architecture):
-# a pipe, and standard error sent where standard output goes.
+# a pipe, standard error sent where standard output goes, and what is thrown away.
 PIPE = subprocess.PIPE
 STDOUT = subprocess.STDOUT
+DEVNULL = subprocess.DEVNULL
 Child: TypeAlias = subprocess.Popen
 
 _lock = threading.RLock()

@@ -697,6 +697,7 @@ class StepWordsTests(unittest.TestCase):
         from src.cli.runner import ran_words
         self.assertEqual(ran_words('edit', '{}', {'path': '/w/a\nb', 'created': False, 'added': 3, 'removed': 1}),
                          '/w/a⟨U+000A⟩b: 3 lines added, 1 line removed')
+        self.assertEqual(ran_words('export_diagram', '{}', {'path': '/w/a\nb.png', 'created': True}), '/w/a⟨U+000A⟩b.png')
         self.assertEqual(ran_words('shell', json.dumps({'command': 'make\x1b[2J check'}),
                                    {'exitCode': 2, 'where': 'here'}), 'make⟨U+001B⟩[2J check · Exit code 2')
         self.assertEqual(ran_words('shell', {'command': 'x/say.sh'}, {

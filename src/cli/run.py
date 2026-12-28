@@ -69,7 +69,7 @@ from . import agents, chat, folders, model_options, options, statuses
 # with no working folder may not name, named here so that a command loads nothing of the agent; the role a run with no
 # model uses (`settings_store.ORCHESTRATOR`).
 KIND, DEFAULT, ORCHESTRATOR = 'agent', 'agent', 'orchestrator'
-FILE_TOOLS = ('ls', 'find', 'grep', 'read', 'write', 'edit', 'shell', 'command', 'git')
+FILE_TOOLS = ('ls', 'find', 'grep', 'read', 'write', 'edit', 'export_diagram', 'shell', 'command', 'git')
 # The result whose text is an agent's answer (`chat_run.HANDLE`, the first).
 ANSWER = 'text#1'
 # What `--tools` takes besides names.
@@ -279,11 +279,12 @@ def run_agent(arguments, service) -> int:
         listed = service.call(lambda engine: engine.list_tools(listing)).get('tools', [])
         titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed if tool.get('name')}
         ok, tools = tools_of(arguments.tools, list(titles), output, FILE_TOOLS if where.working is None else ())
-        from ..agent.presets import CREATE_SKILL, SEARCH, WRITE_PLAN
-        from ..run_words import create_skill_title, host_search_title, write_plan_title
+        from ..agent.presets import CREATE_SKILL, DRAW_DIAGRAM, SEARCH, WRITE_PLAN
+        from ..run_words import create_skill_title, draw_diagram_title, host_search_title, write_plan_title
         titles.setdefault(SEARCH, host_search_title())  # in the default's list alone, read with a working folder
         titles[CREATE_SKILL] = create_skill_title()  # in no list: `--tools` may name it
         titles[WRITE_PLAN] = write_plan_title()  # nor this: it is under `update_plan`'s switch
+        titles[DRAW_DIAGRAM] = draw_diagram_title()  # the same
     else:
         ok, tools, titles = agents.agent_tools(service, found['document'], arguments.tools, where.working is not None,
                                                output)

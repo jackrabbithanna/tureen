@@ -5,14 +5,12 @@ import shlex
 import unittest
 import threading
 from contextlib import contextmanager
-from pathlib import Path
 from unittest.mock import patch
 
 import test_cli_chat
 from gi.repository import Gio, Soup
 from engine_kind import WAIT, until
 from src.agent import request
-from src.chatgpt_sessions import Sessions
 from src.cli import complete, statuses
 from src.engine import events as ev
 from src.engine import names, own, plans
@@ -45,12 +43,6 @@ class CommandTests(Fixture, Case):
         client = EngineClient(Connection.open(self.path, hello('test', '0', 'command')), profile='cli')
         self.addCleanup(client.close)
         return client
-
-    def cold(self):
-        self.sessions = self.context.chatgpt = Sessions(Path(self.folder), self.keys, self.storage.get_host)
-        self.addCleanup(self.sessions.close)
-        self.assertEqual(self.sessions.snapshot(HOST).status, 'unchecked')
-        self.clear()
 
     def cli(self, *argv, typed=None, stdin=None):
         self.command_client = self.command()

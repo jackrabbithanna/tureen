@@ -1618,6 +1618,175 @@ msgstr "Nakili Jedwali"
 msgid "Copy TeX"
 msgstr "Nakili TeX"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "Onyesha Chanzo"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "Nakili Chanzo"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "Hifadhi Kama…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "Picha ya SVG"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "Picha ya PNG"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Maandishi ya Mermaid"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "Hifadhi Mchoro"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "Mchoro umehifadhiwa"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "Mchoro haukuweza kuhifadhiwa: {0}"
+
+#: src/diagrams/files.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "Mchoro ({0})"
+
+#: src/activity_window.py
+#: src/widgets/agent_list.py
+#: src/widgets/agent_view.py
+msgid "Show as Diagram"
+msgstr "Onyesha kama Mchoro"
+
+#: src/widgets/agent_view.py
+msgid "Show Agent as Diagram"
+msgstr "Onyesha Wakala kama Mchoro"
+
+#. Translators: a tool, or an equal sub-agent, and how many times: "read ×12".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} ×{1}"
+msgstr "{0} ×{1}"
+
+#. Translators: {0} is a tool with how often it was used, {1} how many of those calls failed: "shell ×3, 1 failed".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0}, {1} failed"
+msgid_plural "{0}, {1} failed"
+msgstr[0] "{0}, {1} umeshindwa"
+msgstr[1] "{0}, {1} imeshindwa"
+
+#: src/diagrams/agentflow.py
+msgid "Failed calls"
+msgstr "Miito iliyoshindwa"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more tool"
+msgid_plural "{0} more tools"
+msgstr[0] "zana {0} zaidi"
+msgstr[1] "zana {0} zaidi"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more sub-agent"
+msgid_plural "{0} more sub-agents"
+msgstr[0] "wakala msaidizi {0} zaidi"
+msgstr[1] "mawakala wasaidizi {0} zaidi"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "Mstari {0}: {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "Michoro haiwezi kuchorwa kwenye usakinishaji huu."
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Tureen haiwezi kuchora aina hii ya mchoro."
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "Mchoro huu ni mkubwa mno kuchorwa."
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "Mchoro huu ulichukua muda mrefu mno kuchorwa."
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "Mchoro huu haukuweza kuchorwa."
+
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "Mchoro"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "Punguza Ukubwa (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "Punguza Ukubwa"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "Ongeza Ukubwa (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "Ongeza Ukubwa"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "Tosheza"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "Tosheza Kwenye Dirisha (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "Ukubwa Halisi (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "Hifadhi Kama… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "Chanzo na Maandishi"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "Chanzo na Maandishi (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "Chanzo"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "Umbo la Maandishi"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "Mchoro huu hauna umbo la maandishi."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Hakiki Markdown"
@@ -2952,6 +3121,14 @@ msgstr "Andika faili"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "Hariri faili"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "Hamisha mchoro"
+
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "Chora Mchoro"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -9590,6 +9767,58 @@ msgstr "halijajibiwa"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "si jibu halali"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "Chora mchoro wa Mermaid kama maandishi au kama picha"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "Chora mchoro wa Mermaid na uuchapishe kwa herufi, au uuandike kwenye faili ya SVG au PNG. Mchoro wenye kosa hutajwa pamoja na mstari wake. Hakuna modeli inayoulizwa, na hakuna kinacholetwa kutoka wavuti."
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "Faili yenye maandishi ya Mermaid, bila uzio wa Markdown. Kwa - au bila hiyo, ingizo sanifu"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "Andika picha kwenye faili hii mpya, SVG au PNG kulingana na mwisho wa jina lake, .svg au .png"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "Kagua mchoro tu, na usichapishe chochote ikiwa unaweza kuchorwa"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "Chora picha kwa rangi nyeusi"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "Chapisha matokeo ya mwito kama JSON, bila picha"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "Toa mchoro: faili, au maandishi yake kwenye ingizo sanifu."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0} si maandishi ya UTF-8: {1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "Mchoro una zaidi ya herufi {0}, kiwango cha juu ambacho Tureen huchora."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o inahitaji faili ambayo jina lake linaishia kwa .svg au .png, si {0}."
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "Mchoro haukuweza kuchorwa. {0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"
@@ -16696,6 +16925,19 @@ msgstr "Nakili"
 msgid "Save as Markdown…"
 msgstr "Hifadhi kama Markdown…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "Kama ulivyoandikwa"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "Pamoja na picha za SVG"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "Pamoja na picha za PNG"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "Lionyeshe"
@@ -16783,6 +17025,69 @@ msgstr "Toleo hili halihifadhiwi tena."
 msgid "The plan was cleared here."
 msgstr "Mpango ulifutwa hapa."
 
+#: src/run_words.py
+msgid "Draw a Diagram"
+msgstr "Chora mchoro"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram drawn, version {0}: {1}"
+msgstr "Mchoro umechorwa, toleo la {0}: {1}"
+
+#. Translators: a line in an agent's run: the agent removed a diagram of the session's; {0} is its title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram removed: {0}"
+msgstr "Mchoro umeondolewa: {0}"
+
+#: src/widgets/diagram_list.py
+msgid "Diagrams"
+msgstr "Michoro"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number and {2} the name of the sub-agent that drew it.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}, by {2}"
+msgstr "{0} · toleo la {1}, na {2}"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}"
+msgstr "{0} · toleo la {1}"
+
+#. Translators: a version of a diagram with which the agent took the diagram away.
+#: src/widgets/diagram_versions.py
+msgid "removed"
+msgstr "umeondolewa"
+
+#: src/widgets/diagram_versions.py
+msgid "The diagram was removed here."
+msgstr "Mchoro uliondolewa hapa."
+
+#: src/widgets/diagram_versions.py
+#, python-brace-format
+msgid "The diagram could not be read: {0}"
+msgstr "Mchoro haukuweza kusomwa: {0}"
+
+#. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
+#: src/widgets/diagram_window.py
+msgid "Changes in the Source"
+msgstr "Mabadiliko katika chanzo"
+
+#. Translators: under a block of a plan that names a diagram of the session's which is not there; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This session has no diagram named {0}."
+msgstr "Kipindi hiki hakina mchoro unaoitwa {0}."
+
+#. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "As approved: version {0}. Version {1} is newer."
+msgstr "Kama ulivyoidhinishwa: toleo la {0}. Toleo la {1} ni jipya zaidi."
+
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".
 #: src/widgets/plan_window.py
@@ -16866,6 +17171,18 @@ msgstr "Mpango umehifadhiwa"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "Mpango haukuweza kuhifadhiwa: {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "Mpango umehifadhiwa kama {0} ndani ya {1}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "Mchoro {0} unabaki kama maandishi ya Mermaid."
+msgstr[1] "Michoro {0} inabaki kama maandishi ya Mermaid."
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

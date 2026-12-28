@@ -70,6 +70,8 @@ STATUSES = (PENDING, IN_PROGRESS, COMPLETED)
 MOST_STEPS = 50
 STEP_CHARS = 500
 EXPLANATION_CHARS = 1000
+# How many of the places a passage is found at are named (`replaced`).
+NAMED_PLACES = 5
 # Words a model reads, in English: proposed by the lead (WP-265), for the user to read at the stop.
 DESCRIPTION = ('Keep a short plan of this task: call it with the whole list of steps each time, each step pending, '
                'in_progress or completed. Use it for work of several steps, update it as steps are finished or the '
@@ -117,6 +119,23 @@ def cleaned(text: str) -> str:
     """Text a model wrote, cleaned as outside text, a lone surrogate marked: as a plan, and a question of the agent's
     (`agent.ask_user`), keep it."""
     return _SURROGATE.sub(MARK, clean(text))
+
+
+def replaced(text: str, old: str, new: str, missing: str, twice: str) -> str:
+    """`text` with the one place `old` is at replaced by `new`, found character for character, as a passage of the plan
+    document (`agent.plan_document`) and of a named diagram (`agent.draw_diagram`) is; ToolError where it is at none, in the
+    words `missing`, or at more, in the words `twice`, which take how many and the lines of the first."""
+    places: list = []
+    at = text.find(old)
+    while at != -1:
+        places.append(at)
+        at = text.find(old, at + 1)
+    if not places:
+        raise ToolError(missing)
+    if len(places) > 1:
+        lines = [str(text.count('\n', 0, place) + 1) for place in places[:NAMED_PLACES]]
+        raise ToolError(twice.format(len(places), ', '.join(lines) + (', …' if len(places) > NAMED_PLACES else '')))
+    return text[:places[0]] + new + text[places[0] + len(old):]
 
 
 def checked(args: dict) -> dict:
@@ -364,4 +383,4 @@ __all__ = ['APPROVED', 'CLEARED', 'COMPLETED', 'DESCRIPTION', 'EXPLANATION_CHARS
            'MOST_STEPS', 'NAME', 'PENDING', 'STARTED', 'STATUSES', 'STEP_CHARS', 'SessionPlan', 'TYPE', 'UPDATED',
            'UpdatePlan', 'activity_id', 'answer', 'checked', 'cleaned', 'cleared', 'compact', 'counted', 'finished',
            'from_texts', 'given', 'given_in', 'is_given', 'is_plan', 'newest', 'note_words', 'placeholder', 'plan_tools', 'progress',
-           'session_plan', 'started', 'written']
+           'replaced', 'session_plan', 'started', 'written']

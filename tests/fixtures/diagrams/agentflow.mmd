@@ -1,0 +1,18 @@
+agentflow TB
+  global
+    menu["Menu"]@{ shape: refdoc }
+  end
+  flow cook["Cook"]
+    order["The order"]@{ shape: input }
+    plan["Plan the courses"]@{ shape: task }
+    ok["Enough time?"]@{ shape: decision }
+    order --> plan --> ok
+    ok -- no --> plan
+    plan -.- menu
+  end
+  flow helper["Kitchen help"]
+    look["Look in the store"]@{ shape: tool }
+    chop["Chop"]@{ shape: action }
+    look --> chop
+  end
+  ok -- yes --> look

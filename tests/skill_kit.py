@@ -9,7 +9,7 @@ from src.engine import events as ev
 from src.skills import places
 
 # Tureen's own skills (WP-297), in the order a list has them.
-BUILT_IN_NAMES = ['tureen-skill-author', 'tureen-sub-agents', 'tureen-tools']
+BUILT_IN_NAMES = ['tureen-diagrams', 'tureen-skill-author', 'tureen-sub-agents', 'tureen-tools']
 # Where they are, which the suite's processes do not look (`runner_home.no_builtin_skills`).
 BUILT_IN = str(Path(places.__file__).with_name('builtin'))
 

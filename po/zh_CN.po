@@ -1536,6 +1536,172 @@ msgstr "复制表格"
 msgid "Copy TeX"
 msgstr "复制 TeX"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "显示源代码"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "复制源代码"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "另存为…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "SVG 图像"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "PNG 图像"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Mermaid 文本"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "保存图表"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "图表已保存"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "无法保存图表：{0}"
+
+#: src/diagrams/files.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "图表（{0}）"
+
+#: src/activity_window.py
+#: src/widgets/agent_list.py
+#: src/widgets/agent_view.py
+msgid "Show as Diagram"
+msgstr "显示为图表"
+
+#: src/widgets/agent_view.py
+msgid "Show Agent as Diagram"
+msgstr "将智能体显示为图表"
+
+#. Translators: a tool, or an equal sub-agent, and how many times: "read ×12".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} ×{1}"
+msgstr "{0} ×{1}"
+
+#. Translators: {0} is a tool with how often it was used, {1} how many of those calls failed: "shell ×3, 1 failed".
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0}, {1} failed"
+msgid_plural "{0}, {1} failed"
+msgstr[0] "{0}，{1} 次失败"
+
+#: src/diagrams/agentflow.py
+msgid "Failed calls"
+msgstr "失败的调用"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more tool"
+msgid_plural "{0} more tools"
+msgstr[0] "另外 {0} 个工具"
+
+#: src/diagrams/agentflow.py
+#, python-brace-format
+msgid "{0} more sub-agent"
+msgid_plural "{0} more sub-agents"
+msgstr[0] "另外 {0} 个子代理"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "第 {0} 行：{1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "此安装无法绘制图表。"
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Tureen 无法绘制这种类型的图表。"
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "此图表太大，无法绘制。"
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "绘制此图表耗时过长。"
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "无法绘制此图表。"
+
+#: src/widgets/diagram_window.py
+msgid "Diagram"
+msgstr "图表"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out (-)"
+msgstr "缩小 (-)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom Out"
+msgstr "缩小"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In (+)"
+msgstr "放大 (+)"
+
+#: src/widgets/diagram_window.py
+msgid "Zoom In"
+msgstr "放大"
+
+#. Translators: a button that makes a diagram as large as the window shows whole.
+#: src/widgets/diagram_window.py
+msgid "Fit"
+msgstr "适合"
+
+#: src/widgets/diagram_window.py
+msgid "Fit in the Window (0)"
+msgstr "适合窗口 (0)"
+
+#: src/widgets/diagram_window.py
+msgid "Actual Size (1)"
+msgstr "实际大小 (1)"
+
+#: src/widgets/diagram_window.py
+msgid "Save As… (Ctrl+S)"
+msgstr "另存为… (Ctrl+S)"
+
+#. Translators: a button that shows a pane with a diagram's source and the diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Source and Text"
+msgstr "源代码和文本"
+
+#: src/widgets/diagram_window.py
+msgid "Source and Text (F9)"
+msgstr "源代码和文本 (F9)"
+
+#. Translators: over the Mermaid text a diagram is drawn from.
+#: src/widgets/diagram_window.py
+msgid "Source"
+msgstr "源代码"
+
+#. Translators: over a diagram drawn in characters.
+#: src/widgets/diagram_window.py
+msgid "Text Form"
+msgstr "文本形式"
+
+#: src/widgets/diagram_window.py
+msgid "This diagram has no text form."
+msgstr "此图表没有文本形式。"
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "预览 Markdown"
@@ -2854,6 +3020,14 @@ msgstr "写入文件"
 #: src/tools/os_write.py
 msgid "Edit File"
 msgstr "编辑文件"
+
+#: src/tools/os_write.py
+msgid "Export Diagram"
+msgstr "导出图表"
+
+#: src/tools/diagram.py
+msgid "Render Diagram"
+msgstr "绘制图表"
 
 #: src/tools/os_write.py
 msgid "The text to replace is not in the file as it is now, so the edit would fail."
@@ -9352,6 +9526,58 @@ msgstr "未回答"
 #: src/cli/decide.py
 msgid "not a valid answer"
 msgstr "无效回答"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram as text or as a picture"
+msgstr "将 Mermaid 图表绘制为文本或图片"
+
+#: src/cli/diagram.py
+msgid "Draw a Mermaid diagram and print it in characters, or write it to an SVG or PNG file. A faulty diagram is said with its line. No model is asked, and nothing is fetched from the web."
+msgstr "绘制 Mermaid 图表并以字符输出，或将其写入 SVG 或 PNG 文件。有错误的图表会连同所在行一起指出。不询问任何模型，也不从网络获取任何内容。"
+
+#: src/cli/diagram.py
+msgid "The file with the Mermaid text, without a Markdown fence. With - or without it, standard input"
+msgstr "包含 Mermaid 文本的文件，不带 Markdown 代码围栏。使用 - 或不指定时为标准输入"
+
+#: src/cli/diagram.py
+msgid "Write a picture to this new file, SVG or PNG by the ending of its name, .svg or .png"
+msgstr "将图片写入此新文件，按名称结尾 .svg 或 .png 决定为 SVG 或 PNG"
+
+#: src/cli/diagram.py
+msgid "Only check the diagram, and print nothing where it can be drawn"
+msgstr "仅检查图表，能够绘制时不输出任何内容"
+
+#: src/cli/diagram.py
+msgid "Draw the picture in the dark colours"
+msgstr "使用深色配色绘制图片"
+
+#: src/cli/diagram.py
+msgid "Print the call’s result as JSON, without the picture"
+msgstr "以 JSON 形式输出调用结果，不含图片"
+
+#: src/cli/diagram.py
+msgid "Give a diagram: a file, or its text on standard input."
+msgstr "请提供一个图表：一个文件，或通过标准输入提供其文本。"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "{0} is not UTF-8 text: {1}"
+msgstr "{0} 不是 UTF-8 文本：{1}"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram has more than {0} characters, the most Tureen draws."
+msgstr "图表超过 {0} 个字符，这是 Tureen 能绘制的上限。"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "-o needs a file whose name ends in .svg or .png, not {0}."
+msgstr "-o 需要名称以 .svg 或 .png 结尾的文件，而不是 {0}。"
+
+#: src/cli/diagram.py
+#, python-brace-format
+msgid "The diagram could not be drawn. {0}"
+msgstr "无法绘制图表。{0}"
 
 #: src/cli/image.py
 msgid "Make images from a prompt and write them to files"
@@ -16408,6 +16634,19 @@ msgstr "复制"
 msgid "Save as Markdown…"
 msgstr "另存为 Markdown…"
 
+#. Translators: these three are a menu of Save as Markdown…: the plan as it was written, or with its diagrams as images.
+#: src/widgets/plan_window.py
+msgid "As Written"
+msgstr "按原文"
+
+#: src/widgets/plan_window.py
+msgid "With SVG Images"
+msgstr "使用 SVG 图像"
+
+#: src/widgets/plan_window.py
+msgid "With PNG Images"
+msgstr "使用 PNG 图像"
+
 #: src/widgets/plan_window.py
 msgid "Show It"
 msgstr "显示"
@@ -16495,6 +16734,69 @@ msgstr "此版本已不再保留。"
 msgid "The plan was cleared here."
 msgstr "计划已在此清除。"
 
+#: src/run_words.py
+msgid "Draw a Diagram"
+msgstr "绘制图表"
+
+#. Translators: a line in an agent's run; {0} is the version's number, {1} the diagram's title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram drawn, version {0}: {1}"
+msgstr "已绘制图表，版本 {0}：{1}"
+
+#. Translators: a line in an agent's run: the agent removed a diagram of the session's; {0} is its title.
+#: src/run_words.py
+#, python-brace-format
+msgid "Diagram removed: {0}"
+msgstr "已移除图表：{0}"
+
+#: src/widgets/diagram_list.py
+msgid "Diagrams"
+msgstr "图表"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number and {2} the name of the sub-agent that drew it.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}, by {2}"
+msgstr "{0} · 版本 {1}，由 {2} 绘制"
+
+#. Translators: under the title of a diagram on the agent tab's Plan page; {0} is its name, {1} its version's number.
+#: src/widgets/diagram_list.py
+#, python-brace-format
+msgid "{0} · version {1}"
+msgstr "{0} · 版本 {1}"
+
+#. Translators: a version of a diagram with which the agent took the diagram away.
+#: src/widgets/diagram_versions.py
+msgid "removed"
+msgstr "已移除"
+
+#: src/widgets/diagram_versions.py
+msgid "The diagram was removed here."
+msgstr "图表已在此移除。"
+
+#: src/widgets/diagram_versions.py
+#, python-brace-format
+msgid "The diagram could not be read: {0}"
+msgstr "无法读取图表：{0}"
+
+#. Translators: over the lines of a diagram's Mermaid text that are not the same in two versions of it.
+#: src/widgets/diagram_window.py
+msgid "Changes in the Source"
+msgstr "源代码中的更改"
+
+#. Translators: under a block of a plan that names a diagram of the session's which is not there; {0} is the name.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "This session has no diagram named {0}."
+msgstr "此会话没有名为 {0} 的图表。"
+
+#. Translators: under a diagram in the approved text of a plan; {0} is the number of the version shown, {1} of the diagram's newest.
+#: src/diagram_block.py
+#, python-brace-format
+msgid "As approved: version {0}. Version {1} is newer."
+msgstr "批准时的版本：{0}。版本 {1} 更新。"
+
 #. Translators: which of the changes between two versions of a plan document is in view, and what it is, as in
 #. "Change 2 of 5: Added".
 #: src/widgets/plan_window.py
@@ -16577,6 +16879,17 @@ msgstr "计划已保存"
 #, python-brace-format
 msgid "The plan could not be saved: {0}"
 msgstr "无法保存计划：{0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "Plan saved as {0} in {1}"
+msgstr "计划已另存为 {1} 中的 {0}"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "{0} diagram stays as Mermaid text."
+msgid_plural "{0} diagrams stay as Mermaid text."
+msgstr[0] "{0} 个图表保留为 Mermaid 文本。"
 
 #: src/widgets/plan_window.py
 msgid "Save Plan"

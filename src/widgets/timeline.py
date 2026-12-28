@@ -1238,7 +1238,8 @@ class NoteRow(OutputRow):
     (WP-289), what came of a compact asked for that wrote no summary (WP-337), and how many old tool results were trimmed
     (WP-341). Under a compact made between runs that was undone (WP-342) a line says so (`said['undone']`), and under one
     that can be, Undo (`said['undo']`). A version of the plan document (WP-330) is one line, its number and its title, with
-    Open, which asks the owner for the plan's window at that version (`open-plan`, WP-332). That the run was sent notes of
+    Open, which asks the owner for the plan's window at that version (`open-plan`, WP-332), and so is one of a named
+    diagram (`open-diagram`, WP-401). That the run was sent notes of
     earlier sessions (WP-375) is one button that says how many, which asks the owner to show them (`open-notes`)."""
     KIND = NOTE
 
@@ -1251,6 +1252,7 @@ class NoteRow(OutputRow):
         self.expander.connect('notify::expanded', self._toggled)
         # The row's line, with Open where it says a version of the plan document.
         self.version: Optional[int] = None
+        self.diagram: Optional[tuple] = None  # the same of a version of a named diagram: (its name, the version)
         self.open = Gtk.Button(label=_('Open'), valign=Gtk.Align.CENTER, visible=False)
         self.open.connect('clicked', self._open)
         self.title.set_hexpand(True)
@@ -1271,7 +1273,9 @@ class NoteRow(OutputRow):
 
     def _open(self, _button: Gtk.Button) -> None:
         timeline = self.timeline
-        if timeline is not None and self.version is not None:
+        if timeline is not None and self.diagram is not None:
+            timeline.emit('open-diagram', *self.diagram)
+        elif timeline is not None and self.version is not None:
             timeline.emit('open-plan', self.version)
 
     def _open_notes(self, _button: Gtk.Button) -> None:
@@ -1295,7 +1299,8 @@ class NoteRow(OutputRow):
         self.undone.set_visible(bool(said.get('undone')))
         self.undo.offer(said.get('undo'))
         self.version = run_words.plan_version_written(fields)
-        self.open.set_visible(self.version is not None)
+        self.diagram = run_words.diagram_version_written(fields)
+        self.open.set_visible(self.version is not None or self.diagram is not None)
         output = progress_output(fields)
         self._show_output(output)
         if output is not None:
@@ -1355,9 +1360,10 @@ class NoteRow(OutputRow):
             self.title.set_text(_('Model Changed'))
             self.content.set_text(visible(took_over))
             return
-        written = run_words.plan_written_words(fields)
+        written = run_words.plan_written_words(fields) or run_words.diagram_written_words(fields)
         if written is not None:
-            # A version of the session's plan document (WP-330): its number and title, never its text.
+            # A version of the session's plan document (WP-330), or of a named diagram (WP-401): its number and title, never
+            # its text.
             self.expander.set_visible(False)
             self.title.set_text(visible(written))
             self.content.set_visible(False)
@@ -1643,6 +1649,8 @@ class Timeline(Gtk.Overlay):
         'stop': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'stop-subagent': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
         'open-plan': (GObject.SignalFlags.RUN_LAST, None, (int,)),
+        # A named diagram's name and the version to open it at (WP-401).
+        'open-diagram': (GObject.SignalFlags.RUN_LAST, None, (str, int)),
         'open-notes': (GObject.SignalFlags.RUN_LAST, None, (object,)),
         'open-changes': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'loaded': (GObject.SignalFlags.RUN_LAST, None, ()),
@@ -2016,7 +2024,7 @@ class Timeline(Gtk.Overlay):
         parent.children.insert(place, node)
         self._nodes[item_id] = node
         row_kind = _message_kind(fields) if kind == rd.MESSAGE else _ROW_OF.get(kind)
-        if kind == rd.ACTIVITY and fields.get('activityType') == run_words.PLAN_DOCUMENT:
+        if kind == rd.ACTIVITY and fields.get('activityType') in (run_words.PLAN_DOCUMENT, run_words.NAMED_DIAGRAM):
             self._plans_touched[task_id or ''] = None  # the Plan page draws it (WP-331)
         if kind == rd.ACTIVITY and reply_so_far(fields) is not None:
             row_kind = None  # drawn in its call's card
@@ -2112,7 +2120,8 @@ class Timeline(Gtk.Overlay):
             node.row.update(change.fields)  # the row holds the node's own fields
         else:
             node.fields.update(change.fields)
-        if node.kind == rd.ACTIVITY and node.fields.get('activityType') == run_words.PLAN_DOCUMENT:
+        if node.kind == rd.ACTIVITY and node.fields.get('activityType') in (run_words.PLAN_DOCUMENT,
+                                                                            run_words.NAMED_DIAGRAM):
             self._plans_touched[node.task_id or ''] = None
         if node.kind == rd.ACTIVITY and reply_so_far(node.fields) is not None:
             self._reply_told(node)
