@@ -649,7 +649,8 @@ def ready_writer(app, context, target, asked: WireOptions, spent, cancel) -> Any
     except RequestCancelled:
         raise
     except (ValueError, ProviderError) as exc:
-        return summaries.Unmade(str(exc) or _('Error occurred.'))
+        host = app.storage.get_host(target['hostId']) if target.get('hostId') else None
+        return summaries.Unmade(str(exc) or _('Error occurred.'), fallback=not host or host.get('provider') != 'chatgpt')
     return summaries.Writer(connection, target['model'], details, wire, sent_thinking(False, details), spent,
                             window_of(connection, details, wire, sizes).limit)
 
@@ -2502,7 +2503,10 @@ class AgentKind(RunKind):
         stretch.first, stretch.own_asked = False, True
         given = ask_model(app, context, stretch.connection, stretch.model, request.messages, stretch.wire, cancel, base,
                           agent_turn=True)
+        plan = stretch.connection.kind == 'chatgpt'
         if isinstance(given, Fail):
+            if plan:
+                return given  # Never submit an uncertain request again.
             # A refusal as too long is summarised for, not asked again as it was (`_refused`).
             found = replies(context, owner=owners.of(context))
             if found and found[-1][1].get(TOO_LONG):
@@ -2527,11 +2531,12 @@ class AgentKind(RunKind):
             # Said to a telling after the parent's answer, it is nothing to add: neither (WP-258).
             empty = unsaid and not reasoned and not reply.thought and done.get('done_reason') != 'length'
             quiet = empty and stretch.telling
-            nudge = empty and again != EMPTY and not quiet
+            nudge = empty and again != EMPTY and not quiet and not plan
             if nudge or quiet:
                 failure = None
             elif empty and failure is None:
-                failure = _('The model gave no answer and called no tool, even when told to.')
+                failure = _('The response failed.') if plan else _(
+                    'The model gave no answer and called no tool, even when told to.')
             # Reasoning alone, cut off at its length: told once (the words stay after it), then a failure. Nothing in
             # the reasoning is run.
             cutting = cut_reasoning(reply, done)

@@ -83,7 +83,7 @@ def wait_for(future, seconds: float, cancel=None):
     except CredentialError as exc:
         raise CredentialRefusedError(str(exc)) from None
     except (ProviderError, RequestCancelled) as exc:
-        raise HostError(str(exc) or _('Error occurred.')) from None
+        raise HostError(str(exc) or _('Error occurred.'), exc.diagnostics) from None
     except NotImplementedError:
         raise UnsupportedOperationError(_('This server does not offer this operation.')) from None
 
@@ -118,6 +118,12 @@ class HostCalls(own.Part):
                 'region': row.get('region') or None,
                 'maxInputPrice': row.get('max_input_price'), 'maxOutputPrice': row.get('max_output_price'),
                 'hasKey': bool(row['credential_id']) or session, 'keyForSessionOnly': session}
+        if made['provider'] == 'chatgpt' and self.context is not None:
+            from ..chatgpt_oauth import Failed
+            try:
+                made['sessionGeneration'] = self.context.chatgpt.generation(row['id'])
+            except Failed:
+                pass  # The host disappeared, or the daemon is shutting down.
         if with_capabilities:
             try:
                 made['capabilities'] = own.capabilities(provider_class(row['provider']).capabilities)
@@ -202,7 +208,8 @@ class HostCalls(own.Part):
             message = self.on_host(connection, lambda cancel: connection.probe(cancellable=cancel),
                                    lane=None if 'id' in params else UNSAVED)
         except (HostError, HostTimedOutError, CredentialRefusedError, UnsupportedOperationError) as exc:
-            return self._out({'ok': False, 'error': exc.message})
+            diagnostic = {'providerError': exc.data} if isinstance(exc, HostError) and exc.data else {}
+            return self._out({'ok': False, 'error': exc.message, **diagnostic})
         except (ValueError, ProviderError, CredentialError) as exc:
             return self._out({'ok': False, 'error': str(exc)})
         return self._out({'ok': True, 'message': str(message)})

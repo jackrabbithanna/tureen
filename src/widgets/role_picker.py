@@ -165,7 +165,7 @@ class RolePicker(Gtk.Box):
         index = self.hosts.get_selected()
         return self._host_ids[index] if 0 <= index < len(self._host_ids) else None
 
-    def _fill_models(self, host_id: Optional[str], names: Optional[list] = None) -> None:
+    def _fill_models(self, host_id: Optional[str], names: Optional[list] = None, labels=None) -> None:
         """The models of the chosen host the kind lists and the list allows; asked for when `names` is None."""
         shown = self._binding[1] if self._binding and self._binding[0] == host_id else None
         if host_id is not None and names is None:
@@ -177,7 +177,8 @@ class RolePicker(Gtk.Box):
         self._setting = True
         try:
             self._model_names = models
-            self.models.set_model(Gtk.StringList.new([_('Choose a Model'), *(plain(model) for model in offered)]))
+            choices = [plain((labels or {}).get(model) or model) for model in offered]
+            self.models.set_model(Gtk.StringList.new([_('Choose a Model'), *choices]))
             self.models.set_selected(models.index(shown) if shown in models else 0)
             self.models.set_sensitive(host_id is not None)
         finally:
@@ -193,23 +194,31 @@ class RolePicker(Gtk.Box):
         self._asked += 1
         asked = self._asked
         params = {'hostId': host_id, 'kind': self.kind}
+        generation = self.directory.model_generation(host)
 
-        def deliver(names):
-            if asked == self._asked and not cancel.is_cancelled() and self._chosen_host() == host_id:
-                self._fill_models(host_id, names)
+        def deliver(names, labels):
+            if (asked == self._asked and not cancel.is_cancelled() and self._chosen_host() == host_id
+                    and self.directory.current_models(host, generation)):
+                self._fill_models(host_id, names, labels)
             return False
 
         def finished(future):
+            labels = {}
             try:
                 listing = future.result()
-                names = sorted((tag['name'] for tag in listing.get('models') or () if isinstance(tag, dict)
-                                and isinstance(tag.get('name'), str)), key=str.casefold)
+                names = [tag['name'] for tag in listing.get('models') or () if isinstance(tag, dict)
+                         and isinstance(tag.get('name'), str)]
+                if generation is None:
+                    names.sort(key=str.casefold)
+                else:
+                    labels = {tag['name']: tag.get('display_name') for tag in listing['models']}
             except RequestCancelled:
                 return
             except Exception:
                 # Not had: what the allowed list names of the host is still offered.
-                names = [model for entry_host, model in self.allowed or () if entry_host == host_id and model]
-            GLib.idle_add(deliver, names)
+                names = [] if generation is not None else [
+                    model for entry_host, model in self.allowed or () if entry_host == host_id and model]
+            GLib.idle_add(deliver, names, labels)
         self.directory.shared(host, ('models/list', host_id, self.kind, False),
                               lambda: self.directory.engine.list_models(params), cancel).add_done_callback(finished)
 

@@ -267,6 +267,7 @@ tureen_provider_sources = [
   'providers/ollama.py',
   'providers/openai.py',
   'providers/openai_platform.py',
+  'providers/chatgpt.py',
   'providers/openrouter.py',
   'providers/registry.py',
   'providers/systemone.py',

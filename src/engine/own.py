@@ -255,7 +255,7 @@ HOST_RECORD = {'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}
 DEFS.update({
     # Records.
     'Capabilities': _capabilities_schema(),
-    'Host': _object(HOST_RECORD, {'capabilities': _ref('Capabilities')}),
+    'Host': _object(HOST_RECORD, {'capabilities': _ref('Capabilities'), 'sessionGeneration': COUNT}),
     'HostType': _object({'provider': ID, 'label': TEXT, 'defaultUrl': TEXT, 'defaultName': TEXT, 'keyUrl': TEXT,
                          'nameExample': TEXT, 'urlExample': TEXT, 'optionalSuffix': TEXT, 'emptyNotice': TEXT,
                          'openNotice': TEXT, 'fixedUrl': {'type': ['string', 'null']}, 'requiresKey': FLAG,
@@ -278,7 +278,7 @@ DEFS.update({
     'hosts/test#params': {'oneOf': [_object({'id': ID}),
                                     _object({'provider': ID, 'url': {'type': 'string', 'minLength': 1}},
                                             {'apiKey': TEXT})]},
-    'hosts/test#result': _object({'ok': FLAG}, {'message': TEXT, 'error': TEXT}),
+    'hosts/test#result': _object({'ok': FLAG}, {'message': TEXT, 'error': TEXT, 'providerError': {'type': 'object'}}),
     # What the key and the account of a gateway's host have spent and what is left (`host_account`, WP-354), in US
     # dollars; a figure that could not be read is null, and `limited` null where the host did not say whether the key has
     # a limit. `key` is null for a type that says nothing of the key; `readable` false where the key may not read the

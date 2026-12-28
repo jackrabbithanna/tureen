@@ -7650,6 +7650,19 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway потребує {0}."
 
+#: src/providers/chatgpt.py
+#, python-brace-format
+msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."
+msgstr "Досягнуто ліміту тарифного плану ChatGPT. Перш ніж повторити спробу, перегляньте керування використанням на {0}."
+
+#: src/providers/chatgpt.py
+msgid "This account or workspace does not allow ChatGPT plan use."
+msgstr "Цей обліковий запис або робочий простір не дозволяє використовувати тарифний план ChatGPT."
+
+#: src/providers/chatgpt.py
+msgid "Check your ChatGPT sign-in and permission to use the plan."
+msgstr "Перевірте вхід у ChatGPT і дозвіл на використання тарифного плану."
+
 #: src/providers/openai_platform.py
 msgid "OpenAI"
 msgstr "OpenAI"

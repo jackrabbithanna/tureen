@@ -324,12 +324,17 @@ class ModelManagerDialog(Adw.Dialog):
         if not host:
             return
         cancel = self._fetch_cancel = self.requests.new_cancel()
+        generation = self.directory.model_generation(host)
+
+        def deliver(models):
+            if self.directory.current_models(host, generation):
+                self.update_models_list(models)
 
         def thread_func() -> None:
             try:
                 # As read from the host each time, not as the engine's catalog last had it.
                 models = self.engine.list_models({'hostId': host['id'], 'kind': 'chat', 'refresh': True})['models']
-                self.requests.deliver(self.update_models_list, models, cancellable=cancel)
+                self.requests.deliver(deliver, models, cancellable=cancel)
             except EngineError as e:
                 self.requests.deliver(self.show_error, _("Connection Error"), str(e), cancellable=cancel)
             
@@ -348,7 +353,11 @@ class ModelManagerDialog(Adw.Dialog):
     def add_model_row(self, model: Dict[str, Any]) -> None:
         """Adds a single model row to the preferences group."""
         row = Adw.ActionRow()
-        row.set_title(model['name'])
+        if self.directory.model_generation(self.get_selected_host()) is not None:
+            row.set_use_markup(False)
+            row.set_title(model.get('display_name') or model['name'])
+        else:
+            row.set_title(model['name'])
         
         cloud = not self._capabilities().model_management
         details = model.get('details') or {}
@@ -422,8 +431,12 @@ class ModelManagerDialog(Adw.Dialog):
         view.present(self)
         cancel = view.requests.new_cancel()
         self.requests._cancellables.add(cancel)
+        generation = self.directory.model_generation(host)
 
         def populate(data: Dict[str, Any]) -> None:
+            if not self.directory.current_models(host, generation):
+                view.close()
+                return
             while view.main_box.get_last_child() is not head:  # the wait's spinner, or what was said before a load
                 view.main_box.remove(view.main_box.get_last_child())
             # Opened by its name alone, the model is what the host's list, read meanwhile, says of it.
@@ -440,7 +453,7 @@ class ModelManagerDialog(Adw.Dialog):
             try:
                 found = self.engine.get_model({'hostId': host['id'], 'model': model['name']})
                 data = found.get('details') or {}
-                view.requests.deliver(self.directory.remember_model, host['id'], model['name'], found,
+                view.requests.deliver(self.directory.remember_model, host['id'], model['name'], found, generation,
                                       cancellable=cancel)
                 view.requests.deliver(populate, data, cancellable=cancel)
                 view.requests.deliver(self._show_context_size, view, host, data, then, cancellable=cancel)

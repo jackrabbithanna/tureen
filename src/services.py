@@ -148,7 +148,8 @@ class ModelCatalog:
     @staticmethod
     def connection_key(connection):
         # Hosts of one type at one address still differ in the key they send.
-        return (*host_key(connection), connection.host_id, connection.credential_id)
+        key = (*host_key(connection), connection.host_id, connection.credential_id)
+        return (*key, connection.generation) if connection.kind == 'chatgpt' else key
 
     def _generation(self, key):
         return self._epoch, self._versions.get(key, 0)
@@ -168,6 +169,13 @@ class ModelCatalog:
     def _request(self, connection, kind, cancel, name=None, refresh=False):
         key = self.connection_key(connection)
         future: Future = Future()
+        plan = connection.kind == 'chatgpt'
+        if plan:
+            try:
+                connection.guard(cancel=cancel)
+            except Exception as exc:
+                future.set_exception(exc)
+                return future
         with self._condition:
             if cancel is not None and cancel.is_cancelled():
                 future.set_exception(RequestCancelled())
@@ -189,7 +197,7 @@ class ModelCatalog:
             if leader:
                 job = dict(cancel=Gio.Cancellable(), members=[], done=False)
                 self._pending[pending_key] = job
-            member = dict(future=future, cancel=cancel, handler=None)
+            member = dict(future=future, cancel=cancel, handler=None, connection=connection)
             job['members'].append(member)
 
         def cancelled(*args):
@@ -217,6 +225,8 @@ class ModelCatalog:
                             result.append(tag)
                 else:
                     result = connection.show_model(name, cancellable=job['cancel'])
+                if plan:
+                    connection.guard(cancel=job['cancel'])
             except Exception as exc:
                 error = exc
             with self._condition:
@@ -235,6 +245,12 @@ class ModelCatalog:
                 signal = subscriber['handler']
                 if signal:
                     subscriber['cancel'].disconnect(signal)
+                refused = None
+                if plan and error is None:
+                    try:
+                        subscriber['connection'].guard(cancel=subscriber['cancel'])
+                    except Exception as exc:
+                        refused = exc
                 with self._condition:
                     target = subscriber['future']
                     if not target.done():
@@ -242,6 +258,10 @@ class ModelCatalog:
                             target.set_exception(RequestCancelled())
                         elif error is not None:
                             target.set_exception(error)
+                        elif refused is not None:
+                            target.set_exception(refused)
+                        elif plan and generation != self._generation(key):
+                            target.set_exception(RequestCancelled())
                         else:
                             target.set_result(copy.deepcopy(result))
 
@@ -263,6 +283,8 @@ class ModelCatalog:
     def cached_list(self, connection, kind):
         """The names in a host's list of `kind` (`LISTS`: 'models', 'decision_models', 'image_models') as the cache
         holds it now, or None when it holds none: nothing is asked."""
+        if connection.kind == 'chatgpt':
+            connection.guard()
         key = self.connection_key(connection)
         with self._condition:
             cached = self._cache.get((key, kind, None, self._digests.get((key, None), '')))
@@ -279,6 +301,8 @@ class ModelCatalog:
         return self.cached_list(connection, KIND_LISTS[kind]) or None
 
     def cached_details(self, connection, name):
+        if connection.kind == 'chatgpt':
+            connection.guard()
         key = self.connection_key(connection)
         with self._condition:
             cache_key = (key, 'details', name, self._digests.get((key, name), ''))

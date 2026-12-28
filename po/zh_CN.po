@@ -7419,6 +7419,19 @@ msgstr "Vercel AI Gateway"
 msgid "Vercel AI Gateway requires {0}."
 msgstr "Vercel AI Gateway 需要 {0}。"
 
+#: src/providers/chatgpt.py
+#, python-brace-format
+msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."
+msgstr "已达到 ChatGPT 套餐限额。请先在 {0} 管理用量，然后重试。"
+
+#: src/providers/chatgpt.py
+msgid "This account or workspace does not allow ChatGPT plan use."
+msgstr "此账号或工作区不允许使用 ChatGPT 套餐。"
+
+#: src/providers/chatgpt.py
+msgid "Check your ChatGPT sign-in and permission to use the plan."
+msgstr "请检查 ChatGPT 登录状态和套餐使用权限。"
+
 #: src/providers/openai_platform.py
 msgid "OpenAI"
 msgstr "OpenAI"

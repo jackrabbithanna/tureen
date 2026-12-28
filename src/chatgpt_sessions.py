@@ -79,6 +79,19 @@ class Sessions:
         """For caches and queued requests. Does not ask the keyring."""
         return self._entry(host).generation
 
+    def usage_paused(self, host: str, generation: int) -> bool:
+        entry = self._entry(host)
+        with entry.lock:
+            entry.check(generation=generation)
+            return entry.limited == generation
+
+    def usage_limit(self, host: str, generation: int, *, reviewed: bool = False) -> None:
+        """Pause this session until the person chooses to retry after reviewing usage."""
+        entry = self._entry(host)
+        with entry.lock:
+            entry.check(generation=generation)
+            entry.limited = None if reviewed else generation
+
     @contextmanager
     def authorization(self, host: str, cancellable: Gio.Cancellable, generation: int) -> Iterator[str]:
         """Hold the request cancellable from the last check through the end of the response."""
@@ -209,6 +222,7 @@ class _Entry:
         self.pending: SignIn | None = None
         self.active: set[Gio.Cancellable] = set()
         self.generation = 0
+        self.limited: int | None = None
         self.ending = self.deleted = self.closed = False
 
     def waiting(self) -> bool:

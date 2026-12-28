@@ -748,6 +748,7 @@ class Unmade:
     `words` say more."""
     words: str
     why: Optional[str] = None
+    fallback: bool = True
 
 
 @dataclass(frozen=True)
@@ -883,7 +884,8 @@ def _written(app, context, by: Writer, asked: tuple, cancel) -> Any:
     gave; `Unmade` where it failed `TRIES` times running, was refused as too long or said nothing; or the run's stop."""
     messages, fitted, size = asked
     error = None
-    for _try in range(TRIES):
+    plan = by.connection.kind == 'chatgpt'
+    for _try in range(1 if plan else TRIES):
         answer = ask(app, context, by, messages, size, cancel)
         if not isinstance(answer, tuple):
             return answer
@@ -891,7 +893,7 @@ def _written(app, context, by: Writer, asked: tuple, cancel) -> Any:
         if error is None or refused:
             break
     if error is not None or not text.strip():
-        return Unmade(failed(error), error or _('It gave no summary.'))
+        return Unmade(failed(error), error or _('It gave no summary.'), fallback=not plan)
     return text.strip(), spent, fitted
 
 
@@ -936,7 +938,7 @@ def _in_passes(app, context, own: Callable[[], Any], passes: Passes, whole: Whol
         if isinstance(by, Writer):
             end = passes.end(start, by.limit if by.limit is not None else whole.limit, by.most, earlier)
         answer = _by(app, context, by, earlier, passes.older[start:end], whole, way, cancel)
-        if isinstance(answer, Unmade) and named is not None:
+        if isinstance(answer, Unmade) and answer.fallback and named is not None:
             wrote, named, by = _instead(named, answer), None, None
             continue
         if not isinstance(answer, tuple):
@@ -987,7 +989,7 @@ def make(app, context, details, found: Optional[Summary], task_id: Optional[str]
         else:
             answer, wrote = _by(app, context, _readied(context, named.ready), found, made.older, whole, way,
                                 cancel), {'writer': named.target}
-            if isinstance(answer, Unmade):
+            if isinstance(answer, Unmade) and answer.fallback:
                 wrote = _instead(named, answer)
                 answer = _by(app, context, _readied(context, own), found, made.older, whole, way, cancel)
         if not isinstance(answer, tuple):

@@ -499,6 +499,8 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
         except RequestCancelled:
             raise
         except ProviderError:
+            if connection.kind == 'chatgpt':
+                raise
             details = None
     sees = supports(details, 'vision')
     if images and sees is False:
@@ -1827,6 +1829,10 @@ def ask_model(app, context, connection, model, messages, sending, cancel, base, 
         # stays as it was written; a request the model declined fails with its code (`providers.failure_code`).
         refused = {TOO_LONG: True, REFUSED_BY: {'hostId': connection.host_id, 'model': model}} \
             if too_long(exc, connection.kind) else {}
+        if isinstance(exc, ProviderError) and exc.diagnostics:
+            refused['providerError'] = exc.diagnostics
+            if exc.diagnostics.get('metrics'):
+                refused['metrics'] = exc.diagnostics['metrics']
         reply.end(FAILED, error=error, **refused)
         return context.fail(error, failure_code(exc))
     reply.whole = True

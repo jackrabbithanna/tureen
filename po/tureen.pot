@@ -8498,6 +8498,19 @@ msgid ""
 "Available models: {0}"
 msgstr ""
 
+#: src/providers/chatgpt.py
+#, python-brace-format
+msgid "ChatGPT plan limit reached. Manage usage at {0} before retrying."
+msgstr ""
+
+#: src/providers/chatgpt.py
+msgid "This account or workspace does not allow ChatGPT plan use."
+msgstr ""
+
+#: src/providers/chatgpt.py
+msgid "Check your ChatGPT sign-in and permission to use the plan."
+msgstr ""
+
 #: src/providers/openai_platform.py:88
 msgid "OpenAI"
 msgstr ""

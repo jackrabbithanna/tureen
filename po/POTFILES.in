@@ -133,6 +133,7 @@ src/providers/registry.py
 src/providers/ollama.py
 src/providers/openai.py
 src/providers/openai_platform.py
+src/providers/chatgpt.py
 src/providers/inference_manager.py
 src/providers/lmstudio.py
 src/providers/imaging.py
