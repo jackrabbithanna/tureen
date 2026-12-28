@@ -274,8 +274,9 @@ class SaveTests(WindowCase):
             window.save_as.activate_action('diagram.save', GLib.Variant('s', 'svg'))
             pump_until(lambda: bool(said), timeout=WAIT)
         self.assertEqual(said, [(window, _('Diagram saved'))])
-        self.assertEqual((Path(folder) / 'Post.svg').read_text(encoding='utf-8'),
-                         self.engine.draw_diagram({'source': FLOW, 'scheme': 'light'})['svg'])
+        from src.diagrams import files
+        self.assertEqual((Path(folder) / 'Post.svg').read_bytes(),
+                         files.made(self.engine.draw_diagram({'source': FLOW, 'scheme': 'light'}), files.SVG).data)
 
 
 class ClosingTests(WindowCase):
