@@ -220,7 +220,7 @@ class HostCalls(own.Part):
         try:
             before = sessions.snapshot(host)
             state = sessions.state(host) if given.get('check') else before
-            if before.status == 'unchecked' and state.status == 'signedIn':
+            if state is not before and sessions.snapshot(host) != before:
                 self._hosts_changed(host)
             if state.status in ('keyringLocked', 'noKeyring', 'registration', 'timeout'):
                 raise _sign_error(state.status)

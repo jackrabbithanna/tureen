@@ -95,6 +95,8 @@ class Sessions:
         entry = self._entry(host)
         with entry.lock:
             status = 'waiting' if entry.waiting() else entry.records.state
+            if status == 'reconnect' and entry.renewing:
+                status = 'signedIn'  # the marker is for a crash; a renewal that fails for good tells the window itself
             if entry.ending:
                 status = 'cleanup'
             if status == 'signedIn' and entry.plan is None:
@@ -151,8 +153,12 @@ class Sessions:
                 entry.check(cancellable, generation)
                 if entry.records.state != 'signedIn' or saved.tokens is None:
                     raise Failed(entry.records.state)
-                if not saved.tokens.plan:
-                    raise Failed('planOff')
+                granted = saved.tokens.plan
+                if not granted:
+                    entry.remember(False)
+            if not granted:
+                self.changed(host)  # what was remembered of the grant said otherwise
+                raise Failed('planOff')
             if check is not None:
                 check()
             try:
@@ -263,6 +269,7 @@ class SignIn:
                             return entry.state('cleanup')
                         self.welcome = verified.tokens.plan and not records.welcomed
                         records.welcomed |= self.welcome
+                        records.plan = verified.tokens.plan
                         records.mark('signedIn')
                         return entry.state('signedIn', verified.tokens)
                 except Failed:
@@ -284,7 +291,8 @@ class _Entry:
         self.pending: SignIn | None = None
         self.active: set[Gio.Cancellable] = set()
         self.generation = 0
-        self.plan: bool | None = None  # only a successful sign-in or explicit status read can establish this
+        # Only a successful sign-in or explicit status read can establish this. The marker remembers a grant.
+        self.plan: bool | None = records.plan or None
         self.renewing = False
         self.limited: int | None = None
         self.learned = Learned(0)
@@ -295,8 +303,18 @@ class _Entry:
 
     def state(self, status: str, tokens: Tokens | None = None) -> State:
         if status == 'signedIn':
-            self.plan = bool(tokens and tokens.plan)
+            self.remember(bool(tokens and tokens.plan))
         return State(self.records.label, status, status == 'signedIn' and bool(self.plan), self.generation)
+
+    def remember(self, plan: bool) -> None:
+        """What the tokens say of plan use, for the window after a restart too. It permits nothing by itself."""
+        self.plan = plan
+        if self.records.plan != plan:
+            self.records.plan = plan
+            try:
+                self.records.mark(self.records.state)
+            except Failed:
+                pass  # looked at again after a restart
 
     def check(self, cancel=None, generation=None) -> None:
         if self.closed or self.deleted or self.ending or cancel is not None and cancel.is_cancelled() or \
@@ -360,6 +378,7 @@ class _Entry:
             self.records.save(self.records.slot, Registration(saved.issuer, saved.subject, saved.client_id, fresh))
             with self.lock:
                 self.check()
+                self.records.plan = fresh.plan
                 self.records.mark('signedIn', new_history=fresh.scopes != old.scopes)
                 self.plan = fresh.plan
                 if fresh.scopes != old.scopes:

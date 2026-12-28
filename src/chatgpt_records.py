@@ -1,4 +1,5 @@
-"""ChatGPT registrations in libsecret. Only a slot selector, history tag and recovery state live on disk (WP-386)."""
+"""ChatGPT registrations in libsecret. Only a slot selector, history tag, recovery state and whether plan use was granted
+live on disk (WP-386)."""
 import hashlib
 import json
 import os
@@ -17,6 +18,7 @@ from .credentials import ABSENT, CredentialError
 
 STATES = ('out', 'pending', 'signedIn', 'reconnect', 'invalidClient', 'cleanup')
 SLOTS = ('a', 'b')
+READ = 64  # all that builds before 2026-12-28 read of a marker; they refuse one with a word they do not know
 
 
 @dataclass(frozen=True, repr=False)
@@ -64,10 +66,12 @@ class Records:
         self.label = digest[:12].upper()
         self.path = folder / ('chatgpt-session-' + digest)
         self.welcomed = False
+        self.plan = False  # granted when last looked at: for the window's words, each request reads the tokens
         self.history_tag = secrets.token_hex(16)
         try:
             with self.path.open('rb') as saved:
-                slot, state, *tags = saved.read(64).decode('ascii').split()
+                marker = saved.read(READ + 8)
+            slot, state, *tags = marker[:READ].decode('ascii').split()
             if tags and tags[-1] == 'welcome':
                 self.welcomed = True
                 tags.pop()
@@ -78,6 +82,7 @@ class Records:
             if slot not in SLOTS or state not in STATES:
                 raise ValueError
             self.slot, self.state = slot, state
+            self.plan = state == 'signedIn' and marker[READ:] == b'plan'
         except FileNotFoundError:
             self.slot, self.state = SLOTS[0], 'out'
         except (OSError, ValueError):
@@ -94,8 +99,10 @@ class Records:
         try:
             with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as temp:
                 try:
-                    suffix = ' welcome' if self.welcomed else ''
-                    temp.write(f'{slot} {state} {tag}{suffix}'.encode())
+                    marker = f'{slot} {state} {tag}' + (' welcome' if self.welcomed else '')
+                    if self.plan and state == 'signedIn':
+                        marker = marker.ljust(READ) + 'plan'
+                    temp.write(marker.encode())
                     temp.flush()
                     os.fsync(temp.fileno())
                     os.replace(temp.name, self.path)
