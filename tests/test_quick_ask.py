@@ -336,6 +336,22 @@ class QuickAskTests(QuickCase):
         self.assertEqual(len(self.tasks(session)), 2)
         self.assertEqual(len(self.transport.posts), 2)
 
+    def test_plan_with_asking_off_goes_through_with_its_line_and_no_question(self):
+        self.plan()
+        self.assertTrue(self.sessions.state(HOST).plan)
+        self.runtime.engine.client.set_plan_use(dict(id=HOST, generation=0, ask=False))
+        quick = self.opened()
+        bar = quick.plan_use.using
+        self.transport.replies = [[DELTA, FINISH], [DELTA, FINISH]]
+        for question in ('First plan turn', 'Next turn'):
+            exchange = self.ask(quick, question)
+            pump_until(lambda: exchange.state == rd.FINISHED_STATE and exchange.answer._text == 'hello'
+                       and bar.get_mapped() and 'Using ChatGPT plan' in bar.words.get_text(), timeout=WAIT)
+            self.assertIsNone(quick.get_visible_dialog())
+        self.assertEqual(len(self.transport.posts), 2)
+        quick.close()
+        self.gone(quick)
+
     def test_plan_picker_preferences_and_limit_retry(self):
         self.plan()
         quick = self.opened()

@@ -88,6 +88,9 @@ IMPORT_WAITING = 'notifications/settings/import_waiting'
 MESSAGE = 'notifications/agents/message'
 # Private to the initiating connection. Never put this in the broadcast list.
 PLAN_ASK = 'notifications/plans/ask'
+# Private as well: a run begins to use a plan its person allowed in Manage Hosts, with no question
+# (`{taskId, hostId, generation, model, action}`, step 21, WP-409). The window shows it by the run.
+PLAN_USE = 'notifications/plans/use'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
 CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
            RECIPES_CHANGED, AGENTS_CHANGED, SERVERS_CHANGED, TOOLS_CHANGED, STORAGE_FAILED, FOLDERS_CHANGED,

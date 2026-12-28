@@ -26,7 +26,7 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, CHANGES_REVERTED, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, NOTES_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
+                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, PLAN_USE, NOTES_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
                     SETTINGS_CHANGED, SKILLS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
@@ -268,7 +268,9 @@ HOST_RECORD = {'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}
                'maxInputPrice': PRICE, 'maxOutputPrice': PRICE, 'hasKey': FLAG, 'keyForSessionOnly': FLAG}
 SESSION_FIELDS = {'sessionGeneration': COUNT}
 SIGNING = _object({'id': ID, 'attemptId': ID})
-PLAN_STATE = {'label': ID, 'generation': COUNT, 'status': ID, 'plan': FLAG, 'limited': FLAG}
+PLAN_ACTION = {'enum': ['chat', 'quick', 'agent', 'recipe', 'compact', 'tool', 'summary', 'subagent', 'planner']}
+PLAN_STATE = {'label': ID, 'generation': COUNT, 'status': ID, 'plan': FLAG, 'limited': FLAG, 'ask': FLAG,
+              'afterClose': FLAG}
 DEFS.update({
     # Records.
     'Capabilities': _capabilities_schema(),
@@ -302,6 +304,9 @@ DEFS.update({
     'hosts/signOut#result': _object({'revoked': FLAG}),
     'hosts/reviewUsage#params': _object({'id': ID, 'generation': COUNT}),
     'hosts/reviewUsage#result': _object({}),
+    'hosts/planUse#params': {**_object({'id': ID, 'generation': COUNT}, {'ask': FLAG, 'afterClose': FLAG}),
+                             'minProperties': 3},
+    'hosts/planUse#result': _object(PLAN_STATE),
     'hosts/address#params': _object({'id': ID}),
     'hosts/address#result': _object({'url': TEXT}),
     'hosts/test#params': {'oneOf': [_object({'id': ID}),
@@ -1270,6 +1275,8 @@ DEFS.update({
     'notices/settle#result': _object({}),
     'storage/retry#params': _object({}),
     'storage/retry#result': _object({'retried': FLAG, 'written': FLAG}, {'message': TEXT}),
+    'plans/ending#params': _object({}),
+    'plans/ending#result': _object({'taskIds': {'type': 'array', 'items': ID}}),
     'plans/prepare#params': {'oneOf': [
         _object({'action': {'const': 'listen'}}),
         _object({'action': {'const': 'list'}, 'hostId': ID}, {'refresh': FLAG, 'generation': COUNT}),
@@ -1278,8 +1285,9 @@ DEFS.update({
     'plans/prepare#result': {'oneOf': [_object({}), _object({'operationId': ID, 'hostId': ID, 'generation': COUNT,
                                      'action': {'enum': ['list', 'get', 'test']}}, {'model': ID})]},
     PLAN_ASK: _object({'operationId': ID, 'hostId': ID, 'generation': COUNT, 'taskId': ID, 'model': ID,
-                       'action': {'enum': ['chat', 'quick', 'agent', 'recipe', 'compact', 'tool', 'summary', 'subagent', 'planner']}},
+                       'action': PLAN_ACTION},
                       {'command': FLAG, 'hostName': TEXT}),
+    PLAN_USE: _object({'taskId': ID, 'hostId': ID, 'generation': COUNT, 'model': ID, 'action': PLAN_ACTION}),
     'plans/answer#params': _object({'operationId': ID, 'decision': {'enum': ['allow', 'decline']}},
                                     {'afterClose': FLAG}),
     'plans/answer#result': {'oneOf': [_object({}), DEFS['models/list#result'], DEFS['models/get#result'],
@@ -1376,8 +1384,8 @@ CALLS = {
     'hosts/finishSignIn': 'finish_host_sign_in',
     'hosts/giveUpSignIn': 'give_up_host_sign_in',
     'hosts/signOut': 'sign_out_host',
-    'hosts/reviewUsage': 'review_host_usage',
-    'plans/prepare': 'prepare_plan', 'plans/answer': 'answer_plan',
+    'hosts/reviewUsage': 'review_host_usage', 'hosts/planUse': 'set_plan_use',
+    'plans/prepare': 'prepare_plan', 'plans/answer': 'answer_plan', 'plans/ending': 'ending_plans',
     'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host',
     'hosts/account': 'host_account', 'hosts/add': 'add_host',
     'hosts/update': 'update_host', 'hosts/delete': 'delete_host',
@@ -1433,7 +1441,7 @@ CALLS = {
 # The calls that carry a key or a secret value inwards, and those of a sign-in: a refusal of their params never quotes what
 # was sent.
 SECRET = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
-          'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage',
+          'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage', 'hosts/planUse',
           'plans/prepare', 'plans/answer', 'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'servers/signIn',
           'servers/giveUpSignIn', 'servers/signOut', 'folders/add', 'folders/update', 'skillsmp/setToken'}
 

@@ -222,6 +222,7 @@ class Directory:
     def __init__(self, engine, services) -> None:
         self.engine, self.services = engine, services
         self.plan_questions: dict = {}
+        self.plan_uses: dict = {}  # task id -> (until, the notice of a use no question was asked about)
         self.plan_lists: dict = {}
         self.hosts: list = []
         self.types: dict = {}
@@ -434,6 +435,7 @@ class Directory:
         they show of the settings, the rules, the roles and the allowed models, the outside servers and the granted
         folders: each is told as if all of it had changed (step 2's row 20, WP-229)."""
         self.plan_questions.clear()
+        self.plan_uses.clear()
         self.plan_lists.clear()
         self.forget_models(registration=True)
         self._subscription = None
@@ -508,6 +510,11 @@ class Directory:
             now = time.monotonic()
             self.plan_questions = {key: value for key, value in self.plan_questions.items() if value[0] > now}
             self.plan_questions[params['operationId']] = (now + 120, params)
+            self._emit('plan')
+        elif method == own.PLAN_USE:
+            now = time.monotonic()  # this too may come before the task id
+            self.plan_uses = {key: value for key, value in self.plan_uses.items() if value[0] > now}
+            self.plan_uses[params['taskId']] = (now + 120, params)
             self._emit('plan')
         elif method == own.HOSTS_CHANGED:
             # What the host's models say may change with it (a key replaced): asked again.

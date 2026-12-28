@@ -27,6 +27,13 @@ def remedy():
     return _('Check your ChatGPT sign-in and permission to use the plan.') + ' — ' + _('Manage Hosts')
 
 
+def registration(host):
+    """A host as a question about it was shown. Its two switches count from the next run: a change leaves the question."""
+    state = (host or {}).get('plan_state')
+    return dict(host, plan_state={key: value for key, value in state.items() if key not in ('ask', 'afterClose')}) \
+        if state else host
+
+
 def show(parent, body, title=None, *, welcome=False):
     if parent.get_root() is not None:
         dialog = Adw.AlertDialog(heading=title or _('ChatGPT'), body=body)
@@ -140,7 +147,7 @@ class PlanBar(Gtk.Box):
 
     def __init__(self, directory, refresh=None):
         super().__init__(visible=False, spacing=6, margin_start=6, margin_end=6)
-        self.directory, self.host = directory, None
+        self.directory, self.host, self.model = directory, None, None
         self.words = Gtk.Label(wrap=True, xalign=0, hexpand=True)
         self.append(self.words)
         self.link = usage()
@@ -151,7 +158,7 @@ class PlanBar(Gtk.Box):
         self.button.connect('clicked', self._clicked)
 
     def select(self, host, model=None):
-        self.host = host
+        self.host, self.model = host, model
         self.set_visible(bool(host and host.get('provider') == 'chatgpt'))
         if not self.get_visible():
             return
@@ -181,7 +188,7 @@ def command_question(window, item):
 
     def valid():
         return (not window._shutting_down and window.get_visible() and directory.engine is engine
-                and host and host == directory.host(item['hostId']) and host.get('plan_state')
+                and host and registration(host) == registration(directory.host(item['hostId'])) and host.get('plan_state')
                 and host.get('session_generation') == item['generation'] and time.monotonic() < until)
 
     def answer(yes, _after):
@@ -233,7 +240,7 @@ class Questions:
                 dialog.close()
         host = self.using.host
         if not self.quick and host and self.directory.host(host['id']) != host:
-            self.using.select(self.directory.host(host['id']))
+            self.using.select(self.directory.host(host['id']), self.using.model)
 
     def close(self):
         self.closed = True
@@ -243,6 +250,9 @@ class Questions:
         self.check()
 
     def ask(self):
+        _until, used = self.directory.plan_uses.pop(self.task, (0, None))
+        if used and not self.quick:  # Quick Ask shows its line all the while
+            self.using.select(self.directory.host(used['hostId']), used['model'])
         for key, (until, item) in list(self.directory.plan_questions.items()):
             if item['taskId'] == self.task and (item['action'] == 'quick') == self.quick:
                 del self.directory.plan_questions[key]
@@ -258,7 +268,7 @@ class Questions:
 
         def valid():
             def matches(old):
-                if old == host:
+                if registration(old) == registration(host):
                     return True
                 # A cold status may have arrived between submission and this question.
                 return (old and host and old.get('plan_state', {}).get('status') == 'unchecked'
@@ -267,7 +277,7 @@ class Questions:
             return (self.task == item['taskId'] and not tab.closing and ready
                     and tab.get_root() is not None and time.monotonic() < until
                     and host and host.get('plan_state') and host.get('session_generation') == item['generation']
-                    and host == directory.host(item['hostId'])
+                    and registration(host) == registration(directory.host(item['hostId']))
                     and (expected is None or matches(expected[0]) and expected[1] == model))
 
         def answer(allow, after):
@@ -308,12 +318,18 @@ class Questions:
         dialog.connect('closed', lambda *_args: GLib.source_remove(timer) if timer else None)
 
 
+def ask_title():
+    return _('Ask before each use')
+
+
 def privacy():
     return '\n\n'.join((
         _('Only for your own work, age 13 or older and at least the local age of digital consent. '
           'OpenAI receives an installation ID at sign-in. You may decline plan use.'),
         _('When you use the plan, OpenAI processes requests including history, files, instructions and tool results. '
           'Tureen keeps history locally and credentials in the desktop keyring.'),
+        _('Once plan use is allowed, Tureen uses it for what you start in its window without asking each time, unless '
+          '“{0}” is on. You find that switch here in Manage Hosts.').format(ask_title()),
         warning(),
         _('Sign Out stops local use. To revoke access in ChatGPT, open Settings → Security and login → '
           'Sign in with ChatGPT → Disconnect.')))
@@ -336,7 +352,19 @@ class SignIn(Gtk.Box):
         self.stop = Gtk.Button(label=_('Cancel'))
         self.stop.connect('clicked', self._cancel)
         self.link = usage()
-        for part in (self.status, Gtk.Label(wrap=True, xalign=0, label=privacy()), self.sign, self.stop,
+        self.saving = self.showing = False
+        self.ask_row = Adw.SwitchRow(
+            title=ask_title(), title_lines=0, subtitle_lines=0,
+            subtitle=_('When off, your chats, agents and Quick Ask use the plan without a question, and so do their roles, '
+                       'tools and sub-agents. Commands in a terminal always ask.'))
+        self.after_row = Adw.SwitchRow(
+            title=_('Let runs use the plan after I close the window'), title_lines=0, subtitle_lines=0,
+            subtitle=_('Counts where Tureen does not ask. Where it asks, the check box in each question decides.'))
+        self.choices = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
+        for row in (self.ask_row, self.after_row):
+            row.connect('notify::active', self._choose)
+            self.choices.append(row)
+        for part in (self.status, self.choices, Gtk.Label(wrap=True, xalign=0, label=privacy()), self.sign, self.stop,
                      self.link, self.end):
             self.append(part)
         self.disconnect = directory.connect('hosts', self.refresh)
@@ -367,6 +395,9 @@ class SignIn(Gtk.Box):
         self.end.set_visible(not waiting and status in ('cleanup', 'signedIn', 'unchecked', 'reconnect'))
         self.stop.set_visible(self.attempt is not None)
         self.link.set_visible(bool(state.get('plan')))
+        self.choices.set_visible(bool(state.get('plan')) and not waiting)
+        if not self.saving:
+            self._show_choices(state)
         text = _('Signed out')
         if waiting:
             text = _('Finish in your browser, or give it up.')
@@ -381,6 +412,39 @@ class SignIn(Gtk.Box):
         elif status == 'signedIn':
             text = _('Connected') if state['plan'] else _('Signed in. Plan use is off.')
         self.status.set_text(account(host) + '\n' + text)
+
+    def _show_choices(self, state):
+        self.shown = dict(ask=state.get('ask', True), afterClose=state.get('afterClose', False))
+        self.showing = True
+        self.ask_row.set_active(self.shown['ask'])
+        self.after_row.set_active(self.shown['afterClose'])
+        self.showing = False
+
+    def _choose(self, *_args):
+        """Tell the daemon what was pressed, one call at a time. A refusal puts the switch back."""
+        if self.showing or self.saving or self.closed:
+            return
+        pressed = dict(ask=self.ask_row.get_active(), afterClose=self.after_row.get_active())
+        changed = {key: value for key, value in pressed.items() if value != self.shown[key]}
+        if not changed:
+            return
+        self.saving = True
+        given = dict(id=self.host['id'], generation=self.host.get('session_generation', 0), **changed)
+
+        def chosen(state, error):
+            self.saving = False
+            if self.closed:
+                return
+            if error:
+                self.refresh()
+                show(self, error)
+                return
+            if pressed == dict(ask=self.ask_row.get_active(), afterClose=self.after_row.get_active()):
+                self._show_choices(state)
+            else:
+                self.shown = {key: state[key] for key in self.shown}
+                self._choose()  # pressed again meanwhile
+        worker(self.directory, lambda: self.engine.set_plan_use(given), chosen)
 
     def _start(self, *_args):
         if self.closed or self.opening or self.cancelling or self.attempt or not self.host.get('plan_state'):

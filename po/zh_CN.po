@@ -7650,6 +7650,26 @@ msgid "Let this run use the plan after I close the window"
 msgstr "关闭窗口后允许本次运行继续使用套餐"
 
 #: src/widgets/chatgpt.py
+msgid "Ask before each use"
+msgstr "每次使用前询问"
+
+#: src/widgets/chatgpt.py
+msgid "When off, your chats, agents and Quick Ask use the plan without a question, and so do their roles, tools and sub-agents. Commands in a terminal always ask."
+msgstr "关闭后，您的对话、代理和快速提问会直接使用套餐而不询问，其角色、工具和子代理也是如此。终端中的命令始终会询问。"
+
+#: src/widgets/chatgpt.py
+msgid "Let runs use the plan after I close the window"
+msgstr "关闭窗口后允许运行继续使用套餐"
+
+#: src/widgets/chatgpt.py
+msgid "Counts where Tureen does not ask. Where it asks, the check box in each question decides."
+msgstr "适用于 Tureen 不询问的情况。如果会询问，则由每次询问中的复选框决定。"
+
+#: src/widgets/chatgpt.py
+msgid "Once plan use is allowed, Tureen uses it for what you start in its window without asking each time, unless “{0}” is on. You find that switch here in Manage Hosts."
+msgstr "允许使用套餐后，除非“{0}”已开启，否则 Tureen 会对您在其窗口中启动的内容直接使用套餐，不再每次询问。该开关就在“管理主机”中。"
+
+#: src/widgets/chatgpt.py
 msgid "I reviewed usage. Allow new requests."
 msgstr "我已查看用量。允许新请求。"
 
@@ -8422,6 +8442,14 @@ msgstr "要在运行仍在进行时退出吗？"
 #: src/window_link.py
 msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
 msgstr "正在进行的运行会在 Tureen 关闭后继续，完成的结果会保留到您再次打开它时。若改为停止它们，则只保留它们目前已完成的内容。"
+
+#: src/window_link.py
+msgid "Runs that may use a ChatGPT plan only while the window is open end when Tureen closes. What they have done so far is kept."
+msgstr "只能在窗口打开时使用 ChatGPT 套餐的运行会在 Tureen 关闭时结束。它们目前已完成的内容会保留。"
+
+#: src/window_link.py
+msgid "Other runs that are working carry on, and what they finish is kept for when you open Tureen again. Stop them instead to keep only what they have done so far."
+msgstr "其他正在进行的运行会继续，完成的结果会保留到您再次打开 Tureen 时。若改为停止它们，则只保留它们目前已完成的内容。"
 
 #: src/window_link.py
 msgid "Stop and Quit"

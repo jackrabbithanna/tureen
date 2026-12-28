@@ -31,7 +31,7 @@ from ..providers.base import routing_refusal
 from ..settings_descriptors import SettingRefused
 from ..lanes import host_key
 from ..settings_store import SHORT_NAME, SHORT_NAME_LENGTH
-from . import own
+from . import own, plans
 from .errors import (CredentialRefusedError, HostError, HostNotFoundError, HostTimedOutError,
                      UnsupportedOperationError, invalid)
 
@@ -103,6 +103,8 @@ def _sign_error(code):
         return HostError(_('Use the same ChatGPT account or add a separate host.'))
     if code == 'timeout':
         return HostError(_('Sign-in timed out. Try again.'))
+    if code == 'storage':
+        return HostError(_('Changes could not be saved'))
     if code == 'unreached':
         return HostError(_('Could not reach OpenAI. Check your connection.'))
     return HostError(_('Check your ChatGPT sign-in and permission to use the plan.'))
@@ -212,7 +214,7 @@ class HostCalls(own.Part):
     def _plan_state(self, host, state):
         limited = state.plan and self.context.chatgpt.usage_paused(host, state.generation)
         return dict(label=state.label, generation=state.generation, status=state.status,
-                    plan=state.plan, limited=limited)
+                    plan=state.plan, limited=limited, ask=state.ask, afterClose=state.after_close)
 
     def host_status(self, params: Any) -> dict:
         given = own.params('hosts/status', self._in(params))
@@ -287,6 +289,22 @@ class HostCalls(own.Part):
             raise _sign_error(error.code) from None
         finally:
             self._hosts_changed(given['id'])
+
+    def set_plan_use(self, params: Any, holder=None) -> dict:
+        """`hosts/planUse`: whether Tureen asks before each use of this sign-in's plan (`ask`), and whether a run it does
+        not ask about goes on using it after its window closes (`afterClose`). A window's alone; no setting holds it."""
+        given = own.params('hosts/planUse', self._in(params))
+        if not plans.window(holder):
+            raise plans.refused()
+        sessions, host = self._needs_context().chatgpt, given['id']
+        try:
+            sessions.choose(host, given['generation'], given.get('ask'), given.get('afterClose'))
+            state = self._plan_state(host, sessions.snapshot(host))
+        except Failed as error:
+            raise _sign_error(error.code) from None
+        # Every window is told, and the lists of models stay: dropping them would cancel one a run is waiting for.
+        self._changed(own.HOSTS_CHANGED, {'hostIds': [host]})
+        return self._out(state)
 
     def review_host_usage(self, params: Any) -> dict:
         given = own.params('hosts/reviewUsage', self._in(params))

@@ -308,14 +308,21 @@ class WindowLink:
             self._reload_source = 0
 
 
-def ask_about_runs(window, then, working=True, waiting=False):
+def ask_about_runs(window, then, working=True, waiting=False, ending=0):
     """Quitting while runs work or wait for an answer: they carry on (`then(False)`), or those working are stopped
-    first (`then(True)`). Runs that wait stay stored as they wait (PM7), which the question says."""
+    first (`then(True)`). Runs that wait stay stored as they wait (PM7), which the question says. `working` may be how
+    many work, and `ending` how many of them use a ChatGPT plan they may not use without the window (`plans/ending`)."""
     if working:
-        dialog = Adw.AlertDialog(heading=_('Quit While Runs Are Working?'),
-                                 body=_('Runs that are working carry on after Tureen closes, and what they finish is '
-                                        'kept for when you open it again. Stop them instead to keep only what they '
-                                        'have done so far.'))
+        body = _('Runs that are working carry on after Tureen closes, and what they finish is '
+                 'kept for when you open it again. Stop them instead to keep only what they '
+                 'have done so far.')
+        if ending:
+            body = _('Runs that may use a ChatGPT plan only while the window is open end when Tureen closes. What they '
+                     'have done so far is kept.')
+            if working > ending:
+                body += '\n\n' + _('Other runs that are working carry on, and what they finish is kept for when you '
+                                   'open Tureen again. Stop them instead to keep only what they have done so far.')
+        dialog = Adw.AlertDialog(heading=_('Quit While Runs Are Working?'), body=body)
     else:
         dialog = Adw.AlertDialog(heading=_('Quit While Runs Wait for an Answer?'), body='')
     if waiting:

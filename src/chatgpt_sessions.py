@@ -10,7 +10,7 @@ from gi.repository import Gio
 
 from . import chatgpt_oauth as oauth
 from .chatgpt_oauth import Failed, Tokens
-from .chatgpt_records import Records, Registration
+from .chatgpt_records import ASKING, UNASKED, Records, Registration
 from .chatgpt_sign_in import Attempt, SignIns
 from .mcp.oauth_http import Stop
 
@@ -21,6 +21,8 @@ class State:
     status: str
     plan: bool
     generation: int
+    ask: bool = True  # whether the person is asked before each use, where plan use is granted
+    after_close: bool = False  # whether a run not asked about may go on using it after its window closes
 
 
 @dataclass
@@ -101,14 +103,24 @@ class Sessions:
                 status = 'cleanup'
             if status == 'signedIn' and entry.plan is None:
                 status = 'unchecked'
-            return State(entry.records.label, status, status == 'signedIn' and bool(entry.plan), entry.generation)
+            return entry.shown(status)
 
     def connected(self, host: str, generation: int) -> bool:
         """Preflight without looking up a token. The grant itself is checked at send time."""
         entry = self._entry(host)
         with entry.lock:
             entry.check(generation=generation)
-            return bool(entry.plan) and (entry.records.state == 'signedIn' or entry.renewing)
+            return entry.granted()
+
+    def choose(self, host: str, generation: int, ask: bool | None = None, after_close: bool | None = None) -> None:
+        """What the person chose of the plan's use in Manage Hosts, kept with this sign-in. Asks no keyring."""
+        entry = self._entry(host)
+        with entry.lock:
+            entry.check(generation=generation)
+            if not entry.granted():
+                raise Failed('planOff')
+            before = entry.records.choice or ASKING
+            entry.records.choose((before[0] if ask is None else ask, before[1] if after_close is None else after_close))
 
     def history_tag(self, host: str, generation: int) -> str:
         """Local to this sign-in, stable across a restart and ordinary token rotation. Grants no access."""
@@ -269,7 +281,7 @@ class SignIn:
                             return entry.state('cleanup')
                         self.welcome = verified.tokens.plan and not records.welcomed
                         records.welcomed |= self.welcome
-                        records.plan = verified.tokens.plan
+                        records.grant(verified.tokens.plan, UNASKED)
                         records.mark('signedIn')
                         return entry.state('signedIn', verified.tokens)
                 except Failed:
@@ -304,13 +316,22 @@ class _Entry:
     def state(self, status: str, tokens: Tokens | None = None) -> State:
         if status == 'signedIn':
             self.remember(bool(tokens and tokens.plan))
-        return State(self.records.label, status, status == 'signedIn' and bool(self.plan), self.generation)
+        return self.shown(status)
+
+    def shown(self, status: str) -> State:
+        return State(self.records.label, status, status == 'signedIn' and bool(self.plan), self.generation,
+                     *(self.records.choice or ASKING))
+
+    def granted(self) -> bool:
+        return bool(self.plan) and (self.records.state == 'signedIn' or self.renewing)
 
     def remember(self, plan: bool) -> None:
-        """What the tokens say of plan use, for the window after a restart too. It permits nothing by itself."""
+        """What the tokens say of plan use, for the window after a restart too. It permits nothing by itself. A grant found
+        here is no new sign-in: with no choice kept, Tureen asks."""
         self.plan = plan
-        if self.records.plan != plan:
-            self.records.plan = plan
+        before = self.records.plan, self.records.choice
+        self.records.grant(plan)
+        if (self.records.plan, self.records.choice) != before:
             try:
                 self.records.mark(self.records.state)
             except Failed:
@@ -378,7 +399,7 @@ class _Entry:
             self.records.save(self.records.slot, Registration(saved.issuer, saved.subject, saved.client_id, fresh))
             with self.lock:
                 self.check()
-                self.records.plan = fresh.plan
+                self.records.grant(fresh.plan)
                 self.records.mark('signedIn', new_history=fresh.scopes != old.scopes)
                 self.plan = fresh.plan
                 if fresh.scopes != old.scopes:
@@ -419,6 +440,7 @@ class _Entry:
         try:
             try:
                 with self.lock:
+                    records.choice = None
                     self.disable()
             finally:
                 self._cancel()

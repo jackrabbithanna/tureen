@@ -159,6 +159,8 @@ def _stream(engine, subscribe, notice) -> Callable:
 OWN_ACCESS = {
     'hosts/status': WINDOW, 'hosts/signIn': WINDOW, 'hosts/finishSignIn': WINDOW,
     'hosts/giveUpSignIn': WINDOW, 'hosts/signOut': WINDOW, 'hosts/reviewUsage': WINDOW,
+    # What is asked of a plan's use is the person's to choose at the window, and what ends with a window its own to ask.
+    'hosts/planUse': WINDOW, 'plans/ending': WINDOW,
     'plans/prepare': WRITE, 'plans/answer': WRITE,
     'sessions/get': READ, 'sessions/overview': READ, 'sessions/list': READ, 'sessions/search': READ,
     # A session's own settings are a window's to change for any session, a command's for a command's session alone
@@ -244,7 +246,8 @@ def _own(engine, name) -> Callable:
 
 def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
     """Tureen's own calls: each is the engine's call of `own.CALLS`."""
-    held = {'hosts/signIn', 'hosts/giveUpSignIn', 'hosts/finishSignIn', 'sessions/compact', 'plans/prepare', 'plans/answer'}
+    held = {'hosts/signIn', 'hosts/giveUpSignIn', 'hosts/finishSignIn', 'sessions/compact', 'plans/prepare', 'plans/answer',
+            'plans/ending', 'hosts/planUse'}
     owned = {'artifacts/write': engine._write_artifact, 'documents/extract': engine._extract,
              'documents/fetch': engine._fetch, 'documents/preview': engine._read_preview,
              'documents/media': engine._document_media, 'documents/discard': engine._discard_preview,

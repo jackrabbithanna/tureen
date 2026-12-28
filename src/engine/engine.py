@@ -1688,9 +1688,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 signing, holder.signing = holder.signing, None
                 discovery = list(holder.discovery)
                 holder.notify = None
-            active = [run for run in self._runs.values() if run.plan_access is not None
-                      and run.plan_access.holder is holder and run.plan_access.used and not run.plan_access.background
-                      and (run.stretch_open or run.pending_input is not None)]
+            active = self._ending_with(holder)
             self._attached.discard(holder)
             for task_id in [task_id for task_id, held in self._starters.items() if held is holder]:
                 del self._starters[task_id]
@@ -1711,6 +1709,12 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         for context_id in ended:
             self._drop_unkept(context_id)
         self._close_unreachable()
+
+    def _ending_with(self, holder: Optional[Holder]) -> list:
+        """The runs at work that use a ChatGPT plan and may not once `holder`'s connection closes. `_lock` held."""
+        return [run for run in self._runs.values() if run.plan_access is not None
+                and run.plan_access.holder is holder and run.plan_access.used and not run.plan_access.background
+                and (run.stretch_open or run.pending_input is not None)]
 
     def starter_here(self, task_id: str) -> bool:
         """Whether the connection that started run `task_id` is still open: always for a run started in process

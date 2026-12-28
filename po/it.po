@@ -7867,6 +7867,26 @@ msgid "Let this run use the plan after I close the window"
 msgstr "Consenti a questa esecuzione di usare il piano dopo la chiusura della finestra"
 
 #: src/widgets/chatgpt.py
+msgid "Ask before each use"
+msgstr "Chiedi prima di ogni uso"
+
+#: src/widgets/chatgpt.py
+msgid "When off, your chats, agents and Quick Ask use the plan without a question, and so do their roles, tools and sub-agents. Commands in a terminal always ask."
+msgstr "Se disattivato, le chat, gli agenti e la domanda rapida usano il piano senza chiedere, e così i loro ruoli, strumenti e sottoagenti. I comandi in un terminale chiedono sempre."
+
+#: src/widgets/chatgpt.py
+msgid "Let runs use the plan after I close the window"
+msgstr "Consenti alle esecuzioni di usare il piano dopo la chiusura della finestra"
+
+#: src/widgets/chatgpt.py
+msgid "Counts where Tureen does not ask. Where it asks, the check box in each question decides."
+msgstr "Vale quando Tureen non chiede. Quando chiede, decide la casella di ogni domanda."
+
+#: src/widgets/chatgpt.py
+msgid "Once plan use is allowed, Tureen uses it for what you start in its window without asking each time, unless “{0}” is on. You find that switch here in Manage Hosts."
+msgstr "Una volta consentito l’uso del piano, Tureen lo usa per ciò che avvii nella sua finestra senza chiedere ogni volta, a meno che «{0}» sia attivo. Trovi questo interruttore qui, in Gestisci server."
+
+#: src/widgets/chatgpt.py
 msgid "I reviewed usage. Allow new requests."
 msgstr "Ho verificato l’utilizzo. Consenti nuove richieste."
 
@@ -8639,6 +8659,14 @@ msgstr "Uscire mentre ci sono esecuzioni in corso?"
 #: src/window_link.py
 msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
 msgstr "Le esecuzioni in corso continuano dopo la chiusura di Tureen e ciò che completano viene conservato per quando lo riaprirai. Fermale invece per conservare solo ciò che hanno fatto finora."
+
+#: src/window_link.py
+msgid "Runs that may use a ChatGPT plan only while the window is open end when Tureen closes. What they have done so far is kept."
+msgstr "Le esecuzioni che possono usare un piano ChatGPT solo con la finestra aperta terminano alla chiusura di Tureen. Ciò che hanno fatto finora viene conservato."
+
+#: src/window_link.py
+msgid "Other runs that are working carry on, and what they finish is kept for when you open Tureen again. Stop them instead to keep only what they have done so far."
+msgstr "Le altre esecuzioni in corso continuano e ciò che completano viene conservato per quando riaprirai Tureen. Fermale invece per conservare solo ciò che hanno fatto finora."
 
 #: src/window_link.py
 msgid "Stop and Quit"

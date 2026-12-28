@@ -1,5 +1,5 @@
-"""ChatGPT registrations in libsecret. Only a slot selector, history tag, recovery state and whether plan use was granted
-live on disk (WP-386)."""
+"""ChatGPT registrations in libsecret. Only a slot selector, history tag, recovery state, whether plan use was granted
+and what the person chose of it live on disk (WP-386, WP-409)."""
 import hashlib
 import json
 import os
@@ -19,6 +19,12 @@ from .credentials import ABSENT, CredentialError
 STATES = ('out', 'pending', 'signedIn', 'reconnect', 'invalidClient', 'cleanup')
 SLOTS = ('a', 'b')
 READ = 64  # all that builds before 2026-12-28 read of a marker; they refuse one with a word they do not know
+# What the person chose in Manage Hosts: whether Tureen asks before each use of the plan, and whether a run that was not
+# asked about goes on using it after its window closes. `plan` with nothing after it is a sign-in made before there was
+# a choice, whose person was told that Tureen asks.
+ASKING = (True, False)
+UNASKED = (False, False)  # what a new sign-in starts with
+CHOICES = {'ask': ASKING, 'ask after': (True, True), 'unasked': UNASKED, 'unasked after': (False, True)}
 
 
 @dataclass(frozen=True, repr=False)
@@ -56,6 +62,16 @@ def _decode(value: str) -> Registration:
         raise Failed('registration') from None
 
 
+def _kept(tail: bytes) -> tuple[bool, tuple | None]:
+    """What a marker says after its first bytes: whether plan use was granted, and the choice. Words not known say
+    nothing of either."""
+    words = tail.decode('ascii', 'replace')
+    if words == 'plan':
+        return True, ASKING
+    choice = CHOICES.get(words.removeprefix('plan '))
+    return choice is not None and words.startswith('plan '), choice
+
+
 class Records:
     """Writes of a new sign-in go to the other slot first. A failed or cancelled write cannot replace a session."""
 
@@ -67,10 +83,11 @@ class Records:
         self.path = folder / ('chatgpt-session-' + digest)
         self.welcomed = False
         self.plan = False  # granted when last looked at: for the window's words, each request reads the tokens
+        self.choice: tuple | None = None  # one of CHOICES, kept with the sign-in until it ends; None where none was made
         self.history_tag = secrets.token_hex(16)
         try:
             with self.path.open('rb') as saved:
-                marker = saved.read(READ + 8)
+                marker = saved.read(READ + 32)
             slot, state, *tags = marker[:READ].decode('ascii').split()
             if tags and tags[-1] == 'welcome':
                 self.welcomed = True
@@ -82,7 +99,9 @@ class Records:
             if slot not in SLOTS or state not in STATES:
                 raise ValueError
             self.slot, self.state = slot, state
-            self.plan = state == 'signedIn' and marker[READ:] == b'plan'
+            granted, choice = _kept(marker[READ:])
+            self.plan = state == 'signedIn' and granted
+            self.choice = choice if granted or state != 'signedIn' else None
         except FileNotFoundError:
             self.slot, self.state = SLOTS[0], 'out'
         except (OSError, ValueError):
@@ -100,8 +119,11 @@ class Records:
             with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as temp:
                 try:
                     marker = f'{slot} {state} {tag}' + (' welcome' if self.welcomed else '')
-                    if self.plan and state == 'signedIn':
-                        marker = marker.ljust(READ) + 'plan'
+                    kept = ['plan'] if self.plan and state == 'signedIn' else []
+                    if self.choice is not None and not (kept and self.choice == ASKING):
+                        kept += [words for words, choice in CHOICES.items() if choice == self.choice]
+                    if kept:
+                        marker = marker.ljust(READ) + ' '.join(kept)
                     temp.write(marker.encode())
                     temp.flush()
                     os.fsync(temp.fileno())
@@ -116,6 +138,18 @@ class Records:
                     Path(temp.name).unlink(missing_ok=True)
         except OSError:
             raise Failed('storage') from None
+
+    def grant(self, plan: bool, new: tuple = ASKING) -> None:
+        """Whether plan use is granted, for the next `mark`. A choice made is kept while it is, `new` where there is none."""
+        self.plan, self.choice = plan, (self.choice or new) if plan else None
+
+    def choose(self, choice: tuple) -> None:
+        before, self.choice = self.choice, choice
+        try:
+            self.mark(self.state)
+        except Failed:
+            self.choice = before
+            raise
 
     def _call(self, method, *args):
         cancel = Gio.Cancellable()

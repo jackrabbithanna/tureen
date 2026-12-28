@@ -485,7 +485,7 @@ class DeadlineTests(ClientCase):
         for method in ('hosts/signIn', 'hosts/signOut'):
             self.assertEqual(found.pop(method), client_module.SIGN_IN_SECONDS)
         self.assertEqual(found.pop('hosts/finishSignIn'), 600 + client_module.KEYRING_SECONDS)
-        for method in ('plans/prepare', 'hosts/giveUpSignIn', 'hosts/reviewUsage'):
+        for method in ('plans/prepare', 'plans/ending', 'hosts/giveUpSignIn', 'hosts/reviewUsage', 'hosts/planUse'):
             self.assertEqual(found.pop(method), CALL_SECONDS)
         self.assertEqual(set(found.values()), {CALL_SECONDS})
         self.assertEqual(len(found), 116)  # what a run came to (`runs/outline`, WP-402), the session's diagrams and one of them (`sessions/diagrams`, `sessions/diagram`, WP-401), with the notes' 5 (WP-375), hosts/address, models/load (a job: the call returns at once), the library's 20 others, the store's 3, an agent's message answered (WP-372), the rules' 2,

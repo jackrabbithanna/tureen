@@ -37,6 +37,8 @@ log = logging.getLogger(__name__)
 # Stop and Quit stops.
 QUIT_SECONDS = 10.0
 STOP_SECONDS = 15.0
+# How long the question at Quit waits to hear which runs end with the window.
+ENDING_SECONDS = 2.0
 
 
 def tab_session(session, match_uid=None):
@@ -222,11 +224,46 @@ class TureenWindow(Adw.ApplicationWindow):
             return
         working, waiting = self.working_runs(), self.waiting_runs()
         if (working or waiting) and self.context.runs_outlive and self.link.lost is None:
-            from .window_link import ask_about_runs
-            self._runs_question = ask_about_runs(self, self._shut_down, bool(working), bool(waiting))
-            self._runs_question.connect('closed', lambda *args: setattr(self, '_runs_question', None))
+            if working and any(host['provider'] == 'chatgpt' for host in self.context.directory.hosts):
+                self._ask_what_ends()
+            else:
+                self._ask_about_runs(working, waiting, ())
             return
         self._shut_down(False)
+
+    def _ask_what_ends(self):
+        """Which runs end with this window, for using a ChatGPT plan, only the daemon knows: asked before the question."""
+        self._runs_question = asked = object()
+        engine = self.context.engine
+
+        def work():
+            try:
+                found = engine.ending_plans({}, timeout=ENDING_SECONDS)['taskIds']
+            except Exception:
+                log.warning('Which runs end with the window could not be asked', exc_info=True)
+                found = []
+            GLib.idle_add(lambda: done(found) and False)
+
+        def done(found):
+            if self._runs_question is not asked or self._shutting_down:
+                return
+            self._runs_question = None
+            working, waiting = self.working_runs(), self.waiting_runs()
+            if (working or waiting) and self.link.lost is None:
+                self._ask_about_runs(working, waiting, found)
+            else:
+                self._shut_down(False)  # they ended meanwhile
+        try:
+            self.context.services.control.submit(work)
+        except RuntimeError:
+            self._runs_question = None
+            self._shut_down(False)  # the workers are shut down: the application is going
+
+    def _ask_about_runs(self, working, waiting, ending):
+        from .window_link import ask_about_runs
+        self._runs_question = ask_about_runs(self, self._shut_down, len(working), bool(waiting),
+                                             len(set(ending).intersection(working)))
+        self._runs_question.connect('closed', lambda *args: setattr(self, '_runs_question', None))
 
     def working_runs(self):
         """The runs this window's tabs show working, by their ids. A tab of single responses has none that stays:

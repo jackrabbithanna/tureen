@@ -1,6 +1,8 @@
 """The window's plan host over the socket, with scripted browser, credentials and transport."""
+import threading
 import time
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
@@ -259,6 +261,120 @@ class PlanTests(test_agent_view.AgentCase):
         self.allow_task(window, tab)
         self.assertEqual(self.reach(tab, *rec.TERMINAL)['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.transport.posts), 1)
+
+    def choose(self, **choice):
+        self.context.engine.set_plan_use(dict(id=HOST, generation=self.sessions.generation(HOST), **choice))
+        pump_until(lambda: all((self.context.directory.host(HOST).get('plan_state') or {}).get(key) == value
+                               for key, value in choice.items()), timeout=WAIT)
+
+    def no_question(self, window):
+        self.assertNotIsInstance(window.get_visible_dialog(), Adw.AlertDialog)
+
+    def test_the_two_switches_of_a_registration(self):
+        from src.engine.client import EngineClient
+        from src.engine.connection import Connection, hello
+        self.registered()
+        self.assertTrue(self.sessions.state(HOST).plan)  # found by a check, as for a sign-in of an earlier build
+        self.read_key.reset_mock()
+        window, _tab = self.window()
+        manager = HostManagerDialog(self.context)
+        manager.present(window)
+        self.context.directory.load()
+        pump_until(lambda: (self.context.directory.host(HOST).get('plan_state') or {}).get('plan'), timeout=WAIT)
+        manager.show_edit_dialog(self.context.directory.host(HOST))
+        panel = window.get_visible_dialog().sign_in
+        pump_until(panel.ask_row.get_mapped, timeout=WAIT)
+
+        def shown():
+            return panel.ask_row.get_active(), panel.after_row.get_active()
+
+        def kept():
+            state = self.sessions.snapshot(HOST)
+            return state.ask, state.after_close
+        self.assertEqual(shown(), (True, False))
+        panel.ask_row.set_active(False)
+        pump_until(lambda: kept() == (False, False) and not panel.saving, timeout=WAIT)
+        # Pressed twice before the first is kept: the last press counts.
+        panel.after_row.set_active(True)
+        panel.ask_row.set_active(True)
+        pump_until(lambda: kept() == (True, True) and not panel.saving, timeout=WAIT)
+        self.assertEqual(shown(), (True, True))
+        # Changed in another window.
+        other = EngineClient(Connection.open(self.context.engine.client.connection.path, hello('test', '0', 'window')))
+        self.addCleanup(other.close)
+        other.set_plan_use(dict(id=HOST, generation=0, ask=False, afterClose=False))
+        pump_until(lambda: shown() == (False, False), timeout=WAIT)
+        with patch('src.chatgpt_records.os.replace', side_effect=OSError()):
+            panel.ask_row.set_active(True)
+            self.assertIn('could not be saved', self.alert(window).get_body())
+        self.assertEqual((shown(), kept()), ((False, False), (False, False)))
+        self.answer_dialog(window, 'close')
+        self.read_key.assert_not_called()
+        self.click(panel.end)
+        self.answer_dialog(window, 'close')
+        pump_until(lambda: not panel.choices.get_visible(), timeout=WAIT)
+        words = [part.get_text() for part in panel if isinstance(part, Gtk.Label)]
+        self.assertTrue(any(chatgpt.ask_title() in text for text in words))  # said before the next sign-in
+        window.get_visible_dialog().force_close()
+        manager.force_close()
+
+    def test_with_asking_off_the_line_tells_of_the_plan_and_nothing_asks(self):
+        self.storage.db.settings.set('approval.paid', 'never')
+        self.storage.db.settings.set('approval.network', 'never')
+        self.registered()
+        window, tab = self.window()
+        self.pick_plan(window, tab.options_panel, tab.chat_input)
+        self.choose(ask=False)
+        self.transport.replies = [[DELTA, FINISH]] * 3
+        for turn in ('First turn', 'Follow-up'):
+            self.send(tab, turn)
+            pump_until(tab.plan_use.using.get_mapped, timeout=WAIT)
+            self.assertIn(SLUG, tab.plan_use.using.words.get_text())
+            test_chat_view.ViewCase.settled(self, tab)
+            self.no_question(window)
+        self.assertEqual(len(self.transport.posts), 2)
+        # An agent whose own model is on another host, reaching the plan by a tool.
+        agent = self.conductor(window)
+        self.assertFalse(agent.plan_use.using.get_visible())
+        self.begin(agent, 'Say.', test_chat_view.calls(test_agent_view.made(
+            'generate_text', prompt='Say', model=dict(host=HOST, name=SLUG))), test_chat_view.answer('Done.'),
+                   tools=('generate_text',))
+        pump_until(agent.plan_use.using.get_mapped, timeout=WAIT)
+        self.assertIn('Work', agent.plan_use.using.words.get_text())
+        self.assertIn(SLUG, agent.plan_use.using.words.get_text())
+        self.settled(agent)
+        self.assertEqual(self.reach(agent, *rec.TERMINAL)['status']['state'], rec.COMPLETED)
+        self.assertEqual(len(self.transport.posts), 3)
+        self.no_question(window)
+
+    def test_the_question_at_quit_says_a_plan_run_ends(self):
+        self.storage.db.settings.set('approval.network', 'never')
+        self.registered()
+        window, tab = self.window()
+        self.pick_plan(window, tab.options_panel, tab.chat_input)
+        entered, release = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+
+        @contextmanager
+        def gate(*args, **kwargs):
+            entered.set()
+            release.wait(WAIT)
+            with self.sent(*args, **kwargs) as out:
+                yield out
+        self.choose(ask=False)
+        self.transport.replies = [[DELTA, FINISH]]
+        with patch.object(self.transport, 'response', gate), patch.object(window.context, 'runs_outlive', True):
+            self.send(tab, 'Wait here')
+            pump_until(lambda: entered.is_set() and window.working_runs(), timeout=WAIT)
+            window.request_shutdown()
+            window.request_shutdown()  # Ctrl+Q twice: one question
+            self.assertIn('ChatGPT plan', self.alert(window).get_body())
+            self.assertNotIn('carry on', self.alert(window).get_body())
+            self.answer_dialog(window, 'cancel')
+            self.assertFalse(window._shutting_down)
+            release.set()
+            test_chat_view.ViewCase.settled(self, tab)
+        self.assertEqual(self.task(tab)['status']['state'], rec.COMPLETED)
 
     def test_mcp_clients_cannot_choose_plan_but_can_remove_obsolete_entries(self):
         self.registered()
