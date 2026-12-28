@@ -338,6 +338,11 @@ def plan_file_name(title):
     return _file_name(title, 'plan', '.md')
 
 
+def diagram_file_name(title, kind):
+    """The name a diagram is offered under: its title, made as a recipe's name is, and its kind's ending."""
+    return _file_name(title, 'diagram', '.' + kind)
+
+
 def _most_read():
     """The most bytes of a file read as a recipe or an agent."""
     from .agent.recipe import MOST_BYTES
@@ -429,7 +434,8 @@ def choose_agent_import(parent, submit, done):
 
 def choose_save(parent, submit, title, name, data, done):
     """Ask where to save `data`, offering `name`, and write it there on a worker (`submit`); `done(error)` on the main loop
-    once it is written, with None or the words of why it is not. Nothing where the person chose no place."""
+    once it is written, with None or the words of why it is not. Nothing where the person chose no place. `data` may be a
+    function, which makes it on the worker."""
     from gi.repository import Gio, GLib, Gtk
     dialog = Gtk.FileDialog(title=title, initial_name=name)
 
@@ -442,7 +448,8 @@ def choose_save(parent, submit, title, name, data, done):
         def write():
             error = None
             try:
-                file.replace_contents(data, None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
+                made = data() if callable(data) else data
+                file.replace_contents(made, None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
             except Exception as exc:
                 error = (exc.message if isinstance(exc, GLib.Error) else str(exc)) or _('Error occurred.')
             GLib.idle_add(lambda: done(error) and False)

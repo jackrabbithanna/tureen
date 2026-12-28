@@ -39,7 +39,7 @@ from typing import Any, Dict, List, Optional
 
 from gi.repository import Adw, Gio, GLib, GObject, Graphene, Gtk, Pango
 
-from .. import plan_comments, plan_compare, run_words
+from .. import diagram_block, plan_comments, plan_compare, run_words
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..export import choose_save, plan_file_name
@@ -168,6 +168,7 @@ class PlanWindow(Adw.Window):
         super().__init__(application=root.get_application() if isinstance(root, Gtk.Window) else None, title=_('Plan'),
                          default_width=960, default_height=720, width_request=LEAST[0], height_request=LEAST[1])
         self.rows, self.engine, self.session_id = rows, rows.engine, session_id
+        diagram_block.tell(rows.engine)
         self.closed = False
         self.versions: List[dict] = []  # as the engine lists them, newest first
         self.texts: Dict[int, Optional[str]] = {}  # each version's as read, None for one no longer kept

@@ -8,6 +8,7 @@ from html.parser import HTMLParser
 from gi.repository import Gtk, Gdk, Gio, GLib, Graphene, Gsk, Pango, GObject, Adw
 
 from . import citations, math_render
+from .diagram_block import DiagramBlock
 from .markdown_syntax import FENCE, FENCE_CLOSE, FENCE_OPEN, table_start
 
 try:
@@ -742,6 +743,12 @@ class MarkdownView(Gtk.Box):
             sm.disconnect(self._theme_handler_id)
 
     def _on_theme_changed(self, style_manager: Any, pspec: Any) -> None:
+        child = self.get_first_child()
+        while child:
+            if isinstance(child, DiagramBlock):
+                child.restyle()
+            child = child.get_next_sibling()
+
         is_dark = style_manager.get_dark()
         scheme_name = "oblivion" if is_dark else "classic"
         
@@ -755,8 +762,9 @@ class MarkdownView(Gtk.Box):
             
         curr_child = self.get_first_child()
         while curr_child:
-            if curr_child.has_css_class("code-block"):
-                scrolled = getattr(curr_child, '_code_scrolled', None)
+            code = curr_child.code if isinstance(curr_child, DiagramBlock) else curr_child
+            if code.has_css_class("code-block"):
+                scrolled = getattr(code, '_code_scrolled', None)
                 if isinstance(scrolled, Gtk.ScrolledWindow):
                     view = scrolled.get_child()
                     if isinstance(view, GtkSource.View):
@@ -845,17 +853,18 @@ class MarkdownView(Gtk.Box):
         rest = text[offset:]
         start = 0
         for end in segment_ends(rest, complete=not streaming):
-            blocks = self._blocks(rest[start:end].rstrip(), {})
+            blocks = self._blocks(rest[start:end].rstrip(), {}, streaming)
             self._settled_widget = self._sync_view(blocks, self._settled_widget, trim=False)
             start = end
         if start:
             self._settled_text = text[:offset + start]
         tables: Dict[str, Optional[Dict[str, Any]]] = {}
-        self._sync_view(self._blocks(rest[start:], tables), self._settled_widget)
+        self._sync_view(self._blocks(rest[start:], tables, streaming), self._settled_widget)
         self._tables = tables
 
-    def _blocks(self, text: str, tables: Dict[str, Optional[Dict[str, Any]]]) -> List[Dict[str, Any]]:
-        """Parses one segment, recording the tables it parsed in `tables`."""
+    def _blocks(self, text: str, tables: Dict[str, Optional[Dict[str, Any]]], streaming: bool) -> List[Dict[str, Any]]:
+        """Parses one segment, recording the tables it parsed in `tables`. A diagram whose fence is open is still being
+        written while the text streams, and as it stands once it does not."""
         blocks = self._parse_blocks(text)
         for block in blocks:
             if block['type'] == 'table':
@@ -872,6 +881,8 @@ class MarkdownView(Gtk.Box):
                     block['data'] = data
             elif block['type'] != 'text':
                 block['content'] = self._unmarked(block['content'])  # no mark's place (`citations.marks`)
+                if block['type'] == 'diagram' and not streaming:
+                    block['closed'] = True
         return blocks
 
     def _parse_blocks(self, text: str) -> List[Dict[str, Any]]:
@@ -891,6 +902,7 @@ class MarkdownView(Gtk.Box):
                 
                 content_start_idx = i + 1
                 code_lines = []
+                closed = False
                 i = content_start_idx
                 while i < n:
                     curr_line = lines[i]
@@ -899,12 +911,16 @@ class MarkdownView(Gtk.Box):
                         c_indent, c_fence = close_match.groups()
                         if c_fence[0] == fence[0] and len(c_fence) >= len(fence):
                             i += 1
+                            closed = True
                             break
                     
                     code_lines.append(curr_line)
                     i += 1
                 
-                blocks.append({'type': 'code', 'lang': lang, 'content': "\n".join(code_lines)})
+                block = {'type': 'code', 'lang': lang, 'content': "\n".join(code_lines)}
+                if lang.lower().split()[:1] == ['mermaid']:
+                    block.update(type='diagram', closed=closed)
+                blocks.append(block)
                 continue
             
             text_buffer = []
@@ -955,6 +971,9 @@ class MarkdownView(Gtk.Box):
                 elif block['type'] == 'math' and isinstance(curr_child, MathBlock):
                     curr_child.set_tex(block['content'])
                     match = True
+                elif block['type'] == 'diagram' and isinstance(curr_child, DiagramBlock):
+                    curr_child.set(block['content'], block['closed'])
+                    match = True
             
             if match and curr_child:
                 prev_child = curr_child
@@ -989,6 +1008,11 @@ class MarkdownView(Gtk.Box):
              return TableBlock(block['data'], block['content'])
         elif block['type'] == 'math':
              return MathBlock(block['content'])
+        elif block['type'] == 'diagram':
+             code = self._create_code_widget(block['lang'], block['content'])
+             diagram = DiagramBlock(code, code._toolbar, lambda source: self._update_code_block(code, block['lang'], source))
+             diagram.set(block['content'], block['closed'])
+             return diagram
         else: # code
              return self._create_code_widget(block['lang'], block['content'])
 
@@ -1049,6 +1073,7 @@ class MarkdownView(Gtk.Box):
         copy_button.connect('clicked', lambda button: copy_text(button, wrapper._raw_code))
         toolbar.append(copy_button)
         wrapper.append(toolbar)
+        wrapper._toolbar = toolbar
         wrapper._preview = None
         if lang.lower() in ('markdown', 'md'):
             preview = MarkdownView(code, visible=False)

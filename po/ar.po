@@ -1590,6 +1590,73 @@ msgstr "نسخ الجدول"
 msgid "Copy TeX"
 msgstr "نسخ TeX"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "إظهار المصدر"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "نسخ المصدر"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "حفظ باسم…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "صورة SVG"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "صورة PNG"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "نص Mermaid"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "حفظ المخطط"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "حُفظ المخطط"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "تعذّر حفظ المخطط: {0}"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "مخطط ({0})"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "السطر {0}: {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "لا يمكن رسم المخططات على هذا التثبيت."
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "لا يستطيع Tureen رسم هذا النوع من المخططات."
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "هذا المخطط أكبر من أن يُرسم."
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "استغرق رسم هذا المخطط وقتًا طويلًا جدًا."
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "تعذّر رسم هذا المخطط."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "معاينة Markdown"

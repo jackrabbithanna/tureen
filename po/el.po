@@ -1629,6 +1629,73 @@ msgstr "Αντιγραφή πίνακα"
 msgid "Copy TeX"
 msgstr "Αντιγραφή TeX"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "Εμφάνιση πηγαίου κειμένου"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "Αντιγραφή πηγαίου κειμένου"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "Αποθήκευση ως…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "Εικόνα SVG"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "Εικόνα PNG"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Κείμενο Mermaid"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "Αποθήκευση διαγράμματος"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "Το διάγραμμα αποθηκεύτηκε"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "Δεν ήταν δυνατή η αποθήκευση του διαγράμματος: {0}"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "Διάγραμμα ({0})"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "Γραμμή {0}: {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "Δεν είναι δυνατή η σχεδίαση διαγραμμάτων σε αυτήν την εγκατάσταση."
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Το Tureen δεν μπορεί να σχεδιάσει αυτόν τον τύπο διαγράμματος."
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "Αυτό το διάγραμμα είναι πολύ μεγάλο για να σχεδιαστεί."
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "Η σχεδίαση αυτού του διαγράμματος διήρκεσε πάρα πολύ."
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "Δεν ήταν δυνατή η σχεδίαση αυτού του διαγράμματος."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Προεπισκόπηση Markdown"

@@ -1538,6 +1538,73 @@ msgstr "표 복사"
 msgid "Copy TeX"
 msgstr "TeX 복사"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "소스 보기"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "소스 복사"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "다른 이름으로 저장…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "SVG 이미지"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "PNG 이미지"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Mermaid 텍스트"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "다이어그램 저장"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "다이어그램을 저장했습니다"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "다이어그램을 저장할 수 없습니다: {0}"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "다이어그램({0})"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "{0}번째 줄: {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "이 설치에서는 다이어그램을 그릴 수 없습니다."
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Tureen은 이 유형의 다이어그램을 그릴 수 없습니다."
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "이 다이어그램은 너무 커서 그릴 수 없습니다."
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "이 다이어그램을 그리는 데 시간이 너무 오래 걸렸습니다."
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "이 다이어그램을 그릴 수 없습니다."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Markdown 미리 보기"

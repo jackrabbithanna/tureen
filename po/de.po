@@ -1636,6 +1636,73 @@ msgstr "Tabelle kopieren"
 msgid "Copy TeX"
 msgstr "TeX kopieren"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "Quelltext anzeigen"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "Quelltext kopieren"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "Speichern unter …"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "SVG-Bild"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "PNG-Bild"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Mermaid-Text"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "Diagramm speichern"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "Diagramm gespeichert"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "Das Diagramm konnte nicht gespeichert werden: {0}"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "Diagramm ({0})"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "Zeile {0}: {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "Mit dieser Installation können keine Diagramme gezeichnet werden."
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Tureen kann diese Art von Diagramm nicht zeichnen."
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "Dieses Diagramm ist zu groß zum Zeichnen."
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "Das Zeichnen dieses Diagramms hat zu lange gedauert."
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "Dieses Diagramm konnte nicht gezeichnet werden."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Markdown-Vorschau"

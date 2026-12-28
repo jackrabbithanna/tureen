@@ -67,6 +67,7 @@ src/daemon.py
 src/database.py
 src/decision.py
 src/decision_run.py
+src/diagram_block.py
 src/engine/agents.py
 src/engine/drafts.py
 src/engine/changes.py

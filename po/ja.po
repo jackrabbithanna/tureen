@@ -1539,6 +1539,73 @@ msgstr "表をコピー"
 msgid "Copy TeX"
 msgstr "TeX をコピー"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "ソースを表示"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "ソースをコピー"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "名前を付けて保存…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "SVG 画像"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "PNG 画像"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Mermaid テキスト"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "図を保存"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "図を保存しました"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "図を保存できませんでした: {0}"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "図 ({0})"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "{0} 行目: {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "このインストールでは図を描画できません。"
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Tureen はこの種類の図を描画できません。"
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "この図は大きすぎて描画できません。"
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "この図の描画に時間がかかりすぎました。"
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "この図を描画できませんでした。"
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Markdownをプレビュー"

@@ -1618,6 +1618,73 @@ msgstr "Nakili Jedwali"
 msgid "Copy TeX"
 msgstr "Nakili TeX"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "Onyesha Chanzo"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "Nakili Chanzo"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "Hifadhi Kama…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "Picha ya SVG"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "Picha ya PNG"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Maandishi ya Mermaid"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "Hifadhi Mchoro"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "Mchoro umehifadhiwa"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "Mchoro haukuweza kuhifadhiwa: {0}"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "Mchoro ({0})"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "Mstari {0}: {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "Michoro haiwezi kuchorwa kwenye usakinishaji huu."
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Tureen haiwezi kuchora aina hii ya mchoro."
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "Mchoro huu ni mkubwa mno kuchorwa."
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "Mchoro huu ulichukua muda mrefu mno kuchorwa."
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "Mchoro huu haukuweza kuchorwa."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Hakiki Markdown"

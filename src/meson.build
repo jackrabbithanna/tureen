@@ -103,6 +103,7 @@ tureen_sources = [
   'tool_calling.py',
   'decision.py',
   'decision_run.py',
+  'diagram_block.py',
   'tool_run.py',
   'image_run.py',
   'image_bounds.py',
@@ -525,6 +526,7 @@ tureen_diagram_sources = [
   'diagrams/__init__.py',
   'diagrams/helper.py',
   'diagrams/hints.py',
+  'diagrams/raster.py',
   'diagrams/renderer.py',
   'diagrams/settings.py',
 ]

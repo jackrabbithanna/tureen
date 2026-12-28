@@ -1601,6 +1601,73 @@ msgstr "Tabloyu Kopyala"
 msgid "Copy TeX"
 msgstr "TeX'i Kopyala"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "Kaynağı Göster"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "Kaynağı Kopyala"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "Farklı Kaydet…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "SVG Görseli"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "PNG Görseli"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Mermaid Metni"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "Diyagramı Kaydet"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "Diyagram kaydedildi"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "Diyagram kaydedilemedi: {0}"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "Diyagram ({0})"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "Satır {0}: {1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "Bu kurulumda diyagram çizilemiyor."
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Tureen bu tür bir diyagramı çizemez."
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "Bu diyagram çizilemeyecek kadar büyük."
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "Bu diyagramın çizilmesi çok uzun sürdü."
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "Bu diyagram çizilemedi."
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "Markdown Önizlemesi"

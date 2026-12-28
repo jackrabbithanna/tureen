@@ -1536,6 +1536,73 @@ msgstr "复制表格"
 msgid "Copy TeX"
 msgstr "复制 TeX"
 
+#: src/diagram_block.py
+msgid "Show Source"
+msgstr "显示源代码"
+
+#: src/diagram_block.py
+msgid "Copy Source"
+msgstr "复制源代码"
+
+#: src/diagram_block.py
+msgid "Save As…"
+msgstr "另存为…"
+
+#: src/diagram_block.py
+msgid "SVG Image"
+msgstr "SVG 图像"
+
+#: src/diagram_block.py
+msgid "PNG Image"
+msgstr "PNG 图像"
+
+#: src/diagram_block.py
+msgid "Mermaid Text"
+msgstr "Mermaid 文本"
+
+#: src/diagram_block.py
+msgid "Save Diagram"
+msgstr "保存图表"
+
+#: src/diagram_block.py
+msgid "Diagram saved"
+msgstr "图表已保存"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "The diagram could not be saved: {0}"
+msgstr "无法保存图表：{0}"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Diagram ({0})"
+msgstr "图表（{0}）"
+
+#: src/diagram_block.py
+#, python-brace-format
+msgid "Line {0}: {1}"
+msgstr "第 {0} 行：{1}"
+
+#: src/diagram_block.py
+msgid "Diagrams cannot be drawn on this installation."
+msgstr "此安装无法绘制图表。"
+
+#: src/diagram_block.py
+msgid "Tureen cannot draw this type of diagram."
+msgstr "Tureen 无法绘制这种类型的图表。"
+
+#: src/diagram_block.py
+msgid "This diagram is too large to draw."
+msgstr "此图表太大，无法绘制。"
+
+#: src/diagram_block.py
+msgid "This diagram took too long to draw."
+msgstr "绘制此图表耗时过长。"
+
+#: src/diagram_block.py
+msgid "This diagram could not be drawn."
+msgstr "无法绘制此图表。"
+
 #: src/markdown_view.py:422
 msgid "Preview Markdown"
 msgstr "预览 Markdown"
