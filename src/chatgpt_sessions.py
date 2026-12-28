@@ -79,6 +79,13 @@ class Sessions:
         """For caches and queued requests. Does not ask the keyring."""
         return self._entry(host).generation
 
+    def history_tag(self, host: str, generation: int) -> str:
+        """Local to this sign-in, stable across a restart and ordinary token rotation. Grants no access."""
+        entry = self._entry(host)
+        with entry.lock:
+            entry.check(generation=generation)
+            return entry.records.history_tag
+
     def usage_paused(self, host: str, generation: int) -> bool:
         entry = self._entry(host)
         with entry.lock:
@@ -184,7 +191,7 @@ class SignIn:
                     with entry.lock:
                         self._check()
                         # Commit, but keep use disabled until the previous slot has been removed.
-                        records.mark('cleanup', slot)
+                        records.mark('cleanup', slot, new_history=True)
                         entry.generation += 1
                         active = list(entry.active)
                 except Failed:
@@ -285,7 +292,7 @@ class _Entry:
             self.records.save(self.records.slot, Registration(saved.issuer, saved.subject, saved.client_id, fresh))
             with self.lock:
                 self.check()
-                self.records.mark('signedIn')
+                self.records.mark('signedIn', new_history=fresh.scopes != old.scopes)
                 if fresh.scopes != old.scopes:
                     self.generation += 1
             return fresh

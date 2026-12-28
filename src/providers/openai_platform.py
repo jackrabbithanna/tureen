@@ -550,14 +550,14 @@ def count_body(*settings, **named):
     return {name: value for name, value in responses_body(*settings, **named).items() if name not in NOT_COUNTED}
 
 
-def read_event(line):
+def read_event(line, loads=json.loads):
     """One line of the event stream: an event object, or None for event names and comments."""
     line = line.strip()
     if not line.startswith(b'data:'):
         return None
     try:
-        event = json.loads(line[5:].strip())
-    except (ValueError, UnicodeError):
+        event = loads(line[5:].strip())
+    except (ValueError, UnicodeError, RecursionError):
         event = None
     if not isinstance(event, dict):
         raise ProviderError(_('Invalid JSON received from the server'))

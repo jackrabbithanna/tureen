@@ -268,6 +268,7 @@ tureen_provider_sources = [
   'providers/openai.py',
   'providers/openai_platform.py',
   'providers/chatgpt.py',
+  'providers/chatgpt_tools.py',
   'providers/openrouter.py',
   'providers/registry.py',
   'providers/systemone.py',

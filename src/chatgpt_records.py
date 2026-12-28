@@ -1,8 +1,9 @@
-"""ChatGPT registrations in libsecret. Only a slot selector and recovery state live on disk (WP-386)."""
+"""ChatGPT registrations in libsecret. Only a slot selector, history tag and recovery state live on disk (WP-386)."""
 import hashlib
 import json
 import os
 import re
+import secrets
 import tempfile
 import threading
 from dataclasses import asdict, dataclass, replace
@@ -62,9 +63,14 @@ class Records:
         digest = hashlib.sha256(host.encode()).hexdigest()
         self.label = digest[:12].upper()
         self.path = folder / ('chatgpt-session-' + digest)
+        self.history_tag = secrets.token_hex(16)
         try:
             with self.path.open('rb') as saved:
-                slot, state = saved.read(64).decode('ascii').split()
+                slot, state, *tags = saved.read(64).decode('ascii').split()
+            if tags:
+                self.history_tag, = tags
+                if not re.fullmatch('[0-9a-f]{32}', self.history_tag):
+                    raise ValueError
             if slot not in SLOTS or state not in STATES:
                 raise ValueError
             self.slot, self.state = slot, state
@@ -77,17 +83,18 @@ class Records:
     def other(self) -> str:
         return SLOTS[self.slot == SLOTS[0]]
 
-    def mark(self, state: str, slot: str | None = None) -> None:
+    def mark(self, state: str, slot: str | None = None, *, new_history: bool = False) -> None:
         """Publish a complete marker. A crash during refresh or cleanup must never bring old tokens back."""
         slot = slot or self.slot
+        tag = secrets.token_hex(16) if new_history else self.history_tag
         try:
             with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as temp:
                 try:
-                    temp.write(f'{slot} {state}'.encode())
+                    temp.write(f'{slot} {state} {tag}'.encode())
                     temp.flush()
                     os.fsync(temp.fileno())
                     os.replace(temp.name, self.path)
-                    self.slot, self.state = slot, state
+                    self.slot, self.state, self.history_tag = slot, state, tag
                     fd = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY)
                     try:
                         os.fsync(fd)

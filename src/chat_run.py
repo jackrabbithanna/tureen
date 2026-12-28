@@ -1050,6 +1050,8 @@ def _carried(found, own, summary):
         ours = event.get('ours') or {}
         part = {'value': event['value'], 'provider': ours.get('provider'), 'hostId': ours.get('hostId'),
                 'model': ours.get('model'), 'summarised': summary is not None and index < summary}
+        if isinstance(ours.get('registration'), str):
+            part['registration'] = ours['registration']
         if isinstance(ours.get('encryptedValueType'), str):
             part['type'] = ours['encryptedValueType']
         if 'call' in ours:
@@ -1539,9 +1541,9 @@ class _Reply:
             for part, call_id in self.carried:
                 if call_id is None or call_id in ids:
                     kind_of = part.get('type') if isinstance(part.get('type'), str) else None
+                    metadata = ev.carried_metadata(kind, host_id, model, kind_of, call_id, part.get('registration'))
                     self.context.emit(ev.reasoning_encrypted_value('message', self.message.id, part['value'],
-                                                                   metadata=ev.carried_metadata(kind, host_id, model,
-                                                                                                kind_of, call_id)))
+                                                                   metadata=metadata))
         self.message.end(metadata=self.metadata(status, **figures))
 
 
@@ -1693,7 +1695,8 @@ def prepare(app, context, said, wire, retrieval, sees, asking, connection, model
         citable.documents = held
         citable.passages = [citations.passage(number, hit) for number, hit in enumerate(retrieval['hits'], 1)] \
             if apart and retrieval else []
-    messages = carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model)
+    messages = carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model,
+                           getattr(connection, 'registration', None))
     return messages, {'contextEstimate': estimate, 'historyImagesOmitted': True if omitted else None,
                       'historyDocumentsOmitted': True if left_out else None}
 

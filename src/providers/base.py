@@ -175,7 +175,7 @@ OPTION_LABELS = {'temperature': 'Temperature', 'top_p': 'Top P', 'seed': 'Seed',
 THOUGHT_BY = 'thoughtBy'
 
 
-def carried_for(messages, capabilities, host_id, kind, model):
+def carried_for(messages, capabilities, host_id, kind, model, registration=None):
     """`messages` as a provider of the type `kind` is sent them for `model` on the host `host_id`: what a reply
     carried (`carried`, from `chat_run.context_of`) is kept only where the type takes it back (`carries_reasoning`)
     and only the parts that host, type and model made, never one made before an agent's latest summary unless the type
@@ -200,6 +200,7 @@ def carried_for(messages, capabilities, host_id, kind, model):
                     for part in message['carried'] or ()
                     if isinstance(part, dict) and isinstance(part.get('value'), str)
                     and (part.get('hostId'), part.get('provider'), part.get('model')) == (host_id, kind, model)
+                    and part.get('registration') == registration and (kind != 'chatgpt' or registration)
                     and (capabilities.carries_past_summary or not part.get('summarised'))]
             if kept:
                 made['carried'] = kept

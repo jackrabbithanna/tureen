@@ -504,7 +504,8 @@ class CompactKind(RunKind):
         else:
             pages = connection.capabilities.page_tokens if read else 0
         return pages, lambda messages: carried_for(
-            messages, connection.capabilities, connection.host_id, connection.kind, target['model'])
+            messages, connection.capabilities, connection.host_id, connection.kind, target['model'],
+            getattr(connection, 'registration', None))
 
     def _beside(self, context, look: Look, row: dict, cut, fits) -> summaries.Beside:
         """The plan, the plan document and the skills that go with the summary, as an agent's run keeps them; `row` is

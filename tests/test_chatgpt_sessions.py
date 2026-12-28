@@ -131,6 +131,23 @@ class SessionsTests(unittest.TestCase):
         self.token()
         self.assertEqual(self.refresh[-1]['refresh_token'], 'new-refresh-' + CLIENT + 'one')
 
+    def test_history_tag_survives_rotation_and_restart_until_new_sign_in(self):
+        first = self.connect()
+        tag = self.sessions.history_tag('one', first.generation)
+        self.now += 91
+        self.token()
+        self.assertTrue(self.refresh)
+        self.restart()
+        self.assertEqual(self.sessions.history_tag('one', 0), tag)
+        self.subject = 'different'
+        with self.assertRaisesRegex(oauth.Failed, 'differentAccount'):
+            self.browser(consent=True).finish()
+        self.assertEqual(self.sessions.history_tag('one', 0), tag)
+        self.subject = SUB
+        newer = self.browser(consent=True).finish()
+        self.assertNotEqual(self.sessions.history_tag('one', newer.generation), tag)
+        self.assertRaises(oauth.Failed, self.sessions.history_tag, 'one', 0)
+
     def test_cancel_waiter_and_initiator_during_rotation(self):
         self.connect()
         self.now += 101

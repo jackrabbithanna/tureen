@@ -1863,6 +1863,8 @@ class AgentKind(RunKind):
         try:
             host, connection, sees, details = check_target(self.app, target, wire, images, cancel, documents)
             wire, sizes = with_sizes(self.app, connection, target['model'], details, wire, context.settings, cancel)
+            if connection.kind == 'chatgpt' and context.settings.get(MAX_OUTPUT):
+                connection.capabilities.require(WireOptions(options={'num_predict': context.settings[MAX_OUTPUT]}), host)
             wire = self._sending(context, connection, wire, details, sizes)
             connection.check(wire, host, target['model'], details)
             if connection.capabilities.cache_hour:
@@ -2173,7 +2175,8 @@ class AgentKind(RunKind):
         connection, model = stretch.connection, stretch.model
 
         def given(messages):
-            return carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model)
+            return carried_for(messages, connection.capabilities, connection.host_id, connection.kind, model,
+                               getattr(connection, 'registration', None))
         return _Request(messages, dict(base, **{CONTEXT: size.figures(), NEAR_FULL: True if near else None}), size,
                         failed, again, notes, given, found, trimming.left(details, found, owner), warn, citable)
 

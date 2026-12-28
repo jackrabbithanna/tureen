@@ -9,6 +9,8 @@ from typing import Any
 from gi.repository import Gio
 
 from ..chatgpt_oauth import Failed
+from ..structured import parse_json
+from . import chatgpt_tools as functions
 from . import openai_platform as platform
 from .base import OPTION_LABELS, Capabilities, Provider, supports
 from .openai import find, table, text
@@ -47,7 +49,7 @@ def describe(model):
     known = ['completion']
     details: dict = {'capabilities': known, 'thinking_levels': platform.thinking_levels(_efforts(model))}
     if model in platform.MODELS:
-        known.extend(('vision', 'documents'))
+        known.extend(('vision', 'documents', 'tools'))
         if model in platform.LIMITS:
             details['context_length'] = platform.LIMITS[model][0]
     if details['thinking_levels']:
@@ -60,7 +62,7 @@ def responses_body(model, messages, options=None, thinking=None, logprobs=False,
     """Build only the preview's allowed fields. All history is supplied anew."""
     refused = [*list(options or {}), *extra]
     for name, used in (('logprobs', logprobs), ('top_logprobs', top_logprobs is not None),
-                       ('format', format is not None), ('keep_alive', keep_alive is not None), ('tools', tools)):
+                       ('format', format is not None), ('keep_alive', keep_alive is not None)):
         if used:
             refused.append(name)
     if refused:
@@ -68,9 +70,10 @@ def responses_body(model, messages, options=None, thinking=None, logprobs=False,
     history = []
     for message in messages:
         role = message.get('role')
-        if role not in ('system', 'developer', 'user', 'assistant') or not isinstance(message.get('content', ''), str):
+        if (role not in ('system', 'developer', 'user', 'assistant', 'tool')
+                or not isinstance(message.get('content', ''), str)):
             raise _refused('input')
-        if message.get('tool_calls') or message.get('carried'):
+        if (message.get('tool_calls') or message.get('carried')) and role != 'assistant':
             raise _refused('tools')
         if (message.get('images') or message.get('documents')) and (role != 'user' or model not in platform.MODELS):
             raise _refused('input_image / input_file')
@@ -78,8 +81,17 @@ def responses_body(model, messages, options=None, thinking=None, logprobs=False,
     if images and (model not in platform.MODELS or not history or history[-1]['role'] != 'user'):
         raise _refused('input_image')
     platform.check_documents(history)
-    items = platform.input_items(history, images, carry=False)
+    try:
+        functions.check_history(history)
+        group = functions.namespace(tools) if tools else None
+    except (ValueError, TypeError, RecursionError):
+        raise _refused('tools') from None
+    if group and model not in platform.MODELS:
+        raise _refused('tools')
+    items = platform.input_items(history, images)
     for item in items:
+        if item.get('type') == functions.CALL:
+            item['namespace'] = functions.NAMESPACE
         if isinstance(item.get('content'), list):
             for part in item['content']:
                 if part['type'] == 'input_image' and not re.fullmatch(
@@ -89,6 +101,8 @@ def responses_body(model, messages, options=None, thinking=None, logprobs=False,
                         r'data:application/pdf;base64,[A-Za-z0-9+/]+=*', part['file_data']):
                     raise _refused('input_file')
     body: dict = {'model': model, 'input': items, 'stream': True, 'store': False}
+    if group:
+        body['tools'] = [group]
     if thinking is not None:
         body['reasoning'] = {'effort': platform.effort(thinking, _efforts(model))}
     return body
@@ -182,7 +196,7 @@ class _Request:
                 raise ProviderError(_('Invalid JSON received from the server'))
 
     def decode(self, line):
-        event = platform.read_event(line)
+        event = platform.read_event(line, parse_json)
         if event is not None:
             response = table(event.get('response'))
             if (event.get('type') in ('error', 'response.failed', 'response.incomplete', 'response.cancelled')
@@ -191,6 +205,7 @@ class _Request:
                 raise self.failure(None, event)
             if event.get('type') == 'response.output_text.delta':
                 # Hold a possible prefix across events so a split echo never reaches the message log.
+                event['length'] = len(text(event.get('delta')))
                 delta = self.pending + text(event.get('delta'))
                 if self.secret in delta:
                     raise ProviderError(_('The response failed.'))
@@ -214,11 +229,20 @@ class ChatGPTProvider(Provider):
     fixed_url = platform.URL
     label = default_name = name_example = 'ChatGPT'
     is_paid = True
-    capabilities = Capabilities(thinking_levels=True, documents=True, page_tokens=platform.PAGE_TOKENS,
-                                left_out=tuple(OPTION_LABELS))
+    capabilities = Capabilities(tools=True, carries_reasoning=True, thinking_levels=True, documents=True,
+                                page_tokens=platform.PAGE_TOKENS, left_out=tuple(OPTION_LABELS))
     sessions: Any = field(default=None, repr=False, compare=False)
     generation: int | None = None
     allows: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def registration(self):
+        if self.sessions is None or not self.host_id or self.generation is None:
+            return None
+        try:
+            return self.sessions.history_tag(self.host_id, self.generation)
+        except Failed as exc:
+            raise _local_error(exc) from None
 
     @classmethod
     def check_url(cls, url):
@@ -258,7 +282,8 @@ class ChatGPTProvider(Provider):
             raise _local_error(exc) from None
 
     def model_capabilities(self, details):
-        return replace(self.capabilities, documents=supports(details, 'documents') is True,
+        return replace(self.capabilities, tools=supports(details, 'tools') is True,
+                       documents=supports(details, 'documents') is True,
                        thinking_levels=supports(details, 'thinking') is True)
 
     def check(self, wire, host, model, details):
@@ -301,6 +326,8 @@ class ChatGPTProvider(Provider):
         self.guard(model, cancel)
         self.show_model(model, cancellable=cancel)
         self.guard(model, cancel)
+        round_ = functions.Round(body)
+        invalid = False
         with self._request(model) as request:
             lines = self.transport.stream_lines(platform.URL + '/v1/responses', body, timeout, cancel,
                                                 decode=request.decode, prepare=request.prepare, failure=request.failure)
@@ -310,14 +337,27 @@ class ChatGPTProvider(Provider):
                     if event is None:
                         continue
                     kind = event.get('type')
+                    if not invalid:
+                        try:
+                            round_.take(event)
+                        except (TypeError, ValueError, KeyError):
+                            # Keep streamed text and a subsequent failure's diagnostics, never partial calls.
+                            invalid = True
                     if kind == 'response.output_text.delta' and event.get('delta'):
                         yield {'message': {'content': text(event.get('delta'))}}
                     elif kind == 'response.completed':
                         response = table(event.get('response'))
-                        if response.get('status', 'completed') != 'completed':
+                        if invalid or response.get('status') != 'completed' or response.get('incomplete_details'):
                             raise request.failure(None, event)
                         figures = platform.counts(table(response.get('usage')), 0)
-                        yield dict(message={'content': request.pending}, done=True, done_reason='stop', **figures)
+                        try:
+                            message = round_.finish(response, request.secret, self.registration)
+                        except (TypeError, ValueError, KeyError, RecursionError):
+                            raise request.failure(None, event) from None
+                        self.guard(model, cancel)
+                        message['content'] = request.pending
+                        reason = 'tool_calls' if 'tool_calls' in message else 'stop'
+                        yield dict(message=message, done=True, done_reason=reason, **figures)
                         return
                 raise ProviderError(_('Response ended before completion.'))
             finally:
