@@ -14,6 +14,7 @@ How to build Tureen natively, run its checks, and understand how it is put toget
 - [PyYAML](https://pyyaml.org) 6.0 (MIT), to read the header of a skill's `SKILL.md`
 - [GTKSourceView](https://wiki.gnome.org/Projects/GtkSourceView) 5, for code highlighting
 - [ziamath](https://ziamath.readthedocs.io) (in `requirements.lock`), with the librsvg introspection data (Rsvg 2.0) and pycairo, for math rendering
+- JavaScriptCore 6.0 with its introspection data (part of WebKitGTK), for drawing diagrams
 
 Without ziamath, display equations are shown as TeX source and simple inline equations as plain text. Without librsvg or pycairo, equations are drawn through GTK's image loader, which can fail inside a sandbox.
 
@@ -27,11 +28,14 @@ On a Debian/Ubuntu installation whose GTK and libadwaita packages meet the minim
 sudo apt-get install meson ninja-build gettext desktop-file-utils python3-venv python3-gi \
   libgtk-4-dev libadwaita-1-dev libsoup-3.0-dev libsecret-1-dev \
   gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-soup-3.0 gir1.2-secret-1 \
-  libgtksourceview-5-dev gir1.2-gtksource-5 gir1.2-rsvg-2.0 python3-gi-cairo
+  libgtksourceview-5-dev gir1.2-gtksource-5 gir1.2-rsvg-2.0 python3-gi-cairo \
+  gir1.2-javascriptcoregtk-6.0
 python3 -m venv --system-site-packages .venv
 . .venv/bin/activate
 python -m pip install -r requirements.lock
 ```
+
+On Fedora, the package with JavaScriptCore and its introspection data is `javascriptcoregtk6.0`.
 
 Then build and install:
 
@@ -45,7 +49,7 @@ Run `tureen` to start the application.
 
 ### Installing another build
 
-Each build carries a stamp, a hash of the Python sources, schemas and built-in skills it installs. The next time Tureen starts, it closes a background service of another build with the same version number and starts its own, so the code just installed is what runs.
+Each build carries a stamp, a hash of the Python sources, schemas, built-in skills and Mermaid file it installs. The next time Tureen starts, it closes a background service of another build with the same version number and starts its own, so the code just installed is what runs.
 
 - **Close Tureen's window before you install.** A window open during an install keeps its old code, and starting Tureen again only raises that window.
 - **Runs that are working are closed as interrupted;** those waiting for an answer stay as they wait. A command never interrupts a run: see [Another version running](command-line.md#another-version-running).

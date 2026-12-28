@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> Green
+  Green --> Amber : after 30 s
+  Amber --> Red : after 3 s
+  Red --> Green : after 20 s
+  state Red {
+    [*] --> Waiting
+    Waiting --> Crossing : button
+  }
+  Amber --> [*]

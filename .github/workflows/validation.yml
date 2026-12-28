@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: sudo apt-get update && sudo apt-get install -y libgirepository1.0-dev libcairo2-dev gir1.2-soup-3.0 gir1.2-secret-1
+      - run: sudo apt-get update && sudo apt-get install -y libgirepository1.0-dev libcairo2-dev gir1.2-soup-3.0 gir1.2-secret-1 gir1.2-javascriptcoregtk-6.0
       - run: pip install PyGObject==3.50.0 -r requirements.lock ruff==0.17.6 mypy==2.4.1
       - name: Report whether bubblewrap starts here (reports only, never fails; WP-170)
         if: matrix.part == 1

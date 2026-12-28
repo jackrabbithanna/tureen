@@ -287,6 +287,7 @@ tureen_engine_sources = [
   'engine/calls.py',
   'engine/client.py',
   'engine/connection.py',
+  'engine/diagrams.py',
   'engine/drafts.py',
   'engine/engine.py',
   'engine/plans.py',
@@ -518,13 +519,35 @@ tureen_engine_schema = [
 
 install_data(tureen_engine_schema, install_dir: moduledir / 'engine' / 'schema')
 
+# Diagrams (step 20): the renderer, and beside it Mermaid, vendored with its licence and its notices, with the font
+# table that is Tureen's own.
+tureen_diagram_sources = [
+  'diagrams/__init__.py',
+  'diagrams/helper.py',
+  'diagrams/hints.py',
+  'diagrams/renderer.py',
+  'diagrams/settings.py',
+]
+
+install_data(tureen_diagram_sources, install_dir: moduledir / 'diagrams')
+
+tureen_mermaid = [
+  'diagrams/mermaid/mermaid.min.js',
+  'diagrams/mermaid/LICENSE',
+  'diagrams/mermaid/THIRD_PARTY_NOTICES',
+  'diagrams/mermaid/SOURCE',
+  'diagrams/mermaid/adwaita-sans.json',
+]
+
+install_data(tureen_mermaid, install_dir: moduledir / 'diagrams' / 'mermaid')
+
 # The stamp of this build (WP-383): a hash of every file installed above, from these lists and not from the installed
 # folder, where an earlier install may have left a file. The launcher reads it as a process starts.
 custom_target('build-stamp',
   input: [
     tureen_sources, tureen_widget_sources, tureen_provider_sources, tureen_engine_sources, tureen_cli_sources,
     tureen_tools_sources, tureen_agent_sources, tureen_skills_sources, tureen_builtin_skills, tureen_mcp_sources,
-    tureen_engine_schema,
+    tureen_engine_schema, tureen_diagram_sources, tureen_mermaid,
   ],
   output: 'build-stamp',
   command: [py3, files('../tools/build_stamp.py'), meson.current_source_dir(), '@OUTPUT@', '@INPUT@'],

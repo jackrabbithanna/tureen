@@ -1,0 +1,9 @@
+erDiagram
+  LIBRARY ||--|{ SHELF : has
+  SHELF ||--o{ BOOK : holds
+  READER }o--o{ BOOK : borrows
+  BOOK {
+    int id PK
+    string title
+    date returned "empty while lent"
+  }

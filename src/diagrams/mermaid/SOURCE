@@ -1,0 +1,13 @@
+mermaid.min.js, LICENSE and THIRD_PARTY_NOTICES are Mermaid's, copied unchanged from its npm package.
+
+Package:    mermaid 13.0.0, https://registry.npmjs.org/mermaid/-/mermaid-13.0.0.tgz (fetched 2026-12-27)
+SHA-512:    sha512-0Uk8PJOpT+swi1Pl+tuja0rpeBFNpC8KXNQwFqyBvggxR3ywmM6fA4JJDSJCTjFvPHSjlly7dsuedjHZR4GGIQ== (of the package)
+Files:      package/dist/mermaid.min.js, package/LICENSE, package/THIRD_PARTY_NOTICES
+SHA-256:    bf855332d909c8a5ec994c173e012110dea009ff1fc5d562cd736a76d4971bc5 (of mermaid.min.js)
+Licence:    MIT, in LICENSE beside it; see also THIRD-PARTY-NOTICES at the top of Tureen's source.
+
+adwaita-sans.json is not Mermaid's: it is Tureen's own, the widths of Adwaita Sans's letters, by which Mermaid measures
+text without the font. tools/mermaid_font_table.mjs makes it, with the generator in Mermaid's package
+(package/dist/font-table/generate.js), from the GNOME runtime's AdwaitaSans-Regular.ttf (the same file in GNOME 50 and 51,
+SHA-256 8381c33b9a44f066f2b99dba3d416a2342891e28c956a35dfd8d16ee2987e6d4), for the weights 400 and 700 and the ranges
+latin-ext, greek and cyrillic.

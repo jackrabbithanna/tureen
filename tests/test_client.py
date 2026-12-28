@@ -28,6 +28,7 @@ import test_image_run
 import test_model_conversation_run
 import test_reader
 from engine_kind import WAIT, Reader, normal, until
+from src.diagrams import renderer
 from src.engine import client as client_module
 from src.engine import engine as engine_module
 from src.engine import names
@@ -466,6 +467,8 @@ class DeadlineTests(ClientCase):
             self.assertEqual(found.pop(method), models.WRITE_SECONDS + CALL_SECONDS)
         # A revert puts files back each as a file tool keeps one, several of them: a few times its bound.
         self.assertEqual(found.pop('changes/revert'), 4 * os_write.KEEP_SECONDS + CALL_SECONDS)
+        # A diagram waits for those before it, then is drawn within its own time.
+        self.assertEqual(found.pop('diagrams/draw'), renderer.TURN_SECONDS + renderer.DRAW_SECONDS + CALL_SECONDS)
         # An export of the Flatpak's workspace copies up to half a gigabyte into a folder of the document portal.
         self.assertEqual(found.pop('workspace/export'), client_module.EXPORT_SECONDS)
         # A skill's removal walks the library, then waits for the desktop's trash.

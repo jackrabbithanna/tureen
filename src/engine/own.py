@@ -1278,6 +1278,22 @@ DEFS.update({
     'notices/answer#result': _object({'taken': FLAG}),
 })
 
+# Diagrams (`engine.diagrams`, WP-395): a Mermaid source drawn in the colours of a scheme, or with `check` only checked, which
+# gives neither picture nor text form. A faulty one is a result, `error`: `syntax` is Mermaid's own; `message` and `hint` are
+# English, for a model. The names are `diagrams.settings`' and `diagrams.renderer`'s, which the window does not load.
+DIAGRAM_SCHEMES = ('light', 'dark')
+DIAGRAM_REASONS = ('syntax', 'unsupported', 'limit', 'timeout', 'failed', 'unavailable')
+DIAGRAM_SAID = {'title': TEXT, 'description': TEXT}
+DIAGRAM_SIZE = {'type': ID, 'width': {'type': 'number'}, 'height': {'type': 'number'}}
+DEFS.update({
+    'diagrams/draw#params': _object({'source': TEXT, 'scheme': {'enum': list(DIAGRAM_SCHEMES)}}, {'check': FLAG}),
+    'diagrams/draw#result': {'oneOf': [
+        _object({**DIAGRAM_SIZE, 'svg': ID}, {**DIAGRAM_SAID, 'text': TEXT}), _object(DIAGRAM_SIZE, DIAGRAM_SAID),
+        _object({'error': _object({'reason': {'enum': list(DIAGRAM_REASONS)}, 'message': TEXT},
+                                  {'line': {'type': 'integer', 'minimum': 1}, 'column': {'type': 'integer', 'minimum': 1},
+                                   'hint': TEXT})})]},
+})
+
 # The daemon's own call, served by the daemon and not the engine (`daemon.Daemon`): an older daemon asked by a window
 # or a command of a later version to exit (`attach.EXIT`), with the notice it gives every connection as it goes. Fixed
 # for every release to come: a field may be added, which a daemon of today passes over, and none taken away or given
@@ -1383,6 +1399,7 @@ CALLS = {
     'changes/list': 'list_changes', 'changes/diff': 'diff_changes', 'changes/revert': 'revert_changes',
     'notes/list': 'list_notes', 'notes/add': 'add_note', 'notes/change': 'change_note', 'notes/forget': 'forget_note',
     'notes/forgetAll': 'forget_all_notes',
+    'diagrams/draw': 'draw_diagram',
     'notices/get': 'get_notices', 'notices/settle': 'settle_notices', 'notices/answer': 'answer_notice',
     'storage/retry': 'retry_storage'}
 # The calls that carry a key or a secret value inwards, and those of a sign-in: a refusal of their params never quotes what

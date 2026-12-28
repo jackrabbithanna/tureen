@@ -1,0 +1,12 @@
+classDiagram
+  class Instrument {
+    <<abstract>>
+    +String name
+    #int strings
+    +play(note) Sound
+  }
+  class Violin { +bow() }
+  class Orchestra { +tune() }
+  Instrument <|-- Violin
+  Orchestra o-- "1..*" Instrument : seats
+  note for Violin "Four strings"

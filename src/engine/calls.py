@@ -231,6 +231,8 @@ OWN_ACCESS = {
     'documents/import': WRITE, 'documents/saveWeb': WRITE, 'documents/discard': WRITE,
     'indexes/list': READ, 'indexes/create': WRITE, 'indexes/build': WRITE, 'indexes/delete': WRITE,
     'indexes/chunks': READ, 'indexes/chunkIds': READ, 'indexes/vector': READ, 'indexes/check': READ,
+    # It writes nothing, and asks nothing outside this computer.
+    'diagrams/draw': READ,
     'notices/get': WINDOW, 'notices/settle': WINDOW, 'notices/answer': WINDOW, 'storage/retry': WINDOW}
 
 
