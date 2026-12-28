@@ -295,10 +295,16 @@ class ChatCompactTests(ChatCompactCase):
     def notice(self, tab):
         def last():
             rows = self.shown(tab, tl.ASSISTANT)
-            row = tab.timeline.row_widget(rows[-1]) if rows else None
+            row = shown_row(tab.timeline, rows[-1]) if rows else None
             shown = row is not None and row.refused is not None and row.refused.get_visible()
             return row.refused.get_last_child() if shown else None
-        pump_until(lambda: last() is not None and last().compact is not None and last().compact.get_visible(), timeout=WAIT)
+
+        def ready():
+            notice = last()
+            return (notice is not None and notice.compact is not None and notice.compact.get_mapped()
+                    and notice.compact.get_sensitive())
+
+        pump_until(ready, timeout=WAIT)
         return last()
 
     def test_a_refused_turn_is_compacted_and_asked_again(self):

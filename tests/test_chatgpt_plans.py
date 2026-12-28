@@ -282,10 +282,9 @@ class OperationTests(Fixture, Case):
             threading.Thread(target=work, daemon=True).start()
             return replied
 
-        catalog = self.context.services.catalog
         for action in ('test', 'list'):
             self.watch()
-            entered, release = threading.Event(), threading.Event()
+            entered, other, release = threading.Event(), threading.Event(), threading.Event()
             original = self.transport.response
             blocked = []
 
@@ -294,7 +293,9 @@ class OperationTests(Fixture, Case):
                 if not blocked:
                     blocked.append(args[4])
                     entered.set()
-                    self.assertTrue(release.wait(WAIT))
+                else:
+                    other.set()
+                self.assertTrue(release.wait(WAIT))
                 with original(*args, **kwargs) as out:
                     yield out
             with patch.object(self.transport, 'response', wait_here):
@@ -303,7 +304,8 @@ class OperationTests(Fixture, Case):
                     self.assertTrue(entered.wait(WAIT))
                     if action == 'list':
                         second = start(self.second, self.second.prepare_plan(dict(hostId=HOST, action=action)))
-                        until(lambda: len(catalog._pending) == 2)
+                        # Hold both responses. A fast second request could finish between polls.
+                        self.assertTrue(other.wait(WAIT))
                     self.first.close()
                     until(blocked[0].is_cancelled)
                 finally:
