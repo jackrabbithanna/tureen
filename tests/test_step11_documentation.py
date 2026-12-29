@@ -13,18 +13,23 @@ text, since it loads GTK). Every `tureen agents` and `tureen run --agent` the pa
 and the name's length the saved agents' section gives are the source's; the desktop's actions the pages list are the
 desktop file's; and the index links the saved agents' section.
 
-Headless: no `gi`. Nothing is started and nothing is written."""
+What the pages say of the connection a run on a ChatGPT plan keeps open (WP-408) has the figures, the log's line and the
+link of `src/chatgpt_lines.py` and `src/providers/sockets.py`.
+
+Headless: no GTK. Nothing is started and nothing is written."""
 import re
 import shlex
 import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
 
-from src import export
+from src import chatgpt_lines, chatgpt_reasons, export
 from src.agent import context as contexts
 from src.agent import recipe, saved
 from src.cli import main as cli
 from src.cli import run as cli_run
 from src.import_words import thinking_labels
-from src.providers import openai_platform
+from src.providers import openai_platform, sockets
 from src.settings_policy import CHAT_TOOL_ROUNDS, MAX_TOOL_CALLS, MAX_TURNS
 from src.settings_registry import (CHAT_AUTOCOMPACT, DEFAULT_ASSUMED_CONTEXT, LIMIT_KEYS, MAX_RESULT, RESULT_SHARE,
                                    default_registry)
@@ -375,6 +380,34 @@ class ResultTests(unittest.TestCase):
         self.assertEqual(openai_platform.LIMITS['gpt-6.2-sol'], (1050000, 128000))
         self.assertEqual(openai_platform.LIMITS['gpt-5.4-mini'], (400000, 128000))
         self.assertIn('openai', anchors(DOCS / 'hosts-and-providers.md'))
+
+    def test_the_connection_a_plan_s_run_keeps_has_the_source_s_figures(self):
+        """WP-408: how long it rests and lasts, how many rest, its signal and its line in the log."""
+        within, after, age = (seconds // 60 for seconds in (
+            chatgpt_lines.RUN_REST_SECONDS, chatgpt_lines.KEPT_REST_SECONDS, chatgpt_lines.RENEW_SECONDS))
+        numbers = {8: 'eight'}
+        said = section('hosts-and-providers.md', 'The connection a run keeps open')
+        for words in (f'up to {within} minutes', f'{after} minutes more', f'{age} minutes old',
+                      f'At most {numbers[chatgpt_lines.RESTING]} stay open',
+                      f'up to {chatgpt_lines.OPEN_SECONDS} seconds'):
+            with self.subTest(words=words):
+                self.assertIn(words, said)
+        line = SimpleNamespace(task='…', key=SimpleNamespace(agent=None), cancel=Mock(),
+                               socket=SimpleNamespace(age=chatgpt_lines.RUN_REST_SECONDS, sent=6))
+        with self.assertLogs(chatgpt_lines.log, 'INFO') as told:
+            chatgpt_lines.Lines()._close(line, chatgpt_reasons.RESTED)
+        self.assertIn(f'`{told.records[0].getMessage()}`', said)
+        notice = section('hosts-and-providers.md', 'ChatGPT privacy notice')
+        for words in (f'up to {within} minutes at a time', f'up to {after} minutes after',
+                      f'every {sockets.KEEPALIVE_SECONDS} seconds', '(#the-connection-a-run-keeps-open)'):
+            with self.subTest(notice=words):
+                self.assertIn(words, notice)
+        cost = section('agents.md', 'Cost and context')
+        for words in (f'more than {within} minutes within a run', f'more than {after} minutes between two runs',
+                      f'within {after} minutes', '(hosts-and-providers.md#the-connection-a-run-keeps-open)',
+                      '(hosts-and-providers.md#when-tureen-asks-before-using-the-plan)', '**Ask before each use**'):
+            with self.subTest(cost=words):
+                self.assertIn(words, cost)
 
 
 class LinkTests(unittest.TestCase):
