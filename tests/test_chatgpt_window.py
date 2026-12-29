@@ -243,7 +243,9 @@ class PlanTests(test_agent_view.AgentCase):
         self.begin(tab, 'Plan it.')
         self.assertIn('Plan first', self.alert(window).get_body())
         self.allow_task(window, tab)
-        self.reach(tab, *rec.TERMINAL)
+        task = self.reach(tab, *rec.TERMINAL)
+        # Failed once on CI with nothing posted (2026-12-28) and no word why: the run's end says it from now on.
+        self.assertEqual(len(self.transport.posts), 1, task['status'])
         self.assertEqual(self.transport.posts[0]['model'], SLUG)
 
     def test_paused_after_grant_asks_again_after_rename(self):
