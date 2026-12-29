@@ -1237,12 +1237,12 @@ class RecipeViewTests(AgentCase):
                    and self.scrolls(tab) and self.in_view(tab.run_button, window), timeout=WAIT)
         self.assertEqual(tab.split.get_position(), moved)
 
-    def test_the_new_agent_s_own_tab_begins_at_a_third_and_a_recipe_s_by_its_form(self):
-        """A session's tab has the same handle, placed at a third (`share`); a recipe's places its form by its height."""
+    def test_the_new_agent_s_own_tab_begins_at_two_fifths_and_a_recipe_s_by_its_form(self):
+        """A session's tab has the same handle, placed at two fifths (`share`); a recipe's places its form by its height."""
         window, _first = self.window()
         tab = self.opened(window.new_agent_tab())
         self.assertIsInstance(tab.split, RunSplit)
-        self.assertEqual(tab.split.share, 1 / 3)
+        self.assertEqual(tab.split.share, 2 / 5)
         self.assertIs(tab.editor.get_parent(), tab.split)
         self.recipe('Short', 1)
         recipe_tab = self.run_recipe(window, 'Short')

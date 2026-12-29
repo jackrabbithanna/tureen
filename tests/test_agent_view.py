@@ -762,8 +762,8 @@ class AgentViewTests(AgentCase):
         self.assertIn('new_agent', NEW_TAB_ACTIONS)
         self.assertNotIn('new_conductor', NEW_TAB_ACTIONS)
 
-    def test_a_session_s_editor_begins_at_a_third_or_its_least_its_folders_scroll_run_in_view(self):
-        """The editor begins at a third of the height, or at its least height where that is more; the folders scroll under
+    def test_a_session_s_editor_begins_at_two_fifths_or_its_least_its_folders_scroll_run_in_view(self):
+        """The editor begins at two fifths of the height, or at its least height where that is more; the folders scroll under
         the task and Run."""
         window, _first = self.window()
         window.set_default_size(1000, 800)
@@ -772,14 +772,14 @@ class AgentViewTests(AgentCase):
         pump_until(lambda: len(window.sections['agents'].tabs()) == 1, timeout=WAIT)
         tab = self.opened(window.sections['agents'].tabs()[0])
         split = tab.split
-        self.assertEqual(split.share, 1 / 3)
+        self.assertEqual(split.share, 2 / 5)
         pump_until(lambda: split.placed and tab.get_height() > 0
                    and tab.timeline.get_height() == split.get_position(), timeout=WAIT)
         editor = tab.editor
         given = editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
         least = editor.measure(Gtk.Orientation.VERTICAL, split.get_width()).minimum
         self.assertGreaterEqual(given, least)
-        self.assertLessEqual(abs(given - max(least, split.get_height() / 3)), 8, (given, least, split.get_height()))
+        self.assertLessEqual(abs(given - max(least, split.get_height() * 2 / 5)), 8, (given, least, split.get_height()))
         self.assertIs(split.get_start_child().get_first_child(), tab.timeline)
         self.assertIs(split.get_end_child(), editor)
         # The agent, the task and Run stay put, with the folder picker's line under the task; the folders under

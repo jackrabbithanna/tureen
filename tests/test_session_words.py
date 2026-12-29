@@ -232,9 +232,10 @@ class SessionWordsTests(WordsCase):
                 self.assertLessEqual(tab.side.pane.measure(Gtk.Orientation.HORIZONTAL, -1).minimum, PANE_LEAST)
         bar = tab.session_panels['instructions'].get_vadjustment()
         pump_until(lambda: bar.get_upper() > bar.get_page_size() > 0, timeout=WAIT)
-        bar.set_value(bar.get_upper())
 
         def seen():
+            # Scrolled to its end at each look: the panel may still grow after the first (CI's display, `ab8ae6e`).
+            bar.set_value(bar.get_upper() - bar.get_page_size())
             found, box = tab.own_words.open.compute_bounds(tab.session_panels['instructions'])
             return found and box.get_y() + box.get_height() <= tab.session_panels['instructions'].get_height()
         pump_until(seen, timeout=WAIT)
