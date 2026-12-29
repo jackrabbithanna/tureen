@@ -18662,7 +18662,7 @@ msgstr "智能体发送消息"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "允许智能体在工作途中通过桌面通知告诉您一些事情。"
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "记忆"
 
@@ -18866,8 +18866,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "记忆已对所有智能体关闭：这些笔记不会发送给任何智能体。请使用首选项中“记忆”页面顶部的开关将其打开。"
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
-msgstr "记忆已对此智能体关闭：这些笔记不会发送给它。请使用侧边窗格中“工具”下的“记忆”开关将其打开。"
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "记忆已对此智能体关闭：这些笔记不会发送给它。请使用上方的“记忆”开关将其打开。"
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

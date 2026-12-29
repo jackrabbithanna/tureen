@@ -248,7 +248,7 @@ class PageTests(SkillsCase):
             pump_until(lambda: asked.call_count == 1 and not page.reading, timeout=WAIT)
         self.assertIs(self.row(page, 'sums'), row)
 
-    def test_the_skills_are_the_fourth_panel_used_with_the_lower_half_folded_and_not_while_the_tab_is_read(self):
+    def test_the_skills_are_the_fifth_panel_used_with_the_lower_half_folded_and_not_while_the_tab_is_read(self):
         self.skill(self.agents_place, 'sums', description='Adds up ' + 'a great many figures ' * 20)
         self.switched('agents', 'sums')
         tab = self.tab()
@@ -256,7 +256,7 @@ class PageTests(SkillsCase):
         self.click(tab.side.buttons['skills'])
         page = tab.skills_page
         pump_until(lambda: page.get_mapped() and page.found is not None and not page.reading and page.rows, timeout=WAIT)
-        self.assertEqual((tab.folded, list(tab.side.buttons)[:4]), (True, ['plan', 'changes', 'tools', 'skills']))
+        self.assertEqual((tab.folded, list(tab.side.buttons)[:5]), (True, ['plan', 'changes', 'memory', 'tools', 'skills']))
         self.assertEqual((tab.side.buttons['skills'].get_tooltip_text(), tab.side.counts['skills'].get_visible()),
                          (_('Skills'), False))
         self.assertNotIn('skills', tab.page_scrollers)

@@ -64,7 +64,7 @@ class ToolsPanelTests(OutsideViewCase):
         self.assertTrue(tab.folded)
         self.assertEqual(self.count(tab), self.counted(tab))
         switches = tab.switches
-        for control in (tab.tool_search, switches.files_switch, tab.memory_switch, *switches.switches.values()):
+        for control in (tab.tool_search, switches.files_switch, *switches.switches.values()):
             self.assertTrue(control.is_ancestor(tab.tools_panel) and control.get_mapped() and control.is_sensitive(),
                             control)
         # Each switched off, and two on: named in the draft, the loop's own that stay on after them.
@@ -97,13 +97,13 @@ class ToolsPanelTests(OutsideViewCase):
                          (f'2/{len(saved.switches.switches)}', False, False))
         self.assertEqual(self.ran(saved, 'Look around.')['tools'], named)
 
-    def test_memory_comes_first_and_the_search_stands_over_the_tools_it_filters(self):
+    def test_the_search_comes_first_over_the_tools_it_filters(self):
         alpha = self.serve('alpha', tool('moon'))
         window, _first = self.window()
         tab = self.tab(window)
         group = self.group(tab.switches, alpha)
         self.panel(tab)
-        parts = (tab.memory_switch, tab.tool_search, tab.tools_list, tab.switches.files_group, group)
+        parts = (tab.tool_search, tab.tools_list, tab.switches.files_group, group)
         pump_until(lambda: all(part.get_mapped() and part.get_height() > 0 for part in parts), timeout=WAIT)
 
         def tops():
@@ -112,9 +112,9 @@ class ToolsPanelTests(OutsideViewCase):
         # What the search leaves out is of the tools alone.
         tab.tool_search.set_text('no such tool')
         pump_until(lambda: not group.get_visible(), timeout=WAIT)
-        self.assertTrue(all(part.get_mapped() for part in parts[:2]))
-        # The plan's switches and the question's are on the Plan panel (WP-426).
-        for switch in (tab.plan_page.switch, tab.guards.plan_first.row, tab.ask_switch):
+        self.assertTrue(tab.tool_search.get_mapped())
+        # The plan's switches and the question's are on the Plan panel (WP-426), memory's on its own (WP-427).
+        for switch in (tab.plan_page.switch, tab.guards.plan_first.row, tab.ask_switch, tab.memory_switch):
             self.assertFalse(switch.is_ancestor(tab.tools_panel))
 
     def test_a_server_s_group_and_the_search_in_a_panel_as_narrow_as_the_pane_may_be(self):
@@ -176,13 +176,13 @@ class ToolsPanelTests(OutsideViewCase):
         window, _first = self.window()
         tab = self.tab(window)
         self.panel(tab)
-        self.assertTrue(tab.memory_switch.is_sensitive() and tab.tool_search.is_sensitive())
+        self.assertTrue(tab.tool_search.is_sensitive())
         tab.loading = True
         tab._changed()
-        self.assertFalse(tab.memory_switch.is_sensitive() or tab.tool_search.is_sensitive())
+        self.assertFalse(tab.tool_search.is_sensitive())
         tab.loading = False
         tab._changed()
-        self.assertTrue(tab.memory_switch.is_sensitive() and tab.tool_search.is_sensitive())
+        self.assertTrue(tab.tool_search.is_sensitive())
 
 
 if __name__ == '__main__':

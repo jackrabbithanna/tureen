@@ -19012,7 +19012,7 @@ msgstr "Ένας πράκτορας στέλνει μήνυμα"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Να μπορεί ένας πράκτορας να σας λέει κάτι στη μέση της εργασίας του, με μια ειδοποίηση στην επιφάνεια εργασίας."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "Μνήμη"
 
@@ -19217,8 +19217,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "Η μνήμη είναι ανενεργή για κάθε πράκτορα: αυτές οι σημειώσεις δεν αποστέλλονται σε κανέναν. Ενεργοποιήστε την με τον διακόπτη στην κορυφή της σελίδας «Μνήμη» στις Προτιμήσεις."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
-msgstr "Η μνήμη είναι ανενεργή για αυτόν τον πράκτορα: αυτές οι σημειώσεις δεν του αποστέλλονται. Ενεργοποιήστε την με τον διακόπτη «Μνήμη» στα «Εργαλεία» του πλευρικού πλαισίου."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "Η μνήμη είναι ανενεργή για αυτόν τον πράκτορα: αυτές οι σημειώσεις δεν του αποστέλλονται. Ενεργοποιήστε την με τον διακόπτη «Μνήμη» παραπάνω."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

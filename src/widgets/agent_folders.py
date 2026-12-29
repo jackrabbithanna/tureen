@@ -547,10 +547,6 @@ class FolderPicker(Gtk.Box):
         allows = own == 'never' if own is not None and (session or own != 'never') else self.new_trust == 'trusted'
         return ('trusted' if allows else 'ask'), session
 
-    def add_section(self, section: Gtk.Widget) -> None:
-        """Put a section of the page's owner under the folders and what is said of them, above the workspace's files."""
-        self.insert_child_after(section, self.workspace_box.get_prev_sibling())
-
     @property
     def loaded(self) -> bool:
         return self.granted is not None

@@ -68,14 +68,16 @@ The tab is split in two by a handle you can drag: the run above, and below it wh
 
 | Page | What it holds |
 | --- | --- |
-| **Folders** | **Working Folder**, **No folder chosen** to begin with, with **Choose Folder…**; **Further Folders**, a line for each one chosen, with **Add Folder…**; for each of these that is granted, its trust level and **Folder Settings…**, which opens that folder's settings in Preferences; **Memory**, the notes agents keep of those folders (see [The notes on the Folders page](#the-notes-on-the-folders-page)); and, where the working folder is the Flatpak's workspace, **Workspace Files**. See [Granting a folder](os-agent.md#granting-a-folder) |
+| **Folders** | **Working Folder**, **No folder chosen** to begin with, with **Choose Folder…**; **Further Folders**, a line for each one chosen, with **Add Folder…**; for each of these that is granted, its trust level and **Folder Settings…**, which opens that folder's settings in Preferences; and, where the working folder is the Flatpak's workspace, **Workspace Files**. See [Granting a folder](os-agent.md#granting-a-folder) |
 | **Instructions** | The orchestrator's instructions for this tab (see [The instructions](#the-instructions)) |
 
 **The session's plan** is beside both halves, in a pane at the right of the tab that is as high as the tab. **Plan**, the button in the strip at the tab's right edge, opens and closes it, and so does Shift+F9. In the pane are the session's steps and its plan document, with **Open Plan** for [the plan window](planning.md#the-plan-window), its [named diagrams](diagrams.md#named-diagrams), and each sub-agent's steps; and under these the switches **Plan tool**, with **Plan first** under it (see [Planning](planning.md)), and **Ask a Question** (see [Questions with options](planning.md#questions-with-options)). While steps are left, the number under the button says how many are done, such as **2/5**. The pane also opens by itself at a session's first plan: see [The Plan page](planning.md#the-plan-page).
 
-**The tools** a run is given are in the same pane, as high as the tab. **Tools**, the third button in the strip, opens them, also while the lower half is folded. From the top: **Memory** (see [Memory](#memory)); **Search tools**, then a switch for each of Tureen's tools, **Create skills** among them; **Files and Commands**, the tools that work on files, under one switch that turns them all on or off; and each outside server's tools under its name (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)). Once the tools are read, the number under the button says how many are on, such as **16/18**. A recipe's tab has no such button.
+**What agents keep between sessions** is in the same pane, as high as the tab. **Memory**, the third button in the strip, opens it, also while the lower half is folded: the switch **Memory**, and under it the notes of the folders chosen (see [The notes in the side pane](#the-notes-in-the-side-pane)). A recipe's tab has no such button.
 
-**The skills** a run is offered are in the same pane too, under **Skills**, the fourth button in the strip: **Skills**, a switch for all of them; **Search skills**, by name or description; then each skill a run would be offered, by the place it is kept in, the working folder's project first, with a choice for this session: **Off**, **Model Chooses** or **Always Loaded**. Click a skill to read it. A recipe's tab has no such button.
+**The tools** a run is given are in the same pane too, under **Tools**, the fourth button in the strip. From the top: **Search tools**, then a switch for each of Tureen's tools, **Create skills** among them; **Files and Commands**, the tools that work on files, under one switch that turns them all on or off; and each outside server's tools under its name (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)). Once the tools are read, the number under the button says how many are on, such as **16/18**. A recipe's tab has no such button.
+
+**The skills** a run is offered are in the same pane too, under **Skills**, the fifth button in the strip: **Skills**, a switch for all of them; **Search skills**, by name or description; then each skill a run would be offered, by the place it is kept in, the working folder's project first, with a choice for this session: **Off**, **Model Chooses** or **Always Loaded**. Click a skill to read it. A recipe's tab has no such button.
 
 **The other settings of the session** are in the same pane, each under a button of its own below **Skills**. A recipe's tab has none of these buttons.
 
@@ -136,7 +138,7 @@ A *note* is a sentence or two an agent keeps for later sessions, such as "The te
 - **What an agent may change:** it saves a note for its working folder or for every folder, and changes or deletes those alone. A further folder's notes it reads, and **Find Notes** says which folder each is of; one it wants to change or delete is refused without asking you, since only you can. Where two of a run's folders lie in one granted folder, that folder's notes are sent once.
 - **Words change no permission.** The agent is told that a note was true when it was written and may not be now, and that it permits nothing.
 - **Limits:** 500 characters a note, on one line, and 200 notes for each folder and 200 for every folder. One more is refused until one is forgotten.
-- **To turn it off** for one agent, switch **Memory** off under **Tools** in the tab's side pane; a [saved agent](#saved-agents) keeps that, and **Small Model** has it off. For every agent, it is the switch **Memory** at the top of the **Memory** page of Preferences, on to begin with: the setting `agent.memory`. Off, a run is sent no note and has none of the three tools. The notes there are stay.
+- **To turn it off** for one agent, switch **Memory** off under **Memory** in the tab's side pane; a [saved agent](#saved-agents) keeps that, and **Small Model** has it off. For every agent, it is the switch **Memory** at the top of the **Memory** page of Preferences, on to begin with: the setting `agent.memory`. Off, a run is sent no note and has none of the three tools. The notes there are stay.
 
 **The Memory page** of Preferences is yours alone: no agent, no command an agent runs and no [program outside Tureen](mcp-server.md) can use what it offers. An agent has only its three tools, for the notes of its own folders and those for every folder. The page shows every note: under the path of the folder it is for, or under **Everywhere**, the newest first, with who wrote it, **By you** or by which agent, and the day. The search shows the notes that hold every word you type, as `recall` finds them.
 
@@ -151,15 +153,15 @@ A *note* is a sentence or two an agent keeps for later sessions, such as "The te
 
 From a terminal, [`tureen memory list`](command-line.md#memory) prints the notes. Deleting a session, or taking a folder's grant away, deletes no note.
 
-#### The notes on the Folders page
+#### The notes in the side pane
 
-An Agents tab's **Folders** page has the section **Memory** under the further folders: the notes of the folders chosen there, to read and to manage as on the **Memory** page. A note of any other folder is not on it. A recipe's tab has no such section.
+**Memory**, the third button at the right edge of an Agents tab, opens the switch **Memory** for this agent and, under it, the notes of the folders chosen on the tab's **Folders** page, to read and to manage as on the **Memory** page of Preferences. A note of any other folder is not there. A recipe's tab has no such button.
 
 - **The groups:** the working folder's, each further folder's, then **Everywhere**. Each is headed by the path of the granted folder that holds the folder you chose, with how many notes it has, and folds away when you click it; **Everywhere** is folded to begin with. Two folders in one granted folder share a group. With no folder chosen, there is **Everywhere** alone. Further folders chosen with no working folder have their notes listed, but a run with no working folder is sent only those for every folder.
 - **The five newest** of each group are shown, and **Show All** shows the rest.
-- **Each note** has **Open Session**, **Edit…** and **Forget…**, and each group **Forget All…**, as on the **Memory** page.
+- **Each note** has **Open Session**, **Edit…** and **Forget…**, and each group **Forget All…**, as on the **Memory** page of Preferences.
 - **Add Note** begins with the working folder's granted folder under **Belongs To**, or with **Everywhere** where no folder is chosen. **Open Memory** opens the **Memory** page of Preferences, which has the search and the notes of every folder.
-- **With memory off,** for this agent or for every agent, the notes are listed all the same and can be changed. A line says that they are not sent, and where to turn memory on.
+- **With memory off,** for this agent or for every agent, the notes are listed all the same and can be changed. A line says that they are not sent, and which switch turns memory on.
 - **While a run is under way** the folders are locked, but the notes are not. The run has the notes it began with, and a line says that a change reaches the next run.
 
 ## While it works

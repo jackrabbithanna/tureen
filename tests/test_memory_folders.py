@@ -1,7 +1,7 @@
 """The notes of an agent's further folders (step 18, WP-382; `tools.memory.folders_of`, `agent.notes`): which granted folders'
 notes a run reads and in which order, the part of its prompt that holds them, what its log keeps, what `recall` says of them,
 and that `remember` and `forget` change none. The model is scripted throughout. What a run with no further folder is sent is
-`test_memory`'s; the notes on the agent tab's Folders page are `test_folder_notes`'."""
+`test_memory`'s; the notes in the agent tab's Memory panel are `test_folder_notes`'."""
 import json
 import os
 import tempfile

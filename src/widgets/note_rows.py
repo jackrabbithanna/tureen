@@ -1,5 +1,5 @@
 """The rows and dialogs of the notes agents keep between sessions, which the Memory page of Preferences (`memory_page`) and the
-section Memory of an agent tab's Folders page (`folder_notes`) share (step 18, WP-382): a group of notes under the folder
+Memory panel of an agent tab's side pane (`folder_notes`) share (step 18, WP-382): a group of notes under the folder
 they are for with Forget All (`NoteList`), a note's row, `NoteDialog`, which writes a note or corrects one, and the question
 before one is forgotten (`ask_forget`). Each write names the words shown (`engine.notes`), so that a note changed meanwhile
 is left as it is. A note's words are plain text, never markup."""

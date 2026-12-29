@@ -18679,7 +18679,7 @@ msgstr "에이전트가 메시지를 보냄"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "에이전트가 작업 중에 데스크톱 알림으로 무언가를 알릴 수 있게 합니다."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "메모리"
 
@@ -18883,8 +18883,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "모든 에이전트에 대해 메모리가 꺼져 있습니다. 이 메모는 어떤 에이전트에도 전송되지 않습니다. 기본 설정의 메모리 페이지 맨 위에 있는 스위치로 켜세요."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
-msgstr "이 에이전트에 대해 메모리가 꺼져 있습니다. 이 메모는 이 에이전트에 전송되지 않습니다. 사이드 창의 도구에 있는 메모리 스위치로 켜세요."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "이 에이전트에 대해 메모리가 꺼져 있습니다. 이 메모는 이 에이전트에 전송되지 않습니다. 위의 메모리 스위치로 켜세요."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

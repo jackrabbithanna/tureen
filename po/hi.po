@@ -18916,7 +18916,7 @@ msgstr "कोई एजेंट संदेश भेजता है"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "किसी एजेंट को अपने काम के बीच में डेस्कटॉप सूचना से आपको कुछ बताने दें।"
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "स्मृति"
 
@@ -19121,8 +19121,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "स्मृति हर एजेंट के लिए बंद है: ये नोट किसी को नहीं भेजे जाते। इसे वरीयताएँ के स्मृति पृष्ठ के शीर्ष पर दिए स्विच से चालू करें।"
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
-msgstr "स्मृति इस एजेंट के लिए बंद है: ये नोट इसे नहीं भेजे जाते। इसे साइड पेन में टूल के अंतर्गत स्मृति स्विच से चालू करें।"
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "स्मृति इस एजेंट के लिए बंद है: ये नोट इसे नहीं भेजे जाते। इसे ऊपर दिए गए स्मृति स्विच से चालू करें।"
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

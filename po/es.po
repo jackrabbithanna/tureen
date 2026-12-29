@@ -18987,7 +18987,7 @@ msgstr "Un agente envía un mensaje"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Permitir que un agente le diga algo en medio de su trabajo, con una notificación de escritorio."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "Memoria"
 
@@ -19192,8 +19192,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "La memoria está desactivada para todos los agentes: estas notas no se envían a ninguno. Actívela con el interruptor de la parte superior de la página Memoria de Preferencias."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
-msgstr "La memoria está desactivada para este agente: estas notas no se le envían. Actívela con el interruptor Memoria de Herramientas, en el panel lateral."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "La memoria está desactivada para este agente: estas notas no se le envían. Actívela con el interruptor Memoria de arriba."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

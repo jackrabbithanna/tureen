@@ -1,5 +1,5 @@
-"""The section Memory of an agent tab's Folders page (step 18, WP-382; `widgets.folder_notes`): the notes of the folders chosen
-there, in their groups, read, corrected and forgotten as on Preferences' Memory page, whose rows it has (`test_memory_page`);
+"""The Memory panel of an agent tab's side pane (step 22, WP-427): the switch Memory, and under it the notes of the folders chosen
+on the Folders page (step 18, WP-382; `widgets.folder_notes`), in their groups, read, corrected and forgotten as on Preferences' Memory page, whose rows it has (`test_memory_page`);
 with memory off, while a run is under way, and when it is read again; and what the next run is then sent. What a run reads of
 its further folders is `test_memory_folders`'. The host's chat is scripted, every folder is the test's own. Needs a
 display."""
@@ -16,6 +16,7 @@ from src.widgets import note_rows, notes_read, timeline as tl
 from src.widgets.folder_notes import FIRST
 from src.widgets.memory_page import MemoryNotes
 from src.widgets.note_rows import NoteDialog
+from src.window_state import PANE_LEAST
 from test_agent_view import made
 from test_chat_view import WAIT, answer, calls
 from test_skills_page import SkillsCase
@@ -23,8 +24,8 @@ from test_ui import pump_until
 
 NONE = 'No notes yet. An agent asks before it saves one.'
 LATER = 'A run is under way, with the notes it began with. A change here reaches the next run.'
-OFF_AGENT = ('Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under '
-             'Tools in the side pane.')
+OFF_AGENT = ('Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory '
+             'above.')
 OFF_EVERY = ('Memory is off for every agent: these notes are sent to none. Turn it on with the switch at the top of the Memory '
              'page of Preferences.')
 
@@ -36,6 +37,12 @@ class SectionCase(SkillsCase):
         self.asked: list = []
         self.enterContext(patch.object(note_rows.Adw.AlertDialog, 'present',
                                        lambda dialog, parent=None: self.asked.append(dialog)))
+
+    def tab(self, window=None):
+        """A new tab, the pane open at its notes."""
+        tab = super().tab(window)
+        self.show_panel(tab, 'memory')
+        return tab
 
     @property
     def notes(self):
@@ -131,8 +138,6 @@ class GroupTests(SectionCase):
         tab.folders.set_values(inside, [beside])
         tab.folders.emit('changed')
         self.shows(tab, work, everywhere)
-        # It stands under the further folders, above what the Flatpak shows of its workspace.
-        self.assertIs(tab.folders.workspace_box.get_prev_sibling(), tab.folder_notes.row)
 
     def test_a_group_opens_and_folds_and_stays_so_and_one_with_no_note_says_so(self):
         self.grant(self.work)
@@ -179,7 +184,7 @@ class GroupTests(SectionCase):
         said = [child.get_text() for child in tab.folder_notes.groups[self.other]['body'] if isinstance(child, Gtk.Label)]
         self.assertEqual(said, ['This folder is no longer granted. Its notes are kept and are sent to no agent.'])
 
-    def test_a_recipe_s_tab_has_no_section(self):
+    def test_a_recipe_s_tab_has_no_such_panel(self):
         recipe = self.runtime.engine.put_recipe({'document': {'format': 1, 'name': 'Sum', 'prompt': 'Sum it.'}})['recipe']
         window, _first = self.window()
         window._open_history_item(self.listed_recipe(window, recipe['id']))
@@ -187,9 +192,9 @@ class GroupTests(SectionCase):
         tab = next(tab for tab in window.tabs() if getattr(tab, 'recipe', None))
         self.agents.append(tab)
         self.assertIsNone(tab.folder_notes)
-        self.assertIs(tab.folders.workspace_box.get_prev_sibling(), tab.folders.reach)
+        self.assertEqual(list(tab.side.buttons), ['changes'])
 
-    def test_the_section_asks_for_no_more_than_the_narrow_width_and_the_keyboard_goes_in_the_order_drawn(self):
+    def test_the_panel_is_as_narrow_as_the_pane_may_be_and_the_keyboard_goes_in_the_order_drawn(self):
         long = os.path.join(self.work, 'a-folder-with-a-name-longer-than-the-narrow-width-' + 'x' * 100)
         self.grant(long)
         self.note('w' * 300, long, AGENT)
@@ -200,8 +205,15 @@ class GroupTests(SectionCase):
         tab.folders.add_further(long)
         pump_until(lambda: long in tab.folder_notes.groups, timeout=WAIT)
         tab.folder_notes.tell(False, False)  # its lines shown too
-        self.assertLessEqual(tab.folder_notes.row.measure(Gtk.Orientation.HORIZONTAL, -1).minimum, 336)
+        self.assertLessEqual(tab.side.pane.measure(Gtk.Orientation.HORIZONTAL, -1).minimum, PANE_LEAST)
+        tab.side.pane_width = PANE_LEAST
+        pump_until(lambda: tab.side.pane.get_width() == PANE_LEAST, timeout=WAIT)
         section, group = tab.folder_notes, tab.folder_notes.groups[long]
+        # The path, on several lines, is whole over its notes, and how many there are under it.
+        named = group['heading'].get_label_widget()
+        pump_until(lambda: named.get_first_child().get_layout().get_line_count() > 1 and group['body'].get_height() > 0
+                   and group['heading'].get_height() >= named.get_height() > 0, timeout=WAIT)
+        self.assertFalse(named.get_first_child().get_layout().is_ellipsized())
         first = next(iter(group['rows'].values()))
         pump_until(lambda: group['show_all'].get_height() > 0 and section.add.get_height() > 0, timeout=WAIT)  # laid out
         section.add.grab_focus()
@@ -307,7 +319,6 @@ class ChangeTests(SectionCase):
         self.press(self.question(tab).large, 'Allow Once')
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
-        self.show_page(tab, 'folders')
         self.shows(tab, ('Everywhere', False, ['Sizes in cm.']))
         opened = []
 
@@ -317,6 +328,37 @@ class ChangeTests(SectionCase):
         with patch.object(note_rows.Gio.Application, 'get_default', lambda: App()):
             self.parts(tab, 'Sizes in cm.')['open'].emit('clicked')
         self.assertEqual(opened, [('open-session', tab.strategy.chat_id)])
+
+
+class PanelTests(SectionCase):
+    def test_the_third_panel_has_the_switch_over_the_notes_used_with_the_lower_half_folded(self):
+        self.noted()
+        tab = SkillsCase.tab(self)
+        tab.fold()
+        button = tab.side.buttons['memory']
+        self.click(button)
+        self.shows(tab, ('Everywhere', False, ['For all.']))
+        self.assertEqual((tab.folded, list(tab.side.buttons)[:4]), (True, ['plan', 'changes', 'memory', 'tools']))
+        self.assertEqual((button.get_tooltip_text(), tab.side.counts['memory'].get_visible()), ('Memory', False))
+        section = tab.folder_notes
+        section.tell(False, False)  # its line shown too
+        parts = (tab.memory_switch, section.add, section.off, section.list)
+        pump_until(lambda: all(part.get_mapped() and part.get_height() > 0 for part in parts), timeout=WAIT)
+        self.assertTrue(section.open_memory.get_mapped())
+        tops = [part.compute_bounds(tab.memory_panel)[1].get_y() for part in parts]
+        self.assertEqual(tops, sorted(set(tops)))
+        # Nothing of it is left in its old places.
+        for part in parts:
+            self.assertFalse(part.is_ancestor(tab.tools_panel) or part.is_ancestor(tab.folders))
+        self.assertIs(tab.folders.workspace_box.get_prev_sibling(), tab.folders.reach)
+
+    def test_the_panel_is_not_to_be_used_while_the_tab_is_read(self):
+        tab = self.tab()
+        self.shows(tab, ('Everywhere', False, []))
+        for loading in (True, False):
+            tab.loading = loading
+            tab._changed()
+            self.assertEqual((tab.memory_switch.is_sensitive(), tab.folder_notes.add.is_sensitive()), (not loading, not loading))
 
 
 class LineTests(SectionCase):
@@ -338,10 +380,8 @@ class LineTests(SectionCase):
         self.assertNotIn('Corrected.', self.ran(tab, 'Begin.'))
         tab.memory_switch.set_active(True)
         self.runtime.engine.set_setting({'key': MEMORY, 'value': False})
-        self.show_page(tab, 'folders')
         pump_until(lambda: self.lines(tab) == [OFF_EVERY], timeout=WAIT)
         self.assertNotIn('Corrected.', self.ran(tab, 'Go on.'))
-        self.show_page(tab, 'folders')
         self.runtime.engine.set_setting({'key': MEMORY, 'value': True})
         pump_until(lambda: self.lines(tab) == [], timeout=WAIT)
 
@@ -354,7 +394,6 @@ class LineTests(SectionCase):
         self.begin(tab, 'Wait for it.', calls(made('kit_wait')), answer('Done.'), tools=('kit_wait',))
         self.assertTrue(waiting.reached.wait(WAIT))
         self.status(tab, 'running')
-        self.show_page(tab, 'folders')
         pump_until(lambda: self.lines(tab) == [LATER] and tab.folders.read_only, timeout=WAIT)
         self.assertFalse(tab.folders.working_choice.get_sensitive())
         self.saved(self.edited(tab, self.parts(tab, 'Of the work.')['edit']), 'Changed meanwhile.')
@@ -363,7 +402,6 @@ class LineTests(SectionCase):
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         self.assertNotIn('Changed meanwhile.', str(self.chat.call_args_list))
-        self.show_page(tab, 'folders')
         pump_until(lambda: self.lines(tab) == [], timeout=WAIT)
         self.assertIn('Changed meanwhile.', self.ran(tab, 'Go on.'))
 
@@ -376,8 +414,12 @@ class ReadTests(SectionCase):
         reads = self.counted(tab)
         self.note('One more.')
         self.shows(tab, ('Everywhere', False, ['One more.', 'For all.']))
-        for hide, show in ((lambda: self.show_page(tab, 'instructions'), lambda: self.show_page(tab, 'folders')),
-                           (lambda: self.click(tab.fold_button), lambda: self.unfold(tab))):
+        tab.fold()  # which hides nothing of the pane
+        self.note('Folded.')
+        self.shows(tab, ('Everywhere', False, ['Folded.', 'One more.', 'For all.']))
+        button = tab.side.buttons['memory']
+        for hide, show in ((lambda: self.show_panel(tab, 'tools'), lambda: self.click(button)),
+                           (lambda: self.click(button), lambda: self.click(button))):  # the pane closed and opened at it
             hide()
             pump_until(lambda: not tab.folder_notes.row.get_mapped() and not tab.folder_notes._reading, timeout=WAIT)
             reads.clear()
@@ -391,6 +433,32 @@ class ReadTests(SectionCase):
             show()
             pump_until(lambda: len(self.drawn(tab)[0][2]) == len(before[0][2]) + 1, timeout=WAIT)
             self.assertEqual(reads, [1])
+
+    def test_a_tab_whose_pane_is_closed_reads_none_until_the_panel_is_opened(self):
+        self.noted()
+        tab = SkillsCase.tab(self)
+        reads = self.counted(tab)
+        tab.folders.set_values(self.work, [])
+        tab.folders.emit('changed')
+        pump_until(lambda: self.context.services.idle, timeout=WAIT)
+        self.assertEqual((tab.side.shown, reads, tab.folder_notes.loaded), (False, [], False))
+        self.click(tab.side.buttons['memory'])
+        self.shows(tab, (self.work, True, ['Of the work.']), ('Everywhere', False, ['For all.']))
+
+    def test_the_granted_folders_not_read_are_said_here_and_tried_again(self):
+        self.noted()
+        with patch.object(type(self.context.engine), 'list_folders', side_effect=ValueError('Away.')):
+            tab = self.opened(self.window()[0].new_agent_tab())
+            tab.fold()  # the Folders page, which says it too, out of view
+            self.show_panel(tab, 'memory')
+            section = tab.folder_notes
+            pump_until(lambda: tab.folders.failed and section.loaded and section.try_again.get_mapped(), timeout=WAIT)
+            self.assertEqual((section.notice.get_mapped(), section.notice.get_text(), section.add.get_sensitive()),
+                             (True, 'The granted folders could not be read.', False))
+        section.try_again.emit('clicked')
+        self.shows(tab, ('Everywhere', False, ['For all.']))
+        pump_until(lambda: not section.try_again.get_visible(), timeout=WAIT)
+        self.assertEqual((section.notice.get_visible(), section.add.get_sensitive()), (False, True))
 
     def test_a_read_that_fails_is_said_and_tried_again(self):
         self.noted()

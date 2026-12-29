@@ -171,13 +171,8 @@ class AgentPagesTests(AgentCase):
                 self.assertIs(scroller.get_parent(), tab.pages)
                 self.assertEqual(scroller.get_policy(), (Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC))
                 self.assertEqual(scroller.get_max_content_height(), -1)
-                inside = list(walk(scroller.get_child(), popovers=False))
-                # But the groups of the notes on the Folders page, which fold, Everywhere folded to begin with (step 18,
-                # decision 23, WP-382): their headings alone, and no scroller.
-                notes = tab.folder_notes.row
-                self.assertFalse([widget for widget in inside if isinstance(
-                    widget, (Gtk.Expander, Adw.ExpanderRow, Gtk.ScrolledWindow))
-                    and not (type(widget) is Gtk.Expander and widget.is_ancestor(notes))])
+                self.assertFalse([widget for widget in walk(scroller.get_child(), popovers=False)
+                                  if isinstance(widget, (Gtk.Expander, Adw.ExpanderRow, Gtk.ScrolledWindow))])
         # The tools, in the side pane (WP-415), the lower half folded: Tureen's own, then the file tools' group with its one
         # switch.
         tab.fold()

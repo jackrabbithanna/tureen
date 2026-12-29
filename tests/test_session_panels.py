@@ -1,5 +1,5 @@
 """Sub-agents, Models, Asking and Limits in an agent tab's side pane (step 22, WP-423), from a real window over a real engine:
-the eight buttons and what each of the four opens; the least width of each, and a model's long name whole in a
+the nine buttons and what each of the four opens; the least width of each, and a model's long name whole in a
 picker's open list; the recipes read again as the Sub-agents
 panel comes into view; the button beside the guardrails' error; and the panels not to be used while the tab is read. That
 a draft, a session and a saved agent keep and send what is chosen in them is in `test_agent_pages`, `test_agent_view` and
@@ -48,8 +48,8 @@ class SessionPanelsTests(AgentCase):
         tab = self.tab(window)
         side, guards = tab.side, tab.guards
         self.assertEqual([button.get_tooltip_text() for button in side.buttons.values()],
-                         [_('Plan'), 'Changes', _('Tools'), _('Skills'), _('Sub-agents'), _('Models'), _('Asking'),
-                          _('Limits')])
+                         [_('Plan'), 'Changes', _('Memory'), _('Tools'), _('Skills'), _('Sub-agents'), _('Models'),
+                          _('Asking'), _('Limits')])
         self.assertEqual(list(tab.page_scrollers), ['folders', 'instructions'])
         icons = Gtk.IconTheme.get_for_display(window.get_display())
         for button in side.buttons.values():

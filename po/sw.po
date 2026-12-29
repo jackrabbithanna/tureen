@@ -18974,7 +18974,7 @@ msgstr "Wakala anatuma ujumbe"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Ruhusu wakala akuambie jambo katikati ya kazi yake, kwa arifa ya eneokazi."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "Kumbukumbu"
 
@@ -19179,8 +19179,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "Kumbukumbu imezimwa kwa kila wakala: madokezo haya hayatumwi kwa yeyote. Iwashe kwa swichi iliyo juu ya ukurasa wa Kumbukumbu katika Mapendeleo."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
-msgstr "Kumbukumbu imezimwa kwa wakala huyu: madokezo haya hayatumwi kwake. Iwashe kwa swichi ya Kumbukumbu chini ya Zana kwenye kidirisha cha pembeni."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "Kumbukumbu imezimwa kwa wakala huyu: madokezo haya hayatumwi kwake. Iwashe kwa swichi ya Kumbukumbu hapo juu."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

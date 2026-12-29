@@ -20469,7 +20469,7 @@ msgstr ""
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr ""
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr ""
 
@@ -20674,7 +20674,7 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr ""
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
 msgstr ""
 
 #: src/widgets/folder_notes.py

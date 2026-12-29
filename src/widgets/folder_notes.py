@@ -1,6 +1,6 @@
-"""The section Memory of an agent tab's Folders page (step 18, WP-382): the notes of the folders chosen there, which a run of the
-tab is sent (`agent.notes`), to be read, corrected and forgotten where the folders are chosen, with the rows and dialogs of
-Preferences' Memory page (`note_rows`) and the same calls.
+"""The notes of an agent tab's Memory panel (step 18, WP-382; in the side pane, under the switch Memory, since step 22, WP-427):
+those of the folders chosen on the tab's Folders page, which a run of the tab is sent (`agent.notes`), to be read, corrected
+and forgotten beside the run, with the rows and dialogs of Preferences' Memory page (`note_rows`) and the same calls.
 
 **The groups:** the working folder's, each further folder's, then Everywhere, which alone there is with no folder chosen. A
 folder's is that of the granted folder that holds it (`agent_folders.holder`), as a run finds it, so two folders under one
@@ -9,8 +9,9 @@ none is sent. A note of any other folder is not here. Each group is headed by it
 Everywhere folded to begin with, and shows its newest `FIRST` until Show All; both are kept while the tab lives.
 
 **Read** (`notes/list`, whole, and the setting `agent.memory`) as the section comes to be seen, and while it is, for each notice
-of the notes, of the granted folders and of that setting, and as the folders chosen change: never while its page is hidden
-or the editor folded, after which it is read as it is seen again. A read that fails is said, with Try Again.
+of the notes, of the granted folders and of that setting, and as the folders chosen change: never while the pane is closed
+or shows another panel, after which it is read as it is seen again; whether the tab's lower half is folded is nothing to it.
+A read that fails, of the notes or of the granted folders, is said, with Try Again.
 
 Lines say where memory is off, for the agent or for every agent, that the notes are not sent; and while a run is under way,
 which has the notes it began with, that a change reaches the next one: the folders are locked then, the notes are not."""
@@ -20,6 +21,7 @@ from typing import Optional
 from gi.repository import Adw, Gtk, Pango
 
 from ..settings_registry import MEMORY
+from .agent_folders import failed_words
 from .mcp_clients import _label
 from .note_rows import NoteList
 from .notes_read import OPEN_MEMORY
@@ -28,8 +30,16 @@ from .notes_read import OPEN_MEMORY
 FIRST = 5
 
 
+class _Heading(Gtk.Expander):
+    """A group's heading, as high as its path needs on several lines: GTK's own asks for the height of one line whatever its
+    width, and the notes would lie over the rest."""
+
+    def do_get_request_mode(self) -> Gtk.SizeRequestMode:
+        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
+
+
 class FolderNotes(NoteList):
-    """See the module. `picker` is the page's `FolderPicker`, whose choice is read and never changed here."""
+    """See the module. `picker` is the tab's `FolderPicker`, whose choice is read and never changed here."""
 
     def __init__(self, context, picker) -> None:
         super().__init__(context)
@@ -41,25 +51,21 @@ class FolderNotes(NoteList):
         self._drawn: Optional[tuple] = None  # what the groups were drawn of
         self.add.connect('clicked', lambda *_args: self._edit(None, self._grant(self.picker.working)))
         self.open_memory = Gtk.Button(label=_('Open Memory'), action_name=OPEN_MEMORY)
-        head = Gtk.Box(spacing=12)
-        head.append(Gtk.Label(label=_('Memory'), xalign=0, yalign=0.5, hexpand=True, css_classes=['heading'],
-                              accessible_role=Gtk.AccessibleRole.HEADING))
-        buttons = Adw.WrapBox(child_spacing=6, line_spacing=6, align=1.0)
+        buttons = Adw.WrapBox(child_spacing=6, line_spacing=6)
         buttons.append(self.add)
         buttons.append(self.open_memory)
-        head.append(buttons)
         self.off, self.later = _label('dim-label'), _label('dim-label')
         self.later.set_text(_('A run is under way, with the notes it began with. A change here reaches the next run.'))
         self.try_again = Gtk.Button(label=_('Try Again'), halign=Gtk.Align.START, visible=False)
         self.try_again.connect('clicked', lambda *_args: self._try_again())
         self.list.set_spacing(12)
-        self.row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=12, margin_bottom=12)
-        for widget in (head, self.off, self.later, self.notice, self.try_again, self.list):
+        self.row = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        for widget in (buttons, self.off, self.later, self.notice, self.try_again, self.list):
             self.row.append(widget)
         self._disconnect = [self.directory.connect('notes', self.refresh),
                             self.directory.connect('folders', self.refresh),
                             self.directory.connect('settings', self._settings)]
-        picker.connect('listed', lambda *_args: self.draw())
+        picker.connect('listed', lambda *_args: self._listed())
         picker.connect('changed', lambda *_args: self.chosen())
         self.row.connect('map', lambda *_args: self.refresh())
 
@@ -95,10 +101,21 @@ class FolderNotes(NoteList):
 
     def _done(self, found, error, writes) -> bool:
         if self.failed and found is not None and not self.closed:
-            self._say('')
+            self._say(failed_words() if self.picker.failed else '')
         self.failed = found is None
-        self.try_again.set_visible(self.failed)
+        self.try_again.set_visible(self.failed or self.picker.failed)
         return super()._done(found, error, writes)
+
+    def _listed(self) -> None:
+        """The granted folders were read, or could not be: said here too, since their page may be out of view."""
+        if self.closed:
+            return
+        if not self.failed and self.picker.failed:
+            self._say(failed_words())
+        elif not self.failed and self.notice.get_text() == failed_words():
+            self._say('')
+        self.try_again.set_visible(self.failed or self.picker.failed)
+        self.draw()
 
     def _show(self, found: dict) -> None:
         self.found = found
@@ -113,7 +130,7 @@ class FolderNotes(NoteList):
               'page of Preferences.')]
         if not self.agent_on:
             said.append(_('Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory '
-                          'under Tools in the side pane.'))
+                          'above.'))
         self.off.set_text('\n'.join(said))
         self.off.set_visible(bool(said))
         self.later.set_visible(self.running and not said)
@@ -156,8 +173,8 @@ class FolderNotes(NoteList):
         named = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         named.append(Gtk.Label(label=title, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=['heading']))
         named.append(Gtk.Label(label=counted, xalign=0, css_classes=['dim-label', 'caption']))
-        made = Gtk.Expander(label_widget=named, expanded=self.opened.get(folder, folder is not None), hexpand=True,
-                            valign=Gtk.Align.CENTER)
+        made = _Heading(label_widget=named, expanded=self.opened.get(folder, folder is not None), hexpand=True,
+                        valign=Gtk.Align.CENTER)
         made.update_property([Gtk.AccessibleProperty.LABEL], [f'{title}, {counted}'])
         return made
 

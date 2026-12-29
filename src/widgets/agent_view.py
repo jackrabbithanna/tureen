@@ -32,13 +32,13 @@ Closing the tab stops a run that works, keeping what it said; one that waits kee
 The run's area and the editor are split by a handle the person drags (`RunSplit`, WP-237), each with half of the
 height to begin with. The editor holds the agent's row (the agent chosen, its host and model, thinking, and a menu of
 the draft's and the run's actions), the task with Run at its right and the line on why Run is off under it, then a
-switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders (with the notes agents keep of
-those chosen, `folder_notes`, WP-382) and Instructions, the orchestrator's own for this tab in place of the setting's
-(`_system`, the session's `request.system`).
+switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders and Instructions, the
+orchestrator's own for this tab in place of the setting's (`_system`, the session's `request.system`).
 Beside both parts, the tab's full height, is the side pane (`side`, WP-412), whose panels are the
 session's plan (`plan_panel`, WP-413: `plan_page`, and under it, WP-426, the plan's switches and that of the agent's
-question to the person, `ask_switch`, WP-290), what its runs changed (`changes_panel`, WP-414), the tools (`tools_panel`,
-WP-415: Memory, then a search over Tureen's, Files and Commands, and each outside server's), the skills
+question to the person, `ask_switch`, WP-290), what its runs changed (`changes_panel`, WP-414), Memory (`memory_panel`,
+WP-427: its switch, then the notes agents keep of the folders chosen, `folder_notes`, WP-382), the tools (`tools_panel`,
+WP-415: a search over Tureen's, Files and Commands, and each outside server's), the skills
 (`skills_page` in `skills_panel`, WP-420: what a run would be offered and what the session chooses of each), and
 Sub-agents, Models, Asking and Limits (`session_panels`, WP-423: the tools of sub-agents and the session's guardrails).
 In recipe mode the form and the folder picker scroll together above Run, and the run's area has at least half of the
@@ -1353,10 +1353,6 @@ class AgentTab(Gtk.Box):
         self.folders = FolderPicker(context)
         self.folders.connect('changed', self._folder_chosen)
         self.folders.connect('listed', lambda *_args: (self._show_skills_folder(), self._changed()))
-        # The notes of those folders (WP-382), which a recipe's run never has.
-        self.folder_notes = None if recipe is not None else FolderNotes(context, self.folders)
-        if self.folder_notes is not None:
-            self.folders.add_section(self.folder_notes.row)
         # The tools: a search, Tureen's own (`tools_list`), then each group (`tool_groups`): the file tools', then each
         # outside server's.
         self.tool_search = Gtk.SearchEntry(placeholder_text=_('Search tools'))
@@ -1366,14 +1362,20 @@ class AgentTab(Gtk.Box):
         self.tool_groups = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.switches = ToolSwitches(self.tools_list, self._switched, flat=self.tool_groups)
         tools = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_start=12, margin_end=12)
-        # Whether the agent has the notes kept between sessions (WP-374), over the search, which a recipe's run never has.
+        # Whether the agent has the notes kept between sessions (WP-374), and under it those of the folders chosen (WP-382), in
+        # a panel of their own (WP-427); a recipe's run never has them.
         self.memory_switch = Adw.SwitchRow(title=_('Memory'), use_markup=False, title_lines=2, subtitle=_(
             'The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time.'))
         self._memory_restoring = False
         self.memory_switch.connect('notify::active', lambda *_args: self._memory_switched())
         self.memory_list = boxed(_('Memory'))
         self.memory_list.append(self.memory_switch)
-        self.memory_list.set_visible(recipe is None)
+        self.folder_notes = None if recipe is not None else FolderNotes(context, self.folders)
+        memory = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
+        memory.append(self.memory_list)
+        if self.folder_notes is not None:
+            memory.append(self.folder_notes.row)
+        self.memory_panel = page_scroller(memory)  # placed as the tools are
         # The agent's question to the person (WP-290), a tool's switch, under the plan's (WP-426); a recipe's run never has it.
         self.ask_switch = Adw.SwitchRow(title=_('Ask a Question'), use_markup=False, title_lines=2,
                                         subtitle=_('The agent may ask you a question with options to pick from, when a '
@@ -1400,7 +1402,7 @@ class AgentTab(Gtk.Box):
         plan.append(self.plan_page)
         plan.append(self.plan_switches)
         self.plan_panel = page_scroller(plan)  # placed as the tools are
-        for child in (self.memory_list, self.tool_search, self.tools_list, self.tool_groups):
+        for child in (self.tool_search, self.tools_list, self.tool_groups):
             tools.append(child)
         self.tools_panel = page_scroller(tools)  # placed in the side pane, but in a recipe's tab, which shows no switches
         self._plan_key = None
@@ -1551,6 +1553,7 @@ class AgentTab(Gtk.Box):
         changes.get_child().set_vscroll_policy(Gtk.ScrollablePolicy.NATURAL)
         self.side.add_panel('changes', pgettext('window', 'Changes'), 'tureen-changes-symbolic', changes)
         if recipe is None:
+            self.side.add_panel('memory', _('Memory'), 'tureen-memory-symbolic', self.memory_panel)
             self.side.add_panel('tools', _('Tools'), 'tureen-tools-symbolic', self.tools_panel)
             self.side.add_panel('skills', _('Skills'), 'tureen-skills-symbolic', self.skills_panel)
             for name, title in (('agents', _('Sub-agents')), ('models', _('Models')), ('asking', _('Asking')),
@@ -3918,7 +3921,8 @@ class AgentTab(Gtk.Box):
         self.notice.set_visible(bool(self.error))
         editing = not self.loading and not self.closing
         self.editor.set_sensitive(editing)
-        for panel in (self.plan_switches, self.tools_panel, self.skills_panel, *self.session_panels.values()):
+        for panel in (self.plan_switches, self.memory_panel, self.tools_panel, self.skills_panel,
+                      *self.session_panels.values()):
             panel.set_sensitive(editing)
         reading = self._tools_reading or self._default_reading
         self.picker.set_sensitive(not sending and not self._tools_reading)

@@ -19066,7 +19066,7 @@ msgstr "Агент надсилає повідомлення"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Дозволити агенту повідомити вам щось посеред роботи за допомогою сповіщення на робочому столі."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "Пам’ять"
 
@@ -19272,8 +19272,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "Пам’ять вимкнено для всіх агентів: ці нотатки не надсилаються жодному. Увімкніть її перемикачем угорі сторінки «Пам’ять» у Параметрах."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
-msgstr "Пам’ять вимкнено для цього агента: ці нотатки йому не надсилаються. Увімкніть її перемикачем «Пам’ять» у розділі «Інструменти» бічної області."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "Пам’ять вимкнено для цього агента: ці нотатки йому не надсилаються. Увімкніть її перемикачем «Пам’ять» вище."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."
