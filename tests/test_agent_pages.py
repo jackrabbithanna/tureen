@@ -845,7 +845,9 @@ class AgentPagesTests(AgentCase):
         self.assertEqual(len([line for line in find(card, Gtk.Label) if line.get_text().startswith('+Line ')]), 40)
 
     def test_run_folds_it_once_sent_its_end_leaves_it_folded_and_only_the_button_opens_it(self):
-        window, _first = self.window()
+        # In the sized window: at the default size, 900 by 800 since WP-420, the lower half needs all but 16 px of
+        # half the tab here and more than half on CI's display, so the tab does not begin half and half there.
+        window = self.sized()
         tab = self.conductor(window)
         pump_until(lambda: self.at_half(tab), timeout=WAIT)
         # A send that fails leaves it open.
