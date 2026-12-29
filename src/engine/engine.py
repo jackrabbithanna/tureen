@@ -1580,7 +1580,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self._released(run)
 
     def _released(self, run: _Run):
-        """Close the ChatGPT connections kept for the run (`chatgpt_lines`: a connection closes with its run), and tell its
+        """Close the ChatGPT connections of the run, or keep its first for the session's next (`chatgpt_lines`), and tell its
         kind that it has ended (`RunKind.released`)."""
         if self._lines is not None:
             try:
@@ -1722,6 +1722,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         if self._lines is not None:
             for task_id in left:
                 self._lines.run_left(task_id, chatgpt_reasons.LEFT)
+            self._lines.window_gone(holder)
         for context_id in ended:
             self._drop_unkept(context_id)
         self._close_unreachable()
@@ -2674,6 +2675,8 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 log.exception('A run could not be stopped before its session was deleted')
                 run.terminal = True
             self._released(run)  # a run that ended in time was let go already; once more is nothing
+        if self._lines is not None:
+            self._lines.session_deleted(context_id)  # what its last run left for a next one
         found = self.write(lambda: self.run_store.delete_session(context_id))
         with self._lock:
             feeds = [feed for feed in self._feeds.values() if feed.context_id == context_id]

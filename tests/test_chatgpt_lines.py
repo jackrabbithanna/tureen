@@ -19,6 +19,7 @@ from host_kit import MemoryKeys
 from src import chatgpt_lines
 from src import chatgpt_reasons as reasons
 from src.agent import loop, plan_first, request, subagents
+from src.chat_run import edit_params, regenerate_params
 from src.chatgpt_oauth import PLAN, Tokens
 from src.chatgpt_records import Records, Registration
 from src.engine import events as ev
@@ -135,6 +136,7 @@ class LinesCase(AgentCase):
             self.addCleanup(name.removeHandler, self.told)
 
     def tearDown(self):
+        self.engine.let_go(self.holder)  # what its runs left at rest closes with the window
         self.nothing_left()
         for _level, line in self.told.lines:
             for private in (SECRET, 'test-subject', 'test-client', 'hello', 'Private'):
@@ -157,6 +159,24 @@ class LinesCase(AgentCase):
         self.assertEqual(self.lines._table, {})
         self.assertEqual(self.lines._http, set())
         until(lambda: self.server.open == 0, message='The server still has a connection')
+        until(lambda: not self.timers(), message='The timer of the rests still runs')
+
+    @staticmethod
+    def timers():
+        return [thread for thread in threading.enumerate() if thread.name == chatgpt_lines.TIMER]
+
+    def kept(self, count=1):
+        """Wait until the connections of `count` ended runs rest, and no other is there."""
+        until(lambda: len(self.lines._table) == count and all(not key.task for key in self.lines._table),
+              message=f'Not kept: {self.lines._table}')
+        until(lambda: self.server.open == count, message=f'The server has {self.server.open} connections')
+        self.assertEqual((self.lines._http, len(self.timers())), (set(), 1))
+
+    def turn(self, prompt='Look.', context=None, settings=None, **more):
+        """A chat's turn that completes; its task."""
+        task = self.made(prompt, context, settings or self.plan, **more)
+        self.completed(task)
+        return task
 
     def used(self):
         """The number of the connection each request came on, in order."""
@@ -179,6 +199,36 @@ class LinesCase(AgentCase):
         self.assertEqual(task['status']['state'], rec.COMPLETED, self.closing(task['id']))
 
 
+    def other_model(self):
+        """Another model of the plan's, listed from now on."""
+        other = next(name for name in openai_platform.MODELS if name != SLUG)
+        listed = [dict(visibility='list', slug=name, display_name=name) for name in (SLUG, other)]
+        self.enterContext(patch('test_chatgpt_tools.LIST', dict(models=listed)))
+        self.context.services.catalog.models.side_effect = lambda *args, **kw: [
+            (name, chatgpt.describe(name)) for name in (SLUG, other)]
+        return other
+
+    def signed_in_again(self):
+        """The sign-in put back: a new store of sign-ins over a new record, joined as `AppContext` joins its own."""
+        self.sessions.close()
+        for marker in Path(self.sessions._folder).glob('chatgpt-session-*'):
+            marker.unlink()
+        self.sign(SECRET)
+        sessions = type(self.sessions)(Path(self.sessions._folder), self.keys, self.storage.get_host)
+        sessions.changed, sessions.ended = self.sessions.changed, self.sessions.ended
+        self.sessions = self.context.chatgpt = self.storage.chatgpt = sessions
+        self.addCleanup(sessions.close)
+        self.assertTrue(sessions.state(HOST).plan)
+
+    def another_window(self):
+        self.holder.notify, self.holder = None, self.engine.holder('window')
+        self.holder.notify = self.approve
+        self.addCleanup(self.engine.let_go, self.holder)
+        for name in ('send', 'compact_session'):
+            self.enterContext(patch.object(self.engine, name, partial(getattr(type(self.engine), name), self.engine,
+                                                                      holder=self.holder)))
+
+
 class RunTests(LinesCase):
     def test_five_replies_with_a_card_between_them_go_on_one_connection(self):
         self.server.replies = [events(call('kit_read', 'a', dict(key='a'))), events(call('kit_read', 'b', dict(key='b'))),
@@ -188,21 +238,23 @@ class RunTests(LinesCase):
         self.assertIn(task['status']['state'], rec.WAITING)
         self.assertEqual((self.used(), self.server.open, len(self.lines._table)), ([0, 0, 0], 1, 1))
         self.completed(self.respond(task['id'], 'allow_once'))
+        self.kept()
+        self.engine.let_go(self.holder)
         self.nothing_left()
         self.assertEqual((self.used(), len(self.server.connections)), ([0] * 5, 1))
         self.assertFalse(self.transport.posts)
         self.assertEqual(self.server.headers, ['Bearer ' + SECRET])
-        self.assertEqual(self.reasons(), [*NEW, 'closed: the run ended'])
-        self.assertRegex(self.told.lines[-1][1], rf'^ChatGPT connection closed for run {task["id"]}: the run ended; '
+        self.assertEqual(self.reasons(), [*NEW, 'closed: ' + reasons.LEFT])
+        self.assertRegex(self.told.lines[-1][1], rf'^ChatGPT connection closed for run {task["id"]}: {reasons.LEFT}; '
                                                  r'\d+ seconds old, 5 requests$')
 
-    def test_a_chats_turn_with_tools_has_one_and_the_next_turn_its_own(self):
+    def test_a_chats_turn_with_tools_and_its_next_turn_have_one(self):
         self.server.replies = [events(call('kit_read', 'a', dict(key='a'))), said('One.'), said('Two.')]
         task = self.made('Look.', None, self.plan, tool_names=['kit_read'])
         self.completed(task)
-        self.nothing_left()
+        self.kept()
         self.completed(self.made('Again.', task['contextId'], self.plan))
-        self.assertEqual(self.used(), [0, 0, 1])
+        self.assertEqual(self.used(), [0, 0, 0])
         self.assertFalse(self.transport.posts)
 
     def test_two_sub_agents_have_one_each_closed_as_each_ends(self):
@@ -226,7 +278,7 @@ class RunTests(LinesCase):
         self.assertEqual(sorted(str(key.agent is not None) for key in self.lines._table), ['False', 'True'])
         second.release()
         self.completed(self.reach(task['id'], *rec.TERMINAL))
-        self.nothing_left()
+        self.kept()  # the first agent's alone
         self.assertEqual(len(self.server.connections), 3)
         told = {}
         for body in (body for _number, body in self.server.seen):
@@ -238,19 +290,14 @@ class RunTests(LinesCase):
         self.assertRegex(told['v'], r'(?s)\ba\b.*Words of the first\..*\bb\b.*Words of the second\.')
         parents = {number for number, body in self.server.seen if dict(role='user', content='Spawn two.') in body['input']}
         self.assertEqual(len(parents), 1)
-        self.assertEqual(self.reasons().count('closed: ' + reasons.AGENT_ENDED), 2)
-        self.assertEqual(self.reasons()[-1], 'closed: the run ended')
+        self.assertEqual(self.reasons()[3:], ['closed: ' + reasons.AGENT_ENDED] * 2)
 
     def sent_plan(self, prompt='Do it.', tools=('kit_read', 'kit_write', 'kit_wait', subagents.SPAWN, subagents.WAIT)):
         return self.sent(loop.send_params(prompt, TARGET, tools=list(tools)))
 
     def test_a_planner_s_requests_go_on_the_run_s_connection(self):
-        planner = next(name for name in openai_platform.MODELS if name != SLUG)  # another model of the plan's
+        planner = self.other_model()
         self.db.settings.bind_role('planner', HOST, planner)
-        listed = [dict(visibility='list', slug=name, display_name=name) for name in (SLUG, planner)]
-        self.enterContext(patch('test_chatgpt_tools.LIST', dict(models=listed)))
-        self.context.services.catalog.models.side_effect = lambda *args, **kw: [
-            (name, chatgpt.describe(name)) for name in (SLUG, planner)]
         self.db.settings.set(PLAN_FIRST, True)
         plan = dict(plan=[dict(step='Look.', status='in_progress')])
         self.server.replies = [events(call('update_plan', 'p', plan)), said('A plan.'),
@@ -385,18 +432,6 @@ class RunTests(LinesCase):
             self.ended_by(out, reasons.SIGNED_OUT, [state], [when])
             self.signed_in_again()
 
-    def signed_in_again(self):
-        """The sign-in put back: a new store of sign-ins over a new record, joined as `AppContext` joins its own."""
-        self.sessions.close()
-        for marker in Path(self.sessions._folder).glob('chatgpt-session-*'):
-            marker.unlink()
-        self.sign(SECRET)
-        sessions = type(self.sessions)(Path(self.sessions._folder), self.keys, self.storage.get_host)
-        sessions.changed, sessions.ended = self.sessions.changed, self.sessions.ended
-        self.sessions = self.context.chatgpt = self.storage.chatgpt = sessions
-        self.addCleanup(sessions.close)
-        self.assertTrue(sessions.state(HOST).plan)
-
     def test_a_deleted_host(self):
         for when, state in (('silent reply', rec.CANCELED), ('tool', rec.FAILED), ('card', rec.AUTH_REQUIRED)):
             self.ended_by(lambda task: self.engine.delete_host(dict(id=HOST)), reasons.HOST_DELETED, [state], [when])
@@ -421,14 +456,6 @@ class RunTests(LinesCase):
         self.assertEqual((self.used(), len(self.server.connections)), ([2], 3))
         self.nothing_left()
         self.assertEqual(self.reasons(), [*NEW, 'closed: ' + reasons.HOST_CHANGED])
-
-    def another_window(self):
-        self.holder.notify, self.holder = None, self.engine.holder('window')
-        self.holder.notify = self.approve
-        self.addCleanup(self.engine.let_go, self.holder)
-        for name in ('send', 'compact_session'):
-            self.enterContext(patch.object(self.engine, name, partial(getattr(type(self.engine), name), self.engine,
-                                                                      holder=self.holder)))
 
     def test_a_closed_window(self):
         def leave(_task):
@@ -514,7 +541,177 @@ class RunTests(LinesCase):
         made = self.engine.compact_session(dict(contextId=task['contextId']))
         self.assertEqual(made['state'], 'started', made)
         self.completed(self.reach(made['taskId'], *rec.TERMINAL))
-        self.assertEqual((len(self.server.seen), len(self.transport.posts), len(self.server.connections)), (9, 2, 2))
+        self.assertEqual((len(self.server.seen), len(self.transport.posts), len(self.server.connections)), (9, 2, 1))
+
+
+class KeptTests(LinesCase):
+    """A connection after its run (WP-407)."""
+
+    def test_an_agent_s_next_run_takes_it(self):
+        self.server.replies = [events(call('kit_read', 'a', dict(key='a'))), said('One.'),
+                               events(call('kit_read', 'b', dict(key='b'))), said('Two.')]
+        first = self.run_agent(target=TARGET, tools=['kit_read'])
+        self.completed(first)
+        self.kept()
+        second = self.run_agent(target=TARGET, tools=['kit_read'], context_id=first['contextId'])
+        self.completed(second)
+        self.kept()
+        self.assertEqual((self.used(), len(self.server.connections)), ([0] * 4, 1))
+        self.assertFalse(self.transport.posts)
+        self.assertEqual(self.reasons(), [*NEW, f'taken: left by run {first["id"]}'])
+        self.assertTrue(self.told.lines[-1][1].startswith(f'ChatGPT connection taken for run {second["id"]}: '))
+
+    def test_none_is_left_once_the_rest_is_over(self):
+        self.server.replies = [said('One.'), said('Two.')]
+        with patch.object(chatgpt_lines, 'KEPT_REST_SECONDS', .3):
+            task = self.turn()
+            until(lambda: len(self.reasons()) == 2)
+            self.nothing_left()  # with nobody asking
+            until(lambda: not threads(), message='The thread of the sockets still runs')
+        self.assertEqual(self.reasons(), [*NEW, 'closed: ' + reasons.RESTED])
+        self.turn(context=task['contextId'])
+        self.assertEqual(self.used(), [0, 1])
+
+    def test_the_computer_s_sleep_counts_as_rest(self):
+        self.server.replies = [said('One.')]
+        now, slept = chatgpt_lines._now, [0]
+        with patch.object(chatgpt_lines, '_now', lambda: now() + slept[0]), patch.object(chatgpt_lines, 'LOOK_SECONDS', .1):
+            self.turn()
+            self.kept()
+            slept[0] = chatgpt_lines.KEPT_REST_SECONDS
+            until(lambda: len(self.reasons()) == 2, message='It was not closed')
+            self.nothing_left()
+        self.assertEqual(self.reasons()[1], 'closed: ' + reasons.RESTED)
+
+    def test_none_past_its_rest_is_taken_though_the_timer_is_late(self):
+        self.server.replies = [said('One.'), said('Two.'), said('Three.')]
+        held, now, slept = threading.Event(), chatgpt_lines._now, [0]
+        self.addCleanup(held.set)
+        self.enterContext(patch.object(chatgpt_lines, '_now', lambda: now() + slept[0]))
+        time_ = chatgpt_lines.Lines._time
+        with patch.object(chatgpt_lines.Lines, '_time', lambda lines: (held.wait(WAIT * 3), time_(lines))):
+            task = self.turn()
+            self.kept()
+            slept[0] += chatgpt_lines.KEPT_REST_SECONDS - 60
+            self.turn(context=task['contextId'])
+            self.kept()
+            self.assertEqual(self.used(), [0, 0])
+            slept[0] += chatgpt_lines.KEPT_REST_SECONDS
+            self.turn(context=task['contextId'])
+        self.assertEqual(self.used(), [0, 0, 1])
+        self.assertEqual(self.reasons()[2:], ['closed: ' + reasons.RESTED, 'opened: ' + reasons.RESTED])
+        held.set()
+
+    def test_a_declined_question_leaves_it_to_the_next_run(self):
+        self.server.replies = [said('One.'), said('Two.')]
+        task = self.turn()
+        self.kept()
+        line, = self.lines._table.values()
+        until_then, self.decision = line.until, 'decline'
+        self.assertEqual(self.made('No.', task['contextId'], self.plan)['status']['state'], rec.FAILED)
+        self.kept()
+        self.assertEqual((len(self.questions), self.used(), line.until), (2, [0], until_then))
+        self.decision = 'allow'
+        self.turn(context=task['contextId'])
+        self.assertEqual((self.used(), self.transport.posts), ([0, 0], []))
+
+    def test_another_window_s_run_opens_its_own(self):
+        self.server.replies = [said(str(number)) for number in range(3)]
+        task, first = self.turn(), self.holder
+        self.kept()
+        self.another_window()
+        self.turn(context=task['contextId'])
+        self.kept(2)
+        self.assertEqual(self.used(), [0, 1])
+        self.engine.let_go(first)
+        self.kept()
+        self.assertEqual(self.reasons()[-1], 'closed: ' + reasons.LEFT)
+        self.turn(context=task['contextId'])
+        self.assertEqual(self.used(), [0, 1, 1])
+
+    def test_a_run_on_another_host_leaves_it(self):
+        self.server.replies = [said('One.'), said('Three.')]
+        task = self.turn()
+        self.kept()
+        self.script.append(answering(piece('Two.'), done()))
+        self.turn(context=task['contextId'], settings=self.settings())
+        self.kept()
+        self.turn(context=task['contextId'])
+        self.assertEqual((self.used(), self.transport.posts), ([0, 0], []))
+
+    def test_run_again_an_edit_and_another_model_go_on_it(self):
+        self.server.replies = [said(str(number)) for number in range(4)]
+        task = self.turn('First words.')
+        context = task['contextId']
+        for params in (lambda tree: regenerate_params(self.plan, [tree], context),
+                       lambda tree: edit_params(self.plan, [tree], 'Other words.', [], context)):
+            self.kept()
+            task = self.engine.send(params(self.tree(task['id'])))
+            self.completed(self.reach(task['id'], *rec.TERMINAL, *rec.WAITING))
+        self.kept()
+        other = self.other_model()
+        self.turn('More.', context, RequestSettings(target=ModelTarget(HOST, None, other), wire=WireOptions(),
+                                                    view=ViewState()))
+        self.assertEqual((self.used(), self.transport.posts), ([0] * 4, []))
+        asked = [body['input'][-1]['content'] for _number, body in self.server.seen]
+        self.assertEqual(asked, ['First words.', 'First words.', 'Other words.', 'More.'])
+        self.assertEqual(self.server.seen[-1][1]['model'], other)
+
+    def test_what_closes_one_at_rest(self):
+        def out(_task):
+            self.engine.sign_out_host(dict(id=HOST, generation=self.sessions.snapshot(HOST).generation))
+        cases = ((lambda task: self.engine.delete_session({'contextId': task['contextId']}), reasons.SESSION_DELETED),
+                 (lambda task: self.engine.update_host(dict(id=HOST, name='Other')), reasons.HOST_CHANGED),
+                 (out, reasons.SIGNED_OUT),
+                 (lambda task: self.engine.delete_host(dict(id=HOST)), reasons.HOST_DELETED),
+                 (lambda task: self.engine.let_go(self.holder), reasons.LEFT))
+        for end, reason in cases:
+            with self.subTest(reason=reason):
+                self.told.lines.clear()
+                self.server.replies = [said('One.')]
+                task = self.turn()
+                self.kept()
+                end(task)
+                self.nothing_left()
+                self.assertEqual(self.reasons(), [*NEW, 'closed: ' + reason])
+            if reason == reasons.HOST_DELETED:
+                self.db.hosts.add_host(HOST, 'Plan', URL, False, 'chatgpt')
+            if reason in (reasons.SIGNED_OUT, reasons.HOST_DELETED):
+                self.signed_in_again()
+
+    def test_the_ninth_closes_the_one_unused_longest(self):
+        self.server.replies = [said(str(number)) for number in range(9)]
+        tasks = []
+        for number in range(9):
+            tasks.append(self.turn())
+            self.kept(min(number + 1, chatgpt_lines.RESTING))
+        self.assertEqual(self.used(), list(range(9)))
+        self.assertEqual({key.context for key in self.lines._table}, {task['contextId'] for task in tasks[1:]})
+        self.assertEqual(self.reasons()[-1], 'closed: ' + reasons.CROWDED)
+
+    def test_a_card_past_the_rest_of_a_run_closes_it_and_the_answer_opens_another(self):
+        self.server.replies = [events(call('kit_write', 'c', dict(key='c', lines=['x']))), said('Done.')]
+        with patch.object(chatgpt_lines, 'RUN_REST_SECONDS', .3):
+            task = self.run_agent(target=TARGET, tools=['kit_write'])
+            self.assertIn(task['status']['state'], rec.WAITING)
+            until(lambda: len(self.reasons()) == 2)
+            self.nothing_left()
+        self.assertEqual(self.reasons(), [*NEW, 'closed: ' + reasons.RESTED])
+        self.completed(self.respond(task['id'], 'allow_once'))
+        self.assertEqual(self.used(), [0, 1])
+
+    def test_a_terminal_command_s_closes_with_its_run(self):
+        command = self.engine.holder('command')
+        self.addCleanup(self.engine.let_go, command)
+        command.notify = lambda _method, ask: self.engine.answer_plan(
+            dict(operationId=ask['operationId'], decision='allow'), command)
+        self.server.replies = [events(call('kit_read', 'a', dict(key='a'))), said('Done.')]
+        params = loop.send_params('Do it.', TARGET, tools=['kit_read'])
+        params['metadata'][rec.EXT]['canAnswer'] = True
+        task = type(self.engine).send(self.engine, params, 'cli', holder=command)
+        self.completed(self.reach(task['id'], *rec.TERMINAL, *rec.WAITING))
+        self.nothing_left()
+        self.assertEqual((self.used(), self.reasons()), ([0, 0], [*NEW, 'closed: ' + reasons.RUN_ENDED]))
 
 
 class RequestTests(LinesCase):
@@ -524,14 +721,14 @@ class RequestTests(LinesCase):
         super().setUp()
         self.alive = set()
 
-    def provider(self, task='run', seated=True):
+    def provider(self, task='run', seated=True, window=None):
         row = self.storage.get_host(HOST)
         generation = self.sessions.snapshot(HOST).generation
         seat = None
         if seated:
             self.alive.add(task)
             key = chatgpt_lines.Key(HOST, generation, 'session', task, None)
-            seat = chatgpt_lines.Seat(self.lines, key, row, lambda: task in self.alive, lambda: 'Stop')
+            seat = chatgpt_lines.Seat(self.lines, key, row, lambda: task in self.alive, lambda: 'Stop', window)
         return chatgpt.ChatGPTProvider(URL, HOST, sessions=self.sessions, generation=generation, transport=self.transport,
                                        allows=lambda *_args: True, seat=seat)
 
@@ -766,6 +963,26 @@ class RequestTests(LinesCase):
         self.assertEqual(self.reasons()[-1], 'closed: ' + reasons.CROWDED)
         self.end()
 
+    def test_what_a_run_leaves_and_what_closes_with_it(self):
+        window = self.engine.holder('window')
+        self.addCleanup(self.engine.let_go, window)
+        self.server.replies = [said(str(number)) for number in range(4)]
+        for task in ('a', 'b'):  # the second began before the first had ended
+            self.ask(self.provider(task, window=window))
+        self.end('a')
+        self.end('b')
+        self.kept()
+        self.assertEqual([line.task for line in self.lines._table.values()], ['b'])
+        self.assertEqual(self.reasons()[-1], 'closed: ' + reasons.REPLACED)
+        self.ask(self.provider('c', window=window))
+        self.assertEqual(self.used(), [0, 1, 1])
+        self.lines.run_ended('c', reasons.STOP)
+        self.nothing_left()
+        self.ask(self.provider('d', window=window))
+        window.gone = True  # and the engine's `window_gone` came before the run's end
+        self.end('d')
+        self.nothing_left()
+
     def test_a_run_that_ended_gets_none_and_leaves_no_mark(self):
         provider = self.provider()
         self.end()
@@ -817,7 +1034,7 @@ class RequestTests(LinesCase):
         self.end()
 
     def test_the_applications_end_waits_for_no_close(self):
-        """Against a server that answers no close: the sockets end the stream themselves, a second later here."""
+        """Against a server that answers no close: the sockets end the stream themselves, and soon as Tureen ends."""
         closing, ended = threading.Event(), threading.Event()
 
         def frame(stream):
@@ -842,7 +1059,7 @@ class RequestTests(LinesCase):
                 ended.set()
         bare = Bare(script)
         self.addCleanup(bare.end)
-        with patch.object(sockets, 'CLOSE_SECONDS', 1), patch.object(chatgpt, 'SOCKET', bare.address):
+        with patch.object(sockets, 'CLOSE_SECONDS', 30), patch.object(chatgpt, 'SOCKET', bare.address):
             self.assertEqual(self.ask(self.provider()), 'One.')
             begun = time.monotonic()
             self.context.cancel_requests()
@@ -850,7 +1067,9 @@ class RequestTests(LinesCase):
             self.assertFalse(ended.is_set())
             self.assertEqual(self.lines._table, {})
             self.assertTrue(closing.wait(WAIT))
+            begun = time.monotonic()
             self.lines.shut_down()
+            self.assertLess(time.monotonic() - begun, 10)
         self.assertTrue(ended.wait(WAIT))
         self.assertFalse(threads())
         self.end()

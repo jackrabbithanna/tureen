@@ -20,7 +20,7 @@ class AppContext:
         self.chatgpt = self.storage.chatgpt
         self.services = Services()
         self.transport = Transport()
-        self.lines = Lines()  # the connections that runs on a ChatGPT plan keep, each closed with its sign-in
+        self.lines = Lines()  # the connections kept for runs on a ChatGPT plan, each closed with its sign-in
         self.chatgpt.ended = self.lines.sign_in_ended
         self.providers = ProviderRegistry(self.transport, self.credentials)
         self.storage.hosts_changed = lambda host_id=None: self.services.catalog.invalidate()

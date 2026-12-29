@@ -13,3 +13,5 @@ HOST_CHANGED, HOST_DELETED = 'the host changed', 'the host was deleted'
 # Of one reply.
 CANCELLED, UNREAD, SILENT = 'the reply was stopped', 'the reply was not read to its end', 'no answer in time'
 CROWDED, HTTP = 'too many at rest', 'the run goes on over HTTP'
+# Of one at rest.
+RESTED, REPLACED = 'its rest is over', 'a later run of the session left another'

@@ -181,8 +181,9 @@ class Sockets:
             loop, self._loop = self._loop, None
         loop.end()
 
-    def shut_down(self):
-        """Cancel and close every connection, prevent new ones, and wait for the thread to end."""
+    def shut_down(self, answer=None):
+        """Cancel and close every connection, prevent new ones, and wait for the thread to end. Each server has `answer`
+        seconds to answer the close, `CLOSE_SECONDS` where none are given."""
         with self._lock:
             self._stopping = True
             opening, held, loop = list(self._opening), list(self._held), self._loop
@@ -190,6 +191,8 @@ class Sockets:
             cancellable.cancel()
         for socket in held:
             socket._stop()
+            if answer is not None:
+                socket._loop.post(socket._drop, seconds=answer)
         if loop is not None:
             loop.join(2 * CLOSE_SECONDS)
 

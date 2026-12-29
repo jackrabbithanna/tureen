@@ -23,6 +23,7 @@ A session whose id begins `gated:` works until a file `open` is made in the data
 gives (two numbers), and says its process and log, whether it probed the server's form and the revision agreed;
 with `stored`, the server is kept in the store first and started from its row there, and with `tools` its tool list
 is read through the holder, so kept by the daemon, and its names said;
+`test/keptLine` leaves a ChatGPT connection at rest to the server `url` names (`chatgpt_lines`);
 `test/mcpEnd` ends it there and says how it ended. `test/mcpAccept` reads a stored server's tool list through the
 holder, accepts its tools (all, or those `tools` names) and says which are registered.
 Its notifications (`Daemon.notify_waiting`, `notifications`) go to the bus `--bus` names, a test's own with a fake
@@ -595,7 +596,19 @@ def methods(daemon):
         daemon.runtime.context.storage.db.settings.add_role(params['name'], params.get('kind', 'chat'))
         return {}
 
-    return [Method('test/rule', WRITE, rule), Method('test/collection', WRITE, collection), Method('test/role', WRITE, role),
+    def kept_line(_caller, params):
+        """A ChatGPT connection to `url`, a server of the test's own, at rest after a run of a window's."""
+        from gi.repository import Gio
+        from src import chatgpt_lines, chatgpt_reasons
+        from src.engine.engine import Holder
+        lines = daemon.runtime.context.lines
+        seat = chatgpt_lines.Seat(lines, chatgpt_lines.Key('host', 1, 'session', 'one', None), {}, lambda: True, str,
+                                  Holder('window'))
+        lines.rest(lines.take(seat, 'secret', params['url'], lambda *_args: 'secret', Gio.Cancellable()))
+        lines.run_ended('one', chatgpt_reasons.RUN_ENDED)
+        return {'kept': [key.task for key in lines._table]}
+
+    return [Method('test/keptLine', WRITE, kept_line), Method('test/rule', WRITE, rule), Method('test/collection', WRITE, collection), Method('test/role', WRITE, role),
             Method('test/allowed', WRITE, allowed), Method('test/state', READ, state), Method('test/orphan', WRITE, orphan),
             Method('test/hold', READ, hold), Method('test/failWrites', WRITE, fail_writes),
             Method('test/askExit', READ, ask_exit), Method('test/command', READ, command),

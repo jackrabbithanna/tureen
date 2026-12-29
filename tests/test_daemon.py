@@ -40,6 +40,7 @@ from src.engine.errors import EngineError, InvalidParamsError
 from src.engine.lock import FolderInUse
 from src.runtime import Runtime
 from src.window_context import OtherVersion, engine_of
+from test_sockets import Bare
 
 ROOT = Path(__file__).resolve().parents[1]
 CHILD = ROOT / 'tests' / 'daemon_child.py'
@@ -1435,6 +1436,34 @@ class BuildTakeOverTests(Versions):
                  if row['event']['type'] == ev.RUN_ERROR]
         self.assertEqual([(event['code'], event['message']) for event in ended], [('interrupted', reason)])
         self.assertEqual(engine.get_task({'id': waiting['id']})['status']['state'], rec.INPUT_REQUIRED)
+
+    def test_a_chatgpt_connection_at_rest_does_not_hold_the_take_over(self):
+        """Its server never answers a close, for which the sockets wait three seconds while Tureen goes on."""
+        closed, ended = [], []
+
+        def script(stream):
+            until_ = time.monotonic() + WAIT * 3
+            try:
+                while time.monotonic() < until_:
+                    try:
+                        if Bare.frame(stream) == 8:
+                            closed.append(time.monotonic())
+                    except TimeoutError:
+                        pass
+            except (EOFError, OSError):
+                ended.append(time.monotonic())
+        bare = Bare(script)
+        self.addCleanup(bare.end)
+        process, client = self.old('--build', self.HERE)
+        self.assertEqual(client.call('test/keptLine', {'url': bare.address}, WAIT), {'kept': ['']})
+        self.built(self.THERE)
+        self.new()
+        self.assertEqual(process.wait(WAIT), daemons.TAKEN_OVER, self.said(process))
+        until(lambda: ended, WAIT, 'The connection was left open')
+        self.assertEqual(len(closed), 1)
+        self.assertLess(ended[0] - closed[0], 2)
+        log = Path(self.data, 'daemon.log').read_text()
+        self.assertIn('ChatGPT connection closed for run one: Tureen ends; ', log)
 
     def test_the_same_stamp_or_none_on_a_side_takes_nothing_over(self):
         for there, here in ((self.HERE, self.HERE), (self.HERE, None), (None, self.HERE)):

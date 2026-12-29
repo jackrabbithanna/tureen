@@ -292,13 +292,15 @@ class Access:
         """The place of the run's own WebSocket for these requests, kept by the daemon and found again by every stretch
         (`chatgpt_lines`); None where they go over HTTP: Quick Ask's, a summary's, a compact's and a tool's. `agent` is the
         sub-agent that asks, which has one of its own. A planner's requests are the first agent's own turns while the run
-        plans, never beside another of them, so they go on the run's."""
+        plans, never beside another of them, so they go on the run's. A window's run leaves its own to that window's next
+        run in the session."""
         lines = getattr(self.app, 'lines', None)
         if (lines is None or self.run.request.get('quick') or self.run.kind_name == 'compact'
                 or action not in (None, 'subagent', 'planner')):
             return None
         key = chatgpt_lines.Key(row['id'], generation, self.run.context_id, self.run.task_id, agent)
-        return chatgpt_lines.Seat(lines, key, row, self.active, lambda: ending(self.run, reasons.CANCELLED))
+        return chatgpt_lines.Seat(lines, key, row, self.active, lambda: ending(self.run, reasons.CANCELLED),
+                                  self.holder if window(self.holder) else None)
 
     def agent_ended(self, agent):
         """The sub-agent `agent` has ended: its connection closes."""
