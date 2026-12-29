@@ -2253,7 +2253,8 @@ class NewAgentTests(AgentCase):
     a time (the home folder after the second question; a refusal in the engine's words), one granted already, through
     a link or not, used as it is, one inside a grant used under it with no question; a grant made by another client or
     on the Folders page seen without the picker being shown again; a line where commands do not run in the working
-    folder; and a path's direction mark shown. The folders are made under a temporary folder; no command runs."""
+    folder; a path's direction mark shown; and each folder's trust level with Folder Settings…, which opens its page in
+    Preferences, a level changed there shown on the tab (WP-419). The folders are made under a temporary folder; no command runs."""
 
     def setUp(self):
         super().setUp()
@@ -2640,6 +2641,108 @@ class NewAgentTests(AgentCase):
                                                               f'{shown} (Write Without Asking)'], timeout=WAIT)
         picker.working_choice.set_selected(1)
         pump_until(lambda: tab.read_draft()['settings']['folder'] == marked, timeout=WAIT)
+
+    def settings_shown(self, window, folder_id):
+        """Preferences, once it shows the page of the folder with this id; its list of folders."""
+        def shown():
+            dialog = window.preferences
+            if dialog is None or not dialog.get_mapped() or dialog.get_visible_page_name() != 'folders':
+                return False
+            editor = next(row for row in dialog.column_rows if isinstance(row, AgentFolders)).editor
+            return editor is not None and editor.folder['id'] == folder_id and editor.page.get_mapped()
+        pump_until(shown, timeout=WAIT)
+        return next(row for row in window.preferences.column_rows if isinstance(row, AgentFolders))
+
+    def test_a_folder_s_level_and_settings_stand_by_the_working_and_each_further_folder_that_is_granted(self):
+        other, gone = (os.path.join(self.root, name) for name in ('other', 'gone'))
+        inside = os.path.join(self.work, 'inside')
+        for folder in (other, gone, inside):
+            os.makedirs(folder)
+        self.storage.db.folders.add(self.work, trust='ask')
+        self.storage.db.folders.add(other, trust='read_only')
+        window, _first = self.window()
+        tab = self.new_agent(window)
+        picker = self.picker(tab)
+        ids = {folder['path']: folder['id'] for folder in picker.granted}
+        self.assertEqual((picker.working, picker.working_line.get_visible()), (None, False))
+        picker.working_choice.set_selected(picker._choices.index(self.work))
+        pump_until(picker.working_settings.get_mapped, timeout=WAIT)
+
+        def named(button):
+            self.assertTrue(Gtk.test_accessible_has_property(button, Gtk.AccessibleProperty.LABEL))
+            return button.get_label(), button.get_tooltip_text(), button.get_action_target_value().get_string()
+        self.assertEqual(picker.working_level.get_text(), _('Ask Before Writing'))
+        self.assertEqual(named(picker.working_settings), (_('Folder Settings…'), f'Folder Settings: {self.work}',
+                                                          ids[self.work]))
+        # A further folder has the same; one inside a grant that grant's; one not granted nothing.
+        picker.set_values(self.work, [other, inside, gone])
+        self.assertEqual([picker.further_list.get_row_at_index(at).get_subtitle() for at in range(3)],
+                         [_('Read Only'), f'In {self.work}: Ask Before Writing', _('Not granted')])
+        self.assertEqual({path: named(button)[1:] for path, button in picker.settings.items()},
+                         {other: (f'Folder Settings: {other}', ids[other]),
+                          inside: (f'Folder Settings: {self.work}', ids[self.work])})
+        picker.set_values(inside, [])
+        self.assertEqual(picker.working_level.get_text(), f'In {self.work}: Ask Before Writing')
+        for working in (gone, None):
+            picker.set_values(working, [])
+            self.assertFalse(picker.working_line.get_visible())
+
+    def test_folder_settings_opens_the_folder_s_page_in_preferences_and_the_tab_follows_its_level(self):
+        other = os.path.join(self.root, 'other')
+        os.makedirs(other)
+        self.storage.db.folders.add(self.work, trust='trusted')
+        self.storage.db.folders.add(other, trust='ask')
+        window, _first = self.window()
+        tab = self.new_agent(window)
+        picker = self.picker(tab)
+        ids = {folder['path']: folder['id'] for folder in picker.granted}
+        picker.working_choice.set_selected(picker._choices.index(self.work))
+        picker.add_further(other)
+        pump_until(lambda: other in picker.settings and picker.settings[other].get_mapped(), timeout=WAIT)
+        self.click(picker.working_settings)
+        page = self.settings_shown(window, ids[self.work])
+        # The level changed on that page is the tab's, which was neither closed nor chosen from again.
+        page.editor.trust.set_selected(agent_folders.TRUST.index('read_only'))
+        pump_until(lambda: picker.working_level.get_text() == _('Read Only'), timeout=WAIT)
+        self.assertEqual(picker.working, self.work)
+        # Asked for another folder with Preferences open, the same dialog shows that one's.
+        dialog = window.preferences
+        window.show_folder(ids[other])
+        self.assertIs(self.settings_shown(window, ids[other]), page)
+        self.assertIs(window.preferences, dialog)
+        dialog.force_close()
+        pump_until(lambda: window.preferences is None, timeout=WAIT)
+        # A run at work keeps the folders as they are; their settings open all the same.
+        entered = threading.Event()
+        self.chat.side_effect = silent(entered)
+        tab.chat_input.entry.restore_draft('Tidy the notes.')
+        tab.draft.changed()
+        self.click(tab.run_button)
+        self.assertTrue(entered.wait(WAIT))
+        pump_until(lambda: picker.read_only and not picker.removers[other].get_visible(), timeout=WAIT)
+        self.click(picker.settings[other])
+        page = self.settings_shown(window, ids[other])
+        self.runtime.engine.update_folder({'id': ids[other], 'trust': 'read_only'})
+        pump_until(lambda: picker.further_list.get_row_at_index(0).get_subtitle() == _('Read Only'), timeout=WAIT)
+        self.assertTrue(picker.read_only)
+        window.preferences.force_close()
+        pump_until(lambda: window.preferences is None, timeout=WAIT)
+        self.click(tab.stop_button)
+        self.reach(tab, rec.CANCELED)
+
+    def test_the_settings_of_a_folder_no_longer_granted_show_the_list_of_folders_alone(self):
+        self.storage.db.folders.add(self.work, trust='ask')
+        window, _first = self.window()
+        tab = self.new_agent(window)
+        picker = self.picker(tab)
+        folder, = picker.granted
+        self.runtime.engine.remove_folder({'id': folder['id']})
+        window.show_folder(folder['id'])
+        page = next(row for row in window.preferences.column_rows if isinstance(row, AgentFolders))
+        pump_until(lambda: page.loaded and page.wanted is None and page.row.get_mapped(), timeout=WAIT)
+        self.assertEqual((window.preferences.get_visible_page_name(), page.folders, page.editor), ('folders', [], None))
+        window.preferences.force_close()
+        pump_until(lambda: window.preferences is None, timeout=WAIT)
 
 
 

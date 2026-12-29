@@ -561,7 +561,8 @@ class TureenWindow(Adw.ApplicationWindow):
             self.add_action(action)
         for name, callback in [('history_pin', self.pin_chat), ('history_rename', self.rename_chat), ('history_delete', self.delete_chat), ('history_export_json', lambda id: self.export_chat(id, 'json')), ('history_export_md', lambda id: self.export_chat(id, 'markdown')),
                                ('draft_open', self.open_draft), ('draft_discard', self.discard_draft),
-                               ('new_agent_from', lambda agent_id: self.new_agent_tab(agent_id))]:
+                               ('new_agent_from', lambda agent_id: self.new_agent_tab(agent_id)),
+                               ('folder_settings', self.show_folder)]:
             action = Gio.SimpleAction.new(name, GLib.VariantType.new('s'))
             action.connect('activate', lambda a, p, cb=callback: cb(p.get_string()) if not self._shutting_down else None)
             self.add_action(action)
@@ -638,6 +639,14 @@ class TureenWindow(Adw.ApplicationWindow):
         self.present()
         dialog = self.show_preferences()
         dialog.set_visible_page_name(MEMORY_PAGE.id)
+        return dialog
+
+    def show_folder(self, folder_id):
+        """Preferences at the page of a granted folder (an agent tab's Folder Settings…), or at the list of them where
+        it is no longer granted."""
+        self.present()
+        dialog = self.show_preferences()
+        dialog.show_folder(folder_id)
         return dialog
 
     def show_skill_manager(self):

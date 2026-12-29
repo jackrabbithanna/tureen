@@ -14990,6 +14990,17 @@ msgstr "{path} (non accordé)"
 msgid "{path} ({trust})"
 msgstr "{path} ({trust})"
 
+#. Translators: a button beside a folder an agent works in; it opens that folder's own settings.
+#: src/widgets/agent_folders.py
+msgid "Folder Settings…"
+msgstr "Paramètres du dossier…"
+
+#. Translators: what the button "Folder Settings…" is called where the folder has to be named, as by a screen reader.
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Folder Settings: {path}"
+msgstr "Paramètres du dossier : {path}"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "Non accordé"

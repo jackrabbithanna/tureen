@@ -1044,6 +1044,13 @@ class PreferencesDialog(Adw.PreferencesDialog):
             for row in self.column_rows:
                 row.refresh()
 
+    def show_folder(self, folder_id):
+        """Show the Folders page and, once the granted folders are read, the page of the one with this id over it."""
+        self.set_visible_page_name(FOLDER_LIST.page.id)
+        for row in self.column_rows:
+            if isinstance(row, AgentFolders):
+                row.show_folder(folder_id)
+
     def _closed(self, *args):
         if self.closed:
             return
