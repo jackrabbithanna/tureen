@@ -4385,16 +4385,20 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Агентові ще не надано жодної теки, тому цей рецепт, що працює в теці, не може запуститися."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Агентові ще не надано жодної теки. Надайте її за допомогою «Вибрати теку…» на сторінці «Теки» або вимкніть «Файли й команди» на сторінці «Інструменти»."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "Агентові ще не надано жодної теки. Надайте її за допомогою «Вибрати теку…» на сторінці «Теки» або вимкніть «Файли й команди» у розділі «Інструменти» бічної області."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Виберіть робочу теку: цей рецепт працює в одній із наданих тек."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Увімкнено інструмент для файлів, тому запуску потрібна робоча тека. Виберіть її на сторінці «Теки» або вимкніть «Файли й команди» на сторінці «Інструменти»."
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "Увімкнено інструмент для файлів, тому запуску потрібна робоча тека. Виберіть її на сторінці «Теки» або вимкніть «Файли й команди» у розділі «Інструменти» бічної області."
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "Показати інструменти"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -7609,7 +7613,7 @@ msgstr "Ще {0}. Знайдіть навичку за назвою."
 msgid "and {0} more"
 msgstr "і ще {0}"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "Інструменти: {on}/{total}"
@@ -19252,8 +19256,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "Пам’ять вимкнено для всіх агентів: ці нотатки не надсилаються жодному. Увімкніть її перемикачем угорі сторінки «Пам’ять» у Параметрах."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "Пам’ять вимкнено для цього агента: ці нотатки йому не надсилаються. Увімкніть її перемикачем «Пам’ять» на сторінці «Інструменти»."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
+msgstr "Пам’ять вимкнено для цього агента: ці нотатки йому не надсилаються. Увімкніть її перемикачем «Пам’ять» у розділі «Інструменти» бічної області."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

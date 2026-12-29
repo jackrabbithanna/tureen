@@ -16133,7 +16133,7 @@ msgstr ""
 msgid "This agent no longer exists."
 msgstr ""
 
-#: src/widgets/agent_view.py:980
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr ""
@@ -16152,7 +16152,8 @@ msgstr ""
 #: src/widgets/agent_view.py:1496
 msgid ""
 "No folder is granted to the agent yet. Grant one with Choose Folder… on "
-"the Folders page, or switch off Files and Commands on the Tools page."
+"the Folders page, or switch off Files and Commands under Tools in the side "
+"pane."
 msgstr ""
 
 #: src/widgets/agent_view.py
@@ -16162,7 +16163,11 @@ msgstr ""
 #: src/widgets/agent_view.py:1493
 msgid ""
 "A file tool is on, so the run needs a working folder. Choose one on the "
-"Folders page, or switch off Files and Commands on the Tools page."
+"Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
 msgstr ""
 
 #: src/widgets/agent_view.py
@@ -20653,7 +20658,7 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr ""
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
 msgstr ""
 
 #: src/widgets/folder_notes.py

@@ -212,7 +212,7 @@ class PlanTests(test_agent_view.AgentCase):
         window, _first = self.window()
         tab = self.conductor(window)
         self.pick_plan(window, tab.picker.panel, tab.picker.input)
-        self.show_page(tab, 'tools')
+        self.show_panel(tab, 'tools')
         search = tab.switches.switches[host_search.NAME]
         pump_until(lambda: search.get_mapped() and search.get_subtitle() == host_search.plan_notice(), timeout=WAIT)
         tab.picker.input.select_model('alpha')

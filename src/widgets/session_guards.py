@@ -11,7 +11,7 @@ the profile its runs start from; its owner places `models_page`, `asking_page`, 
   with `contextId`).
 - **Asking**: the per-class `approval.*` values for this session, as its `overrides` (`OVERRIDES`), in Preferences'
   rows (`SettingRow` writing the session's layer); a session may set them either way, looser or tighter. Plan first
-  (`approval.plan_first`, WP-285) is one of them, though its row (`plan_first`) is placed by the owner on the Tools page.
+  (`approval.plan_first`, WP-285) is one of them, though its row (`plan_first`) is placed by the owner on the Tools panel.
   The owner places the switch of the agent's question to the person at the head of the page's list (`place_ask`,
   WP-290): a tool's switch, stored in the session's tools and not here.
 - **Limits** (step 14, WP-328): Preferences' five groups of limits with their rows (`LIMITS`), all but a chat's rounds
@@ -53,7 +53,7 @@ CHAT_LIMITS = (CHAT_AUTOCOMPACT, CHAT_TOOL_ROUNDS)
 # The limits a session may have of its own: each group with its keys, in Preferences' order.
 LIMITS = tuple((group, tuple(key for key in keys if key not in CHAT_LIMITS)) for group, keys in LIMIT_ROWS)
 # The settings the panel writes to the session's layer: the asking rows, the limits, and Plan first, whose row is on the
-# Tools page.
+# Tools panel.
 OVERRIDES = (*ASKING, *(key for _group, keys in LIMITS for key in keys), PLAN_FIRST)
 
 
@@ -158,7 +158,7 @@ class GuardPanel(GObject.Object):
                 if key in UNLIMITED:
                     listed.append(self.unstopped.note(key))
             self.limits_page.append(_group(group.title(), listed))
-        # Plan first's row, for the owner to place (the agent tab's Tools page).
+        # Plan first's row, for the owner to place (the agent tab's Tools panel).
         self.plan_first = self.asking[PLAN_FIRST]
         self._heard = [directory.connect('roles', lambda *_args: self.load()),
                        directory.connect('hosts', lambda *_args: self.load()),

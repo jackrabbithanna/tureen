@@ -4376,16 +4376,20 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Bado hakuna folda iliyotolewa kwa wakala, kwa hivyo mapishi haya, yanayofanya kazi katika folda, hayawezi kuendeshwa."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Bado hakuna folda iliyotolewa kwa wakala. Toa moja kwa Chagua Folda… kwenye ukurasa wa Folda, au zima Faili na Amri kwenye ukurasa wa Zana."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "Bado hakuna folda iliyotolewa kwa wakala. Toa moja kwa Chagua Folda… kwenye ukurasa wa Folda, au zima Faili na Amri chini ya Zana kwenye kidirisha cha pembeni."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Chagua folda ya kazi: mapishi haya hufanya kazi katika mojawapo ya folda zilizotolewa."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Zana ya faili imewashwa, kwa hivyo uendeshaji unahitaji folda ya kazi. Chagua moja kwenye ukurasa wa Folda, au zima Faili na Amri kwenye ukurasa wa Zana."
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "Zana ya faili imewashwa, kwa hivyo uendeshaji unahitaji folda ya kazi. Chagua moja kwenye ukurasa wa Folda, au zima Faili na Amri chini ya Zana kwenye kidirisha cha pembeni."
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "Onyesha Zana"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -7582,7 +7586,7 @@ msgstr "{0} zaidi. Tafuta mmoja kwa jina lake."
 msgid "and {0} more"
 msgstr "na {0} zaidi"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "Zana: {on}/{total}"
@@ -19159,8 +19163,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "Kumbukumbu imezimwa kwa kila wakala: madokezo haya hayatumwi kwa yeyote. Iwashe kwa swichi iliyo juu ya ukurasa wa Kumbukumbu katika Mapendeleo."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "Kumbukumbu imezimwa kwa wakala huyu: madokezo haya hayatumwi kwake. Iwashe kwa swichi ya Kumbukumbu kwenye ukurasa wa Zana."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
+msgstr "Kumbukumbu imezimwa kwa wakala huyu: madokezo haya hayatumwi kwake. Iwashe kwa swichi ya Kumbukumbu chini ya Zana kwenye kidirisha cha pembeni."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

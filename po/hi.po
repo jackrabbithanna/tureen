@@ -4335,16 +4335,20 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "एजेंट को अभी तक कोई फ़ोल्डर नहीं दिया गया है, इसलिए यह रेसिपी, जो एक फ़ोल्डर में काम करती है, नहीं चल सकती।"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "एजेंट को अभी तक कोई फ़ोल्डर नहीं दिया गया है। फ़ोल्डर पेज पर फ़ोल्डर चुनें… से एक दें, या टूल पेज पर फ़ाइलें और कमांड बंद करें।"
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "एजेंट को अभी तक कोई फ़ोल्डर नहीं दिया गया है। फ़ोल्डर पेज पर फ़ोल्डर चुनें… से एक दें, या साइड पेन में टूल के अंतर्गत फ़ाइलें और कमांड बंद करें।"
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "एक कार्य फ़ोल्डर चुनें: यह रेसिपी दिए गए फ़ोल्डरों में से किसी एक में काम करती है।"
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "एक फ़ाइल टूल चालू है, इसलिए रन को एक कार्य फ़ोल्डर चाहिए। फ़ोल्डर पेज पर एक चुनें, या टूल पेज पर फ़ाइलें और कमांड बंद करें।"
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "एक फ़ाइल टूल चालू है, इसलिए रन को एक कार्य फ़ोल्डर चाहिए। फ़ोल्डर पेज पर एक चुनें, या साइड पेन में टूल के अंतर्गत फ़ाइलें और कमांड बंद करें।"
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "टूल दिखाएँ"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -7529,7 +7533,7 @@ msgstr "{0} और। किसी को उसके नाम से खो�
 msgid "and {0} more"
 msgstr "और {0} अन्य"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "टूल: {on}/{total}"
@@ -19101,8 +19105,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "स्मृति हर एजेंट के लिए बंद है: ये नोट किसी को नहीं भेजे जाते। इसे वरीयताएँ के स्मृति पृष्ठ के शीर्ष पर दिए स्विच से चालू करें।"
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "स्मृति इस एजेंट के लिए बंद है: ये नोट इसे नहीं भेजे जाते। इसे टूल पृष्ठ के स्मृति स्विच से चालू करें।"
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
+msgstr "स्मृति इस एजेंट के लिए बंद है: ये नोट इसे नहीं भेजे जाते। इसे साइड पेन में टूल के अंतर्गत स्मृति स्विच से चालू करें।"
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

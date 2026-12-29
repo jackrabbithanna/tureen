@@ -47,6 +47,7 @@ def walk(widget, popovers=True):
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class AgentPagesTests(AgentCase):
+    SIZE = (1374, 1047)  # of the screenshot's window (`sized`)
 
     def setUp(self):
         super().setUp()
@@ -58,19 +59,19 @@ class AgentPagesTests(AgentCase):
             os.makedirs(folder)
 
     def sized(self):
-        """A window of 1374 by 1047 pixels, the screenshot's, and its first tab's model read."""
+        """A window of the screenshot's size, and its first tab's model read."""
         window = TureenWindow(context=self.runtime.window_context())
         self.windows.append(window)
         self.frame = (0, 0)
-        self.resize(window, 1374, 1047)
+        self.resize(window, *self.SIZE)
         window.present()
         first = window.tab_view.get_nth_page(0).get_child()
         self.tabs.append(first)
         test_ui.wait_for_model(first)
         # X11 gives a window less than it asks, by what it keeps for the window's frame: asked again with that added.
         pump_until(lambda: window.get_width() > 0 and window.get_height() > 0, timeout=WAIT)
-        self.frame = (1374 - window.get_width(), 1047 - window.get_height())
-        self.resize(window, 1374, 1047)
+        self.frame = (self.SIZE[0] - window.get_width(), self.SIZE[1] - window.get_height())
+        self.resize(window, *self.SIZE)
         return window
 
     def resize(self, window, width, height):
@@ -96,7 +97,7 @@ class AgentPagesTests(AgentCase):
         """The newest run's request record, as the engine keeps it."""
         return self.storage.db.runs.get_run(self.newest(tab))['request']
 
-    def test_the_tools_page_holds_six_rows_with_the_handle_at_half_in_a_window_of_its_size(self):
+    def test_the_tools_panel_shows_six_rows_with_the_handle_at_half_in_a_window_of_its_size(self):
         window = self.sized()
         tab = self.ready(self.opened(window.new_agent_tab()))
         self.six_rows(window, tab)
@@ -123,9 +124,9 @@ class AgentPagesTests(AgentCase):
         return (editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom(), tab.get_height(),
                 editor.measure(Gtk.Orientation.VERTICAL, editor.get_width())[0])
 
-    def test_a_saved_agent_s_long_name_chosen_costs_the_tools_page_none_of_its_six_rows(self):
+    def test_a_saved_agent_s_long_name_chosen_costs_the_tools_panel_none_of_its_six_rows(self):
         """WP-272: the agent's drop-down, with a saved agent chosen whose name is longer than it shows, ellipsized,
-        neither widens the agent's row past the picker's room nor lowers the Tools page."""
+        neither widens the agent's row past the picker's room nor lowers the tools, in the side pane since WP-415."""
         name = 'A saved agent whose name is much longer than the drop-down shows'
         stored = self.runtime.engine.put_agent({'document': {'format': 1, 'name': name}})['agent']
         window = self.sized()
@@ -137,29 +138,31 @@ class AgentPagesTests(AgentCase):
         self.assertLessEqual(tab.agent_row.get_height(), tab.picker.get_height())
 
     def six_rows(self, window, tab):
-        """The Tools page of `tab`, in a window of the screenshot's size, holds six rows of tools."""
-        self.assertEqual((window.get_width(), window.get_height()), (1374, 1047))
-        self.show_page(tab, 'tools')
-        scroller = tab.page_scrollers['tools']
-        row = next(iter(tab.switches.switches.values()))
+        """The Tools panel of `tab`, in a window of the screenshot's size, has the tab's whole height and shows six rows of
+        tools under its search, not scrolled."""
+        self.assertEqual((window.get_width(), window.get_height()), self.SIZE)
+        self.show_panel(tab, 'tools')
+        scroller, rows = tab.tools_panel, list(tab.switches.switches.values())[:6]
         pump_until(lambda: tab.split.placed and tab.timeline.get_height() == tab.split.get_position()
-                   and scroller.get_mapped() and row.get_mapped() and row.get_height() > 0, timeout=WAIT)
+                   and all(row.get_mapped() and row.get_height() > 0 for row in rows), timeout=WAIT)
         editor = tab.editor
         given = editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
         self.assertLessEqual(abs(tab.timeline.get_height() - given), 2)
         heights = [(type(child).__name__, child.get_height()) for child in walk(editor)
                    if child.get_parent() is editor]
-        self.assertGreaterEqual(scroller.get_height(), 6 * row.get_height(),
-                                (scroller.get_height(), row.get_height(), given, heights, tab.get_height(),
-                                 window.get_height()))
+        found, sixth = rows[-1].compute_bounds(scroller)
+        self.assertTrue(found)
+        said = (scroller.get_height(), sixth.get_y(), sixth.get_height(), given, heights, tab.get_height())
+        self.assertEqual((scroller.get_height(), scroller.get_vadjustment().get_value()), (tab.get_height(), 0), said)
+        self.assertLessEqual(sixth.get_y() + sixth.get_height(), scroller.get_height(), said)
 
     def test_no_page_holds_an_expander_or_a_scroller_of_its_own(self):
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
         pump_until(lambda: tab.guards.roles is not None and tab.guards.pickers, timeout=WAIT)
         self.assertEqual(list(tab.page_scrollers),
-                         ['folders', 'tools', 'agents', 'skills', 'models', 'asking', 'limits', 'instructions'])
-        self.assertEqual([tab.pages.get_page(scroller).get_title() for scroller in tab.page_scrollers.values()][2:],
+                         ['folders', 'agents', 'skills', 'models', 'asking', 'limits', 'instructions'])
+        self.assertEqual([tab.pages.get_page(scroller).get_title() for scroller in tab.page_scrollers.values()][1:],
                          [_('Sub-agents'), _('Skills'), _('Models'), _('Asking'), _('Limits'), _('Instructions')])
         self.assertIs(tab.switcher.get_stack(), tab.pages)
         for name, scroller in tab.page_scrollers.items():
@@ -175,13 +178,19 @@ class AgentPagesTests(AgentCase):
                 self.assertFalse([widget for widget in inside if isinstance(
                     widget, (Gtk.Expander, Adw.ExpanderRow, Gtk.ScrolledWindow))
                     and not (type(widget) is Gtk.Expander and widget.is_ancestor(notes))])
-        # The tools: Tureen's own, then the file tools' group with its one switch.
+        # The tools, in the side pane (WP-415), the lower half folded: Tureen's own, then the file tools' group with its one
+        # switch.
+        tab.fold()
+        self.show_panel(tab, 'tools')
+        self.assertEqual(tab.tools_panel.get_policy(), (Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC))
+        self.assertFalse([widget for widget in walk(tab.tools_panel.get_child(), popovers=False)
+                          if isinstance(widget, (Gtk.Expander, Adw.ExpanderRow, Gtk.ScrolledWindow))])
         files = tab.switches.files_switch
         self.assertTrue(files.get_active())
         self.assertEqual(tab.switches.files_group.get_title(), _('Files and Commands'))
         self.assertIn('read', tab.switches.files)
-        self.assertEqual(tab.tools_page.get_title(), _('Tools: {on}/{total}').format(
-            on=len(tab.switches.on()), total=len(tab.switches.switches)))
+        self.assertEqual(tab.side.buttons['tools'].get_tooltip_text(), _('Tools'))
+        self.assertEqual(tab.side.counts['tools'].get_text(), f'{len(tab.switches.on())}/{len(tab.switches.switches)}')
         # The search shows the rows whose title holds what is written, and the groups with one.
         tab.tool_search.set_text('Read')
         pump_until(lambda: tab.switches.words == 'Read', timeout=WAIT)
@@ -238,7 +247,7 @@ class AgentPagesTests(AgentCase):
         tab.chat_input.entry.restore_draft('Look around.')
         tab.draft.changed()
         words = _('A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch '
-                  'off Files and Commands on the Tools page.')
+                  'off Files and Commands under Tools in the side pane.')
         pump_until(lambda: tab.folders.note.get_text() == words and tab.folders.note.get_mapped(), timeout=WAIT)
         self.assertFalse(tab.run_button.get_sensitive())
         self.assertFalse(tab.works_in_folders())

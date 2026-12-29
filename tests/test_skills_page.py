@@ -237,11 +237,11 @@ class PageTests(SkillsCase):
         # Shown again, it is read again, but not within a second; what did not change is not drawn again.
         asked = Mock(side_effect=engine.list_skills)
         with patch.object(page, 'engine', Mock(list_skills=asked)):
-            self.show_page(tab, 'tools')
+            self.show_page(tab, 'agents')
             page.read_at = time.monotonic()
             self.show_page(tab, 'skills')
             self.assertEqual(asked.call_count, 0)
-            self.show_page(tab, 'tools')
+            self.show_page(tab, 'agents')
             page.read_at -= 2 * skills_page.SECONDS
             self.show_page(tab, 'skills')
             pump_until(lambda: asked.call_count == 1 and not page.reading, timeout=WAIT)

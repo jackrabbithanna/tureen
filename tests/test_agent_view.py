@@ -592,8 +592,8 @@ class AgentViewTests(AgentCase):
         self.assertFalse(tab.switches.switches['kit_read'].get_active())
         # Sent as its names, since no preset is sent (WP-270).
         self.assertEqual(tab.tool_names(), default)
-        pump_until(lambda: tab.tools_page.get_title() == _('Tools: {on}/{total}').format(
-            on=len(self.on(tab)), total=len(tab.switches.switches)), timeout=WAIT)
+        pump_until(lambda: tab.side.counts['tools'].get_text() == f'{len(self.on(tab))}/{len(tab.switches.switches)}',
+                   timeout=WAIT)
         first = self.newest(tab)
         self.begin(tab, 'With the default.', answer('Fine.'))
         pump_until(lambda: self.newest(tab) != first, timeout=WAIT)
@@ -789,9 +789,9 @@ class AgentViewTests(AgentCase):
         self.assertIs(tab.chat_input.get_parent(), editor)
         self.assertTrue(tab.picker.is_ancestor(tab.agent_row))
         self.assertTrue(tab.run_button.is_ancestor(tab.chat_input))
-        self.assertIs(tab.folders.note.get_parent(), editor)
+        self.assertIs(tab.folders.note.get_parent().get_parent(), editor)
         self.assertTrue(tab.pages.is_ancestor(editor) and tab.switcher.is_ancestor(editor))
-        for name, each in (('folders', tab.folders), ('tools', tab.tools_list), ('agents', tab.agents_list),
+        for name, each in (('folders', tab.folders), ('agents', tab.agents_list),
                            ('skills', tab.skills_page),
                            ('models', tab.guards.models_page), ('asking', tab.guards.asking_page),
                            ('limits', tab.guards.limits_page),
@@ -2326,7 +2326,7 @@ class NewAgentTests(AgentCase):
         picker = self.picker(tab)
         # A file tool is on (the New Agent's default): what to do, grant one or switch them off (WP-268).
         words = _('No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or '
-                  'switch off Files and Commands on the Tools page.')
+                  'switch off Files and Commands under Tools in the side pane.')
         pump_until(lambda: picker.note.get_mapped() and picker.note.get_text() == words, timeout=WAIT)
         self.assertTrue(picker.reach.get_mapped())
         self.assertEqual(picker.reach.get_text(), reach_words())
@@ -2402,7 +2402,7 @@ class NewAgentTests(AgentCase):
         tab.draft.changed()
         picker = self.picker(tab)
         choose = _('A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch '
-                   'off Files and Commands on the Tools page.')
+                   'off Files and Commands under Tools in the side pane.')
         pump_until(lambda: strings(picker.working_choice) == [_('No folder chosen'), f'{other} (Read Only)',
                                                               f'{self.work} (Ask Before Writing)']
                    and picker.note.get_mapped() and picker.note.get_text() == choose, timeout=WAIT)
@@ -2813,8 +2813,8 @@ class SubagentPanelTests(AgentCase):
         self.assertEqual(agent.plan_page.switch.get_title(), _('Plan tool'))
         self.assertEqual(agent.plan_page.switch.get_subtitle(),
                          _('The agent can keep a list of steps and marks them as it works.'))
-        # On the Tools page, Plan first under it, over Memory (WP-413).
-        self.assertTrue(agent.plan_page.switch.is_ancestor(agent.page_scrollers['tools']))
+        # On the Tools panel, Plan first under it, over Memory (WP-413).
+        self.assertTrue(agent.plan_page.switch.is_ancestor(agent.tools_panel))
         self.assertEqual([agent.plan_page.list.get_row_at_index(at) for at in (0, 1)],
                          [agent.plan_page.switch, agent.guards.plan_first.row])
         self.assertIs(agent.plan_page.list.get_next_sibling(), agent.memory_list)

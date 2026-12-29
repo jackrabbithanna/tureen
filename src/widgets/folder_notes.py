@@ -112,8 +112,8 @@ class FolderNotes(NoteList):
             _('Memory is off for every agent: these notes are sent to none. Turn it on with the switch at the top of the Memory '
               'page of Preferences.')]
         if not self.agent_on:
-            said.append(_('Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on '
-                          'the Tools page.'))
+            said.append(_('Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory '
+                          'under Tools in the side pane.'))
         self.off.set_text('\n'.join(said))
         self.off.set_visible(bool(said))
         self.later.set_visible(self.running and not said)

@@ -4241,16 +4241,20 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "还没有向智能体授予任何文件夹，因此这个在文件夹中工作的配方无法运行。"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "还没有向智能体授予任何文件夹。请在“文件夹”页面用“选择文件夹…”授予一个，或在“工具”页面关闭“文件和命令”。"
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "还没有向智能体授予任何文件夹。请在“文件夹”页面用“选择文件夹…”授予一个，或在侧边窗格的“工具”下关闭“文件和命令”。"
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "请选择一个工作文件夹：此配方在已授予的文件夹之一中工作。"
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "已开启文件工具，因此运行需要一个工作文件夹。请在“文件夹”页面选择一个，或在“工具”页面关闭“文件和命令”。"
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "已开启文件工具，因此运行需要一个工作文件夹。请在“文件夹”页面选择一个，或在侧边窗格的“工具”下关闭“文件和命令”。"
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "显示工具"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -7374,7 +7378,7 @@ msgstr "还有 {0} 项。请按名称查找。"
 msgid "and {0} more"
 msgstr "及另外 {0} 项"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "工具：{on}/{total}"
@@ -18846,8 +18850,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "记忆已对所有智能体关闭：这些笔记不会发送给任何智能体。请使用首选项中“记忆”页面顶部的开关将其打开。"
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "记忆已对此智能体关闭：这些笔记不会发送给它。请使用“工具”页面上的“记忆”开关将其打开。"
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
+msgstr "记忆已对此智能体关闭：这些笔记不会发送给它。请使用侧边窗格中“工具”下的“记忆”开关将其打开。"
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

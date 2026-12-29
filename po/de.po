@@ -4409,16 +4409,20 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Dem Agenten ist noch kein Ordner freigegeben, daher kann dieses Rezept, das in einem Ordner arbeitet, nicht laufen."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Dem Agenten ist noch kein Ordner freigegeben. Geben Sie einen mit „Ordner wählen …“ auf der Seite „Ordner“ frei, oder schalten Sie „Dateien und Befehle“ auf der Seite „Werkzeuge“ aus."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "Dem Agenten ist noch kein Ordner freigegeben. Geben Sie einen mit „Ordner wählen …“ auf der Seite „Ordner“ frei, oder schalten Sie „Dateien und Befehle“ im Seitenbereich unter „Werkzeuge“ aus."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Wählen Sie einen Arbeitsordner: Dieses Rezept arbeitet in einem der freigegebenen Ordner."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Ein Dateiwerkzeug ist eingeschaltet, daher braucht der Lauf einen Arbeitsordner. Wählen Sie einen auf der Seite „Ordner“, oder schalten Sie „Dateien und Befehle“ auf der Seite „Werkzeuge“ aus."
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "Ein Dateiwerkzeug ist eingeschaltet, daher braucht der Lauf einen Arbeitsordner. Wählen Sie einen auf der Seite „Ordner“, oder schalten Sie „Dateien und Befehle“ im Seitenbereich unter „Werkzeuge“ aus."
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "Werkzeuge zeigen"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -7622,7 +7626,7 @@ msgstr "{0} weitere. Suchen Sie einen Skill nach seinem Namen."
 msgid "and {0} more"
 msgstr "und {0} weitere"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "Werkzeuge: {on}/{total}"
@@ -19205,8 +19209,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "Das Gedächtnis ist für alle Agenten ausgeschaltet: Diese Notizen werden keinem gesendet. Schalten Sie es mit dem Schalter oben auf der Seite „Gedächtnis“ der Einstellungen ein."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "Das Gedächtnis ist für diesen Agenten ausgeschaltet: Diese Notizen werden ihm nicht gesendet. Schalten Sie es mit dem Schalter „Gedächtnis“ auf der Seite „Werkzeuge“ ein."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
+msgstr "Das Gedächtnis ist für diesen Agenten ausgeschaltet: Diese Notizen werden ihm nicht gesendet. Schalten Sie es mit dem Schalter „Gedächtnis“ im Seitenbereich unter „Werkzeuge“ ein."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

@@ -265,7 +265,7 @@ class WindowPaneTests(AgentCase):
     def test_an_agent_s_tab_has_its_strip_and_the_key_does_nothing_where_the_tab_has_no_pane(self):
         window = self.window()
         tab = self.opened(window.new_agent_tab())
-        self.assertEqual((tab.side.strip.get_visible(), list(tab.side.buttons)), (True, ['plan']))
+        self.assertEqual((tab.side.strip.get_visible(), list(tab.side.buttons)), (True, ['plan', 'changes', 'tools']))
         window.section_stack.set_visible_child_name('chats')
         self.key(window)
         self.assertEqual((tab.side.open, self.widths(window)), (False, (1000, 1000)))

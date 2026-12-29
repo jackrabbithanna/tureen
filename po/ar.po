@@ -4372,16 +4372,20 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "لم يُمنح أي مجلد للوكيل بعد، لذا لا يمكن تشغيل هذه الوصفة، فهي تعمل في مجلد."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "لم يُمنح أي مجلد للوكيل بعد. امنح واحدًا باستخدام «اختيار مجلد…» في صفحة «المجلدات»، أو أوقف «الملفات والأوامر» في صفحة «الأدوات»."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "لم يُمنح أي مجلد للوكيل بعد. امنح واحدًا باستخدام «اختيار مجلد…» في صفحة «المجلدات»، أو أوقف «الملفات والأوامر» ضمن «الأدوات» في اللوحة الجانبية."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "اختر مجلد عمل: تعمل هذه الوصفة في أحد المجلدات الممنوحة."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "أداة ملفات مفعّلة، لذا يحتاج التشغيل إلى مجلد عمل. اختر واحدًا في صفحة «المجلدات»، أو أوقف «الملفات والأوامر» في صفحة «الأدوات»."
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "أداة ملفات مفعّلة، لذا يحتاج التشغيل إلى مجلد عمل. اختر واحدًا في صفحة «المجلدات»، أو أوقف «الملفات والأوامر» ضمن «الأدوات» في اللوحة الجانبية."
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "إظهار الأدوات"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -7614,7 +7618,7 @@ msgstr "{0} أخرى. ابحث عن مهارة باسمها."
 msgid "and {0} more"
 msgstr "و{0} أخرى"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "الأدوات: {on}/{total}"
@@ -19474,8 +19478,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "الذاكرة متوقفة لكل الوكلاء: لا تُرسل هذه الملاحظات إلى أي منهم. شغّلها بالمفتاح في أعلى صفحة الذاكرة في التفضيلات."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "الذاكرة متوقفة لهذا الوكيل: لا تُرسل هذه الملاحظات إليه. شغّلها بمفتاح الذاكرة في صفحة الأدوات."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
+msgstr "الذاكرة متوقفة لهذا الوكيل: لا تُرسل هذه الملاحظات إليه. شغّلها بمفتاح «الذاكرة» ضمن «الأدوات» في اللوحة الجانبية."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

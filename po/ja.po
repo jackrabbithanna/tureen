@@ -4246,16 +4246,20 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "まだエージェントに許可されたフォルダーがないため、フォルダーで作業するこのレシピは実行できません。"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "まだエージェントに許可されたフォルダーがありません。「フォルダー」ページの「フォルダーを選択…」で許可するか、「ツール」ページで「ファイルとコマンド」をオフにしてください。"
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "まだエージェントに許可されたフォルダーがありません。「フォルダー」ページの「フォルダーを選択…」で許可するか、サイドペインの「ツール」で「ファイルとコマンド」をオフにしてください。"
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "作業フォルダーを選んでください。このレシピは、許可されたフォルダーのいずれかで作業します。"
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "ファイルのツールがオンになっているため、実行には作業フォルダーが必要です。「フォルダー」ページで選ぶか、「ツール」ページで「ファイルとコマンド」をオフにしてください。"
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "ファイルのツールがオンになっているため、実行には作業フォルダーが必要です。「フォルダー」ページで選ぶか、サイドペインの「ツール」で「ファイルとコマンド」をオフにしてください。"
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "ツールを表示"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -7381,7 +7385,7 @@ msgstr "ほか {0} 件。名前で探してください。"
 msgid "and {0} more"
 msgstr "ほか {0} 件"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "ツール: {on}/{total}"
@@ -18860,8 +18864,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "メモリーはすべてのエージェントでオフになっています。これらのメモはどのエージェントにも送信されません。設定の「メモリー」ページの上部にあるスイッチでオンにしてください。"
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "メモリーはこのエージェントでオフになっています。これらのメモは送信されません。「ツール」ページの「メモリー」スイッチでオンにしてください。"
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
+msgstr "メモリーはこのエージェントでオフになっています。これらのメモは送信されません。サイドペインの「ツール」にある「メモリー」スイッチでオンにしてください。"
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

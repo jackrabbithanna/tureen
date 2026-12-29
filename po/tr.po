@@ -4351,16 +4351,20 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Ajana henüz hiçbir klasöre izin verilmedi, bu yüzden bir klasörde çalışan bu tarif çalışamaz."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Ajana henüz hiçbir klasöre izin verilmedi. Klasörler sayfasında Klasör Seç… ile birine izin verin ya da Araçlar sayfasında Dosyalar ve Komutlar seçeneğini kapatın."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "Ajana henüz hiçbir klasöre izin verilmedi. Klasörler sayfasında Klasör Seç… ile birine izin verin ya da yan bölmede Araçlar altında Dosyalar ve Komutlar seçeneğini kapatın."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Bir çalışma klasörü seçin: bu tarif izin verilen klasörlerden birinde çalışır."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Bir dosya aracı açık, bu yüzden çalıştırmanın bir çalışma klasörüne ihtiyacı var. Klasörler sayfasında bir tane seçin ya da Araçlar sayfasında Dosyalar ve Komutlar seçeneğini kapatın."
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "Bir dosya aracı açık, bu yüzden çalıştırmanın bir çalışma klasörüne ihtiyacı var. Klasörler sayfasında bir tane seçin ya da yan bölmede Araçlar altında Dosyalar ve Komutlar seçeneğini kapatın."
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "Araçları Göster"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -7548,7 +7552,7 @@ msgstr "{0} tane daha. Birini adıyla bulun."
 msgid "and {0} more"
 msgstr "ve {0} tane daha"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "Araçlar: {on}/{total}"
@@ -19120,8 +19124,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "Bellek her ajan için kapalı: bu notlar hiçbirine gönderilmez. Tercihler’in Bellek sayfasının üstündeki anahtarla açın."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "Bellek bu ajan için kapalı: bu notlar ona gönderilmez. Araçlar sayfasındaki Bellek anahtarıyla açın."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
+msgstr "Bellek bu ajan için kapalı: bu notlar ona gönderilmez. Yan bölmede Araçlar altındaki Bellek anahtarıyla açın."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

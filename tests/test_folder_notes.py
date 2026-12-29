@@ -23,8 +23,8 @@ from test_ui import pump_until
 
 NONE = 'No notes yet. An agent asks before it saves one.'
 LATER = 'A run is under way, with the notes it began with. A change here reaches the next run.'
-OFF_AGENT = ('Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools '
-             'page.')
+OFF_AGENT = ('Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under '
+             'Tools in the side pane.')
 OFF_EVERY = ('Memory is off for every agent: these notes are sent to none. Turn it on with the switch at the top of the Memory '
              'page of Preferences.')
 
@@ -376,7 +376,7 @@ class ReadTests(SectionCase):
         reads = self.counted(tab)
         self.note('One more.')
         self.shows(tab, ('Everywhere', False, ['One more.', 'For all.']))
-        for hide, show in ((lambda: self.show_page(tab, 'tools'), lambda: self.show_page(tab, 'folders')),
+        for hide, show in ((lambda: self.show_page(tab, 'agents'), lambda: self.show_page(tab, 'folders')),
                            (lambda: self.click(tab.fold_button), lambda: self.unfold(tab))):
             hide()
             pump_until(lambda: not tab.folder_notes.row.get_mapped() and not tab.folder_notes._reading, timeout=WAIT)

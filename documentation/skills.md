@@ -54,7 +54,7 @@ The first time a run finds some, it asks, with their names:
 
 As a run begins, its agent is told the name and description of each skill it may load, never the text. The timeline says how many: **Offered 3 skills.** The list takes at most a share of the model's context, 2 % unless you change **Skill list share of the context (%)**. Where the descriptions do not fit, they are cut to 200 characters; then the list gives names alone; then it says only how many skills there are. A model that Tureen knows calls no tool is given neither the list nor the tools.
 
-The agent then has these tools, which are on no **Tools** page and are never asked about:
+The agent then has these tools, which have no switch under **Tools** and are never asked about:
 
 | Tool | Name | Arguments | What it does |
 | --- | --- | --- | --- |
@@ -307,7 +307,7 @@ The check asks GitHub one question a skill: which commit last changed the skill'
 
 ## A skill the agent writes
 
-With **Create skills** on, on the **Tools** page of an Agents tab, the orchestrator can write a skill for your library with the tool **Create a Skill** (`create_skill`). It is off until you switch it on. A sub-agent, a recipe and a chat never have it.
+With **Create skills** on, under **Tools** in an Agents tab's side pane, the orchestrator can write a skill for your library with the tool **Create a Skill** (`create_skill`). It is off until you switch it on. A sub-agent, a recipe and a chat never have it.
 
 | Argument | Needed | What it is |
 | --- | --- | --- |

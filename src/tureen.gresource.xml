@@ -26,6 +26,7 @@
     <file>icons/scalable/actions/tureen-image-symbolic.svg</file>
     <file>icons/scalable/actions/tureen-conductor-symbolic.svg</file>
     <file>icons/scalable/actions/tureen-plan-symbolic.svg</file>
+    <file>icons/scalable/actions/tureen-tools-symbolic.svg</file>
     <file>icons/scalable/actions/tureen-changes-symbolic.svg</file>
   </gresource>
 </gresources>

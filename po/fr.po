@@ -4402,16 +4402,20 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Aucun dossier n’est encore accordé à l’agent, donc cette recette, qui travaille dans un dossier, ne peut pas s’exécuter."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Aucun dossier n’est encore accordé à l’agent. Accordez-en un avec Choisir un dossier… sur la page Dossiers, ou désactivez Fichiers et commandes sur la page Outils."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "Aucun dossier n’est encore accordé à l’agent. Accordez-en un avec Choisir un dossier… sur la page Dossiers, ou désactivez Fichiers et commandes sous Outils dans le volet latéral."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Choisissez un dossier de travail : cette recette travaille dans l’un des dossiers accordés."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Un outil de fichiers est activé, l’exécution a donc besoin d’un dossier de travail. Choisissez-en un sur la page Dossiers, ou désactivez Fichiers et commandes sur la page Outils."
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "Un outil de fichiers est activé, l’exécution a donc besoin d’un dossier de travail. Choisissez-en un sur la page Dossiers, ou désactivez Fichiers et commandes sous Outils dans le volet latéral."
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "Afficher les outils"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -7629,7 +7633,7 @@ msgstr "{0} de plus. Trouvez-en une par son nom."
 msgid "and {0} more"
 msgstr "et {0} de plus"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "Outils : {on}/{total}"
@@ -19206,8 +19210,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "La mémoire est désactivée pour tous les agents : ces notes ne sont envoyées à aucun. Activez-la avec l’interrupteur en haut de la page Mémoire des Préférences."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "La mémoire est désactivée pour cet agent : ces notes ne lui sont pas envoyées. Activez-la avec l’interrupteur Mémoire de la page Outils."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
+msgstr "La mémoire est désactivée pour cet agent : ces notes ne lui sont pas envoyées. Activez-la avec l’interrupteur Mémoire sous Outils dans le volet latéral."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."

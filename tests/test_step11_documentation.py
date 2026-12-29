@@ -47,13 +47,13 @@ QUOTED = {
         'Describe the task for the orchestrator.', 'Run', 'Stop',
         'Folders', 'Tools', 'Sub-agents', 'Skills', 'Model Chooses', 'Always Loaded', 'Search skills', 'Models', 'Asking', 'Instructions',
         'Working Folder', 'No folder chosen', 'Choose Folder…', 'Further Folders', 'Add Folder…', 'Workspace Files',
-        'Search tools', 'Files and Commands', 'Tools: 16/18', 'Plan', 'Recipes sub-agents may run',
+        'Search tools', 'Files and Commands', 'Plan', 'Recipes sub-agents may run',
         'Roles', 'Allowed Models', 'Only These Models', 'This session may use only the models chosen here.',
         'Add Model', 'Every model', 'Maximum reply length (tokens)',
         'A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files '
-        'and Commands on the Tools page.',
+        'and Commands under Tools in the side pane.',
         'No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off '
-        'Files and Commands on the Tools page.',
+        'Files and Commands under Tools in the side pane.', 'Show Tools',
         'Left empty, Tureen’s default instructions for an agent are used.', 'Start from the Default',
         'Name', 'Description', 'Agent saved',
         'The agent’s model, …, is not here, so the model chosen stays.',

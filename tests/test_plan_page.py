@@ -2,7 +2,7 @@
 stands with the plan of each sub-agent of the newest run, read from a run under way's events and from `sessions/plan`
 once a run is learned of, once it ends and once a session is opened; "From an earlier run." over a plan the newest run
 did not write; the lines where there is none and where the switch is off; and the count under its button. The pane opening by itself at the
-session's first plan, the switches on the Tools page and an error of theirs in the pane (WP-413). A plan the
+session's first plan, the switches on the Tools panel and an error of theirs in the pane (WP-413). A plan the
 orchestrator gives a sub-agent (WP-284), in its group and on the page before the sub-agent's first reply. A run that
 ended with its plan's steps left (WP-286), said under the count and under its last reply, or after Stopped. Copy Plan
 (WP-287), which copies what an export writes of the plan, and is not shown with none. The model bound to the role
@@ -907,7 +907,7 @@ DOCUMENT = calls({'function': {'name': 'write_plan', 'arguments': {'content': '#
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class PlanPaneTests(AgentCase):
-    """The side pane opened by itself at a session's first plan, the plan's switches on the Tools page and their errors in
+    """The side pane opened by itself at a session's first plan, the plan's switches on the Tools panel and their errors in
     the pane (WP-413). How wide the screen lets the window become is the test's own, whatever the display's."""
 
     def tab(self, window):
@@ -1031,7 +1031,7 @@ class PlanPaneTests(AgentCase):
                 self.planned(tab, calls(plan_call(('Sort', 'completed'), ('Tell', 'pending'))), answer('Sorted.'))
                 self.assertEqual((tab.side.counts['plan'].get_text(), self.open_at(tab)), ('1/2', opens))
 
-    def test_the_switches_on_the_tools_page_are_a_saved_agent_s_then_the_draft_s_and_the_session_s(self):
+    def test_the_switches_on_the_tools_panel_are_a_saved_agent_s_then_the_draft_s_and_the_session_s(self):
         engine = self.runtime.engine
         host = self.storage.get_all_hosts()[0]['id']
         stored = engine.put_agent({'document': {'format': 1, 'name': 'Planner', 'target': {'hostId': host, 'model': 'test'},
@@ -1041,7 +1041,7 @@ class PlanPaneTests(AgentCase):
         first = tab.guards.plan_first.row
         pump_until(lambda: tab._agent is not None and tab._agent_now is not None and not tab._agents_reading
                    and not tab.plan_page.on() and first.get_active() and not tab.agent_mark.get_visible(), timeout=WAIT)
-        self.show_page(tab, 'tools')
+        self.show_panel(tab, 'tools')
         self.assertTrue(tab.plan_page.switch.get_mapped() and first.get_mapped())
         self.show_panel(tab, 'plan')
         self.assertEqual(texts(tab.plan_page), [_(OFF)])
@@ -1055,7 +1055,7 @@ class PlanPaneTests(AgentCase):
         kept = engine.get_session({'contextId': tab.strategy.chat_id})['settings']
         self.assertIn(plans.NAME, kept['request']['tools'])
         self.assertEqual(kept['overrides'], {PLAN_FIRST: False})
-        self.show_page(tab, 'tools')
+        self.show_panel(tab, 'tools')
         tab.plan_page.switch.set_active(False)
         first.set_active(True)
 

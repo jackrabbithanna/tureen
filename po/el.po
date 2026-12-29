@@ -4393,16 +4393,20 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα, οπότε αυτή η συνταγή, που δουλεύει σε φάκελο, δεν μπορεί να εκτελεστεί."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα. Παραχωρήστε έναν με την Επιλογή φακέλου… στη σελίδα Φάκελοι ή απενεργοποιήστε τα Αρχεία και εντολές στη σελίδα Εργαλεία."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα. Παραχωρήστε έναν με την Επιλογή φακέλου… στη σελίδα Φάκελοι ή απενεργοποιήστε τα Αρχεία και εντολές στα Εργαλεία του πλευρικού πλαισίου."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Επιλέξτε φάκελο εργασίας: αυτή η συνταγή δουλεύει σε έναν από τους παραχωρημένους φακέλους."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Ένα εργαλείο αρχείων είναι ενεργό, οπότε η εκτέλεση χρειάζεται φάκελο εργασίας. Επιλέξτε έναν στη σελίδα Φάκελοι ή απενεργοποιήστε τα Αρχεία και εντολές στη σελίδα Εργαλεία."
+msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
+msgstr "Ένα εργαλείο αρχείων είναι ενεργό, οπότε η εκτέλεση χρειάζεται φάκελο εργασίας. Επιλέξτε έναν στη σελίδα Φάκελοι ή απενεργοποιήστε τα Αρχεία και εντολές στα Εργαλεία του πλευρικού πλαισίου."
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "Εμφάνιση εργαλείων"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -7608,7 +7612,7 @@ msgstr "{0} ακόμη. Βρείτε μια δεξιότητα με το όνο�
 msgid "and {0} more"
 msgstr "και {0} ακόμη"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "Εργαλεία: {on}/{total}"
@@ -19197,8 +19201,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "Η μνήμη είναι ανενεργή για κάθε πράκτορα: αυτές οι σημειώσεις δεν αποστέλλονται σε κανέναν. Ενεργοποιήστε την με τον διακόπτη στην κορυφή της σελίδας «Μνήμη» στις Προτιμήσεις."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "Η μνήμη είναι ανενεργή για αυτόν τον πράκτορα: αυτές οι σημειώσεις δεν του αποστέλλονται. Ενεργοποιήστε την με τον διακόπτη «Μνήμη» στη σελίδα «Εργαλεία»."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory under Tools in the side pane."
+msgstr "Η μνήμη είναι ανενεργή για αυτόν τον πράκτορα: αυτές οι σημειώσεις δεν του αποστέλλονται. Ενεργοποιήστε την με τον διακόπτη «Μνήμη» στα «Εργαλεία» του πλευρικού πλαισίου."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."
