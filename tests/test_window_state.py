@@ -68,7 +68,7 @@ class WindowStateTests(unittest.TestCase):
 
     def test_a_first_start_opens_at_the_default_size_with_the_sidebars_shown(self):
         window = self.make_window()
-        self.assertEqual(window.get_default_size(), (1280, 800))
+        self.assertEqual(window.get_default_size(), (1000, 800))
         self.assertFalse(window.is_maximized())
         self.assertEqual(self.shown(window), [True, True, True, True])
         self.assertEqual(set(self.saved().values()), {None})
@@ -80,7 +80,7 @@ class WindowStateTests(unittest.TestCase):
         # The four sections' sidebars are one: hidden in one, hidden in all.
         self.assertEqual(self.shown(window), [False, False, False, False])
         self.assertEqual(self.saved(), {'window-width': 900, 'window-height': 650, 'window-maximized': None,
-                                        'sidebar-shown': False})
+                                        'sidebar-shown': False, 'side-pane-shown': None, 'side-pane-width': None})
         self.close(window)
         window = self.make_window()
         self.assertEqual(window.get_default_size(), (900, 650))
@@ -133,7 +133,7 @@ class WindowStateTests(unittest.TestCase):
             window = self.make_window()
         self.assertEqual(len(logged.output), 1)
         self.assertIsNone(window.settings)
-        self.assertEqual(window.get_default_size(), (1280, 800))
+        self.assertEqual(window.get_default_size(), (1000, 800))
         self.assertEqual(self.shown(window), [True, True, True, True])
         window.set_default_size(900, 650)
         window.lookup_action('toggle_sidebar').activate(None)

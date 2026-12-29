@@ -75,6 +75,12 @@
             <property name="action-name">win.toggle_sidebar</property>
           </object>
         </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title" translatable="yes" context="shortcut window">Toggle Side Pane</property>
+            <property name="action-name">win.toggle_side_pane</property>
+          </object>
+        </child>
       </object>
     </child>
   </object>

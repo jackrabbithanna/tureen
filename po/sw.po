@@ -3549,6 +3549,15 @@ msgctxt "shortcut window"
 msgid "Toggle Sidebar"
 msgstr "Onyesha au ficha utepe wa pembeni"
 
+#: src/shortcuts-dialog.ui:80
+msgctxt "shortcut window"
+msgid "Toggle Side Pane"
+msgstr "Onyesha au ficha kidirisha cha pembeni"
+
+#: src/widgets/side_pane.py:70
+msgid "Side Pane Width"
+msgstr "Upana wa kidirisha cha pembeni"
+
 #: src/startup.py:16 src/startup.py:54
 msgid "Opening Tureen"
 msgstr "Inafungua Tureen"

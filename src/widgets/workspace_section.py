@@ -13,6 +13,8 @@ from ..notifications import plain
 
 # The window's action that opens a new Agents tab with a saved agent chosen, by its id.
 NEW_AGENT_FROM = 'win.new_agent_from'
+# The least and the most of a sidebar's width, a share of the window's between them, in sp.
+SIDEBAR_WIDTHS = (220, 300)
 
 
 @dataclass(frozen=True)
@@ -97,7 +99,7 @@ class WorkspaceSection:
         content_view = Adw.ToolbarView(content=self.content)
         content_view.add_top_bar(self.bar)
 
-        self.split_view = Adw.OverlaySplitView(min_sidebar_width=220, max_sidebar_width=300,
+        self.split_view = Adw.OverlaySplitView(min_sidebar_width=SIDEBAR_WIDTHS[0], max_sidebar_width=SIDEBAR_WIDTHS[1],
                                                sidebar=sidebar_view, content=content_view)
         self.split_view.bind_property('show-sidebar', self.toggle, 'active',
                                       GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE)

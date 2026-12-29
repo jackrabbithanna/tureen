@@ -3560,6 +3560,15 @@ msgctxt "shortcut window"
 msgid "Toggle Sidebar"
 msgstr "Mostrar ou ocultar barra lateral"
 
+#: src/shortcuts-dialog.ui:80
+msgctxt "shortcut window"
+msgid "Toggle Side Pane"
+msgstr "Mostrar ou ocultar painel lateral"
+
+#: src/widgets/side_pane.py:70
+msgid "Side Pane Width"
+msgstr "Largura do painel lateral"
+
 #: src/startup.py:16 src/startup.py:54
 msgid "Opening Tureen"
 msgstr "A abrir o Tureen"

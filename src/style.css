@@ -74,6 +74,16 @@
 .knowledge-sidebar { padding: 12px; }
 .knowledge-section { margin-top: 12px; }
 
+/* The pane beside a run; over it, where there is no room beside it. */
+.side-pane { background-color: var(--window-bg-color); }
+.side-pane.over { box-shadow: 0 0 8px 2px var(--shade-color); }
+/* Its handle: a line at its edge, in a width that can be caught. */
+separator.side-pane-handle { min-width: 8px; background: none; }
+separator.side-pane-handle:dir(ltr) { box-shadow: inset 1px 0 var(--border-color); }
+separator.side-pane-handle:dir(rtl) { box-shadow: inset -1px 0 var(--border-color); }
+separator.side-pane-handle:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+.side-strip { padding: 6px 0; }
+
 .timeline-card { padding: 10px 12px; }
 .timeline-chip { padding: 2px 8px; border-radius: 9999px; background-color: alpha(var(--window-fg-color), 0.08); }
 .timeline-chosen { outline: 2px solid var(--accent-color); outline-offset: 1px; }

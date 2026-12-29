@@ -271,6 +271,7 @@ src/widgets/server_resources.py
 src/widgets/earlier_versions.py
 src/widgets/import_confirm.py
 src/widgets/session_guards.py
+src/widgets/side_pane.py
 src/widgets/mcp_agents.py
 src/widgets/own_instructions.py
 src/widgets/mcp_clients.py

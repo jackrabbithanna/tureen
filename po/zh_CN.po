@@ -3440,6 +3440,15 @@ msgctxt "shortcut window"
 msgid "Toggle Sidebar"
 msgstr "切换侧边栏"
 
+#: src/shortcuts-dialog.ui:80
+msgctxt "shortcut window"
+msgid "Toggle Side Pane"
+msgstr "切换侧边窗格"
+
+#: src/widgets/side_pane.py:70
+msgid "Side Pane Width"
+msgstr "侧边窗格宽度"
+
 #: src/startup.py:16 src/startup.py:54
 msgid "Opening Tureen"
 msgstr "正在打开 Tureen"

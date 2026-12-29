@@ -3,9 +3,9 @@
   <!-- The window's state, and nothing else: only the window reads these, and losing them costs nothing. -->
   <schema id="io.github.jackrabbithanna.Tureen" path="/io/github/jackrabbithanna/Tureen/">
     <key name="window-width" type="i">
-      <default>1280</default>
+      <default>1000</default>
       <summary>Window width</summary>
-      <description>The width of the main window when it is not maximized.</description>
+      <description>The width of the main window when it is not maximized, without its side pane.</description>
     </key>
     <key name="window-height" type="i">
       <default>800</default>
@@ -21,6 +21,17 @@
       <default>true</default>
       <summary>Sidebar shown</summary>
       <description>Whether the sidebar of saved sessions is shown while the window is wide enough to show it beside the tabs.</description>
+    </key>
+    <key name="side-pane-shown" type="b">
+      <default>false</default>
+      <summary>Side pane shown</summary>
+      <description>Whether the pane beside an agent's run is open.</description>
+    </key>
+    <key name="side-pane-width" type="i">
+      <range min="360" max="10000"/>
+      <default>600</default>
+      <summary>Side pane width</summary>
+      <description>The width of the pane beside an agent's run.</description>
     </key>
   </schema>
 </schemalist>

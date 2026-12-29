@@ -37,6 +37,12 @@ log = logging.getLogger(__name__)
 # Stop and Quit stops.
 QUIT_SECONDS = 10.0
 STOP_SECONDS = 15.0
+# How long the desktop has to give the window the width asked for before that is read, in milliseconds.
+WIDTH_MS = 500
+# What a window may be on the desktop in which its width is not its own.
+HELD = (Gdk.ToplevelState.MAXIMIZED | Gdk.ToplevelState.FULLSCREEN | Gdk.ToplevelState.TILED
+        | Gdk.ToplevelState.TOP_TILED | Gdk.ToplevelState.RIGHT_TILED | Gdk.ToplevelState.BOTTOM_TILED
+        | Gdk.ToplevelState.LEFT_TILED)
 # How long the question at Quit waits to hear which runs end with the window.
 ENDING_SECONDS = 2.0
 
@@ -91,6 +97,7 @@ class TureenWindow(Adw.ApplicationWindow):
         chats = self.sections['chats']
         # The chats section, by the names the window had before there were several.
         self.tab_view, self.history_sidebar, self.split_view = chats.tab_view, chats.sidebar, chats.split_view
+        self._allow_close = False
         self._restore_state()
         from .widgets.knowledge_view import KnowledgeView
         self.knowledge_view = KnowledgeView(self.context)
@@ -114,7 +121,6 @@ class TureenWindow(Adw.ApplicationWindow):
         self._store_retries = 0  # how many times Retry has asked the engine: a notice read across one is stale
         # Whether a quit has asked the engine if a write is held: None not yet, False asking, True none is.
         self._store_asked = None
-        self._allow_close = False
         self._drafts_flushed = False
         self._save_error_dialog = None
         # Writes that failed, made again on Retry: drafts (open tabs' and closed ones'), and the history's calls.
@@ -166,12 +172,30 @@ class TureenWindow(Adw.ApplicationWindow):
     def _restore_state(self):
         """Open at the saved size and keep it saved. The sections' sidebars are one to the user: shown or
         hidden together, and only while the window is wide; a narrow window hiding them is not the user's choice."""
-        from .window_state import WINDOW_KEYS, window_settings
+        from .widgets.side_pane import PaneState
+        from .window_state import PANE_KEYS, WIDTH_KEY, WINDOW_KEYS, PaneRoom, window_settings
         self.settings = window_settings()
+        # The side pane of the tabs that have one: what they share, and what the window has widened by for it.
+        self.pane_state, self.pane_room = PaneState(), PaneRoom()
         if self.settings is not None:
             # GTK keeps the default size as the size the window has when it is not maximized.
             for key, name in WINDOW_KEYS:
                 self.settings.bind(key, self, name, Gio.SettingsBindFlags.DEFAULT)
+            self.set_property('default-width', self.settings.get_int(WIDTH_KEY))
+            for key, name in PANE_KEYS:
+                self.settings.bind(key, self.pane_state, name, Gio.SettingsBindFlags.DEFAULT)
+        self._reading_width = self._laid_width = 0
+        self._was_free = self._free()
+        self.connect('notify::default-width', self._width_moved)
+        self.connect('unmap', lambda *args: self._read_width())
+        self.pane_state.connect('notify::open', self._pane_moved)
+        self.section_stack.connect('notify::visible-child-name', self._pane_moved)
+        for section in self.sections.values():
+            section.tab_view.connect('notify::selected-page', self._pane_moved)
+            section.tab_view.connect('notify::n-pages', self._pane_moved)
+        for name in ('maximized', 'fullscreened'):
+            self.connect(f'notify::{name}', self._state_moved)
+        self.connect('realize', self._realized)
         self._sidebar_shown = self.settings.get_boolean('sidebar-shown') if self.settings is not None else True
         for section in self.sections.values():
             # Pinned, so that the split view never shows or hides its sidebar on its own when it collapses.
@@ -193,6 +217,131 @@ class TureenWindow(Adw.ApplicationWindow):
         if self.settings is not None:
             self.settings.set_boolean('sidebar-shown', shown)
         self._place_sidebars()
+
+    # The window's width and the side pane (step 22, WP-412): it widens by the pane's width as the pane comes into view,
+    # gives that back as it closes, and stays as wide in another section. `PaneRoom` has the figures.
+
+    def side_pane(self):
+        """The side pane of the tab in view, or None where the tab has none."""
+        section = self.visible_section()
+        page = section.tab_view.get_selected_page() if section is not None else None
+        return getattr(page.get_child(), 'side', None) if page else None
+
+    def toggle_side_pane(self):
+        side = self.side_pane()
+        if side is not None:
+            side.toggle()
+
+    def _free(self):
+        """Whether the window's width is its own to change: not maximized, tiled or in full screen."""
+        surface = self.get_surface()
+        return not (self.is_maximized() or self.is_fullscreen()
+                    or surface is not None and surface.get_state() & HELD)
+
+    def _gone(self):
+        """Whether the window is closed. A window destroyed may outlive that, and still hear of the settings, which are
+        by then another's to write."""
+        return self._allow_close or all(window is not self for window in Gtk.Window.list_toplevels())
+
+    def _panes_shown(self):
+        """Whether a tab, in view or not, has its pane open."""
+        return any(getattr(tab, 'side', None) is not None and tab.side.shown for tab in self.tabs())
+
+    def _widest(self, width):
+        """How wide the window may become for the pane: as wide as the screen; no wider than it is, `width`, where the
+        width is not its own or its sidebar is folded away, which widening would bring back."""
+        from .window_state import NARROW
+        if not self._free() or width <= Adw.LengthUnit.to_px(Adw.LengthUnit.SP, NARROW, self.get_settings()):
+            return width
+        surface = self.get_surface()
+        monitor = self.get_display().get_monitor_at_surface(surface) if surface is not None else None
+        return monitor.get_geometry().width if monitor is not None else GLib.MAXINT
+
+    def _pane_moved(self, *args):
+        """The pane opened or closed, a tab or a section shown or a tab closed: the window is widened for a pane that comes
+        into view, where its width is its own at that moment (one opened while it is maximized, tiled or in full screen
+        does not widen it later); and what that took is given back once the pane is closed, or the last tab that shows
+        one is, which leaves the pane open for the next. Closed while the window was not free, it is given back when it
+        is again."""
+        if self._gone():
+            return
+        width, height = self.get_default_size()
+        if self.pane_state.open and not (self.pane_room.open and not self._panes_shown()):
+            side = self.side_pane()
+            if self.pane_room.open or side is None or not side.shown:
+                return
+            asked = self.pane_room.opened(width, self.pane_state.width, self._widest(width))
+        elif self.pane_room.open or self.pane_room.owes and self._free():
+            asked = self.pane_room.closed(width, self._free())
+        else:
+            return
+        self._hold_sidebars()
+        if asked != width:
+            if self._reading_width:
+                GLib.source_remove(self._reading_width)
+            self._reading_width = GLib.timeout_add(WIDTH_MS, self._read_width)
+            self.set_default_size(asked, height)
+            if not self.get_mapped():
+                self._read_width()  # there is nobody to give it another
+        self._save_width()
+
+    def _hold_sidebars(self):
+        """While the pane is open the sidebars keep the width they have without it, which is a share of the window's; a
+        window that is not free has the width it is given, none before it is first laid out (`_laid_out`)."""
+        from .widgets.workspace_section import SIDEBAR_WIDTHS
+        least, most = SIDEBAR_WIDTHS
+        width = self.pane_room.without(self.get_default_size()[0]) if self._free() else self.get_width()
+        if self.pane_room.open and width > 0:
+            share = Adw.LengthUnit.from_px(Adw.LengthUnit.SP, width, self.get_settings()) \
+                * self.split_view.get_sidebar_width_fraction()
+            least = most = min(most, max(least, share))
+        for section in self.sections.values():
+            section.split_view.set_min_sidebar_width(least)
+            section.split_view.set_max_sidebar_width(most)
+
+    def _read_width(self):
+        """What the desktop gave of the width asked for."""
+        if self._reading_width:
+            GLib.source_remove(self._reading_width)
+            self._reading_width = 0
+            self.pane_room.settled(self.get_default_size()[0])
+            self._save_width()
+        return GLib.SOURCE_REMOVE
+
+    def _width_moved(self, *args):
+        """The window resized by hand, and not by what it asked for itself (`_read_width`)."""
+        if not self._reading_width and self._free() and not self._gone():
+            self.pane_room.resized()
+            self._save_width()
+
+    def _save_width(self):
+        from .window_state import WIDTH_KEY
+        width = self.pane_room.without(self.get_default_size()[0])
+        if self.settings is not None and not self._gone() and width != self.settings.get_int(WIDTH_KEY):
+            self.settings.set_int(WIDTH_KEY, width)
+
+    def _state_moved(self, *args):
+        """Maximized, tiled, in full screen, or none of them any more: read once GTK has taken it in."""
+        def moved():
+            free = self._free()
+            if free != self._was_free:
+                self._was_free = free
+                self._hold_sidebars()
+            self._pane_moved()
+            return GLib.SOURCE_REMOVE
+        GLib.idle_add(moved)
+
+    def _realized(self, *args):
+        surface = self.get_surface()
+        surface.connect('notify::state', self._state_moved)
+        surface.connect('layout', self._laid_out)
+
+    def _laid_out(self, _surface, width, _height):
+        """The window has its width, which one that is not free did not know before: its sidebars are held to it."""
+        if width != self._laid_width:
+            self._laid_width = width
+            if not self._free():
+                GLib.idle_add(lambda: self._hold_sidebars() or GLib.SOURCE_REMOVE)
 
     def tabs(self):
         """The tabs of every section."""
@@ -554,7 +703,8 @@ class TureenWindow(Adw.ApplicationWindow):
                    ('next_tab', lambda *args: self._in_section(lambda s: s.tab_view.select_next_page())),
                    ('previous_tab', lambda *args: self._in_section(lambda s: s.tab_view.select_previous_page())),
                    ('toggle_sidebar', lambda *args: self._in_section(
-                       lambda s: s.split_view.set_show_sidebar(not s.split_view.get_show_sidebar())))]
+                       lambda s: s.split_view.set_show_sidebar(not s.split_view.get_show_sidebar()))),
+                   ('toggle_side_pane', lambda *args: self.toggle_side_pane())]
         for name, callback in actions:
             action = Gio.SimpleAction.new(name, None)
             action.connect('activate', lambda action, param, cb=callback: cb(action, param) if not self._shutting_down else None)
@@ -724,6 +874,10 @@ class TureenWindow(Adw.ApplicationWindow):
         from .widgets.workspace_section import section_name
         section = self.sections[section_name(getattr(tab, 'mode', 'chat'))]
         self.section_stack.set_visible_child_name(section.name)
+        side = getattr(tab, 'side', None)
+        if side is not None:
+            self.pane_state.share(side)
+            side.connect('notify::shown', self._pane_moved)
         page = section.tab_view.append(tab)
         tab.bind_property('title', page, 'title', GObject.BindingFlags.SYNC_CREATE)
         icons = dict(chat='network-server-symbolic', decision='tureen-decision-symbolic',

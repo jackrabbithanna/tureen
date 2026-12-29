@@ -130,6 +130,7 @@ from .model_target import TargetPicker
 from . import chatgpt, feedback, reverting
 from .run_changes import RunChanges, changed_calls
 from .run_split import FORM_LEAST, RUN_AREA_LEAST, RunSplit, page_scroller
+from .side_pane import SidePane
 from .reverting import FILE_TOOLS, Reverting
 from .notes_read import GONE, THERE, Forgetting, NotesRead
 from .session_guards import ASKING, GuardPanel
@@ -1433,7 +1434,7 @@ class AgentTab(Gtk.Box):
         if recipe is None:
             self.add_page('instructions', _('Instructions'), self.instructions, framed=True)
             self.plan_tab = self.add_page('plan', _('Plan'), self.plan_page)
-        self.switcher = Adw.InlineViewSwitcher(stack=self.pages, homogeneous=True)
+        self.switcher = Adw.InlineViewSwitcher(stack=self.pages, homogeneous=False)
         # Shown, a read of the recipes that failed is tried again (`_read_recipes`); the Instructions page has its
         # line under it.
         self.pages.connect('notify::visible-child-name', lambda *_args: self._page_shown())
@@ -1499,7 +1500,9 @@ class AgentTab(Gtk.Box):
         self.timeline.set_size_request(-1, RUN_AREA_LEAST)
         self.split = RunSplit(top, self.editor, share=1 / 2 if recipe is None else None,
                               dragged=lambda folded: self.fold(folded, dragged=True))
-        self.append(self.split)
+        # The pane beside the run and the editor, the tab's full height: one `add_panel` for each of its panels.
+        self.side = SidePane(self.split)
+        self.append(self.side)
         self.fold_button.connect('notify::active', lambda *_args: self._folded())
 
         directory = context.directory

@@ -253,6 +253,7 @@ tureen_widget_sources = [
   'widgets/versions.py',
   'widgets/run_changes.py',
   'widgets/run_split.py',
+  'widgets/side_pane.py',
   'widgets/ask_question.py',
   'widgets/create_skill_card.py',
   'widgets/tool_view.py',

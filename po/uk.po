@@ -3554,6 +3554,15 @@ msgctxt "shortcut window"
 msgid "Toggle Sidebar"
 msgstr "Показати або сховати бічну панель"
 
+#: src/shortcuts-dialog.ui:80
+msgctxt "shortcut window"
+msgid "Toggle Side Pane"
+msgstr "Показати або сховати бічну область"
+
+#: src/widgets/side_pane.py:70
+msgid "Side Pane Width"
+msgstr "Ширина бічної області"
+
 #: src/startup.py:16 src/startup.py:54
 msgid "Opening Tureen"
 msgstr "Відкриття Tureen"
