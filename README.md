@@ -103,7 +103,7 @@ Give a model a task, and it works on it in turns, calling tools and reading thei
 - Skills, folders of instructions in the Agent Skills form, which the agent reads when a task calls for them: the ones you switch on, wherever other programs keep them, or add from a file or GitHub
 - A plan the agent keeps and updates as it goes, which it can write first, reading and changing nothing, for you to approve
 - Message the agent while it works, pause and continue, and get a desktop notification when it needs you, has something to tell you, or ends
-- The run and its settings are split by a handle you can drag, and the settings fold away to one line
+- The task and its folders are under the run and fold away to one line, and a side pane holds the plan, what the run changed, the notes, the tools and the session's settings
 
 [Agent runs →](documentation/agents.md) · [Planning →](documentation/planning.md) · [Diagrams →](documentation/diagrams.md) · [Skills →](documentation/skills.md) · [Files, commands and git →](documentation/os-agent.md)
 

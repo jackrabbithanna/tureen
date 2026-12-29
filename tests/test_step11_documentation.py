@@ -1,10 +1,10 @@
-"""The pages for users that step 11 changed (WP-274), read against the source: the Agents tab's pages, its fold, its
-instructions, one kind of agent and saved agents in `documentation/agents.md`; a run in a folder in `os-agent.md`; a
-recipe that works in a folder in `recipes.md`; `tureen agents` and `tureen run --agent` in `command-line.md`; and what
-the other pages said of the New Agent as a kind. And what step 12 added to `agents.md` (WP-281): `list_models`'s
+"""The pages for users that step 11 changed (WP-274), read against the source: the Agents tab, its side pane's panels in
+their order (step 22, WP-416), its fold, its instructions, one kind of agent and saved agents in
+`documentation/agents.md`; a run in a folder in `os-agent.md`; a recipe that works in a folder in `recipes.md`;
+`tureen agents` and `tureen run --agent` in `command-line.md`; and what the other pages said of the New Agent as a kind. And what step 12 added to `agents.md` (WP-281): `list_models`'s
 parameters and Read Stored Result in its tools, the two settings of what a model reads of a tool's result in its
 limits, with each limit's label and default, and its table of that figure by context, held to the source's names,
-schema and function. The Plan page's words, which WP-283 put here, moved with the plan to `planning.md` (WP-288) and are
+schema and function. The Plan panel's words, which WP-283 put here, moved with the plan to `planning.md` (WP-288) and are
 held by `test_planning_documentation`.
 
 What the pages quote in bold for what step 11 built is a msgid of the template, or an instance of one
@@ -280,6 +280,26 @@ class SourceTests(unittest.TestCase):
         self.assertIsNotNone(said)
         self.assertEqual(re.findall(r'`([a-z-]+)`', said.group(1)),  # type: ignore[union-attr]
                          [each for each, _name in actions if each != 'quick-ask'])
+
+
+class SidePaneTests(unittest.TestCase):
+    """The side pane of an agent's tab (step 22), by `agent_view.py` and `main.py`, read as text, as they load GTK."""
+
+    def test_the_table_has_the_panels_of_the_source_in_their_order_and_the_key_is_the_application_s(self):
+        source = (ROOT / 'src' / 'widgets' / 'agent_view.py').read_text(encoding='utf-8')
+        found = re.search(r'\n( +)self\.side = SidePane\(.*?\n\1self\.append\(self\.side\)', source, re.S)
+        assert found is not None
+        # Each panel's title where it is added, and those of the session's own, added in a loop.
+        titles = re.findall(r"(?:add_panel\('\w+', |\('\w+', )(?:_\(|pgettext\('window', )'([^']+)'\)", found.group(0))
+        self.assertEqual(len(titles), 10)
+        said = section('agents.md', 'The side pane')
+        rows = tables(said)[0]
+        self.assertEqual([row[0] for row in rows], [f'**{title}**' for title in titles])
+        for row in rows:
+            with self.subTest(panel=row[0]):
+                self.assertRegex(row[2], r'\]\([^)]+\)')
+        self.assertIn(f'**{key_words("win.toggle_side_pane")}** closes it too', said)
+        self.assertIn(f'**{key_words("win.toggle_side_pane")}** toggles the pane', section('chats.md', 'Navigation'))
 
 
 class ResultTests(unittest.TestCase):
