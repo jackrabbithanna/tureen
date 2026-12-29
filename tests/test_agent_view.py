@@ -2720,6 +2720,11 @@ class NewAgentTests(AgentCase):
         self.click(tab.run_button)
         self.assertTrue(entered.wait(WAIT))
         pump_until(lambda: picker.read_only and not picker.removers[other].get_visible(), timeout=WAIT)
+        # The rows are made anew at each reading of the folders, and a run that begins brings one: a button taken before
+        # it is no longer on the page (CI, 2026-12-28). The one that is there is waited for and pressed.
+        self.unfold(tab)
+        pump_until(lambda: other in picker.settings and picker.settings[other].get_mapped()
+                   and picker.settings[other].get_sensitive(), timeout=WAIT)
         self.click(picker.settings[other])
         page = self.settings_shown(window, ids[other])
         self.runtime.engine.update_folder({'id': ids[other], 'trust': 'read_only'})
