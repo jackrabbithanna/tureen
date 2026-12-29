@@ -7,7 +7,7 @@ orchestrator gives a sub-agent (WP-284), in its group and on the page before the
 ended with its plan's steps left (WP-286), said under the count and under its last reply, or after Stopped. Copy Plan
 (WP-287), which copies what an export writes of the plan, and is not shown with none. The model bound to the role
 planner (WP-289): named on the plan's card beside the run's own, the note where the run's own took over, each reply's
-model, and the role's row on the Models page. Clear Plan… (WP-322b), and the page drawn again from the engine's notice; the
+model, and the role's row in the Models panel. Clear Plan… (WP-322b), and the page drawn again from the engine's notice; the
 line on a document that was cleared, and one restored (WP-418). The page's order (WP-411). A real window over a real engine, the host's chat scripted and held turn by turn. Needs a
 display."""
 from gettext import gettext as _, ngettext
@@ -892,7 +892,7 @@ class PlanPageTests(AgentCase):
                    timeout=WAIT)
         replies = [row for row in self.rows(tab, tl.ASSISTANT) if row.fields.get('text')]
         self.assertEqual([tab.rows.labels(row)['model'] for row in replies], ['zulu', 'test'])
-        # The role's row on the Models page says what the change costs; no other row does.
+        # The role's row in the Models panel says what the change costs; no other row does.
         pump_until(lambda: 'planner' in tab.guards.pickers, timeout=WAIT)
         self.assertEqual(role_rows(tab.guards.roles_list)['planner'],
                          _('Chat') + '\n' + _(PLANNER_WORDS))

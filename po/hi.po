@@ -4351,6 +4351,18 @@ msgid "Show Tools"
 msgstr "टूल दिखाएँ"
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "मॉडल दिखाएँ"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "पूछना दिखाएँ"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "सीमाएँ दिखाएँ"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "दिए गए फ़ोल्डर पढ़े नहीं जा सके।"
 

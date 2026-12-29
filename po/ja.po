@@ -4262,6 +4262,18 @@ msgid "Show Tools"
 msgstr "ツールを表示"
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "モデルを表示"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "確認を表示"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "上限を表示"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "許可されたフォルダーを読み込めませんでした。"
 

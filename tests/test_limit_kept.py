@@ -1,5 +1,5 @@
 """A field of a settings row left, or closed, with an edit not applied (WP-425): written as if it had been, on an agent
-tab's Limits page (a session's own value and a draft's) and in Preferences; the word for an empty value only once an empty
+tab's Limits panel (a session's own value and a draft's) and in Preferences; the word for an empty value only once an empty
 one is stored; a value refused never written, nor one the row was only offered."""
 import unittest
 from unittest.mock import Mock, patch
@@ -25,13 +25,13 @@ def tick(row):
 class LimitKeptTests(AgentCase):
     def limits_tab(self, window):
         tab = self.opened(window.new_agent_tab())
-        self.show_page(tab, 'limits')
+        self.show_panel(tab, 'limits')
         pump_until(lambda: all(row.loaded for row in tab.guards.limits.values()) and not tab.guards._reading,
                    timeout=WAIT)
         return tab
 
     def session_tab(self, window):
-        """A tab whose session holds 50 turns of its own, its Limits page shown."""
+        """A tab whose session holds 50 turns of its own, its Limits panel shown."""
         tab = self.limits_tab(window)
         tab.switches.files_switch.set_active(False)  # no folder needed
         turns = tab.guards.limits[MAX_TURNS]
@@ -39,7 +39,7 @@ class LimitKeptTests(AgentCase):
         turns.row.emit('apply')
         self.begin(tab, 'Hello.', answer('Hi.'))
         self.settled(tab)
-        self.show_page(tab, 'limits')
+        self.show_panel(tab, 'limits')
         pump_until(lambda: self.held(tab) == {MAX_TURNS: 50} and tab.guards.session == tab.strategy.chat_id
                    and self.quiet(tab) and turns.row.get_text() == '50', timeout=WAIT)
         return tab
@@ -107,6 +107,18 @@ class LimitKeptTests(AgentCase):
         self.edit(tab.guards.limits[MAX_TURNS], '')
         self.close_agent(tab)
         pump_until(lambda: self.held(tab) == {MAX_TURNS: None}, timeout=WAIT)
+
+    def test_a_session_s_limit_is_kept_as_another_panel_is_chosen_and_as_the_pane_closes(self):
+        window, _first = self.window()
+        tab = self.session_tab(window)
+        turns = tab.guards.limits[MAX_TURNS]
+        for text, value, button in (('7', 7, 'asking'), ('', None, 'limits')):  # its own button closes the pane
+            with self.subTest(button=button):
+                self.show_panel(tab, 'limits')
+                self.edit(turns, text)
+                self.click(tab.side.buttons[button])
+                pump_until(lambda: not turns.row.get_mapped() and self.held(tab) == {MAX_TURNS: value} and self.quiet(tab),
+                           timeout=WAIT)
 
     def test_two_limits_edited_as_the_application_quits_are_both_kept(self):
         window, _first = self.window()

@@ -4367,6 +4367,18 @@ msgid "Show Tools"
 msgstr "Araçları Göster"
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "Modelleri Göster"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "Sormayı Göster"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "Sınırları Göster"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "İzin verilen klasörler okunamadı."
 

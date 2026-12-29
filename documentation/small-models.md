@@ -61,7 +61,7 @@ It holds these tools:
 
 **Find Files** (`find`) is left out, because the model reached for it where it meant **Search Files**, and so are commands, which were not measured, sub-agents, the plan, questions to you, and every tool of Tureen's own.
 
-And these settings, which become the session's own, on the tab's **Limits** and **Asking** pages:
+And these settings, which become the session's own, under **Limits** and **Asking** in the tab's side pane:
 
 | Setting | Value | Why |
 | --- | --- | --- |

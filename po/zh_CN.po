@@ -4257,6 +4257,18 @@ msgid "Show Tools"
 msgstr "显示工具"
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "显示模型"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "显示询问"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "显示限制"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "无法读取已授予的文件夹。"
 

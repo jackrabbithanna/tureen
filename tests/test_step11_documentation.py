@@ -53,7 +53,7 @@ QUOTED = {
         'A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files '
         'and Commands under Tools in the side pane.',
         'No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off '
-        'Files and Commands under Tools in the side pane.', 'Show Tools',
+        'Files and Commands under Tools in the side pane.', 'Show Tools', 'Show Models', 'Show Asking', 'Show Limits',
         'Left empty, Tureen’s default instructions for an agent are used.', 'Start from the Default',
         'Name', 'Description', 'Agent saved',
         'The agent’s model, …, is not here, so the model chosen stays.',

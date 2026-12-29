@@ -161,10 +161,9 @@ class AgentPagesTests(AgentCase):
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
         pump_until(lambda: tab.guards.roles is not None and tab.guards.pickers, timeout=WAIT)
-        self.assertEqual(list(tab.page_scrollers),
-                         ['folders', 'agents', 'models', 'asking', 'limits', 'instructions'])
-        self.assertEqual([tab.pages.get_page(scroller).get_title() for scroller in tab.page_scrollers.values()][1:],
-                         [_('Sub-agents'), _('Models'), _('Asking'), _('Limits'), _('Instructions')])
+        self.assertEqual(list(tab.page_scrollers), ['folders', 'instructions'])
+        self.assertEqual([tab.pages.get_page(scroller).get_title() for scroller in tab.page_scrollers.values()],
+                         [_('Folders'), _('Instructions')])
         self.assertIs(tab.switcher.get_stack(), tab.pages)
         for name, scroller in tab.page_scrollers.items():
             with self.subTest(page=name):
@@ -420,11 +419,11 @@ class AgentPagesTests(AgentCase):
         picker.offers[self.other].emit('clicked')
         pump_until(lambda: picker.further == [self.other] and self.other in picker.removers, timeout=WAIT)
         self.assertTrue(Gtk.test_accessible_has_property(picker.removers[self.other], Gtk.AccessibleProperty.LABEL))
-        self.show_page(tab, 'agents')
+        self.show_panel(tab, 'agents')
         pump_until(lambda: recipe['id'] in tab.agent_switches.recipe_switches
                    and tab.agent_switches.recipe_switches[recipe['id']].get_sensitive(), timeout=WAIT)
         tab.agent_switches.recipe_switches[recipe['id']].set_active(True)
-        self.show_page(tab, 'asking')
+        self.show_panel(tab, 'asking')
         guards = tab.guards
         read, longest = guards.asking['approval.read'], guards.limits[MAX_OUTPUT]
         # What a model reads of a tool's result, where the reply's length is (WP-278).
@@ -432,7 +431,7 @@ class AgentPagesTests(AgentCase):
         assumed = guards.limits[ASSUMED_CONTEXT]  # the context assumed where nobody says (WP-324)
         pump_until(lambda: read.loaded and longest.loaded and share.loaded and most.loaded and assumed.loaded, timeout=WAIT)
         read.row.set_selected(read.descriptor.choices.index('always'))
-        self.show_page(tab, 'limits')
+        self.show_panel(tab, 'limits')
         for row, text in ((longest, '2048'), (share, '6.5'), (most, '1024')):
             row.row.set_text(text)
             row.row.emit('apply')
@@ -462,7 +461,7 @@ class AgentPagesTests(AgentCase):
                     and again.guards.limits[ASSUMED_CONTEXT].row.get_value() == 32000
                     and again.guards.asking['approval.read'].row.get_selected()
                     == read.descriptor.choices.index('always'))
-        self.show_page(opened, 'agents')
+        self.show_panel(opened, 'agents')
         pump_until(lambda: shown(opened) and opened.run_button.get_sensitive(), timeout=WAIT)
         self.assertEqual(opened.chat_input.entry.read_draft(), 'Not sent yet.')
         self.assertTrue(opened.works_in_folders())
@@ -478,17 +477,17 @@ class AgentPagesTests(AgentCase):
         self.assertIn('kit_read', record['tools'])
         self.close_agent(opened)
         again = self.ready(self.reopen(window, session))
-        self.show_page(again, 'agents')
+        self.show_panel(again, 'agents')
         pump_until(lambda: shown(again), timeout=WAIT)
 
     def limits_tab(self, window):
-        """A new tab on its Limits page, every row with its value."""
+        """A new tab at its Limits panel, every row with its value."""
         tab = self.ready(self.opened(window.new_agent_tab()))
-        self.show_page(tab, 'limits')
+        self.show_panel(tab, 'limits')
         pump_until(lambda: all(row.loaded for row in tab.guards.limits.values()), timeout=WAIT)
         return tab
 
-    def test_the_limits_page_has_preferences_five_groups_and_asking_only_when_to_ask(self):
+    def test_the_limits_panel_has_preferences_five_groups_and_asking_only_when_to_ask(self):
         window, _first = self.window()
         tab = self.limits_tab(window)
         guards = tab.guards
@@ -515,7 +514,7 @@ class AgentPagesTests(AgentCase):
         self.assertFalse(any(row.reset.get_visible() for row in guards.limits.values()))
         self.assertFalse(any(note.get_visible() for note in guards.unstopped.notes.values()))
 
-    def test_the_switcher_with_the_limits_page_asks_for_no_more_width_than_the_pages(self):
+    def test_the_switcher_asks_for_no_more_width_than_the_pages(self):
         window, _first = self.window()
         tab = self.limits_tab(window)
         pump_until(lambda: tab.guards.pickers and tab.switcher.get_mapped(), timeout=WAIT)
@@ -524,10 +523,6 @@ class AgentPagesTests(AgentCase):
             return widget.measure(Gtk.Orientation.HORIZONTAL, -1).minimum
         self.assertTrue(tab.switcher.get_can_shrink())
         self.assertLessEqual(least(tab.switcher), least(tab.pages))
-        # The new page asks for less than the window's narrowest, its warnings shown too.
-        for note in tab.guards.unstopped.notes.values():
-            note.set_visible(True)
-        self.assertLessEqual(least(tab.page_scrollers['limits']), 336)
 
     def test_a_limit_typed_is_the_draft_s_then_the_session_s_own_and_goes_back_to_the_profile_s(self):
         engine = self.runtime.engine
@@ -548,7 +543,7 @@ class AgentPagesTests(AgentCase):
             return (engine.get_session({'contextId': tab.strategy.chat_id})['settings'] or {}).get('overrides')
         self.assertEqual(held(), {MAX_TURNS: 7})
         # In the session: another, written to it alone.
-        self.show_page(tab, 'limits')
+        self.show_panel(tab, 'limits')
         pump_until(lambda: tab.guards.session == tab.strategy.chat_id and tab.guards.own_overrides == {MAX_TURNS: 7}
                    and not tab.guards._reading and turns.reset.get_visible(), timeout=WAIT)
         factor.row.set_value(3)

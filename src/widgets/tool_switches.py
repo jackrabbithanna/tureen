@@ -20,7 +20,7 @@ and Commands, whose one switch (`files_switch`) is on while any of them is, turn
 `filter(words)` shows only the rows whose title holds the words, as it does for a chat's list, whose servers' rows
 with one shown open meanwhile.
 
-`AgentSwitches` is the agent tab's switches of the tools of sub-agents, on its Sub-agents page (WP-262): one switch
+`AgentSwitches` is the agent tab's switches of the tools of sub-agents, in its Sub-agents panel (WP-262): one switch
 for the five (`presets.AGENT_TOOLS`), their titles in its subtitle; and under a heading, while that switch is on, a
 switch for each saved prompt recipe the session's sub-agents may run (`agentRecipes`), one that cannot run under the
 session listed and not to be turned on, with why (`recipe.unfit_words`). The agent's plan's switch is a group
@@ -349,7 +349,7 @@ def agent_titles() -> dict:
 
 
 class AgentSwitches:
-    """The tools of sub-agents, drawn in `box` (the agent tab's Sub-agents page); `changed()` called when the person
+    """The tools of sub-agents, drawn in `box` (the agent tab's Sub-agents panel); `changed()` called when the person
     switches the tools of sub-agents or a recipe, not when they are set. `recipes`
     the saved prompt recipes listed, each `(id, name, description, why)`, `why` None for one that can run, else why
     not; `chosen` the ids of those switched on, kept as given while the recipes are not read (None)."""

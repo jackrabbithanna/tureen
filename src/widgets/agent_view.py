@@ -33,13 +33,14 @@ The run's area and the editor are split by a handle the person drags (`RunSplit`
 height to begin with. The editor holds the agent's row (the agent chosen, its host and model, thinking, and a menu of
 the draft's and the run's actions), the task with Run at its right and the line on why Run is off under it, then a
 switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders (with the notes agents keep of
-those chosen, `folder_notes`, WP-382), Sub-agents, Models, Asking, Limits (WP-328), and Instructions,
-the orchestrator's own for this tab in place of the setting's (`_system`, the session's `request.system`).
+those chosen, `folder_notes`, WP-382) and Instructions, the orchestrator's own for this tab in place of the setting's
+(`_system`, the session's `request.system`).
 Beside both parts, the tab's full height, is the side pane (`side`, WP-412), whose panels are the
 session's plan (`plan_page`, WP-413), what its runs changed (`changes_panel`, WP-414), the tools (`tools_panel`,
 WP-415: the plan's switches, Memory, the switch of the agent's question to the person, `ask_switch`, WP-290, then a
-search over Tureen's, Files and Commands, and each outside server's) and the skills
-(`skills_page` in `skills_panel`, WP-420: what a run would be offered and what the session chooses of each).
+search over Tureen's, Files and Commands, and each outside server's), the skills
+(`skills_page` in `skills_panel`, WP-420: what a run would be offered and what the session chooses of each), and
+Sub-agents, Models, Asking and Limits (`session_panels`, WP-423: the tools of sub-agents and the session's guardrails).
 In recipe mode the form and the folder picker scroll together above Run, and the run's area has at least half of the
 tab's height to begin with. Run stays in view in both, with the line on why it is off.
 
@@ -79,7 +80,7 @@ The Changes panel (step 22, WP-414), in a recipe's tab the only one, reads by th
 
 The Tools panel (step 22, WP-415), which a recipe's tab does not have, has under its button how many of its tools are on
 of all, once they are read. Where Run is off for a file tool, the line under the task has a button that opens it
-(`show_tools_button`).
+(`show_tools_button`); the guardrails' error has one to the panel it is of (`show_refused_button`, WP-423).
 
 Compact… (step 15, WP-337), in the menu, asks the engine for a look (`sessions/compact`, `dryRun`) and then the person
 (`compact_dialog`). While a run works the asking waits for its next request, which a toast and a line under the timeline
@@ -1386,7 +1387,7 @@ class AgentTab(Gtk.Box):
         # The tools of sub-agents and the recipes they may run (WP-262); the session's plan as it stands (WP-265, WP-283),
         # and its switches, on the Tools panel over Memory (WP-413). What the panel's plan was read for (`_plan_key`), the
         # reads of `sessions/plan` asked, and the newest answer with what it was asked for.
-        self.agents_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        self.agents_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
         self.agent_switches = AgentSwitches(self.agents_list, self._agents_switched)
         self.plan_page = PlanPage(self._agents_switched, self._plan_again, self.rows.open_plan, self._clear_plan,
                                   self.rows.open_diagram)
@@ -1445,16 +1446,16 @@ class AgentTab(Gtk.Box):
         self.page_scrollers = {}
         if recipe is None:
             self.add_page('folders', _('Folders'), self.folders)
-        self.add_page('agents', _('Sub-agents'), self.agents_list)
-        self.add_page('models', _('Models'), self.guards.models_page)
-        self.add_page('asking', _('Asking'), self.guards.asking_page)
-        self.add_page('limits', _('Limits'), self.guards.limits_page)
-        if recipe is None:
             self.add_page('instructions', _('Instructions'), self.instructions, framed=True)
         self.switcher = Adw.InlineViewSwitcher(stack=self.pages, homogeneous=False)
-        # Shown, a read of the recipes that failed is tried again (`_read_recipes`); the Instructions page has its
-        # line under it.
-        self.pages.connect('notify::visible-child-name', lambda *_args: self._page_shown())
+        # The Instructions page has its line under it.
+        self.pages.connect('notify::visible-child-name', lambda *_args: self._show_instructions())
+        # The settings that stand in the side pane beside the tools and the skills, placed as those are, by name.
+        self.session_panels = {'agents': page_scroller(self.agents_list), 'models': page_scroller(self.guards.models_page),
+                               'asking': page_scroller(self.guards.asking_page),
+                               'limits': page_scroller(self.guards.limits_page)}
+        # Come into view, a read of the recipes that failed is tried again (`_read_recipes`).
+        self.session_panels['agents'].connect('map', lambda *_args: None if self._disposed else self._recipes_for())
         self.folders.remove(self.folders.note)
         if recipe is not None:
             # Recipe mode: the recipe's form, and Run and Stop under it, in place of the task, the agent and the
@@ -1495,7 +1496,7 @@ class AgentTab(Gtk.Box):
             self.editor.append(self.agent_row)
             self.editor.append(self.chat_input)
             # The line on why Run is off, under the task, with a button to the tools where one of them is why; the
-            # guardrails' error over the pages, whichever is shown.
+            # guardrails' error over the pages, whichever is shown, with a button to the panel it is of.
             self.show_tools_button = Gtk.Button(label=_('Show Tools'), valign=Gtk.Align.CENTER, visible=False)
             self.show_tools_button.connect('clicked', lambda *_args: self.side.show_panel('tools'))
             self.folders.note.set_hexpand(True)
@@ -1504,7 +1505,15 @@ class AgentTab(Gtk.Box):
             note_line.append(self.show_tools_button)
             self.folders.note.bind_property('visible', note_line, 'visible', GObject.BindingFlags.SYNC_CREATE)
             self.editor.append(note_line)
-            self.editor.append(self.guards.notice)
+            self.show_refused_button = Gtk.Button(valign=Gtk.Align.CENTER, visible=False)
+            self.show_refused_button.connect('clicked', lambda *_args: self.side.show_panel(self.guards.place))
+            self.guards.connect('said', self._refused)
+            self.guards.notice.set_hexpand(True)
+            refused_line = Gtk.Box(spacing=12)
+            refused_line.append(self.guards.notice)
+            refused_line.append(self.show_refused_button)
+            self.guards.notice.bind_property('visible', refused_line, 'visible', GObject.BindingFlags.SYNC_CREATE)
+            self.editor.append(refused_line)
             # The switcher on its pages, the agent's line over them and the Instructions page's under it.
             pages = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
             for child in (self.agent_line, self.switcher, self.pages, self.instructions_line):
@@ -1537,6 +1546,10 @@ class AgentTab(Gtk.Box):
         if recipe is None:
             self.side.add_panel('tools', _('Tools'), 'tureen-tools-symbolic', self.tools_panel)
             self.side.add_panel('skills', _('Skills'), 'tureen-skills-symbolic', self.skills_panel)
+            for name, title in (('agents', _('Sub-agents')), ('models', _('Models')), ('asking', _('Asking')),
+                                ('limits', _('Limits'))):
+                icon = 'subagents' if name == 'agents' else name
+                self.side.add_panel(name, title, f'tureen-{icon}-symbolic', self.session_panels[name])
         self.rows.run_changes.told = self._count_changes
         self.append(self.side)
         self.fold_button.connect('notify::active', lambda *_args: self._folded())
@@ -2244,13 +2257,6 @@ class AgentTab(Gtk.Box):
         shown = self.pages.get_visible_child_name() == 'instructions'
         self.instructions_line.set_visible(self.recipe is None and shown)
         self.from_default.set_visible(self._system is None)
-
-    def _page_shown(self):
-        if self._disposed:
-            return
-        if self.pages.get_visible_child_name() == 'agents':
-            self._recipes_for()
-        self._show_instructions()
 
     def start_from_default(self):
         """Read, on a worker, the setting's instructions (`agent.system_prompt`, as the tab's runs have it) and put them
@@ -3905,7 +3911,7 @@ class AgentTab(Gtk.Box):
         self.notice.set_visible(bool(self.error))
         editing = not self.loading and not self.closing
         self.editor.set_sensitive(editing)
-        for panel in (self.tools_panel, self.skills_panel):
+        for panel in (self.tools_panel, self.skills_panel, *self.session_panels.values()):
             panel.set_sensitive(editing)
         reading = self._tools_reading or self._default_reading
         self.picker.set_sensitive(not sending and not self._tools_reading)
@@ -4050,6 +4056,13 @@ class AgentTab(Gtk.Box):
         """Folded, neither the line on why Run is off nor the guardrails' error shows (`_folded` shows them again)."""
         if self.folded and note.get_visible():
             note.set_visible(False)
+
+    def _refused(self, _guards):
+        """The guardrails' error said: its button opens the panel the error is of, and does not show where it is of none."""
+        words = {'models': _('Show Models'), 'asking': _('Show Asking'), 'limits': _('Show Limits'),
+                 'tools': _('Show Tools')}.get(self.guards.place)
+        self.show_refused_button.set_label(words or '')
+        self.show_refused_button.set_visible(words is not None)
 
     def line_words(self) -> str:
         """What the tab will run, for its folded line: the agent chosen ("Agent", or a saved agent's name), its model,

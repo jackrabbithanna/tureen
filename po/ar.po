@@ -4388,6 +4388,18 @@ msgid "Show Tools"
 msgstr "إظهار الأدوات"
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "إظهار النماذج"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "إظهار السؤال"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "إظهار الحدود"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "تعذّرت قراءة المجلدات الممنوحة."
 

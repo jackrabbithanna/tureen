@@ -4425,6 +4425,18 @@ msgid "Show Tools"
 msgstr "Werkzeuge zeigen"
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "Modelle zeigen"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "Nachfragen zeigen"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "Grenzen zeigen"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "Die freigegebenen Ordner konnten nicht gelesen werden."
 

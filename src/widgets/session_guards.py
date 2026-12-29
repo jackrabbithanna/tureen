@@ -1,7 +1,8 @@
-"""The guardrails of one session, drawn on three of an editor's pages (the Agents tab's Models, Asking and Limits
-pages): the model each role uses, the models the session may use, when to ask, and the session's limits. A panel of its
+"""The guardrails of one session, drawn in three panels (Models, Asking and Limits in the side pane of an agent's
+tab): the model each role uses, the models the session may use, when to ask, and the session's limits. A panel of its
 own, which needs only the engine, the window's `Directory`, a way to make a call on a worker (`call(work, done)`) and
-the profile its runs start from; its owner places `models_page`, `asking_page`, `limits_page` and `notice`.
+the profile its runs start from; its owner places `models_page`, `asking_page`, `limits_page` and `notice`, the last
+error, whose panel is `place` ('models', 'asking' or 'limits', 'tools' for Plan first, '' for an error of none of them).
 
 - **Roles**: each role with a host and model picker limited to the allowed models of its kind (`RolePicker`), first
   offering "Default", the binding every session has (`roles/list`'s `binding`, named in its words). A choice writes
@@ -22,7 +23,7 @@ with the first run as the settings of the session it makes (`sessionSettings`), 
 every later one does. The session's writes are made one at a time, in order (`queue`), and the owner
 queues its own writes of the session's settings there too, so none is lost between another's read and write. What is
 shown is read again after each write, and on every notice of the roles, the allowed models or a setting of
-these pages, and told as it is drawn (`shown`). A part of the session's settings is written alone (`change_parts`),
+these panels, and told as it is drawn (`shown`). A part of the session's settings is written alone (`change_parts`),
 never the whole read and written back.
 A saved agent chosen in the tab puts all three at once (`replace`, WP-272). The session's own overrides are kept
 whole: those the panel has no row for are kept as they are, and written back with them."""
@@ -64,7 +65,7 @@ def kind_words(kind: str) -> str:
 
 
 def role_words(role: dict) -> str:
-    """What a role's row says under its name, in Preferences' roles and on the agent tab's Models page alike: its
+    """What a role's row says under its name, in Preferences' roles and in the agent tab's Models panel alike: its
     kind, and for the built-in planner (`settings_store.PLANNER`, WP-289) what the change of model at a plan's
     approval costs."""
     said = kind_words(role['kind'])
@@ -95,6 +96,7 @@ class GuardPanel(GObject.Object):
 
     __gsignals__ = {'changed': (GObject.SignalFlags.RUN_FIRST, None, ()),
                     'shown': (GObject.SignalFlags.RUN_FIRST, None, ()),
+                    'said': (GObject.SignalFlags.RUN_FIRST, None, ()),  # `notice` and `place` are set
                     # A setting written to the session: its key, and why it was refused, '' where it was not.
                     'overridden': (GObject.SignalFlags.RUN_FIRST, None, (str, str))}
 
@@ -109,7 +111,7 @@ class GuardPanel(GObject.Object):
         self.own_allowed: Optional[list] = None  # the session's narrowing, as pairs; None for none
         self.own_overrides: dict = {}  # the session's own overrides: of `OVERRIDES`, and any other it holds
         self.values_of: dict = {}  # each of those keys' value and layer for the profile (`settings/get`)
-        self.error = ''
+        self.error, self.place = '', ''
         self.closed = False
         self._drawing = False
         self._reading = self._again = False
@@ -119,12 +121,12 @@ class GuardPanel(GObject.Object):
         self.roles_list = boxed(_('Roles'))
         self.models_list = boxed(_('Allowed Models'))
         self.asking_list = boxed(_('Asking'))
-        # The Models page: the roles, then the models the session may use; the Asking page: its rows;
-        # the Limits page: a list for each group.
-        self.models_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        # The Models panel: the roles, then the models the session may use; the Asking panel: its rows;
+        # the Limits panel: a list for each group.
+        self.models_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
         self.models_page.append(_group(_('Roles'), self.roles_list))
         self.models_page.append(_group(_('Allowed Models'), self.models_list))
-        self.asking_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        self.asking_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
         self.asking_page.append(self.asking_list)
         self.notice = Gtk.Label(wrap=True, xalign=0, visible=False, css_classes=['error'])
         self.pickers: dict = {}  # a role's name -> its RolePicker
@@ -134,11 +136,12 @@ class GuardPanel(GObject.Object):
         self.limited.connect('notify::active', self._limited)
         self.whole: dict = {}  # host id -> its check
         self.removers: dict = {}  # (host id, model) -> its remove button
-        self.adding = RolePicker(directory, 'chat', _('the model to add'))
+        self.adding = RolePicker(directory, 'chat', _('the model to add'), narrow=True)
         self.adding.connect('changed', lambda *_args: self._addable())
-        self.add_button = Gtk.Button(label=_('Add Model'), sensitive=False, valign=Gtk.Align.CENTER)
+        self.add_button = Gtk.Button(label=_('Add Model'), sensitive=False, halign=Gtk.Align.END)
         self.add_button.connect('clicked', self._add)
-        add = Gtk.Box(spacing=6, margin_top=6, margin_bottom=6, margin_start=12, margin_end=12)
+        add = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=6, margin_bottom=6, margin_start=12,
+                      margin_end=12)
         add.append(self.adding)
         add.append(self.add_button)
         self.add_row = Gtk.ListBoxRow(child=add, activatable=False)
@@ -149,7 +152,7 @@ class GuardPanel(GObject.Object):
         self.limits: dict = {}  # a limit's key -> its row
         self.limits_lists: dict = {}  # a group's id -> its list
         self.unstopped = UnstoppedNotes()
-        self.limits_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        self.limits_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
         for group, keys in LIMITS:
             listed = self.limits_lists[group.id] = boxed(group.title())
             for key in keys:
@@ -275,26 +278,27 @@ class GuardPanel(GObject.Object):
             self._next()
         self._call(job, finished)
 
-    def change_parts(self, parts: dict, done: Optional[Callable] = None) -> None:
+    def change_parts(self, parts: dict, done: Optional[Callable] = None, place: str = '') -> None:
         """Give the session's settings' `parts` their values (None removes one), in the engine's one transaction
         (`sessions/update`'s `settingsChange`), so a part another writes meanwhile is kept; queued after the writes
-        asked before it, and the panel read again."""
+        asked before it, and the panel read again. `place`, where a refusal is said to be of."""
         session, engine = self.session, self.engine
         self.queue(lambda: engine.update_session({'contextId': session, 'settingsChange': dict(parts)}),
-                   lambda result, error: self._written(error, done, result))
+                   lambda result, error: self._written(error, done, result, place))
 
-    def _written(self, error, done=None, result=None) -> None:
+    def _written(self, error, done=None, result=None, place: str = '') -> None:
         if self.closed:
             return
-        self._say(str(error) if error is not None else '')
+        self._say(str(error) if error is not None else '', place)
         if done is not None:
             done(result, error)
         self.load()
 
-    def _say(self, words: str) -> None:
-        self.error = words
+    def _say(self, words: str, place: str = '') -> None:
+        self.error, self.place = words, place if words else ''
         self.notice.set_text(plain(words))
         self.notice.set_visible(bool(words))
+        self.emit('said')
 
     # Reading.
 
@@ -371,7 +375,11 @@ class GuardPanel(GObject.Object):
                 picker.dispose_picker()
             self.pickers = {}
             for role in self.roles or ():
-                picker = RolePicker(self.directory, role['kind'], role['name'], self._default_words(role))
+                picker = RolePicker(self.directory, role['kind'], role['name'], self._default_words(role),
+                                    narrow=True)
+                picker.set_margin_top(6)
+                picker.set_margin_bottom(6)
+                picker.set_valign(Gtk.Align.CENTER)
                 picker.connect('changed', lambda made, name=role['name']: self._bound(name, made.selection()))
                 self.pickers[role['name']] = picker
                 row = Adw.ActionRow(title=plain(role['name']), subtitle=role_words(role), use_markup=False)
@@ -452,11 +460,11 @@ class GuardPanel(GObject.Object):
         session, engine = self.session, self.engine
         if binding is None:
             self.queue(lambda: engine.clear_role({'name': name, 'contextId': session}),
-                       lambda _result, error: self._written(error))
+                       lambda _result, error: self._written(error, place='models'))
         else:
             self.queue(lambda: engine.set_role({'name': name, 'hostId': binding[0], 'model': binding[1],
                                                 'contextId': session}),
-                       lambda _result, error: self._written(error))
+                       lambda _result, error: self._written(error, place='models'))
 
     def _set_allowed(self, pairs: Optional[list]) -> None:
         self.own_allowed = pairs
@@ -467,7 +475,7 @@ class GuardPanel(GObject.Object):
         session, engine = self.session, self.engine
         self._draw()
         self.queue(lambda: engine.set_allowed_models({'models': _listed(pairs), 'contextId': session}),
-                   lambda _result, error: self._written(error))
+                   lambda _result, error: self._written(error, place='models'))
 
     def _limited(self, *_args) -> None:
         if getattr(self, '_drawing', False):
@@ -520,7 +528,8 @@ class GuardPanel(GObject.Object):
             if error:
                 row.refused(error)
             self.emit('overridden', key, str(error) if error else '')
-        self.change_parts({'overrides': dict(self.own_overrides) or None}, written)
+        place = 'tools' if key == PLAN_FIRST else 'asking' if key in self.asking else 'limits'
+        self.change_parts({'overrides': dict(self.own_overrides) or None}, written, place)
 
 
 __all__ = ['ASKING', 'GuardPanel', 'LIMITS', 'OVERRIDES', 'PLANNER', 'RISK_ASKING', 'entries_of', 'kind_words', 'role_words']

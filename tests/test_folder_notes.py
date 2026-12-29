@@ -376,7 +376,7 @@ class ReadTests(SectionCase):
         reads = self.counted(tab)
         self.note('One more.')
         self.shows(tab, ('Everywhere', False, ['One more.', 'For all.']))
-        for hide, show in ((lambda: self.show_page(tab, 'agents'), lambda: self.show_page(tab, 'folders')),
+        for hide, show in ((lambda: self.show_page(tab, 'instructions'), lambda: self.show_page(tab, 'folders')),
                            (lambda: self.click(tab.fold_button), lambda: self.unfold(tab))):
             hide()
             pump_until(lambda: not tab.folder_notes.row.get_mapped() and not tab.folder_notes._reading, timeout=WAIT)

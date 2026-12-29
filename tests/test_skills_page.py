@@ -256,7 +256,7 @@ class PageTests(SkillsCase):
         self.click(tab.side.buttons['skills'])
         page = tab.skills_page
         pump_until(lambda: page.get_mapped() and page.found is not None and not page.reading and page.rows, timeout=WAIT)
-        self.assertEqual((tab.folded, list(tab.side.buttons)), (True, ['plan', 'changes', 'tools', 'skills']))
+        self.assertEqual((tab.folded, list(tab.side.buttons)[:4]), (True, ['plan', 'changes', 'tools', 'skills']))
         self.assertEqual((tab.side.buttons['skills'].get_tooltip_text(), tab.side.counts['skills'].get_visible()),
                          (_('Skills'), False))
         self.assertNotIn('skills', tab.page_scrollers)

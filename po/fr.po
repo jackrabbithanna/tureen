@@ -4418,6 +4418,18 @@ msgid "Show Tools"
 msgstr "Afficher les outils"
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "Afficher les modèles"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "Afficher les demandes"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "Afficher les limites"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "Les dossiers accordés n’ont pas pu être lus."
 

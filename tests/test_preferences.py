@@ -881,7 +881,7 @@ class ToolsPageTests(PageCase):
         self.enterContext(provider_patch('list_models', return_value=['test', 'other']))
         roles = self.roles()
         self.assertEqual(list(roles.pickers), [name for name, _kind in BUILTIN_ROLES])
-        # The planner's row says what the change of model at a plan's approval costs (WP-289), as the Models page's.
+        # The planner's row says what the change of model at a plan's approval costs (WP-289), as the Models panel's.
         said = {}
         row = roles.list.get_first_child()
         while row is not None:

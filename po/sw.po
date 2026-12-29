@@ -4392,6 +4392,18 @@ msgid "Show Tools"
 msgstr "Onyesha Zana"
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "Onyesha Modeli"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "Onyesha Kuuliza"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "Onyesha Mipaka"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "Folda zilizotolewa hazikuweza kusomwa."
 

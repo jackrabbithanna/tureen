@@ -4403,6 +4403,18 @@ msgid "Show Tools"
 msgstr "Mostrar herramientas"
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "Mostrar modelos"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "Mostrar preguntas"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "Mostrar límites"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "No se pudieron leer las carpetas concedidas."
 

@@ -2,7 +2,7 @@
 scripted (no model is called): every tool switched with the lower half folded, the same names kept and sent through a
 draft, a session and a saved agent; the panel's order; the switch of the agent's question to the person
 (WP-290, WP-421); an outside server's group and the search; the count under the button and the panel's least width; the
-button in the line on why Run is off; and the panel not to be used while the tab is read. That the pages below are six,
+button in the line on why Run is off; and the panel not to be used while the tab is read. That the pages below are two,
 and the six rows of tools seen in a window of a screenshot's size, are in `test_agent_pages`. Needs a display."""
 import os
 import tempfile

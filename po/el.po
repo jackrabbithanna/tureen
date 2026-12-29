@@ -4409,6 +4409,18 @@ msgid "Show Tools"
 msgstr "Εμφάνιση εργαλείων"
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "Εμφάνιση μοντέλων"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "Εμφάνιση ερωτήσεων"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "Εμφάνιση ορίων"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "Δεν ήταν δυνατή η ανάγνωση των παραχωρημένων φακέλων."
 

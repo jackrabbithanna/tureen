@@ -4401,6 +4401,18 @@ msgid "Show Tools"
 msgstr "Mostrar ferramentas"
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "Mostrar modelos"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "Mostrar perguntas"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "Mostrar limites"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "Não foi possível ler as pastas concedidas."
 

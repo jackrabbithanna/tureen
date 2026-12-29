@@ -4401,6 +4401,18 @@ msgid "Show Tools"
 msgstr "Показати інструменти"
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "Показати моделі"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "Показати запити"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "Показати обмеження"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "Не вдалося прочитати надані теки."
 

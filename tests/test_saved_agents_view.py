@@ -121,22 +121,22 @@ class SavedAgentsTests(AgentCase):
         thinking.set_selected(strings(thinking).index(_('On')))
         tab.instructions.get_buffer().set_text('Answer in one line.')
         self.use(tab, 'kit_decide')
-        self.show_page(tab, 'agents')
+        self.show_panel(tab, 'agents')
         pump_until(lambda: self.recipe['id'] in tab.agent_switches.recipe_switches
                    and tab.agent_switches.recipe_switches[self.recipe['id']].get_sensitive(), timeout=WAIT)
         tab.agent_switches.recipe_switches[self.recipe['id']].set_active(True)
-        self.show_page(tab, 'models')
+        self.show_panel(tab, 'models')
         pump_until(lambda: 'writer' in tab.guards.pickers, timeout=WAIT)
         pick(tab.guards.pickers['writer'], self.host['name'], 'test')
         tab.guards.limited.set_active(True)
         pump_until(lambda: tab.guards.whole.get(host) is not None and tab.guards.whole[host].get_mapped()
                    and tab.guards.whole[host].get_sensitive(), timeout=WAIT)
         tab.guards.whole[host].activate()
-        self.show_page(tab, 'asking')
+        self.show_panel(tab, 'asking')
         read, longest = tab.guards.asking['approval.read'], tab.guards.limits[MAX_OUTPUT]
         pump_until(lambda: read.loaded and longest.loaded, timeout=WAIT)
         read.row.set_selected(read.descriptor.choices.index('always'))
-        self.show_page(tab, 'limits')
+        self.show_panel(tab, 'limits')
         longest.row.set_text('2048')
         longest.row.emit('apply')
         guards = {'roles': {'writer': {'hostId': host, 'model': 'test'}},
@@ -189,7 +189,7 @@ class SavedAgentsTests(AgentCase):
         section.sidebar.emit('activated', item.get_index())
         pump_until(lambda: len(section.tabs()) == len(before) + 1, timeout=WAIT)
         again = self.taken(next(each for each in section.tabs() if each not in before), 'Writer')
-        self.show_page(again, 'agents')
+        self.show_panel(again, 'agents')
         pump_until(lambda: again.picker.value() == {'host_id': host, 'model': 'zeta'}
                    and again.picker.input.thinking is True and again.agent_switches.recipe_ids() == [self.recipe['id']]
                    and again.guards.values() == guards, timeout=WAIT)
@@ -204,7 +204,7 @@ class SavedAgentsTests(AgentCase):
         """WP-328: the limits new on the tab, an empty one among them."""
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
-        self.show_page(tab, 'limits')
+        self.show_panel(tab, 'limits')
         limits = tab.guards.limits
         pump_until(lambda: all(row.loaded for row in limits.values()), timeout=WAIT)
         limits[MAX_TURNS].row.set_text('')
@@ -221,7 +221,7 @@ class SavedAgentsTests(AgentCase):
         self.assertEqual(self.agent('Limited')['document']['settings'], chosen)
         # In another tab, whose rows show the profile's until it is chosen.
         again = self.ready(self.opened(window.new_agent_tab()))
-        self.show_page(again, 'limits')
+        self.show_panel(again, 'limits')
         limits = again.guards.limits
         pump_until(lambda: all(row.loaded for row in limits.values()) and 'Limited' in strings(again.agent_choice),
                    timeout=WAIT)
@@ -250,7 +250,7 @@ class SavedAgentsTests(AgentCase):
         self.put({'name': 'Brief', 'target': {'hostId': self.host['id'], 'model': 'test'}})
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
-        self.show_page(tab, 'limits')
+        self.show_panel(tab, 'limits')
         limits = tab.guards.limits
         pump_until(lambda: strings(tab.agent_choice) == [*BUILT_IN, 'Brief'] and tab.agent_choice.get_sensitive()
                    and all(row.loaded for row in limits.values()), timeout=WAIT)
@@ -545,7 +545,7 @@ class SavedAgentsTests(AgentCase):
         window, _first = self.window()
         tab = self.opened_from_agent(window, reader['id'], 'Reader')
         self.assertIsNone(tab._folder)
-        self.show_page(tab, 'agents')
+        self.show_panel(tab, 'agents')
         switches = tab.agent_switches.recipe_switches
         pump_until(lambda: files['id'] in switches and self.recipe['id'] in switches
                    and not switches[files['id']].get_sensitive() and switches[self.recipe['id']].get_active(),

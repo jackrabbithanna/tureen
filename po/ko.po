@@ -4263,6 +4263,18 @@ msgid "Show Tools"
 msgstr "도구 표시"
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "모델 표시"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "확인 요청 표시"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "한도 표시"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "허용된 폴더를 읽을 수 없습니다."
 

@@ -16171,6 +16171,18 @@ msgid "Show Tools"
 msgstr ""
 
 #: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr ""
+
+#: src/widgets/agent_view.py
 msgid "A run that worked in a folder is not saved as steps: a recipe’s fixed steps write no file and run no command. Save Task as Recipe saves its task instead."
 msgstr ""
 

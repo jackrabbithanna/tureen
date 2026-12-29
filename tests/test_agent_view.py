@@ -791,10 +791,7 @@ class AgentViewTests(AgentCase):
         self.assertTrue(tab.run_button.is_ancestor(tab.chat_input))
         self.assertIs(tab.folders.note.get_parent().get_parent(), editor)
         self.assertTrue(tab.pages.is_ancestor(editor) and tab.switcher.is_ancestor(editor))
-        for name, each in (('folders', tab.folders), ('agents', tab.agents_list),
-                           ('models', tab.guards.models_page), ('asking', tab.guards.asking_page),
-                           ('limits', tab.guards.limits_page),
-                           ('instructions', tab.instructions)):
+        for name, each in (('folders', tab.folders), ('instructions', tab.instructions)):
             self.assertTrue(each.is_ancestor(tab.page_scrollers[name]))
 
         def run_in_view():
@@ -1674,7 +1671,7 @@ class GuardTests(AgentCase):
         self.settled(tab)
         guards, host = tab.guards, self.host['id']
         pump_until(lambda: guards.session == tab.strategy.chat_id and guards.roles is not None, timeout=WAIT)
-        self.show_page(tab, 'models')
+        self.show_panel(tab, 'models')
 
         def allowed(*pairs):
             wanted = [{'hostId': host, 'model': model} for model in pairs]
@@ -1733,7 +1730,7 @@ class GuardTests(AgentCase):
         window, _first = self.window()
         tab = self.conductor(window)
         pump_until(lambda: 'writer' in tab.guards.pickers, timeout=WAIT)
-        self.show_page(tab, 'models')
+        self.show_panel(tab, 'models')
         pick(tab.guards.pickers['writer'], self.host['name'], 'test')
         self.assertEqual(tab.read_draft()['settings']['guards'],
                          {'roles': {'writer': {'hostId': self.host['id'], 'model': 'test'}}})
@@ -1767,7 +1764,7 @@ class GuardTests(AgentCase):
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         pump_until(lambda: tab.guards.session == tab.strategy.chat_id and tab.guards.roles is not None, timeout=WAIT)
-        self.show_page(tab, 'models')
+        self.show_panel(tab, 'models')
         tab.guards.limited.set_active(True)
         pump_until(lambda: self.session_settings(tab).get('allowedModels') == [], timeout=WAIT)
         self.assertEqual(self.runtime.engine.list_allowed_models(
@@ -1796,7 +1793,7 @@ class GuardTests(AgentCase):
         self.settled(tab)
         row = tab.guards.asking['approval.network']
         pump_until(lambda: tab.guards.session == tab.strategy.chat_id and row.loaded, timeout=WAIT)
-        self.show_page(tab, 'asking')
+        self.show_panel(tab, 'asking')
         row.row.set_selected(row.descriptor.choices.index('never'))
         pump_until(lambda: self.session_settings(tab).get('overrides') == {'approval.network': 'never'}, timeout=WAIT)
         pump_until(lambda: row.reset.get_visible(), timeout=WAIT)
@@ -1820,7 +1817,7 @@ class GuardTests(AgentCase):
         guards = tab.guards
         paid, network = guards.asking['approval.paid'], guards.asking['approval.network']
         pump_until(lambda: paid.loaded and network.loaded and paid.row.get_selected() == 0, timeout=WAIT)
-        self.show_page(tab, 'asking')
+        self.show_panel(tab, 'asking')
         paid.row.set_selected(paid.descriptor.choices.index('always'))  # tighter
         network.row.set_selected(network.descriptor.choices.index('never'))  # looser
         chosen = {'approval.paid': 'always', 'approval.network': 'never'}
