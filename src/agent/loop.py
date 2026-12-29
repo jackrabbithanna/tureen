@@ -206,8 +206,9 @@ from ..providers import (REFUSAL, ProviderError, RequestCancelled, carried_for, 
                          thinking_values)
 from ..records import MODEL_DEFAULT, WireOptions
 from ..settings_policy import MAX_MINUTES
-from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, LIST_SHARE, MAX_OUTPUT, MAX_RESULT, NOTIFY_AGENT_MESSAGE,
-                                 RESULT_SHARE, switched)
+from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, DELEGATING_INSTRUCTIONS, LATER_TASK_INSTRUCTIONS,
+                                 LIST_SHARE, MAX_OUTPUT, MAX_RESULT, NOTIFY_AGENT_MESSAGE, PLANNING_INSTRUCTIONS,
+                                 RESULT_SHARE, SUMMARY_INSTRUCTIONS, switched, words_of)
 from ..settings_store import ORCHESTRATOR, PLANNER
 from ..skills import offered
 from ..tools import contain, finding, paths, starting
@@ -1401,7 +1402,8 @@ class AgentKind(RunKind):
         child = owners.of(context) is not None
         # Each decided from the record's tools switched on (`ToolSet.names`, held back or not), which no stretch of a
         # run changes: the same bytes in every request of it.
-        part = subagents.words(child, presets.works_in_folders(record), plans.NAME in tools.names()) \
+        part = subagents.words(child, presets.works_in_folders(record), plans.NAME in tools.names(),
+                               words_of(context.settings, DELEGATING_INSTRUCTIONS)) \
             if child or subagents.SPAWN in tools.names() else None
         agents = getattr(context, 'agents', None)
         if part is not None and not child and isinstance(agents, subagents.Agents):
@@ -1410,7 +1412,8 @@ class AgentKind(RunKind):
         # While the run plans first and its plan is not approved (WP-285): its instructions, gone once it is, the
         # one change of the system prompt within a run.
         planning = (plan_first.CHILD if child else plan_first.instructions(
-            asks.NAME in tools.names(), self.writes_document(context, tools))) \
+            asks.NAME in tools.names(), self.writes_document(context, tools),
+            words_of(context.settings, PLANNING_INSTRUCTIONS))) \
             if self.planning(context) else None
         system = system_prompt(editable if isinstance(editable, str) else '',
                                self._roles(context) if asks_models(tools) else None,
@@ -2000,7 +2003,8 @@ class AgentKind(RunKind):
                 document['run_id'] != found.task_id and context.began_after(document['run_id'], found.task_id))
             text, held = self._held_text(context, stretch, document['text'], finished)
             value = plan_document.given(value, document, text, context.plan_approval(), finished,
-                                        not self.plan_denied(context, plan_document.NAME))
+                                        not self.plan_denied(context, plan_document.NAME),
+                                        words_of(context.settings, LATER_TASK_INSTRUCTIONS))
         if self.draws(context, stretch.tools):
             value = draw_diagram.noted(value, [row for row in context.named_diagrams() if row['run_id'] != context.task_id])
         self._emit_given(context, value, held)
@@ -2385,12 +2389,13 @@ class AgentKind(RunKind):
         """Summarise the older part of what `request` would send, for a context of `limit` tokens
         (`agent.summary.make`): None once the summary is written; `helpless()` where there is too little to win;
         `ended(words)` where it could not be made; or the run's stop. One made early (`agent.summary.EARLY`) is worked
-        out for less (`early_limit`); the outline of one asked for has the person's `words`. The stretch's own model
+        out for less (`early_limit`); its outline is the run's (`agent.summary_instructions`), and one asked for has the
+        person's `words` after it. The stretch's own model
         writes it, or the one the run's settings name (`agent.summary.chosen`), counted in use while it does. `trimmed`:
         the tokens trimming took out of that part just before (`agent.summary.Whole`)."""
         owner = owners.of(context)
         details, found = self._details(context, state(context, owner=owner)[2])
-        way = summaries.Way(summaries.outline_with(summaries.OUTLINE, words), summaries.ASK,
+        way = summaries.Way(summaries.outline_with(words_of(context.settings, SUMMARY_INSTRUCTIONS), words), summaries.ASK,
                             summaries.share_kept(reason, context.settings), reason)
         by = summaries.Writer(_over_http(stretch.connection), stretch.model, stretch.details, stretch.wire,
                               sent_thinking(False, stretch.details), stretch.spent, limit, stretch.asked_at)

@@ -206,6 +206,7 @@ from ..engine.run import Ask, Cancel, Fail, Finish, Paused, Stopped
 from ..providers import ProviderError, thinking_values
 from ..records import MODEL_DEFAULT, THINKING_NAMES, named_thinking
 from ..settings_policy import AGENTS_AT_ONCE
+from ..settings_registry import DEFAULT_DELEGATING
 from ..skill_choice import ALWAYS, NAME_MOST
 from ..structured import parse_json
 from ..tools import handles, policy, running
@@ -255,12 +256,20 @@ CHILD = ('You are a sub-agent: another agent of this run started you for the tas
          'answer. Do that task and no more. When you are done, answer in plain text with what you found or did.')
 # The words for a parent offered `spawn_agent`, after the rules (proposed by WP-257 and WP-258; the user reads them at
 # the stop).
-PARENT = ('Sub-agents: spawn_agent starts another agent on a task of its own and answers at once, and the sub-agent '
-          'works while you go on. wait_agent waits for one to end and gives you its answer. send_input sends a '
-          'sub-agent more to do, close_agent ends one, and list_agents lists them. You are told when one ends, and the '
-          'run does not end while one works. Delegate sparingly: start a sub-agent only for a part of the work that '
-          'stands by itself and that its task describes whole, since it sees nothing of this conversation. Do the rest '
-          'yourself. A sub-agent cannot start others.')
+PARENT_TOOLS = ('Sub-agents: spawn_agent starts another agent on a task of its own and answers at once, and the sub-agent '
+                'works while you go on. wait_agent waits for one to end and gives you its answer. send_input sends a '
+                'sub-agent more to do, close_agent ends one, and list_agents lists them. You are told when one ends, and the '
+                'run does not end while one works.')
+PARENT_END = 'A sub-agent cannot start others.'
+
+
+def parent(delegating: str = DEFAULT_DELEGATING) -> str:
+    """The words for a parent, `delegating`, when to start a sub-agent, between the fixed ones: the run's of the setting
+    `agent.delegating_instructions` (WP-430)."""
+    return f'{PARENT_TOOLS} {delegating} {PARENT_END}'
+
+
+PARENT = parent()
 # Added to the parent's words where the run's first agent has `update_plan` among its tools (WP-284): a spawn may then
 # give `plan`. Proposed by the builder of WP-284; words a model reads, in English.
 PARENT_PLAN = ('Give spawn_agent plan, a list of steps, where a sub-agent\'s work has several, and plan_document true where '
@@ -2203,11 +2212,12 @@ def _size(structured: dict) -> int:
     return len(json.dumps(structured, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
 
 
-def words(child: bool, folders: bool, plan: bool = False) -> str:
-    """The words of this part in an agent's system prompt: a child's (`CHILD`) or a parent's (`PARENT`, with
+def words(child: bool, folders: bool, plan: bool = False, delegating: str = DEFAULT_DELEGATING) -> str:
+    """The words of this part in an agent's system prompt: a child's (`CHILD`) or a parent's (`parent`, with
     `PARENT_PLAN` after it where the parent has `update_plan` among its tools, `plan`), each with those for a run that
     works in folders (`folders`) after it."""
-    said, more = (CHILD, CHILD_FOLDERS) if child else (f'{PARENT} {PARENT_PLAN}' if plan else PARENT, PARENT_FOLDERS)
+    said, more = (CHILD, CHILD_FOLDERS) if child else (
+        f'{parent(delegating)} {PARENT_PLAN}' if plan else parent(delegating), PARENT_FOLDERS)
     return f'{said} {more}' if folders else said
 
 
@@ -2218,7 +2228,7 @@ def delegates(record: dict) -> bool:
 
 __all__ = ['Agents', 'Asking', 'CHILD', 'CHILD_FOLDERS', 'CLOSE', 'Child', 'CloseAgent', 'ENDED_WORDS', 'FAILED_WORDS',
            'DOCUMENT_NONE', 'DOCUMENT_OFF', 'DOCUMENT_RECIPE', 'KEY', 'LIST', 'ListAgents', 'NAMES', 'PARENT',
-           'PARENT_FOLDERS', 'PARENT_PLAN', 'PLAN_CUT', 'PLAN_LEFT',
+           'PARENT_END', 'PARENT_FOLDERS', 'PARENT_PLAN', 'PARENT_TOOLS', 'PLAN_CUT', 'PLAN_LEFT',
            'PLAN_OFF', 'PLAN_RECIPE', 'Parent', 'RECIPES', 'RUN_LIMITS', 'SEND', 'SPAWN', 'STOPPED_WORDS', 'SendInput',
            'SpawnAgent', 'Suspend', 'THINKING_LACKS', 'THINKING_RECIPE', 'THINKING_UNKNOWN', 'TOLD', 'WAIT',
            'WaitAgent', 'agent_tools', 'delegates', 'placeholder', 'words']

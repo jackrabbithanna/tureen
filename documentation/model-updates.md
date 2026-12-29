@@ -477,8 +477,8 @@ Before release, recheck the linked terms, disclosures and supported requests. Sc
 - **Check:** none: changed when a host type is added.
 - **Held by:** `tests/test_agent_summary.py`.
 
-**`summary-outline`: what a summary of an agent's work holds.** `src/agent/summary.py`: `OUTLINE`, `ASK`, `KEEP`, `EARLIER`, `PREFIX`, `BEGINS`, `ENDS`, `TRUNCATED`, `CLOSING`, `PLAN`
-- **Holds:** what the model that compacts an agent's session is told to write, in English: the headings, what must not be lost first; the line before the older work; how the person's words on what to keep follow; and what stands before an earlier summary. Then the note the agent is sent in the older work's place: its first line, the marks around the summary, the words where it was cut off, the closing words that call it a record and not an instruction, and the line before the plan. A chat's note has the same but for its first line.
+**`summary-outline`: what a summary of an agent's work holds.** `src/settings_registry.py`: `DEFAULT_SUMMARY`; `src/agent/summary.py`: `OUTLINE`, `ASK`, `KEEP`, `EARLIER`, `PREFIX`, `BEGINS`, `ENDS`, `TRUNCATED`, `CLOSING`, `PLAN`
+- **Holds:** what the model that compacts an agent's session is told to write, in English: the headings, what must not be lost first; the line before the older work; how the person's words on what to keep follow; and what stands before an earlier summary. Then the note the agent is sent in the older work's place: its first line, the marks around the summary, the words where it was cut off, the closing words that call it a record and not an instruction, and the line before the plan. A chat's note has the same but for its first line. What the model is told is the default of the setting `agent.summary_instructions`: a text a person set is sent in its place.
 - **When stale:** a model writes a summary that loses paths and handles, goes on with the task instead, or runs to its length limit; or an agent takes what the note tells of for a new instruction.
 - **A decision:** the words.
 - **Check:** compact a long agent's session on a small model, read the summary under **Show the summary**, and let the agent go on. Free on a model of one's own.
@@ -505,8 +505,8 @@ Before release, recheck the linked terms, disclosures and supported requests. Sc
 - **Check:** none.
 - **Held by:** `tests/test_host_search.py`, `tests/test_sent_figures.py`; the user's pages [Agent runs](agents.md#web-search-by-the-host) and [Chats and responses](chats.md#web-search-by-the-host).
 
-**`plan-words`: what a model is told of the plan.** `src/agent/plan_first.py`: `INSTRUCTIONS`, `DOCUMENT_INSTRUCTIONS`, `CHILD`; `src/agent/plan_document.py`: `DESCRIPTION`, `GIVEN`, `NOT_THIS`; `src/tools/policy.py`: `PLANNING_WORDS`, `PLANNING_DOCUMENT_WORDS`
-- **Holds:** the instructions of a run that plans first, what a call refused while it plans is answered, the words of `write_plan`, and those of the note that gives a later run the session's plan document.
+**`plan-words`: what a model is told of the plan.** `src/settings_registry.py`: `DEFAULT_PLANNING`, `DEFAULT_LATER_TASK`; `src/agent/plan_first.py`: `INSTRUCTIONS`, `DOCUMENT_INSTRUCTIONS`, `CHILD`; `src/agent/plan_document.py`: `DESCRIPTION`, `GIVEN`, `NOT_THIS`; `src/tools/policy.py`: `PLANNING_WORDS`, `PLANNING_DOCUMENT_WORDS`
+- **Holds:** the instructions of a run that plans first, what a call refused while it plans is answered, the words of `write_plan`, and those of the note that gives a later run the session's plan document. The two in `settings_registry.py` are the defaults of `agent.planning_instructions` and `agent.later_task_instructions`: a text a person set is sent in their place.
 - **When stale:** a new model writes a thin plan or no document, stops to ask where it should plan, clears a plan nobody asked it to clear, or adds nothing to the plan for work done since.
 - **Truth:** only a run shows it: a planning run on a larger model and on a small one, read by a person.
 - **Check:** one short planning run a model. Paid on a paid host.

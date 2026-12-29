@@ -2588,6 +2588,38 @@ msgid "Your instructions for every agent"
 msgstr "Οι οδηγίες σας για κάθε πράκτορα"
 
 #: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "Οδηγίες σχεδιασμού"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "Τι λέγεται σε έναν πράκτορα όσο το «Πρώτα σχέδιο» είναι ενεργό και κανένα σχέδιο δεν έχει εγκριθεί ακόμη. Ό,τι κι αν λένε, τίποτα δεν αλλάζει μέχρι να εγκρίνετε το σχέδιο. Αν μείνουν κενές, στέλνονται οι οδηγίες του Tureen."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "Οδηγίες ανάθεσης"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "Τι λέγεται σε έναν πράκτορα που μπορεί να ξεκινά υποπράκτορες για το πότε να ξεκινήσει έναν. Αν μείνουν κενές, στέλνονται οι οδηγίες του Tureen."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "Οδηγίες για μεταγενέστερη εργασία"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "Τι λέγεται σε έναν πράκτορα να κάνει με το έγγραφο σχεδίου της συνεδρίας όταν αρχίζει νέα εκτέλεση σε συνεδρία που έχει τέτοιο έγγραφο. Αν μείνουν κενές, στέλνονται οι οδηγίες του Tureen."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "Οδηγίες σύνοψης"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "Τι λέγεται στο μοντέλο που γράφει τη σύνοψη όταν συμπυκνώνεται η συνεδρία ενός πράκτορα. Η σύνοψη μιας συνομιλίας δεν τις χρησιμοποιεί. Αν μείνουν κενές, στέλνονται οι οδηγίες του Tureen."
+
+#: src/settings_registry.py
 msgid "Files that hold secrets"
 msgstr "Αρχεία που περιέχουν μυστικά"
 

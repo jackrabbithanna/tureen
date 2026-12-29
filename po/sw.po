@@ -2576,6 +2576,38 @@ msgid "Your instructions for every agent"
 msgstr "Maelekezo yako kwa kila wakala"
 
 #: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "Maelekezo ya kupanga"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "Kile wakala anaambiwa wakati Panga kwanza imewashwa na hakuna mpango ulioidhinishwa bado. Hata yakisema nini, hakuna kinachobadilishwa hadi uidhinishe mpango. Yakiachwa tupu, maelekezo ya Tureen hutumwa."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "Maelekezo ya kukabidhi kazi"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "Kile wakala anayeweza kuanzisha mawakala wasaidizi anaambiwa kuhusu wakati wa kuanzisha mmoja. Yakiachwa tupu, maelekezo ya Tureen hutumwa."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "Maelekezo ya kazi ya baadaye"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "Kile wakala anaambiwa afanye na hati ya mpango ya kipindi uendeshaji mpya unapoanza katika kipindi chenye hati hiyo. Yakiachwa tupu, maelekezo ya Tureen hutumwa."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "Maelekezo ya muhtasari"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "Kile modeli inayoandika muhtasari inaambiwa kipindi cha wakala kinapobanwa. Muhtasari wa gumzo hauyatumii. Yakiachwa tupu, maelekezo ya Tureen hutumwa."
+
+#: src/settings_registry.py
 msgid "Files that hold secrets"
 msgstr "Faili zinazohifadhi siri"
 

@@ -87,6 +87,18 @@ class LibraryPagesTests(unittest.TestCase):
         self.assertIn(f'the setting `{OWN_INSTRUCTIONS}`', said)
         self.assertIn(f'{OWN_INSTRUCTIONS_BYTES // 1024} KiB of text at most', said)
 
+    def test_the_four_more_instructions_are_the_registry_s(self):
+        """WP-430: each setting by its label and its key, what they may hold, and that an import asks about each."""
+        registry, said, file = default_registry(), section('agents.md', 'Four more instructions'), page('settings-file.md')
+        keys = [descriptor.key for descriptor in registry
+                if descriptor.kind == 'text' and descriptor.most is not None and descriptor.key != OWN_INSTRUCTIONS]
+        self.assertEqual(re.findall(r'(?m)^\| \*\*([^*]+)\*\* \(`([^`]+)`\)', said),
+                         [(registry.get(key).label(), key) for key in keys])
+        for key in keys:
+            self.assertEqual((registry.get(key).most, registry.get(key).imports), (OWN_INSTRUCTIONS_BYTES, 'confirm'))
+            self.assertIn(f'`{key}`', file)
+        self.assertIn(f'{OWN_INSTRUCTIONS_BYTES // 1024} KiB of text at most', said)
+
     def test_what_a_run_changed_gives_the_modules_figures(self):
         """WP-376 and WP-377."""
         said = section('os-agent.md', 'What a run changed')

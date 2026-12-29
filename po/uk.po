@@ -2577,6 +2577,38 @@ msgid "Your instructions for every agent"
 msgstr "Ваші інструкції для кожного агента"
 
 #: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "Інструкції для планування"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "Що кажуть агентові, поки «Спершу план» увімкнено й жодного плану ще не схвалено. Хоч би що в них було, нічого не змінюється, доки ви не схвалите план. Якщо залишити порожніми, надсилаються інструкції Tureen."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "Інструкції для делегування"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "Що кажуть агентові, який може запускати субагентів, про те, коли запускати субагента. Якщо залишити порожніми, надсилаються інструкції Tureen."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "Інструкції для наступного завдання"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "Що агентові кажуть робити з документом плану сеансу, коли в сеансі з таким документом починається новий запуск. Якщо залишити порожніми, надсилаються інструкції Tureen."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "Інструкції для підсумку"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "Що кажуть моделі, яка пише підсумок, коли стискається сеанс агента. Підсумок чату їх не використовує. Якщо залишити порожніми, надсилаються інструкції Tureen."
+
+#: src/settings_registry.py
 msgid "Files that hold secrets"
 msgstr "Файли із секретами"
 

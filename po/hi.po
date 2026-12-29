@@ -2545,6 +2545,38 @@ msgid "Your instructions for every agent"
 msgstr "हर एजेंट के लिए आपके निर्देश"
 
 #: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "योजना बनाने के निर्देश"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "जब तक “पहले योजना” चालू है और कोई योजना स्वीकृत नहीं हुई है, तब एजेंट को क्या बताया जाता है। इनमें कुछ भी लिखा हो, आपके योजना स्वीकृत करने तक कुछ नहीं बदला जाता। खाली छोड़ने पर Tureen के अपने निर्देश भेजे जाते हैं।"
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "काम सौंपने के निर्देश"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "उप-एजेंट शुरू कर सकने वाले एजेंट को यह बताया जाता है कि उप-एजेंट कब शुरू करना है। खाली छोड़ने पर Tureen के अपने निर्देश भेजे जाते हैं।"
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "बाद के कार्य के लिए निर्देश"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "जिस सत्र में योजना दस्तावेज़ है, उसमें नया रन शुरू होने पर एजेंट को बताया जाता है कि उस दस्तावेज़ का क्या करना है। खाली छोड़ने पर Tureen के अपने निर्देश भेजे जाते हैं।"
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "सारांश के निर्देश"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "किसी एजेंट का सत्र कॉम्पैक्ट करते समय सारांश लिखने वाले मॉडल को क्या बताया जाता है। चैट का सारांश इनका उपयोग नहीं करता। खाली छोड़ने पर Tureen के अपने निर्देश भेजे जाते हैं।"
+
+#: src/settings_registry.py
 msgid "Files that hold secrets"
 msgstr "रहस्य वाली फ़ाइलें"
 

@@ -2479,6 +2479,38 @@ msgid "Your instructions for every agent"
 msgstr "您给每个智能体的指示"
 
 #: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "计划指示"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "在“先做计划”已开启且尚无计划获得批准时，告诉智能体的内容。无论其中写了什么，在您批准计划之前都不会做任何更改。留空时，发送 Tureen 自己的指示。"
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "委派指示"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "告诉可以启动子代理的智能体何时启动子代理的内容。留空时，发送 Tureen 自己的指示。"
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "后续任务的指示"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "在已有计划文档的会话中开始新的运行时，告诉智能体如何处理该文档的内容。留空时，发送 Tureen 自己的指示。"
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "总结指示"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "压缩智能体的会话时，告诉撰写总结的模型的内容。聊天的总结不使用它们。留空时，发送 Tureen 自己的指示。"
+
+#: src/settings_registry.py
 msgid "Files that hold secrets"
 msgstr "存放机密的文件"
 

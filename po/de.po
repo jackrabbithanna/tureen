@@ -2599,6 +2599,38 @@ msgid "Your instructions for every agent"
 msgstr "Ihre Anweisungen für jeden Agenten"
 
 #: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "Anweisungen zum Planen"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "Was einem Agenten gesagt wird, solange „Zuerst planen“ eingeschaltet und noch kein Plan genehmigt ist. Was auch immer darin steht: Es wird nichts geändert, bis Sie den Plan genehmigen. Bleibt das Feld leer, werden die Anweisungen von Tureen gesendet."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "Anweisungen zum Delegieren"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "Was einem Agenten, der Unteragenten starten darf, darüber gesagt wird, wann er einen starten soll. Bleibt das Feld leer, werden die Anweisungen von Tureen gesendet."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "Anweisungen für eine spätere Aufgabe"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "Was ein Agent mit dem Plandokument der Sitzung tun soll, wenn in einer Sitzung mit einem solchen Dokument ein neuer Lauf beginnt. Bleibt das Feld leer, werden die Anweisungen von Tureen gesendet."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "Anweisungen für die Zusammenfassung"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "Was dem Modell gesagt wird, das die Zusammenfassung schreibt, wenn die Sitzung eines Agenten komprimiert wird. Für die Zusammenfassung eines Chats gelten sie nicht. Bleibt das Feld leer, werden die Anweisungen von Tureen gesendet."
+
+#: src/settings_registry.py
 msgid "Files that hold secrets"
 msgstr "Dateien mit Geheimnissen"
 

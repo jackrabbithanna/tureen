@@ -72,7 +72,7 @@ from ..model_summary import amount
 from ..providers import RequestCancelled, carried_for
 from ..providers.base import Capabilities
 from ..records import WireOptions
-from ..settings_registry import CHAT_AUTOCOMPACT, switched
+from ..settings_registry import CHAT_AUTOCOMPACT, SUMMARY_INSTRUCTIONS, switched, words_of
 from ..settings_store import ORCHESTRATOR
 from ..pdf_text import PAGE_TOKENS
 from ..too_long import named_limit
@@ -221,7 +221,7 @@ class CompactKind(RunKind):
         rebuild = summaries.Rebuild(look.now, lambda: _over_budget(context, spent)) if look.now is not None else None
         made = summaries.make(self.app, context, look.details, look.found if rebuild is None else None, None,
                               _early(look.whole),
-                              self.way(context.request, look),
+                              self.way(context.request, look, context.settings),
                               by, cancel, lambda cut, fits: self._beside(context, look, last, cut, fits), hold=context.keeping,
                               named=named, rebuild=rebuild)
         if made is None or made is summaries.NOTHING:
@@ -248,12 +248,13 @@ class CompactKind(RunKind):
         return by
 
     @staticmethod
-    def way(record: dict, look: Look) -> summaries.Way:
-        """How the compact of `record` summarises: its outline, else an agent's run's or a chat's, with the person's words after it;
+    def way(record: dict, look: Look, values: Any = None) -> summaries.Way:
+        """How the compact of `record` summarises: its outline, else an agent's run's by the settings `values` the compact is
+        made with (`agent.summary_instructions`, WP-430) or a chat's, with the person's words after it;
         the share it keeps, else its reason's (`agent.summary.share_kept`) by the settings the session's last run had;
         its reason."""
         own, ask, keep = ((summaries.CHAT_OUTLINE, summaries.CHAT_ASK, summaries.CHAT_KEEP) if look.chat else
-                          (summaries.OUTLINE, summaries.ASK, summaries.KEEP))
+                          (words_of(values, SUMMARY_INSTRUCTIONS), summaries.ASK, summaries.KEEP))
         outline = summaries.outline_with(record.get('outline') or own, record.get('keepWords'), keep)
         settings = (look.last or {}).get('request', {}).get('settings') or {}
         reason = record.get('reason') or summaries.ASKED
@@ -294,7 +295,7 @@ class CompactKind(RunKind):
                 timer.cancel()
             if isinstance(by, summaries.Writer) and by.limit is not None:
                 limit, most = by.limit, by.most
-        return summaries.Passes(look.cut.older, whole, self.way(record, look)).count(limit, most)
+        return summaries.Passes(look.cut.older, whole, self.way(record, look, values)).count(limit, most)
 
     @staticmethod
     def undoable(details: dict, runs: Any) -> tuple:

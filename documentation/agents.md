@@ -121,6 +121,19 @@ What you want of every agent, such as "Answer in British English." or "Never com
 - **Who is sent it:** every agent you start, in a tab or with `tureen run`, **Small Model**, saved agents and prompt recipes among them, and their [sub-agents](#sub-agents). Nothing in the timeline says that a run was sent them. Not a chat, and not an agent that [a program outside Tureen](mcp-server.md#starting-an-agent) starts.
 - **Words change no permission.** An agent may still ask for what you wrote it should not do. What stops an action is a rule, a folder's trust level or your answer (see [Approvals](#approvals)).
 
+### Four more instructions
+
+Four more of the texts Tureen sends are settings, each with Tureen's own words as its default:
+
+| Setting | What it is | When it is sent |
+| --- | --- | --- |
+| **Planning instructions** (`agent.planning_instructions`) | What to read and what to write while a run plans | To the orchestrator, while **Plan first** is on and no plan is approved (see [While the run plans](planning.md#while-the-run-plans)) |
+| **Delegating instructions** (`agent.delegating_instructions`) | When to start a [sub-agent](#sub-agents) | To an orchestrator that has **Start a Sub-agent**, between Tureen's fixed words on what the tools of sub-agents do |
+| **Instructions for a later task** (`agent.later_task_instructions`) | What to do with the session's plan document | At the end of the note a later run of the session is given with the document (see [A plan across a session's runs](planning.md#a-plan-across-a-sessions-runs)) |
+| **Summary instructions** (`agent.summary_instructions`) | What a summary must hold | To the model that writes the summary when an agent's session or a sub-agent's work is [compacted](#compact). A chat's summary has fixed words |
+
+Each has one value for every agent. A session may have its own in its place, and a [saved agent](#saved-agents) may hold one, which it gives its session; a recipe or an agent imported from a file may not bring one. An empty text, or one of spaces alone, means Tureen's own. Each is 8 KiB of text at most and holds no character you would not see, as your instructions above. A run goes by the texts it began with, so a change reaches the next run; **Compact…** between two runs goes by the text as it is then. Words change no permission: while a run plans, a change is refused whatever its planning instructions say.
+
 ### Memory
 
 A *note* is a sentence or two an agent keeps for later sessions, such as "The tests are run with make check." It belongs to a folder, the granted folder that holds the run's working folder, or to every folder.
@@ -361,7 +374,7 @@ To compact is to replace the older part of a session, in what the model is sent,
 
 - **Kept word for word:** the most recent work, and in a run at work its task. A tool call is never parted from its result: both are kept, or both are in the summary.
 - **Given again after the summary:** the [plan](planning.md#the-plan) as the agent last wrote it, and [the plan document](planning.md#the-plan-document), whole or, where it is too long for that, as a stored result the agent can read. So are the [skills](skills.md) the agent had loaded, as many as there is room for; the others are named, and the agent can load them again.
-- **Lost to the model** is whatever the summary leaves out of the rest. The model that writes is told to copy names, numbers and paths exactly, but it may drop one. Say under **What to keep (optional)** what must not be.
+- **Lost to the model** is whatever the summary leaves out of the rest. By default, the model that writes is told to copy names, numbers and paths exactly, but it may drop one. What it is told of an agent's session is the setting `agent.summary_instructions`, which you can change (see [Four more instructions](#four-more-instructions)). Say under **What to keep (optional)** what must not be.
 
 #### What a compact costs
 

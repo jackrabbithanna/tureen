@@ -2484,6 +2484,38 @@ msgid "Your instructions for every agent"
 msgstr "すべてのエージェントへのあなたの指示"
 
 #: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "計画の指示"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "「先に計画」がオンで、まだ承認された計画がない間にエージェントに伝える内容です。何が書かれていても、計画を承認するまで何も変更されません。空のままにすると、Tureen の指示が送られます。"
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "委任の指示"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "サブエージェントを開始できるエージェントに、いつ開始するかを伝える内容です。空のままにすると、Tureen の指示が送られます。"
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "後のタスクへの指示"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "計画書のあるセッションで新しい実行が始まるときに、その計画書をどう扱うかをエージェントに伝える内容です。空のままにすると、Tureen の指示が送られます。"
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "要約の指示"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "エージェントのセッションを圧縮するときに、要約を書くモデルに伝える内容です。チャットの要約には使われません。空のままにすると、Tureen の指示が送られます。"
+
+#: src/settings_registry.py
 msgid "Files that hold secrets"
 msgstr "秘密を含むファイル"
 

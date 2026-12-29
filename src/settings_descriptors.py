@@ -271,6 +271,16 @@ def _agent_entry(value) -> bool:
             and len(set(value['folders'])) == len(value['folders']))
 
 
+def _hidden(text: str) -> Optional[str]:
+    """The first character of a person's own words that they would not see (`agent.recipe.hidden`, the check a recipe's
+    text gets), or None. Text of printable ASCII and line breaks holds none, and does not load the recipes: the defaults
+    are such, and every process that reads the settings registers them."""
+    if text.isascii() and text.replace('\n', '').replace('\t', '').isprintable():
+        return None
+    from .agent.recipe import hidden
+    return hidden(text, letters=True)  # a joiner between two letters is writing
+
+
 def validate(descriptor, value, layer=None):
     """Return `value` if its descriptor allows it; otherwise raise `InvalidValue`. Every write path calls this."""
     key = descriptor.key
@@ -290,8 +300,7 @@ def validate(descriptor, value, layer=None):
         size = len(value.encode('utf-8', 'surrogatepass'))
         if size > descriptor.most:
             refuse(_('{key} must be at most {most} bytes of text; this is {size}.'), most=descriptor.most, size=size)
-        from .agent.recipe import hidden  # the check a recipe's text gets; loaded only where there is a text to look at
-        character = hidden(value, letters=True)  # a person's own words: a joiner between two letters is writing
+        character = _hidden(value)
         if character is not None:
             refuse(_('{field}: holds a hidden character, U+{code}. Remove it.'), field=key, code=f'{ord(character):04X}')
     if kind == 'choice' and (not isinstance(value, str) or value not in descriptor.choices):

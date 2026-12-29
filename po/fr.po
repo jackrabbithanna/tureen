@@ -2601,6 +2601,38 @@ msgid "Your instructions for every agent"
 msgstr "Vos instructions pour chaque agent"
 
 #: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "Instructions de planification"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "Ce qui est dit à un agent tant que Planifier d’abord est activé et qu’aucun plan n’est encore approuvé. Quoi qu’elles disent, rien n’est modifié avant que vous approuviez le plan. Si elles restent vides, celles de Tureen sont envoyées."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "Instructions de délégation"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "Ce qui est dit à un agent qui peut lancer des sous-agents sur le moment d’en lancer un. Si elles restent vides, celles de Tureen sont envoyées."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "Instructions pour une tâche ultérieure"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "Ce qu’un agent doit faire du document du plan de la session quand une nouvelle exécution commence dans une session qui en a un. Si elles restent vides, celles de Tureen sont envoyées."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "Instructions pour le résumé"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "Ce qui est dit au modèle qui écrit le résumé quand la session d’un agent est compactée. Le résumé d’un chat ne les utilise pas. Si elles restent vides, celles de Tureen sont envoyées."
+
+#: src/settings_registry.py
 msgid "Files that hold secrets"
 msgstr "Fichiers qui contiennent des secrets"
 

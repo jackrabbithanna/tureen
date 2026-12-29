@@ -45,6 +45,7 @@ from typing import Any, Callable, Optional
 from ..engine import events as ev
 from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge, fitted_document
 from ..run_words import PLAN_FROM_ANSWER, TITLE_CHARS, plan_title as title_of, write_plan_title
+from ..settings_registry import DEFAULT_LATER_TASK
 from ..tools.types import PLAN, READ, Tool, ToolContext, ToolError, ToolResult
 from . import diagram_faults, owner as owners
 from .plan import cleaned, replaced
@@ -86,17 +87,13 @@ TWICE = ('old_text appears {0} times in the plan document (at lines {1}), and it
          'lines around the place to old_text, and the same lines to new_text.')
 # What a later run is told of the document (WP-334), before its text or the words that name its handle; which version the
 # person approved, in its place there; the line for one whose checklist is completed; and what ends the note: what to do
-# by whether the task is part of the plan, adds to it, or changes it (WP-417).
+# by whether the task is part of the plan, adds to it, or changes it (WP-417), the default of a setting (WP-430).
 GIVEN = 'The session\'s plan document, version {0}, written in an earlier run{1}:'
 APPROVED = ', approved by the person'
 APPROVED_OTHER = ' (the person approved version {0}, not this one)'
 FINISHED = ('The session\'s plan document, version {0}, written in an earlier run{1}, is "{2}"; the steps of its checklist are '
             'all completed. {3}')
-NOT_THIS = ('If the task you are given now is part of this plan, carry on with it. If it adds to what the plan describes, do '
-            'the work, keeping a checklist with update_plan where it has three or more steps, and once it is done add a short '
-            'section on it to the document with write_plan, giving old_text and new_text and not the whole again (read it '
-            'first where you have only its handle). If it changes what the plan decided, or is large work of another kind, '
-            'write a new document with write_plan. Do not clear the document unless the user asks for that.')
+NOT_THIS = DEFAULT_LATER_TASK
 # The same in the note of a summary, and to a sub-agent.
 SUMMARISED = 'The session\'s plan document, version {0}, as it stood before this summary{1}:'
 STARTED = ('The session\'s plan document, version {0}, follows. It is the plan of the agent that started you: you cannot change '
@@ -227,16 +224,17 @@ def noted(value: Optional[dict], document: dict, words: str, finished: bool = Fa
 
 
 def given(value: Optional[dict], document: dict, text: str, approval: Optional[dict], finished: bool,
-          writes: bool) -> dict:
+          writes: bool, last: str = NOT_THIS) -> dict:
     """The value of a later run's `events.PLAN_GIVEN` with the session's document after its checklist's (`value`): under
     `GIVEN`, `text`, the document's or the words that name its handle; where its checklist is completed (`finished`), the
-    line `FINISHED` with those words; and `NOT_THIS` where the run may call `write_plan` (`writes`)."""
+    line `FINISHED` with those words; and `last`, the run's words of the setting `agent.later_task_instructions`
+    (WP-430), where it may call `write_plan` (`writes`)."""
     version = document['version']
     approved = approval_words(version, approval)
     if finished:
-        words = FINISHED.format(version, approved, title_of(document['text']), text) + (f' {NOT_THIS}' if writes else '')
+        words = FINISHED.format(version, approved, title_of(document['text']), text) + (f' {last}' if writes else '')
     else:
-        words = f'{GIVEN.format(version, approved)}\n{text}' + (f'\n\n{NOT_THIS}' if writes else '')
+        words = f'{GIVEN.format(version, approved)}\n{text}' + (f'\n\n{last}' if writes else '')
     return noted(value, document, words, finished)
 
 

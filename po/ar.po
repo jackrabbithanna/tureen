@@ -2559,6 +2559,38 @@ msgid "Your instructions for every agent"
 msgstr "تعليماتك لكل وكيل"
 
 #: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "تعليمات التخطيط"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "ما يُقال للوكيل ما دام «التخطيط أولاً» مفعّلًا ولم تتم الموافقة على أي خطة بعد. مهما قالت، لا يتغيّر شيء حتى توافق على الخطة. إذا تُركت فارغة، تُرسل تعليمات Tureen."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "تعليمات التفويض"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "ما يُقال للوكيل الذي يمكنه بدء وكلاء فرعيين عن متى يبدأ واحدًا. إذا تُركت فارغة، تُرسل تعليمات Tureen."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "تعليمات لمهمة لاحقة"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "ما يُقال للوكيل أن يفعله بوثيقة خطة الجلسة عندما تبدأ عملية جديدة في جلسة لها وثيقة خطة. إذا تُركت فارغة، تُرسل تعليمات Tureen."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "تعليمات الملخص"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "ما يُقال للنموذج الذي يكتب الملخص عند ضغط جلسة وكيل. لا يستخدمها ملخص المحادثة. إذا تُركت فارغة، تُرسل تعليمات Tureen."
+
+#: src/settings_registry.py
 msgid "Files that hold secrets"
 msgstr "ملفات تحتوي على أسرار"
 

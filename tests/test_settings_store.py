@@ -212,6 +212,10 @@ KEYS = {
     'agent.network_ports': ([22, 53, 80, 443], {}, False, False),
     'agent.system_prompt': (settings_registry.DEFAULT_AGENT_PROMPT, {}, False, False),
     'agent.own_instructions': ('', {}, False, False),
+    'agent.planning_instructions': (settings_registry.DEFAULT_PLANNING, {}, False, True),
+    'agent.delegating_instructions': (settings_registry.DEFAULT_DELEGATING, {}, False, True),
+    'agent.later_task_instructions': (settings_registry.DEFAULT_LATER_TASK, {}, False, True),
+    'agent.summary_instructions': (settings_registry.DEFAULT_SUMMARY, {}, False, True),
     'agent.memory': (True, {}, False, False),
 }
 # What an import of the settings file does with each setting's value (step 9, WP-228): sets it at once, or lets it wait
@@ -241,6 +245,8 @@ IMPORTS = {
     'agent.guarded_files': 'confirm', 'agent.command_seconds': 'confirm', 'agent.command_seconds_max': 'confirm',
     'agent.contain': 'confirm', 'agent.hide_home': 'confirm', 'agent.network_ports': 'confirm',
     'agent.system_prompt': 'confirm', 'agent.own_instructions': 'confirm', 'agent.memory': 'confirm', 'skills.folders': 'confirm',
+    'agent.planning_instructions': 'confirm', 'agent.delegating_instructions': 'confirm',
+    'agent.later_task_instructions': 'confirm', 'agent.summary_instructions': 'confirm',
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
         'ollama_cloud': True, 'openrouter': True, 'vercel': True, 'openai_official': True,

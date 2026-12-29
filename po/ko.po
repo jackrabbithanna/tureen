@@ -2483,6 +2483,38 @@ msgid "Your instructions for every agent"
 msgstr "모든 에이전트를 위한 내 지시문"
 
 #: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "계획 지시문"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "‘먼저 계획’이 켜져 있고 아직 승인된 계획이 없는 동안 에이전트에게 알려 주는 내용입니다. 무엇이 적혀 있든 계획을 승인하기 전에는 아무것도 변경되지 않습니다. 비워 두면 Tureen의 지시문이 전송됩니다."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "위임 지시문"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "하위 에이전트를 시작할 수 있는 에이전트에게 언제 시작할지 알려 주는 내용입니다. 비워 두면 Tureen의 지시문이 전송됩니다."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "이후 작업을 위한 지시문"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "계획 문서가 있는 세션에서 새 실행이 시작될 때 그 문서로 무엇을 할지 에이전트에게 알려 주는 내용입니다. 비워 두면 Tureen의 지시문이 전송됩니다."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "요약 지시문"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "에이전트의 세션을 압축할 때 요약을 작성하는 모델에게 알려 주는 내용입니다. 채팅의 요약에는 쓰이지 않습니다. 비워 두면 Tureen의 지시문이 전송됩니다."
+
+#: src/settings_registry.py
 msgid "Files that hold secrets"
 msgstr "비밀을 담은 파일"
 

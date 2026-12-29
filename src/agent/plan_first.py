@@ -15,8 +15,9 @@ given in the run (`approved_in`). The session's mark is not read again: Plan Aga
 changes nothing of that run, and a mark another run wrote does not end this one's planning. The policy is handed it
 as a fact of each call (`tools.policy.Call.planning`).
 
-**The instructions** of a planning run (`INSTRUCTIONS`, for the run's first agent; `CHILD`, for a sub-agent) are in its
-system prompt while it plans, and gone once the plan is approved: the one change of the system prompt within a run.
+**The instructions** of a planning run (`instructions`, for the run's first agent, words a person may change, WP-430;
+`CHILD`, for a sub-agent) are in its system prompt while it plans, and gone once the plan is approved: the one change of
+the system prompt within a run.
 
 **The question** (`question`) is a `tureen:question` with Tureen's member `planApproval` (`KEY`): the version of the plan
 document it asks about (`version`, WP-331), whose text it does not carry: the card and the terminal read it by its number
@@ -43,6 +44,7 @@ from typing import Any, Iterable, Optional
 from ..engine import events as ev
 from ..run_words import PLAN_DOCUMENT
 from ..settings_policy import PLAN_FIRST
+from ..settings_registry import DEFAULT_PLANNING
 from . import owner as owners
 from . import plan as plans
 from .presets import WRITE_PLAN
@@ -72,19 +74,13 @@ NOBODY, LATE, UNANSWERED = 'nobody', 'late', 'unanswered'
 # What the `events.PLAN_ANSWERED` event says was answered: approved, or sent back.
 APPROVED, SENT_BACK = 'approved', 'sentBack'
 # Words a model reads, in English (point 50 for the instructions; the rest proposed by the builder, WP-285).
-# model-updates: plan-words
 INSTRUCTIONS = ('Plan first is on, and no plan is approved yet. Read what you need: files, searches, the web, and '
                 'commands, which run where they can change nothing. Change nothing. Write the steps with update_plan, '
                 'then answer with the plan: what is to be done and how, the decisions you took, what will change, how '
                 'it will be tested, and what you assumed. The person approves it or sends it back.')
 # The same where the run has the plan document's tool, `write_plan` (WP-331).
-DOCUMENT_INSTRUCTIONS = (
-    'Plan first is on, and no plan is approved yet. Read what you need: files, searches, the web, and commands, which '
-    'run where they can change nothing. Change nothing. Write the plan as a document with write_plan: the goal, in a '
-    'sentence or two; what you found; the approach, and why this one and not another; what will change, part by part; '
-    'how it will be checked; the risks; and what is still open or needs the person\'s decision. Write for the person who '
-    'must approve it: plain words, short sections. Track the steps with update_plan where that helps. Then answer in one '
-    'short paragraph that the plan is ready. The person approves it or sends it back.')
+# It is the default of a setting (WP-430), whose value a run is told in its place.
+DOCUMENT_INSTRUCTIONS = DEFAULT_PLANNING
 # The line more where the run has the agent's question to the person (`agent.ask_user`, WP-290), as the design gives it.
 ASKING = 'Ask with ask_user only what reading cannot answer.'
 CHILD = 'Plan first is on, and no plan is approved yet: read, and change nothing.'
@@ -92,11 +88,12 @@ APPROVED_NOTE = 'The person approved the plan. Go on with it.'
 SENT_BACK_NOTE = 'The person sent the plan back without words: ask what to change, or revise it.'
 
 
-def instructions(asks: bool, documents: bool = True) -> str:
-    """The instructions of a planning run's first agent: `DOCUMENT_INSTRUCTIONS` where it may call `write_plan`
-    (`documents`, WP-331), else `INSTRUCTIONS`; and `ASKING` on a line of its own where the run has `ask_user` (`asks`,
-    WP-290)."""
-    words = DOCUMENT_INSTRUCTIONS if documents else INSTRUCTIONS
+def instructions(asks: bool, documents: bool = True, words: str = DOCUMENT_INSTRUCTIONS) -> str:
+    """The instructions of a planning run's first agent: `words`, the run's of the setting `agent.planning_instructions`
+    (WP-430), but `INSTRUCTIONS` where they are the default and it may not call `write_plan` (`documents`, WP-331); and
+    `ASKING` on a line of its own where the run has `ask_user` (`asks`, WP-290)."""
+    if not documents and words == DOCUMENT_INSTRUCTIONS:
+        words = INSTRUCTIONS
     return f'{words}\n{ASKING}' if asks else words
 
 

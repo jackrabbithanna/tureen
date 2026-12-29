@@ -2587,6 +2587,38 @@ msgid "Your instructions for every agent"
 msgstr "As suas instruções para cada agente"
 
 #: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "Instruções para planear"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "O que é dito a um agente enquanto Planear primeiro está ativado e ainda nenhum plano foi aprovado. Digam o que disserem, nada é alterado até aprovar o plano. Se ficarem vazias, são enviadas as do Tureen."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "Instruções para delegar"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "O que é dito a um agente que pode iniciar subagentes sobre quando iniciar um. Se ficarem vazias, são enviadas as do Tureen."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "Instruções para uma tarefa posterior"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "O que é dito a um agente para fazer com o documento do plano da sessão quando começa uma nova execução numa sessão que tem um. Se ficarem vazias, são enviadas as do Tureen."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "Instruções para o resumo"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "O que é dito ao modelo que escreve o resumo quando a sessão de um agente é compactada. O resumo de um chat não as usa. Se ficarem vazias, são enviadas as do Tureen."
+
+#: src/settings_registry.py
 msgid "Files that hold secrets"
 msgstr "Ficheiros que guardam segredos"
 

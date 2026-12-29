@@ -10758,6 +10758,38 @@ msgstr ""
 msgid "Your instructions for every agent"
 msgstr ""
 
+#: src/settings_registry.py
+msgid "Planning instructions"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr ""
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr ""
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr ""
+
 #: src/settings_store.py:224
 #, python-brace-format
 msgid "The {part} part of these settings is malformed."

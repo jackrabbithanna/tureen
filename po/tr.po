@@ -2557,6 +2557,38 @@ msgid "Your instructions for every agent"
 msgstr "Her ajan için yönergeleriniz"
 
 #: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "Planlama yönergeleri"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "Önce planla açıkken ve henüz onaylanmış bir plan yokken bir ajana söylenenler. Ne derlerse desinler, siz planı onaylayana kadar hiçbir şey değiştirilmez. Boş bırakılırsa Tureen’in yönergeleri gönderilir."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "Görev verme yönergeleri"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "Alt ajan başlatabilen bir ajana ne zaman alt ajan başlatacağı hakkında söylenenler. Boş bırakılırsa Tureen’in yönergeleri gönderilir."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "Sonraki bir görev için yönergeler"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "Plan belgesi olan bir oturumda yeni bir çalıştırma başladığında ajana bu belgeyle ne yapacağı hakkında söylenenler. Boş bırakılırsa Tureen’in yönergeleri gönderilir."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "Özet yönergeleri"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "Bir ajanın oturumu sıkıştırılırken özeti yazan modele söylenenler. Bir sohbetin özeti bunları kullanmaz. Boş bırakılırsa Tureen’in yönergeleri gönderilir."
+
+#: src/settings_registry.py
 msgid "Files that hold secrets"
 msgstr "Sır içeren dosyalar"
 
