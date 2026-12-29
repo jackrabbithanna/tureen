@@ -13,7 +13,7 @@ A session's plan has two parts, each written by the orchestrator with a tool of 
 
 What holds for both:
 
-- **The switch** is **Plan tool** (**The agent can keep a list of steps and marks them as it works.**), under **Tools** in the tab's side pane: one switch for the two tools, and for **Draw a Diagram** (`draw_diagram`), which keeps [named diagrams](diagrams.md#named-diagrams). It is on in a new session, and a [saved agent](agents.md#saved-agents) holds it with its tools. A recipe's run never has the plan, and a recipe cannot name it.
+- **The switch** is **Plan tool** (**The agent can keep a list of steps and marks them as it works.**), under **Plan** in the tab's side pane: one switch for the two tools, and for **Draw a Diagram** (`draw_diagram`), which keeps [named diagrams](diagrams.md#named-diagrams). It is on in a new session, and a [saved agent](agents.md#saved-agents) holds it with its tools. A recipe's run never has the plan, and a recipe cannot name it.
 - **Never asked about, and not counted.** No setting makes these tools ask, they do not count toward **Maximum tool calls**, and they run while a limit is asked about. A **Never Allow** rule on one of them, and the switch, still refuse it. The same plan written again and again is a loop for [Stuck runs](agents.md#stuck-runs), like any call.
 - **You do not edit the plan.** You say what to change: with [comments](#comments) on the document, with **Send Message** while the agent works, or in the next task.
 
@@ -40,7 +40,7 @@ The agent is told to keep them for work of several steps, to mark them as it goe
 
 ## The Plan page
 
-The **Plan** page is in a pane at the right of the tab, beside the run and the lower half. **Plan**, the button in the strip at the tab's right edge, opens and closes the pane, and so does Shift+F9. A recipe's tab has no such button. The plan's two switches, **Plan tool** and under it **Plan first** (see [Plan first](#plan-first)), are not here but in the same pane under **Tools**.
+The **Plan** page is in a pane at the right of the tab, beside the run and the lower half. **Plan**, the button in the strip at the tab's right edge, opens and closes the pane, and so does Shift+F9. A recipe's tab has no such button. The plan's two switches and the question's are at the end of the page, under the plan itself.
 
 **The pane opens by itself** when a session's first plan is written, its document or its steps, in the tab you have in view. It does not where you have closed the pane in that tab before, where the pane would lie over the run, or for a plan that was there when you opened the session.
 
@@ -54,6 +54,7 @@ From the top the page holds:
 6. **The document:** its newest version, with which version was approved directly over it (see [After the approval](#after-the-approval)). Where the document was cleared, a line in its place says who cleared it, when, and how many versions with a text are kept, such as **You cleared the plan document on 2026-12-28 18:40. 2 earlier versions are kept.**
 7. **Diagrams,** the session's [named diagrams](diagrams.md#named-diagrams), each with its newest version and **Open**. The list is there while the session has one, whether or not there is a plan.
 8. **Each sub-agent's steps,** of the session's newest run, under its name and its state, **Working**, **Waiting for an answer**, **Waiting**, **Ended**, **Failed** or **Stopped**, in the order they were started. A sub-agent with none is not listed.
+9. **The switches:** **Plan tool** and under it **Plan first** (see [Plan first](#plan-first)), then **Ask a Question** (see [Questions with options](#questions-with-options)). Before a first plan they stand right under the line that says there is none.
 
 While steps are left, the number under the button says how many are done, such as **2/5**.
 
@@ -103,7 +104,7 @@ While a run is starting, stopping or waiting for another answer, the button is o
 
 It is off unless you switch it on:
 
-- **for this session,** under **Plan tool**, under **Tools** in the tab's side pane;
+- **for this session,** under **Plan tool**, under **Plan** in the tab's side pane;
 - **as a default,** in Preferences, on the **Tools** page under **When to Ask**, or with the key `approval.plan_first` in [the settings file](settings-file.md);
 - **in a [saved agent](agents.md#saved-agents),** which holds it among its settings;
 - **for one run,** with [`tureen run --plan-first`](command-line.md#run).
@@ -263,7 +264,7 @@ When a choice is yours to make and reading cannot answer it, the orchestrator ma
 
 **Who has it.** The orchestrator alone, in an agent's run. A sub-agent never has it: it says what it needs in its answer, and the orchestrator may ask you. A recipe's run, a chat and a program that uses [Tureen's MCP server](mcp-server.md) never have it, and `tureen tools call ask_user` ends in words. An agent such a program started has it as in your own runs, and asks you.
 
-**The switch** is **Ask a Question** (**The agent may ask you a question with options to pick from, when a choice is yours to make.**), under **Tools** in the tab's side pane, after **Plan tool**, **Plan first** and **Memory**. It is on in a new session, and a saved agent holds it with its tools. A session or a saved agent that kept its own list of tools from before Tureen had it does not gain it: switch it on there.
+**The switch** is **Ask a Question** (**The agent may ask you a question with options to pick from, when a choice is yours to make.**), under **Plan** in the tab's side pane, after **Plan tool** and **Plan first**. It is on in a new session, and a saved agent holds it with its tools. A session or a saved agent that kept its own list of tools from before Tureen had it does not gain it: switch it on there.
 
 ## A run that ends with steps left
 

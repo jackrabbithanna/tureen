@@ -1,13 +1,11 @@
 """The Tools panel of an agent tab's side pane (step 22, WP-415), from a real window over a real engine, the host's chat
 scripted (no model is called): every tool switched with the lower half folded, the same names kept and sent through a
-draft, a session and a saved agent; the panel's order; the switch of the agent's question to the person
-(WP-290, WP-421); an outside server's group and the search; the count under the button and the panel's least width; the
-button in the line on why Run is off; and the panel not to be used while the tab is read. That the pages below are two,
+draft, a session and a saved agent; the panel's order; an outside server's group and the search; the count under the button and
+the panel's least width; the button in the line on why Run is off; and the panel not to be used while the tab is read. That the pages below are two,
 and the six rows of tools seen in a window of a screenshot's size, are in `test_agent_pages`. Needs a display."""
 import os
 import tempfile
 import unittest
-from gettext import gettext as _
 
 from gi.repository import Gdk
 
@@ -66,8 +64,7 @@ class ToolsPanelTests(OutsideViewCase):
         self.assertTrue(tab.folded)
         self.assertEqual(self.count(tab), self.counted(tab))
         switches = tab.switches
-        for control in (tab.tool_search, switches.files_switch, tab.plan_page.switch, tab.guards.plan_first.row,
-                        tab.memory_switch, tab.ask_switch, *switches.switches.values()):
+        for control in (tab.tool_search, switches.files_switch, tab.memory_switch, *switches.switches.values()):
             self.assertTrue(control.is_ancestor(tab.tools_panel) and control.get_mapped() and control.is_sensitive(),
                             control)
         # Each switched off, and two on: named in the draft, the loop's own that stay on after them.
@@ -100,14 +97,13 @@ class ToolsPanelTests(OutsideViewCase):
                          (f'2/{len(saved.switches.switches)}', False, False))
         self.assertEqual(self.ran(saved, 'Look around.')['tools'], named)
 
-    def test_the_plan_memory_and_the_question_come_first_and_the_search_stands_over_the_tools_it_filters(self):
+    def test_memory_comes_first_and_the_search_stands_over_the_tools_it_filters(self):
         alpha = self.serve('alpha', tool('moon'))
         window, _first = self.window()
         tab = self.tab(window)
         group = self.group(tab.switches, alpha)
         self.panel(tab)
-        parts = (tab.plan_page.switch, tab.guards.plan_first.row, tab.memory_switch, tab.ask_switch, tab.tool_search,
-                 tab.tools_list, tab.switches.files_group, group)
+        parts = (tab.memory_switch, tab.tool_search, tab.tools_list, tab.switches.files_group, group)
         pump_until(lambda: all(part.get_mapped() and part.get_height() > 0 for part in parts), timeout=WAIT)
 
         def tops():
@@ -116,39 +112,10 @@ class ToolsPanelTests(OutsideViewCase):
         # What the search leaves out is of the tools alone.
         tab.tool_search.set_text('no such tool')
         pump_until(lambda: not group.get_visible(), timeout=WAIT)
-        self.assertTrue(all(part.get_mapped() for part in parts[:5]))
-
-    def test_the_question_s_switch_off_and_on_is_what_a_draft_a_session_and_a_saved_agent_hold(self):
-        window, _first = self.window()
-        tab = self.tab(window)
-        self.panel(tab)
-        self.assertEqual((tab.ask_switch.get_title(), tab.ask_switch.get_active()), (_('Ask a Question'), True))
-        tab.switches.files_switch.set_active(False)  # no folder needed
-        self.assertIn(presets.ASK, tab.tool_names())
-        count = self.count(tab)
-        tab.ask_switch.set_active(False)
-        named = tab.tool_names()
-        self.assertNotIn(presets.ASK, named)
-        self.assertIn(presets.PLAN, named)  # the plan's switch is its own
-        self.assertEqual((tab.read_draft()['settings']['tools'], self.count(tab)), (named, count))  # not of the count
-        stored = self.runtime.engine.put_agent({'document': {'format': 1, 'name': 'Asks Nothing',
-                                                             **tab.agent_fields()}})['agent']
-        self.assertEqual(self.ran(tab, 'Look around.')['tools'], named)
-
-        def kept():
-            settings = self.runtime.engine.get_session({'contextId': tab.strategy.chat_id})['settings']
-            return settings['request']['tools']
-        self.assertEqual(kept(), named)
-        tab.ask_switch.set_active(True)
-        pump_until(lambda: presets.ASK in kept(), timeout=WAIT)
-        self.assertIn(presets.ASK, self.ran(tab, 'Go on.')['tools'])
-        # A tab of the saved agent has it off, and its run is not sent it.
-        saved = self.opened(window.new_agent_tab(stored['id']))
-        pump_until(lambda: saved._agent is not None and saved._agent_now is not None and not saved._agents_reading
-                   and not saved.picker.input.pending_model_selection, timeout=WAIT)
-        self.ready(saved)
-        self.assertEqual((saved.ask_switch.get_active(), saved.agent_mark.get_visible()), (False, False))
-        self.assertEqual(self.ran(saved, 'Look around.')['tools'], named)
+        self.assertTrue(all(part.get_mapped() for part in parts[:2]))
+        # The plan's switches and the question's are on the Plan panel (WP-426).
+        for switch in (tab.plan_page.switch, tab.guards.plan_first.row, tab.ask_switch):
+            self.assertFalse(switch.is_ancestor(tab.tools_panel))
 
     def test_a_server_s_group_and_the_search_in_a_panel_as_narrow_as_the_pane_may_be(self):
         alpha = self.serve('alpha', tool('moon'), tool('tide'))
@@ -209,13 +176,13 @@ class ToolsPanelTests(OutsideViewCase):
         window, _first = self.window()
         tab = self.tab(window)
         self.panel(tab)
-        self.assertTrue(tab.memory_switch.is_sensitive() and tab.ask_switch.is_sensitive())
+        self.assertTrue(tab.memory_switch.is_sensitive() and tab.tool_search.is_sensitive())
         tab.loading = True
         tab._changed()
-        self.assertFalse(tab.memory_switch.is_sensitive() or tab.ask_switch.is_sensitive() or tab.tool_search.is_sensitive())
+        self.assertFalse(tab.memory_switch.is_sensitive() or tab.tool_search.is_sensitive())
         tab.loading = False
         tab._changed()
-        self.assertTrue(tab.memory_switch.is_sensitive() and tab.ask_switch.is_sensitive() and tab.tool_search.is_sensitive())
+        self.assertTrue(tab.memory_switch.is_sensitive() and tab.tool_search.is_sensitive())
 
 
 if __name__ == '__main__':

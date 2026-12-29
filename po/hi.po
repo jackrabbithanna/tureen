@@ -4363,6 +4363,10 @@ msgid "Show Limits"
 msgstr "सीमाएँ दिखाएँ"
 
 #: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "योजना दिखाएँ"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "दिए गए फ़ोल्डर पढ़े नहीं जा सके।"
 

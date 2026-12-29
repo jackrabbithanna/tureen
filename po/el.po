@@ -4421,6 +4421,10 @@ msgid "Show Limits"
 msgstr "Εμφάνιση ορίων"
 
 #: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "Εμφάνιση σχεδίου"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "Δεν ήταν δυνατή η ανάγνωση των παραχωρημένων φακέλων."
 

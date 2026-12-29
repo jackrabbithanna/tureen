@@ -4411,6 +4411,10 @@ msgid "Show Limits"
 msgstr "Mostra limiti"
 
 #: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "Mostra piano"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "Non è stato possibile leggere le cartelle concesse."
 

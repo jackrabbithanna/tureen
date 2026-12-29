@@ -4379,6 +4379,10 @@ msgid "Show Limits"
 msgstr "Sınırları Göster"
 
 #: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "Planı Göster"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "İzin verilen klasörler okunamadı."
 

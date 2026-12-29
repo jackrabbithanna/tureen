@@ -4430,6 +4430,10 @@ msgid "Show Limits"
 msgstr "Afficher les limites"
 
 #: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "Afficher le plan"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "Les dossiers accordés n’ont pas pu être lus."
 

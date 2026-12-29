@@ -1,7 +1,7 @@
 """The Plan panel of the agent tab's side pane (step 12, WP-283; in the pane since step 22, WP-413): the session's plan as it
 stands, then the plan of each sub-agent of the session's newest run. Nothing on it is edited.
 
-**The switches** are not on it but in `list`, a group of their own, which the tab places on its Tools panel: the agent's
+**The switches** are not on it but in `list`, a group of their own, which the tab places under it (WP-426): the agent's
 plan (`presets.PLAN`), `on()` and `set_on()`, `changed()` called when the person switches it, not when it is set; and under
 it Plan first (`approval.plan_first`, WP-285), the guard panel's row (`place_plan_first`).
 

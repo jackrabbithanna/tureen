@@ -152,17 +152,17 @@ class SessionPanelsTests(AgentCase):
                  (lambda: network.row.set_selected(network.descriptor.choices.index('never')), 'asking', _('Show Asking')),
                  (lambda: (guards.limits[MAX_TURNS].row.set_text('7'), guards.limits[MAX_TURNS].row.emit('apply')),
                   'limits', _('Show Limits')),
-                 (lambda: guards.plan_first.row.set_active(not guards.plan_first.row.get_active()), 'tools',
-                  _('Show Tools')))
+                 (lambda: guards.plan_first.row.set_active(not guards.plan_first.row.get_active()), 'plan',
+                  _('Show Plan')))
         for change, place, label in cases:
             with self.subTest(place=place):
                 guards._say('')
-                self.show_panel(tab, 'plan')
+                self.show_panel(tab, 'changes')
                 with patch.dict(tab.engine.__dict__, update_session=refuse, set_role=refuse, set_allowed_models=refuse):
                     change()
                     pump_until(lambda: guards.notice.get_mapped() and button.get_mapped() and self.quiet(tab), timeout=WAIT)
                 self.assertEqual((guards.notice.get_text(), button.get_label()), ('No room is left.', label))
-                self.assertEqual(side.chosen, 'plan')  # nothing opens by itself
+                self.assertEqual(side.chosen, 'changes')  # nothing opens by itself
                 self.click(button)
                 pump_until(side.stack.get_child_by_name(place).get_mapped, timeout=WAIT)
         # Folded, neither shows; an error of none of the panels has no button; and none is left once it is taken back.

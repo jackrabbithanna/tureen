@@ -2,7 +2,8 @@
 stands with the plan of each sub-agent of the newest run, read from a run under way's events and from `sessions/plan`
 once a run is learned of, once it ends and once a session is opened; "From an earlier run." over a plan the newest run
 did not write; the lines where there is none and where the switch is off; and the count under its button. The pane opening by itself at the
-session's first plan, the switches on the Tools panel and an error of theirs in the pane (WP-413). A plan the
+session's first plan and an error of the switches in the pane (WP-413). The plan's switches and the question's under the
+plan, in the same panel (WP-426). A plan the
 orchestrator gives a sub-agent (WP-284), in its group and on the page before the sub-agent's first reply. A run that
 ended with its plan's steps left (WP-286), said under the count and under its last reply, or after Stopped. Copy Plan
 (WP-287), which copies what an export writes of the plan, and is not shown with none. The model bound to the role
@@ -19,6 +20,7 @@ from gi.repository import Adw, Gdk, Gtk
 
 from src import run_words
 from src.agent import plan as plans
+from src.agent import presets
 from src.engine import events as ev
 from src.engine import reader as rd
 from src.engine import records as rec
@@ -907,8 +909,8 @@ DOCUMENT = calls({'function': {'name': 'write_plan', 'arguments': {'content': '#
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class PlanPaneTests(AgentCase):
-    """The side pane opened by itself at a session's first plan, the plan's switches on the Tools panel and their errors in
-    the pane (WP-413). How wide the screen lets the window become is the test's own, whatever the display's."""
+    """The side pane opened by itself at a session's first plan (WP-413), and the switches under the plan with their errors
+    (WP-426). How wide the screen lets the window become is the test's own, whatever the display's."""
 
     def tab(self, window):
         """A new tab as `PlanPageTests` has it, once it is laid out: whether the pane has room is read from its width."""
@@ -1031,7 +1033,7 @@ class PlanPaneTests(AgentCase):
                 self.planned(tab, calls(plan_call(('Sort', 'completed'), ('Tell', 'pending'))), answer('Sorted.'))
                 self.assertEqual((tab.side.counts['plan'].get_text(), self.open_at(tab)), ('1/2', opens))
 
-    def test_the_switches_on_the_tools_panel_are_a_saved_agent_s_then_the_draft_s_and_the_session_s(self):
+    def test_the_plan_s_switches_are_a_saved_agent_s_then_the_draft_s_and_the_session_s(self):
         engine = self.runtime.engine
         host = self.storage.get_all_hosts()[0]['id']
         stored = engine.put_agent({'document': {'format': 1, 'name': 'Planner', 'target': {'hostId': host, 'model': 'test'},
@@ -1041,9 +1043,8 @@ class PlanPaneTests(AgentCase):
         first = tab.guards.plan_first.row
         pump_until(lambda: tab._agent is not None and tab._agent_now is not None and not tab._agents_reading
                    and not tab.plan_page.on() and first.get_active() and not tab.agent_mark.get_visible(), timeout=WAIT)
-        self.show_panel(tab, 'tools')
-        self.assertTrue(tab.plan_page.switch.get_mapped() and first.get_mapped())
         self.show_panel(tab, 'plan')
+        self.assertTrue(tab.plan_page.switch.get_mapped() and first.get_mapped())
         self.assertEqual(texts(tab.plan_page), [_(OFF)])
         tab.plan_page.switch.set_active(True)
         first.set_active(False)
@@ -1055,7 +1056,6 @@ class PlanPaneTests(AgentCase):
         kept = engine.get_session({'contextId': tab.strategy.chat_id})['settings']
         self.assertIn(plans.NAME, kept['request']['tools'])
         self.assertEqual(kept['overrides'], {PLAN_FIRST: False})
-        self.show_panel(tab, 'tools')
         tab.plan_page.switch.set_active(False)
         first.set_active(True)
 
@@ -1077,11 +1077,64 @@ class PlanPaneTests(AgentCase):
             page.say('')
             first.set_active(True)
             pump_until(lambda: page.notice.get_mapped() and page.notice.get_text() == 'No room is left.', timeout=WAIT)
+            self.assertTrue(first.get_mapped() and first.get_subtitle() == 'No room is left.')  # and beside its switch
             self.assertTrue(tab.folded)
             self.assertFalse(tab.guards.notice.get_visible())
         pump_until(lambda: not tab.guards._reading and not tab.guards._busy, timeout=WAIT)
         first.set_active(not first.get_active())
         pump_until(lambda: not page.notice.get_visible(), timeout=WAIT)
+
+    def test_the_switches_stand_under_the_plan_as_it_stands_and_first_where_there_is_none(self):
+        window, _first = self.window()
+        tab = self.tab(window)
+        page, panel = tab.plan_page, tab.plan_panel
+        switches = [page.switch, tab.guards.plan_first.row, tab.ask_switch]
+        self.show_panel(tab, 'plan')
+
+        def tops(*parts):
+            pump_until(lambda: all(part.get_mapped() and part.get_height() > 0 for part in parts), timeout=WAIT)
+            return [part.compute_bounds(panel.get_child())[1].get_y() for part in parts]
+
+        def ordered(*parts):
+            found = tops(*parts)
+            self.assertEqual(found, sorted(set(found)))
+        ordered(page.line, *switches)
+        page.show({'steps': [{'step': f'Step {n}', 'status': 'pending'} for n in range(30)]}, False,
+                  [('a', 'alpha', 'working', {'steps': [{'step': 'Look', 'status': 'in_progress'}]})])
+        page.show_document({'version': 1, 'text': 'One list.'}, None, None, False)
+        page.show_diagrams([{'name': 'flow', 'title': 'The flow', 'version': 1, 'versions': [{'version': 1}]}])
+        ordered(page.drawing, page.copy, page.document_text, page.diagrams, page.agents_box, *switches)
+        self.assertEqual(panel.get_vadjustment().get_value(), 0)
+        # A document that was cleared: the line that says so, then the switches.
+        page.show(None)
+        page.show_diagrams(None)
+        page.show_document(None, None, None, False, cleared=True,
+                           versions=[{'version': 2, 'size': 0}, {'version': 1, 'size': 9}])
+        ordered(page.version_line, *switches)
+
+    def test_the_panel_with_the_switches_is_as_narrow_as_the_pane_may_be(self):
+        window, _first = self.window()
+        tab = self.tab(window)
+        tab.side.pane_width = PANE_LEAST
+        self.show_panel(tab, 'plan')
+        self.assertLessEqual(tab.side.pane.measure(Gtk.Orientation.HORIZONTAL, -1).minimum, PANE_LEAST)
+        pump_until(lambda: tab.side.pane.get_width() == PANE_LEAST, timeout=WAIT)
+
+    def test_the_switches_are_not_to_be_used_while_the_tab_is_read_and_the_plan_stays(self):
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = tab.plan_page
+        switches = (page.switch, tab.guards.plan_first.row, tab.ask_switch)
+        self.show_panel(tab, 'plan')
+        page.show({'steps': [{'step': 'Count', 'status': 'pending'}]})
+        pump_until(lambda: all(each.is_sensitive() for each in switches) and page.copy.get_mapped(), timeout=WAIT)
+        tab.loading = True
+        tab._changed()
+        self.assertFalse(any(each.is_sensitive() for each in switches))
+        self.assertTrue(page.drawing.is_sensitive() and page.copy.is_sensitive())
+        tab.loading = False
+        tab._changed()
+        self.assertTrue(all(each.is_sensitive() for each in switches))
 
 
 def ask_call(*questions):
@@ -1097,8 +1150,49 @@ DATABASE = {'question': 'Which database?', 'recommended': 'Postgres',
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class AskQuestionTests(AgentCase):
     """The agent's questions with options (WP-290) in the agent tab: the card, kept with the plan's, whose
-    window it shares. The switch is in `test_tools_panel`."""
+    window it shares; and its switch, on the Plan panel (WP-426)."""
     tab = PlanPageTests.tab
+
+    def ran(self, tab, task):
+        """The request of a run made in the tab to its end."""
+        first = tab._newest()
+        self.begin(tab, task, answer('Done.'))
+        pump_until(lambda: tab._newest() is not None and tab._newest() is not first, timeout=WAIT)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        return self.storage.db.runs.get_run(tab._newest().task_id)['request']
+
+    def test_the_question_s_switch_off_and_on_is_what_a_draft_a_session_and_a_saved_agent_hold(self):
+        window, _first = self.window()
+        tab = self.tab(window)
+        self.show_panel(tab, 'plan')
+        self.assertTrue(tab.ask_switch.get_mapped())
+        self.assertEqual((tab.ask_switch.get_title(), tab.ask_switch.get_active()), (_('Ask a Question'), True))
+        self.assertIn(presets.ASK, tab.tool_names())
+        count = tab.side.counts['tools'].get_text()
+        tab.ask_switch.set_active(False)
+        named = tab.tool_names()
+        self.assertNotIn(presets.ASK, named)
+        self.assertIn(presets.PLAN, named)  # the plan's switch is its own
+        self.assertEqual((tab.read_draft()['settings']['tools'], tab.side.counts['tools'].get_text()),
+                         (named, count))  # not of the count
+        stored = self.runtime.engine.put_agent({'document': {'format': 1, 'name': 'Asks Nothing',
+                                                             **tab.agent_fields()}})['agent']
+        self.assertEqual(self.ran(tab, 'Look around.')['tools'], named)
+
+        def kept():
+            settings = self.runtime.engine.get_session({'contextId': tab.strategy.chat_id})['settings']
+            return settings['request']['tools']
+        self.assertEqual(kept(), named)
+        tab.ask_switch.set_active(True)
+        pump_until(lambda: presets.ASK in kept(), timeout=WAIT)
+        self.assertIn(presets.ASK, self.ran(tab, 'Go on.')['tools'])
+        # A tab of the saved agent has it off, and its run is not sent it.
+        saved = self.opened(window.new_agent_tab(stored['id']))
+        pump_until(lambda: saved._agent is not None and saved._agent_now is not None and not saved._agents_reading
+                   and not saved.picker.input.pending_model_selection and not saved.tools_unread(), timeout=WAIT)
+        self.assertEqual((saved.ask_switch.get_active(), saved.agent_mark.get_visible()), (False, False))
+        self.assertEqual(self.ran(saved, 'Look around.')['tools'], named)
 
     def test_the_card_asks_and_the_answer_is_the_call_s_result_and_the_row_says_it(self):
         from src.widgets.ask_question import ask_question

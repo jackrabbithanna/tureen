@@ -2,7 +2,7 @@
 tab): the model each role uses, the models the session may use, when to ask, and the session's limits. A panel of its
 own, which needs only the engine, the window's `Directory`, a way to make a call on a worker (`call(work, done)`) and
 the profile its runs start from; its owner places `models_page`, `asking_page`, `limits_page` and `notice`, the last
-error, whose panel is `place` ('models', 'asking' or 'limits', 'tools' for Plan first, '' for an error of none of them).
+error, whose panel is `place` ('models', 'asking' or 'limits', 'plan' for Plan first, '' for an error of none of them).
 
 - **Roles**: each role with a host and model picker limited to the allowed models of its kind (`RolePicker`), first
   offering "Default", the binding every session has (`roles/list`'s `binding`, named in its words). A choice writes
@@ -12,7 +12,7 @@ error, whose panel is `place` ('models', 'asking' or 'limits', 'tools' for Plan 
   with `contextId`).
 - **Asking**: the per-class `approval.*` values for this session, as its `overrides` (`OVERRIDES`), in Preferences'
   rows (`SettingRow` writing the session's layer); a session may set them either way, looser or tighter. Plan first
-  (`approval.plan_first`, WP-285) is one of them, though its row (`plan_first`) is placed by the owner on the Tools panel.
+  (`approval.plan_first`, WP-285) is one of them, though its row (`plan_first`) is placed by the owner on the Plan panel.
 - **Limits** (step 14, WP-328): Preferences' five groups of limits with their rows (`LIMITS`), compacting first, all but a
   chat's rounds of tool calls and its Autocompact, which an agent's run never reads; among the `overrides` and written
   as the asking rows are. A limit that may be unlimited has its warning under it where a person emptied it (`UnstoppedNotes`), by the values the
@@ -54,7 +54,7 @@ CHAT_LIMITS = (CHAT_AUTOCOMPACT, CHAT_TOOL_ROUNDS)
 LIMITS = tuple((group, tuple(key for key in keys if key not in CHAT_LIMITS))
                for group, keys in sorted(LIMIT_ROWS, key=lambda row: row[0] is not SUMMARY_LIMITS))
 # The settings the panel writes to the session's layer: the asking rows, the limits, and Plan first, whose row is on the
-# Tools panel.
+# Plan panel.
 OVERRIDES = (*ASKING, *(key for _group, keys in LIMITS for key in keys), PLAN_FIRST)
 
 
@@ -161,7 +161,7 @@ class GuardPanel(GObject.Object):
                 if key in UNLIMITED:
                     listed.append(self.unstopped.note(key))
             self.limits_page.append(_group(group.title(), listed))
-        # Plan first's row, for the owner to place (the agent tab's Tools panel).
+        # Plan first's row, for the owner to place (the agent tab's Plan panel).
         self.plan_first = self.asking[PLAN_FIRST]
         self._heard = [directory.connect('roles', lambda *_args: self.load()),
                        directory.connect('hosts', lambda *_args: self.load()),
@@ -528,7 +528,7 @@ class GuardPanel(GObject.Object):
             if error:
                 row.refused(error)
             self.emit('overridden', key, str(error) if error else '')
-        place = 'tools' if key == PLAN_FIRST else 'asking' if key in self.asking else 'limits'
+        place = 'plan' if key == PLAN_FIRST else 'asking' if key in self.asking else 'limits'
         self.change_parts({'overrides': dict(self.own_overrides) or None}, written, place)
 
 

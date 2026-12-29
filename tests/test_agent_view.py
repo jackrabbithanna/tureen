@@ -2810,11 +2810,11 @@ class SubagentPanelTests(AgentCase):
         self.assertEqual(agent.plan_page.switch.get_title(), _('Plan tool'))
         self.assertEqual(agent.plan_page.switch.get_subtitle(),
                          _('The agent can keep a list of steps and marks them as it works.'))
-        # On the Tools panel, Plan first under it, over Memory (WP-413).
-        self.assertTrue(agent.plan_page.switch.is_ancestor(agent.tools_panel))
+        # On the Plan panel, Plan first under it, over the question's (WP-426).
+        self.assertTrue(agent.plan_page.switch.is_ancestor(agent.plan_panel))
         self.assertEqual([agent.plan_page.list.get_row_at_index(at) for at in (0, 1)],
                          [agent.plan_page.switch, agent.guards.plan_first.row])
-        self.assertIs(agent.plan_page.list.get_next_sibling(), agent.memory_list)
+        self.assertIs(agent.plan_page.list.get_next_sibling(), agent.ask_list)
         tab = self.ready(self.old_conductor(window))
         self.assertTrue(tab.plan_page.on())
         self.assertEqual(tab.tool_names(), tab._offered())  # Conductor's default, sent as its names (WP-270)

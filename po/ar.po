@@ -4400,6 +4400,10 @@ msgid "Show Limits"
 msgstr "إظهار الحدود"
 
 #: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "إظهار الخطة"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "تعذّرت قراءة المجلدات الممنوحة."
 

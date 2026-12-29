@@ -53,7 +53,7 @@ COST_BUDGET = 'limits.cost_budget'
 UNLIMITED = (MAX_TOOL_CALLS, MAX_TURNS, CHAT_TOOL_ROUNDS)
 # Whether an agent's run plans first, its calls that change anything refused until the person approves its plan (step
 # 12, WP-285, `tools.policy`, `agent.loop`): a session's setting, which a recipe, a request or an imported agent may
-# switch on and not off. Its switch is on the agent tab's Tools panel.
+# switch on and not off. Its switch is on the agent tab's Plan panel.
 PLAN_FIRST = 'approval.plan_first'
 # The risk classes `--yes` may stop the asking for, for one invocation. Never `execute`, never the `mcp` profile.
 SKIPPABLE = ('paid', 'read', 'write', 'network')

@@ -4269,6 +4269,10 @@ msgid "Show Limits"
 msgstr "显示限制"
 
 #: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "显示计划"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "无法读取已授予的文件夹。"
 

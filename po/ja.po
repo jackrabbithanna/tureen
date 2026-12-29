@@ -4274,6 +4274,10 @@ msgid "Show Limits"
 msgstr "上限を表示"
 
 #: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "計画を表示"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "許可されたフォルダーを読み込めませんでした。"
 

@@ -4413,6 +4413,10 @@ msgid "Show Limits"
 msgstr "Показати обмеження"
 
 #: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "Показати план"
+
+#: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
 msgstr "Не вдалося прочитати надані теки."
 

@@ -552,7 +552,7 @@ class SavedAgentsTests(AgentCase):
                    timeout=WAIT)
         self.assertEqual(tab._agent_recipes, [files['id'], self.recipe['id']])
         self.assertFalse(tab.agent_mark.get_visible())
-        # The plan switched off on the Tools panel, saved: the recipe that cannot run without a folder is kept.
+        # The plan switched off on the Plan panel, saved: the recipe that cannot run without a folder is kept.
         tab.plan_page.switch.set_active(False)
         pump_until(lambda: tab.agent_mark.get_visible() and tab.save_changes_button.get_visible(), timeout=WAIT)
         self.assertEqual(tab._agent_recipes, [files['id'], self.recipe['id']])

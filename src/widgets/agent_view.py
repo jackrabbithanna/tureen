@@ -36,9 +36,9 @@ switcher over the pages of the settings (`pages`, each one scroller, `add_page`)
 those chosen, `folder_notes`, WP-382) and Instructions, the orchestrator's own for this tab in place of the setting's
 (`_system`, the session's `request.system`).
 Beside both parts, the tab's full height, is the side pane (`side`, WP-412), whose panels are the
-session's plan (`plan_page`, WP-413), what its runs changed (`changes_panel`, WP-414), the tools (`tools_panel`,
-WP-415: the plan's switches, Memory, the switch of the agent's question to the person, `ask_switch`, WP-290, then a
-search over Tureen's, Files and Commands, and each outside server's), the skills
+session's plan (`plan_panel`, WP-413: `plan_page`, and under it, WP-426, the plan's switches and that of the agent's
+question to the person, `ask_switch`, WP-290), what its runs changed (`changes_panel`, WP-414), the tools (`tools_panel`,
+WP-415: Memory, then a search over Tureen's, Files and Commands, and each outside server's), the skills
 (`skills_page` in `skills_panel`, WP-420: what a run would be offered and what the session chooses of each), and
 Sub-agents, Models, Asking and Limits (`session_panels`, WP-423: the tools of sub-agents and the session's guardrails).
 In recipe mode the form and the folder picker scroll together above Run, and the run's area has at least half of the
@@ -1374,7 +1374,7 @@ class AgentTab(Gtk.Box):
         self.memory_list = boxed(_('Memory'))
         self.memory_list.append(self.memory_switch)
         self.memory_list.set_visible(recipe is None)
-        # The agent's question to the person (WP-290), a tool's switch, under Memory (WP-421); a recipe's run never has it.
+        # The agent's question to the person (WP-290), a tool's switch, under the plan's (WP-426); a recipe's run never has it.
         self.ask_switch = Adw.SwitchRow(title=_('Ask a Question'), use_markup=False, title_lines=2,
                                         subtitle=_('The agent may ask you a question with options to pick from, when a '
                                                    'choice is yours to make.'))
@@ -1385,15 +1385,22 @@ class AgentTab(Gtk.Box):
         self.ask_list.append(self.ask_switch)
         self.ask_list.set_visible(recipe is None)
         # The tools of sub-agents and the recipes they may run (WP-262); the session's plan as it stands (WP-265, WP-283),
-        # and its switches, on the Tools panel over Memory (WP-413). What the panel's plan was read for (`_plan_key`), the
-        # reads of `sessions/plan` asked, and the newest answer with what it was asked for.
+        # with its switches and the question's under it (WP-426). What the panel's plan was read for (`_plan_key`), the reads
+        # of `sessions/plan` asked, and the newest answer with what it was asked for.
         self.agents_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
         self.agent_switches = AgentSwitches(self.agents_list, self._agents_switched)
         self.plan_page = PlanPage(self._agents_switched, self._plan_again, self.rows.open_plan, self._clear_plan,
                                   self.rows.open_diagram)
         self.plan_page.list.set_visible(recipe is None)
-        for child in (self.plan_page.list, self.memory_list, self.ask_list, self.tool_search, self.tools_list,
-                      self.tool_groups):
+        # The switches apart from the plan, which stays to be read while they are not to be used (`_changed`).
+        self.plan_switches = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
+        self.plan_switches.append(self.plan_page.list)
+        self.plan_switches.append(self.ask_list)
+        plan = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        plan.append(self.plan_page)
+        plan.append(self.plan_switches)
+        self.plan_panel = page_scroller(plan)  # placed as the tools are
+        for child in (self.memory_list, self.tool_search, self.tools_list, self.tool_groups):
             tools.append(child)
         self.tools_panel = page_scroller(tools)  # placed in the side pane, but in a recipe's tab, which shows no switches
         self._plan_key = None
@@ -1537,7 +1544,7 @@ class AgentTab(Gtk.Box):
         # The pane beside the run and the editor, the tab's full height: one `add_panel` for each of its panels.
         self.side = SidePane(self.split)
         if recipe is None:
-            self.side.add_panel('plan', _('Plan'), 'tureen-plan-symbolic', page_scroller(self.plan_page))
+            self.side.add_panel('plan', _('Plan'), 'tureen-plan-symbolic', self.plan_panel)
         self.changes_panel = ChangesPanel(self.rows)
         changes = page_scroller(self.changes_panel)
         # At its natural height, else each diff in it, a scroller too, would be squeezed to the least of one.
@@ -3911,7 +3918,7 @@ class AgentTab(Gtk.Box):
         self.notice.set_visible(bool(self.error))
         editing = not self.loading and not self.closing
         self.editor.set_sensitive(editing)
-        for panel in (self.tools_panel, self.skills_panel, *self.session_panels.values()):
+        for panel in (self.plan_switches, self.tools_panel, self.skills_panel, *self.session_panels.values()):
             panel.set_sensitive(editing)
         reading = self._tools_reading or self._default_reading
         self.picker.set_sensitive(not sending and not self._tools_reading)
@@ -4060,7 +4067,7 @@ class AgentTab(Gtk.Box):
     def _refused(self, _guards):
         """The guardrails' error said: its button opens the panel the error is of, and does not show where it is of none."""
         words = {'models': _('Show Models'), 'asking': _('Show Asking'), 'limits': _('Show Limits'),
-                 'tools': _('Show Tools')}.get(self.guards.place)
+                 'plan': _('Show Plan')}.get(self.guards.place)
         self.show_refused_button.set_label(words or '')
         self.show_refused_button.set_visible(words is not None)
 
