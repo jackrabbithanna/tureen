@@ -2,7 +2,7 @@
 
 Descriptor-built rows are placed by their descriptors' groups, and only where a descriptor says it is shown.
 Values kept as a column of another table have their own row classes, listed in `COLUMN_ROWS`, with the same
-apply-at-once behaviour, as the remembered answers to approvals have (`RulesList`) and the person's instructions for every agent (`OwnInstructions`); so do the settings that name a
+apply-at-once behaviour, as the remembered answers to approvals have (`RulesList`) the person's instructions for every agent (`OwnInstructions`) and the texts an agent is given (`AgentWords`); so do the settings that name a
 model (`ModelRow`: the default model and quick ask's, on the General page, then how to bind a key to quick ask,
 `QuickAskKeyRow`, and the key the desktop's portal binds, `QuickAskShortcutRow`). Groups stand in the order of `ORDER`; the built-in roles' models are a list of pickers
 (`RolesList`). Every row writes the value for every profile, but on the MCP clients page, whose rows are the `mcp` profile's own (`MCP_ROWS`, with the tools offered to
@@ -45,7 +45,7 @@ from .widgets.mcp_agents import McpAgents
 from .widgets.mcp_clients import McpCollections, McpHttp, McpModels, McpTools
 from .widgets.mcp_servers import McpServers
 from .widgets.memory_page import MemoryNotes
-from .widgets.own_instructions import OwnInstructions
+from .widgets.own_instructions import AgentWords, OwnInstructions
 from .widgets.role_picker import RolePicker, entries_of
 from .widgets.session_guards import RISK_ASKING, role_words
 from .widgets.setting_rows import ModelSettingRow, SettingRow, UnstoppedNotes
@@ -62,6 +62,10 @@ HOSTS = Group('hosts', GENERAL, lambda: _('Hosts'))
 MODELS = Group('models', GENERAL, lambda: _('Models'))
 ROLES = Group('roles', TOOLS, lambda: _('Roles'),
               lambda: _('The model each role uses, in every session that does not choose its own.'))
+# The texts an agent is given that a person may change (step 22, WP-431), beside the person's own.
+AGENT_WORDS = Group('agent_words', TOOLS, lambda: _('Instructions for Agents'),
+                    lambda: _('Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session '
+                              'may have its own.'))
 # The notes agents keep between sessions, by the folder each is for (step 17, WP-375), under the switch `agent.memory`.
 NOTES = Group('notes', MEMORY_PAGE, lambda: _('Notes'))
 # The settings file (step 9, WP-229), last on the General page.
@@ -861,13 +865,13 @@ SERVER_KEYS = (MCP_START_SECONDS, MCP_CALL_SECONDS, MCP_IDLE_SECONDS)
 # (`setting`) is placed only where the registry declares it.
 COLUMN_ROWS = ((HOSTS, DefaultHostRow), (MODELS, DefaultModelRow), (MODELS, QuickAskModelRow), (MODELS, QuickAskKeyRow),
                (MODELS, QuickAskShortcutRow),
-               (ROLES, RolesList), (OWN_WORDS, OwnInstructions), (RULES, RulesList), (NOTES, MemoryNotes), (MCP_TOOLS, McpTools), (MCP_MODELS, McpModels),
+               (ROLES, RolesList), (OWN_WORDS, OwnInstructions), (AGENT_WORDS, AgentWords), (RULES, RulesList), (NOTES, MemoryNotes), (MCP_TOOLS, McpTools), (MCP_MODELS, McpModels),
                (MCP_COLLECTIONS, McpCollections), (MCP_AGENTS, McpAgents), (MCP_RULES, McpRulesList),
                (MCP_HTTP, McpHttp), (SERVERS_LIST, McpServers), (FOLDER_COMMANDS, FolderMode), (FOLDER_LIST, AgentFolders), (FOLDER_RULES, CommandRulesList),
                (SETTINGS_FILE, SettingsFileRows))
 # The groups in the order they stand; any other after them, in the order met.
 ORDER = (HOSTS.id, MODELS.id, NOTIFICATIONS.id, DESKTOP_SEARCH.id, ACTIVITY.id, SETTINGS_FILE.id, ROLES.id, OWN_WORDS.id,
-         APPROVALS.id, *(group.id for group, _keys in LIMIT_ROWS), RULES.id, MEMORY_SWITCH.id, NOTES.id, MCP_TOOLS.id, MCP_MODELS.id, MCP_COLLECTIONS.id, MCP_AGENTS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id,
+         AGENT_WORDS.id, APPROVALS.id, *(group.id for group, _keys in LIMIT_ROWS), RULES.id, MEMORY_SWITCH.id, NOTES.id, MCP_TOOLS.id, MCP_MODELS.id, MCP_COLLECTIONS.id, MCP_AGENTS.id, MCP_APPROVALS.id, MCP_LIMITS.id, MCP_RULES.id, MCP_HTTP.id,
          SERVERS_LIST.id, SERVERS_LIMITS.id, FOLDER_COMMANDS.id, FOLDER_LIST.id, FOLDER_RULES.id, FOLDER_FILES.id)
 # A switch's row that cannot be changed while another's switch is off, by key: the key it follows. Its value is kept.
 FOLLOWS = {SEARCH_MESSAGE_TEXT: SEARCH_ENABLED}
@@ -1043,6 +1047,13 @@ class PreferencesDialog(Adw.PreferencesDialog):
         if not self.closed:
             for row in self.column_rows:
                 row.refresh()
+
+    def show_own_instructions(self):
+        """Show the Tools page at Your Instructions."""
+        self.set_visible_page_name(OWN_WORDS.page.id)
+        for row in self.column_rows:
+            if isinstance(row, OwnInstructions):
+                row.show_field()
 
     def show_folder(self, folder_id):
         """Show the Folders page and, once the granted folders are read, the page of the one with this id over it."""

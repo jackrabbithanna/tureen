@@ -2542,7 +2542,7 @@ msgstr "In Tureen fortsetzen"
 msgid "Default model ({0})"
 msgstr "Standardmodell ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "Einstellungen öffnen"
 
@@ -4469,6 +4469,10 @@ msgid "Show Limits"
 msgstr "Grenzen zeigen"
 
 #: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "Anweisungen zeigen"
+
+#: src/widgets/agent_view.py
 msgid "Show Plan"
 msgstr "Plan zeigen"
 
@@ -6100,9 +6104,17 @@ msgstr "Grenzen für Skills und Anweisungen"
 msgid "Compact Limits"
 msgstr "Grenzen beim Komprimieren"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "Ihre Anweisungen"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "Anweisungen für Agenten"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "Texte, die Tureen einem Agenten oder dem Modell, das seine Zusammenfassung schreibt, bei Bedarf sendet. Eine Sitzung kann eigene haben."
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -13256,7 +13268,7 @@ msgstr "Änderungen in „{name}“ speichern"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "Die Einstellungen dieses Tabs weichen von denen des gespeicherten Agenten ab."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "Mit dem Standard beginnen"
 
@@ -16896,10 +16908,62 @@ msgstr "Was erhalten bleiben soll (optional)"
 msgid "{0} of {1} characters"
 msgstr "{0} von {1} Zeichen"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "{0} von {1} Bytes verwendet"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "Planen"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "Wird gesendet, solange „Zuerst planen“ an und kein Plan genehmigt ist"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "Delegieren"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "Wird einem Agenten gesendet, der Unteragenten starten darf"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "Eine spätere Aufgabe"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "Wird mit dem Plandokument gesendet, wenn ein späterer Lauf beginnt"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "Zusammenfassen"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "Wird dem Modell gesendet, das beim Komprimieren die Zusammenfassung schreibt"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "Bleibt das Feld leer, wird der Text von Tureen verwendet."
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "Bleibt das Feld leer, wird der in den Einstellungen für jeden Agenten festgelegte Text verwendet."
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "Eigener Text dieser Sitzung"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "Keine."
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "Ihr eigener Text"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

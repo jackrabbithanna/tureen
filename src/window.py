@@ -706,6 +706,7 @@ class TureenWindow(Adw.ApplicationWindow):
                    ('skill_manager', lambda *args: self.show_skill_manager()),
                    ('preferences', self.show_preferences),
                    ('memory', self.show_memory),
+                   ('own_instructions', self.show_own_instructions),
                    ('activity', lambda *args: self.show_activity()),
                    ('close_tab', self.close_selected_tab),
                    ('next_tab', lambda *args: self._in_section(lambda s: s.tab_view.select_next_page())),
@@ -797,6 +798,13 @@ class TureenWindow(Adw.ApplicationWindow):
         self.present()
         dialog = self.show_preferences()
         dialog.set_visible_page_name(MEMORY_PAGE.id)
+        return dialog
+
+    def show_own_instructions(self, *args):
+        """Preferences at Your Instructions (an agent tab's Instructions panel)."""
+        self.present()
+        dialog = self.show_preferences()
+        dialog.show_own_instructions()
         return dialog
 
     def show_folder(self, folder_id):

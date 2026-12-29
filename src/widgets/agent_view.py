@@ -29,7 +29,7 @@ with none chosen, none granted, or the one chosen no longer granted, Run is off 
 A session's folders are shown read-only while one of its runs is sent or under way, and can be chosen again between.
 Closing the tab stops a run that works, keeping what it said; one that waits keeps waiting.
 
-The run's area and the editor are split by a handle the person drags (`RunSplit`, WP-237), the editor with a third
+The run's area and the editor are split by a handle the person drags (`RunSplit`, WP-237), the editor with two fifths
 of the height to begin with, or its least height where that is more. The editor holds the agent's row (the agent
 chosen, its host and model, thinking, and a menu of the draft's and the run's actions), the task with Run at its right
 and the line on why Run is off under it, then the folders in a scroller of their own (`folders_scroller`, WP-429), so that the task stays in view over a long list.
@@ -41,7 +41,8 @@ WP-415: a search over Tureen's, Files and Commands, and each outside server's), 
 (`skills_page` in `skills_panel`, WP-420: what a run would be offered and what the session chooses of each), and
 Sub-agents, Models, Asking and Limits (`session_panels`, WP-423: the tools of sub-agents and the session's guardrails),
 and last Instructions (WP-429): the orchestrator's own for this tab in place of the setting's (`_system`, the
-session's `request.system`).
+session's `request.system`), under it the four texts a person may change, the session's own (`guards.words`, WP-431), and
+Your Instructions, to be read (`own_words`).
 In recipe mode the form and the folder picker scroll together above Run, and the run's area has at least half of the
 tab's height to begin with. Run stays in view in both, with the line on why it is off.
 
@@ -122,11 +123,12 @@ from .. import named_diagrams, run_words, skill_choice
 from ..run_words import ours as _ours, spending, walk as _walk
 from ..sending import check_target
 from ..settings_policy import PLAN_FIRST, WRITE_ASKING
-from ..settings_registry import AGENT_PROMPT
+from ..settings_registry import AGENT_PROMPT, OWN_INSTRUCTIONS
 from . import timeline as tl
 from .answering import Answering, compacting, newest, paused
 from .agent_folders import FolderPicker, failed_words
 from .folder_notes import FolderNotes
+from .given_words import OwnWords, default_line, text_field
 from .agent_list import SaveAgentDialog, refused_words
 from .changes_panel import ChangesPanel
 from .changes_reading import ChangesReading
@@ -174,6 +176,8 @@ ORCHESTRATOR = 'orchestrator'
 # in bytes, and how long its reading is waited for, in seconds.
 PUT_IN_BYTES = 1024 * 1024
 PUT_IN_SECONDS = 10
+# The height of the field of the tab's instructions, about ten lines, in pixels.
+INSTRUCTIONS_HEIGHT = 200
 
 log = logging.getLogger(__name__)
 
@@ -1081,6 +1085,7 @@ class AgentTab(Gtk.Box):
         # setting. The save dialog open, while it is.
         self._system = None
         self._showing_system = False  # while the field is given the instructions, which is no edit
+        self._system_unwritten = False  # edited since the session's settings were last written with them
         self.save_dialog = None
         # The saved agents listed for the drop-down (`agents/list`; None until read), the one the tab took its
         # settings from (the session's or draft's part `agent`: {id, name, updatedAt}; None for Agent, the built-in), that
@@ -1431,22 +1436,25 @@ class AgentTab(Gtk.Box):
             self.plan_page.place_plan_first(self.guards.plan_first.row)
         # The orchestrator's instructions for this tab (answer 10), a panel of the side pane (WP-429): the field, which
         # scrolls by itself, and under it the line that says what an empty one means, with Start from the Default while it
-        # is empty.
-        self.instructions = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False, top_margin=6,
-                                         bottom_margin=6, left_margin=6, right_margin=6)
-        self.instructions.update_property([Gtk.AccessibleProperty.LABEL], [_('Instructions')])
+        # is empty, and why the engine refused them. Then the four texts of the session's (WP-431) and Your Instructions.
+        self.instructions, field = text_field(_('Instructions'), INSTRUCTIONS_HEIGHT)
         self.instructions.get_buffer().connect('changed', lambda *_args: self._instructions_edited())
         self.from_default = Gtk.Button(label=_('Start from the Default'), valign=Gtk.Align.CENTER)
         self.from_default.connect('clicked', lambda *_args: self.start_from_default())
-        self.instructions_line = Adw.WrapBox(child_spacing=12, line_spacing=6)  # the button under the words in a narrow pane
-        self.instructions_line.append(Gtk.Label(
-            label=_('Left empty, Tureen’s default instructions for an agent are used.'), wrap=True, xalign=0,
-            css_classes=['dim-label']))
-        self.instructions_line.append(self.from_default)
-        instructions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_start=12, margin_end=12,
-                               margin_bottom=12)
-        instructions.append(page_scroller(self.instructions, framed=True))
-        instructions.append(self.instructions_line)
+        self.instructions_line = default_line(
+            Gtk.Label(label=_('Left empty, Tureen’s default instructions for an agent are used.'), wrap=True, xalign=0,
+                      css_classes=['dim-label']), self.from_default)
+        self.instructions_notice = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, visible=False,
+                                             css_classes=['error'])
+        own = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        for child in (field, self.instructions_line, self.instructions_notice):
+            own.append(child)
+        self.own_words = OwnWords()
+        self.guards.connect('shown', lambda guards: self.own_words.show_words(
+            (guards.values_of.get(OWN_INSTRUCTIONS) or {}).get('value')))
+        instructions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
+        for child in (own, self.guards.words_list, self.own_words):
+            instructions.append(child)
         # The line over the folders (WP-272): the agent the tab took its settings from changed since, with Use Its New
         # Settings, or deleted; and what choosing it left out.
         self.agent_line = Gtk.Box(spacing=12, margin_bottom=6, visible=False)
@@ -1458,7 +1466,8 @@ class AgentTab(Gtk.Box):
         # The settings that stand in the side pane beside the tools and the skills, placed as those are, by name.
         self.session_panels = {'agents': page_scroller(self.agents_list), 'models': page_scroller(self.guards.models_page),
                                'asking': page_scroller(self.guards.asking_page),
-                               'limits': page_scroller(self.guards.limits_page), 'instructions': instructions}
+                               'limits': page_scroller(self.guards.limits_page),
+                               'instructions': page_scroller(instructions)}
         # Come into view, a read of the recipes that failed is tried again (`_read_recipes`).
         self.session_panels['agents'].connect('map', lambda *_args: None if self._disposed else self._recipes_for())
         self.folders.remove(self.folders.note)
@@ -1538,7 +1547,7 @@ class AgentTab(Gtk.Box):
             top.append(child)
         top.append(self.plan_use.using)
         self.timeline.set_size_request(-1, RUN_AREA_LEAST)
-        self.split = RunSplit(top, self.editor, share=1 / 3 if recipe is None else None,
+        self.split = RunSplit(top, self.editor, share=2 / 5 if recipe is None else None,
                               dragged=lambda folded: self.fold(folded, dragged=True))
         # The pane beside the run and the editor, the tab's full height: one `add_panel` for each of its panels.
         self.side = SidePane(self.split)
@@ -2205,6 +2214,7 @@ class AgentTab(Gtk.Box):
             self._write_again = True
             return
         self._writing, part = True, self._request_part()
+        instructed, self._system_unwritten = self._system_unwritten, False
         kept = {name for name in CHOICES if (part or {}).get(name)}
         self._choices_held |= kept
 
@@ -2213,7 +2223,10 @@ class AgentTab(Gtk.Box):
             if self._disposed:
                 return
             waits, self._run_waits = self._run_waits, False
+            if instructed or error is None:
+                self._say_instructions(str(error) if error is not None else '')
             if error is not None:
+                self._system_unwritten |= instructed
                 self.error = str(error)
                 self._changed()
             else:
@@ -2224,7 +2237,12 @@ class AgentTab(Gtk.Box):
             elif waits and error is None:
                 self.start()
         # In the guardrails' queue: one write of the session's settings at a time, none lost between two.
-        self.guards.change_parts({'request': part}, written)
+        self.guards.change_parts({'request': part}, written, 'instructions' if instructed else '')
+
+    def _say_instructions(self, words):
+        """Why the tab's instructions were refused, under their field, or nothing."""
+        self.instructions_notice.set_text(tl.plain(words))
+        self.instructions_notice.set_visible(bool(words))
 
     def _write_last_request(self):
         """As the tab closes or the application quits: what was changed while a write was being made (the end of
@@ -2254,6 +2272,7 @@ class AgentTab(Gtk.Box):
         self.from_default.set_visible(self._system is None)
         if system == self._system:
             return
+        self._system_unwritten = True
         self.draft.changed()
         if self.strategy.chat_id:
             self._write_request()
@@ -4062,7 +4081,7 @@ class AgentTab(Gtk.Box):
     def _refused(self, _guards):
         """The guardrails' error said: its button opens the panel the error is of, and does not show where it is of none."""
         words = {'models': _('Show Models'), 'asking': _('Show Asking'), 'limits': _('Show Limits'),
-                 'plan': _('Show Plan')}.get(self.guards.place)
+                 'instructions': _('Show Instructions'), 'plan': _('Show Plan')}.get(self.guards.place)
         self.show_refused_button.set_label(words or '')
         self.show_refused_button.set_visible(words is not None)
 

@@ -2426,7 +2426,7 @@ msgstr "Tureen에서 계속"
 msgid "Default model ({0})"
 msgstr "기본 모델 ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "기본 설정 열기"
 
@@ -4307,6 +4307,10 @@ msgid "Show Limits"
 msgstr "한도 표시"
 
 #: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "지시문 표시"
+
+#: src/widgets/agent_view.py
 msgid "Show Plan"
 msgstr "계획 표시"
 
@@ -5877,9 +5881,17 @@ msgstr "스킬 및 지침 한도"
 msgid "Compact Limits"
 msgstr "압축 한도"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "내 지시문"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "에이전트용 지시문"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "Tureen이 필요할 때 에이전트나 그 요약을 작성하는 모델에게 보내는 글입니다. 세션마다 자체 글을 둘 수 있습니다."
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -12979,7 +12991,7 @@ msgstr "“{name}”에 변경 사항 저장"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "이 탭의 설정이 저장된 에이전트의 설정과 다릅니다."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "기본값에서 시작"
 
@@ -16577,10 +16589,62 @@ msgstr "유지할 내용(선택 사항)"
 msgid "{0} of {1} characters"
 msgstr "{1}자 중 {0}자"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "{1}바이트 중 {0}바이트 사용"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "계획"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "‘먼저 계획’이 켜져 있고 승인된 계획이 없는 동안 전송됩니다"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "위임"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "하위 에이전트를 시작할 수 있는 에이전트에게 전송됩니다"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "이후 작업"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "이후 실행이 시작될 때 계획 문서와 함께 전송됩니다"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "요약"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "압축의 요약을 작성하는 모델에게 전송됩니다"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "비워 두면 Tureen의 글이 사용됩니다."
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "비워 두면 기본 설정에서 모든 에이전트용으로 정한 글이 사용됩니다."
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "이 세션 전용"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "없음."
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "내가 쓴 글"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

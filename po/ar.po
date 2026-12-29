@@ -2502,7 +2502,7 @@ msgstr "المتابعة في Tureen"
 msgid "Default model ({0})"
 msgstr "النموذج الافتراضي ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "فتح التفضيلات"
 
@@ -4432,6 +4432,10 @@ msgid "Show Limits"
 msgstr "إظهار الحدود"
 
 #: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "إظهار التعليمات"
+
+#: src/widgets/agent_view.py
 msgid "Show Plan"
 msgstr "إظهار الخطة"
 
@@ -6032,9 +6036,17 @@ msgstr "حدود المهارات والتعليمات"
 msgid "Compact Limits"
 msgstr "حدود الضغط"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "تعليماتك"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "تعليمات للوكلاء"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "نصوص يرسلها Tureen إلى الوكيل، أو إلى النموذج الذي يكتب ملخصه، عند الحاجة إليها. قد يكون للجلسة نصوصها الخاصة."
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -13265,7 +13277,7 @@ msgstr "حفظ التغييرات في “{name}”"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "تختلف إعدادات هذا اللسان عن إعدادات الوكيل المحفوظ."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "البدء من الافتراضي"
 
@@ -17073,10 +17085,62 @@ msgstr "ما يجب الاحتفاظ به (اختياري)"
 msgid "{0} of {1} characters"
 msgstr "{0} من {1} حرفًا"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "استُخدم {0} من {1} بايت"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "التخطيط"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "يُرسل ما دام «التخطيط أولاً» مفعّلًا ولم تتم الموافقة على أي خطة"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "التفويض"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "يُرسل إلى وكيل يمكنه بدء وكلاء فرعيين"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "مهمة لاحقة"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "يُرسل مع وثيقة الخطة عند بدء عملية لاحقة"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "التلخيص"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "يُرسل إلى النموذج الذي يكتب ملخص الضغط"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "إذا تُرك فارغًا، يُستخدم نص Tureen."
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "إذا تُرك فارغًا، يُستخدم النص المحدد لكل الوكلاء في التفضيلات."
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "خاص بهذه الجلسة"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "لا شيء."
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "نصك الخاص"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

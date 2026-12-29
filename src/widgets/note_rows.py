@@ -10,14 +10,12 @@ from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 from ..run_words import note_origin_words
 from .mcp_clients import PageRead, _boxed, _label
-from .role_picker import ticked_rows
+from .role_picker import cut_paths
 from .timeline import plain, visible_line
 
 # The most characters of a note (`notes_store.CHARACTERS`, written out: the window's process loads no store; a test holds
 # the two together).
 CHARACTERS = 500
-# The most characters' width a row of the open list of folders takes: about the width of `NoteDialog`.
-PATH_CHARS = 60
 
 
 def one_line(text: str) -> str:
@@ -71,13 +69,7 @@ class NoteDialog(Adw.Dialog):
         self.count = Gtk.Label(xalign=0)
         self.place = Adw.ComboRow(title=_('Belongs To'), use_markup=False, model=Gtk.StringList.new(
             [_('Everywhere') if path is None else visible_line(path) for path in self.places]))
-        closed = Gtk.SignalListItemFactory()
-        closed.connect('setup', lambda _factory, item: item.set_child(
-            Gtk.Label(ellipsize=Pango.EllipsizeMode.START, xalign=0)))
-        closed.connect('bind', lambda _factory, item: item.get_child().set_text(item.get_item().get_string()))
-        self.place.set_factory(closed)
-        self.place.set_list_factory(ticked_rows(self.place, ellipsize=Pango.EllipsizeMode.START,
-                                                max_width_chars=PATH_CHARS))
+        cut_paths(self.place)
         self.place.set_selected(self.places.index(here))
         belongs = _boxed(_('Belongs To'))
         belongs.append(self.place)

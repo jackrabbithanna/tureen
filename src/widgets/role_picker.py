@@ -21,6 +21,8 @@ from . import chatgpt
 
 # The least a narrow picker's drop-down shows of longer words, in characters.
 CUT_CHARS = 18
+# The most characters' width a row of an open list of folders takes: about the width of `note_rows.NoteDialog`.
+PATH_CHARS = 60
 
 
 def allows(entries: Optional[list], host_id: str, model: Optional[str] = None) -> bool:
@@ -70,6 +72,22 @@ def ticked_rows(dropdown: Union[Gtk.DropDown, Adw.ComboRow], **shape) -> Gtk.Sig
     factory.connect('unbind', lambda _factory, item: ticks.pop(item, None))
     dropdown.connect('notify::selected', selected)
     return factory
+
+
+def cut_paths(dropdown: Union[Gtk.DropDown, Adw.ComboRow], least: int = -1) -> None:
+    """Have `dropdown`, whose choices are folders' paths, cut one too long for its room at its front, its last parts whole:
+    in the closed row, and in the open list, to `PATH_CHARS`. `least`, for a drop-down that may be narrow: the fewest
+    characters its closed row shows; its open list is then as wide as its choices need, up to that many."""
+    closed = Gtk.SignalListItemFactory()
+    closed.connect('setup', lambda _factory, item: item.set_child(
+        Gtk.Label(ellipsize=Pango.EllipsizeMode.START, xalign=0, width_chars=least)))
+    closed.connect('bind', lambda _factory, item: item.get_child().set_text(item.get_item().get_string()))
+    dropdown.set_factory(closed)
+    opened = ticked_rows(dropdown, ellipsize=Pango.EllipsizeMode.START, max_width_chars=PATH_CHARS)
+    if least > 0:
+        opened.connect('bind', lambda _factory, item: item.get_child().get_first_child().set_width_chars(
+            min(len(item.get_item().get_string()), PATH_CHARS)))
+    dropdown.set_list_factory(opened)
 
 
 class Pickers:

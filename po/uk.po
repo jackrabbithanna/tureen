@@ -2520,7 +2520,7 @@ msgstr "Продовжити в Tureen"
 msgid "Default model ({0})"
 msgstr "Типова модель ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "Відкрити параметри"
 
@@ -4445,6 +4445,10 @@ msgid "Show Limits"
 msgstr "Показати обмеження"
 
 #: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "Показати інструкції"
+
+#: src/widgets/agent_view.py
 msgid "Show Plan"
 msgstr "Показати план"
 
@@ -6072,9 +6076,17 @@ msgstr "Обмеження навичок та інструкцій"
 msgid "Compact Limits"
 msgstr "Обмеження стиснення"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "Ваші інструкції"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "Інструкції для агентів"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "Тексти, які Tureen за потреби надсилає агентові або моделі, що пише його підсумок. Сеанс може мати власні."
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -13238,7 +13250,7 @@ msgstr "Зберегти зміни в «{name}»"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "Налаштування цієї вкладки відрізняються від налаштувань збереженого агента."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "Почати з типових"
 
@@ -16920,10 +16932,62 @@ msgstr "Що зберегти (необов’язково)"
 msgid "{0} of {1} characters"
 msgstr "{0} з {1} символів"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "Використано {0} з {1} байтів"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "Планування"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "Надсилається, поки «Спершу план» увімкнено й жодного плану не схвалено"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "Делегування"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "Надсилається агентові, який може запускати субагентів"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "Наступне завдання"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "Надсилається з документом плану, коли починається наступний запуск"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "Підсумовування"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "Надсилається моделі, яка пише підсумок під час стискання"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "Якщо залишити порожнім, використовується текст Tureen."
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "Якщо залишити порожнім, використовується текст, заданий у Параметрах для кожного агента."
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "Власний текст цього сеансу"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "Немає."
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "Ваш власний текст"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

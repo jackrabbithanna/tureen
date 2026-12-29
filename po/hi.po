@@ -2488,7 +2488,7 @@ msgstr "Tureen में जारी रखें"
 msgid "Default model ({0})"
 msgstr "डिफ़ॉल्ट मॉडल ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "वरीयताएँ खोलें"
 
@@ -4395,6 +4395,10 @@ msgid "Show Limits"
 msgstr "सीमाएँ दिखाएँ"
 
 #: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "निर्देश दिखाएँ"
+
+#: src/widgets/agent_view.py
 msgid "Show Plan"
 msgstr "योजना दिखाएँ"
 
@@ -6007,9 +6011,17 @@ msgstr "स्किल और निर्देशों की सीमा�
 msgid "Compact Limits"
 msgstr "कॉम्पैक्ट करने की सीमाएँ"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "आपके निर्देश"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "एजेंटों के लिए निर्देश"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "वे पाठ जो Tureen ज़रूरत पड़ने पर एजेंट को, या उसका सारांश लिखने वाले मॉडल को भेजता है। सत्र के अपने पाठ हो सकते हैं।"
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -13152,7 +13164,7 @@ msgstr "“{name}” में बदलाव सहेजें"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "इस टैब की सेटिंग्स सहेजे गए एजेंट की सेटिंग्स से अलग हैं।"
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "डिफ़ॉल्ट से शुरू करें"
 
@@ -16792,10 +16804,62 @@ msgstr "क्या रखना है (वैकल्पिक)"
 msgid "{0} of {1} characters"
 msgstr "{1} में से {0} वर्ण"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "{1} में से {0} बाइट उपयोग में"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "योजना बनाना"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "जब तक “पहले योजना” चालू है और कोई योजना स्वीकृत नहीं है, तब भेजा जाता है"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "काम सौंपना"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "उप-एजेंट शुरू कर सकने वाले एजेंट को भेजा जाता है"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "बाद का कार्य"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "बाद का रन शुरू होने पर योजना दस्तावेज़ के साथ भेजा जाता है"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "सारांश बनाना"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "कॉम्पैक्ट का सारांश लिखने वाले मॉडल को भेजा जाता है"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "खाली छोड़ने पर Tureen का अपना पाठ उपयोग किया जाता है।"
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "खाली छोड़ने पर वरीयताओं में हर एजेंट के लिए तय किया गया पाठ उपयोग किया जाता है।"
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "इस सत्र का अपना"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "कोई नहीं।"
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "आपका अपना"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

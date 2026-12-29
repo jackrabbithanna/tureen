@@ -14,19 +14,14 @@ FORM_LEAST = 96
 OPEN_DRAG = 12
 
 
-def page_scroller(child: Gtk.Widget, framed: bool = False) -> Gtk.ScrolledWindow:
+def page_scroller(child: Gtk.Widget) -> Gtk.ScrolledWindow:
     """`child` in a scroller of its own, which scrolls only up and down, for a page of a switcher, a panel of the
-    side pane or an agent's folders. `framed`: `child` is a field, which scrolls itself, framed and kept off what is over
-    it as the others' rows are."""
+    side pane or an agent's folders."""
     scroller = Gtk.ScrolledWindow(child=child, hscrollbar_policy=Gtk.PolicyType.NEVER,
                                   vscrollbar_policy=Gtk.PolicyType.AUTOMATIC, min_content_height=FORM_LEAST,
                                   vexpand=True)
-    if framed:
-        scroller.add_css_class('editor-frame')
-        scroller.set_margin_top(12)
-    else:
-        child.set_margin_top(12)
-        child.set_margin_bottom(12)
+    child.set_margin_top(12)
+    child.set_margin_bottom(12)
     return scroller
 
 
@@ -37,7 +32,7 @@ class RunSplit(Gtk.Paned):
     window gains; neither part is made smaller than its least height, the editor's being its scroller's least and its
     rows'.
 
-    The handle is placed once, at the first allocation with a height (`placed`). With `share` (a third for a
+    The handle is placed once, at the first allocation with a height (`placed`). With `share` (two fifths for a
     session's tab, half for a chat's) the editor has that share of the height, or its least height where that is
     more. Else (recipe mode) the editor is at its natural
     height where that leaves the run's area at least half of the height, else the run's area at half; the editor's

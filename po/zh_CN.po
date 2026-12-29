@@ -2422,7 +2422,7 @@ msgstr "在 Tureen 中继续"
 msgid "Default model ({0})"
 msgstr "默认模型（{0}）"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "打开首选项"
 
@@ -4301,6 +4301,10 @@ msgid "Show Limits"
 msgstr "显示限制"
 
 #: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "显示指示"
+
+#: src/widgets/agent_view.py
 msgid "Show Plan"
 msgstr "显示计划"
 
@@ -5867,9 +5871,17 @@ msgstr "技能和说明限制"
 msgid "Compact Limits"
 msgstr "压缩限制"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "您的指示"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "给智能体的指示"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "Tureen 在需要时发送给智能体或撰写其总结的模型的文字。会话可以有自己的文字。"
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -12962,7 +12974,7 @@ msgstr "将更改保存到“{name}”"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "此标签页的设置与已保存智能体的设置不同。"
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "从默认值开始"
 
@@ -16560,10 +16572,62 @@ msgstr "要保留的内容（可选）"
 msgid "{0} of {1} characters"
 msgstr "{0} / {1} 个字符"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "已使用 {0} / {1} 字节"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "计划"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "在“先做计划”已开启且没有计划获得批准时发送"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "委派"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "发送给可以启动子代理的智能体"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "后续任务"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "在后续运行开始时随计划文档一起发送"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "总结"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "发送给撰写压缩总结的模型"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "留空时，使用 Tureen 自己的文字。"
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "留空时，使用在首选项中为所有智能体设置的文字。"
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "此会话自己的"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "无。"
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "您自己的"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

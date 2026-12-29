@@ -2427,7 +2427,7 @@ msgstr "Tureen で続ける"
 msgid "Default model ({0})"
 msgstr "既定のモデル ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "設定を開く"
 
@@ -4306,6 +4306,10 @@ msgid "Show Limits"
 msgstr "上限を表示"
 
 #: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "指示を表示"
+
+#: src/widgets/agent_view.py
 msgid "Show Plan"
 msgstr "計画を表示"
 
@@ -5874,9 +5878,17 @@ msgstr "スキルと指示の上限"
 msgid "Compact Limits"
 msgstr "圧縮の上限"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "あなたの指示"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "エージェントへの指示"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "Tureen が必要なときにエージェント、またはその要約を書くモデルに送る文章です。セッションごとに独自の文章を持てます。"
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -12976,7 +12988,7 @@ msgstr "変更を「{name}」に保存"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "このタブの設定は保存済みのエージェントの設定と異なります。"
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "既定から始める"
 
@@ -16574,10 +16586,62 @@ msgstr "残す内容 (任意)"
 msgid "{0} of {1} characters"
 msgstr "{1} 文字中 {0} 文字"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "{1} バイト中 {0} バイトを使用"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "計画"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "「先に計画」がオンで、承認された計画がない間に送られます"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "委任"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "サブエージェントを開始できるエージェントに送られます"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "後のタスク"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "後の実行が始まるときに計画書と一緒に送られます"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "要約"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "圧縮の要約を書くモデルに送られます"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "空のままにすると、Tureen の文章が使われます。"
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "空のままにすると、設定ですべてのエージェント向けに決めた文章が使われます。"
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "このセッション独自"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "なし。"
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "あなた独自"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

@@ -4,7 +4,7 @@ kind of agent: a new tab's file tools on with Run waiting for a folder, the pres
 folder, a draft and a session opened with every value, an old Conductor's session as it was, and no New Conductor
 anywhere. Then the lower half folded to one line and opened again (WP-269): its button, the height it opens to, a
 drag to its lowest, Run folding it once sent, an approval card read whole folded, and the line's words, Run and Stop.
-And how much of a tall window a new chat's editor has, a half (WP-384), and an agent's, a third (WP-429); and the side
+And how much of a tall window a new chat's editor has, a half (WP-384), and an agent's, two fifths (WP-431); and the side
 pane's ten buttons in a window as low as it goes.
 A real window over a real engine, the host's chat scripted. Needs a display."""
 from gettext import gettext as _, ngettext
@@ -15,7 +15,7 @@ import unittest
 import uuid
 from unittest.mock import patch
 
-from gi.repository import Adw, Gdk, GLib, Gtk
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
 import store_reads
 import test_ui
@@ -105,7 +105,7 @@ class AgentPagesTests(AgentCase):
         tab = self.ready(self.opened(window.new_agent_tab()))
         self.six_rows(window, tab)
 
-    def test_a_new_chat_s_editor_has_half_of_a_tall_window_and_a_new_agent_s_a_third(self):
+    def test_a_new_chat_s_editor_has_half_of_a_tall_window_and_a_new_agent_s_two_fifths(self):
         window = self.sized()
         self.resize(window, 1374, 1300)
         chat = window.new_chat_tab()
@@ -115,7 +115,7 @@ class AgentPagesTests(AgentCase):
         agent = self.ready(self.opened(window.new_agent_tab()))
         found.append(self.given_of(agent, agent.split))
         self.assertEqual(found[0][1], found[1][1])
-        for (given, height, least), share in zip(found, (1 / 2, 1 / 3)):
+        for (given, height, least), share in zip(found, (1 / 2, 2 / 5)):
             self.assertLess(least + OPEN_DRAG, height * share, found)  # so its least height does not decide
             self.assertLessEqual(abs(given - height * share), HANDLE, found)
 
@@ -670,6 +670,56 @@ class AgentPagesTests(AgentCase):
         tab = self.opened(window.new_agent_tab())
         self.assertEqual(tab.title, _('New Agent'))
 
+    def test_a_long_path_of_the_working_folder_widens_nothing_and_is_cut_at_its_front(self):
+        # As deep as the names of a folder may be: 120 characters and more.
+        long = os.path.join(self.other, 'p' * 60, 'q' * 50, 'last-part')
+        os.makedirs(long)
+        for folder in (self.work, long):
+            self.storage.db.folders.add(folder, trust='trusted')
+        self.SIZE = (900, 800)
+        window = self.sized()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        self.show_folders(tab)
+        picker, choice = tab.folders, tab.folders.working_choice
+        pump_until(lambda: len(strings(choice)) == 3, timeout=WAIT)
+
+        def least():
+            return tab.editor.measure(Gtk.Orientation.HORIZONTAL, -1).minimum
+
+        def closed():
+            """The label of the closed row, which is no part of the open list's."""
+            return [label for label in walk(choice, popovers=False) if isinstance(label, Gtk.Label) and label.get_mapped()]
+        none = least()
+        self.assertIsNone(choice.get_tooltip_text())
+        for folder in (self.work, long):
+            choice.set_selected(picker._choices.index(folder))
+            pump_until(lambda: tab._folder == folder and self.context.services.idle, timeout=WAIT)
+            self.assertEqual((least(), choice.get_tooltip_text()), (none, folder))
+        words = f'{long} ({_("Write Without Asking")})'
+        pump_until(lambda: [label.get_text() for label in closed()] == [words] and closed()[0].get_width() > 0, timeout=WAIT)
+        label, = closed()
+        self.assertEqual(label.get_ellipsize(), Pango.EllipsizeMode.START)
+        self.assertTrue(label.get_layout().is_ellipsized())
+        # What is left of it holds the whole trust level, at its end.
+        trust = label.create_pango_layout(f'…({_("Write Without Asking")})').get_pixel_size()[0]
+        self.assertGreater(label.get_width(), trust)
+        choice.emit('activate')
+        popover, = find(choice, Gtk.Popover)
+
+        def rows():
+            return [each for each in find(popover, Gtk.Label) if each.get_mapped() and each.get_width() > 0]
+        pump_until(lambda: popover.get_mapped() and [each.get_text() for each in rows()] == strings(choice), timeout=WAIT)
+        self.assertEqual([(each.get_ellipsize(), each.get_layout().is_ellipsized()) for each in rows()],
+                         [(Pango.EllipsizeMode.START, each.get_text() == words) for each in rows()])
+        self.assertEqual([bool(each.get_next_sibling().get_opacity()) for each in rows()],
+                         [each.get_text() == words for each in rows()])
+        popover.popdown()
+        pump_until(lambda: not popover.get_mapped(), timeout=WAIT)
+        # A long path among the further folders wraps in its row, and widens nothing either.
+        picker.set_values(self.work, [long])
+        pump_until(lambda: long in picker.removers, timeout=WAIT)
+        self.assertEqual(least(), none)
+
     def test_a_long_list_of_folders_scrolls_and_the_task_stays_where_it_is(self):
         further = [os.path.join(self.other, str(number)) for number in range(12)]
         for folder in further:
@@ -736,13 +786,13 @@ class AgentPagesTests(AgentCase):
             and tab.split.get_position() == tab.split.get_property('max-position')
 
     def at_first(self, tab):
-        """Whether the tab is laid out open with the lower part at its first height: a third of the tab's, or its least
+        """Whether the tab is laid out open with the lower part at its first height: two fifths of the tab's, or its least
         where that is more."""
         least = tab.editor.measure(Gtk.Orientation.VERTICAL, tab.split.get_width()).minimum
         return not tab.folded and self.laid(tab) \
-            and abs(self.given(tab) - max(least, tab.split.get_height() / 3)) <= HANDLE
+            and abs(self.given(tab) - max(least, tab.split.get_height() * 2 / 5)) <= HANDLE
 
-    def test_a_new_tab_begins_at_a_third_open_its_button_first_in_the_agent_s_row(self):
+    def test_a_new_tab_begins_at_two_fifths_open_its_button_first_in_the_agent_s_row(self):
         window = self.sized()
         tab = self.ready(self.opened(window.new_agent_tab()))
         pump_until(lambda: self.at_first(tab) and tab.fold_button.get_mapped(), timeout=WAIT)
@@ -762,7 +812,7 @@ class AgentPagesTests(AgentCase):
         # Open, the line's words are not shown, and Run is at the task's right.
         self.assertFalse(tab.line_label.get_visible())
         self.assertIs(tab.run_button.get_parent(), tab.chat_input.entry.get_parent())
-        # Each tab has its own fold: another opened while this one is folded begins at a third, open, and this one stays
+        # Each tab has its own fold: another opened while this one is folded begins at two fifths, open, and this one stays
         # folded.
         self.click(tab.fold_button)
         pump_until(lambda: self.one_line(tab), timeout=WAIT)

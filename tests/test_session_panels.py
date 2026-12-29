@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 from gi.repository import Adw, Gdk, Gtk
 
 from src.settings_policy import MAX_TURNS, PLAN_FIRST
-from src.settings_registry import SUMMARY_MODEL
+from src.settings_registry import SUMMARY_INSTRUCTIONS, SUMMARY_MODEL
 from src.window_state import PANE_LEAST
 from test_agent_view import WAIT, AgentCase, strings
 from test_chat_view import answer, find
@@ -62,7 +62,8 @@ class SessionPanelsTests(AgentCase):
                 'asking': tuple(guards.asking[key].row for key in guards.asking if key != PLAN_FIRST),
                 'limits': tuple(row.row for row in guards.limits.values()),
                 # The line that says what an empty field means is there whenever the panel is.
-                'instructions': (tab.instructions, tab.instructions_line, tab.from_default)}
+                'instructions': (tab.instructions, tab.instructions_line, tab.from_default, tab.own_words.open,
+                                 *(words.row for words in guards.words.values()))}
         for name in FIVE:
             with self.subTest(panel=name):
                 self.click(side.buttons[name])
@@ -71,9 +72,10 @@ class SessionPanelsTests(AgentCase):
                 self.assertFalse(side.counts[name].get_visible())
                 panel = side.stack.get_child_by_name(name)
                 self.assertTrue(all(each.is_ancestor(panel) and each.is_sensitive() for each in held[name]))
-                scroller = tab.instructions.get_parent() if name == 'instructions' else panel
-                self.assertEqual(scroller.get_policy(), (Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC))
-                self.assertFalse(find(panel, Adw.ExpanderRow))
+                self.assertEqual(panel.get_policy(), (Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC))
+                # The four texts of the session's alone are folded (WP-431).
+                self.assertEqual([row.get_expanded() for row in find(panel, Adw.ExpanderRow)],
+                                 [False] * 4 if name == 'instructions' else [])
 
     def test_each_of_the_five_is_as_narrow_as_the_pane_may_be_whatever_a_model_is_called(self):
         window, _first = self.window()
@@ -155,6 +157,10 @@ class SessionPanelsTests(AgentCase):
                  (lambda: network.row.set_selected(network.descriptor.choices.index('never')), 'asking', _('Show Asking')),
                  (lambda: (guards.limits[MAX_TURNS].row.set_text('7'), guards.limits[MAX_TURNS].row.emit('apply')),
                   'limits', _('Show Limits')),
+                 (lambda: (guards.words[SUMMARY_INSTRUCTIONS].field.get_buffer().set_text('Be short.'),
+                           guards.words[SUMMARY_INSTRUCTIONS].flush()), 'instructions', _('Show Instructions')),
+                 (lambda: tab.instructions.get_buffer().set_text('Use short words.'), 'instructions',
+                  _('Show Instructions')),
                  (lambda: guards.plan_first.row.set_active(not guards.plan_first.row.get_active()), 'plan',
                   _('Show Plan')))
         for change, place, label in cases:
@@ -183,7 +189,8 @@ class SessionPanelsTests(AgentCase):
         window, _first = self.window()
         tab = self.tab(window)
         controls = (tab.agent_switches.switch, tab.guards.limited, tab.guards.asking['approval.read'].row,
-                    tab.guards.limits[MAX_TURNS].row, tab.instructions, tab.from_default)
+                    tab.guards.limits[MAX_TURNS].row, tab.instructions, tab.from_default,
+                    *(words.row for words in tab.guards.words.values()), tab.own_words.open)
         self.assertTrue(all(each.is_sensitive() for each in controls))
         tab.loading = True
         tab._changed()

@@ -9204,8 +9204,16 @@ msgstr ""
 msgid "Compact Limits"
 msgstr ""
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
+msgstr ""
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr ""
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
 msgstr ""
 
 #: src/settings_descriptors.py src/settings_registry.py
@@ -9485,7 +9493,7 @@ msgid ""
 "or “Default model” in Preferences, under General."
 msgstr ""
 
-#: src/quick_ask.py:301
+#: src/quick_ask.py:301 src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr ""
 
@@ -16125,7 +16133,7 @@ msgstr ""
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr ""
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr ""
 
@@ -16211,6 +16219,10 @@ msgstr ""
 
 #: src/widgets/agent_view.py
 msgid "Show Limits"
+msgstr ""
+
+#: src/widgets/agent_view.py
+msgid "Show Instructions"
 msgstr ""
 
 #: src/widgets/agent_view.py
@@ -18314,9 +18326,61 @@ msgstr ""
 msgid "{0} of {1} characters"
 msgstr ""
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
+msgstr ""
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr ""
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr ""
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr ""
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr ""
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr ""
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr ""
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr ""
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr ""
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr ""
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr ""
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr ""
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr ""
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
 msgstr ""
 
 #: src/run_words.py src/widgets/agent_view.py

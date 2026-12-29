@@ -2500,7 +2500,7 @@ msgstr "Tureen’de sürdür"
 msgid "Default model ({0})"
 msgstr "Varsayılan model ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "Tercihleri aç"
 
@@ -4411,6 +4411,10 @@ msgid "Show Limits"
 msgstr "Sınırları Göster"
 
 #: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "Yönergeleri Göster"
+
+#: src/widgets/agent_view.py
 msgid "Show Plan"
 msgstr "Planı Göster"
 
@@ -6026,9 +6030,17 @@ msgstr "Beceri ve Yönerge Sınırları"
 msgid "Compact Limits"
 msgstr "Sıkıştırma Sınırları"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "Yönergeleriniz"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "Ajanlar için Yönergeler"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "Tureen’in gerektiğinde bir ajana ya da onun özetini yazan modele gönderdiği metinler. Bir oturumun kendi metinleri olabilir."
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -13171,7 +13183,7 @@ msgstr "Değişiklikleri “{name}” Ajanına Kaydet"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "Bu sekmenin ayarları kayıtlı ajanınkinden farklı."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "Varsayılandan Başla"
 
@@ -16811,10 +16823,62 @@ msgstr "Korunacaklar (isteğe bağlı)"
 msgid "{0} of {1} characters"
 msgstr "{0} / {1} karakter"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "{0} / {1} bayt kullanıldı"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "Planlama"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "Önce planla açıkken ve onaylanmış plan yokken gönderilir"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "Görev Verme"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "Alt ajan başlatabilen bir ajana gönderilir"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "Sonraki Bir Görev"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "Sonraki bir çalıştırma başlarken plan belgesiyle birlikte gönderilir"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "Özetleme"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "Sıkıştırmanın özetini yazan modele gönderilir"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "Boş bırakılırsa Tureen’in metni kullanılır."
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "Boş bırakılırsa Tercihler’de her ajan için belirlenen metin kullanılır."
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "Bu oturuma özel"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "Yok."
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "Size özel"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

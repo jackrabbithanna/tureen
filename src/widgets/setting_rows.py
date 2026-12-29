@@ -74,6 +74,43 @@ def default_words(descriptor, profile=None) -> str:
     return '' if str(value) in figures else _('Default: {value}.').format(value=value)
 
 
+class FocusLeft:
+    """Calls `left()` as the keyboard's focus leaves `widget` (`inside`, whether it is there), until `stop`. The focus
+    followed is that of the window the widget is in, rather than a controller's of its own: that one also tells of the window
+    put behind another, in the middle of an edit."""
+
+    def __init__(self, widget, left):
+        self.inside = False
+        self._widget, self._left = widget, left
+        self._watched = None  # the window whose focus is followed, and the handler
+        self._stopped = False
+        widget.connect('notify::root', self._rooted)
+
+    def _rooted(self, *args):
+        self._unwatch()
+        root = self._widget.get_root()
+        if isinstance(root, Gtk.Window) and not self._stopped:
+            self._watched = root, root.connect('notify::focus-widget', self._focused)
+        self._focused()
+
+    def _unwatch(self):
+        if self._watched is not None:
+            window, handler = self._watched
+            window.disconnect(handler)
+            self._watched = None
+
+    def _focused(self, *args):
+        focus = self._watched[0].get_focus() if self._watched is not None else None
+        inside = focus is not None and (focus is self._widget or focus.is_ancestor(self._widget))
+        left, self.inside = self.inside and not inside, inside
+        if left:
+            self._left()
+
+    def stop(self):
+        self._stopped = True
+        self._unwatch()
+
+
 class SettingRow:
     """One descriptor's row, bound to the engine's settings. `row` is the widget to add to a group; `submit` runs
     a call on a worker."""
@@ -93,8 +130,6 @@ class SettingRow:
         # Of a row whose field is written when applied or left: the value last shown in it, the one last asked to be
         # written and not told since, and one offered and not changed since.
         self._shown = self._sent = self._offer = NOTHING
-        self._watched = None  # the window whose focus is followed, and the handler
-        self._inside = False  # whether the focus is in the row
         self._settle = 0
         self._offering = False  # to be focused once its value has come, `_offered` typed into it (`offer`)
         self._offered = None
@@ -120,7 +155,7 @@ class SettingRow:
         if isinstance(self.row, Adw.EntryRow):
             self._shown = self._entered()
             self.row.connect('changed', self._typed)
-            self.row.connect('notify::root', self._rooted)
+            self._focus = FocusLeft(self.row, self._left)
         self.row.add_suffix(self.warning)
         self.row.add_suffix(self.reset)
         self._sensitive(False)
@@ -162,26 +197,8 @@ class SettingRow:
         self._offer = NOTHING
         self._emptied()
 
-    def _rooted(self, *args):
-        """Follow the focus of the window the row is in now, rather than have a controller of the row's own: that one
-        also tells of the window put behind another, in the middle of an edit."""
-        self._unwatch()
-        root = self.row.get_root()
-        if isinstance(root, Gtk.Window) and not self._closed:
-            self._watched = root, root.connect('notify::focus-widget', self._focused)
-        self._focused()
-
-    def _unwatch(self):
-        if self._watched is not None:
-            window, handler = self._watched
-            window.disconnect(handler)
-            self._watched = None
-
-    def _focused(self, *args):
-        focus = self._watched[0].get_focus() if self._watched is not None else None
-        inside = focus is not None and (focus is self.row or focus.is_ancestor(self.row))
-        left, self._inside = self._inside and not inside, inside
-        if left and self._waiting():
+    def _left(self):
+        if self._waiting():
             self._write(self._entered())
 
     def _waiting(self):
@@ -288,7 +305,8 @@ class SettingRow:
         elif not discard:
             self.flush(quiet=True)
         self._closed = True
-        self._unwatch()
+        if isinstance(self.row, Adw.EntryRow):
+            self._focus.stop()
         if self.question is not None:
             self.question.force_close()
 
@@ -381,7 +399,7 @@ class SettingRow:
         if self._closed:
             return
         # An edit refused, and left so, gives way to another value; any other that waits is the user's latest word.
-        waiting = self._waiting() and (self._inside or self.error is None or value == self._stored)
+        waiting = self._waiting() and (self._focus.inside or self.error is None or value == self._stored)
         self.loaded = True
         self._stored = value
         self._sent = NOTHING

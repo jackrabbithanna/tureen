@@ -2519,7 +2519,7 @@ msgstr "Endelea katika Tureen"
 msgid "Default model ({0})"
 msgstr "Modeli chaguo-msingi ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "Fungua Mapendeleo"
 
@@ -4436,6 +4436,10 @@ msgid "Show Limits"
 msgstr "Onyesha Mipaka"
 
 #: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "Onyesha Maelekezo"
+
+#: src/widgets/agent_view.py
 msgid "Show Plan"
 msgstr "Onyesha Mpango"
 
@@ -6060,9 +6064,17 @@ msgstr "Mipaka ya ujuzi na maelekezo"
 msgid "Compact Limits"
 msgstr "Mipaka ya ubanaji"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "Maelekezo Yako"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "Maelekezo kwa Mawakala"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "Maandishi ambayo Tureen humtumia wakala, au modeli inayoandika muhtasari wake, yanapohitajika. Kipindi kinaweza kuwa na yake."
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -13210,7 +13222,7 @@ msgstr "Hifadhi mabadiliko kwenye “{name}”"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "Mipangilio ya kichupo hiki inatofautiana na ya wakala aliyehifadhiwa."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "Anza kutoka Chaguomsingi"
 
@@ -16850,10 +16862,62 @@ msgstr "Cha kubakiza (hiari)"
 msgid "{0} of {1} characters"
 msgstr "Herufi {0} kati ya {1}"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "Baiti {0} kati ya {1} zimetumika"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "Kupanga"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "Hutumwa wakati Panga kwanza imewashwa na hakuna mpango ulioidhinishwa"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "Kukabidhi Kazi"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "Hutumwa kwa wakala anayeweza kuanzisha mawakala wasaidizi"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "Kazi ya Baadaye"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "Hutumwa pamoja na hati ya mpango uendeshaji wa baadaye unapoanza"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "Kufupisha"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "Hutumwa kwa modeli inayoandika muhtasari wa kubana"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "Ikiachwa tupu, maandishi ya Tureen hutumika."
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "Ikiachwa tupu, maandishi yaliyowekwa kwa kila wakala katika Mapendeleo hutumika."
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "Ya kipindi hiki chenyewe"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "Hakuna."
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "Yako mwenyewe"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."

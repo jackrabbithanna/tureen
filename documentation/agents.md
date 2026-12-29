@@ -60,11 +60,11 @@ On a [ChatGPT plan](hosts-and-providers.md#chatgpt), search requires a recognize
 
 **New Agent** (Ctrl+Shift+A, the main menu, or the **+** button in the Agents section's sidebar or tab bar) opens an Agents tab. With no tab open, the section shows a **New Agent** button with two lines on what an agent does, and under it the [saved agents](#saved-agents), each of which opens a tab with that agent chosen.
 
-The tab is split in two by a handle you can drag: the run above, and below it what the run is given, which begins with a third of the height, or with the least it needs where that is more. The lower part holds, from the top:
+The tab is split in two by a handle you can drag: the run above, and below it what the run is given, which begins with two fifths of the height, or with the least it needs where that is more. The lower part holds, from the top:
 
 1. **The agent's row:** the button that folds the lower part, **Toggle Bottom Panel** (see [Folding the lower part](#folding-the-lower-part)); the agent the tab took its settings from, **Agent** unless you chose **Small Model** or a [saved agent](#saved-agents); the orchestrator's **Server** and **Model**, which must be a model that can call tools, unless every tool is switched off; **Thinking**, at their right, for a model that offers a choice of it, at **Model default** unless you choose otherwise (see [Thinking](#thinking)); **Speed**, after it, for a model that has a fast one (see [Speed](#speed)); **Reply Detail**, after that, for a model that takes it (see [Reply detail](#reply-detail)); the model's prices and context; and **More Actions**, a menu of **Save as Agent…**, **Discard Draft**, **Compact…** (see [Compact](#compact)), **Save Run as Recipe…**, **Save Task as Recipe…**, and, while the newest run has changes of files to put back, **Revert All…**.
 2. **The task,** **Describe the task for the orchestrator.**, with **Run** at its right. Click **Run**, or press Enter in the task. While a run is sent or works, **Stop** is in its place. While **Run** is off, a line under the task says why and how to go on.
-3. **The folders:** **Working Folder**, **No folder chosen** to begin with, with **Choose Folder…**; **Further Folders**, a line for each one chosen, with **Add Folder…**; for each of these that is granted, its trust level and **Folder Settings…**, which opens that folder's settings in Preferences; and, where the working folder is the Flatpak's workspace, **Workspace Files**. They fill what is left of the lower part and scroll there, while the task stays in view. See [Granting a folder](os-agent.md#granting-a-folder).
+3. **The folders:** **Working Folder**, **No folder chosen** to begin with, with **Choose Folder…**, a path too long for its place cut at its front and whole when you point at it; **Further Folders**, a line for each one chosen, with **Add Folder…**; for each of these that is granted, its trust level and **Folder Settings…**, which opens that folder's settings in Preferences; and, where the working folder is the Flatpak's workspace, **Workspace Files**. They fill what is left of the lower part and scroll there, while the task stays in view. See [Granting a folder](os-agent.md#granting-a-folder).
 
 **The session's plan** is beside both parts, in a pane at the right of the tab that is as high as the tab. **Plan**, the button in the strip at the tab's right edge, opens and closes it, and so does Shift+F9. In the pane are the session's steps and its plan document, with **Open Plan** for [the plan window](planning.md#the-plan-window), its [named diagrams](diagrams.md#named-diagrams), and each sub-agent's steps; and under these the switches **Plan tool**, with **Plan first** under it (see [Planning](planning.md)), and **Ask a Question** (see [Questions with options](planning.md#questions-with-options)). While steps are left, the number under the button says how many are done, such as **2/5**. The pane also opens by itself at a session's first plan: see [The Plan page](planning.md#the-plan-page).
 
@@ -82,9 +82,9 @@ The tab is split in two by a handle you can drag: the run above, and below it wh
 | **Models** | **Roles** and **Allowed Models**, for this session (see [Session settings](#session-settings)) |
 | **Asking** | When to ask for each class of call, for this session (see [Session settings](#session-settings)) |
 | **Limits** | The [limits](#limits) in their five groups, **Compact Limits**, **Run Limits**, **Reply Limits**, **Tool Result Limits** and **Skill and Instruction Limits**, for this session (see [Session settings](#session-settings)) |
-| **Instructions** | The orchestrator's instructions for this tab (see [The instructions](#the-instructions)) |
+| **Instructions** | The orchestrator's instructions for this tab (see [The instructions](#the-instructions)); under them **Planning**, **Delegating**, **A Later Task** and **Summarising** (see [Four more instructions](#four-more-instructions)); and [Your Instructions](#your-instructions), to read |
 
-Where a change of a session's setting could not be kept, a line under the task says why. **Show Models**, **Show Asking**, **Show Limits** or, for **Plan first**, **Show Plan**, at its end, opens the pane where the setting is.
+Where a change of a session's setting could not be kept, a line under the task says why. **Show Models**, **Show Asking**, **Show Limits**, **Show Instructions** or, for **Plan first**, **Show Plan**, at its end, opens the pane where the setting is.
 
 **A skill by its name.** A task that begins with `/` and a skill's name loads that skill for the run. The names are offered as you type: Up and Down move, Enter or Tab takes one, Escape closes the list. A skill set to **Off** under **Skills** in the side pane can be named so too, but not while **Skills** is off. See [Skills](skills.md). The prompts of an MCP server whose **Resources and Prompts** is on stand in the same list, after the skills: see [Prompts](mcp-client.md#prompts).
 
@@ -114,7 +114,7 @@ The default also tells the agent two things of a model you name (see [A model th
 
 ### Your instructions
 
-What you want of every agent, such as "Answer in British English." or "Never commit for me.", you write once: in Preferences, on the **Tools** page, under **Your Instructions**, and press **Apply**. It is the setting `agent.own_instructions`, empty to begin with, 8 KiB of text at most; how much is used is said under the field. A text with a character you would not see in it, such as one that changes the direction of the words round it, is refused.
+What you want of every agent, such as "Answer in British English." or "Never commit for me.", you write once: in Preferences, on the **Tools** page, under **Your Instructions**, and press **Apply**. It is the setting `agent.own_instructions`, empty to begin with, 8 KiB of text at most; how much is used is said under the field. A text with a character you would not see in it, such as one that changes the direction of the words round it, is refused. **Instructions** in a tab's side pane shows the text too, at its end, with **Open Preferences** to change it.
 
 - **Where it goes:** into the rules an agent is told, after a project's `AGENTS.md` and before the agent's own instructions, in every request of the run. A run takes it once, as it begins, and keeps it in its record, so a change reaches the next run.
 - **How it differs from an agent's Instructions:** those belong to one tab or one saved agent, and take the place of the default. Yours are added to all of them.
@@ -131,6 +131,10 @@ Four more of the texts Tureen sends are settings, each with Tureen's own words a
 | **Delegating instructions** (`agent.delegating_instructions`) | When to start a [sub-agent](#sub-agents) | To an orchestrator that has **Start a Sub-agent**, between Tureen's fixed words on what the tools of sub-agents do |
 | **Instructions for a later task** (`agent.later_task_instructions`) | What to do with the session's plan document | At the end of the note a later run of the session is given with the document (see [A plan across a session's runs](planning.md#a-plan-across-a-sessions-runs)) |
 | **Summary instructions** (`agent.summary_instructions`) | What a summary must hold | To the model that writes the summary when an agent's session or a sub-agent's work is [compacted](#compact). A chat's summary has fixed words |
+
+- **For every agent:** in Preferences, on the **Tools** page, under **Instructions for Agents**. Open **Planning**, **Delegating**, **A Later Task** or **Summarising**, write, and press **Apply**.
+- **For one session:** in the tab's side pane, under **Instructions**, in the four sections of the same names. A text there is kept when you leave its field, and as the pane, the tab or Tureen closes. A section that has one says **This session’s own**.
+- **An empty field** means there is no text of its own there. The line under it says whose is used: Tureen's, or, in a session, the one set for every agent in Preferences. **Start from the Default** by that line copies the text used into the field, to be changed. Empty a field, and in Preferences press **Apply**, to go back.
 
 Each has one value for every agent. A session may have its own in its place, and a [saved agent](#saved-agents) may hold one, which it gives its session; a recipe or an agent imported from a file may not bring one. An empty text, or one of spaces alone, means Tureen's own. Each is 8 KiB of text at most and holds no character you would not see, as your instructions above. A run goes by the texts it began with, so a change reaches the next run; **Compact…** between two runs goes by the text as it is then. Words change no permission: while a run plans, a change is refused whatever its planning instructions say.
 
@@ -567,7 +571,7 @@ A *saved agent* is a name, a few words of description, and what a tab is set to,
 - the tools switched on under **Tools** in the tab's side pane, and **Plan tool**, **Ask a Question** and **Sub-agents**, where they differ from a new tab's;
 - the recipes sub-agents may run, by their names;
 - what **Skills** in the tab's side pane says of [skills](skills.md#choosing), by their names;
-- the session's **Roles** and **Allowed Models**, and its own settings, those under **Asking** and **Limits** among them.
+- the session's **Roles** and **Allowed Models**, and its own settings, those under **Asking** and **Limits** and its [four more instructions](#four-more-instructions) among them.
 
 **It holds no folder and no task.** The working folder and the further folders are chosen in the tab each time, and a task kept with its settings is a [recipe](recipes.md).
 

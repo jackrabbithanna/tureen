@@ -79,11 +79,15 @@ from ..settings_descriptors import reach_words
 from ..settings_policy import WRITE_ASKING
 from ..settings_registry import CONTAIN, HIDE_HOME, NETWORK_PORTS
 from ..skills.words import kept_words
+from .role_picker import cut_paths
 from .timeline import visible, visible_line
 from .tool_switches import boxed
 
 log = logging.getLogger(__name__)
 
+# The least the working folder's drop-down shows of a path longer than its room, cut at its front, in characters: about what
+# "No folder chosen" takes, so that a folder chosen asks for no more width than none.
+PATH_LEAST = 14
 # The window's action that opens Preferences at a granted folder's page, by its id (`window.show_folder`).
 FOLDER_SETTINGS = 'win.folder_settings'
 CONTAINED, ASK_BY_RULE, NO_SHELL = 'contained', 'ask_by_rule', 'no_shell'
@@ -476,6 +480,7 @@ class FolderPicker(Gtk.Box):
         working.append(Gtk.Label(label=_('Working Folder'), xalign=0, css_classes=['heading']))
         self.working_choice = Gtk.DropDown(model=Gtk.StringList.new([_('No folder chosen')]), hexpand=True)
         self.working_choice.update_property([Gtk.AccessibleProperty.LABEL], [_('Working Folder')])
+        cut_paths(self.working_choice, PATH_LEAST)
         self._handler = self.working_choice.connect('notify::selected', self._picked)
         working.append(self.working_choice)
         self.choose_button = Gtk.Button(label=_('Loading…'), sensitive=False)
@@ -633,7 +638,9 @@ class FolderPicker(Gtk.Box):
         return _('In {grant}: {trust}').format(grant=visible_line(folder['path']), trust=trust_title(folder['trust']))
 
     def _show_working(self) -> None:
-        """The working folder's trust level and its settings' button; nothing for none, or one not granted."""
+        """The working folder's whole path, as the drop-down's tooltip; its trust level and its settings' button, nothing for
+        none, or one not granted."""
+        self.working_choice.set_tooltip_text(visible_line(self.working) if self.working is not None else None)
         folder = self.holder(self.working)
         self.working_line.set_visible(folder is not None)
         if folder is not None and self.working is not None:

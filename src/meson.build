@@ -217,6 +217,7 @@ tureen_widget_sources = [
   'widgets/session_guards.py',
   'widgets/mcp_agents.py',
   'widgets/own_instructions.py',
+  'widgets/given_words.py',
   'widgets/mcp_clients.py',
   'widgets/memory_page.py',
   'widgets/note_rows.py',
