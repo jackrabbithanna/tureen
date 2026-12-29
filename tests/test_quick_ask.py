@@ -256,7 +256,9 @@ class QuickCase(unittest.TestCase):
         if answer == 'allow':
             self.assertIn(self.sessions.snapshot(HOST).label, dialog.get_body())
             self.assertIsInstance(dialog.get_extra_child().get_first_child(), Gtk.LinkButton)
-        dialog.emit('response', answer)
+        # One answer, as a press of the button gives. A response emitted by hand and then a close gave two, the close's
+        # 'cancel' after it on another worker, and now and then that one reached the engine first (CI, 2026-12-28).
+        dialog.set_close_response(answer)
         dialog.force_close()
         pump_until(lambda: quick.get_visible_dialog() is not dialog, timeout=WAIT)
 

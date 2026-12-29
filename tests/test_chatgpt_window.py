@@ -67,7 +67,9 @@ class PlanTests(test_agent_view.AgentCase):
     def answer_dialog(self, window, response):
         dialog = self.alert(window)
         self.assertTrue(dialog.has_response(response))
-        dialog.emit('response', response)
+        # One answer, as a press of the button gives. A response emitted by hand and then a close gave two, the close's
+        # 'cancel' after it on another worker, and now and then that one reached the engine first (CI, 2026-12-28).
+        dialog.set_close_response(response)
         dialog.force_close()
         pump_until(lambda: window.get_visible_dialog() is not dialog, timeout=WAIT)
 
@@ -244,7 +246,7 @@ class PlanTests(test_agent_view.AgentCase):
         self.assertIn('Plan first', self.alert(window).get_body())
         self.allow_task(window, tab)
         task = self.reach(tab, *rec.TERMINAL)
-        # Failed once on CI with nothing posted (2026-12-28) and no word why: the run's end says it from now on.
+        # With nothing posted, how the run ended is what tells why.
         self.assertEqual(len(self.transport.posts), 1, task['status'])
         self.assertEqual(self.transport.posts[0]['model'], SLUG)
 
