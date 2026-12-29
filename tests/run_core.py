@@ -1,4 +1,5 @@
 """Core/data compatibility entry point, including the Python 3.11 CI job."""
+import faulthandler
 import os
 from pathlib import Path
 import sys
@@ -42,5 +43,12 @@ with tempfile.TemporaryDirectory(prefix='tureen-tests-', ignore_cleanup_errors=T
     runner_home.no_system_skills()
     runner_home.no_builtin_skills()
     suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name) for name in names)
+    # A run that hangs says where: after TUREEN_TEST_HANG_MINUTES it prints every thread's stack and ends, before
+    # the job's own limit would end it with nothing said (CI sets it; test_model_conversation_run hung there once,
+    # 2026-12-28, and the log held only the test's name).
+    minutes = os.environ.get('TUREEN_TEST_HANG_MINUTES', '')
+    if minutes.isdigit() and int(minutes):
+        faulthandler.dump_traceback_later(int(minutes) * 60, exit=True)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
+    faulthandler.cancel_dump_traceback_later()
 sys.exit(not result.wasSuccessful())
