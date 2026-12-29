@@ -37,8 +37,8 @@ those chosen, `folder_notes`, WP-382), Tools (with the plan's switches, WP-413, 
 (`skills_page`, WP-304: what a run would be offered and what the session chooses of each), Models, Asking (with, at its
 head, the switch of the agent's question to the person, `ask_switch`, WP-290), Limits (WP-328), and
 Instructions, the orchestrator's own for this tab in place of the setting's (`_system`, the session's
-`request.system`). Beside both parts, the tab's full height, is the side pane (`side`, WP-412), whose one panel is the
-session's plan (`plan_page`, WP-413). In recipe mode the form and the folder picker scroll together above Run, and the run's
+`request.system`). Beside both parts, the tab's full height, is the side pane (`side`, WP-412), whose panels are the
+session's plan (`plan_page`, WP-413) and what its runs changed (`changes_panel`, WP-414). In recipe mode the form and the folder picker scroll together above Run, and the run's
 area has at least half of the tab's height to begin with. Run stays in view in both, with the line on why it is off.
 
 Saved agents (step 11, WP-272): the agent's drop-down offers the built-in ones, "Agent" and "Small Model" (WP-329,
@@ -71,6 +71,10 @@ Its button in the pane carries the count while steps are left. The pane opens by
 steps or its document, as it is written (`_plan_begun`, WP-413): only in the tab in view, where it would stand beside the run,
 and not where the person has closed it in this tab. A recipe's tab has no Plan panel.
 
+The Changes panel (step 22, WP-414), in a recipe's tab the only one, reads by the session's one reading of `changes/diff`
+(`changes_reading`) and only while it is seen. The count under its button is of the newest run's files, with no call for it
+(`run_changes.RunChanges.count`).
+
 Compact… (step 15, WP-337), in the menu, asks the engine for a look (`sessions/compact`, `dryRun`) and then the person
 (`compact_dialog`). While a run works the asking waits for its next request, which a toast and a line under the timeline
 say (`_compact_waits`); with none under way it is a run of its own (`answering.compacting`), which the tab follows, says
@@ -81,7 +85,7 @@ run begins (WP-342, `compact_undo`); undone, the note says so and stays.
 from collections import Counter
 from decimal import Decimal
 from functools import cache
-from gettext import gettext as _, ngettext
+from gettext import gettext as _, ngettext, pgettext
 import json
 import logging
 import uuid
@@ -116,6 +120,8 @@ from .answering import Answering, compacting, newest, paused
 from .agent_folders import FolderPicker, failed_words
 from .folder_notes import FolderNotes
 from .agent_list import SaveAgentDialog, refused_words
+from .changes_panel import ChangesPanel
+from .changes_reading import ChangesReading
 from .compact_dialog import CompactDialog, looked as compact_looked
 from .compact_undo import CompactUndo
 from .plan_comment_list import HELD, NEXT, RUN, PlanComments
@@ -636,8 +642,9 @@ class AgentRows:
 
     The session's plan document at full size is a window of its own (`plan_window.PlanWindow`, WP-332), one at a time,
     opened by the timeline's `open-plan` and the tab's Plan panel (`open_plan`); so are the files its runs changed
-    (`changes_window.ChangesWindow`, WP-377), opened by a run's line of them (`run_changes`, the timeline's `open-changes`) and
-    the owner's Show Changes (`open_changes`); and each named diagram of the session (`diagram_versions`, WP-401), opened by the
+    (`changes_window.ChangesWindow`, WP-377), opened by a run's line of them (`run_changes`, the timeline's `open-changes`),
+    the agent tab's Changes panel and the Activity window's Show Changes (`open_changes`), the panel and the window reading as one
+    (`changes_reading`); and each named diagram of the session (`diagram_versions`, WP-401), opened by the
     timeline's `open-diagram`, the tab's Plan panel and a plan that shows it (`open_diagram`). They are the owner's as the timeline is: the owner calls `plan_moved()` as its
     runs or its answers move, `rejoined()` once attached again, `close_windows()` as it ends, and `close()` for good. The person's comments on the document (`comments`, WP-333) are the agent tab's, which has a
     draft to keep them in and a composer; the Activity window's page has none, and its plan's window takes no comment."""
@@ -662,6 +669,7 @@ class AgentRows:
         self.run_changes = RunChanges(engine, self.call, lambda: self.timeline)
         self.reverting.told = self._put_back
         self.changes_window: Any = None
+        self.changes_reading = ChangesReading(engine, self.call, self._session_id, lambda: self.timeline)
         # Forget beside a step that saved a note, and what a run was sent of them, opened from its head (WP-375).
         self.forgetting = Forgetting(engine, directory, self.call, self._relabel, lambda: self.timeline)
         self.notes_dialog: Any = None  # the notes a run was sent, shown last, for tests
@@ -713,23 +721,23 @@ class AgentRows:
 
     def _put_back(self, params: dict) -> None:
         self.run_changes.put_back(params.get('runId'))
-        if self.changes_window is not None:
-            self.changes_window.put_back()
+        self.changes_reading.put_back()
 
     def show_changes_run(self) -> Optional[str]:
-        """The run at work, or that waits, once a file tool of it has changed something: what the owner's Show Changes opens,
-        for its line comes as it ends. None else."""
+        """The run at work, or that waits, once a file tool of it has changed something: what the Activity window's Show Changes
+        opens, for its line comes as it ends. None else."""
         reader = newest(self.timeline)
         return reader.task_id if reader is not None and not reverting.ended(reader) and changed_calls(reader) else None
 
-    def open_changes(self, run_id: Optional[str]) -> None:
-        """The changes' window at a run of the session: the one open, or a new one."""
-        session_id = self._session_id()
-        if self.timeline is None or session_id is None or run_id is None:
+    def open_changes(self, run_id: Optional[str], whole: bool = False) -> None:
+        """The changes' window at a run of the session, or at the `whole` of it: the one open, or a new one."""
+        if self.timeline is None or self._session_id() is None or run_id is None:
             return
         if self.changes_window is None:
             from .changes_window import ChangesWindow
-            self.changes_window = ChangesWindow(self, session_id, run_id)
+            self.changes_window = ChangesWindow(self, run_id, whole)
+        elif whole:
+            self.changes_window.show_session()
         else:
             self.changes_window.show_run(run_id)
         self.changes_window.present()
@@ -807,15 +815,14 @@ class AgentRows:
             self.comments.moved(self.timeline.session)
         if self.plan_window is not None:
             self.plan_window.moved()
-        if self.changes_window is not None:
-            self.changes_window.moved()
+        self.changes_reading.moved()
 
     def rejoined(self) -> None:
         self.run_changes.again()
         self.reverting.read()  # what was put back meanwhile was not told
-        for window in (self.plan_window, self.changes_window):
-            if window is not None:
-                window.rejoin()
+        self.changes_reading.again()
+        if self.plan_window is not None:
+            self.plan_window.rejoin()
         for window in list(self.diagram_windows.values()):
             window.named.rejoin()
 
@@ -830,6 +837,7 @@ class AgentRows:
         self.forgetting.close()
         self.reverting.close()
         self.run_changes.close()
+        self.changes_reading.close()
 
     def host_name(self, host_id):
         return (self.directory.host(host_id) or {}).get('name')
@@ -1257,8 +1265,6 @@ class AgentTab(Gtk.Box):
         self.save_task_button = Gtk.Button(label=_('Save Task as Recipe…'), css_classes=['flat'])
         # The newest run's file changes put back, once asked (`reverting`); shown while it has some not put back.
         self.revert_all_button = Gtk.Button(label=_('Revert All…'), css_classes=['flat'], visible=False)
-        # What the run at work has changed so far (WP-377); once it has ended its line in the timeline offers it.
-        self.show_changes_button = Gtk.Button(label=_('Show Changes'), css_classes=['flat'], visible=False)
         # The newest run, once it has ended, and the agent chosen, as it is stored, drawn by Tureen (WP-402): the built-in
         # agents have no row in the sidebar, so this is where theirs is.
         self.run_diagram_button = Gtk.Button(label=_('Show as Diagram'), css_classes=['flat'], visible=False)
@@ -1269,7 +1275,7 @@ class AgentTab(Gtk.Box):
         self.menu_button.update_property([Gtk.AccessibleProperty.LABEL], [_('More Actions')])
         for button in (self.save_agent_button, self.save_changes_button, self.discard_button, self.compact_button,
                        self.save_run_button, self.save_task_button, self.run_diagram_button, self.agent_diagram_button,
-                       self.show_changes_button, self.revert_all_button):
+                       self.revert_all_button):
             button.get_child().set_xalign(0)
             button.connect('clicked', lambda _button: self.menu_button.popdown())
             button.connect('notify::visible', lambda *_args: self._show_menu())
@@ -1281,8 +1287,6 @@ class AgentTab(Gtk.Box):
         self.save_run_button.connect('clicked', self.save_run)
         self.save_task_button.connect('clicked', self.save_task)
         self.revert_all_button.connect('clicked', lambda *args: self.rows.reverting.revert_all(self._newest()))
-        self.show_changes_button.connect('clicked',
-                                         lambda *_args: self.rows.open_changes(self.rows.show_changes_run()))
         self.run_diagram_button.connect('clicked', lambda *_args: self.rows.show_run(self.menu_button, self._diagram_failed))
         self.agent_diagram_button.connect('clicked', lambda *_args: self.show_agent_diagram())
         self.rows.changes_read = self._changed
@@ -1509,6 +1513,12 @@ class AgentTab(Gtk.Box):
         self.side = SidePane(self.split)
         if recipe is None:
             self.side.add_panel('plan', _('Plan'), 'tureen-plan-symbolic', page_scroller(self.plan_page))
+        self.changes_panel = ChangesPanel(self.rows)
+        changes = page_scroller(self.changes_panel)
+        # At its natural height, else each diff in it, a scroller too, would be squeezed to the least of one.
+        changes.get_child().set_vscroll_policy(Gtk.ScrollablePolicy.NATURAL)
+        self.side.add_panel('changes', pgettext('window', 'Changes'), 'tureen-changes-symbolic', changes)
+        self.rows.run_changes.told = self._count_changes
         self.append(self.side)
         self.fold_button.connect('notify::active', lambda *_args: self._folded())
 
@@ -3106,7 +3116,16 @@ class AgentTab(Gtk.Box):
         self.timeline.relabel()
         self.rows.plan_moved()
         self._plan_moved()
+        self._count_changes()
         self._changed()
+
+    def _count_changes(self) -> None:
+        """How many files the newest run changed, under the button of the Changes panel; nothing for none."""
+        if self._disposed:
+            return
+        reader = self._newest()
+        count = self.rows.run_changes.count(reader) if reader is not None else 0
+        self.side.set_count('changes', str(count) if count else '')
 
     # The Plan panel (WP-283).
 
@@ -3889,7 +3908,6 @@ class AgentTab(Gtk.Box):
             why = self._compact_refused(reader, waiting, between)
             self.compact_button.set_sensitive(why is None and not sending and editing)
             self.compact_button.set_tooltip_text(why or None)
-        self.show_changes_button.set_visible(self.rows.show_changes_run() is not None)
         self.run_diagram_button.set_visible(self.rows.diagram_run() is not None)
         can, left = self.rows.reverting.run_state(reader)
         self.revert_all_button.set_visible(bool(left))
@@ -3949,7 +3967,7 @@ class AgentTab(Gtk.Box):
         self.menu_button.set_visible(self.fold_button.get_active() and any(button.get_visible() for button in (
             self.save_agent_button, self.save_changes_button, self.discard_button, self.compact_button,
             self.save_run_button, self.save_task_button, self.run_diagram_button, self.agent_diagram_button,
-            self.show_changes_button, self.revert_all_button)))
+            self.revert_all_button)))
 
     def show_agent_diagram(self) -> None:
         """The agent chosen in the drop-down, as it is stored, as a diagram in its window."""

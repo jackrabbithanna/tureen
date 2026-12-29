@@ -18985,7 +18985,7 @@ msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "이미 읽은 세션의 기록에는 남습니다."
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "변경 사항 표시"
 
@@ -19019,11 +19019,11 @@ msgstr "이 세션에는 실행 {0}이(가) 없습니다."
 msgid "Run {run}, started {when}"
 msgstr "실행 {run}, 시작 {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "이 세션에는 파일 변경이 없습니다."
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "이 실행에는 파일 변경이 없습니다."
 
@@ -19219,19 +19219,27 @@ msgstr "제거: {line}"
 msgid "Unchanged: {line}"
 msgstr "그대로: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "바뀐 줄 없음"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "이 실행"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "세션 전체"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "변경 사항 열기"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "세션 전체 표시"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "변경 대상"
 
@@ -19243,7 +19251,7 @@ msgstr "이전 변경 (Alt+위)"
 msgid "Next Change (Alt+Down)"
 msgstr "다음 변경 (Alt+아래)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "변경 사항을 읽을 수 없습니다: {0}"
@@ -19297,7 +19305,7 @@ msgstr "{0}이(가) 이 세션이 바꾸기 전 상태로 돌아갑니다."
 msgid "Revert This File?"
 msgstr "이 파일을 되돌릴까요?"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "변경 사항"

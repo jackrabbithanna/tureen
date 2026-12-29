@@ -18982,7 +18982,7 @@ msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "すでに読んだセッションの記録には残ります。"
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "変更を表示"
 
@@ -19016,11 +19016,11 @@ msgstr "このセッションに実行 {0} はありません。"
 msgid "Run {run}, started {when}"
 msgstr "実行 {run}、開始 {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "このセッションにファイルの変更はありません。"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "この実行にファイルの変更はありません。"
 
@@ -19216,19 +19216,27 @@ msgstr "削除: {line}"
 msgid "Unchanged: {line}"
 msgstr "変更なし: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "変更された行なし"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "この実行"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "セッション全体"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "変更を開く"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "セッション全体を表示"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "変更の対象"
 
@@ -19240,7 +19248,7 @@ msgstr "前の変更 (Alt+↑)"
 msgid "Next Change (Alt+Down)"
 msgstr "次の変更 (Alt+↓)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "変更を読み取れませんでした: {0}"
@@ -19294,7 +19302,7 @@ msgstr "{0} はこのセッションが変更する前の状態に戻ります�
 msgid "Revert This File?"
 msgstr "このファイルを元に戻しますか?"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "変更"

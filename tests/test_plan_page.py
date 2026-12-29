@@ -170,7 +170,7 @@ class PlanPageTests(AgentCase):
         page = self.page(tab)
         # The side pane's panel and no page of the lower half (WP-413), its button with no count while there is no plan.
         self.assertNotIn('plan', tab.page_scrollers)
-        self.assertEqual(list(tab.side.buttons), ['plan'])
+        self.assertEqual(list(tab.side.buttons)[0], 'plan')
         self.assertTrue(page.is_ancestor(tab.side.pane))
         self.assertEqual(tab.side.buttons['plan'].get_tooltip_text(), _('Plan'))
         self.assertEqual(texts(page.line), [_(NONE)])

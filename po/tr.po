@@ -19247,7 +19247,7 @@ msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Onu zaten okumuş olan oturumlar kaydında tutar."
 msgstr[1] "Onları zaten okumuş olan oturumlar kaydında tutar."
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "Değişiklikleri Göster"
 
@@ -19281,11 +19281,11 @@ msgstr "Bu oturumun {0} adlı bir çalıştırması yok."
 msgid "Run {run}, started {when}"
 msgstr "Çalıştırma {run}, başlangıç {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "Bu oturumda dosya değişikliği yok."
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "Bu çalıştırmada dosya değişikliği yok."
 
@@ -19487,19 +19487,27 @@ msgstr "Kaldırıldı: {line}"
 msgid "Unchanged: {line}"
 msgstr "Değişmedi: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "Hiçbir satır değişmedi"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "Bu Çalıştırma"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "Tüm Oturum"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "Değişiklikleri Aç"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "Tüm Oturumu Göster"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "Değişikliklerin sahibi"
 
@@ -19511,7 +19519,7 @@ msgstr "Önceki Değişiklik (Alt+Yukarı)"
 msgid "Next Change (Alt+Down)"
 msgstr "Sonraki Değişiklik (Alt+Aşağı)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "Değişiklikler okunamadı: {0}"
@@ -19566,7 +19574,7 @@ msgstr "{0} bu oturum değiştirmeden önceki hâline getirilir."
 msgid "Revert This File?"
 msgstr "Bu Dosya Geri Alınsın mı?"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "Değişiklikler"

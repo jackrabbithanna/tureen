@@ -246,6 +246,8 @@ tureen_widget_sources = [
   'widgets/plan_comment_list.py',
   'widgets/plan_question.py',
   'widgets/plan_window.py',
+  'widgets/changes_panel.py',
+  'widgets/changes_reading.py',
   'widgets/changes_window.py',
   'widgets/diagram_list.py',
   'widgets/diagram_versions.py',

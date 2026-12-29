@@ -19384,7 +19384,7 @@ msgstr[0] "Сеанси, які вже її прочитали, зберігаю
 msgstr[1] "Сеанси, які вже їх прочитали, зберігають їх у своєму записі."
 msgstr[2] "Сеанси, які вже їх прочитали, зберігають їх у своєму записі."
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "Показати зміни"
 
@@ -19418,11 +19418,11 @@ msgstr "У цьому сеансі немає запуску {0}."
 msgid "Run {run}, started {when}"
 msgstr "Запуск {run}, розпочато {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "У цьому сеансі немає змін файлів."
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "У цьому запуску немає змін файлів."
 
@@ -19630,19 +19630,27 @@ msgstr "Вилучено: {line}"
 msgid "Unchanged: {line}"
 msgstr "Без змін: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "Жодного рядка не змінено"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "Цей запуск"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "Увесь сеанс"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "Відкрити зміни"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "Показати весь сеанс"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "Чиї зміни"
 
@@ -19654,7 +19662,7 @@ msgstr "Попередня зміна (Alt+Вгору)"
 msgid "Next Change (Alt+Down)"
 msgstr "Наступна зміна (Alt+Вниз)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "Не вдалося прочитати зміни: {0}"
@@ -19710,7 +19718,7 @@ msgstr "{0} повертається до стану перед тим, як й�
 msgid "Revert This File?"
 msgstr "Скасувати зміни цього файлу?"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "Зміни"

@@ -19228,7 +19228,7 @@ msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "जो सत्र इसे पढ़ चुके हैं, वे इसे अपने रिकॉर्ड में रखते हैं।"
 msgstr[1] "जो सत्र इन्हें पढ़ चुके हैं, वे इन्हें अपने रिकॉर्ड में रखते हैं।"
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "बदलाव दिखाएँ"
 
@@ -19262,11 +19262,11 @@ msgstr "इस सत्र में {0} नाम का कोई रन न�
 msgid "Run {run}, started {when}"
 msgstr "रन {run}, शुरू {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "इस सत्र में फ़ाइलों का कोई बदलाव नहीं है।"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "इस रन में फ़ाइलों का कोई बदलाव नहीं है।"
 
@@ -19468,19 +19468,27 @@ msgstr "हटाई गई: {line}"
 msgid "Unchanged: {line}"
 msgstr "अपरिवर्तित: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "कोई पंक्ति नहीं बदली"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "यह रन"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "पूरा सत्र"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "बदलाव खोलें"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "पूरा सत्र दिखाएँ"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "किसके बदलाव"
 
@@ -19492,7 +19500,7 @@ msgstr "पिछला बदलाव (Alt+ऊपर)"
 msgid "Next Change (Alt+Down)"
 msgstr "अगला बदलाव (Alt+नीचे)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "बदलाव पढ़े नहीं जा सके: {0}"
@@ -19547,7 +19555,7 @@ msgstr "{0} को इस सत्र के बदलने से पहल�
 msgid "Revert This File?"
 msgstr "यह फ़ाइल वापस लाएँ?"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "बदलाव"

@@ -221,7 +221,7 @@ class SessionPage(Adw.NavigationPage):
         self.revert_all_button = Gtk.Button(label=_('Revert All…'), visible=False)
         self.revert_all_button.connect('clicked', lambda *args: self.rows.reverting.revert_all(newest(self.timeline)))
         self.rows.changes_read = self._refresh
-        # What the run at work has changed so far, as the Agents tab offers it; its line comes as it ends (WP-377).
+        # What the run at work has changed so far; its line comes as it ends (WP-377).
         self.show_changes_button = Gtk.Button(label=_('Show Changes'), visible=False)
         self.show_changes_button.connect('clicked',
                                          lambda *_args: self.rows.open_changes(self.rows.show_changes_run()))

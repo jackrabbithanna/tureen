@@ -18968,7 +18968,7 @@ msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "已读取过的会话会在其记录中保留。"
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "显示更改"
 
@@ -19002,11 +19002,11 @@ msgstr "此会话没有运行 {0}。"
 msgid "Run {run}, started {when}"
 msgstr "运行 {run}，开始于 {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "此会话没有文件更改。"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "此运行没有文件更改。"
 
@@ -19202,19 +19202,27 @@ msgstr "删除：{line}"
 msgid "Unchanged: {line}"
 msgstr "未更改：{line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "没有行被更改"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "此运行"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "整个会话"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "打开更改"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "显示整个会话"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "更改来源"
 
@@ -19226,7 +19234,7 @@ msgstr "上一处更改 (Alt+↑)"
 msgid "Next Change (Alt+Down)"
 msgstr "下一处更改 (Alt+↓)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "无法读取更改：{0}"
@@ -19280,7 +19288,7 @@ msgstr "{0} 将恢复为此会话更改之前的样子。"
 msgid "Revert This File?"
 msgstr "还原此文件？"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "更改"

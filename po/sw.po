@@ -19286,7 +19286,7 @@ msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Vipindi ambavyo tayari vimelisoma hulihifadhi katika rekodi yao."
 msgstr[1] "Vipindi ambavyo tayari vimeyasoma huyahifadhi katika rekodi yao."
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "Onyesha Mabadiliko"
 
@@ -19320,11 +19320,11 @@ msgstr "Kipindi hiki hakina uendeshaji {0}."
 msgid "Run {run}, started {when}"
 msgstr "Uendeshaji {run}, ulianza {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "Kipindi hiki hakina mabadiliko ya faili."
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "Uendeshaji huu hauna mabadiliko ya faili."
 
@@ -19526,19 +19526,27 @@ msgstr "Umeondolewa: {line}"
 msgid "Unchanged: {line}"
 msgstr "Haujabadilika: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "Hakuna mstari uliobadilika"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "Uendeshaji Huu"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "Kipindi Chote"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "Fungua Mabadiliko"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "Onyesha Kipindi Chote"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "Mabadiliko ya"
 
@@ -19550,7 +19558,7 @@ msgstr "Badiliko Lililotangulia (Alt+Juu)"
 msgid "Next Change (Alt+Down)"
 msgstr "Badiliko Linalofuata (Alt+Chini)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "Mabadiliko hayakuweza kusomwa: {0}"
@@ -19605,7 +19613,7 @@ msgstr "{0} inarejeshwa kama ilivyokuwa kabla ya kipindi hiki kuibadilisha."
 msgid "Revert This File?"
 msgstr "Rejesha Faili Hii?"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "Mabadiliko"

@@ -469,9 +469,9 @@ class SavedAgentsTests(AgentCase):
         recipe_tab = next(t for t in section.tabs() if t.recipe is not None)
         self.agents.append(recipe_tab)
         self.assertNotIn('instructions', recipe_tab.page_scrollers)
-        # Nor a Plan button, so that its pane has no strip, nor the plan's switches (WP-413).
-        self.assertEqual(recipe_tab.side.buttons, {})
-        self.assertFalse(recipe_tab.side.strip.get_visible() or recipe_tab.plan_page.list.get_visible())
+        # Nor a Plan button, so that its pane has Changes alone (WP-414), nor the plan's switches (WP-413).
+        self.assertEqual(list(recipe_tab.side.buttons), ['changes'])
+        self.assertFalse(recipe_tab.plan_page.list.get_visible())
         self.assertFalse(recipe_tab.save_agent_button.get_visible())
         self.assertIsNone(recipe_tab._agents)
 

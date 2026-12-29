@@ -19621,7 +19621,7 @@ msgstr[3] "الجلسات التي قرأتها بالفعل تحتفظ بها �
 msgstr[4] "الجلسات التي قرأتها بالفعل تحتفظ بها في سجلها."
 msgstr[5] "الجلسات التي قرأتها بالفعل تحتفظ بها في سجلها."
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "إظهار التغييرات"
 
@@ -19655,11 +19655,11 @@ msgstr "لا يوجد في هذه الجلسة تشغيل {0}."
 msgid "Run {run}, started {when}"
 msgstr "التشغيل {run}، بدأ {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "لا توجد في هذه الجلسة تغييرات في الملفات."
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "لا توجد في هذا التشغيل تغييرات في الملفات."
 
@@ -19885,19 +19885,27 @@ msgstr "أُزيل: {line}"
 msgid "Unchanged: {line}"
 msgstr "لم يتغيّر: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "لم يتغيّر أي سطر"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "هذا التشغيل"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "الجلسة كلها"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "فتح التغييرات"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "إظهار الجلسة كلها"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "تغييرات"
 
@@ -19909,7 +19917,7 @@ msgstr "التغيير السابق (Alt+أعلى)"
 msgid "Next Change (Alt+Down)"
 msgstr "التغيير التالي (Alt+أسفل)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "تعذّرت قراءة التغييرات: {0}"
@@ -19968,7 +19976,7 @@ msgstr "يُعاد {0} كما كان قبل أن تغيّره هذه الجلس�
 msgid "Revert This File?"
 msgstr "التراجع عن هذا الملف؟"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "التغييرات"

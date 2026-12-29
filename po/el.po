@@ -19324,7 +19324,7 @@ msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Οι συνεδρίες που την έχουν ήδη διαβάσει την κρατούν στην εγγραφή τους."
 msgstr[1] "Οι συνεδρίες που τις έχουν ήδη διαβάσει τις κρατούν στην εγγραφή τους."
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "Εμφάνιση αλλαγών"
 
@@ -19358,11 +19358,11 @@ msgstr "Αυτή η συνεδρία δεν έχει εκτέλεση {0}."
 msgid "Run {run}, started {when}"
 msgstr "Εκτέλεση {run}, άρχισε {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "Αυτή η συνεδρία δεν έχει αλλαγές αρχείων."
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "Αυτή η εκτέλεση δεν έχει αλλαγές αρχείων."
 
@@ -19564,19 +19564,27 @@ msgstr "Αφαιρέθηκε: {line}"
 msgid "Unchanged: {line}"
 msgstr "Αμετάβλητη: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "Δεν άλλαξε καμία γραμμή"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "Αυτή η εκτέλεση"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "Όλη η συνεδρία"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "Άνοιγμα αλλαγών"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "Εμφάνιση όλης της συνεδρίας"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "Αλλαγές από"
 
@@ -19588,7 +19596,7 @@ msgstr "Προηγούμενη αλλαγή (Alt+Πάνω)"
 msgid "Next Change (Alt+Down)"
 msgstr "Επόμενη αλλαγή (Alt+Κάτω)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "Οι αλλαγές δεν ήταν δυνατό να διαβαστούν: {0}"
@@ -19643,7 +19651,7 @@ msgstr "Το {0} επανέρχεται όπως ήταν πριν το αλλά
 msgid "Revert This File?"
 msgstr "Επαναφορά αυτού του αρχείου;"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "Αλλαγές"

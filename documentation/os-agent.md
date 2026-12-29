@@ -273,7 +273,7 @@ The [sub-agents](agents.md#sub-agents) of a run with a working folder share its 
 
 ## What a run changed
 
-Under each run that changed files, once it has ended, the timeline has a line of how many files and lines, such as **3 files changed, 12 lines added, 4 removed, 1 more by commands or git**, with **Show Changes**. A run that changed nothing has none. While a run works, or waits for an answer, **Show Changes** is in the tab's **More Actions**, or at the foot of the session's page in the Activity window, once a file has changed.
+Under each run that changed files, once it has ended, the timeline has a line of how many files and lines, such as **3 files changed, 12 lines added, 4 removed, 1 more by commands or git**, with **Show Changes**. A run that changed nothing has none. While a run works, or waits for an answer, **Changes**, a button in the strip at the tab's right edge, shows what it has changed so far in the pane beside the run (see [The files it changed](agents.md#the-files-it-changed)); in the Activity window, **Show Changes** is at the foot of the session's page once a file has changed.
 
 **Show Changes** opens the **Changes** window beside the main one, one for each session:
 

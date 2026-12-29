@@ -19295,7 +19295,7 @@ msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Le sessioni che l’hanno già letta la conservano nel loro registro."
 msgstr[1] "Le sessioni che le hanno già lette le conservano nel loro registro."
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "Mostra modifiche"
 
@@ -19329,11 +19329,11 @@ msgstr "Questa sessione non ha un’esecuzione {0}."
 msgid "Run {run}, started {when}"
 msgstr "Esecuzione {run}, iniziata {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "Questa sessione non ha modifiche di file."
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "Questa esecuzione non ha modifiche di file."
 
@@ -19535,19 +19535,27 @@ msgstr "Rimossa: {line}"
 msgid "Unchanged: {line}"
 msgstr "Invariata: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "Nessuna riga cambiata"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "Questa esecuzione"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "L’intera sessione"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "Apri modifiche"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "Mostra l’intera sessione"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "Modifiche di"
 
@@ -19559,7 +19567,7 @@ msgstr "Modifica precedente (Alt+Su)"
 msgid "Next Change (Alt+Down)"
 msgstr "Modifica successiva (Alt+Giù)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "Non è stato possibile leggere le modifiche: {0}"
@@ -19614,7 +19622,7 @@ msgstr "{0} torna com’era prima che questa sessione lo cambiasse."
 msgid "Revert This File?"
 msgstr "Ripristinare questo file?"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "Modifiche"

@@ -20780,7 +20780,7 @@ msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr ""
 
@@ -20814,11 +20814,11 @@ msgstr ""
 msgid "Run {run}, started {when}"
 msgstr ""
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr ""
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr ""
 
@@ -21020,19 +21020,27 @@ msgstr ""
 msgid "Unchanged: {line}"
 msgstr ""
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr ""
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr ""
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr ""
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr ""
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr ""
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr ""
 
@@ -21044,7 +21052,7 @@ msgstr ""
 msgid "Next Change (Alt+Down)"
 msgstr ""
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr ""
@@ -21099,7 +21107,7 @@ msgstr ""
 msgid "Revert This File?"
 msgstr ""
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr ""

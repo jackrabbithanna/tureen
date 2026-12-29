@@ -853,6 +853,12 @@ class RecipeViewTests(AgentCase):
         record = self.storage.db.runs.get_run(task['id'])['request']
         self.assertEqual(('preset' in record, record['folder']), (False, work))
         self.assertIn('edit', self.offered())
+        # What it changed is in the side pane, whose one button that is (WP-414).
+        self.assertEqual(list(tab.side.buttons), ['changes'])
+        pump_until(lambda: tab.side.counts['changes'].get_text() == '1', timeout=WAIT)
+        self.click(tab.side.buttons['changes'])
+        pump_until(lambda: [row.words.name.get_text() for row in tab.changes_panel.entries.values()] == ['notes.txt'],
+                   timeout=WAIT)
         # The folder is the run's: the recipe is as it was.
         self.assertNotIn('folder', json.dumps(self.document(self.stored()[0]['id'])))
 

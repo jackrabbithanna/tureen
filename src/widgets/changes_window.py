@@ -2,11 +2,13 @@
 in one diff, beside the main window.
 
 **Whose it is.** One for a session, made by the view that draws the session's timeline (`agent_view.AgentRows.open_changes`),
-the Agents tab or the Activity window's page: opened from the line under a run that changed files, and while a run works from
-Show Changes; opened again, it is raised at the run asked for. It is a window of the application, over none, and closes with
+the Agents tab or the Activity window's page: opened from the line under a run that changed files, from Open Changes in the
+Agents tab's panel (`changes_panel`), and while a run works from Show Changes on the Activity window's page; opened again, it
+is raised at the run asked for. It is a window of the application, over none, and closes with
 that view, and once the engine no longer has the session.
 
-**What it shows** is the engine's `changes/diff`, whole: it compares nothing itself. Over it **This Run**, with the session's
+**What it shows** is the engine's `changes/diff`, whole: it compares nothing itself, and it is read by the session's one reading
+(`changes_reading`), which the panel shares. Over it **This Run**, with the session's
 runs that changed something, or **The Whole Session**, and what the changes come to. On one side the files in the engine's
 order, each with its path from the working folder, whether it was made or changed, its counts, the agents that changed it where
 there are more than one, and whether it changed since; under them what commands, git or something else changed, by name alone.
@@ -20,96 +22,52 @@ diff where it was read; a file wholly put back leaves the list.
 **Revert** for the file chosen and **Revert All** go through the view's one `Reverting`, which asks first and says what is not
 put back; neither may be pressed while a run of the session works or waits."""
 from gettext import gettext as _, pgettext
-import logging
-import time
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional
 
-from gi.repository import Adw, GLib, GObject, Gtk, Pango
+from gi.repository import Adw, GObject, Gtk, Pango
 
 from .. import change_words
 from ..history import display_chat_title
-from ..run_words import when
 from . import timeline as tl
+from .changes_reading import ChangesView, Compared, FileWords, Found
 from .json_view import DiffList
 from .plan_window import FOLDS, LEAST, Choice, _said, _words
-from .reverting import ended, prompt_of, run_named
-from .run_changes import changed_calls
+from .reverting import prompt_of, run_named
 
-log = logging.getLogger(__name__)
-
-# The least seconds between two reads while a run works.
-EVERY = 1.0
-# The most files listed that commands or git changed; those past them are counted.
-MOST_OUTSIDE = 500
 # The keys of Previous Change and Next Change.
 PREVIOUS_KEYS, NEXT_KEYS = '<Alt>Up', '<Alt>Down'
-# The most runs a page of the session's runs holds.
-RUNS_PAGE = 100
 
 
 class FileRow(Gtk.ListBoxRow):
-    """A file of the list: its path, and under it what became of it in words, its counts and its agents."""
+    """A file of the list (`FileWords`)."""
 
     def __init__(self, entry: dict, path: str) -> None:
         super().__init__()
         self.path = entry['path']
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_top=6, margin_bottom=6)
-        self.name = Gtk.Label(label=path, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR)
-        line = Adw.WrapBox(child_spacing=8, line_spacing=2)
-        self.state = Gtk.Label(label=change_words.state_words(entry), css_classes=['caption', 'dim-label'])
-        line.append(self.state)
-        counted = change_words.counts(entry)
-        self.counts = Gtk.Label(label=counted, visible=bool(counted), css_classes=['caption', 'numeric'])
-        spoken = change_words.lines_words(entry.get('added') or 0, entry.get('removed') or 0)
-        self.counts.update_property([Gtk.AccessibleProperty.LABEL], [spoken or _('No lines changed')])
-        line.append(self.counts)
-        since = change_words.since_words(entry)
-        self.since = Gtk.Label(label=since, visible=bool(since), css_classes=['caption', 'warning'])
-        line.append(self.since)
-        agents = entry['agents'] if len(entry['agents']) > 1 else []
-        self.agents = Gtk.Label(label=', '.join(tl.visible_line(agent) for agent in agents), visible=bool(agents), xalign=0,
-                                wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=['caption', 'dim-label'])
-        for child in (self.name, line, self.agents):
-            box.append(child)
-        self.set_child(box)
-        self.update_property([Gtk.AccessibleProperty.LABEL], [', '.join(
-            part for part in (path, self.state.get_text(), spoken, since, self.agents.get_text()) if part)])
+        words = FileWords()
+        self.name, self.state, self.counts, self.since = words.name, words.state, words.counts, words.since
+        self.set_child(words)
+        self.update_property([Gtk.AccessibleProperty.LABEL], [words.tell(entry, path)])
 
 
-class ChangesWindow(Adw.Window):
-    """See the module. Made by `rows` (`agent_view.AgentRows`), for its session, at one of its runs."""
+class ChangesWindow(ChangesView, Adw.Window):
+    """See the module. Made by `rows` (`agent_view.AgentRows`), for its session, at one of its runs or at them all (`whole`)."""
     __gtype_name__ = 'TureenChangesWindow'
 
-    def __init__(self, rows: Any, session_id: str, run_id: str) -> None:
+    def __init__(self, rows: Any, run_id: str, whole: bool = False) -> None:
         root = rows.timeline.get_root()
         super().__init__(application=root.get_application() if isinstance(root, Gtk.Window) else None, title=pgettext('window', 'Changes'),
                          default_width=960, default_height=720, width_request=LEAST[0], height_request=LEAST[1])
-        self.rows, self.engine, self.session_id = rows, rows.engine, session_id
+        self.begin(rows, run_id, whole)
         self.closed = False
-        self.run_id = run_id  # the run chosen, and whether the whole session is shown in its place
-        self.whole = False
-        self.answer: Optional[dict] = None  # `changes/diff`'s, as drawn, and what it was asked for
-        self.scope: Optional[dict] = None
         self.runs: List[str] = []  # the session's runs that changed something, newest first
-        self.started: Dict[str, str] = {}
-        self.folder: Optional[str] = None  # the working folder of the run shown
         self.path: Optional[str] = None  # the file chosen
         self.at: Optional[int] = None  # the stretch gone to, by its number
-        self.reads = 0  # for tests
-        self._asked = 0
-        self._read_at = 0.0
-        self._later = 0  # the source of a read put off
-        self._reading = False
         self._listing = False  # the files are being listed: no choice of the person's
-        self._alone: Dict[str, dict] = {}  # the files asked for by their path, of the answer drawn
-        self._key: Any = None
         self._trouble = ''
-        self._subscription: Optional[int] = None
         self._build()
         self.connect('close-request', self._closing)
-        self._listen()
-        self._key = self._now()
-        self._read()
+        self.reading.join(self)
 
     # The widgets.
 
@@ -121,17 +79,10 @@ class ChangesWindow(Adw.Window):
         self.toggle.update_property([Gtk.AccessibleProperty.LABEL], [_('Toggle Sidebar')])
         header.pack_start(self.toggle)
         view.add_top_bar(header)
-        # Which changes: one run's, or the session's.
-        self.one = Gtk.ToggleButton(label=_('This Run'), active=True)
-        self.all = Gtk.ToggleButton(label=_('The Whole Session'), group=self.one)
-        self.one.connect('toggled', self._scoped)
-        scopes = Gtk.Box(css_classes=['linked'], accessible_role=Gtk.AccessibleRole.GROUP)
-        scopes.update_property([Gtk.AccessibleProperty.LABEL], [_('Changes of')])
-        scopes.append(self.one)
-        scopes.append(self.all)
         self.choice: Any = Choice(_('Run'), self.show_run)
+        self.choice.set_sensitive(not self.whole)
         tools = Adw.WrapBox(child_spacing=12, line_spacing=6, margin_start=12, margin_end=12, margin_bottom=6)
-        tools.append(scopes)
+        tools.append(self.scopes)
         tools.append(self.choice)
         view.add_top_bar(tools)
         self.totals = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, margin_start=12, margin_end=12,
@@ -141,7 +92,8 @@ class ChangesWindow(Adw.Window):
         self.files = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, css_classes=['navigation-sidebar'])
         self.files.update_property([Gtk.AccessibleProperty.LABEL], [_('Files')])
         self.files.connect('row-selected', self._chosen)
-        self.outside = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_start=12, margin_end=12, visible=False)
+        self.outside.set_margin_start(12)
+        self.outside.set_margin_end(12)
         side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=6, margin_bottom=12)
         side.append(self.files)
         side.append(self.outside)
@@ -209,122 +161,31 @@ class ChangesWindow(Adw.Window):
         else:
             self.close()
 
-    # Reading.
-
-    def _listen(self) -> None:
-        try:
-            self._subscription = self.engine.listen_sessions(
-                lambda item: GLib.idle_add(self._noticed, item.get('contextIds') or []))
-        except Exception:
-            log.warning('The changes’ window does not follow its session', exc_info=True)
-
-    def _noticed(self, sessions: list) -> bool:
-        """The engine says the session is not as it was: closed where it is no more."""
-        if not self.closed and self.session_id in sessions:
-            def done(found, error) -> None:
-                if error is None and found is None and not self.closed:
-                    self.close()
-            self.rows.call(lambda: self.engine.get_session({'contextId': self.session_id}), done)
-        return False
-
-    def rejoin(self) -> None:
-        """Attached again after a lost connection, which ended what was listened to."""
-        if not self.closed:
-            self._listen()
-            self._read()
-
-    def _now(self) -> tuple:
-        """How far the runs are with their file steps, and how they stand."""
-        session = self.rows.timeline.session
-        return tuple((reader.task_id, changed_calls(reader), ended(reader))
-                     for reader in (session.ordered() if session is not None else ()))
+    # Reading (`changes_reading`).
 
     def moved(self) -> None:
-        """The owner's runs moved: read again where a file step ended or a run came or ended."""
-        if self.closed:
-            return
-        key = self._now()
-        if key != self._key:
-            self._key = key
-            self._read_soon()
         self._draw_buttons()
-
-    def put_back(self) -> None:
-        """Changes of the session were put back, by this window, another or a terminal."""
-        if not self.closed:
-            self._read()
 
     def reverting_moved(self) -> None:
         """What may be put back, or how the last revert went, is not as it was."""
         if not self.closed:
             self._draw_buttons()
 
-    def _read_soon(self) -> None:
-        """Read now, or once `EVERY` has passed since the last read."""
-        if self._later:
-            return
-        left = self._read_at + EVERY - time.monotonic()
-        if left <= 0 and not self._reading:
-            self._read()
-            return
+    def gone(self) -> None:
+        self.close()
 
-        def due() -> bool:
-            if self._reading:
-                return True
-            self._later = 0
-            self._read()
-            return False
-        self._later = GLib.timeout_add(max(50, int(left * 1000)), due)
+    def failed(self, words: str) -> None:
+        self._trouble = words
+        self._draw_buttons()
 
-    def _wanted(self) -> dict:
-        return {'contextId': self.session_id} if self.whole else {'runId': self.run_id}
-
-    def _read(self) -> None:
-        self._asked += 1
-        self.reads += 1
-        self._reading, self._read_at = True, time.monotonic()
-        asked_now, engine, session_id, scope = self._asked, self.engine, self.session_id, self._wanted()
-        run_id, known = self.run_id, set(self.started)
-
-        def read():
-            session = engine.get_session({'contextId': session_id})
-            if session is None:
-                return None
-            changes = engine.list_changes({'contextId': session_id})['changes']
-            answer = engine.diff_changes(scope)
-            changed = {change['runId'] for change in changes if not change['reverted']}
-            started, token = {}, None
-            while changed - known - set(started):
-                page = engine.list_tasks({'contextId': session_id, 'pageSize': RUNS_PAGE, 'historyLength': 0,
-                                          **({'pageToken': token} if token else {})})
-                started.update({task['id']: when(task.get('createdAt')) for task in page['tasks']})
-                token = page.get('nextPageToken')
-                if not token:
-                    break
-            run = engine.get_run({'taskId': run_id})
-            return session, changed, answer, started, ((run or {}).get('request') or {}).get('folder')
-
-        def done(result, error) -> None:
-            if self.closed or asked_now != self._asked:
-                return
-            self._reading = False
-            if error is not None:
-                self._trouble = _('The changes could not be read: {0}').format(tl.plain(str(error)))
-                self._draw_buttons()
-                return
-            if result is None:
-                self.close()  # the session was removed
-                return
-            session, changed, answer, started, folder = result
-            self._trouble = ''
-            title = tl.plain(display_chat_title(session.get('title') or ''))
-            # Translators: the title of the window with the files a session's runs changed; {title} is the session's.
-            self.set_title(_('Changes · {title}').format(title=title) if title else pgettext('window', 'Changes'))
-            self.started.update(started)
-            self.folder = folder if isinstance(folder, str) else None
-            self._offer(changed)
-            self._draw(answer, scope)
-        self.rows.call(read, done)
+    def take(self, compared: Compared, found: Found) -> None:
+        self._trouble = ''
+        title = tl.plain(display_chat_title(found.title))
+        # Translators: the title of the window with the files a session's runs changed; {title} is the session's.
+        self.set_title(_('Changes · {title}').format(title=title) if title else pgettext('window', 'Changes'))
+        self.folder = found.folder
+        self._offer(found.changed)
+        self._draw(compared)
 
     def _offer(self, changed: set) -> None:
         """The runs that changed something, those whose files commands or git changed among them, newest first; and the one
@@ -334,7 +195,7 @@ class ChangesWindow(Adw.Window):
         lines = self.rows.run_changes.answers
         self.runs = [run_id for run_id in readers if run_id in changed or run_id == self.run_id
                      or change_words.others(lines.get(run_id) or {})]
-        self.choice.offer([(run_id, run_named(run_id, prompt_of(readers[run_id]), self.started.get(run_id) or ''))
+        self.choice.offer([(run_id, run_named(run_id, prompt_of(readers[run_id]), self.reading.started.get(run_id) or ''))
                            for run_id in self.runs], self.run_id)
 
     # What is shown.
@@ -347,34 +208,35 @@ class ChangesWindow(Adw.Window):
         if self.whole:
             self.one.set_active(True)  # reads (`_scoped`)
         else:
-            self._read()
+            self.reading.read(self)
 
-    def _scoped(self, _button: Gtk.ToggleButton) -> None:
-        self.whole = not self.one.get_active()
-        self.choice.set_sensitive(not self.whole)
-        self._read()
+    def show_session(self) -> None:
+        """The changes of all the session's runs, asked for as the window is raised."""
+        self.all.set_active(True)
+
+    def _scoped(self, button: Gtk.ToggleButton) -> None:
+        self.choice.set_sensitive(self.one.get_active())
+        super()._scoped(button)
 
     def entry(self) -> Optional[dict]:
         """The file chosen, as the answer drawn has it, or as it was asked for by its path."""
-        found = next((each for each in (self.answer or {}).get('files') or () if each['path'] == self.path), None)
-        return self._alone.get(found['path'], found) if found is not None else None
+        return self.compared.entry(self.path) if self.compared is not None else None
 
-    def _draw(self, answer: dict, scope: dict) -> None:
-        other = scope != self.scope
-        self.answer, self.scope, self._alone = answer, scope, {}
-        files = answer['files']
+    def _draw(self, compared: Compared) -> None:
+        other = compared.scope != self.scope
+        self.compared = compared
+        files = compared.answer['files']
         paths = [entry['path'] for entry in files]
         if self.path not in paths or other:
             self.path = self.path if self.path in paths else paths[0] if paths else None
             self.at = None
-        self.totals.set_text(change_words.totals_words(answer) or (
-            _('This session has no changes of files.') if self.whole else _('This run has no changes of files.')))
+        self.totals.set_text(change_words.totals_words(compared.answer) or self.none_words())
         self._listing = True
         try:
             focused = self.files.get_focus_child() is not None
             self.files.remove_all()
             for entry in files:
-                row = FileRow(entry, tl.visible_line(change_words.shortened(entry['path'], self.folder)))
+                row = FileRow(entry, self.shortened(entry['path']))
                 self.files.append(row)
                 if entry['path'] == self.path:
                     self.files.select_row(row)
@@ -383,36 +245,8 @@ class ChangesWindow(Adw.Window):
         finally:
             self._listing = False
         self.files.set_visible(bool(files))
-        self._draw_outside()
+        self.draw_outside()
         self._draw_file()
-
-    def _draw_outside(self) -> None:
-        child = self.outside.get_first_child()
-        while child is not None:
-            self.outside.remove(child)
-            child = self.outside.get_first_child()
-        found = (self.answer or {}).get('outside') or {}
-        paths, more = found.get('paths') or [], found.get('more') or 0
-        said: List[tuple] = []
-        if paths:
-            said.append((change_words.outside_heading(), 'caption-heading'))
-            said += [(tl.visible_line(change_words.shortened(path, self.folder)), None) for path in paths[:MOST_OUTSIDE]]
-            more += max(0, len(paths) - MOST_OUTSIDE)
-        if more:
-            said.append((change_words.more_words(more), 'dim-label'))
-        said += [(words, 'dim-label') for words in change_words.outside_notes(self.answer or {}, self.whole)]
-        for words, style in said:
-            self.outside.append(Gtk.Label(label=words, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR,
-                                          selectable=True, css_classes=[style] if style else []))
-        self.outside.set_visible(bool(said))
-
-    def outside_shown(self) -> list:
-        """The lines under the files, for tests."""
-        found, child = [], self.outside.get_first_child()
-        while child is not None:
-            found.append(child.get_text())
-            child = child.get_next_sibling()
-        return found
 
     def rows_shown(self) -> List[FileRow]:
         found: List[FileRow] = []
@@ -432,14 +266,8 @@ class ChangesWindow(Adw.Window):
     def _draw_file(self) -> None:
         """The file chosen: its diff, or why none is shown; one left out of the answer is asked for."""
         entry = self.entry()
-        _said(self.name, tl.visible_line(change_words.shortened(entry['path'], self.folder)) if entry is not None else '')
-        words, diff = '', ''
-        if entry is not None:
-            if entry.get('notCompared') == change_words.ASK and entry['path'] not in self._alone:
-                words = _('Reading…')
-                self._ask_alone(entry['path'])
-            else:
-                words, diff = change_words.not_shown_words(entry), entry.get('diff') or ''
+        _said(self.name, self.shortened(entry['path']) if entry is not None else '')
+        words, diff = self.lines_of(self.path)
         _said(self.nothing, words)
         self.diff.show_diff(diff)
         self.scrolled.set_visible(bool(diff))
@@ -454,21 +282,9 @@ class ChangesWindow(Adw.Window):
         self._draw_place()
         self._draw_buttons()
 
-    def _ask_alone(self, path: str) -> None:
-        answer, scope = self.answer, self.scope or {}
-
-        def done(result, error) -> None:
-            if self.closed or self.answer is not answer:
-                return
-            if error is not None:
-                self._trouble = _('The changes could not be read: {0}').format(tl.plain(str(error)))
-                self._draw_buttons()
-                return
-            for entry in result['files']:
-                self._alone[entry['path']] = entry
-            if path == self.path and path in self._alone:
-                self._draw_file()
-        self.rows.call(lambda: self.engine.diff_changes({**scope, 'path': path}), done)
+    def file_read(self, path: str) -> None:
+        if path == self.path:
+            self._draw_file()
 
     # From one stretch of the diff to the next.
 
@@ -515,14 +331,7 @@ class ChangesWindow(Adw.Window):
     def _closing(self, *_args: Any) -> bool:
         if not self.closed:
             self.closed = True
-            if self._later:
-                GLib.source_remove(self._later)
-                self._later = 0
-            if self._subscription is not None:
-                try:
-                    self.engine.unsubscribe(self._subscription)
-                except Exception:
-                    log.debug('The changes’ window could not stop following its session', exc_info=True)
+            self.reading.leave(self)
             if self.rows.changes_window is self:
                 self.rows.changes_window = None
         return False
