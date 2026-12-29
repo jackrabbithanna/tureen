@@ -424,8 +424,8 @@ DESCRIPTORS = (
 )
 
 
-# The limits' groups (step 14, WP-328), in the order they stand on Preferences' Tools page and on the agent tab's Limits
-# page (which leaves out a chat's own, `widgets.session_guards`), and each one's rows in theirs.
+# The limits' groups (step 14, WP-328), in the order they stand on Preferences' Tools page, and each one's rows in
+# theirs. The agent tab's Limits page leaves out a chat's own and has the last group first (`widgets.session_guards`).
 LIMIT_ROWS = (
     (RUN_LIMITS, (settings_policy.MAX_TURNS, settings_policy.MAX_TOOL_CALLS, settings_policy.PARALLEL_CALLS,
                   settings_policy.AGENTS_AT_ONCE, settings_policy.CHAT_TOOL_ROUNDS, settings_policy.COST_BUDGET,

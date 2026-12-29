@@ -1,8 +1,8 @@
 """The Tools panel of an agent tab's side pane (step 22, WP-415), from a real window over a real engine, the host's chat
 scripted (no model is called): every tool switched with the lower half folded, the same names kept and sent through a
-draft, a session and a saved agent; an outside server's group and the search; the count under the button and the panel's
+draft, a session and a saved agent; the panel's order; an outside server's group and the search; the count under the button and the panel's
 least width; the button in the line on why Run is off; and the panel not to be used while the tab is read. That the pages
-below are seven, and the six rows of tools seen in a window of a screenshot's size, are in `test_agent_pages`. Needs a
+below are six, and the six rows of tools seen in a window of a screenshot's size, are in `test_agent_pages`. Needs a
 display."""
 import os
 import tempfile
@@ -98,6 +98,24 @@ class ToolsPanelTests(OutsideViewCase):
         self.assertEqual((self.count(saved), saved.memory_switch.get_active(), saved.agent_mark.get_visible()),
                          (f'2/{len(saved.switches.switches)}', False, False))
         self.assertEqual(self.ran(saved, 'Look around.')['tools'], named)
+
+    def test_the_plan_and_memory_come_first_and_the_search_stands_over_the_tools_it_filters(self):
+        alpha = self.serve('alpha', tool('moon'))
+        window, _first = self.window()
+        tab = self.tab(window)
+        group = self.group(tab.switches, alpha)
+        self.panel(tab)
+        parts = (tab.plan_page.switch, tab.guards.plan_first.row, tab.memory_switch, tab.tool_search, tab.tools_list,
+                 tab.switches.files_group, group)
+        pump_until(lambda: all(part.get_mapped() and part.get_height() > 0 for part in parts), timeout=WAIT)
+
+        def tops():
+            return [part.compute_bounds(tab.tools_panel)[1].get_y() for part in parts]
+        self.assertEqual(tops(), sorted(set(tops())))
+        # What the search leaves out is of the tools alone.
+        tab.tool_search.set_text('no such tool')
+        pump_until(lambda: not group.get_visible(), timeout=WAIT)
+        self.assertTrue(all(part.get_mapped() for part in parts[:4]))
 
     def test_a_server_s_group_and_the_search_in_a_panel_as_narrow_as_the_pane_may_be(self):
         alpha = self.serve('alpha', tool('moon'), tool('tide'))

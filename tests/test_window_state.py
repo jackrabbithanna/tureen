@@ -68,22 +68,22 @@ class WindowStateTests(unittest.TestCase):
 
     def test_a_first_start_opens_at_the_default_size_with_the_sidebars_shown(self):
         window = self.make_window()
-        self.assertEqual(window.get_default_size(), (1000, 800))
+        self.assertEqual(window.get_default_size(), (900, 800))
         self.assertFalse(window.is_maximized())
         self.assertEqual(self.shown(window), [True, True, True, True])
         self.assertEqual(set(self.saved().values()), {None})
 
     def test_size_and_a_hidden_sidebar_are_restored_in_the_next_window(self):
         window = self.make_window()
-        window.set_default_size(900, 650)
+        window.set_default_size(1100, 650)
         window.lookup_action('toggle_sidebar').activate(None)
         # The four sections' sidebars are one: hidden in one, hidden in all.
         self.assertEqual(self.shown(window), [False, False, False, False])
-        self.assertEqual(self.saved(), {'window-width': 900, 'window-height': 650, 'window-maximized': None,
+        self.assertEqual(self.saved(), {'window-width': 1100, 'window-height': 650, 'window-maximized': None,
                                         'sidebar-shown': False, 'side-pane-shown': None, 'side-pane-width': None})
         self.close(window)
         window = self.make_window()
-        self.assertEqual(window.get_default_size(), (900, 650))
+        self.assertEqual(window.get_default_size(), (1100, 650))
         self.assertEqual(self.shown(window), [False, False, False, False])
         window.sections['images'].split_view.set_show_sidebar(True)
         self.assertEqual(self.shown(window), [True, True, True, True])
@@ -93,19 +93,19 @@ class WindowStateTests(unittest.TestCase):
         # Asked of a window not yet shown, so the answer is GTK's own: a display with no window manager (the
         # test server's) never maximizes a window it shows.
         window = self.make_window()
-        window.set_default_size(900, 650)
+        window.set_default_size(1100, 650)
         window.maximize()
         self.assertTrue(window.is_maximized())
         self.assertTrue(self.settings.get_boolean('window-maximized'))
-        self.assertEqual((self.settings.get_int('window-width'), self.settings.get_int('window-height')), (900, 650))
+        self.assertEqual((self.settings.get_int('window-width'), self.settings.get_int('window-height')), (1100, 650))
         self.close(window)
         window = self.make_window()
-        self.assertEqual(window.get_default_size(), (900, 650))
+        self.assertEqual(window.get_default_size(), (1100, 650))
         self.assertTrue(window.is_maximized())
         window.unmaximize()
         self.assertFalse(window.is_maximized())
         self.assertFalse(self.settings.get_boolean('window-maximized'))
-        self.assertEqual(window.get_default_size(), (900, 650))
+        self.assertEqual(window.get_default_size(), (1100, 650))
 
     def test_a_narrow_window_hiding_the_sidebar_is_not_saved_as_hidden(self):
         window = self.make_window()
@@ -133,9 +133,9 @@ class WindowStateTests(unittest.TestCase):
             window = self.make_window()
         self.assertEqual(len(logged.output), 1)
         self.assertIsNone(window.settings)
-        self.assertEqual(window.get_default_size(), (1000, 800))
+        self.assertEqual(window.get_default_size(), (900, 800))
         self.assertEqual(self.shown(window), [True, True, True, True])
-        window.set_default_size(900, 650)
+        window.set_default_size(1100, 650)
         window.lookup_action('toggle_sidebar').activate(None)
         self.assertEqual(self.shown(window), [False, False, False, False])
         self.assertEqual(set(self.saved().values()), {None})

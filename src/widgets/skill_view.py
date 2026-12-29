@@ -1,5 +1,5 @@
 """One skill, shown whole and changed in nothing (step 13, WP-304): `SkillView`, a plain widget any page or dialog holds,
-and `SkillDialog`, the dialog an agent tab's Skills page opens it in.
+and `SkillDialog`, the dialog an agent tab's Skills panel opens it in.
 
 It asks the engine for the skill (`skills/get`) on a worker and says what `tureen skills show` says, a row each: its
 name, place, folder and description, whether it is on and its marks, its version, licence and compatibility where it has

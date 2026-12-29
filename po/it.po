@@ -15105,8 +15105,8 @@ msgid "Clear"
 msgstr "Cancella"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "Nessuna scelta. La pagina Skill di una scheda conserva una scelta per una cartella."
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "Nessuna scelta. Una scelta per una cartella si conserva sotto Skill nel riquadro laterale di una scheda."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"

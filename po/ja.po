@@ -14836,8 +14836,8 @@ msgid "Clear"
 msgstr "消去"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "何も選択されていません。タブの「スキル」ページで、フォルダーの選択を保存できます。"
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "何も選択されていません。タブのサイドペインの「スキル」で、フォルダーの選択を保存できます。"
 
 #: src/widgets/agent_folders.py
 msgid "Ask"

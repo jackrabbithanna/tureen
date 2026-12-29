@@ -22,8 +22,9 @@ from src.agent import presets
 from src.agent.loop import AgentKind
 from src.engine import records as rec
 from src.settings_policy import CHAT_TOOL_ROUNDS, COST_BUDGET, MAX_MINUTES, MAX_TOOL_CALLS, MAX_TURNS, unstopped_words
-from src.settings_registry import (ASSUMED_CONTEXT, CHAT_AUTOCOMPACT, LIMIT_KEYS, LIMIT_ROWS, MAX_OUTPUT, MAX_RESULT,
-                                   NOTIFY_AGENT_MESSAGE, READING_FACTOR, RESULT_SHARE)
+from src.settings_registry import (ASSUMED_CONTEXT, AUTOCOMPACT, CHAT_AUTOCOMPACT, LIMIT_KEYS, LIMIT_ROWS, MAX_OUTPUT, MAX_RESULT,
+                                   NOTIFY_AGENT_MESSAGE, READING_FACTOR, RESULT_SHARE, SUMMARY_KEPT, SUMMARY_LIMITS,
+                                   SUMMARY_MODEL)
 from src.widgets.run_split import OPEN_DRAG
 from src.widgets.session_guards import ASKING
 from src.window import TureenWindow
@@ -161,9 +162,9 @@ class AgentPagesTests(AgentCase):
         tab = self.ready(self.opened(window.new_agent_tab()))
         pump_until(lambda: tab.guards.roles is not None and tab.guards.pickers, timeout=WAIT)
         self.assertEqual(list(tab.page_scrollers),
-                         ['folders', 'agents', 'skills', 'models', 'asking', 'limits', 'instructions'])
+                         ['folders', 'agents', 'models', 'asking', 'limits', 'instructions'])
         self.assertEqual([tab.pages.get_page(scroller).get_title() for scroller in tab.page_scrollers.values()][1:],
-                         [_('Sub-agents'), _('Skills'), _('Models'), _('Asking'), _('Limits'), _('Instructions')])
+                         [_('Sub-agents'), _('Models'), _('Asking'), _('Limits'), _('Instructions')])
         self.assertIs(tab.switcher.get_stack(), tab.pages)
         for name, scroller in tab.page_scrollers.items():
             with self.subTest(page=name):
@@ -205,11 +206,9 @@ class AgentPagesTests(AgentCase):
             self.assertTrue(Gtk.test_accessible_has_property(widget, Gtk.AccessibleProperty.LABEL), widget)
 
     def test_thinking_sits_right_of_the_model_in_the_agent_s_row_and_run_at_the_task_s_right(self):
-        window, _first = self.window()
-        # In a window with room for the row on one line: at the default width, 1000 px since step 22 with the side
+        # In a window with room for the row on one line: at the default width, 900 px since step 22 (WP-420), with the side
         # pane's strip beside the run, the row wraps and Thinking stands under the model (CI, 2026-12-28).
-        window.set_size_request(1400, -1)
-        pump_until(lambda: window.get_width() >= 1400, timeout=WAIT)
+        window = self.sized()
         tab = self.ready(self.opened(window.new_agent_tab()))
         model, thinking = tab.picker.input.model_dropdown, tab.picker.input.thinking_dropdown
         pump_until(lambda: thinking.get_mapped() and thinking.get_width() > 0
@@ -498,8 +497,12 @@ class AgentPagesTests(AgentCase):
             return [row.get_title() for row in find(page, Adw.PreferencesRow) if row.get_title()]
         # A chat's rounds of tool calls and its Autocompact are a chat's: an agent's run never reads them.
         chat = (CHAT_TOOL_ROUNDS, CHAT_AUTOCOMPACT)
-        shown = [(group, [key for key in keys if key not in chat]) for group, keys in LIMIT_ROWS]
-        self.assertEqual(list(guards.limits), [key for key in LIMIT_KEYS if key not in chat])
+        # Preferences has compacting last, the tab first (WP-420); the others are in Preferences' order.
+        *others, compacting = [(group, [key for key in keys if key not in chat]) for group, keys in LIMIT_ROWS]
+        self.assertEqual(compacting, (SUMMARY_LIMITS, [AUTOCOMPACT, SUMMARY_MODEL, SUMMARY_KEPT]))
+        shown = [compacting, *others]
+        self.assertEqual(list(guards.limits), [key for _group, keys in shown for key in keys])
+        self.assertEqual(set(guards.limits), set(LIMIT_KEYS) - set(chat))
         self.assertEqual([label.get_text() for label in find(guards.limits_page, Gtk.Label)
                           if label.has_css_class('heading')], [group.title() for group, _keys in shown])
         for group, keys in shown:

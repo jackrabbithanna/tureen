@@ -44,7 +44,7 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   they then read and where it goes, and off at once), whether an agent's run there reads its project's
   instructions file, `AGENTS.md` (`instructions`, WP-264: Ask, Read or Do Not Read, the run's question's answer kept
   here too), whether it is offered the project's skills (`skills`, WP-302, the same three), what the folder keeps of
-  skills by name with a button that clears it (`skillChoices`, WP-305: a tab's Skills page keeps them), its variables (a
+  skills by name with a button that clears it (`skillChoices`, WP-305: a tab's Skills panel keeps them), its variables (a
   secret one typed into a password entry, kept in the keyring and never shown again, only said to be kept and
   replaceable), the bind-backs Tureen suggests and the user confirms (`suggestedBinds`, `binds`; C32), its repositories and what holds the git tool (`repositories`,
   `gitHeld`, with Look Again: `folders/update {repositories: "rescan"}`, asked first where something is held or a
@@ -1248,7 +1248,7 @@ class FolderEditor:
         self.skills.handler_unblock(self._skills_handler)
         kept = folder.get('skillChoices') or {}
         self.kept_skills.set_subtitle(skill_line(kept_words(kept)) if kept else
-                                      _('Nothing chosen. A tab’s Skills page keeps a choice for a folder.'))
+                                      _('Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane.'))
         self.clear_skills.set_sensitive(bool(kept))
         self._fill_variables()
         self._fill_binds()

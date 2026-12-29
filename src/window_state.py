@@ -16,7 +16,7 @@ WIDTH_KEY = 'window-width'
 PANE_KEYS = (('side-pane-shown', 'open'), ('side-pane-width', 'width'))
 # The side pane's width at first and its least, and the least it leaves the run beside it before it lies over it, in
 # pixels. At `NARROW` sp or less the sidebar folds away (`narrow` in window.ui) and the window is not widened.
-PANE_WIDTH = 600
+PANE_WIDTH = 680
 PANE_LEAST = 360
 RUN_LEAST = 480
 NARROW = 800

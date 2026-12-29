@@ -15255,8 +15255,8 @@ msgid "Clear"
 msgstr "مسح"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "لم يُختر شيء. تحفظ صفحة المهارات في اللسان اختيارًا للمجلد."
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "لم يُختر شيء. يُحفظ اختيار للمجلد ضمن «المهارات» في اللوحة الجانبية للسان."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"

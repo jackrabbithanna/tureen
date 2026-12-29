@@ -792,7 +792,6 @@ class AgentViewTests(AgentCase):
         self.assertIs(tab.folders.note.get_parent().get_parent(), editor)
         self.assertTrue(tab.pages.is_ancestor(editor) and tab.switcher.is_ancestor(editor))
         for name, each in (('folders', tab.folders), ('agents', tab.agents_list),
-                           ('skills', tab.skills_page),
                            ('models', tab.guards.models_page), ('asking', tab.guards.asking_page),
                            ('limits', tab.guards.limits_page),
                            ('instructions', tab.instructions)):

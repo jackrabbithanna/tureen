@@ -14,9 +14,9 @@ the profile its runs start from; its owner places `models_page`, `asking_page`, 
   (`approval.plan_first`, WP-285) is one of them, though its row (`plan_first`) is placed by the owner on the Tools panel.
   The owner places the switch of the agent's question to the person at the head of the page's list (`place_ask`,
   WP-290): a tool's switch, stored in the session's tools and not here.
-- **Limits** (step 14, WP-328): Preferences' five groups of limits with their rows (`LIMITS`), all but a chat's rounds
-  of tool calls and its Autocompact, which an agent's run never reads; among the `overrides` and written as the asking rows are. A limit
-  that may be unlimited has its warning under it where a person emptied it (`UnstoppedNotes`), by the values the
+- **Limits** (step 14, WP-328): Preferences' five groups of limits with their rows (`LIMITS`), compacting first, all but a
+  chat's rounds of tool calls and its Autocompact, which an agent's run never reads; among the `overrides` and written
+  as the asking rows are. A limit that may be unlimited has its warning under it where a person emptied it (`UnstoppedNotes`), by the values the
   session's runs would have.
 
 Before there is a session the choices are the draft's (`values`, `restore`, and `changed` when one is made), sent
@@ -35,7 +35,7 @@ from gi.repository import Adw, GObject, Gtk
 
 from ..allowed_entries import merged
 from ..settings_policy import CHAT_TOOL_ROUNDS, HOST_SEARCH_ASKING, PLAN_FIRST, UNLIMITED
-from ..settings_registry import CHAT_AUTOCOMPACT, LIMIT_ROWS, default_registry
+from ..settings_registry import CHAT_AUTOCOMPACT, LIMIT_ROWS, SUMMARY_LIMITS, default_registry
 from .role_picker import RolePicker, entries_of
 from .setting_rows import ModelSettingRow, SettingRow, UnstoppedNotes
 from .timeline import plain
@@ -50,8 +50,10 @@ ASKING = (*RISK_ASKING, HOST_SEARCH_ASKING)
 PLANNER = 'planner'
 # The limits a chat alone goes by, which an agent's run never reads.
 CHAT_LIMITS = (CHAT_AUTOCOMPACT, CHAT_TOOL_ROUNDS)
-# The limits a session may have of its own: each group with its keys, in Preferences' order.
-LIMITS = tuple((group, tuple(key for key in keys if key not in CHAT_LIMITS)) for group, keys in LIMIT_ROWS)
+# The limits a session may have of its own: each group with its keys, compacting first and the others in
+# Preferences' order (WP-420).
+LIMITS = tuple((group, tuple(key for key in keys if key not in CHAT_LIMITS))
+               for group, keys in sorted(LIMIT_ROWS, key=lambda row: row[0] is not SUMMARY_LIMITS))
 # The settings the panel writes to the session's layer: the asking rows, the limits, and Plan first, whose row is on the
 # Tools panel.
 OVERRIDES = (*ASKING, *(key for _group, keys in LIMITS for key in keys), PLAN_FIRST)

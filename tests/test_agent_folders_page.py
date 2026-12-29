@@ -567,13 +567,13 @@ class EditorTests(FoldersPageCase):
         self.assertEqual(editor.instructions.get_selected(), 0)
 
     def test_what_the_folder_keeps_of_skills_is_named_by_state_and_cleared(self):
-        """WP-305: kept by a tab's Skills page; read again on the notice as the page's other rows are."""
+        """WP-305: kept by a tab's Skills panel; read again on the notice as the page's other rows are."""
         folder = self.granted(self.work)
         other = self.granted(self.other)
         self.page.refresh()
         editor = self.editor(folder)
         row, clear = editor.kept_skills, editor.clear_skills
-        nothing = 'Nothing chosen. A tab’s Skills page keeps a choice for a folder.'
+        nothing = 'Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane.'
         self.assertEqual((row.get_title(), row.get_subtitle(), row.get_use_markup(), clear.get_label(),
                           clear.get_sensitive()), ('Skills Chosen for This Folder', nothing, False, 'Clear', False))
         for kept, said in (({'b': 'off', 'c': 'always', 'a': 'off'}, 'Off: b, a. Always loaded: c.'),

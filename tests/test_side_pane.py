@@ -41,7 +41,7 @@ def pressed(side):
 class SidePaneTests(unittest.TestCase):
     """The pane by itself, in a window of the width asked for."""
 
-    def shown(self, width=1200, direction=Gtk.TextDirection.LTR):
+    def shown(self, width=1300, direction=Gtk.TextDirection.LTR):
         self.entry = Gtk.Entry(valign=Gtk.Align.START, hexpand=True)
         self.content = Gtk.Box()
         self.content.append(self.entry)
@@ -81,14 +81,14 @@ class SidePaneTests(unittest.TestCase):
     def test_a_button_opens_its_panel_swaps_and_closes(self):
         side = self.shown()
         side.buttons['second'].emit('clicked')
-        self.laid(side, 1200 - STRIP_WIDTH - 600, 600)
+        self.laid(side, 1300 - STRIP_WIDTH - 680, 680)
         self.assertEqual((pressed(side), side.stack.get_visible_child_name()), (['second'], 'second'))
         side.buttons['first'].emit('clicked')
         self.assertEqual((pressed(side), side.stack.get_visible_child_name(), side.shown), (['first'], 'first', True))
-        self.laid(side, 1200 - STRIP_WIDTH - 600, 600)
+        self.laid(side, 1300 - STRIP_WIDTH - 680, 680)
         side.buttons['first'].emit('clicked')
         self.assertEqual((pressed(side), side.shown), ([], False))
-        self.laid(side, 1200 - STRIP_WIDTH, None)
+        self.laid(side, 1300 - STRIP_WIDTH, None)
         side.toggle()
         self.assertEqual(pressed(side), ['first'])
 
@@ -96,7 +96,7 @@ class SidePaneTests(unittest.TestCase):
         side = self.shown()
         state = PaneState()
         state.share(side)
-        beside = STRIP_WIDTH + 600 + RUN_LEAST
+        beside = STRIP_WIDTH + 680 + RUN_LEAST
         self.assertEqual([side.fits('second', width) for width in (beside - 1, beside)], [False, True])
         side.add_panel('wide', 'Wide', ICON, Gtk.Box(width_request=700))
         self.assertFalse(side.fits('wide', beside))
@@ -129,13 +129,13 @@ class SidePaneTests(unittest.TestCase):
         self.assertIs(self.window.get_focus(), held)
 
     def test_the_pane_lies_over_a_run_too_narrow_and_stands_beside_it_again(self):
-        fits = STRIP_WIDTH + 600 + RUN_LEAST
+        fits = STRIP_WIDTH + 680 + RUN_LEAST
         side = self.shown(fits)
         side.toggle()
-        self.laid(side, RUN_LEAST, 600)
+        self.laid(side, RUN_LEAST, 680)
         self.assertFalse(side.over)
         self.resize(fits - 1)
-        self.laid(side, 600 + RUN_LEAST - 1, 600)
+        self.laid(side, 680 + RUN_LEAST - 1, 680)
         self.assertTrue(side.over)
         self.assertEqual(self.left(side.pane, side), RUN_LEAST - 1)
         # The least width asked of the window is not the pane's.
@@ -143,7 +143,7 @@ class SidePaneTests(unittest.TestCase):
         self.resize(400)
         self.laid(side, 400 - STRIP_WIDTH, 400 - STRIP_WIDTH)
         self.resize(fits)
-        self.laid(side, RUN_LEAST, 600)
+        self.laid(side, RUN_LEAST, 680)
         self.assertFalse(side.over)
 
     def drag(self, side, *steps):
@@ -165,10 +165,10 @@ class SidePaneTests(unittest.TestCase):
                 state = PaneState()
                 state.share(side)
                 side.toggle()
-                self.laid(side, 1300 - STRIP_WIDTH - 600, 600)
+                self.laid(side, 1300 - STRIP_WIDTH - 680, 680)
                 self.drag(side, 40 * sign, 60 * sign)
-                self.assertEqual((side.moves, state.width), ([-40, -60], 500))
-                self.laid(side, 1300 - STRIP_WIDTH - 500, 500)
+                self.assertEqual((side.moves, state.width), ([-40, -60], 580))
+                self.laid(side, 1300 - STRIP_WIDTH - 580, 580)
                 # No narrower than its least, and beside the run no wider than leaves the run its own.
                 self.drag(side, 700 * sign)
                 self.assertEqual(state.width, PANE_LEAST)
@@ -183,14 +183,14 @@ class SidePaneTests(unittest.TestCase):
                 state = PaneState()
                 state.share(side)
                 side.toggle()
-                self.laid(side, 1300 - STRIP_WIDTH - 600, 600)
+                self.laid(side, 1300 - STRIP_WIDTH - 680, 680)
                 self.assertTrue(side.handle.grab_focus())
                 self.assertIs(self.window.get_focus(), side.handle)
                 self.assertEqual(side.handle.get_accessible_role(), Gtk.AccessibleRole.SEPARATOR)
-                for key, wide in ((wider, 600 + STEP), (wider, 600 + 2 * STEP), (narrower, 600 + STEP)):
+                for key, wide in ((wider, 680 + STEP), (wider, 680 + 2 * STEP), (narrower, 680 + STEP)):
                     self.assertTrue(side.keys.emit('key-pressed', key, 0, 0))
                     self.assertEqual(state.width, wide)
-                self.laid(side, 1300 - STRIP_WIDTH - 600 - STEP, 600 + STEP)
+                self.laid(side, 1300 - STRIP_WIDTH - 680 - STEP, 680 + STEP)
                 self.assertFalse(side.keys.emit('key-pressed', Gdk.KEY_Up, 0, 0))
                 for _time in range(40):
                     side.keys.emit('key-pressed', narrower, 0, 0)
@@ -224,10 +224,10 @@ class SidePaneTests(unittest.TestCase):
     def test_the_pane_and_its_strip_are_at_the_left_in_a_right_to_left_language(self):
         side = self.shown(direction=Gtk.TextDirection.RTL)
         side.toggle()
-        self.laid(side, 1200 - STRIP_WIDTH - 600, 600)
+        self.laid(side, 1300 - STRIP_WIDTH - 680, 680)
         self.assertEqual([self.left(part, side) for part in (side.strip, side.pane, self.content)],
-                         [0, STRIP_WIDTH, STRIP_WIDTH + 600])
-        self.assertEqual(self.left(side.handle, side), STRIP_WIDTH + 600 - side.handle.get_width())
+                         [0, STRIP_WIDTH, STRIP_WIDTH + 680])
+        self.assertEqual(self.left(side.handle, side), STRIP_WIDTH + 680 - side.handle.get_width())
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'Window tests require a display')
@@ -265,13 +265,13 @@ class WindowPaneTests(AgentCase):
     def test_an_agent_s_tab_has_its_strip_and_the_key_does_nothing_where_the_tab_has_no_pane(self):
         window = self.window()
         tab = self.opened(window.new_agent_tab())
-        self.assertEqual((tab.side.strip.get_visible(), list(tab.side.buttons)), (True, ['plan', 'changes', 'tools']))
+        self.assertEqual((tab.side.strip.get_visible(), list(tab.side.buttons)), (True, ['plan', 'changes', 'tools', 'skills']))
         window.section_stack.set_visible_child_name('chats')
         self.key(window)
-        self.assertEqual((tab.side.open, self.widths(window)), (False, (1000, 1000)))
+        self.assertEqual((tab.side.open, self.widths(window)), (False, (900, 900)))
         window.section_stack.set_visible_child_name('agents')
         self.key(window)
-        self.assertEqual((pressed(tab.side), self.widths(window)), (['plan'], (1600, 1000)))
+        self.assertEqual((pressed(tab.side), self.widths(window)), (['plan'], (1580, 900)))
 
     def test_the_key_and_its_line_in_the_shortcuts_window(self):
         app = TureenApplication('0.0.0')
@@ -291,23 +291,23 @@ class WindowPaneTests(AgentCase):
         tab = self.agent(window)
         for _time in range(10):
             self.key(window)
-            self.assertEqual((self.widths(window), self.sidebar(window)), ((1600, 1000), (250, 250)))
+            self.assertEqual((self.widths(window), self.sidebar(window)), ((1580, 900), (225, 225)))
             other = 'second' if tab.side.chosen == 'first' else 'first'
             tab.side.buttons[other].emit('clicked')
-            self.assertEqual((pressed(tab.side), self.widths(window)), ([other], (1600, 1000)))
+            self.assertEqual((pressed(tab.side), self.widths(window)), ([other], (1580, 900)))
             tab.side.buttons[other].emit('clicked')
-            self.assertEqual((self.widths(window), self.sidebar(window)), ((1000, 1000), (220, 300)))
+            self.assertEqual((self.widths(window), self.sidebar(window)), ((900, 900), (220, 300)))
 
     def test_what_is_given_back_after_a_drag_and_after_a_resize_by_hand(self):
         window = self.window()
         tab = self.agent(window)
         self.key(window)
         tab.side.pane_width = 700  # as a drag's end has it
-        self.assertEqual((self.widths(window), self.settings.get_int('side-pane-width')), ((1600, 1000), 700))
+        self.assertEqual((self.widths(window), self.settings.get_int('side-pane-width')), ((1580, 900), 700))
         self.key(window)
-        self.assertEqual(self.widths(window), (1000, 1000))
+        self.assertEqual(self.widths(window), (900, 900))
         self.key(window)
-        self.assertEqual(self.widths(window), (1700, 1000))
+        self.assertEqual(self.widths(window), (1600, 900))
         window.set_default_size(1800, 800)
         self.assertEqual(self.widths(window), (1800, 1100))
         self.key(window)
@@ -318,30 +318,30 @@ class WindowPaneTests(AgentCase):
         window.set_default_size(1100, 800)
         self.agent(window)
         self.key(window)
-        self.assertEqual(self.widths(window), (1700, 1100))
+        self.assertEqual(self.widths(window), (1780, 1100))
         window = self.window()
         self.assertEqual(self.widths(window), (1100, 1100))
         tab = self.agent(window)
-        self.assertEqual((tab.side.shown, self.widths(window)), (True, (1700, 1100)))
+        self.assertEqual((tab.side.shown, self.widths(window)), (True, (1780, 1100)))
 
     def test_a_maximized_window_is_asked_for_nothing_and_gives_back_once_restored(self):
         window = self.window()
         tab = self.agent(window)
         window.maximize()
         self.key(window)
-        self.assertEqual((tab.side.shown, self.widths(window)), (True, (1000, 1000)))
+        self.assertEqual((tab.side.shown, self.widths(window)), (True, (900, 900)))
         pump_until(lambda: not window._was_free, timeout=WAIT)
         window.unmaximize()
         pump_until(lambda: window._was_free, timeout=WAIT)  # read, in its idle
-        self.assertEqual(self.widths(window), (1000, 1000))
+        self.assertEqual(self.widths(window), (900, 900))
         self.key(window)
         self.key(window)
-        self.assertEqual(self.widths(window), (1600, 1000))
+        self.assertEqual(self.widths(window), (1580, 900))
         window.maximize()
         self.key(window)
-        self.assertEqual(self.widths(window), (1600, 1000))
+        self.assertEqual(self.widths(window), (1580, 900))
         window.unmaximize()
-        pump_until(lambda: self.widths(window) == (1000, 1000), timeout=WAIT)
+        pump_until(lambda: self.widths(window) == (900, 900), timeout=WAIT)
 
     def test_opened_then_maximized_or_maximized_then_opened_the_sidebars_are_held_alike(self):
         for first in ('opened', 'maximized'):
@@ -351,15 +351,15 @@ class WindowPaneTests(AgentCase):
                 with patch.object(window, 'get_width', return_value=2195):  # as the desktop gives a maximized one
                     if first == 'opened':
                         self.key(window)
-                        self.assertEqual(self.sidebar(window), (250, 250))
+                        self.assertEqual(self.sidebar(window), (225, 225))
                     window.maximize()
                     if first == 'maximized':
                         self.key(window)
                     pump_until(lambda: self.sidebar(window) == (300, 300), timeout=WAIT)
                     window.unmaximize()
-                    pump_until(lambda: self.sidebar(window) == (250, 250), timeout=WAIT)
+                    pump_until(lambda: self.sidebar(window) == (225, 225), timeout=WAIT)
                 self.key(window)
-                pump_until(lambda: self.widths(window) == (1000, 1000), timeout=WAIT)
+                pump_until(lambda: self.widths(window) == (900, 900), timeout=WAIT)
 
     def test_a_window_started_maximized_holds_its_sidebars_once_it_has_a_width(self):
         window = self.window()
@@ -375,7 +375,7 @@ class WindowPaneTests(AgentCase):
         window = self.window()
         self.agent(window)
         self.key(window)
-        self.assertEqual(self.widths(window), (1600, 1000))
+        self.assertEqual(self.widths(window), (1580, 900))
         window.destroy()  # and still held here, as by the test
         self.settings.set_int('window-width', 1234)
         self.settings.set_boolean('side-pane-shown', False)
@@ -389,13 +389,13 @@ class WindowPaneTests(AgentCase):
         self.key(window)
         window.close_tab(two)
         pump_until(lambda: window.sections['agents'].tabs() == [one], timeout=WAIT)
-        self.assertEqual(self.widths(window), (1600, 1000))
+        self.assertEqual(self.widths(window), (1580, 900))
         window.close_tab(one)
         pump_until(lambda: not window.sections['agents'].tabs(), timeout=WAIT)
-        self.assertEqual((self.widths(window), self.sidebar(window)), ((1000, 1000), (220, 300)))
+        self.assertEqual((self.widths(window), self.sidebar(window)), ((900, 900), (220, 300)))
         # The pane stays open for the next tab, for which the window widens again.
         self.agent(window)
-        self.assertEqual(self.widths(window), (1600, 1000))
+        self.assertEqual(self.widths(window), (1580, 900))
 
     def test_the_states_of_the_desktop_in_which_the_width_is_not_the_window_s(self):
         """Tiled and in full screen: no display of the tests has them, so the surface is stood in for."""
@@ -410,7 +410,7 @@ class WindowPaneTests(AgentCase):
         window = self.window()
         self.assertEqual(window.narrow.get_condition().to_string(), f'max-width: {NARROW}sp')
         tab = self.agent(window)
-        for width, asked in ((NARROW, NARROW), (NARROW + 1, NARROW + 601)):
+        for width, asked in ((NARROW, NARROW), (NARROW + 1, NARROW + 681)):
             window.set_default_size(width, 800)
             self.key(window)
             self.assertEqual((tab.side.shown, self.widths(window)), (True, (asked, width)))
@@ -423,23 +423,23 @@ class WindowPaneTests(AgentCase):
         self.key(window)
         for section in ('chats', 'knowledge', 'agents'):
             window.section_stack.set_visible_child_name(section)
-            self.assertEqual(self.widths(window), (1600, 1000))
+            self.assertEqual(self.widths(window), (1580, 900))
         self.key(window)
-        self.assertEqual(self.widths(window), (1000, 1000))
+        self.assertEqual(self.widths(window), (900, 900))
 
     def test_two_tabs_have_one_pane_open_and_one_width_and_each_its_own_panel(self):
         window = self.window()
         one = self.agent(window)
         one.side.show_panel('second')
         two = self.agent(window)
-        self.assertEqual((pressed(one.side), pressed(two.side), self.widths(window)), (['second'], ['plan'], (1600, 1000)))
+        self.assertEqual((pressed(one.side), pressed(two.side), self.widths(window)), (['second'], ['plan'], (1580, 900)))
         two.side.pane_width = 640
         self.assertEqual(one.side.pane_width, 640)
         self.key(window)
-        self.assertEqual((one.side.shown, two.side.shown, self.widths(window)), (False, False, (1000, 1000)))
+        self.assertEqual((one.side.shown, two.side.shown, self.widths(window)), (False, False, (900, 900)))
         window.select_tab(one)
         self.key(window)
-        self.assertEqual((pressed(one.side), pressed(two.side), self.widths(window)), (['second'], ['plan'], (1640, 1000)))
+        self.assertEqual((pressed(one.side), pressed(two.side), self.widths(window)), (['second'], ['plan'], (1540, 900)))
 
     def test_a_window_shown_saves_its_width_without_the_pane_and_asks_for_it_back(self):
         window = self.window()
@@ -455,9 +455,9 @@ class WindowPaneTests(AgentCase):
                     patch.object(window, 'set_default_size', side_effect=lambda *size: (asked.append(size[0]), ask(*size))):
                 self.key(window)
                 pump_until(lambda: not window._reading_width and tab.side.pane.get_mapped(), timeout=WAIT)
-                self.assertEqual((asked, self.settings.get_int('window-width')), ([width + 600], width))
+                self.assertEqual((asked, self.settings.get_int('window-width')), ([width + 680], width))
                 self.key(window)
-                self.assertEqual((asked, self.settings.get_int('window-width')), ([width + 600, width], width))
+                self.assertEqual((asked, self.settings.get_int('window-width')), ([width + 680, width], width))
                 pump_until(lambda: not window._reading_width and not tab.side.pane.get_mapped(), timeout=WAIT)
 
 

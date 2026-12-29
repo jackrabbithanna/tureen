@@ -3,7 +3,7 @@
   <!-- The window's state, and nothing else: only the window reads these, and losing them costs nothing. -->
   <schema id="io.github.jackrabbithanna.Tureen" path="/io/github/jackrabbithanna/Tureen/">
     <key name="window-width" type="i">
-      <default>1000</default>
+      <default>900</default>
       <summary>Window width</summary>
       <description>The width of the main window when it is not maximized, without its side pane.</description>
     </key>
@@ -29,7 +29,7 @@
     </key>
     <key name="side-pane-width" type="i">
       <range min="360" max="10000"/>
-      <default>600</default>
+      <default>680</default>
       <summary>Side pane width</summary>
       <description>The width of the pane beside an agent's run.</description>
     </key>

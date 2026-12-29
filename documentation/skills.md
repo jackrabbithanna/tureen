@@ -73,11 +73,11 @@ There are other ways a skill gets into a run:
 - Always loaded: a skill the tab has at **Always Loaded** is loaded as each run begins, for up to 8 skills.
 - In a [sub-agent](agents.md#sub-agents): each has the run's list and the tools, and loads for itself. The orchestrator can name up to 8 skills a sub-agent begins with.
 - In a [recipe](recipes.md#the-file-format-1): a recipe with a prompt may name up to 64 skills in `skills`. Its run is offered those that are on here, and no other. A recipe that names none is offered none, and neither is one run as a sub-agent.
-- In a [saved agent](agents.md#saved-agents): it keeps what the tab's Skills page was set to. One you import switches nothing on: it says which skills it names that are not on here.
+- In a [saved agent](agents.md#saved-agents): it keeps what was set under **Skills** in the tab's side pane. One you import switches nothing on: it says which skills it names that are not on here.
 
 ## Choosing
 
-The **Skill Manager** says which skills are on for all of Tureen. The **Skills** page of an Agents tab narrows that for the session:
+The **Skill Manager** says which skills are on for all of Tureen. **Skills** in an Agents tab's side pane narrows that for the session:
 
 - **Skills**, the first switch, is for all of them: **Off, a run is offered no skills and loads none.**
 - Under it is each skill a run would be offered, with a choice:

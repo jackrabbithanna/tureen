@@ -15134,8 +15134,8 @@ msgid "Clear"
 msgstr "Εκκαθάριση"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "Δεν έχει επιλεγεί τίποτα. Η σελίδα Δεξιότητες μιας καρτέλας φυλάσσει μια επιλογή για έναν φάκελο."
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "Δεν έχει επιλεγεί τίποτα. Μια επιλογή για έναν φάκελο φυλάσσεται στις Δεξιότητες του πλευρικού πλαισίου μιας καρτέλας."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"

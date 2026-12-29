@@ -14839,8 +14839,8 @@ msgid "Clear"
 msgstr "지우기"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "선택한 항목이 없습니다. 탭의 스킬 페이지에서 폴더의 선택을 저장합니다."
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "선택한 항목이 없습니다. 탭의 사이드 창에 있는 스킬에서 폴더의 선택을 저장합니다."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"

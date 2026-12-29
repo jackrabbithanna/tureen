@@ -15109,8 +15109,8 @@ msgid "Clear"
 msgstr "Borrar"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "Nada elegido. La página Habilidades de una pestaña guarda una elección para una carpeta."
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "Nada elegido. Una elección para una carpeta se guarda en Habilidades, en el panel lateral de una pestaña."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"

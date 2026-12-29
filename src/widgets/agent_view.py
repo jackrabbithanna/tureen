@@ -33,13 +33,13 @@ The run's area and the editor are split by a handle the person drags (`RunSplit`
 height to begin with. The editor holds the agent's row (the agent chosen, its host and model, thinking, and a menu of
 the draft's and the run's actions), the task with Run at its right and the line on why Run is off under it, then a
 switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders (with the notes agents keep of
-those chosen, `folder_notes`, WP-382), Sub-agents, Skills
-(`skills_page`, WP-304: what a run would be offered and what the session chooses of each), Models, Asking (with, at its
-head, the switch of the agent's question to the person, `ask_switch`, WP-290), Limits (WP-328), and
+those chosen, `folder_notes`, WP-382), Sub-agents, Models, Asking (with, at its head, the switch of the agent's question
+to the person, `ask_switch`, WP-290), Limits (WP-328), and
 Instructions, the orchestrator's own for this tab in place of the setting's (`_system`, the session's
 `request.system`). Beside both parts, the tab's full height, is the side pane (`side`, WP-412), whose panels are the
-session's plan (`plan_page`, WP-413), what its runs changed (`changes_panel`, WP-414) and the tools (`tools_panel`,
-WP-415: a search, Tureen's, the plan's switches, Memory, Files and Commands, and each outside server's).
+session's plan (`plan_page`, WP-413), what its runs changed (`changes_panel`, WP-414), the tools (`tools_panel`,
+WP-415: the plan's switches, Memory, then a search over Tureen's, Files and Commands, and each outside server's) and the
+skills (`skills_page` in `skills_panel`, WP-420: what a run would be offered and what the session chooses of each).
 In recipe mode the form and the folder picker scroll together above Run, and the run's area has at least half of the
 tab's height to begin with. Run stays in view in both, with the line on why it is off.
 
@@ -1128,7 +1128,7 @@ class AgentTab(Gtk.Box):
         # (`agents_on`).
         self._agent_recipes = None
         # What is chosen of skills (the request's `skills`, None: nothing): the session's or the saved agent's, kept as
-        # it came until the person changes it on the Skills page.
+        # it came until the person changes it on the Skills panel.
         self._skill_choice = None
         # Whether the agent has the notes kept between sessions (the request's `memory`, None: as the setting says).
         self._memory = None
@@ -1365,7 +1365,7 @@ class AgentTab(Gtk.Box):
         self.tool_groups = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.switches = ToolSwitches(self.tools_list, self._switched, flat=self.tool_groups)
         tools = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_start=12, margin_end=12)
-        # Whether the agent has the notes kept between sessions (WP-374), under its own tools, which a recipe's run never has.
+        # Whether the agent has the notes kept between sessions (WP-374), over the search, which a recipe's run never has.
         self.memory_switch = Adw.SwitchRow(title=_('Memory'), use_markup=False, title_lines=2, subtitle=_(
             'The agent is sent the notes kept from earlier sessions, and may save new ones, which asks you each time.'))
         self._memory_restoring = False
@@ -1381,7 +1381,7 @@ class AgentTab(Gtk.Box):
         self.plan_page = PlanPage(self._agents_switched, self._plan_again, self.rows.open_plan, self._clear_plan,
                                   self.rows.open_diagram)
         self.plan_page.list.set_visible(recipe is None)
-        for child in (self.tool_search, self.tools_list, self.plan_page.list, self.memory_list, self.tool_groups):
+        for child in (self.plan_page.list, self.memory_list, self.tool_search, self.tools_list, self.tool_groups):
             tools.append(child)
         self.tools_panel = page_scroller(tools)  # placed in the side pane, but in a recipe's tab, which shows no switches
         self._plan_key = None
@@ -1393,6 +1393,7 @@ class AgentTab(Gtk.Box):
         self._plan_awaited = None if saved is not None else recipe is None
         # What the session chooses of skills (WP-304), and their names as they are typed in the message;
         self.skills_page = SkillsPage(engine, self._call, self._skills_chosen, self._skills_listed, self._present)
+        self.skills_panel = page_scroller(self.skills_page)  # placed as the tools are
         # beside them the prompts of outside MCP servers (WP-368), of which the message takes the text alone.
         self.completion = None if recipe is not None else SkillCompletion(
             self.chat_input.entry, self.skills_page.names, self.skills_page.need,
@@ -1442,8 +1443,6 @@ class AgentTab(Gtk.Box):
         if recipe is None:
             self.add_page('folders', _('Folders'), self.folders)
         self.add_page('agents', _('Sub-agents'), self.agents_list)
-        if recipe is None:
-            self.add_page('skills', _('Skills'), self.skills_page)
         self.add_page('models', _('Models'), self.guards.models_page)
         self.add_page('asking', _('Asking'), self.guards.asking_page)
         self.add_page('limits', _('Limits'), self.guards.limits_page)
@@ -1534,6 +1533,7 @@ class AgentTab(Gtk.Box):
         self.side.add_panel('changes', pgettext('window', 'Changes'), 'tureen-changes-symbolic', changes)
         if recipe is None:
             self.side.add_panel('tools', _('Tools'), 'tureen-tools-symbolic', self.tools_panel)
+            self.side.add_panel('skills', _('Skills'), 'tureen-skills-symbolic', self.skills_panel)
         self.rows.run_changes.told = self._count_changes
         self.append(self.side)
         self.fold_button.connect('notify::active', lambda *_args: self._folded())
@@ -1545,7 +1545,7 @@ class AgentTab(Gtk.Box):
         # The saved agents changed (one saved, renamed, deleted, by any client): the drop-down and the agent the tab
         # took its settings from are read again.
         self._agents_heard = directory.connect('agents', lambda *_args: self._read_agents())
-        # A skill switched, or a folder's switch for its project's: the Skills page's list is read again.
+        # A skill switched, or a folder's switch for its project's: the Skills panel's list is read again.
         self._skills_heard = [directory.connect(signal, lambda *_args: self.skills_page.again())
                               for signal in ('skills', 'folders')]
         if directory.tools is None:
@@ -2105,7 +2105,7 @@ class AgentTab(Gtk.Box):
         self._changed()
 
     def _skills_chosen(self):
-        """The person chose on the Skills page: kept as every choice of the tab is."""
+        """The person chose on the Skills panel: kept as every choice of the tab is."""
         self._skill_choice = self.skills_page.value
         self.draft.changed()
         if self.strategy.chat_id:
@@ -2729,7 +2729,7 @@ class AgentTab(Gtk.Box):
         self._show_skills_folder()
 
     def _show_skills_folder(self):
-        """The Skills page shows the working folder's: its project's skills, and what the granted folder that holds it
+        """The Skills panel shows the working folder's: its project's skills, and what the granted folder that holds it
         keeps of skills by name (WP-305)."""
         self.skills_page.set_folder(self._folder)
         unread = '' if self.folders.loaded else failed_words() if self.folders.failed else _('Loading…')
@@ -3902,7 +3902,8 @@ class AgentTab(Gtk.Box):
         self.notice.set_visible(bool(self.error))
         editing = not self.loading and not self.closing
         self.editor.set_sensitive(editing)
-        self.tools_panel.set_sensitive(editing)
+        for panel in (self.tools_panel, self.skills_panel):
+            panel.set_sensitive(editing)
         reading = self._tools_reading or self._default_reading
         self.picker.set_sensitive(not sending and not self._tools_reading)
         self.folders.set_visible(self.recipe is None or self.works_in_folders())

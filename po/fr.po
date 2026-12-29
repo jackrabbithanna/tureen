@@ -15143,8 +15143,8 @@ msgid "Clear"
 msgstr "Effacer"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "Rien de choisi. La page Compétences d’un onglet conserve un choix pour un dossier."
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "Rien de choisi. Un choix pour un dossier se conserve sous Compétences dans le volet latéral d’un onglet."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
