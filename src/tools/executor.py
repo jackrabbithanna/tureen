@@ -362,8 +362,8 @@ def outside_of(tools: Optional[ToolSet], name: str) -> Optional[dict]:
 def outside_off(tool_context: ToolContext, name: str) -> bool:
     """Whether a run of an outside client (the `mcp` profile) calls a tool the user switched off for outside
     clients (`mcp_server.tools`, as the run started with it): the policy refuses it as switched off, whatever path
-    started the run, as the MCP server neither lists nor takes it. `read_resource` and the tools
-    that keep something in the library are never theirs (`NEVER_OUTSIDE`)."""
+    started the run, as the MCP server neither lists nor takes it. `read_resource`, the tools
+    that keep something in the library and the one that writes a skill are never theirs (`NEVER_OUTSIDE`)."""
     if tool_context.profile != 'mcp':
         return False
     if name in NEVER_OUTSIDE:

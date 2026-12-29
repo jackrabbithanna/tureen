@@ -59,7 +59,7 @@ def made(name, **arguments):
 
 
 # The tools step 17 gave an agent that works in no folder: rows of the plain list, on by default (`AgentTab.file_tools`).
-LATER = ('read_resource', 'create_collection', 'add_to_collection', 'notify', 'remember', 'recall', 'forget')
+LATER = ('read_resource', 'create_collection', 'add_to_collection', 'notify', 'remember', 'recall', 'forget', 'create_skill')
 
 
 class Decided(KitTool):
@@ -2376,7 +2376,7 @@ class NewAgentTests(AgentCase):
             return (self.runtime.engine.get_session({'contextId': session})['settings'] or {}).get('request') or {}
         self.assertNotIn('tools', request())
         tools = tab._newest().root.fields['request']['tools']
-        self.assertEqual(tools[-5:], list(presets.AGENT_TOOLS))
+        self.assertEqual(tools[-6:], [*presets.AGENT_TOOLS, presets.CREATE_SKILL])
         self.assertIn('read', tools)
         # Thinking chosen: the session's settings still name no tools, and the group still shows on.
         tab.picker.input.load_choices(None, None, True)
@@ -2388,7 +2388,8 @@ class NewAgentTests(AgentCase):
         pump_until(lambda: len(self.runtime.engine.list_tasks({'contextId': session})['tasks']) == 2
                    and len(tab.timeline.session.runs) == 2, timeout=WAIT)
         self.settled(tab)
-        self.assertEqual(tab._newest().root.fields['request']['tools'][-5:], list(presets.AGENT_TOOLS))
+        self.assertEqual(tab._newest().root.fields['request']['tools'][-6:],
+                         [*presets.AGENT_TOOLS, presets.CREATE_SKILL])
 
     def test_granted_folders_are_chosen_with_their_trust_and_sent_with_the_run(self):
         other = os.path.join(self.root, 'other')

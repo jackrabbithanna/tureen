@@ -215,8 +215,10 @@ CREATE_COLLECTION, ADD_TO_COLLECTION = 'create_collection', 'add_to_collection'
 NOTIFY = 'notify'
 # The three of the notes an agent keeps between sessions (`tools.memory`, WP-374).
 REMEMBER, RECALL, FORGET = 'remember', 'recall', 'forget'
+# The one that writes a skill into the library (`agent.create_skill`, WP-312; `agent.presets.CREATE_SKILL`).
+CREATE_SKILL = 'create_skill'
 # Tureen's own tools that no outside MCP client's run has, an agent's that one started among them, whatever its record names.
-NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY, REMEMBER, RECALL, FORGET)
+NEVER_OUTSIDE = (READ_RESOURCE, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY, REMEMBER, RECALL, FORGET, CREATE_SKILL)
 # Where each resource `read_resource` stored came from, by its handle, in the result's `facts`: `{handle: {server, address}}`,
 # both as a person is shown them.
 STORED_FROM = 'storedFrom'

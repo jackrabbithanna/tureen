@@ -1270,21 +1270,19 @@ class FolderTests(Case):
     def test_the_default_has_the_plan_and_the_tools_of_sub_agents_with_a_folder_or_without(self):
         # The one default where nothing names the tools (`presets.default_tools`, WP-262, WP-270), with its own tools
         # (this case's default has none of them).
-        own = patch.dict(presets.PRESETS, {presets.AGENT: replace(presets.PRESETS[presets.AGENT],
-                                                                  own=presets.OWN_TOOLS)})
-        own.start()
-        self.addCleanup(own.stop)
+        own = (*presets.OWN_TOOLS, presets.CREATE_SKILL)
+        self.enterContext(patch.dict(presets.PRESETS, {presets.AGENT: replace(presets.PRESETS[presets.AGENT], own=own)}))
         self.db.folders.add(self.work, trust='ask')
         self.replies([piece('Looked.'), done()], [piece('Looked.'), done()])
         status, out, err = self.ask(*MODEL, '--folder', self.work, 'Look.')
         self.assertEqual((status, out), (statuses.OK, 'Looked.\n'), err)
-        self.assertEqual(self.request()['tools'][-len(presets.OWN_TOOLS):], list(presets.OWN_TOOLS))
+        self.assertEqual(self.request()['tools'][-len(own):], list(own))
         self.assertIn('read', self.request()['tools'])
-        self.assertTrue(set(presets.OWN_TOOLS) <= set(self.offered()))
+        self.assertTrue(set(own) <= set(self.offered()))
         status, out, err = self.ask(*MODEL, 'Look.')
         self.assertEqual((status, out), (statuses.OK, 'Looked.\n'), err)
         self.assertNotIn('preset', self.request())
-        self.assertEqual(self.request()['tools'][-len(presets.OWN_TOOLS):], list(presets.OWN_TOOLS))
+        self.assertEqual(self.request()['tools'][-len(own):], list(own))
         self.assertFalse(set(presets.FILE_TOOLS) & set(self.request()['tools']))
         self.assertFalse(set(presets.FILE_TOOLS) & set(self.offered(-1)))
 

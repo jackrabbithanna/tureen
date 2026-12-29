@@ -27,6 +27,7 @@ from src.settings_registry import LIST_SHARE, SKILL_FOLDERS, default_registry
 from src.skills import check, files, github, github_address, making, packing, places, project, reading, skillsmp, unpacking
 from src.skills import words as said
 from src.tools import contain, portal
+from src.tools.types import NEVER_OUTSIDE
 from test_step9_documentation import (BLOCK, BOLD, DOCS, LINK, ROOT, SPAN, Words, anchors, command_lines, options, page, prose,
                                       reached, section, subcommands)
 from test_step11_documentation import tables
@@ -349,7 +350,8 @@ class WrittenTests(unittest.TestCase):
         self.assertIn(f'at most {making.FILES_MOST}, of {making.FILE_MOST // KIB} KiB each and {mib(making.BYTES_MOST)} in all',
                       found[3][2])
         self.assertIn(f'(`{CreateSkill.name}`)', section(NAME, 'A skill the agent writes'))
-        self.assertIn(CreateSkill.name, presets.ASKED_FOR)
+        self.assertIn(CreateSkill.name, presets.PRESETS[presets.AGENT].own)
+        self.assertIn(CreateSkill.name, NEVER_OUTSIDE)
 
 
 class BuiltInTests(unittest.TestCase):

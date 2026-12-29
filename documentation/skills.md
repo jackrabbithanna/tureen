@@ -307,7 +307,7 @@ The check asks GitHub one question a skill: which commit last changed the skill'
 
 ## A skill the agent writes
 
-With **Create skills** on, under **Tools** in an Agents tab's side pane, the orchestrator can write a skill for your library with the tool **Create a Skill** (`create_skill`). It is off until you switch it on. A sub-agent, a recipe and a chat never have it.
+With **Create skills** on, under **Tools** in an Agents tab's side pane, the orchestrator can write a skill for your library with the tool **Create a Skill** (`create_skill`). It is on in a new tab, and in a command's run that names no tools. A session or a saved agent that kept its own list of tools keeps it as it is: switch **Create skills** on there. A sub-agent, a recipe and a chat never have it, and neither has a program that uses [Tureen's MCP server](mcp-server.md) nor an agent such a program [started](mcp-server.md#starting-an-agent), even where it is among the agent's own tools.
 
 | Argument | Needed | What it is |
 | --- | --- | --- |

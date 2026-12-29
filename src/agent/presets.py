@@ -3,8 +3,8 @@
 The file tools are the OS tools (`OS`, `tools.os.SOURCE`; `FILE_TOOLS` by name). A run works in folders where its record
 names a working folder (`folder`, `works_in_folders`), and nothing else decides it: such a run may have the file tools,
 and one without a folder has none of them (`file_tools_left_out`). There is one default for the tools, the agent's
-(`AGENT`): every tool of Tureen's and the file tools, with the search a model's host runs, the plan and the tools of
-sub-agents where the run's kind offers them, the file tools left out where the run has no folder (`default_tools`). `shell` (and
+(`AGENT`): every tool of Tureen's and the file tools, with the search a model's host runs, the plan, the tools of
+sub-agents and the one that writes a skill where the run's kind offers them, the file tools left out where the run has no folder (`default_tools`). `shell` (and
 `command` beside it) is offered only where the daemon decided that commands can run (`has_shell`), and `git` only
 outside the Flatpak, and there only with host access and this computer's git (`has_git`; the tool refuses). The file
 tools are offered to no outside MCP client, chat or typed call (`tools.registry.NAMED_ONLY`).
@@ -75,16 +75,14 @@ WRITE_PLAN = 'write_plan'
 DRAW_DIAGRAM = 'draw_diagram'
 # The agent's question to the person (WP-290): the run's first agent alone has it, never a sub-agent.
 ASK = 'ask_user'
-# The tools of an agent's loop's own that a default has, in the order it lists them.
+# The tools of an agent's loop's own that a tab switches apart from its list of tools, in the order a default lists them.
 OWN_TOOLS = (PLAN, ASK, *AGENT_TOOLS)
-# The tool that writes a skill into Tureen's library (`agent.create_skill`, WP-312): the run's first agent alone has it, where
-# the run is offered skills and its model calls tools.
+# The tool that writes a skill into Tureen's library (`agent.create_skill`, WP-312): in the one default (WP-422), and a row of a
+# tab's list of tools. The run's first agent alone has it, where the run is offered skills and its model calls tools; never a
+# run an outside client starts (`tools.types.NEVER_OUTSIDE`).
 CREATE_SKILL = 'create_skill'
-# The loop's own tools that are on in no default (`Preset.own` never names one): off in a new session, a saved agent and a draft
-# until the person switches one on.
-ASKED_FOR = (CREATE_SKILL,)
 # Every tool of the loop's own, and those of its notes: never a recipe's, nor a step of one saved from a run.
-LOOP_TOOLS = (*OWN_TOOLS, WRITE_PLAN, DRAW_DIAGRAM, *ASKED_FOR, *MEMORY_TOOLS)
+LOOP_TOOLS = (*OWN_TOOLS, WRITE_PLAN, DRAW_DIAGRAM, CREATE_SKILL, *MEMORY_TOOLS)
 # The tools of an agent's run that has a list of skills (`agent.skill_tools`, WP-299), by name: in no registry and no
 # default, and never a step of a recipe saved from a run.
 SKILL_TOOLS = ('load_skill', 'read_skill_resource', 'search_skills')
@@ -104,7 +102,7 @@ class Preset:
     """`sources` are the sources whose every tool is on when nothing names the tools, the host's (`HOST`) in an agent's
     run alone;
     `prompt` the setting that holds the editable part of the system prompt when nothing names one; `own` the loop's own
-    tools its default has where the run's kind offers them (`OWN_TOOLS`, in that order); `alone` the sources whose every
+    tools its default has where the run's kind offers them, in that order; `alone` the sources whose every
     tool is on in an agent's run alone, never in a recipe's."""
     name: str
     sources: tuple
@@ -115,7 +113,8 @@ class Preset:
 
 # The one default (`AGENT`), and the Conductor's, read where old data names it: Tureen's tools and the plan.
 PRESETS = {CONDUCTOR: Preset(CONDUCTOR, (TUREEN, HOST), AGENT_PROMPT, own=(PLAN,)),
-           AGENT: Preset(AGENT, (TUREEN, OS, SERVERS, COLLECTIONS, NOTICES, HOST), AGENT_PROMPT, own=OWN_TOOLS,
+           AGENT: Preset(AGENT, (TUREEN, OS, SERVERS, COLLECTIONS, NOTICES, HOST), AGENT_PROMPT,
+                         own=(*OWN_TOOLS, CREATE_SKILL),
                          alone=(MEMORY,))}
 
 

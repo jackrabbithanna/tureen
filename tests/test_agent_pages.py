@@ -281,7 +281,7 @@ class AgentPagesTests(AgentCase):
     def test_files_and_commands_holds_the_file_tools_alone_and_a_run_with_no_folder_has_an_agent_s_others(self):
         """An agent's tools that are no file tools and that Tureen's list leaves out are rows of the plain list, which
         Files and Commands does not switch and no folder is needed for."""
-        others = {'read_resource', 'create_collection', 'add_to_collection', 'notify', 'remember', 'recall', 'forget'}
+        others = {'read_resource', 'create_collection', 'add_to_collection', 'notify', 'remember', 'recall', 'forget', 'create_skill'}
         self.storage.db.folders.add(self.work, trust='trusted')
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
@@ -298,7 +298,7 @@ class AgentPagesTests(AgentCase):
         switches.files_switch.set_active(False)
         self.assertEqual(set(switches.on()), before - files)
         self.assertEqual((tab.needs_folder(), tab.folder_chosen()), (False, True))
-        # Run with no folder, where a server can be read: offered the four and no file tool.
+        # Run with no folder, where a server can be read: offered these and no file tool.
         with patch.object(AgentKind, '_reads_resources', return_value=True):
             self.begin(tab, 'Look around.', answer('Looked.'))
             self.reach(tab, rec.COMPLETED)
@@ -317,7 +317,7 @@ class AgentPagesTests(AgentCase):
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
         self.assertEqual(set(self.offered()) & (others | files), {'create_collection', 'add_to_collection',
-                                                                      'remember', 'recall', 'forget'})
+                                                                      'remember', 'recall', 'forget', 'create_skill'})
         self.runtime.engine.clear_setting({'key': NOTIFY_AGENT_MESSAGE})
         # A new tab with a folder and its switches as they came: no tools named, and the run has them all.
         tab = self.ready(self.opened(window.new_agent_tab()))

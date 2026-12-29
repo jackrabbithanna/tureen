@@ -1020,7 +1020,7 @@ class RecipeViewTests(AgentCase):
         # Nor is the host's search, on by the agent's default alone (WP-379).
         self.assertIn(presets.SEARCH, tab._offered())
         self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered()
-                                          if name not in (*presets.OWN_TOOLS, *presets.MEMORY_TOOLS, presets.SEARCH)))
+                                          if name not in (*presets.LOOP_TOOLS, presets.SEARCH)))
         self.assertNotIn(titles[presets.PLAN], shown)
         self.assertIn('Read File', shown)
         self.click(dialog.action_button)

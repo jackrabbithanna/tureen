@@ -1079,7 +1079,7 @@ class AgentKind(RunKind):
         """The run's tools, system prompt, thinking, speed, Reply Detail, folders, the recipes its sub-agents may run
         (`agentRecipes`), what is chosen of skills (`skills`) and whether it has notes (`memory`), fixed as it starts: the request's; else, in an agent's
         session, the session's settings' (`presets.requested`); else the default (`presets.default_tools`, with the
-        loop's own tools it has on: the plan and the tools of sub-agents) of the preset the request or the session names
+        loop's own tools it has on: the plan, the tools of sub-agents and the one that writes a skill) of the preset the request or the session names
         (old data, `presets.stored`), or the one default; the system prompt then left out (its setting is read from the
         run's settings), thinking at the model's default, Standard speed, Automatic detail, no folder, no recipe and nothing chosen of
         skills. The folders are taken together: a request that names one names the run's. Where the run has no working
@@ -1221,7 +1221,7 @@ class AgentKind(RunKind):
         `draw_diagram` with it (`presets.with_document`, WP-330, WP-401). `read_resource` is left out, neither offered nor known, in a run with no server
         whose resources are switched on, so that such a run pays nothing for it, and `notify` while its switch is off
         (WP-372), and those of the notes kept between sessions while the run has none (`offers_memory`, WP-374); and all of
-        these and the tools that keep something in the library (`NEVER_OUTSIDE`) in one of an outside client's (`profile`),
+        these, the tools that keep something in the library and the one that writes a skill (`NEVER_OUTSIDE`) in one of an outside client's (`profile`),
         whatever its record names (WP-366, WP-370)."""
         registry = self.app.tools
         mode = self._mode()
@@ -1624,7 +1624,7 @@ class AgentKind(RunKind):
         if owner is not None:
             # No children of children, no question of a sub-agent's (WP-290), no skill it writes (WP-312), no
             # notification it sends (WP-372) and no note it keeps or forgets (WP-374), whatever its record names.
-            tools = tools.without((*subagents.NAMES, asks.NAME, *presets.ASKED_FOR, NOTIFY, REMEMBER, FORGET))
+            tools = tools.without((*subagents.NAMES, asks.NAME, create_skill.NAME, NOTIFY, REMEMBER, FORGET))
         else:
             # The skill it writes (WP-312), where the run has it on, is offered skills and asks a model that calls tools.
             if create_skill.NAME in tools and not tools.is_off(create_skill.NAME) and not (

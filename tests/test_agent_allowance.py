@@ -34,7 +34,7 @@ class AllowanceCase(Places, AgentCase):
         # The one default with the loop's own tools, as the application has it, and the kit's.
         default = presets.PRESETS[presets.AGENT]
         self.enterContext(patch.dict(presets.PRESETS, {presets.AGENT: presets.Preset(
-            default.name, default.sources, default.prompt, own=presets.OWN_TOOLS)}))
+            default.name, default.sources, default.prompt, own=(*presets.OWN_TOOLS, presets.CREATE_SKILL))}))
         for name in ('Ask', 'Tell'):
             self.engine.put_recipe({'document': {'format': 1, 'name': name, 'prompt': 'Answer it.'}})
 
@@ -176,6 +176,12 @@ class AllowanceTests(AllowanceCase):
         self.allow(named)
         self.agent('Named', agent_id=named, tools=['kit_read', 'remember', 'notify'])
         self.assertEqual((self.listing()['entries'][0]['state'], self.now(named)['tools']), ('offered', ['kit_read']))
+        # One that names the tool that writes a skill, allowed while clients' runs still had it (WP-422).
+        writer = self.agent('Writer', tools=['kit_read', presets.CREATE_SKILL])
+        self.allow(writer)
+        held = allowance.entries(self.engine)[0]
+        self.assertEqual(state(['create_skill', 'kit_read']), ('offered', None))
+        self.assertEqual(self.now(writer)['tools'], ['kit_read'])
 
     def test_how_an_entry_stands_and_what_an_agent_s_tools_do(self):
         first, second = self.agent('A', tools=['grep', 'read', 'edit', 'shell', 'command', 'git', 'kit_read']), \

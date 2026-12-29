@@ -1905,16 +1905,16 @@ class AgentTab(Gtk.Box):
         if listed is not None:
             # The tools only the default lists (the file tools, and those an agent alone has), after Tureen's list; the
             # loop's own in it, the plan and the tools of sub-agents, are `plan_page`'s and `agent_switches`', not
-            # switches of their own.
+            # switches of their own, and the skill the agent writes is added below in a person's words.
             known = {tool.get('name') for tool in listed}
             listed = [*listed, *(tool for tool in self._default_tools or ()
                                  if tool.get('name') not in known and tool.get('name') not in presets.OWN_TOOLS
-                                 and tool.get('name') != host_search.NAME
+                                 and tool.get('name') not in (host_search.NAME, create_skill.NAME)
                                  and (self.recipe is None or tool.get('name') not in presets.MEMORY_TOOLS))]
             # The host's search (WP-254), in a person's words: on in an agent's default (WP-379), off in a recipe's.
             if host_search.NAME not in known:
                 listed.append(host_search.listing())
-            # The skill the agent writes (WP-312), an agent's own: off until the session turns it on.
+            # The skill the agent writes (WP-312), an agent's own: on in its default (WP-422), never a recipe's.
             if self.recipe is None:
                 listed.append(create_skill.listing())
         limit = getattr(self.context.directory, 'tool_limit', None)
@@ -1955,10 +1955,10 @@ class AgentTab(Gtk.Box):
                                 f'{len(self.switches.on())}/{len(self.switches.switches)}')
 
     def _default_own(self) -> list:
-        """The loop's own tools in the default (`presets.default_tools` with `agents`, `Preset.own`), where nothing
-        names the tools: the plan, the question to the person and the five of sub-agents in the one default, the plan
+        """The loop's own tools with no row in the list (`presets.OWN_TOOLS`) that the default has (`Preset.own`), where
+        nothing names the tools: the plan, the question to the person and the five of sub-agents in the one default, the plan
         alone in Conductor's; none in a recipe's run."""
-        return list(presets.preset(self._kind).own) if self.recipe is None else []
+        return [name for name in presets.preset(self._kind).own if name in presets.OWN_TOOLS] if self.recipe is None else []
 
     def _own_part(self) -> list:
         """The loop's own tools a run would have, the plan and the tools of sub-agents: those `_tools` names (some,
@@ -2531,7 +2531,7 @@ class AgentTab(Gtk.Box):
                 or self.picker.input.pending_model_selection):
             return None
         default = [*(tool['name'] for tool in self._default_tools or () if tool['name'] in self.switches.switches),
-                   *presets.preset(presets.AGENT).own]
+                   *presets.OWN_TOOLS]
         return _compared(fields, default) != _compared(now['document'], default)
 
     def _show_agent(self):
@@ -3451,7 +3451,7 @@ class AgentTab(Gtk.Box):
     def _wrote_skill(reader):
         """Whether the run's first agent installed a skill it wrote, which is no step of a recipe."""
         return any(item.kind == rd.TOOL_CALL and not item.fields.get('owner') and item.fields.get('ending') == ev.ENDED_OK
-                   and item.fields.get('name') in presets.ASKED_FOR for item in _walk(reader.root))
+                   and item.fields.get('name') == presets.CREATE_SKILL for item in _walk(reader.root))
 
     @staticmethod
     def _skills_loaded(reader):
@@ -3542,7 +3542,7 @@ class AgentTab(Gtk.Box):
         own = self.guards.values()
         # The loop's own tools, the plan and the tools of sub-agents, are an agent's run's, never a recipe's
         # (`presets.AGENTS`); nor is the search a model's host runs where it is on by the default alone, which no recipe
-        # has (WP-379).
+        # has (WP-379). That the skill the agent writes is left out is said where the session names its tools alone.
         offered = self._offered()
         tools = [name for name in offered if name not in presets.LOOP_TOOLS
                  and (name != presets.SEARCH or self._tools is not None)]
@@ -3553,7 +3553,7 @@ class AgentTab(Gtk.Box):
                 'roles': list(own.get('roles') or ()), 'skills': self._skills_loaded(self._newest())}
         return self._present(SaveDialog(self.engine, self.titled, self._call, self._recipe_saved,
                                         name=self.title if self.strategy.chat_id else '', prompt=data,
-                                        leaves=any(name in presets.ASKED_FOR for name in offered)))
+                                        leaves=self._tools is not None and presets.CREATE_SKILL in offered))
 
     def _present(self, dialog):
         """A dialog of the tab's shown, one that saves or one skill's, and forgotten once it closes."""

@@ -54,6 +54,7 @@ The answers of `search_collection` and `read_document` link to the documents the
 - **Nothing a client does adds to your Knowledge Library.** **Create Collection** and **Add to Collection** are your own agents' alone: they are not listed to a client, and an agent a client started does not have them either.
 - **Nothing a client does sends you a message of its own.** **Send Notification** (`notify`) is your own agents' alone in the same way. A question a client's agent asks is told as any question is.
 - **Nothing a client does reads or keeps a note.** The [notes your agents keep](agents.md#memory) are your own agents' alone: `remember`, `recall` and `forget` are not listed to a client, and an agent a client started is sent no note and does not have them either.
+- **Nothing a client does writes a skill.** **Create a Skill** (`create_skill`) is your own agents' alone: it is not listed to a client, and an agent a client started does not have it either (see [A skill the agent writes](skills.md#a-skill-the-agent-writes)).
 - **Tureen does not pass on the tools of other MCP servers** it uses (see [Outside MCP servers](mcp-client.md)). An agent you allow that has such tools uses them in its own runs; the client never calls them itself.
 - **An output schema** for the tools other than `search_collection` and `read_document`. The tools that only look things up are marked read-only.
 
@@ -243,6 +244,7 @@ A client can start a [saved agent](agents.md#saved-agents) of yours that you all
 - have the agent add to your Knowledge Library: it does not have the tools for it in such a run, even where they are among its own;
 - have the agent send you a desktop notification: it does not have `notify` in such a run either;
 - have the agent read, save or forget a note: it is sent none of [its notes](agents.md#memory), and has none of the tools for them in such a run;
+- have the agent write a skill for your library: it does not have `create_skill` in such a run, even where it is among its own tools;
 - choose or change the agent's folders, tools, models, skills or settings, or load a skill by beginning the task with `/`: the task is text;
 - raise a limit, or have a run go on past one;
 - answer a question the agent asks;

@@ -369,7 +369,7 @@ class Directory:
 
     def tool(self, name) -> Optional[dict]:
         """A tool as `tools/list` gives it; the search a model's host runs (`tools.host_search`), which that list holds
-        for a default or a session alone, the skill an agent writes (`agent.create_skill`) the plan document it writes (`agent.plan_document`) and the diagram it draws (`agent.draw_diagram`), as
+        for a default or a session alone, as it does the skill an agent writes (`agent.create_skill`), the plan document it writes (`agent.plan_document`) and the diagram it draws (`agent.draw_diagram`), as
         its own listing says, so its calls are named by its title."""
         found = next((tool for tool in self.tools or () if tool['name'] == name), None)
         if found is None and name == host_search.NAME:

@@ -936,10 +936,10 @@ class Agents:
     def offered(self, names) -> None:
         """The parent's tools switched on in this stretch: what a child's `tools` may name, but these five and the
         agent's question to the person (`presets.ASK`, WP-290), the plan document's tool (`presets.WRITE_PLAN`, WP-330) and
-        the skill it writes (`presets.ASKED_FOR`, WP-312), its notification (`tools.notify`, WP-372) and the notes it keeps
+        the skill it writes (`presets.CREATE_SKILL`, WP-312), its notification (`tools.notify`, WP-372) and the notes it keeps
         and forgets (`tools.memory`, WP-374), which a sub-agent never has."""
         self.parent_tools = [name for name in names if name not in (
-            *NAMES, presets.ASK, presets.WRITE_PLAN, *presets.ASKED_FOR, NOTIFY, REMEMBER, FORGET)]
+            *NAMES, presets.ASK, presets.WRITE_PLAN, presets.CREATE_SKILL, NOTIFY, REMEMBER, FORGET)]
 
     # What the log holds.
 

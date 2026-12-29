@@ -86,10 +86,10 @@ def laid(found: Mapping, recipes: Callable[[], Iterable[Mapping]]) -> Laid:
 
 def own_tools(document: Mapping, listed: Iterable[str]) -> tuple:
     """(the tools an agent names that there are, None where it names none and has the one default; those it names that
-    there are not), `listed` the names `tools/list` gives, the one default's among them. `create_skill`,
-    `write_plan` and `draw_diagram` are in no list, and an agent has them where it names them."""
-    from .presets import CREATE_SKILL, DRAW_DIAGRAM, WRITE_PLAN
-    known = {*listed, CREATE_SKILL, WRITE_PLAN, DRAW_DIAGRAM}
+    there are not), `listed` the names `tools/list` gives, the one default's among them. `write_plan` and
+    `draw_diagram` are in no list, and an agent has them where it names them."""
+    from .presets import DRAW_DIAGRAM, WRITE_PLAN
+    known = {*listed, WRITE_PLAN, DRAW_DIAGRAM}
     names = tool_names(document.get('tools'))
     if names is None:
         return None, []

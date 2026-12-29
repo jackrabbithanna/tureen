@@ -4,7 +4,8 @@ First what must hold above all: whatever says that a write may go unasked, `--ye
 same call, the person is asked, and with nobody to ask nothing is written. Then every ending leaves the engine's scratch folder
 empty and the library exactly what it should be; what is refused before the question, in words; that what was shown is what is
 installed, or nothing is; what it replaces, and what it never does; and who has the tool: the run's first agent alone, where it
-is switched on, in a run that is offered skills.
+is on, as it is by default, in a run that is offered skills and whose model calls tools; and never in a run an outside client
+starts (`test_mcp_agent_runs`).
 
 The model is scripted and nothing is sent. The library, the scratch folder and the home are the test's own, a skill that is
 replaced goes to a folder of the test's, and no file of a skill is ever run."""
@@ -19,7 +20,9 @@ import test_engine
 from archive_kit import archive
 from archive_kit import skill as archived
 from src.agent import create_skill, presets, subagents
+from src.agent.loop import AgentKind
 from src.agent.request import send_params
+from src.agent.saved import SMALL
 from src.agent.create_skill import NAME, SCRIPTS
 from src.engine import events as ev
 from src.engine import own, skill_imports, skill_making
@@ -31,7 +34,7 @@ from src.settings_registry import SKILL_FOLDERS
 from src.skills import making, places, trash
 from src.tool_run import send_params as tool_params
 from src.tools import policy
-from src.tools.types import WRITE, Risk, ToolContext, ToolError
+from src.tools.types import NEVER_OUTSIDE, WRITE, Risk, ToolContext, ToolError
 from test_agent_loop import TARGET, AgentCase
 from test_agent_subagents import SubagentCase, spawn
 from test_chat_run import answering, done, piece
@@ -45,6 +48,8 @@ BODY = '# Tidy the notes\n\nSort them by date.\n'
 SCRIPT = {'path': 'scripts/sort.py', 'text': 'pass\n', 'executable': True}
 REFERENCE = {'path': 'references/format.md', 'text': 'A line a note.\n'}
 TOOLS = ['kit_read', NAME]
+# The presets as the application has them, before a test's harness puts its own in the one default's place.
+REAL = dict(presets.PRESETS)
 
 
 def writing(name='tidy-notes', description='Tidies notes. Use it for a folder of notes.', body=BODY, **more):
@@ -458,11 +463,33 @@ class RefusedTests(WriteCase):
 
 
 class WhoTests(WriteCase):
-    def test_it_is_on_in_no_default_and_the_loop_leaves_it_out_where_it_does_nothing(self):
-        self.assertEqual(presets.ASKED_FOR, (NAME,))
+    def test_it_is_in_the_one_default_once_and_in_no_other_nor_a_recipe_s(self):
         registry = self.context.tools
-        for preset in presets.PRESETS.values():
-            self.assertNotIn(NAME, presets.default_tools(preset, registry, agents=True))
+        default = presets.default_tools(REAL[presets.AGENT], registry, agents=True)
+        self.assertEqual(default.count(NAME), 1)
+        self.assertNotIn(NAME, presets.default_tools(REAL[presets.AGENT], registry))  # a recipe's run
+        self.assertNotIn(NAME, presets.default_tools(REAL[presets.CONDUCTOR], registry, agents=True))
+        self.assertNotIn(NAME, SMALL['tools'])
+        self.assertIn(NAME, NEVER_OUTSIDE)
+
+    def test_a_run_that_names_no_tools_has_it_and_a_stored_list_without_it_stays_without_it(self):
+        with patch.dict(presets.PRESETS, {presets.AGENT: REAL[presets.AGENT]}):
+            first = self.run_agent([piece('Done.'), done()])
+            record = self.db.runs.get_run(first['id'])['request']
+            self.assertEqual((record['tools'].count(NAME), self.offered_names().count(NAME)), (1, 1))
+            self.run_agent([piece('Done.'), done()], skills={'on': False})
+            self.assertNotIn(NAME, self.offered_names())
+            # A session that never chose its tools names none, and has it; one that did has those it chose.
+            session = first['contextId']
+            for request, has in (({'kind': 'agent'}, True), ({'kind': 'agent', 'tools': ['kit_read']}, False)):
+                with self.subTest(request=request):
+                    self.engine.update_session({'contextId': session, 'settingsChange': {'request': request}})
+                    task = self.run_agent([piece('Done.'), done()], context_id=session)
+                    self.assertEqual((NAME in self.db.runs.get_run(task['id'])['request']['tools'],
+                                      NAME in self.offered_names()), (has, has))
+
+    def test_the_loop_leaves_it_out_where_it_does_nothing(self):
+        registry = self.context.tools
         self.assertNotIn(NAME, presets.listed(registry))
         self.assertIn(NAME, presets.listed(registry, agents=True))
         self.assertNotIn(NAME, [tool['name'] for tool in self.engine.list_tools()['tools']])
@@ -471,6 +498,9 @@ class WhoTests(WriteCase):
         self.run_agent([piece('Done.'), done()], tools=TOOLS)
         self.assertIn(NAME, self.offered_names())
         self.run_agent([piece('Done.'), done()], tools=TOOLS, skills={'on': False})
+        self.assertNotIn(NAME, self.offered_names())
+        with patch.object(AgentKind, '_target_calls_tools', return_value=False):  # a model that calls no tools
+            self.run_agent([piece('Done.'), done()], tools=TOOLS)
         self.assertNotIn(NAME, self.offered_names())
 
     def test_a_typed_call_of_it_ends_in_the_placeholder_s_words(self):
@@ -568,7 +598,7 @@ class MadeTests(unittest.TestCase):
         self.assertEqual(yaml.safe_load(header), {'name': 'tidy', 'description': 'Tidies: "notes" # and {more} allowed-tools: shell'})
         self.assertEqual(header.count('\n'), 2)
 
-    def test_a_command_may_name_the_tool_though_no_list_has_it(self):
+    def test_a_command_may_name_the_tool_though_the_list_with_no_folder_has_it_not(self):
         from types import SimpleNamespace
 
         from src.cli.run import tools_of
@@ -576,6 +606,7 @@ class MadeTests(unittest.TestCase):
         output = SimpleNamespace(say=said.append)
         self.assertEqual(tools_of(NAME, ['read'], output), (True, [NAME]))
         self.assertEqual(tools_of('all', ['read'], output), (True, ['read']))
+        self.assertEqual(tools_of('all', ['read', NAME], output), (True, ['read', NAME]))  # the default's, with a folder
         self.assertEqual((tools_of('create_skil', ['read'], output), len(said)), ((False, None), 1))
 
 
