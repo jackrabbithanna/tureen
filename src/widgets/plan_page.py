@@ -21,12 +21,13 @@ neither out of sight. Without steps the buttons come first.
 session's, its newest version. Where a version was approved, a line over it says so, "Approved: version N", or, where the
 newest is another, "Changed since you approved it (version N approved)", with a button that shows the approved version in
 its place and goes back. Over the approved text a line says when it was approved. Where the document was cleared
-(WP-334) none is drawn, nor the approved text, and the line on the approval goes: the next run plans first again.
+(WP-334) none is drawn, nor the approved text, and the line on the approval goes: the next run plans first again. In its place
+(WP-418) the line says who cleared it, when, and how many versions with a text are kept, where one is.
 
 **Copy Plan** (WP-287), under the steps and shown with the session's plan, puts the plan on the clipboard, the document as it is
 drawn and then the steps as an export writes them in Markdown (`markdown`), and says so as the app's other copies do (`feedback.copy_text`).
 **Open Plan** (WP-332), beside it where the session has a document, opens the plan's window (`plan_window`) at the version
-drawn: `open_plan(version)`, the tab's. **Clear Plan…** (WP-322b), beside them where the session has a document and no run
+drawn: `open_plan(version)`, the tab's; where the document was cleared, at the newest version with a text. **Clear Plan…** (WP-322b), beside them where the session has a document and no run
 of it is at work or waits, asks, and on yes calls `clear_plan()`, the tab's.
 
 **Diagrams** (WP-401), under the plan: the session's named diagrams (`diagram_list`, `show_diagrams`), each with Open, which is
@@ -34,18 +35,20 @@ the tab's (`open_diagram(name, version)`).
 
 What it shows is given (`show`, `show_document`, `show_diagrams`): the tab reads the plan from a run under way's events and from
 the engine's `sessions/plan`, `sessions/planDocument` and `sessions/diagrams` (`agent_view`). `title()` is the page's title, with the count while steps are left."""
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, Callable, List, Optional
 
 from gi.repository import Adw, Gtk, Pango
 
 from .. import run_words
+from ..engine.names import CLEARED_BY_AGENT
 from ..markdown_view import MarkdownView
 from .agent_folders import ask
 from .diagram_list import DiagramList
 from .feedback import copy_text
 from .timeline import PlanDrawing
 from .tool_switches import boxed
+from .versions import newest_of
 
 
 class PlanPage(Gtk.Box):
@@ -74,7 +77,8 @@ class PlanPage(Gtk.Box):
         self.earlier = Gtk.Label(label=_('From an earlier run.'), xalign=0, wrap=True,
                                  css_classes=['dim-label', 'caption'], visible=False)
         self.drawing = PlanDrawing(_('Plan'))
-        # Which version was approved, and the button that shows it in place of a newer one (WP-331); when it was.
+        # Which version was approved, and the button that shows it in place of a newer one (WP-331); when it was. Of a
+        # document that was cleared, that it was (WP-418).
         self.version_line = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False)
         self.swap = Gtk.Button(child=Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR), halign=Gtk.Align.START,
                                visible=False)
@@ -123,6 +127,8 @@ class PlanPage(Gtk.Box):
         self._text: Optional[str] = None  # as drawn
         self._names: dict = {}
         self._swapped = False  # the approved version is shown in place of a newer one
+        self._kept: Optional[int] = None  # of a document that was cleared, the version Open Plan opens, and the line's words
+        self._cleared = ''
         self._show_line()
 
     def place_plan_first(self, row: Gtk.Widget) -> None:
@@ -137,14 +143,15 @@ class PlanPage(Gtk.Box):
 
     def show_document(self, document: Optional[dict], approval: Optional[dict], approved: Optional[str],
                       plan_first: bool, cleared: bool = False, at_work: bool = False,
-                      names: Optional[dict] = None) -> None:
+                      names: Optional[dict] = None, versions=(), cleared_by: Optional[str] = None) -> None:
         """Show the session's plan document (`document`, its newest version as `sessions/planDocument` gives it; None for
         none) and the approval of its plan (`approval`, `{at, taskId, version?}` as `sessions/plan` gives it, None for
         none, and `approved`, the approved text): the line and Plan Again where Plan first is on (`plan_first`) and it was
         approved; over the document which version was approved, and the way to it where that is not the newest. Where it
         was `cleared`, an approval of one of its versions is as none. Clear Plan is not offered while a run of the session is
         `at_work` or waits. `names`: what the names of diagrams are in the document (`document`) and in the approved text
-        (`approved`), as `named_diagrams.read` gives them (WP-401)."""
+        (`approved`), as `named_diagrams.read` gives them (WP-401). `versions`, every one kept, and `cleared_by`, who cleared it,
+        both as `sessions/planDocument` gives them: what the line on a document that was cleared says (WP-418)."""
         before = self.approval
         self.approval = approval if isinstance(approval, dict) \
             and not (cleared and approval.get('version') is not None) else None
@@ -156,8 +163,26 @@ class PlanPage(Gtk.Box):
         self._names = names or {}
         self._approved = approved if isinstance(approved, str) and approved.strip() and self.approval is not None else None
         self.clear.set_visible(self.document is not None and not at_work)
+        self._show_cleared(versions if cleared and self.document is None else (), cleared_by)
         self._show_document()
         self._show_plan_box()
+
+    def _show_cleared(self, versions, by: Optional[str]) -> None:
+        """The words on a document that was cleared, and the version Open Plan opens: the newest with a text, of those no turn
+        replaced where one is; none where no version with a text is kept."""
+        kept = [row for row in versions if row.get('size')]
+        self._kept, self._cleared = None, ''
+        if not kept:
+            return
+        stands = newest_of(kept)
+        self._kept = kept[0]['version'] if stands is None else stands
+        when = run_words.when(next((row.get('at') for row in versions if not row.get('superseded')), None))
+        # Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+        said = _('The agent cleared the plan document on {date}.') if by == CLEARED_BY_AGENT else \
+            _('You cleared the plan document on {date}.')
+        # Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+        count = ngettext('{n} earlier version is kept.', '{n} earlier versions are kept.', len(kept))
+        self._cleared = f'{said.format(date=when)} {count.format(n=len(kept))}'
 
     def show_diagrams(self, diagrams: Optional[list]) -> None:
         """Show the session's named diagrams (as `sessions/diagrams` gives them; None for none)."""
@@ -177,7 +202,7 @@ class PlanPage(Gtk.Box):
 
     def _open(self, _button) -> None:
         number = self.approval.get('version') if self._swapped and self.approval is not None else (
-            self.document.get('version') if self.document is not None else None)
+            self.document.get('version') if self.document is not None else self._kept)
         if self.open_plan is not None and number is not None:
             self.open_plan(number)
 
@@ -205,13 +230,13 @@ class PlanPage(Gtk.Box):
             words = _('Approved: version {n}').format(n=number)
         else:
             words = ''
-        self.version_line.set_text(words if shown is not None else '')
+        self.version_line.set_text(self._cleared or (words if shown is not None else ''))
         self.version_line.set_visible(bool(self.version_line.get_text()))
         label = self.swap.get_child()
         assert isinstance(label, Gtk.Label)
         label.set_text(_('Show the Newest Version') if self._swapped else _('Show the Approved Version'))
         self.swap.set_visible(swaps)
-        self.open.set_visible(self.document is not None)
+        self.open.set_visible(self.document is not None or self._kept is not None)
         self.document_text.set_names(self._names.get('approved' if whole and self._approved is not None else 'document') or {},
                                      self.open_diagram)
         if shown != self._text:
@@ -225,7 +250,9 @@ class PlanPage(Gtk.Box):
         self.approved_on.set_visible(bool(self.approved_on.get_text()))
 
     def _show_plan_box(self) -> None:
-        self.plan_box.set_visible(self.plan is not None or self._text is not None)
+        has = self.plan is not None or self._text is not None
+        self.plan_box.set_visible(has or bool(self._cleared))
+        self.copy.set_visible(has)  # of a document that was cleared, with no steps, there is nothing to copy
         self.drawing.set_visible(self.plan is not None)
         self._show_line()
 
@@ -247,7 +274,7 @@ class PlanPage(Gtk.Box):
     def _show_line(self) -> None:
         if not self.on():
             words = _('The plan is switched off for this session.')
-        elif self.plan is None and self._text is None:
+        elif self.plan is None and self._text is None and not self._cleared:
             words = _('No plan yet. The agent writes one for work of several steps.')
         else:
             words = ''

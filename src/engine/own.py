@@ -25,7 +25,7 @@ from ..providers import Capabilities
 from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
-from .names import (CHANGES, CHANGES_REVERTED, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
+from .names import (CHANGES, CHANGES_REVERTED, CLEARED_BY_AGENT, CLEARED_BY_PERSON, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
                     AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, PLAN_USE, NOTES_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
                     SETTINGS_CHANGED, SKILLS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
 
@@ -188,7 +188,8 @@ DEFS: dict = {
                                      'approval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}}),
     'sessions/planDocument#params': _object({'contextId': ID}, {'version': {'type': 'integer', 'minimum': 1}}),
     'sessions/planDocument#result': _object({'document': {'oneOf': [{'type': 'null'}, _ref('PlanDocument')]},
-                                             'versions': {'type': 'array', 'items': _ref('PlanVersion')}}),
+                                             'versions': {'type': 'array', 'items': _ref('PlanVersion')}},
+                                            {'clearedBy': {'enum': [CLEARED_BY_AGENT, CLEARED_BY_PERSON]}}),
     'sessions/diagrams#params': _object({'contextId': ID}),
     'sessions/diagrams#result': _object({'diagrams': {'type': 'array', 'items': _ref('NamedDiagram')}}),
     'sessions/diagram#params': _object({'contextId': ID, 'name': ID}, {'version': {'type': 'integer', 'minimum': 1}}),
@@ -196,6 +197,8 @@ DEFS: dict = {
                                         'versions': {'type': 'array', 'items': _ref('DiagramVersion')}}),
     'sessions/clearPlanDocument#params': _object({'contextId': ID}),
     'sessions/clearPlanDocument#result': _object({'cleared': FLAG}),
+    'sessions/restorePlanDocument#params': _object({'contextId': ID, 'version': {'type': 'integer', 'minimum': 1}}),
+    'sessions/restorePlanDocument#result': _object({'version': {'type': 'integer', 'minimum': 1}}),
     'sessions/compact#params': _object({'contextId': ID}, {
         'keepWords': {'type': 'string', 'maxLength': rec.KEEP_WORDS}, 'dryRun': FLAG, 'rebuild': FLAG,
         'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT}),
@@ -1378,7 +1381,8 @@ CALLS = {
     'sessions/context': 'session_context', 'sessions/plan': 'session_plan',
     'sessions/planDocument': 'session_plan_document', 'sessions/diagrams': 'session_diagrams',
     'sessions/diagram': 'session_diagram', 'runs/outline': 'run_outline',
-    'sessions/clearPlanDocument': 'clear_plan_document', 'sessions/compact': 'compact_session',
+    'sessions/clearPlanDocument': 'clear_plan_document', 'sessions/restorePlanDocument': 'restore_plan_document',
+    'sessions/compact': 'compact_session',
     'sessions/undoCompact': 'undo_compact', 'sessions/countTokens': 'count_tokens', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
     'drafts/save': 'save_draft', 'drafts/delete': 'delete_draft', 'artifacts/read': 'read_artifact',
     'artifacts/write': 'write_artifact',

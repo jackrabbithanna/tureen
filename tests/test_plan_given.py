@@ -184,6 +184,13 @@ class LaterRunTests(DocumentCase):
         self.assertEqual(given_of(self, task['id']), [])
         self.assertEqual(last_words(request), 'Again.')
 
+    def test_restored_by_the_person_the_next_run_is_given_it_as_the_newest_version(self):
+        session = self.first(writing(WHOLE))['contextId']
+        self.engine.clear_plan_document({'contextId': session})
+        self.assertEqual(self.engine.restore_plan_document({'contextId': session, 'version': 1}), {'version': 3})
+        _task, (request,) = self.later(session)
+        self.assertEqual(last_words(request), 'Again.\n\n' + given_document(3, WHOLE))
+
     def test_too_long_for_a_result_it_is_named_by_a_handle_read_in_parts(self):
         self.db.settings.set(MAX_RESULT, 512)
         first = self.first(writing(LONG), tools=TOOLS)
@@ -254,6 +261,20 @@ class ApprovedTests(ApprovalCase):
         second, sent = self.later(session, [piece(calls=[writing(CHANGED)]), done()], [piece('The plan is ready.'), done()])
         self.assertIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(sent[0]))
         self.assertEqual((second['status']['state'], self.facts(second['id'])['version']), (rec.INPUT_REQUIRED, 3))
+
+    def test_restored_by_the_person_the_approval_stands_again_and_the_next_run_does_not_plan_first(self):
+        task = self.documented()
+        session = task['contextId']
+        self.approved(task)
+        mark = self.mark(session)
+        self.engine.clear_plan_document({'contextId': session})
+        self.engine.restore_plan_document({'contextId': session, 'version': 1})
+        self.assertEqual(self.mark(session), mark)
+        second, (request,) = self.later(session)
+        self.assertNotIn(plan_first.DOCUMENT_INSTRUCTIONS, self.system(request))
+        self.assertEqual(second['status']['state'], rec.COMPLETED)
+        self.assertEqual(last_words(request), 'Again.\n\n' + given_document(
+            3, WHOLE, ' (the person approved version 1, not this one)'))
 
     def test_cleared_while_the_run_plans_it_ends_as_with_none(self):
         cleared = [piece(calls=[writing(WHOLE)]), done()], [piece(calls=[writing('')]), done()]

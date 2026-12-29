@@ -24,6 +24,10 @@ files beside the document, in a folder the person chooses (WP-399, `plan_picture
 approved at the one it was approved with, a line saying where a newer one exists; drawn again in its place as the agent draws it
 again. Its **Open** is its own window with its versions. **Copy** gives the block as it was written, a saved file the diagram itself.
 
+**Restore This Version** (WP-418), at a version with a text that is not the session's document as it stands, one that cleared it
+among those: the engine writes its text as the newest version (`sessions/restorePlanDocument`), which is then the one shown. It asks nothing, since
+every version stays. While a run of the session is at work or waits it is off, and its tooltip says why.
+
 **The plan's question,** while it waits, is answered here as on its card, through the same `Answering`: the bar's buttons send
 the timeline's `answer`, and may be pressed when the card's may. They are offered at the version the question asks about
 alone. What a refused answer says is said here too (`Answering.failure`).
@@ -55,7 +59,7 @@ from ..markdown_syntax import diagrams as diagrams_of, named_blocks
 from ..markdown_view import Heading, MarkdownView
 from ..named_diagrams import Names
 from . import timeline as tl
-from .answering import newest, open_questions, waits
+from .answering import compacting, newest, open_questions, waits
 from .feedback import copy_text, toast
 from .plan_comment_list import (NEXT, RUN, CommentForm, CommentList, diagrams, located, on_diagram, pieces, selectable, selected,
                                 shown_at)
@@ -188,6 +192,7 @@ class PlanWindow(Adw.Window):
         self._drawn_text = ''
         self._draws: Dict[int, bool] = {}  # whether a version has a diagram that can be drawn, once that is known
         self._looking = 0  # the source that looks at what is selected
+        self._restoring = False  # a version is being restored
         rows.answers.failure = ''  # one said before is the owner's
         self.comments = rows.comments
         self._build()
@@ -242,7 +247,10 @@ class PlanWindow(Adw.Window):
         # Translators: a button that opens a form to comment on the words selected in a plan document.
         self.comment = Gtk.Button(label=_('Comment'), sensitive=False, visible=False)
         self.comment.connect('clicked', lambda _button: self._comment())
-        for child in (self.choice, compared, self.copy, self.save, self.save_menu, self.comment):
+        # Translators: a button that makes the older version of a plan document that is shown the newest one again.
+        self.restore = Gtk.Button(label=_('Restore This Version'), visible=False)
+        self.restore.connect('clicked', lambda _button: self._restore())
+        for child in (self.choice, compared, self.copy, self.save, self.save_menu, self.restore, self.comment):
             tools.append(child)
         view.add_top_bar(tools)
         self.banner = Adw.Banner(button_label=_('Show It'), revealed=False)
@@ -565,7 +573,7 @@ class PlanWindow(Adw.Window):
         newest_one = self.newest()
         if newest_one is not None and self._told is not None and newest_one == self.shown:
             self._told = max(self._told, newest_one)
-        new = newest_one is not None and self._told is not None and newest_one > self._told
+        new = newest_one is not None and self._told is not None and newest_one > self._told and not self._restoring
         if new:
             # Translators: over a plan document while an older version of it is read; {n} is the newer one's number.
             self.banner.set_title(_('Version {n} has been written.').format(n=newest_one))
@@ -596,6 +604,48 @@ class PlanWindow(Adw.Window):
         self._offer()
         self._draw_banner()
         self._show()
+
+    # Restoring one.
+
+    def _at_work(self) -> bool:
+        """Whether a run or a compact of the session is at work, or a run of it waits, which the engine refuses a restoring for."""
+        reader = self._run()
+        return compacting(self.rows.timeline) is not None or reader is not None and (waits(reader) or (
+            not reader.root.fields.get('truncated') and reader.root.fields.get('state') in (rd.NEW, rd.WORKING)))
+
+    def _draw_restore(self) -> None:
+        newest_one, at_work = self.newest(), self._at_work()
+        self.restore.set_visible(newest_one not in (None, self.shown) and bool(self.text())
+                                 and any(row['version'] == self.shown for row in self.versions))
+        self.restore.set_sensitive(not at_work and not self._restoring)
+        self.restore.set_tooltip_text(_('A run of this session is at work or waits for an answer. Stop it or answer it first, then '
+                                        'restore the version.') if at_work else None)
+
+    def _restore(self) -> None:
+        """Restore This Version: the version shown written by the engine as the newest, which is then shown in its place, unless the
+        person chose another meanwhile; a refusal is said in a toast."""
+        if self._restoring:
+            return
+        self._restoring, version, text, engine = True, self.shown, self.text(), self.engine
+        params = {'contextId': self.session_id, 'version': version}
+
+        def done(result, error):
+            self._restoring = False
+            if self.closed:
+                return
+            if error is not None:
+                log.warning('Version %s of the plan of session %s was not restored: %s', version, self.session_id, error)
+                toast(self.scrolled, _('The version was not restored: {0}').format(error))
+            else:
+                self.texts[result['version']] = text
+                self._told = max(self._told or 0, result['version'])
+                if self.shown == version:
+                    self.show_version(result['version'])
+                    self.scrolled.grab_focus()  # the button is gone
+            self._draw_banner()
+            self._draw_restore()
+        self._draw_restore()
+        self.rows.call(lambda: engine.restore_plan_document(params), done)
 
     # The document.
 
@@ -894,6 +944,7 @@ class PlanWindow(Adw.Window):
     def _draw_bar(self) -> None:
         if self.closed:
             return
+        self._draw_restore()
         self._draw_sending()
         found = self._asked_now()
         self.bar.set_visible(found is not None)

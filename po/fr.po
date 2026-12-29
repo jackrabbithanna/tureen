@@ -17120,13 +17120,35 @@ msgstr "Version {n} ({words})"
 msgid "Version {n} has been written."
 msgstr "La version {n} a été écrite."
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "Cette version n’est plus conservée."
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "Le plan a été effacé ici."
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "Restaurer cette version"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "Une exécution de cette session travaille ou attend une réponse. Arrêtez-la ou répondez-lui d’abord, puis restaurez la version."
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "La version n’a pas été restaurée : {0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "Le plan a été effacé dans cette version, elle n’a donc aucun texte à restaurer."
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "Les tours qui ont écrit ce plan ont été remplacés depuis, aucune version ne peut donc en être restaurée."
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -17364,6 +17386,25 @@ msgstr "Approuvé : version {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "Modifié depuis que vous l’avez approuvé (version {n} approuvée)"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "L’agent a effacé le document du plan le {date}."
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "Vous avez effacé le document du plan le {date}."
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "{n} version antérieure est conservée."
+msgstr[1] "{n} versions antérieures sont conservées."
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"

@@ -3,7 +3,8 @@ the oldest removed past 50 but one in `keep`, their bound, gone with the session
 by one passage, in words where it does not fit, over a restart; a version whose turn was made again, kept and marked but
 no longer the session's document; a sub-agent, a recipe, a chat and an outside client without it; the plan's one switch;
 never asked about, not counted, run while planning, refused by a deny rule; an activity without the text; the definition's
-size; `sessions/planDocument` and the export; and the person's own clearing, `sessions/clearPlanDocument` (WP-322b)."""
+size; `sessions/planDocument` and the export; and the person's own clearing, `sessions/clearPlanDocument` (WP-322b), who
+cleared it, and a version restored, `sessions/restorePlanDocument` (WP-418)."""
 import json
 import tempfile
 import threading
@@ -40,6 +41,7 @@ from test_tool_policy import PROFILES, call as policy_call, rule, settings
 WHOLE = '# Tidy the notes\n\nGoal: one list.\n\n## Open\n\nNothing.\n'
 SECOND = WHOLE.replace('one list', 'two lists')
 BUSY = 'A run of this session is at work or waits for an answer. Stop it or answer it first, then clear the plan.'
+RESTORE_BUSY = BUSY.replace('clear the plan', 'restore the version')
 
 
 def writing(content):
@@ -489,6 +491,99 @@ class RunTests(DocumentCase):
         self.assertEqual(self.cleared(session), {'cleared': True})
         self.assertEqual([(row['version'], row['taskId']) for row in self.document(session)['versions']][0],
                          (3, waiting['id']))
+
+    def restored(self, session, version):
+        return self.engine.restore_plan_document({'contextId': session, 'version': version})
+
+    def assertNotRestored(self, session, version, words, data=None):
+        before = self.document(session)
+        with self.assertRaises(UnsupportedOperationError) as refused:
+            self.restored(session, version)
+        self.assertEqual(refused.exception.message, words)
+        if data is not None:
+            self.assertEqual(refused.exception.data, data)
+        self.assertEqual(self.document(session), before)
+
+    def test_it_says_who_cleared_the_document_while_it_is_cleared(self):
+        session = self.run_agent([piece(calls=[writing(WHOLE)]), done()], [piece('Planned.'), done()])['contextId']
+        self.assertNotIn('clearedBy', self.document(session))
+        self.run_agent([piece(calls=[writing('')]), done()], [piece('Cleared.'), done()], context_id=session)
+        self.assertEqual(self.document(session)['clearedBy'], 'agent')
+        self.assertEqual(self.restored(session, 1), {'version': 3})
+        self.assertNotIn('clearedBy', self.document(session))
+        # The person's, by the same run as the agent's own clearing was.
+        self.cleared(session)
+        self.assertEqual(self.document(session)['clearedBy'], 'person')
+        self.restart()
+        self.assertEqual(self.document(session)['clearedBy'], 'person')
+
+    def test_a_version_is_restored_as_the_newest_by_the_run_that_wrote_it_and_every_connection_is_told(self):
+        first = self.run_agent([piece(calls=[writing(WHOLE)]), done()], [piece(calls=[writing(SECOND)]), done()],
+                               [piece('Planned.'), done()])
+        session = first['contextId']
+        second = self.run_agent([piece('Fine.'), done()], prompt='Go on.', context_id=session)
+        self.cleared(session)
+        logs = [self.db.runs.read_events(task['id']) for task in (first, second)]
+        told: list = []
+        self.engine.listen_sessions(told.append)
+        self.assertEqual(self.restored(session, 1), {'version': 4})
+        until(lambda: any(session in notice['contextIds'] for notice in told), WAIT)
+        found = self.document(session)
+        self.assertEqual((found['document']['version'], found['document']['text']), (4, WHOLE))
+        self.assertEqual([(row['version'], row['size'], row['taskId']) for row in found['versions']],
+                         [(4, len(WHOLE), first['id']), (3, 0, first['id']), (2, len(SECOND), first['id']),
+                          (1, len(WHOLE), first['id'])])
+        self.assertEqual([self.db.runs.read_events(task['id']) for task in (first, second)], logs)
+        # The same text again: nothing is written.
+        self.assertEqual((self.restored(session, 1), self.restored(session, 4)), ({'version': 4},) * 2)
+        self.assertEqual(self.document(session), found)
+        # In place of a document that stands, not only of a clearing.
+        self.assertEqual(self.restored(session, 2), {'version': 5})
+        self.assertEqual(self.document(session)['document']['text'], SECOND)
+
+    def test_a_version_not_kept_or_with_no_text_is_not_restored_and_no_session_is_refused(self):
+        session = self.run_agent([piece(calls=[writing(WHOLE)]), done()], [piece('Planned.'), done()])['contextId']
+        self.cleared(session)
+        self.assertNotRestored(session, 7, 'This version is no longer kept.')
+        self.assertNotRestored(session, 2, 'The plan was cleared in this version, so it has no text to restore.')
+        with self.assertRaises(SessionNotFoundError):
+            self.restored('no-such-session', 1)
+
+    def test_a_replaced_turn_s_version_is_restored_only_where_one_of_a_turn_that_stands_is_kept(self):
+        session = self.run_agent([piece(calls=[writing(WHOLE)]), done()], [piece('Planned.'), done()])['contextId']
+        self.made_again(session, [piece('Fine.'), done()])
+        self.assertNotRestored(session, 1, 'The turns that wrote this plan were replaced since, so no version of it can '
+                                           'be restored.')
+        third = self.run_agent([piece(calls=[writing(SECOND)]), done()], [piece('Planned.'), done()], context_id=session)
+        self.assertEqual(self.restored(session, 1), {'version': 3})
+        found = self.document(session)
+        self.assertEqual((found['document']['text'], found['document']['taskId']), (WHOLE, third['id']))
+        self.assertEqual([(row['version'], row['superseded']) for row in found['versions']],
+                         [(3, False), (2, False), (1, True)])
+
+    def test_no_version_is_restored_while_a_run_works_or_waits(self):
+        session = self.run_agent([piece(calls=[writing(WHOLE)]), done()], [piece('Planned.'), done()])['contextId']
+        self.cleared(session)
+        go = threading.Event()
+        self.addCleanup(go.set)
+
+        def held(_kwargs):
+            go.wait(WAIT)
+            return iter([piece('Fine.'), done()])
+        self.script.append(held)
+        working = self.sent(send_params('Go on.', TARGET, context_id=session))
+        self.reach(working['id'], rec.WORKING)
+        self.assertNotRestored(session, 1, RESTORE_BUSY, {'reason': SESSION_BUSY})
+        go.set()
+        self.reach(working['id'], rec.COMPLETED)
+        self.db.settings.set(PLAN_FIRST, True)
+        waiting = self.run_agent([piece(calls=[writing(SECOND)]), done()], [piece('Ready.'), done()], prompt='Plan it.',
+                                 context_id=session)
+        self.assertEqual(waiting['status']['state'], rec.INPUT_REQUIRED)
+        self.assertNotRestored(session, 1, RESTORE_BUSY, {'reason': SESSION_BUSY})
+        self.engine.cancel_task({'id': waiting['id']})
+        self.reach(waiting['id'], rec.CANCELED)
+        self.assertEqual(self.restored(session, 1), {'version': 4})
 
 
 class RunTestsOverSocket(engine_modes.OverSocket, RunTests):

@@ -167,7 +167,8 @@ OWN_ACCESS = {
     # (`sessions.settings_refusal`): the call is told who asks, as the session's role and allowed-model calls are.
     'sessions/context': READ, 'sessions/plan': READ, 'sessions/planDocument': READ,
     'sessions/diagrams': READ, 'sessions/diagram': READ, 'runs/outline': READ,
-    'sessions/clearPlanDocument': WRITE, 'sessions/compact': WRITE, 'sessions/undoCompact': WRITE,
+    'sessions/clearPlanDocument': WRITE, 'sessions/restorePlanDocument': WRITE, 'sessions/compact': WRITE,
+    'sessions/undoCompact': WRITE,
     # It writes nothing, but sends a chat and a draft to a host at a person's word: the window's, whose button it is.
     'sessions/countTokens': WINDOW,
     'sessions/export': WRITE, 'sessions/update': WRITE, 'sessions/deleteAll': WINDOW,

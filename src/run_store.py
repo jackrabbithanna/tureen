@@ -436,7 +436,7 @@ class RunDatabase(Repository):
     # A session's plan document (WP-330): a version is superseded where the run that wrote it holds none of the session's
     # current messages (its turn was edited or made again), as `newest_activity` tells a run of now. A version of no bytes
     # is one the agent cleared the document with (WP-334), or the person (`sessions/clearPlanDocument`): while it is the
-    # newest, the session has no document.
+    # newest, the session has no document. One the person restored (`sessions/restorePlanDocument`) is as any other.
 
     _DOCUMENT = """SELECT version, run_id, at, size, {text}run_id NOT IN (
         SELECT run_id FROM messages WHERE session_id=? AND is_current) AS superseded

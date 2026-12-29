@@ -125,7 +125,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # Tureen's own calls on sessions, drafts and artifacts.
             'sessions_overview', 'list_sessions', 'search_sessions', 'update_session', 'delete_all_sessions',
             'export_session', 'session_context', 'session_plan', 'session_plan_document', 'clear_plan_document',
-            'session_diagrams', 'session_diagram', 'run_outline',
+            'restore_plan_document', 'session_diagrams', 'session_diagram', 'run_outline',
             'compact_session', 'undo_compact', 'count_tokens',
             'listen_sessions', 'list_drafts', 'get_draft', 'save_draft', 'delete_draft', 'read_artifact', 'write_artifact',
             # On hosts, models, jobs and settings, and their notices.
@@ -391,6 +391,9 @@ class EngineClient:
 
     def clear_plan_document(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/clearPlanDocument', params, timeout)
+
+    def restore_plan_document(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/restorePlanDocument', params, timeout)
 
     def compact_session(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/compact', params, timeout)

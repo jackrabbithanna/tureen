@@ -16782,13 +16782,35 @@ msgstr "版本 {n}（{words}）"
 msgid "Version {n} has been written."
 msgstr "已写入版本 {n}。"
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "此版本已不再保留。"
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "计划已在此清除。"
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "恢复此版本"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "此会话有一个运行正在工作或等待回答。请先停止它或作出回答，然后再恢复该版本。"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "版本未恢复：{0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "计划在此版本中已清除，因此没有可恢复的文本。"
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "编写此计划的轮次此后已被替换，因此无法恢复它的任何版本。"
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -17021,6 +17043,24 @@ msgstr "已批准：版本 {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "在您批准后已更改（已批准版本 {n}）"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "智能体已于 {date} 清除计划文档。"
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "您已于 {date} 清除计划文档。"
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "保留了 {n} 个较早的版本。"
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"

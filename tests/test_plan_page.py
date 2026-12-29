@@ -6,8 +6,8 @@ orchestrator gives a sub-agent (WP-284), in its group and on the page before the
 ended with its plan's steps left (WP-286), said under the count and under its last reply, or after Stopped. Copy Plan
 (WP-287), which copies what an export writes of the plan, and is not shown with none. The model bound to the role
 planner (WP-289): named on the plan's card beside the run's own, the note where the run's own took over, each reply's
-model, and the role's row on the Models page. Clear Plan… (WP-322b), and the page drawn again from the engine's notice. The
-page's order (WP-411). A real window over a real engine, the host's chat scripted and held turn by turn. Needs a
+model, and the role's row on the Models page. Clear Plan… (WP-322b), and the page drawn again from the engine's notice; the
+line on a document that was cleared, and one restored (WP-418). The page's order (WP-411). A real window over a real engine, the host's chat scripted and held turn by turn. Needs a
 display."""
 from gettext import gettext as _, ngettext
 import threading
@@ -646,12 +646,65 @@ class PlanPageTests(AgentCase):
         self.settled(tab)
         pump_until(lambda: _('Plan document cleared') in texts(tab.timeline), timeout=WAIT)
         pump_until(lambda: not page.document_text.get_visible() and not page.approved_box.get_visible(), timeout=WAIT)
-        self.assertFalse(page.version_line.get_visible() or page.approved_on.get_visible() or page.swap.get_visible())
-        self.assertEqual((texts(page.line), page.copy.is_visible()), ([_(NONE)], False))
-        # The record keeps the approval.
+        self.assertFalse(page.approved_on.get_visible() or page.swap.get_visible())
+        # WP-418: in its place who cleared it, when, and how many versions are kept, with Open Plan at the last text.
         session = {'contextId': tab.strategy.chat_id}
-        self.assertEqual(self.runtime.engine.session_plan(session)['approval']['version'], 1)
-        self.assertIsNone(self.runtime.engine.session_plan_document(session)['document'])
+        engine = self.runtime.engine
+        found = engine.session_plan_document(session)
+        self.assertEqual(texts(page.version_line), [self.cleared_line(found, by_agent=True)])
+        self.assertFalse(page.line.get_visible() or page.copy.get_visible() or page.clear.get_visible())
+        self.show_page(tab, 'plan')
+        self.click(page.open)
+        pump_until(lambda: tab.rows.plan_window is not None and tab.rows.plan_window.drawn == (1, None), timeout=WAIT)
+        # The record keeps the approval.
+        self.assertEqual(engine.session_plan(session)['approval']['version'], 1)
+        self.assertIsNone(found['document'])
+        # Restored, the approval stands again, of the version it was given to.
+        engine.restore_plan_document({**session, 'version': 1})
+        changed = _('Changed since you approved it (version {n} approved)').format(n=1)
+        pump_until(lambda: page.version_line.get_text() == changed and page.approved_box.get_visible()
+                   and 'One list.' in words(page.document_text) and page.swap.get_visible(), timeout=WAIT)
+        self.assertEqual(page.document['version'], 3)
+
+    def cleared_line(self, found, by_agent, kept=1):
+        """What the page says of a document cleared, as `sessions/planDocument` gives it (`found`)."""
+        said = _('The agent cleared the plan document on {date}.') if by_agent \
+            else _('You cleared the plan document on {date}.')
+        count = ngettext('{n} earlier version is kept.', '{n} earlier versions are kept.', kept).format(n=kept)
+        return f'{said.format(date=run_words.when(found["versions"][0]["at"]))} {count}'
+
+    def test_a_document_cleared_says_so_only_where_a_version_with_a_text_is_kept(self):
+        # WP-418: the page given each reading at once.
+        window, _first = self.window()
+        tab = self.tab(window)
+        page = self.page(tab)
+        self.show_page(tab, 'plan')
+        opened: list = []
+        page.open_plan = opened.append
+
+        def version(number, size, superseded=False):
+            return {'version': number, 'size': size, 'superseded': superseded, 'at': f'2026-12-28T10:0{number}:00Z'}
+
+        def shown(*versions):
+            page.show_document(None, None, None, False, cleared=True, versions=versions, cleared_by='person')
+        # None with a text is kept.
+        shown(version(2, 0))
+        self.assertFalse(page.plan_box.get_visible() or page.open.get_visible())
+        self.assertEqual(texts(page.line), [_(NONE)])
+        # The newest with a text that stands is opened, not a replaced turn's.
+        versions = version(5, 0), version(4, 9, True), version(3, 0), version(2, 9), version(1, 9)
+        shown(*versions)
+        self.assertEqual(texts(page.plan_box), [_('Open Plan'), self.cleared_line({'versions': versions}, False, kept=3)])
+        self.assertFalse(page.line.get_visible())
+        self.click(page.open)
+        self.assertEqual(opened, [2])
+        # With steps: they stay, and Copy Plan with them.
+        page.show({'steps': [{'step': 'Count', 'status': 'pending'}]})
+        self.assertEqual(texts(page.plan_box)[-3:], [_('Copy Plan'), _('Open Plan'),
+                                                     self.cleared_line({'versions': versions}, False, kept=3)])
+        # A document again: the line goes.
+        page.show_document({'version': 6, 'text': 'One list.'}, None, None, False, versions=versions)
+        self.assertFalse(page.version_line.get_visible())
 
     def documented(self):
         """A tab whose run wrote a plan document and ended, on its Plan page, Clear Plan offered: (window, tab, page)."""
@@ -699,10 +752,15 @@ class PlanPageTests(AgentCase):
             dialog = self.ask_clear(page)
             self.press(dialog, _('Clear Plan'))
             pump_until(lambda: not page.document_text.get_visible() and not page.clear.get_visible()
-                       and not page.open.get_visible() and texts(page.line) == [_(NONE)]
-                       and page.clear.get_sensitive(), timeout=WAIT)
+                       and page.version_line.get_visible() and page.clear.get_sensitive(), timeout=WAIT)
             asked.assert_called_once_with(session)
-        self.assertEqual([row['size'] for row in engine.session_plan_document(session)['versions']], [0, 17])
+        found = engine.session_plan_document(session)
+        self.assertEqual([row['size'] for row in found['versions']], [0, 17])
+        # WP-418: the line in its place, and Open Plan at the last text.
+        self.assertEqual(texts(page.plan_box), [_('Open Plan'), self.cleared_line(found, by_agent=False)])
+        self.assertFalse(page.line.get_visible())
+        self.click(page.open)
+        pump_until(lambda: tab.rows.plan_window is not None and tab.rows.plan_window.drawn == (1, None), timeout=WAIT)
 
     def test_a_document_cleared_elsewhere_leaves_the_page_and_a_notice_costs_one_call(self):
         window, tab, page = self.documented()

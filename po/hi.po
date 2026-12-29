@@ -17015,13 +17015,35 @@ msgstr "संस्करण {n} ({words})"
 msgid "Version {n} has been written."
 msgstr "संस्करण {n} लिखा गया है।"
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "यह संस्करण अब रखा नहीं गया है।"
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "योजना यहाँ साफ़ की गई।"
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "यह संस्करण पुनर्स्थापित करें"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "इस सत्र का एक रन काम कर रहा है या उत्तर की प्रतीक्षा में है। पहले उसे रोकें या उसका उत्तर दें, फिर संस्करण पुनर्स्थापित करें।"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "संस्करण पुनर्स्थापित नहीं किया गया: {0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "इस संस्करण में योजना साफ़ की गई थी, इसलिए इसमें पुनर्स्थापित करने के लिए कोई पाठ नहीं है।"
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "जिन बारियों ने यह योजना लिखी थी, वे तब से बदली जा चुकी हैं, इसलिए इसका कोई संस्करण पुनर्स्थापित नहीं किया जा सकता।"
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -17259,6 +17281,25 @@ msgstr "स्वीकृत: संस्करण {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "आपकी स्वीकृति के बाद बदली गई (संस्करण {n} स्वीकृत)"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "एजेंट ने {date} को योजना दस्तावेज़ साफ़ किया।"
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "आपने {date} को योजना दस्तावेज़ साफ़ किया।"
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "{n} पिछला संस्करण रखा गया है।"
+msgstr[1] "{n} पिछले संस्करण रखे गए हैं।"
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"

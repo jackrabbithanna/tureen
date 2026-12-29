@@ -17,9 +17,10 @@ from ..export import export_json, export_markdown, session_snapshot
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
 from ..settings_registry import KEEP_DAYS, MOST_DAYS
 from . import own
+from . import records as rec
 from .errors import (ClientNotPermittedError, SessionNotFoundError, TaskNotFoundError, UnsupportedOperationError,
                      invalid)
-from .names import NOT_COMMANDS, SESSION_BUSY, WINDOW
+from .names import CLEARED_BY_AGENT, CLEARED_BY_PERSON, NOT_COMMANDS, SESSION_BUSY, WINDOW
 from .feed import STOPPED, UNSUBSCRIBED, Outbox
 from .outline import KINDS, outline
 
@@ -168,13 +169,26 @@ class SessionCalls(own.Part):
     def session_plan_document(self, params: Any) -> dict:
         """`sessions/planDocument`: the session's plan document (`agent.plan_document`, WP-330), its newest version that is
         not superseded, or the one numbered `version`, with its text (`document`; null for none, or where it was
-        cleared), and every version kept without its text (`versions`), newest first, one that cleared it with the size 0. Read-only,
-        as `sessions/plan` is."""
+        cleared), and every version kept without its text (`versions`), newest first, one that cleared it with the size 0. Where
+        it is cleared, `clearedBy` says who did (`_cleared_by`). Read-only, as `sessions/plan` is."""
         params = own.params('sessions/planDocument', self._in(params))
         runs, context_id = self.run_store, params['contextId']
         found = runs.plan_document(context_id, params.get('version'))
+        versions = runs.plan_document_versions(context_id)
+        stands = next((row for row in versions if not row['superseded']), None)
+        by = {'clearedBy': self._cleared_by(context_id, stands)} if stands is not None and not stands['size'] else {}
         return self._out({'document': own.plan_version(found) if found is not None else None,
-                          'versions': [own.plan_version(row) for row in runs.plan_document_versions(context_id)]})
+                          'versions': [own.plan_version(row) for row in versions], **by})
+
+    def _cleared_by(self, context_id: str, row: dict) -> str:
+        """Who cleared the session's plan document with its version `row` (WP-418). The agent's clearing is in its run's log,
+        and the person's, which is never written while a run of the session is open, is in none."""
+        from ..run_words import PLAN_DOCUMENT
+        found = self.run_store.newest_activity(context_id, PLAN_DOCUMENT, (row['run_id'],))['found']
+        if found is not None and (found['content'] or {}).get('version') == row['version']:
+            return CLEARED_BY_AGENT
+        run = self.run_store.get_run(row['run_id'])
+        return CLEARED_BY_PERSON if run is not None and run['state'] in rec.TERMINAL else CLEARED_BY_AGENT
 
     def session_diagrams(self, params: Any) -> dict:
         """`sessions/diagrams`: the session's named diagrams (`diagram_store`, WP-401) that are not removed, the one written
@@ -361,7 +375,7 @@ class SessionCalls(own.Part):
         version, so that it is superseded with the same turn. Its versions, its approval's mark and its checklist stay.
         Refused, in words, while a run of the session is not finished. Returns whether it was `cleared` now: false, with
         nothing written, where there is no document or it is cleared already. The run has ended and its log takes no
-        event, so what tells of it is the session's change."""
+        event, so what tells of it is the session's change, and that no log has it (`_cleared_by`)."""
         context_id = own.params('sessions/clearPlanDocument', self._in(params))['contextId']
         runs = self.run_store
 
@@ -387,6 +401,41 @@ class SessionCalls(own.Part):
         if found:
             self._sessions_changed([context_id])
         return self._out({'cleared': found})
+
+    def restore_plan_document(self, params: Any) -> dict:
+        """`sessions/restorePlanDocument` (WP-418): the text of a `version` kept of the session's plan document written again
+        as its newest, the person's own as `clear_plan_document`'s is: by the run that wrote the newest version that stands,
+        a clearing among them, and with no event. A version of a turn replaced since is restored as any other, since what is written
+        goes with the turn that stands. Returns the number of the version that holds the text now: the newest one's, with
+        nothing written, where that has the same text. Refused, in words: while a run of the session is not finished, for a
+        version not kept or with no text, and where every version is of a replaced turn, whose run would take the new one
+        with it."""
+        given = own.params('sessions/restorePlanDocument', self._in(params))
+        context_id, runs = given['contextId'], self.run_store
+
+        def job():
+            session = runs.get_session(context_id)
+            if session is None:
+                raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
+            if runs.has_open_run(context_id):
+                raise UnsupportedOperationError(_('A run of this session is at work or waits for an answer. Stop it or answer '
+                                                  'it first, then restore the version.'), {'reason': SESSION_BUSY})
+            wanted = runs.plan_document(context_id, given['version'])
+            if wanted is None:
+                raise UnsupportedOperationError(_('This version is no longer kept.'))
+            if not wanted['size']:
+                raise UnsupportedOperationError(_('The plan was cleared in this version, so it has no text to restore.'))
+            stands = next((row for row in runs.plan_document_versions(context_id) if not row['superseded']), None)
+            if stands is None:
+                raise UnsupportedOperationError(_('The turns that wrote this plan were replaced since, so no version of it can '
+                                                  'be restored.'))
+            approved = (session.get('plan_approval') or {}).get('version')
+            return runs.write_plan_document(context_id, stands['run_id'], lambda _newest: wanted['text'],
+                                            () if approved is None else (approved,))
+        row, written = self.write(job)
+        if written:
+            self._sessions_changed([context_id])
+        return self._out({'version': row['version']})
 
     def delete_all_sessions(self, params: Any = None) -> dict:
         """`sessions/deleteAll`: delete every listed session of the history's (origin `window`, what the window shows)

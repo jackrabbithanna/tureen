@@ -17111,13 +17111,35 @@ msgstr "Έκδοση {n} ({words})"
 msgid "Version {n} has been written."
 msgstr "Γράφτηκε η έκδοση {n}."
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "Αυτή η έκδοση δεν διατηρείται πλέον."
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "Το σχέδιο εκκαθαρίστηκε εδώ."
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "Επαναφορά αυτής της έκδοσης"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "Μια εκτέλεση αυτής της συνεδρίας εργάζεται ή περιμένει απάντηση. Διακόψτε την ή απαντήστε της πρώτα και μετά επαναφέρετε την έκδοση."
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "Η έκδοση δεν επαναφέρθηκε: {0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "Το σχέδιο εκκαθαρίστηκε σε αυτή την έκδοση, οπότε δεν έχει κείμενο για επαναφορά."
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "Οι γύροι που έγραψαν αυτό το σχέδιο έχουν αντικατασταθεί από τότε, οπότε καμία έκδοσή του δεν μπορεί να επαναφερθεί."
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -17355,6 +17377,25 @@ msgstr "Εγκρίθηκε: έκδοση {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "Άλλαξε αφότου το εγκρίνατε (εγκρίθηκε η έκδοση {n})"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "Ο πράκτορας εκκαθάρισε το έγγραφο σχεδίου στις {date}."
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "Εκκαθαρίσατε το έγγραφο σχεδίου στις {date}."
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "Διατηρείται {n} προηγούμενη έκδοση."
+msgstr[1] "Διατηρούνται {n} προηγούμενες εκδόσεις."
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"

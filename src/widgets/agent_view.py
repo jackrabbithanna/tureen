@@ -3127,7 +3127,7 @@ class AgentTab(Gtk.Box):
 
     def session_noticed(self):
         """The engine said the tab's session changed (`WindowLink`): its plan document is read again, which the person may
-        have cleared here or in another window (WP-322b), with no run to say so. One call a notice: after a read under
+        have cleared or restored (WP-418) here or in another window (WP-322b), with no run to say so. One call a notice: after a read under
         way, not beside it."""
         if self._disposed or self.recipe is not None or self._plan_key is None:
             return
@@ -3177,7 +3177,7 @@ class AgentTab(Gtk.Box):
                      'approved': named_diagrams.read(engine, key[0], plan.get('text'),
                                                      (plan.get('approval') or {}).get('diagrams'))}
             return {**found, 'names': names, 'document': read.get('document'), 'versions': versions,
-                    'cleared': stands is not None and not stands.get('size'),
+                    'cleared': stands is not None and not stands.get('size'), 'clearedBy': read.get('clearedBy'),
                     'diagrams': engine.session_diagrams({'contextId': key[0]}).get('diagrams') or []}
         self._call(asks, read)
 
@@ -3243,7 +3243,8 @@ class AgentTab(Gtk.Box):
             and key[0] == self._plan_key[0] else {}
         self.plan_page.show_document(read.get('document'), read.get('approval'), read.get('text'),
                                      self.guards.plan_first.row.get_active(), bool(read.get('cleared')),
-                                     reader is not None and self._status(self._live()) in UNDER_WAY, read.get('names'))
+                                     reader is not None and self._status(self._live()) in UNDER_WAY, read.get('names'),
+                                     read.get('versions') or (), read.get('clearedBy'))
         self.plan_page.show_diagrams(read.get('diagrams'))
         self.plan_tab.set_title(self.plan_page.title())
 

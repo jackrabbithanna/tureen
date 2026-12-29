@@ -53,6 +53,7 @@ SOME = {
     'sessions/get': {'contextId': 'x'}, 'sessions/overview': {}, 'sessions/list': {}, 'sessions/search': {'query': 'a'},
     'sessions/context': {'contextId': 'x'}, 'sessions/plan': {'contextId': 'x'},
     'sessions/planDocument': {'contextId': 'x'}, 'sessions/clearPlanDocument': {'contextId': 'x'},
+    'sessions/restorePlanDocument': {'contextId': 'x', 'version': 1},
     'sessions/diagrams': {'contextId': 'x'}, 'sessions/diagram': {'contextId': 'x', 'name': 'flow'},
     'sessions/compact': {'contextId': 'x'},
     'sessions/undoCompact': {'contextId': 'x'}, 'sessions/countTokens': {'message': {}, 'metadata': {}},
@@ -146,7 +147,7 @@ SOME = {
     'storage/retry': {}}
 
 # The classes of the calls: these write (export too: it stores its text), and this one is the window's alone.
-WRITES = {'plans/prepare', 'plans/answer', 'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
+WRITES = {'plans/prepare', 'plans/answer', 'sessions/update', 'sessions/clearPlanDocument', 'sessions/restorePlanDocument', 'sessions/compact',
           'sessions/undoCompact', 'sessions/export', 'drafts/save', 'drafts/delete', 'artifacts/write', 'models/unload',
           'models/load', 'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',

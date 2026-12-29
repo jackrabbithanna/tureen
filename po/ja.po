@@ -16796,13 +16796,35 @@ msgstr "バージョン {n} ({words})"
 msgid "Version {n} has been written."
 msgstr "バージョン {n} が書かれました。"
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "このバージョンはもう保存されていません。"
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "計画はここで消去されました。"
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "このバージョンを復元"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "このセッションの実行が作業中か、回答を待っています。先に停止するか回答してから、バージョンを復元してください。"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "バージョンは復元されませんでした: {0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "このバージョンで計画が消去されたため、復元するテキストがありません。"
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "この計画を書いたターンはその後置き換えられたため、どのバージョンも復元できません。"
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -17035,6 +17057,24 @@ msgstr "承認済み: バージョン {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "承認後に変更されました (バージョン {n} を承認済み)"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "エージェントが {date} に計画書を消去しました。"
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "あなたが {date} に計画書を消去しました。"
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "以前のバージョンが {n} 件保存されています。"
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"

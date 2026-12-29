@@ -17034,13 +17034,35 @@ msgstr "Sürüm {n} ({words})"
 msgid "Version {n} has been written."
 msgstr "{n}. sürüm yazıldı."
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "Bu sürüm artık saklanmıyor."
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "Plan burada temizlendi."
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "Bu Sürümü Geri Yükle"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "Bu oturumun bir çalıştırması çalışıyor veya yanıt bekliyor. Önce onu durdurun veya yanıtlayın, ardından sürümü geri yükleyin."
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "Sürüm geri yüklenmedi: {0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "Plan bu sürümde temizlendi, bu nedenle geri yüklenecek metni yok."
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "Bu planı yazan turlar o zamandan beri değiştirildi, bu nedenle hiçbir sürümü geri yüklenemez."
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -17278,6 +17300,25 @@ msgstr "Onaylandı: sürüm {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "Onayınızdan sonra değişti (sürüm {n} onaylandı)"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "Ajan, plan belgesini {date} tarihinde temizledi."
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "Plan belgesini {date} tarihinde temizlediniz."
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "{n} önceki sürüm saklanıyor."
+msgstr[1] "{n} önceki sürüm saklanıyor."
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"
