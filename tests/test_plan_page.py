@@ -1,7 +1,8 @@
-"""The agent tab's Plan page (step 12, WP-283): the last page, the plan's switch at its head, the session's plan as it
+"""The Plan panel of the agent tab's side pane (step 12, WP-283; in the pane since WP-413): the session's plan as it
 stands with the plan of each sub-agent of the newest run, read from a run under way's events and from `sessions/plan`
 once a run is learned of, once it ends and once a session is opened; "From an earlier run." over a plan the newest run
-did not write; the lines where there is none and where the switch is off; and the title's count. A plan the
+did not write; the lines where there is none and where the switch is off; and the count under its button. The pane opening by itself at the
+session's first plan, the switches on the Tools page and an error of theirs in the pane (WP-413). A plan the
 orchestrator gives a sub-agent (WP-284), in its group and on the page before the sub-agent's first reply. A run that
 ended with its plan's steps left (WP-286), said under the count and under its last reply, or after Stopped. Copy Plan
 (WP-287), which copies what an export writes of the plan, and is not shown with none. The model bound to the role
@@ -12,7 +13,7 @@ display."""
 from gettext import gettext as _, ngettext
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from gi.repository import Adw, Gdk, Gtk
 
@@ -25,6 +26,7 @@ from src.engine.artifacts import read_whole
 from src.settings_policy import PLAN_FIRST
 from src.widgets import timeline as tl
 from src.widgets.plan_question import PlanQuestionCard, plan_question
+from src.window_state import PANE_LEAST
 from provider_fixture import provider_patch
 from test_agent_subagents import spawn, wait
 from test_agent_view import WAIT, AgentCase
@@ -166,36 +168,35 @@ class PlanPageTests(AgentCase):
         window, _first = self.window()
         tab = self.tab(window)
         page = self.page(tab)
-        # The last page; a new tab opens on the page it opens on today, with no plan.
-        names = list(tab.page_scrollers)
-        self.assertEqual(names[-2:], ['instructions', 'plan'])
-        self.assertEqual(tab.pages.get_visible_child_name(), 'folders')
-        self.assertIs(tab.plan_tab.get_child(), tab.page_scrollers['plan'])
+        # The side pane's panel and no page of the lower half (WP-413), its button with no count while there is no plan.
+        self.assertNotIn('plan', tab.page_scrollers)
+        self.assertEqual(list(tab.side.buttons), ['plan'])
+        self.assertTrue(page.is_ancestor(tab.side.pane))
+        self.assertEqual(tab.side.buttons['plan'].get_tooltip_text(), _('Plan'))
         self.assertEqual(texts(page.line), [_(NONE)])
-        self.assertEqual(tab.plan_tab.get_title(), _('Plan'))
+        self.assertFalse(tab.side.counts['plan'].get_visible())
         asked = self.counted(tab)
         turns = Turns()
         self.addCleanup(lambda: [turns.let(agent) for agent in ('parent', 'alpha', 'beta') for _turn in range(12)])
         self.chat.side_effect = self.held(turns)
         self.begin(tab, 'Plan the work.')
         self.status(tab, 'running')
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         # The run learned of: the session read once; the run has written nothing, and the session has no plan.
         pump_until(lambda: len(asked) == 1 and tab._plan_read[0] == tab._plan_key, timeout=WAIT)
         self.assertEqual(texts(page.line), [_(NONE)])
         self.assertFalse(page.plan_box.get_visible())
 
-        def drawn(steps, title):
+        def drawn(steps, count):
             pump_until(lambda: page.plan_box.get_visible() and page.drawing.shown() == steps
-                       and tab.plan_tab.get_title() == title, timeout=WAIT)
+                       and tab.side.counts['plan'].get_text() == count, timeout=WAIT)
             self.assertFalse(page.line.get_visible())
             self.assertFalse(page.earlier.get_visible())
 
         # Written: each step pending, said in words to a reader of the screen as the timeline's row says them.
         turns.let('parent')
         pending = ('○', _('Pending'))
-        drawn([(*pending, 'One'), (*pending, 'Two'), (*pending, 'Three')], _('Plan {done}/{count}').format(done=0,
-                                                                                                         count=3))
+        drawn([(*pending, 'One'), (*pending, 'Two'), (*pending, 'Three')], '0/3')
         self.assertEqual(texts(page.drawing)[:2], [_('Plan'), _('{0} of {1} done').format(0, 3)])
         for (_line, mark, _words), heard in zip(page.drawing.lines, page.drawing.heard):
             self.assertTrue(Gtk.test_accessible_has_property(mark, Gtk.AccessibleProperty.LABEL))
@@ -203,22 +204,21 @@ class PlanPageTests(AgentCase):
         # A step in progress, then completed.
         turns.let('parent')
         drawn([('▶', _('In progress'), 'One'), (*pending, 'Two'), (*pending, 'Three')],
-              _('Plan {done}/{count}').format(done=0, count=3))
+              '0/3')
         turns.let('parent')
         drawn([('✓', _('Done'), 'One'), ('▶', _('In progress'), 'Two'), (*pending, 'Three')],
-              _('Plan {done}/{count}').format(done=1, count=3))
+              '1/3')
         # Rewritten with other steps.
         turns.let('parent')
-        drawn([('▶', _('In progress'), 'Gather'), (*pending, 'Report')], _('Plan {done}/{count}').format(done=0,
-                                                                                                       count=2))
-        # Cleared: no plan, and the title is the page's name.
+        drawn([('▶', _('In progress'), 'Gather'), (*pending, 'Report')], '0/2')
+        # Cleared: no plan, and no count.
         turns.let('parent')
         pump_until(lambda: not page.plan_box.get_visible() and texts(page.line) == [_(NONE)]
-                   and tab.plan_tab.get_title() == _('Plan'), timeout=WAIT)
+                   and not tab.side.counts['plan'].get_visible(), timeout=WAIT)
         # Written again.
         turns.let('parent')
         later = [('✓', _('Done'), 'Gather'), (*pending, 'Report')]
-        drawn(later, _('Plan {done}/{count}').format(done=1, count=2))
+        drawn(later, '1/2')
         # Two sub-agents, each under its name and its state, in the order they were started.
         turns.let('parent')
         for agent in ('alpha', 'beta'):
@@ -245,7 +245,7 @@ class PlanPageTests(AgentCase):
                    and page.drawing.shown() == later, timeout=WAIT)
         self.assertEqual(asked, [{'contextId': tab.strategy.chat_id}] * 2)
         self.assertFalse(page.earlier.get_visible())
-        self.assertEqual(tab.plan_tab.get_title(), _('Plan {done}/{count}').format(done=1, count=2))
+        self.assertEqual(tab.side.counts['plan'].get_text(), '1/2')
         # The window opened again on the session: its plan and the newest run's sub-agents'.
         session = tab.strategy.chat_id
         self.close_agent(tab)
@@ -254,10 +254,10 @@ class PlanPageTests(AgentCase):
         page = again.plan_page
         pump_until(lambda: page.drawing.shown() == later and page.plan_box.get_visible()
                    and self.agents_shown(page) == [('alpha', _('Ended'), second), ('beta', _('Ended'), second)]
-                   and again.plan_tab.get_title() == _('Plan {done}/{count}').format(done=1, count=2), timeout=WAIT)
+                   and again.side.counts['plan'].get_text() == '1/2', timeout=WAIT)
         self.assertFalse(page.earlier.get_visible())
         # The switch off: said so, and the plan that stands still shown under it; on again, the line goes.
-        self.show_page(again, 'plan')
+        self.show_panel(again, 'plan')
         page.switch.set_active(False)
         pump_until(lambda: texts(page.line) == [_(OFF)] and page.plan_box.get_visible(), timeout=WAIT)
         page.switch.set_active(True)
@@ -280,7 +280,7 @@ class PlanPageTests(AgentCase):
         self.settled(again)
         pump_until(lambda: again._plan_read[0] == again._plan_key and not again._plan_key[2]
                    and page.earlier.get_visible() and page.drawing.shown() == later
-                   and again.plan_tab.get_title() == _('Plan {done}/{count}').format(done=1, count=2), timeout=WAIT)
+                   and again.side.counts['plan'].get_text() == '1/2', timeout=WAIT)
         self.assertFalse(page.agents_box.get_visible())
 
     def test_a_plan_given_to_a_sub_agent_is_shown_in_its_group_and_on_the_page_before_its_first_reply(self):
@@ -304,7 +304,7 @@ class PlanPageTests(AgentCase):
         self.chat.side_effect = chat
         self.begin(tab, 'Count the boxes.')
         self.status(tab, 'running')
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         pending = ('○', _('Pending'))
         steps = [(*pending, 'Look'), (*pending, 'Count'), (*pending, 'Tell')]
         # On the page, under its name and its state.
@@ -349,7 +349,7 @@ class PlanPageTests(AgentCase):
 
         self.begin(tab, 'Sort the boxes.', calls(plan_call(*five)), answer('Stopping here.'))
         self.settled(tab)
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         pump_until(lambda: shown(tab, page), timeout=WAIT)
         # Under the count, as the drawing places a note.
         drawing = page.drawing
@@ -377,7 +377,7 @@ class PlanPageTests(AgentCase):
         self.close_agent(tab)
         again = self.reopen(window, session)
         page = again.plan_page
-        self.show_page(again, 'plan')
+        self.show_panel(again, 'plan')
         pump_until(lambda: shown(again, page), timeout=WAIT)
         # Stopped: its closing row says Stopped, then the words; nothing under a reply.
         entered = threading.Event()
@@ -404,14 +404,14 @@ class PlanPageTests(AgentCase):
         tab = self.tab(window)
         page = self.page(tab)
         self.assertTrue(page.on())
-        self.assertEqual(texts(page), [_('Plan tool'), _('The agent can keep a list of steps and marks them as it works.'),
-                                       _('Plan first'),
-                                       _('The agent plans before it changes anything, and you approve the plan.'),
-                                       _(NONE)])
+        self.assertEqual(texts(page), [_(NONE)])
+        self.assertEqual(texts(page.list), [
+            _('Plan tool'), _('The agent can keep a list of steps and marks them as it works.'),
+            _('Plan first'), _('The agent plans before it changes anything, and you approve the plan.')])
         page.switch.set_active(False)
         pump_until(lambda: texts(page.line) == [_(OFF)] and tab._tools is not None, timeout=WAIT)
         self.assertNotIn(plans.NAME, tab.tool_names())
-        self.assertEqual(tab.plan_tab.get_title(), _('Plan'))
+        self.assertFalse(tab.side.counts['plan'].get_visible())
         # No plan: no Copy Plan, and no Open Plan (WP-332).
         self.assertFalse(page.copy.is_visible() or page.open.is_visible())
         # A draft with no session reads nothing.
@@ -423,8 +423,7 @@ class PlanPageTests(AgentCase):
         window, _first = self.window()
         tab = self.tab(window)
         page = self.page(tab)
-        self.show_page(tab, 'plan')
-        switches = texts(page.list)
+        self.show_panel(tab, 'plan')
         at = '2026-12-28T10:00:00Z'
         plan = {'steps': [{'step': 'Count', 'status': 'completed'}, {'step': 'Tell', 'status': 'pending'}]}
         count = _('{0} of {1} done')
@@ -437,7 +436,7 @@ class PlanPageTests(AgentCase):
         page.show_document({'version': 2, 'text': 'Two lists.'}, {'at': at, 'version': 1}, 'One list.', True)
         page.show_diagrams([{'name': 'flow', 'title': 'The flow', 'version': 1, 'versions': [{'version': 1}]}])
         self.assertEqual(texts(page), [
-            *switches, *approved, _(EARLIER), *steps[:2], 'Ended early.', *steps[2:], copy, *others,
+            *approved, _(EARLIER), *steps[:2], 'Ended early.', *steps[2:], copy, *others,
             _('Changed since you approved it (version {n} approved)').format(n=1), _('Show the Approved Version'),
             'Two lists.', _('Diagrams'), 'The flow', _('{0} · version {1}').format('flow', 1), _('Open'),
             'alpha', count.format(0, 1), _('Working'), '▶', 'Look'])
@@ -447,12 +446,12 @@ class PlanPageTests(AgentCase):
         page.show_ended('')
         page.show_document(None, None, None, True)
         page.show_diagrams(None)
-        self.assertEqual(texts(page), [*switches, *steps, copy])
+        self.assertEqual(texts(page), [*steps, copy])
         # A document alone, as it was approved.
         page.show(None)
         page.show_document({'version': 1, 'text': 'One list.'}, {'at': at, 'version': 1}, 'One list.', True)
         self.assertEqual(texts(page), [
-            *switches, *approved, copy, *others, _('Approved: version {n}').format(n=1),
+            *approved, copy, *others, _('Approved: version {n}').format(n=1),
             _('Approved on {date}').format(date=run_words.when(at)), 'One list.'])
 
     def test_a_plan_document_written_is_a_line_of_the_timeline_and_drawn_on_the_page_and_no_tool_of_the_tab_s_lists(self):
@@ -473,7 +472,7 @@ class PlanPageTests(AgentCase):
         self.assertFalse(page.line.get_visible() or page.drawing.get_visible() or page.version_line.get_visible()
                          or page.swap.get_visible() or page.approved_on.get_visible())
         self.assertEqual(page.markdown(), '# Tidy the notes\n\nBody.')
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         self.assertEqual((page.open.get_label(), page.open.is_visible()), (_('Open Plan'), True))
 
     def test_copy_plan_puts_on_the_clipboard_what_an_export_writes_of_the_plan(self):
@@ -486,7 +485,7 @@ class PlanPageTests(AgentCase):
                 ('Check  twice', 'pending'))
         self.begin(tab, 'Sort the boxes.', calls(plan_call(*five)), answer('Stopping here.'))
         self.settled(tab)
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         pump_until(lambda: page.copy.is_visible() and len(page.drawing.shown()) == 5 and not tab._plan_key[2]
                    and tab._plan_read[0] == tab._plan_key, timeout=WAIT)
         self.assertEqual(page.copy.get_label(), _('Copy Plan'))
@@ -547,7 +546,7 @@ class PlanPageTests(AgentCase):
         self.assertEqual(self.runtime.engine.session_plan({'contextId': session})['text'], planned)
         self.assertIn(_('Approve'), card.answered.get_text())
         # Plan Again: the mark gone, the lines with it; the document stays.
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         self.click(page.again)
         pump_until(lambda: not page.approved_box.get_visible() and not page.version_line.get_visible()
                    and not page.approved_on.get_visible(), timeout=WAIT)
@@ -590,7 +589,7 @@ class PlanPageTests(AgentCase):
         self.settled(tab)
         self.assertEqual([len(self.rows(tab, tl.INTERRUPT)), row.fields['payload']],
                          [1, {'optionId': 'plan_approve', 'version': 1}])
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         changed = _('Changed since you approved it (version {n} approved)').format(n=1)
         pump_until(lambda: page.version_line.get_text() == changed and page.swap.get_visible()
                    and 'Two lists.' in words(page.document_text), timeout=WAIT)
@@ -611,8 +610,8 @@ class PlanPageTests(AgentCase):
         self.assertEqual(read, [f'# Tidy\n\nOne list.\n\n{steps}'])
         self.click(page.swap)
         pump_until(lambda: 'Two lists.' in words(page.document_text), timeout=WAIT)
-        # No wider than the narrowest window leaves it.
-        self.assertLessEqual(tab.page_scrollers['plan'].measure(Gtk.Orientation.HORIZONTAL, -1).minimum, 336)
+        # The panel and the handle beside it are no wider than the narrowest pane.
+        self.assertLessEqual(tab.side.pane.measure(Gtk.Orientation.HORIZONTAL, -1).minimum, PANE_LEAST)
 
     def test_a_document_cleared_is_a_line_of_the_timeline_and_leaves_the_page_and_its_approval_s_line_goes(self):
         # WP-334: approved, then cleared by the agent: neither the text nor the approved one is drawn, and Plan Again goes.
@@ -653,7 +652,7 @@ class PlanPageTests(AgentCase):
         found = engine.session_plan_document(session)
         self.assertEqual(texts(page.version_line), [self.cleared_line(found, by_agent=True)])
         self.assertFalse(page.line.get_visible() or page.copy.get_visible() or page.clear.get_visible())
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         self.click(page.open)
         pump_until(lambda: tab.rows.plan_window is not None and tab.rows.plan_window.drawn == (1, None), timeout=WAIT)
         # The record keeps the approval.
@@ -678,7 +677,7 @@ class PlanPageTests(AgentCase):
         window, _first = self.window()
         tab = self.tab(window)
         page = self.page(tab)
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         opened: list = []
         page.open_plan = opened.append
 
@@ -716,7 +715,7 @@ class PlanPageTests(AgentCase):
             'content': '# Tidy\n\nOne list.'}}}), answer('Written.'))
         self.reach(tab, rec.COMPLETED)
         self.settled(tab)
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         pump_until(lambda: page.clear.get_mapped() and 'One list.' in words(page.document_text), timeout=WAIT)
         return window, tab, page
 
@@ -900,6 +899,189 @@ class PlanPageTests(AgentCase):
         self.assertEqual({name: said for name, said in role_rows(tab.guards.roles_list).items() if name != 'planner'},
                          {name: _('Chat') for name in ('writer', 'orchestrator')}
                          | {'judge': _('Decision'), 'illustrator': _('Image'), 'researcher': _('Embedding')})
+
+
+STEPS = calls(plan_call(('Count', 'in_progress'), ('Tell', 'pending')))
+DOCUMENT = calls({'function': {'name': 'write_plan', 'arguments': {'content': '# Tidy\n\nOne list.'}}})
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class PlanPaneTests(AgentCase):
+    """The side pane opened by itself at a session's first plan, the plan's switches on the Tools page and their errors in
+    the pane (WP-413). How wide the screen lets the window become is the test's own, whatever the display's."""
+
+    def tab(self, window):
+        """A new tab as `PlanPageTests` has it, once it is laid out: whether the pane has room is read from its width."""
+        tab = PlanPageTests.tab(self, window)
+        self.laid_out(tab)
+        return tab
+
+    def laid_out(self, tab):
+        pump_until(lambda: tab.side.get_mapped() and tab.side.get_width() > 0, timeout=WAIT)
+
+    def window(self, widest=3000):
+        window, first = super().window()
+        self.stack.enter_context(patch.object(window, '_widest', side_effect=lambda width: max(width, widest)))
+        return window, first
+
+    def planned(self, tab, *replies):
+        """A run of `replies` made in the tab to its end, its plan read and drawn."""
+        first = tab._newest()
+        self.begin(tab, 'Count the boxes.', *replies)
+        pump_until(lambda: tab._newest() is not None and tab._newest() is not first, timeout=WAIT)
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.read(tab)
+        return tab
+
+    def read(self, tab):
+        """The plan of the session as it stands, read since its newest run ended."""
+        pump_until(lambda: tab._plan_key is not None and not tab._plan_key[2] and tab._plan_read[0] == tab._plan_key
+                   and not tab._plan_reading, timeout=WAIT)
+
+    def open_at(self, tab):
+        """The panel the pane is open at; None for a pane closed."""
+        return tab.side.chosen if tab.side.shown else None
+
+    def test_the_first_steps_open_the_pane_as_they_are_written_and_a_later_plan_does_not_open_it_again(self):
+        window, _first = self.window()
+        tab = self.tab(window)
+        go = threading.Event()
+        self.addCleanup(go.set)
+
+        def held(**kwargs):
+            if not go.wait(WAIT * 4):
+                raise RuntimeError('the run was never let go')
+            return answer('Counted.')(**kwargs)
+        self.begin(tab, 'Count the boxes.', STEPS, held)
+        pump_until(lambda: self.open_at(tab) == 'plan' and tab.folded and tab.plan_page.drawing.get_mapped(), timeout=WAIT)
+        self.status(tab, 'running')
+        self.assertTrue(tab.side.buttons['plan'].get_active())
+        self.assertEqual(tab.side.counts['plan'].get_text(), '0/2')
+        go.set()
+        self.settled(tab)
+        window.pane_state.open = False  # closed, and not in this tab
+        self.planned(tab, calls(plan_call(('Sort', 'completed'), ('Tell', 'pending'))), DOCUMENT, answer('Sorted.'))
+        self.assertEqual((tab.side.counts['plan'].get_text(), self.open_at(tab)), ('1/2', None))
+
+    def test_a_first_document_opens_the_pane_and_one_closed_in_the_tab_or_open_at_another_panel_is_left(self):
+        window, _first = self.window()
+        tab = self.planned(self.tab(window), DOCUMENT, answer('Written.'))
+        self.assertEqual(self.open_at(tab), 'plan')
+        self.assertFalse(tab.side.counts['plan'].get_visible())
+        window.toggle_side_pane()
+        # Closed in the tab before its first plan.
+        closed = self.tab(window)
+        window.toggle_side_pane()
+        window.toggle_side_pane()
+        self.planned(closed, STEPS, answer('Counted.'))
+        self.assertEqual((closed.side.counts['plan'].get_text(), self.open_at(closed)), ('0/2', None))
+        # Another panel is open.
+        other = self.tab(window)
+        other.side.add_panel('other', 'Other', 'tureen-plan-symbolic', Gtk.Box())
+        other.side.show_panel('other')
+        self.planned(other, STEPS, answer('Counted.'))
+        self.assertEqual((other.side.counts['plan'].get_text(), self.open_at(other)), ('0/2', 'other'))
+
+    def test_a_first_plan_opens_no_pane_in_a_tab_out_of_view_nor_once_it_is_shown(self):
+        window, _first = self.window()
+        for away in ('tab', 'section'):
+            with self.subTest(away=away):
+                tab = self.tab(window)
+                go = threading.Event()
+                self.addCleanup(go.set)
+
+                def held(go=go, **kwargs):
+                    if not go.wait(WAIT * 4):
+                        raise RuntimeError('the run was never let go')
+                    return STEPS(**kwargs)
+                self.begin(tab, 'Count the boxes.', held, answer('Counted.'))
+                self.status(tab, 'running')
+                if away == 'tab':
+                    self.opened(window.new_agent_tab())
+                else:
+                    window.section_stack.set_visible_child_name('chats')
+                go.set()
+                pump_until(lambda: tab.side.counts['plan'].get_text() == '0/2', timeout=WAIT)
+                self.settled(tab)
+                window.select_tab(tab)
+                pump_until(tab.side.strip.get_mapped, timeout=WAIT)
+                self.read(tab)
+                self.assertIsNone(self.open_at(tab))
+
+    def test_a_first_plan_opens_no_pane_that_would_lie_over_the_run(self):
+        window, _first = self.window(widest=0)
+        tab = self.planned(self.tab(window), STEPS, answer('Counted.'))
+        self.assertEqual((tab.side.counts['plan'].get_text(), self.open_at(tab)), ('0/2', None))
+        tab.side.buttons['plan'].emit('clicked')
+        pump_until(lambda: tab.plan_page.drawing.get_mapped() and tab.side.over, timeout=WAIT)
+
+    def test_a_session_opened_with_a_plan_opens_nothing_and_one_opened_with_none_opens_the_pane_at_its_first(self):
+        window, _first = self.window()
+        for had, opens in ((DOCUMENT, None), (STEPS, None), (None, 'plan')):
+            with self.subTest(had=had):
+                tab = self.planned(self.tab(window), *([had] if had else []), answer('Done.'))
+                session = tab.strategy.chat_id
+                self.close_agent(tab)
+                window.pane_state.open = False
+                tab = self.reopen(window, session)
+                self.laid_out(tab)
+                self.read(tab)
+                self.assertIsNone(self.open_at(tab))
+                self.planned(tab, calls(plan_call(('Sort', 'completed'), ('Tell', 'pending'))), answer('Sorted.'))
+                self.assertEqual((tab.side.counts['plan'].get_text(), self.open_at(tab)), ('1/2', opens))
+
+    def test_the_switches_on_the_tools_page_are_a_saved_agent_s_then_the_draft_s_and_the_session_s(self):
+        engine = self.runtime.engine
+        host = self.storage.get_all_hosts()[0]['id']
+        stored = engine.put_agent({'document': {'format': 1, 'name': 'Planner', 'target': {'hostId': host, 'model': 'test'},
+                                                'tools': ['kit_read'], 'settings': {PLAN_FIRST: True}}})['agent']
+        window, _first = self.window()
+        tab = self.opened(window.new_agent_tab(stored['id']))
+        first = tab.guards.plan_first.row
+        pump_until(lambda: tab._agent is not None and tab._agent_now is not None and not tab._agents_reading
+                   and not tab.plan_page.on() and first.get_active() and not tab.agent_mark.get_visible(), timeout=WAIT)
+        self.show_page(tab, 'tools')
+        self.assertTrue(tab.plan_page.switch.get_mapped() and first.get_mapped())
+        self.show_panel(tab, 'plan')
+        self.assertEqual(texts(tab.plan_page), [_(OFF)])
+        tab.plan_page.switch.set_active(True)
+        first.set_active(False)
+        pump_until(lambda: tab.agent_mark.get_visible() and texts(tab.plan_page) == [_(NONE)], timeout=WAIT)
+        settings = tab.read_draft()['settings']
+        self.assertIn(plans.NAME, settings['tools'])
+        self.assertEqual(settings['guards']['overrides'], {PLAN_FIRST: False})
+        self.planned(tab, answer('Done.'))
+        kept = engine.get_session({'contextId': tab.strategy.chat_id})['settings']
+        self.assertIn(plans.NAME, kept['request']['tools'])
+        self.assertEqual(kept['overrides'], {PLAN_FIRST: False})
+        self.show_page(tab, 'tools')
+        tab.plan_page.switch.set_active(False)
+        first.set_active(True)
+
+        def held():
+            kept = engine.get_session({'contextId': tab.strategy.chat_id})['settings']
+            return plans.NAME not in kept['request']['tools'] and kept['overrides'] == {PLAN_FIRST: True}
+        pump_until(held, timeout=WAIT)
+
+    def test_an_error_of_plan_again_and_of_plan_first_is_seen_in_the_pane_with_the_lower_half_folded(self):
+        window, _first = self.window()
+        tab = self.planned(self.tab(window), DOCUMENT, answer('Written.'))
+        page, first = tab.plan_page, tab.guards.plan_first.row
+        self.show_panel(tab, 'plan')
+        self.assertTrue(tab.folded)
+        with patch.dict(tab.engine.__dict__, update_session=Mock(side_effect=RuntimeError('No room is left.'))):
+            page.show_document(page.document, {'at': '2026-12-28T10:00:00Z', 'version': 1}, 'One list.', True)
+            self.click(page.again)
+            pump_until(lambda: page.notice.get_mapped() and page.notice.get_text() == 'No room is left.', timeout=WAIT)
+            page.say('')
+            first.set_active(True)
+            pump_until(lambda: page.notice.get_mapped() and page.notice.get_text() == 'No room is left.', timeout=WAIT)
+            self.assertTrue(tab.folded)
+            self.assertFalse(tab.guards.notice.get_visible())
+        pump_until(lambda: not tab.guards._reading and not tab.guards._busy, timeout=WAIT)
+        first.set_active(not first.get_active())
+        pump_until(lambda: not page.notice.get_visible(), timeout=WAIT)
 
 
 def ask_call(*questions):

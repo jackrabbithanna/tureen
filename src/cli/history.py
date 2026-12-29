@@ -27,7 +27,7 @@ answer is; on a terminal every line is broken to the width, a broken line going 
 
 `history plan ID` (WP-287, WP-335) reads an agent's session's plan as it stands (`sessions/plan` and
 `sessions/planDocument`, two Read calls) and prints its plan document under a line with its version and what that is
-(`run_words.plan_version_words`), one the agent cleared as that line alone; then the steps as the Plan page shows them:
+(`run_words.plan_version_words`), one the agent cleared as that line alone; then the steps as the Plan panel shows them:
 how many are done, "From an earlier run." where the newest run did not write them, their explanation, a line a step with
 its mark; then each sub-agent's of the newest run under its name and state. `--version N` prints that version in the
 document's place, one from a replaced turn too; a number the session does not keep is bad arguments. `--versions` lists

@@ -16655,12 +16655,6 @@ msgstr "Ferramenta de plano"
 msgid "The agent can keep a list of steps and marks them as it works."
 msgstr "O agente pode manter uma lista de passos e marcá-los à medida que trabalha."
 
-#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
-#: src/widgets/plan_page.py
-#, python-brace-format
-msgid "Plan {done}/{count}"
-msgstr "Plano {done}/{count}"
-
 #: src/widgets/plan_page.py
 msgid "No plan yet. The agent writes one for work of several steps."
 msgstr "Ainda não há plano. O agente escreve um para trabalhos de vários passos."

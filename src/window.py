@@ -232,6 +232,14 @@ class TureenWindow(Adw.ApplicationWindow):
         if side is not None:
             side.toggle()
 
+    def pane_fits(self, side, name):
+        """Whether `side`, its pane closed, is of the tab in view and would have the pane beside the run, opened now at a
+        panel, with what the window would widen by for it."""
+        if side is not self.side_pane() or not side.get_mapped():
+            return False
+        width = self.get_default_size()[0]
+        return side.fits(name, side.get_width() + self.pane_room.grows(width, self.pane_state.width, self._widest(width)))
+
     def _free(self):
         """Whether the window's width is its own to change: not maximized, tiled or in full screen."""
         surface = self.get_surface()

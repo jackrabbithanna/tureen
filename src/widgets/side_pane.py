@@ -63,6 +63,7 @@ class SidePane(Gtk.Box):
         self.counts: Dict[str, Gtk.Label] = {}
         self.chosen = ''
         self.over = False
+        self.dismissed = False  # the person has closed the pane here, so that nothing opens it by itself again
         self._shown = False
         self._width = self.pane_width  # as a drag has it now, `pane-width` once it ends
         self._grabbed = 0.0
@@ -122,6 +123,7 @@ class SidePane(Gtk.Box):
     def toggle(self) -> None:
         """The pane opened at the panel chosen last, or closed, as its key does; nothing without a panel."""
         if self.buttons:
+            self.dismissed = self.dismissed or self.open
             self.open = not self.open
 
     @GObject.Property(type=bool, default=False, flags=GObject.ParamFlags.READABLE)
@@ -131,7 +133,7 @@ class SidePane(Gtk.Box):
 
     def _pressed(self, name: str) -> None:
         if self.open and self.chosen == name:
-            self.open = False
+            self.toggle()
         else:
             self.show_panel(name)
 
@@ -161,6 +163,12 @@ class SidePane(Gtk.Box):
 
     def _pane_least(self) -> int:
         return self.pane.measure(Gtk.Orientation.HORIZONTAL, -1)[0]
+
+    def fits(self, name: str, width: int) -> bool:
+        """Whether the pane, closed now, would stand beside the content and not over it, opened at a panel in `width`."""
+        panel = self.stack.get_child_by_name(name)
+        least = sum(part.measure(Gtk.Orientation.HORIZONTAL, -1)[0] for part in (self.handle, panel) if part is not None)
+        return width - self._strip_width() - max(self._width, least) >= self._content_least()
 
     def _widths(self, width: int) -> Tuple[int, int, int, bool]:
         """The widths of the content, the pane and the strip in `width`, and whether the pane lies over the content."""

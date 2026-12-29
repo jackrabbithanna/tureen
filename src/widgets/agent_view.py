@@ -33,13 +33,13 @@ The run's area and the editor are split by a handle the person drags (`RunSplit`
 height to begin with. The editor holds the agent's row (the agent chosen, its host and model, thinking, and a menu of
 the draft's and the run's actions), the task with Run at its right and the line on why Run is off under it, then a
 switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders (with the notes agents keep of
-those chosen, `folder_notes`, WP-382), Tools, Sub-agents, Skills
+those chosen, `folder_notes`, WP-382), Tools (with the plan's switches, WP-413, and Memory), Sub-agents, Skills
 (`skills_page`, WP-304: what a run would be offered and what the session chooses of each), Models, Asking (with, at its
-head, the switch of the agent's question to the person, `ask_switch`, WP-290), Limits (WP-328),
+head, the switch of the agent's question to the person, `ask_switch`, WP-290), Limits (WP-328), and
 Instructions, the orchestrator's own for this tab in place of the setting's (`_system`, the session's
-`request.system`), and Plan (`plan_page`, WP-283), the plan's switch over the session's plan as it stands and its
-sub-agents'. In recipe mode the form and the folder picker scroll together above Run, and the run's area has at least
-half of the tab's height to begin with. Run stays in view in both, with the line on why it is off.
+`request.system`). Beside both parts, the tab's full height, is the side pane (`side`, WP-412), whose one panel is the
+session's plan (`plan_page`, WP-413). In recipe mode the form and the folder picker scroll together above Run, and the run's
+area has at least half of the tab's height to begin with. Run stays in view in both, with the line on why it is off.
 
 Saved agents (step 11, WP-272): the agent's drop-down offers the built-in ones, "Agent" and "Small Model" (WP-329,
 `agent.saved.small_model`, in no store: its settings are copied like a saved agent's, the model chosen staying, and it
@@ -60,14 +60,16 @@ what the tab will run and holds Run or Stop, and opens it again to the height it
 handle to its lowest folds it too, and Run folds it once the engine has the run. Each tab keeps its own fold and
 height while it is open; nothing is stored.
 
-The Plan page (step 12, WP-283) shows the session's plan and the newest run's sub-agents' (`_show_plan`). While a run
+The Plan panel (step 12, WP-283) shows the session's plan and the newest run's sub-agents' (`_show_plan`). While a run
 is under way it reads them from the run's events as the timeline folds them (`plan-changed`, `run-changed`), with no
 call for each; what the run has not written, a plan of an earlier run, from the engine's `sessions/plan`
 (`_read_plan`), called once when the tab learns of the run. The plan document, which no event holds, is read beside it
 (`sessions/planDocument`, WP-331), and again as a run writes a version and as the engine says the session changed
-(`session_noticed`, WP-322b), which is all that tells of a document the person cleared. With no run under way, the page is that call's answer,
+(`session_noticed`, WP-322b), which is all that tells of a document the person cleared. With no run under way, the panel is that call's answer,
 called once when a session is opened in the tab and once when a run ends; an answer to an older call is not drawn.
-Its title carries the count while steps are left. A recipe's tab has no Plan page.
+Its button in the pane carries the count while steps are left. The pane opens by itself at the session's first plan, its
+steps or its document, as it is written (`_plan_begun`, WP-413): only in the tab in view, where it would stand beside the run,
+and not where the person has closed it in this tab. A recipe's tab has no Plan panel.
 
 Compact… (step 15, WP-337), in the menu, asks the engine for a look (`sessions/compact`, `dryRun`) and then the person
 (`compact_dialog`). While a run works the asking waits for its next request, which a toast and a line under the timeline
@@ -107,7 +109,7 @@ from ..records import MODEL_DEFAULT, WireOptions, chosen_thinking
 from .. import named_diagrams, run_words, skill_choice
 from ..run_words import ours as _ours, spending, walk as _walk
 from ..sending import check_target
-from ..settings_policy import WRITE_ASKING
+from ..settings_policy import PLAN_FIRST, WRITE_ASKING
 from ..settings_registry import AGENT_PROMPT
 from . import timeline as tl
 from .answering import Answering, compacting, newest, paused
@@ -142,7 +144,7 @@ from .tool_view import figures, text_result, tool_renderers
 # context (`agent.loop.CONTEXT`, `NEAR_FULL`): the loop's names, kept here so the view stays light.
 AGAIN, REASONED, EMPTY, CUT, CUT_REASONED, WARNED = 'again', 'reasoned', 'empty', 'cut', 'cutReasoning', 'warned'
 CONTEXT, NEAR_FULL = 'context', 'nearFull'
-# A run's states (`_status`) while it is under way: the Plan page then reads its plan from its events.
+# A run's states (`_status`) while it is under way: the Plan panel then reads its plan from its events.
 UNDER_WAY = ('running', 'waiting', 'paused')
 # The setting a run's spending is checked against (`settings_policy`).
 COST_BUDGET = 'limits.cost_budget'
@@ -633,10 +635,10 @@ class AgentRows:
     as the timeline's runs change.
 
     The session's plan document at full size is a window of its own (`plan_window.PlanWindow`, WP-332), one at a time,
-    opened by the timeline's `open-plan` and the tab's Plan page (`open_plan`); so are the files its runs changed
+    opened by the timeline's `open-plan` and the tab's Plan panel (`open_plan`); so are the files its runs changed
     (`changes_window.ChangesWindow`, WP-377), opened by a run's line of them (`run_changes`, the timeline's `open-changes`) and
     the owner's Show Changes (`open_changes`); and each named diagram of the session (`diagram_versions`, WP-401), opened by the
-    timeline's `open-diagram`, the tab's Plan page and a plan that shows it (`open_diagram`). They are the owner's as the timeline is: the owner calls `plan_moved()` as its
+    timeline's `open-diagram`, the tab's Plan panel and a plan that shows it (`open_diagram`). They are the owner's as the timeline is: the owner calls `plan_moved()` as its
     runs or its answers move, `rejoined()` once attached again, `close_windows()` as it ends, and `close()` for good. The person's comments on the document (`comments`, WP-333) are the agent tab's, which has a
     draft to keep them in and a composer; the Activity window's page has none, and its plan's window takes no comment."""
 
@@ -1361,20 +1363,23 @@ class AgentTab(Gtk.Box):
         self.memory_list = boxed(_('Memory'))
         self.memory_list.append(self.memory_switch)
         self.memory_list.set_visible(recipe is None)
-        for child in (self.tool_search, self.tools_list, self.memory_list, self.tool_groups):
-            tools.append(child)
-        # The tools of sub-agents and the recipes they may run (WP-262); the agent's plan, its switch and the session's
-        # plan as it stands (WP-265, WP-283). What the page's plan was read for (`_plan_key`), the reads of
-        # `sessions/plan` asked, and the newest answer with what it was asked for.
+        # The tools of sub-agents and the recipes they may run (WP-262); the session's plan as it stands (WP-265, WP-283),
+        # and its switches, on the Tools page over Memory (WP-413). What the panel's plan was read for (`_plan_key`), the
+        # reads of `sessions/plan` asked, and the newest answer with what it was asked for.
         self.agents_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         self.agent_switches = AgentSwitches(self.agents_list, self._agents_switched)
         self.plan_page = PlanPage(self._agents_switched, self._plan_again, self.rows.open_plan, self._clear_plan,
                                   self.rows.open_diagram)
+        self.plan_page.list.set_visible(recipe is None)
+        for child in (self.tool_search, self.tools_list, self.plan_page.list, self.memory_list, self.tool_groups):
+            tools.append(child)
         self._plan_key = None
         self._plan_asked = 0
         self._plan_reading = False  # a read is on its way, and the session's change was noticed meanwhile
         self._plan_noticed = False
         self._plan_read = (None, None)
+        # Whether the session's first plan is still to be written: None while a session opened is not read yet.
+        self._plan_awaited = None if saved is not None else recipe is None
         # What the session chooses of skills (WP-304), and their names as they are typed in the message;
         self.skills_page = SkillsPage(engine, self._call, self._skills_chosen, self._skills_listed, self._present)
         # beside them the prompts of outside MCP servers (WP-368), of which the message takes the text alone.
@@ -1386,6 +1391,8 @@ class AgentTab(Gtk.Box):
         self.guards.connect('changed', lambda *args: (self.draft.changed(), self._show_agent()))
         self.folders.asking = lambda: (self.guards.session, self.guards.own_overrides.get(WRITE_ASKING))
         self.guards.connect('shown', lambda *args: self._show_agent())
+        self.guards.connect('overridden', lambda _guards, key, words:
+                            self.plan_page.say(words) if key == PLAN_FIRST else None)
         # The agent's question to the person (WP-290): a tool's switch, at the head of the Asking page.
         self.ask_switch = Adw.SwitchRow(title=_('Ask a Question'), use_markup=False, title_lines=2,
                                         subtitle=_('The agent may ask you a question with options to pick from, when a '
@@ -1430,10 +1437,8 @@ class AgentTab(Gtk.Box):
         self.add_page('models', _('Models'), self.guards.models_page)
         self.add_page('asking', _('Asking'), self.guards.asking_page)
         self.add_page('limits', _('Limits'), self.guards.limits_page)
-        self.plan_tab = None
         if recipe is None:
             self.add_page('instructions', _('Instructions'), self.instructions, framed=True)
-            self.plan_tab = self.add_page('plan', _('Plan'), self.plan_page)
         self.switcher = Adw.InlineViewSwitcher(stack=self.pages, homogeneous=False)
         # Shown, a read of the recipes that failed is tried again (`_read_recipes`); the Instructions page has its
         # line under it.
@@ -1502,6 +1507,8 @@ class AgentTab(Gtk.Box):
                               dragged=lambda folded: self.fold(folded, dragged=True))
         # The pane beside the run and the editor, the tab's full height: one `add_panel` for each of its panels.
         self.side = SidePane(self.split)
+        if recipe is None:
+            self.side.add_panel('plan', _('Plan'), 'tureen-plan-symbolic', page_scroller(self.plan_page))
         self.append(self.side)
         self.fold_button.connect('notify::active', lambda *_args: self._folded())
 
@@ -1868,7 +1875,7 @@ class AgentTab(Gtk.Box):
         listed = self.context.directory.tools
         if listed is not None:
             # The tools only the default lists (the file tools, and those an agent alone has), after Tureen's list; the
-            # loop's own in it, the plan and the tools of sub-agents, are the Plan page's and `agent_switches`', not
+            # loop's own in it, the plan and the tools of sub-agents, are `plan_page`'s and `agent_switches`', not
             # switches of their own.
             known = {tool.get('name') for tool in listed}
             listed = [*listed, *(tool for tool in self._default_tools or ()
@@ -3101,7 +3108,7 @@ class AgentTab(Gtk.Box):
         self._plan_moved()
         self._changed()
 
-    # The Plan page (WP-283).
+    # The Plan panel (WP-283).
 
     def _plan_moved(self):
         """The session's plan read again (`_read_plan`) where the session, its newest run or whether that run is under
@@ -3127,6 +3134,18 @@ class AgentTab(Gtk.Box):
             if key is not None:
                 self._read_plan(key)
         self._show_plan()
+        if version or reader is not None and run_words.plan_of(reader.root.children):
+            self._plan_begun()
+
+    def _plan_begun(self):
+        """The session has a plan. Where it is its first, written now, the pane opens by itself at it (WP-413): in the tab in
+        view, beside the run and never over it, and not where the pane is open, whatever it shows, or was closed by the
+        person in this tab."""
+        first, self._plan_awaited = self._plan_awaited, False
+        window = self.get_root()
+        if first and not self.side.open and not self.side.dismissed and window is not None \
+                and window.pane_fits(self.side, 'plan'):
+            self.side.show_panel('plan')
 
     def session_noticed(self):
         """The engine said the tab's session changed (`WindowLink`): its plan document is read again, which the person may
@@ -3161,6 +3180,8 @@ class AgentTab(Gtk.Box):
             if error is not None or not isinstance(result, dict):
                 log.warning('The plan of session %s could not be read: %s', key[0], error)
             elif not document_alone:
+                if self._plan_awaited is None:
+                    self._plan_awaited = not (result.get('plan') or result['versions'] or result.get('approval'))
                 self._plan_read = (key, result)
                 self._show_plan()
             elif result['versions'] and self._plan_read[0] is not None and self._plan_read[0][0] == key[0]:
@@ -3203,7 +3224,7 @@ class AgentTab(Gtk.Box):
 
     def _plan_again(self):
         """Plan Again (WP-285): the session's approval of its plan taken away (`sessions/update`'s `planAgain`), so
-        that its next run plans first; then the plan read again. A failure is said as the guard panel says one."""
+        that its next run plans first; then the plan read again. A failure is said on the panel."""
         session = self.strategy.chat_id
         if session is None or self.recipe is not None:
             return
@@ -3214,16 +3235,17 @@ class AgentTab(Gtk.Box):
                 return
             if error is not None:
                 log.warning('Plan Again failed for session %s: %s', session, error)
+            self.plan_page.say(str(error) if error is not None else '')
             if self._plan_key is not None:
                 self._read_plan(self._plan_key)
         self.guards.queue(lambda: engine.update_session({'contextId': session, 'planAgain': True}), done)
 
     def _show_plan(self):
-        """The Plan page and its title. While the newest run is under way: the plan its first agent wrote, cleared or
+        """The Plan panel and the count on its button. While the newest run is under way: the plan its first agent wrote, cleared or
         not, else the session's plan of an earlier run as `sessions/plan` gave it; and its sub-agents' as the run's
         events give them. With none under way: the newest answer of `sessions/plan` asked since; until it comes, as
         it was drawn from the run. A draft with no session has none."""
-        if self._disposed or self.plan_tab is None:
+        if self._disposed or self.recipe is not None:
             return
         key, found = self._plan_read
         reader = self._newest() if self._plan_key is not None else None
@@ -3249,7 +3271,7 @@ class AgentTab(Gtk.Box):
                                      reader is not None and self._status(self._live()) in UNDER_WAY, read.get('names'),
                                      read.get('versions') or (), read.get('clearedBy'))
         self.plan_page.show_diagrams(read.get('diagrams'))
-        self.plan_tab.set_title(self.plan_page.title())
+        self.side.set_count('plan', self.plan_page.count())
 
     def _loaded(self):
         self.loading = False

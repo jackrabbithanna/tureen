@@ -212,10 +212,10 @@ class LinkTests(unittest.TestCase):
 class AgentsPageTests(unittest.TestCase):
     """`agents.md` after the move: a paragraph and a link where the sections were."""
 
-    def test_the_tab_s_pages_table_links_the_plan_page(self):
-        row = next(line for line in section('agents.md', 'Starting a run').splitlines()
-                   if line.startswith('| **Plan** |'))
-        self.assertIn('(planning.md#the-plan-page)', row)
+    def test_the_tab_s_section_links_the_plan_page_which_is_none_of_its_table_s(self):
+        said = section('agents.md', 'Starting a run')
+        self.assertNotIn('| **Plan** |', said)
+        self.assertIn('(planning.md#the-plan-page)', said)
         self.assertIn('the-plan-page', anchors(DOCS / NAME))
 
 

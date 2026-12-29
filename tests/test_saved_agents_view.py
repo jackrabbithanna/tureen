@@ -469,8 +469,9 @@ class SavedAgentsTests(AgentCase):
         recipe_tab = next(t for t in section.tabs() if t.recipe is not None)
         self.agents.append(recipe_tab)
         self.assertNotIn('instructions', recipe_tab.page_scrollers)
-        self.assertNotIn('plan', recipe_tab.page_scrollers)  # nor a Plan page (WP-283)
-        self.assertIsNone(recipe_tab.plan_tab)
+        # Nor a Plan button, so that its pane has no strip, nor the plan's switches (WP-413).
+        self.assertEqual(recipe_tab.side.buttons, {})
+        self.assertFalse(recipe_tab.side.strip.get_visible() or recipe_tab.plan_page.list.get_visible())
         self.assertFalse(recipe_tab.save_agent_button.get_visible())
         self.assertIsNone(recipe_tab._agents)
 
@@ -551,7 +552,7 @@ class SavedAgentsTests(AgentCase):
                    timeout=WAIT)
         self.assertEqual(tab._agent_recipes, [files['id'], self.recipe['id']])
         self.assertFalse(tab.agent_mark.get_visible())
-        # An edit on the Plan page, saved: the recipe that cannot run without a folder is kept.
+        # The plan switched off on the Tools page, saved: the recipe that cannot run without a folder is kept.
         tab.plan_page.switch.set_active(False)
         pump_until(lambda: tab.agent_mark.get_visible() and tab.save_changes_button.get_visible(), timeout=WAIT)
         self.assertEqual(tab._agent_recipes, [files['id'], self.recipe['id']])

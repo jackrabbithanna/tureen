@@ -13,7 +13,7 @@ A session's plan has two parts, each written by the orchestrator with a tool of 
 
 What holds for both:
 
-- **The switch** is **Plan tool** (**The agent can keep a list of steps and marks them as it works.**), at the head of the tab's **Plan** page: one switch for the two tools, and for **Draw a Diagram** (`draw_diagram`), which keeps [named diagrams](diagrams.md#named-diagrams). It is on in a new session, and a [saved agent](agents.md#saved-agents) holds it with its tools. A recipe's run never has the plan, and a recipe cannot name it.
+- **The switch** is **Plan tool** (**The agent can keep a list of steps and marks them as it works.**), on the tab's **Tools** page: one switch for the two tools, and for **Draw a Diagram** (`draw_diagram`), which keeps [named diagrams](diagrams.md#named-diagrams). It is on in a new session, and a [saved agent](agents.md#saved-agents) holds it with its tools. A recipe's run never has the plan, and a recipe cannot name it.
 - **Never asked about, and not counted.** No setting makes these tools ask, they do not count toward **Maximum tool calls**, and they run while a limit is asked about. A **Never Allow** rule on one of them, and the switch, still refuse it. The same plan written again and again is a loop for [Stuck runs](agents.md#stuck-runs), like any call.
 - **You do not edit the plan.** You say what to change: with [comments](#comments) on the document, with **Send Message** while the agent works, or in the next task.
 
@@ -40,9 +40,13 @@ The agent is told to keep them for work of several steps, to mark them as it goe
 
 ## The Plan page
 
-The **Plan** page is the last of the tab's pages, after **Instructions**. A recipe's tab has none. From the top it holds:
+The **Plan** page is in a pane at the right of the tab, beside the run and the lower half. **Plan**, the button in the strip at the tab's right edge, opens and closes the pane, and so does Shift+F9. A recipe's tab has no such button. The plan's two switches, **Plan tool** and under it **Plan first** (see [Plan first](#plan-first)), are not here but on the tab's **Tools** page.
 
-1. **The switches:** **Plan tool**, and under it **Plan first** (see [Plan first](#plan-first)).
+**The pane opens by itself** when a session's first plan is written, its document or its steps, in the tab you have in view. It does not where you have closed the pane in that tab before, where the pane would lie over the run, or for a plan that was there when you opened the session.
+
+From the top the page holds:
+
+1. **An error,** where a change of **Plan first**, or **Plan Again**, was refused.
 2. **The approval,** where Plan first is on and this session's plan was approved: **This session’s plan was approved.**, with **Plan Again** (see [Plan Again](#plan-again)).
 3. **A line where there is nothing to show:** **No plan yet. The agent writes one for work of several steps.**, or, with the switch off, **The plan is switched off for this session.** A plan that stands is still shown under that line.
 4. **The steps,** drawn as the timeline's row draws them, with **From an earlier run.** over them where the session's newest run did not write them. Under the count, a dim line where the newest run ended with steps left, such as **Ended with 2 of 5 steps done.**, gone again while a run is under way.
@@ -51,7 +55,7 @@ The **Plan** page is the last of the tab's pages, after **Instructions**. A reci
 7. **Diagrams,** the session's [named diagrams](diagrams.md#named-diagrams), each with its newest version and **Open**. The list is there while the session has one, whether or not there is a plan.
 8. **Each sub-agent's steps,** of the session's newest run, under its name and its state, **Working**, **Waiting for an answer**, **Waiting**, **Ended**, **Failed** or **Stopped**, in the order they were started. A sub-agent with none is not listed.
 
-While steps are left, the page's title says how many are done, such as **Plan 2/5**.
+While steps are left, the number under the button says how many are done, such as **2/5**.
 
 ## The plan window
 
@@ -99,7 +103,7 @@ While a run is starting, stopping or waiting for another answer, the button is o
 
 It is off unless you switch it on:
 
-- **for this session,** under **Plan tool** on the tab's **Plan** page;
+- **for this session,** under **Plan tool** on the tab's **Tools** page;
 - **as a default,** in Preferences, on the **Tools** page under **When to Ask**, or with the key `approval.plan_first` in [the settings file](settings-file.md);
 - **in a [saved agent](agents.md#saved-agents),** which holds it among its settings;
 - **for one run,** with [`tureen run --plan-first`](command-line.md#run).

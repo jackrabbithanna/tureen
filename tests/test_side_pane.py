@@ -92,6 +92,21 @@ class SidePaneTests(unittest.TestCase):
         side.toggle()
         self.assertEqual(pressed(side), ['first'])
 
+    def test_a_closed_pane_says_whether_it_would_stand_beside_the_content_and_whether_it_was_closed_here(self):
+        side = self.shown()
+        state = PaneState()
+        state.share(side)
+        beside = STRIP_WIDTH + 600 + RUN_LEAST
+        self.assertEqual([side.fits('second', width) for width in (beside - 1, beside)], [False, True])
+        side.add_panel('wide', 'Wide', ICON, Gtk.Box(width_request=700))
+        self.assertFalse(side.fits('wide', beside))
+        side.show_panel('second')
+        state.open = False  # as another tab's button has it
+        self.assertFalse(side.dismissed)
+        side.show_panel('second')
+        side.buttons['second'].emit('clicked')
+        self.assertTrue(side.dismissed)
+
     def test_a_count_stands_under_its_button(self):
         side = self.shown()
         self.assertFalse(side.counts['first'].get_visible())
@@ -247,14 +262,16 @@ class WindowPaneTests(AgentCase):
         self.assertEqual(len(views), 1)
         return views.pop()
 
-    def test_an_agent_s_tab_has_no_strip_and_the_key_does_nothing_without_a_panel(self):
+    def test_an_agent_s_tab_has_its_strip_and_the_key_does_nothing_where_the_tab_has_no_pane(self):
         window = self.window()
         tab = self.opened(window.new_agent_tab())
-        self.key(window)
-        self.assertEqual((tab.side.strip.get_visible(), tab.side.open, self.widths(window)), (False, False, (1000, 1000)))
+        self.assertEqual((tab.side.strip.get_visible(), list(tab.side.buttons)), (True, ['plan']))
         window.section_stack.set_visible_child_name('chats')
         self.key(window)
-        self.assertEqual(self.widths(window), (1000, 1000))
+        self.assertEqual((tab.side.open, self.widths(window)), (False, (1000, 1000)))
+        window.section_stack.set_visible_child_name('agents')
+        self.key(window)
+        self.assertEqual((pressed(tab.side), self.widths(window)), (['plan'], (1600, 1000)))
 
     def test_the_key_and_its_line_in_the_shortcuts_window(self):
         app = TureenApplication('0.0.0')
@@ -415,14 +432,14 @@ class WindowPaneTests(AgentCase):
         one = self.agent(window)
         one.side.show_panel('second')
         two = self.agent(window)
-        self.assertEqual((pressed(one.side), pressed(two.side), self.widths(window)), (['second'], ['first'], (1600, 1000)))
+        self.assertEqual((pressed(one.side), pressed(two.side), self.widths(window)), (['second'], ['plan'], (1600, 1000)))
         two.side.pane_width = 640
         self.assertEqual(one.side.pane_width, 640)
         self.key(window)
         self.assertEqual((one.side.shown, two.side.shown, self.widths(window)), (False, False, (1000, 1000)))
         window.select_tab(one)
         self.key(window)
-        self.assertEqual((pressed(one.side), pressed(two.side), self.widths(window)), (['second'], ['first'], (1640, 1000)))
+        self.assertEqual((pressed(one.side), pressed(two.side), self.widths(window)), (['second'], ['plan'], (1640, 1000)))
 
     def test_a_window_shown_saves_its_width_without_the_pane_and_asks_for_it_back(self):
         window = self.window()

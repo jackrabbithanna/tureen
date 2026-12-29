@@ -1,4 +1,4 @@
-"""The Plan page's **Diagrams** (step 20, WP-401): a row for each of the session's named diagrams that is not removed, the one
+"""The Plan panel's **Diagrams** (step 20, WP-401): a row for each of the session's named diagrams that is not removed, the one
 written last first: its title, and under it its name, its newest version's number and the sub-agent that drew that, if one
 did; with **Open**, which opens it in its window (`diagram_window`) at that version. Not shown where the session has none.
 What it lists is given (`show`), as `sessions/diagrams` has it."""

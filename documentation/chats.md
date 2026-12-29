@@ -328,6 +328,6 @@ The header switches between five sections: **Chats**, **Decisions**, **Images**,
 
 - Tabs can be reordered and show a loading indicator while a response is running.
 - Sidebars collapse on narrow windows.
-- **Ctrl+W** closes a tab, **Ctrl+Page Up/Down** switches tabs, and **F9** toggles the sidebar in the section shown.
+- **Ctrl+W** closes a tab, **Ctrl+Page Up/Down** switches tabs, and **F9** toggles the sidebar in the section shown. **Shift+F9** toggles the pane at the right of an agent's tab.
 
 ![Chat on a narrow window](../screenshots/tureen-chat-narrow.png)

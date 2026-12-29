@@ -68,7 +68,7 @@ QUOTED = {
         'Read Stored Result', 'Tool result share of the context (%)', 'Maximum tool result (tokens)',
         'The call named the model “…”, which … lists as ….',
         'The call named the model “…”. … is the only model of … this run may use with that in its name.',
-        'Plan 2/5'),
+        'Plan tool', 'Plan first'),
     'os-agent.md': (
         'Files and Commands', 'Folders',
         'No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run.',

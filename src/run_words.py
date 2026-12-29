@@ -717,7 +717,7 @@ def plan_at_end(run) -> Optional[dict]:
 
 def plan_ended_words(run) -> str:
     """What a person reads at the end of a run whose first agent's plan (`plan_at_end`) has a step not completed
-    (WP-286, point 23), the same in the timeline, on the Plan page, from `tureen run` and `tureen history show`; ''
+    (WP-286, point 23), the same in the timeline, on the Plan panel, from `tureen run` and `tureen history show`; ''
     for a run that has not ended, has no plan, or finished it."""
     steps = plan_steps(plan_at_end(run))
     done = sum(1 for _text, status in steps if status == COMPLETED)

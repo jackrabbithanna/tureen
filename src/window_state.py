@@ -59,13 +59,18 @@ class PaneRoom:
         and stays as wide as its content needs."""
         self.taken = width - self.without(width)
 
+    def grows(self, width: int, pane: int, most: int) -> int:
+        """How much a window of `width` would widen by as the pane comes into view: `pane`, but for what it has for it
+        already, and to no more than `most`."""
+        return max(0, min(pane - (width - self.without(width)), most - width))
+
     def opened(self, width: int, pane: int, most: int) -> int:
         """The pane comes into view: the width to ask for, `pane` more but no more than `most`."""
         self.settled(width)
         if not self.taken:
             self.base = width
         self.open, self.owes = True, False
-        grown = max(0, min(pane - self.taken, most - width))
+        grown = self.grows(width, pane, most)
         self.taken += grown
         return width + grown
 

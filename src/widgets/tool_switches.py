@@ -23,8 +23,8 @@ with one shown open meanwhile.
 `AgentSwitches` is the agent tab's switches of the tools of sub-agents, on its Sub-agents page (WP-262): one switch
 for the five (`presets.AGENT_TOOLS`), their titles in its subtitle; and under a heading, while that switch is on, a
 switch for each saved prompt recipe the session's sub-agents may run (`agentRecipes`), one that cannot run under the
-session listed and not to be turned on, with why (`recipe.unfit_words`). The agent's plan's switch is on the Plan page
-(`plan_page`, WP-283).
+session listed and not to be turned on, with why (`recipe.unfit_words`). The agent's plan's switch is a group
+of its own on the Tools page (`plan_page`, WP-413).
 """
 from gettext import gettext as _
 from typing import Any, Callable, Dict, List, Optional

@@ -16593,12 +16593,6 @@ msgstr "योजना टूल"
 msgid "The agent can keep a list of steps and marks them as it works."
 msgstr "एजेंट चरणों की एक सूची रख सकता है और काम करते हुए उन पर निशान लगाता है।"
 
-#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
-#: src/widgets/plan_page.py
-#, python-brace-format
-msgid "Plan {done}/{count}"
-msgstr "योजना {done}/{count}"
-
 #: src/widgets/plan_page.py
 msgid "No plan yet. The agent writes one for work of several steps."
 msgstr "अभी कोई योजना नहीं। कई चरणों वाले काम के लिए एजेंट एक योजना लिखता है।"

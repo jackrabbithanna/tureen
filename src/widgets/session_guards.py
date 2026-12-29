@@ -11,7 +11,7 @@ the profile its runs start from; its owner places `models_page`, `asking_page`, 
   with `contextId`).
 - **Asking**: the per-class `approval.*` values for this session, as its `overrides` (`OVERRIDES`), in Preferences'
   rows (`SettingRow` writing the session's layer); a session may set them either way, looser or tighter. Plan first
-  (`approval.plan_first`, WP-285) is one of them, though its row (`plan_first`) is placed by the owner on the Plan page.
+  (`approval.plan_first`, WP-285) is one of them, though its row (`plan_first`) is placed by the owner on the Tools page.
   The owner places the switch of the agent's question to the person at the head of the page's list (`place_ask`,
   WP-290): a tool's switch, stored in the session's tools and not here.
 - **Limits** (step 14, WP-328): Preferences' five groups of limits with their rows (`LIMITS`), all but a chat's rounds
@@ -53,7 +53,7 @@ CHAT_LIMITS = (CHAT_AUTOCOMPACT, CHAT_TOOL_ROUNDS)
 # The limits a session may have of its own: each group with its keys, in Preferences' order.
 LIMITS = tuple((group, tuple(key for key in keys if key not in CHAT_LIMITS)) for group, keys in LIMIT_ROWS)
 # The settings the panel writes to the session's layer: the asking rows, the limits, and Plan first, whose row is on the
-# Plan page.
+# Tools page.
 OVERRIDES = (*ASKING, *(key for _group, keys in LIMITS for key in keys), PLAN_FIRST)
 
 
@@ -94,7 +94,9 @@ class GuardPanel(GObject.Object):
     """See the module."""
 
     __gsignals__ = {'changed': (GObject.SignalFlags.RUN_FIRST, None, ()),
-                    'shown': (GObject.SignalFlags.RUN_FIRST, None, ())}
+                    'shown': (GObject.SignalFlags.RUN_FIRST, None, ()),
+                    # A setting written to the session: its key, and why it was refused, '' where it was not.
+                    'overridden': (GObject.SignalFlags.RUN_FIRST, None, (str, str))}
 
     def __init__(self, engine, directory, call: Callable, profile: str = 'agent') -> None:
         super().__init__()
@@ -156,7 +158,7 @@ class GuardPanel(GObject.Object):
                 if key in UNLIMITED:
                     listed.append(self.unstopped.note(key))
             self.limits_page.append(_group(group.title(), listed))
-        # Plan first's row, for the owner to place (the agent tab's Plan page).
+        # Plan first's row, for the owner to place (the agent tab's Tools page).
         self.plan_first = self.asking[PLAN_FIRST]
         self._heard = [directory.connect('roles', lambda *_args: self.load()),
                        directory.connect('hosts', lambda *_args: self.load()),
@@ -505,8 +507,12 @@ class GuardPanel(GObject.Object):
             return
 
         row = self.asking.get(key) or self.limits[key]
-        self.change_parts({'overrides': dict(self.own_overrides) or None},
-                          lambda _result, error: row.refused(error) if error else None)
+
+        def written(_result, error):
+            if error:
+                row.refused(error)
+            self.emit('overridden', key, str(error) if error else '')
+        self.change_parts({'overrides': dict(self.own_overrides) or None}, written)
 
 
 __all__ = ['ASKING', 'GuardPanel', 'LIMITS', 'OVERRIDES', 'PLANNER', 'RISK_ASKING', 'entries_of', 'kind_words', 'role_words']

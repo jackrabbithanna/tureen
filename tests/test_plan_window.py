@@ -64,7 +64,7 @@ class PlanWindowCase(AgentCase):
         return tab, self.open_from_page(tab, len(versions))
 
     def open_from_page(self, tab, version):
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         page = tab.plan_page
         pump_until(lambda: page.document is not None and page.document['version'] == version, timeout=WAIT)
         self.click(page.open)
@@ -484,7 +484,7 @@ class PlanWindowTests(PlanWindowCase):
         line = next(row for row in self.rows(tab, tl.NOTE) if row.fields.get('activityType') == 'planDocument')
         note = self.widget(tab, line)
         pump_until(lambda: note.title.get_text() == _('Plan document cleared') and not note.open.get_visible(), timeout=WAIT)
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         self.click(tab.plan_page.open)
         self.shows(tab, 1)
         # What the engine says of a version whose turn was made again.

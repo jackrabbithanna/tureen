@@ -2,7 +2,7 @@
 read next to the run's timeline. It is read here and never edited.
 
 **Whose it is.** One for a session, made by the view that draws the session's timeline, the Agents tab or the Activity
-window's page of a session (`agent_view.AgentRows.open_plan`), from the Plan page's Open Plan, the timeline's line of a version
+window's page of a session (`agent_view.AgentRows.open_plan`), from the Plan panel's Open Plan, the timeline's line of a version
 and the plan's question's card; opened again, it is raised, at the version asked for. It is a window of the application, over
 none. It closes with that view (the tab closed, the window or the application ending), and once the engine no longer has the
 session, whoever removed it; its owner is told by nothing but `rows.plan_window`, None from then on.
@@ -908,7 +908,7 @@ class PlanWindow(Adw.Window):
     # The side column.
 
     def _draw_steps(self) -> None:
-        """The session's checklist, as the Plan page has it: what the newest run wrote, else what the session had."""
+        """The session's checklist, as the Plan panel has it: what the newest run wrote, else what the session had."""
         reader = self._run()
         own = run_words.plan_of(reader.root.children, cleared=True) if reader is not None else None
         plan = self._plan if own is None else own

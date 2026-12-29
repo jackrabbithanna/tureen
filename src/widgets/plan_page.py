@@ -1,18 +1,20 @@
-"""The agent tab's Plan page (step 12, WP-283): the switch of the agent's plan at its head, then the session's plan as
-it stands, then the plan of each sub-agent of the session's newest run. Nothing on it is edited but the switch.
+"""The Plan panel of the agent tab's side pane (step 12, WP-283; in the pane since step 22, WP-413): the session's plan as it
+stands, then the plan of each sub-agent of the session's newest run. Nothing on it is edited.
 
-**The switch,** `Plan` (`presets.PLAN`), is what was on the Sub-agents page: `on()` and `set_on()`, `changed()` called
-when the person switches it, not when it is set. **The plan** is drawn as the timeline's row draws it
-(`timeline.PlanDrawing`): how many steps are done, the explanation, and a line a step with its mark, said in words to
+**The switches** are not on it but in `list`, a group of their own, which the tab places on its Tools page: the agent's
+plan (`presets.PLAN`), `on()` and `set_on()`, `changed()` called when the person switches it, not when it is set; and under
+it Plan first (`approval.plan_first`, WP-285), the guard panel's row (`place_plan_first`).
+
+**The plan** is drawn as the timeline's row draws it (`timeline.PlanDrawing`): how many steps are done, the explanation, and a line a step with its mark, said in words to
 a reader of the screen; over it "From an earlier run." where the session's newest run did not write it; under its count,
 a dim line where the newest run ended with steps left, in the words every place says it (`show_ended`, WP-286). **Each
 sub-agent's plan** follows under its name and its state (`run_words.agent_state_words`), in the order the sub-agents
 were started; one with no plan, or one cleared, is not listed. Where there is no plan, a line says so; where the
 switch is off, a line says that instead, and a plan that stands is still shown under it.
 
-**Plan first** (`approval.plan_first`, WP-285) is under the switch, the guard panel's row (`place_plan_first`). Where
-Plan first is on and the session's plan was approved, a line says so, with **Plan Again** (`plan_again()`, which the
-tab answers with `sessions/update`'s `planAgain`).
+Where Plan first is on and the session's plan was approved, a line says so, with **Plan Again** (`plan_again()`, which the
+tab answers with `sessions/update`'s `planAgain`). Over it an error of Plan first or of Plan Again (`say`), which the guard
+panel's line in the lower half does not show while that is folded.
 
 **The order** of the session's plan (WP-411): the steps, then the buttons, then the document, so that a long document pushes
 neither out of sight. Without steps the buttons come first.
@@ -34,7 +36,7 @@ of it is at work or waits, asks, and on yes calls `clear_plan()`, the tab's.
 the tab's (`open_diagram(name, version)`).
 
 What it shows is given (`show`, `show_document`, `show_diagrams`): the tab reads the plan from a run under way's events and from
-the engine's `sessions/plan`, `sessions/planDocument` and `sessions/diagrams` (`agent_view`). `title()` is the page's title, with the count while steps are left."""
+the engine's `sessions/plan`, `sessions/planDocument` and `sessions/diagrams` (`agent_view`). `count()` is what stands under the pane's button, while steps are left."""
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, List, Optional
 
@@ -46,7 +48,7 @@ from ..markdown_view import MarkdownView
 from .agent_folders import ask
 from .diagram_list import DiagramList
 from .feedback import copy_text
-from .timeline import PlanDrawing
+from .timeline import PlanDrawing, plain
 from .tool_switches import boxed
 from .versions import newest_of
 
@@ -58,7 +60,7 @@ class PlanPage(Gtk.Box):
                  open_plan: Optional[Callable[[int], Any]] = None,
                  clear_plan: Optional[Callable[[], Any]] = None,
                  open_diagram: Optional[Callable[[str, int], Any]] = None) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
         self.changed = changed
         self.plan_again = plan_again
         self.open_plan = open_plan
@@ -69,6 +71,7 @@ class PlanPage(Gtk.Box):
                                     subtitle=_('The agent can keep a list of steps and marks them as it works.'))
         self.switch.connect('notify::active', self._switched)
         self.list.append(self.switch)
+        self.notice = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False, css_classes=['error'])
         # Where there is no plan, or the switch is off.
         self.line = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=['dim-label'])
         # The session's plan (WP-411): the steps, under the line that says they are of an earlier run where they are, then
@@ -117,7 +120,7 @@ class PlanPage(Gtk.Box):
         # The session's named diagrams (WP-401).
         self.open_diagram = open_diagram or (lambda _name, _version: None)
         self.diagrams = DiagramList(self.open_diagram)
-        for child in (self.list, self.approved_box, self.line, self.plan_box, self.diagrams, self.agents_box):
+        for child in (self.notice, self.approved_box, self.line, self.plan_box, self.diagrams, self.agents_box):
             self.append(child)
         self.plan: Optional[dict] = None
         self.from_earlier = False
@@ -135,6 +138,11 @@ class PlanPage(Gtk.Box):
         """Plan first's row (`approval.plan_first`, WP-285), the session's setting the guard panel writes, under the
         switch."""
         self.list.append(row)
+
+    def say(self, words: str) -> None:
+        """An error of Plan first or of Plan Again, over the plan; '' for none."""
+        self.notice.set_text(plain(words))
+        self.notice.set_visible(bool(words))
 
     def _again(self, _button) -> None:
         self.again.set_sensitive(False)  # one press; the session's change draws the page again
@@ -318,11 +326,10 @@ class PlanPage(Gtk.Box):
         (`run_words.plan_ended_words`, WP-286); '' for none: a run under way, or the plan finished or cleared."""
         self.drawing.set_note(words)
 
-    def title(self) -> str:
-        """The page's title: with how many steps of the session's plan are done, of how many, while some are left."""
+    def count(self) -> str:
+        """How many steps of the session's plan are done, of how many, while some are left; else ''."""
         steps = run_words.plan_steps(self.plan)
         done = sum(1 for _text, status in steps if status == run_words.COMPLETED)
         if not steps or done == len(steps):
-            return _('Plan')
-        # Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
-        return _('Plan {done}/{count}').format(done=done, count=len(steps))
+            return ''
+        return f'{done}/{len(steps)}'

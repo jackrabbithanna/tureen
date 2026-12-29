@@ -113,7 +113,7 @@ Most diagrams are drawn once, as a `mermaid` block in a reply or a plan. A diagr
 
 The agent decides which of the two fits. You can also ask for one in your own words, such as "Keep a diagram of how a report is made, and revise it as the design changes."
 
-- **Which agents can draw one.** Any whose **Plan tool** is on, the switch at the head of the tab's **Plan** page. It turns on the tool **Draw a Diagram** (`draw_diagram`) with the plan's own. **Small Model** starts with the switch off. A chat and a recipe's run do not have the tool.
+- **Which agents can draw one.** Any whose **Plan tool** is on, a switch on the tab's **Tools** page. It turns on the tool **Draw a Diagram** (`draw_diagram`) with the plan's own. **Small Model** starts with the switch off. A chat and a recipe's run do not have the tool.
 - **Sub-agents.** A [sub-agent](agents.md#sub-agents) can draw one too, for the whole session, unless it runs a recipe.
 - **No question is asked.** Drawing one changes no file, so it needs no approval, and an agent can do it while it [plans first](planning.md#plan-first).
 - **A faulty one is kept too.** The agent is told what is wrong and can mend it in the next version. Until then the diagram window says what is wrong in the picture's place.

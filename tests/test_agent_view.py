@@ -201,6 +201,12 @@ class AgentCase(ToolCase):
         tab.pages.set_visible_child_name(name)
         pump_until(lambda: tab.page_scrollers[name].get_mapped(), timeout=WAIT)
 
+    def show_panel(self, tab, name):
+        """The side pane's panel `name` shown, as its button shows it."""
+        if not tab.side.shown or tab.side.chosen != name:
+            tab.side.show_panel(name)
+        pump_until(tab.side.stack.get_child_by_name(name).get_mapped, timeout=WAIT)
+
     def opened(self, tab):
         self.agents.append(tab)
         pump_until(lambda: tab.picker.input.get_selected_model() == 'test' and not tab.picker.input._models_loading
@@ -761,8 +767,10 @@ class AgentViewTests(AgentCase):
         """The run's area and the editor begin at half of the height each; the pages of the settings scroll under
         Run."""
         window, _first = self.window()
-        # High enough that half of the tab is more than the editor's least height (Broadway holds it to 768).
-        window.set_default_size(900, 800)
+        # High enough, and the tab wide enough beside no sidebar for the agent's row to be one line, that half of the tab is
+        # more than the editor's least height (Broadway holds the window to 1024 by 768).
+        window.set_default_size(1000, 800)
+        window.sections['agents'].split_view.set_show_sidebar(False)
         window.activate_action('win.new_agent', None)
         pump_until(lambda: len(window.sections['agents'].tabs()) == 1, timeout=WAIT)
         tab = self.opened(window.sections['agents'].tabs()[0])
@@ -787,7 +795,7 @@ class AgentViewTests(AgentCase):
                            ('skills', tab.skills_page),
                            ('models', tab.guards.models_page), ('asking', tab.guards.asking_page),
                            ('limits', tab.guards.limits_page),
-                           ('instructions', tab.instructions), ('plan', tab.plan_page)):
+                           ('instructions', tab.instructions)):
             self.assertTrue(each.is_ancestor(tab.page_scrollers[name]))
 
         def run_in_view():
@@ -2805,9 +2813,11 @@ class SubagentPanelTests(AgentCase):
         self.assertEqual(agent.plan_page.switch.get_title(), _('Plan tool'))
         self.assertEqual(agent.plan_page.switch.get_subtitle(),
                          _('The agent can keep a list of steps and marks them as it works.'))
-        # On the Plan page, at its head (WP-283); the Sub-agents page has it no more.
-        self.assertTrue(agent.plan_page.switch.is_ancestor(agent.page_scrollers['plan']))
-        self.assertFalse(agent.plan_page.switch.is_ancestor(agent.page_scrollers['agents']))
+        # On the Tools page, Plan first under it, over Memory (WP-413).
+        self.assertTrue(agent.plan_page.switch.is_ancestor(agent.page_scrollers['tools']))
+        self.assertEqual([agent.plan_page.list.get_row_at_index(at) for at in (0, 1)],
+                         [agent.plan_page.switch, agent.guards.plan_first.row])
+        self.assertIs(agent.plan_page.list.get_next_sibling(), agent.memory_list)
         tab = self.ready(self.old_conductor(window))
         self.assertTrue(tab.plan_page.on())
         self.assertEqual(tab.tool_names(), tab._offered())  # Conductor's default, sent as its names (WP-270)
