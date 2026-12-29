@@ -299,7 +299,7 @@ class SkillsPage(Gtk.Box):
             # Translators: {0} is a folder; “these choices” are those of the page, of each skill.
             said = _('Runs in {0} and the folders in it start with these choices.').format(visible_line(grant['path']))
         elif self.folder is None:
-            said = _('Choices are kept for a granted folder. Choose a working folder on the Folders page first.')
+            said = _('Choices are kept for a granted folder. Choose a working folder under the task first.')
         else:
             said = self.unread or _('No granted folder holds the working folder, so no choice can be kept for it.')
         self.keep_row.set_subtitle(said)

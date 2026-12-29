@@ -29,18 +29,19 @@ with none chosen, none granted, or the one chosen no longer granted, Run is off 
 A session's folders are shown read-only while one of its runs is sent or under way, and can be chosen again between.
 Closing the tab stops a run that works, keeping what it said; one that waits keeps waiting.
 
-The run's area and the editor are split by a handle the person drags (`RunSplit`, WP-237), each with half of the
-height to begin with. The editor holds the agent's row (the agent chosen, its host and model, thinking, and a menu of
-the draft's and the run's actions), the task with Run at its right and the line on why Run is off under it, then a
-switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders and Instructions, the
-orchestrator's own for this tab in place of the setting's (`_system`, the session's `request.system`).
+The run's area and the editor are split by a handle the person drags (`RunSplit`, WP-237), the editor with a third
+of the height to begin with, or its least height where that is more. The editor holds the agent's row (the agent
+chosen, its host and model, thinking, and a menu of the draft's and the run's actions), the task with Run at its right
+and the line on why Run is off under it, then the folders in a scroller of their own (`folders_scroller`, WP-429), so that the task stays in view over a long list.
 Beside both parts, the tab's full height, is the side pane (`side`, WP-412), whose panels are the
 session's plan (`plan_panel`, WP-413: `plan_page`, and under it, WP-426, the plan's switches and that of the agent's
 question to the person, `ask_switch`, WP-290), what its runs changed (`changes_panel`, WP-414), Memory (`memory_panel`,
 WP-427: its switch, then the notes agents keep of the folders chosen, `folder_notes`, WP-382), the tools (`tools_panel`,
 WP-415: a search over Tureen's, Files and Commands, and each outside server's), the skills
 (`skills_page` in `skills_panel`, WP-420: what a run would be offered and what the session chooses of each), and
-Sub-agents, Models, Asking and Limits (`session_panels`, WP-423: the tools of sub-agents and the session's guardrails).
+Sub-agents, Models, Asking and Limits (`session_panels`, WP-423: the tools of sub-agents and the session's guardrails),
+and last Instructions (WP-429): the orchestrator's own for this tab in place of the setting's (`_system`, the
+session's `request.system`).
 In recipe mode the form and the folder picker scroll together above Run, and the run's area has at least half of the
 tab's height to begin with. Run stays in view in both, with the line on why it is off.
 
@@ -53,7 +54,7 @@ those names), the roles, the allowed models and the session's own overrides; nev
 session, or the draft, keeps which agent it took them from and when that agent was last changed (`_agent`, the
 settings part `agent`). A mark after the drop-down says the tab differs from the agent as it is now, and the menu then
 offers Save Changes; Save as Agent… keeps the tab as a new one. Where the agent has changed since, or was deleted, a
-line over the pages says so; nothing of a later change reaches the tab unless Use Its New Settings is pressed.
+line over the folders says so; nothing of a later change reaches the tab unless Use Its New Settings is pressed.
 
 A message that begins with `/` is offered the names of the skills it may load as they are typed (`completion`, WP-304);
 it is sent as it was typed, and the engine takes the name off.
@@ -1076,7 +1077,7 @@ class AgentTab(Gtk.Box):
         if recipe is not None:
             self.title = recipe['name']
         # The orchestrator's instructions for this tab, the editable part of the system prompt in place of the
-        # setting's (the Instructions page; the session's `request.system`): None for none, which a run leaves to the
+        # setting's (the Instructions panel; the session's `request.system`): None for none, which a run leaves to the
         # setting. The save dialog open, while it is.
         self._system = None
         self._showing_system = False  # while the field is given the instructions, which is no edit
@@ -1084,7 +1085,7 @@ class AgentTab(Gtk.Box):
         # The saved agents listed for the drop-down (`agents/list`; None until read), the one the tab took its
         # settings from (the session's or draft's part `agent`: {id, name, updatedAt}; None for Agent, the built-in), that
         # agent as it is now (`agents/get`, with its document; None until read, or where it is gone, `_agent_gone`),
-        # and what choosing it left out, said on the line over the pages.
+        # and what choosing it left out, said on the line over the folders.
         self._agents = None
         self._agent = None
         self._agent_now = None
@@ -1217,7 +1218,7 @@ class AgentTab(Gtk.Box):
         for child in (self.notice, self.progress, self.spending, self.steer_box, self.controls):
             self.append(child)
 
-        # The editor (WP-268): the agent's row, the task with Run at its right, and the pages of the settings.
+        # The editor (WP-268): the agent's row, the task with Run at its right, and the folders.
         self.editor = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_start=12, margin_end=12,
                               margin_bottom=12)
         self.chat_input = ChatInput()
@@ -1248,7 +1249,7 @@ class AgentTab(Gtk.Box):
         self.from_server = ServerButton(self.chat_input, context.directory, engine, inserts=True)
         self.task_row.append(self.run_button)
         self.task_row.append(self.stop_button)
-        # The button that folds the lower half to one line and opens it again (WP-269), first in the agent's row (in
+        # The button that folds the lower part to one line and opens it again (WP-269), first in the agent's row (in
         # recipe mode, in Run's): that row is the line (`line`), which says, folded, what the tab will run
         # (`line_words`), with Run and Stop moved into it.
         self.fold_button = Gtk.ToggleButton(icon_name='tureen-bottom-panel-symbolic', active=True,
@@ -1428,21 +1429,25 @@ class AgentTab(Gtk.Box):
                             self.plan_page.say(words) if key == PLAN_FIRST else None)
         if recipe is None:
             self.plan_page.place_plan_first(self.guards.plan_first.row)
-        # The orchestrator's instructions for this tab (answer 10): the page is the field, which scrolls by itself;
-        # under it, while it is shown, the line that says what an empty one means, with Start from the Default while
-        # it is empty.
+        # The orchestrator's instructions for this tab (answer 10), a panel of the side pane (WP-429): the field, which
+        # scrolls by itself, and under it the line that says what an empty one means, with Start from the Default while it
+        # is empty.
         self.instructions = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False, top_margin=6,
                                          bottom_margin=6, left_margin=6, right_margin=6)
         self.instructions.update_property([Gtk.AccessibleProperty.LABEL], [_('Instructions')])
         self.instructions.get_buffer().connect('changed', lambda *_args: self._instructions_edited())
         self.from_default = Gtk.Button(label=_('Start from the Default'), valign=Gtk.Align.CENTER)
         self.from_default.connect('clicked', lambda *_args: self.start_from_default())
-        self.instructions_line = Gtk.Box(spacing=12, margin_top=6, visible=False)
+        self.instructions_line = Adw.WrapBox(child_spacing=12, line_spacing=6)  # the button under the words in a narrow pane
         self.instructions_line.append(Gtk.Label(
             label=_('Left empty, Tureen’s default instructions for an agent are used.'), wrap=True, xalign=0,
-            hexpand=True, css_classes=['dim-label']))
+            css_classes=['dim-label']))
         self.instructions_line.append(self.from_default)
-        # The line over the pages (WP-272): the agent the tab took its settings from changed since, with Use Its New
+        instructions = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_start=12, margin_end=12,
+                               margin_bottom=12)
+        instructions.append(page_scroller(self.instructions, framed=True))
+        instructions.append(self.instructions_line)
+        # The line over the folders (WP-272): the agent the tab took its settings from changed since, with Use Its New
         # Settings, or deleted; and what choosing it left out.
         self.agent_line = Gtk.Box(spacing=12, margin_bottom=6, visible=False)
         self.agent_words = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, hexpand=True)
@@ -1450,25 +1455,16 @@ class AgentTab(Gtk.Box):
         self.use_new_button.connect('clicked', lambda *_args: self.use_new_settings())
         self.agent_line.append(self.agent_words)
         self.agent_line.append(self.use_new_button)
-        # The pages, under their switcher; another is one call (`add_page`).
-        self.pages = Adw.ViewStack(vexpand=True)
-        self.page_scrollers = {}
-        if recipe is None:
-            self.add_page('folders', _('Folders'), self.folders)
-            self.add_page('instructions', _('Instructions'), self.instructions, framed=True)
-        self.switcher = Adw.InlineViewSwitcher(stack=self.pages, homogeneous=False)
-        # The Instructions page has its line under it.
-        self.pages.connect('notify::visible-child-name', lambda *_args: self._show_instructions())
         # The settings that stand in the side pane beside the tools and the skills, placed as those are, by name.
         self.session_panels = {'agents': page_scroller(self.agents_list), 'models': page_scroller(self.guards.models_page),
                                'asking': page_scroller(self.guards.asking_page),
-                               'limits': page_scroller(self.guards.limits_page)}
+                               'limits': page_scroller(self.guards.limits_page), 'instructions': instructions}
         # Come into view, a read of the recipes that failed is tried again (`_read_recipes`).
         self.session_panels['agents'].connect('map', lambda *_args: None if self._disposed else self._recipes_for())
         self.folders.remove(self.folders.note)
         if recipe is not None:
-            # Recipe mode: the recipe's form, and Run and Stop under it, in place of the task, the agent and the
-            # pages; for a recipe that works in a folder, the folder picker between them, which Run needs.
+            # Recipe mode: the recipe's form, and Run and Stop under it, in place of the task and the agent; for a
+            # recipe that works in a folder, the folder picker between them, which Run needs.
             from .recipe_form import RecipeForm
             self.form = RecipeForm(engine, self.titled, self._call, recipe, checked, changed=self._changed)
             for button in (self.save_agent_button, self.save_changes_button, self.discard_button,
@@ -1505,7 +1501,7 @@ class AgentTab(Gtk.Box):
             self.editor.append(self.agent_row)
             self.editor.append(self.chat_input)
             # The line on why Run is off, under the task, with a button to the tools where one of them is why; the
-            # guardrails' error over the pages, whichever is shown, with a button to the panel it is of.
+            # guardrails' error under it, with a button to the panel it is of.
             self.show_tools_button = Gtk.Button(label=_('Show Tools'), valign=Gtk.Align.CENTER, visible=False)
             self.show_tools_button.connect('clicked', lambda *_args: self.side.show_panel('tools'))
             self.folders.note.set_hexpand(True)
@@ -1523,12 +1519,13 @@ class AgentTab(Gtk.Box):
             refused_line.append(self.show_refused_button)
             self.guards.notice.bind_property('visible', refused_line, 'visible', GObject.BindingFlags.SYNC_CREATE)
             self.editor.append(refused_line)
-            # The switcher on its pages, the agent's line over them and the Instructions page's under it.
-            pages = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
-            for child in (self.agent_line, self.switcher, self.pages, self.instructions_line):
-                pages.append(child)
-            self.editor.append(pages)
-            self._unfolded = [self.agent_box, self.picker, self.chat_input, pages]
+            # The folders, which take the height left and scroll in it, and the agent's line over them.
+            self.folders_scroller = page_scroller(self.folders)
+            rest = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
+            rest.append(self.agent_line)
+            rest.append(self.folders_scroller)
+            self.editor.append(rest)
+            self._unfolded = [self.agent_box, self.picker, self.chat_input, rest]
         self.editor.insert_child_after(self.plan_bar, self.line)
         for note in (self.folders.note, self.guards.notice):
             note.connect('notify::visible', self._note_shown)
@@ -1541,7 +1538,7 @@ class AgentTab(Gtk.Box):
             top.append(child)
         top.append(self.plan_use.using)
         self.timeline.set_size_request(-1, RUN_AREA_LEAST)
-        self.split = RunSplit(top, self.editor, share=1 / 2 if recipe is None else None,
+        self.split = RunSplit(top, self.editor, share=1 / 3 if recipe is None else None,
                               dragged=lambda folded: self.fold(folded, dragged=True))
         # The pane beside the run and the editor, the tab's full height: one `add_panel` for each of its panels.
         self.side = SidePane(self.split)
@@ -1557,7 +1554,7 @@ class AgentTab(Gtk.Box):
             self.side.add_panel('tools', _('Tools'), 'tureen-tools-symbolic', self.tools_panel)
             self.side.add_panel('skills', _('Skills'), 'tureen-skills-symbolic', self.skills_panel)
             for name, title in (('agents', _('Sub-agents')), ('models', _('Models')), ('asking', _('Asking')),
-                                ('limits', _('Limits'))):
+                                ('limits', _('Limits')), ('instructions', _('Instructions'))):
                 icon = 'subagents' if name == 'agents' else name
                 self.side.add_panel(name, title, f'tureen-{icon}-symbolic', self.session_panels[name])
         self.rows.run_changes.told = self._count_changes
@@ -1592,12 +1589,6 @@ class AgentTab(Gtk.Box):
         if agent is not None and recipe is None:
             self.choose_agent(agent)
         self._changed()
-
-    def add_page(self, name, title, child, framed=False):
-        """A page of the editor's switcher, `name` titled `title`: `child` in a scroller of its own
-        (`run_split.page_scroller`, `page_scrollers`). Returns the stack's page."""
-        scroller = self.page_scrollers[name] = page_scroller(child, framed)
-        return self.pages.add_titled(scroller, name, title)
 
     # The draft.
 
@@ -2235,6 +2226,13 @@ class AgentTab(Gtk.Box):
         # In the guardrails' queue: one write of the session's settings at a time, none lost between two.
         self.guards.change_parts({'request': part}, written)
 
+    def _write_last_request(self):
+        """As the tab closes or the application quits: what was changed while a write was being made (the end of
+        instructions typed) queued behind it, since nothing follows a write once the tab is closed."""
+        if self._write_again and not self.guards.closed:
+            self._write_again = False
+            self.guards.change_parts({'request': self._request_part()})
+
     # The instructions (answer 10).
 
     def _set_system(self, text):
@@ -2246,27 +2244,20 @@ class AgentTab(Gtk.Box):
                 self.instructions.get_buffer().set_text(text or '')
             finally:
                 self._showing_system = showing
-        self._show_instructions()
+        self.from_default.set_visible(self._system is None)
 
     def _instructions_edited(self):
         """The instructions typed: kept as the other choices are, in the draft and in the session's settings."""
         if self._showing_system:
             return
         system, self._system = self._system, _system_of(_buffer_text(self.instructions))
-        self._show_instructions()
+        self.from_default.set_visible(self._system is None)
         if system == self._system:
             return
         self.draft.changed()
         if self.strategy.chat_id:
             self._write_request()
         self._changed()
-
-    def _show_instructions(self):
-        """The line under the Instructions page, while it is shown; Start from the Default in it while the field is
-        empty."""
-        shown = self.pages.get_visible_child_name() == 'instructions'
-        self.instructions_line.set_visible(self.recipe is None and shown)
-        self.from_default.set_visible(self._system is None)
 
     def start_from_default(self):
         """Read, on a worker, the setting's instructions (`agent.system_prompt`, as the tab's runs have it) and put them
@@ -2552,7 +2543,7 @@ class AgentTab(Gtk.Box):
 
     def _show_agent(self):
         """The mark and Save Changes, as the tab is against the agent it took its settings from; and the line over the
-        pages: that agent changed since, with Use Its New Settings, or deleted, and what choosing it left out."""
+        folders: that agent changed since, with Use Its New Settings, or deleted, and what choosing it left out."""
         if self.recipe is not None or self._disposed or not hasattr(self, 'split'):
             return
         fields = self.agent_fields()
@@ -2723,11 +2714,11 @@ class AgentTab(Gtk.Box):
             # A recipe that works in a folder, whose file tools are not the tab's to switch off.
             return _('No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run.')
         if not granted:
-            return _('No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or '
+            return _('No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or '
                      'switch off Files and Commands under Tools in the side pane.')
         if self.recipe is not None:
             return _('Choose a working folder: this recipe works in one of the granted folders.')
-        return _('A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch '
+        return _('A file tool is on, so the run needs a working folder. Choose one under the task, or switch '
                  'off Files and Commands under Tools in the side pane.')
 
     def _tools_named(self) -> bool:
@@ -2735,7 +2726,7 @@ class AgentTab(Gtk.Box):
         return self.recipe is None and self._folder is None and self.folders.paths() is not None and self.needs_folder()
 
     def _read_folders(self):
-        """Read, on a worker, the granted folders (`folders/list`) a run may work in: on the Folders page, and in
+        """Read, on a worker, the granted folders (`folders/list`) a run may work in: under the task, and in
         recipe mode for a recipe that works in a folder."""
         self.folders.active = self.recipe is None or self.works_in_folders()
         self.folders.refresh()
@@ -2948,7 +2939,7 @@ class AgentTab(Gtk.Box):
         return False
 
     def _fold_sent(self, sending, refused):
-        """Run folds the lower half once the engine has the run (WP-269); not where it refused it, nor one stopped as
+        """Run folds the lower part once the engine has the run (WP-269); not where it refused it, nor one stopped as
         it was sent. Nothing opens it again but the person."""
         if not refused and not sending.cancel.is_cancelled() and not self.closing and not self._shutting_down:
             self.fold()
@@ -4005,7 +3996,7 @@ class AgentTab(Gtk.Box):
         self._finish_close()
 
     def _show_menu(self):
-        """The menu, shown while one of its actions is and the lower half is open."""
+        """The menu, shown while one of its actions is and the lower part is open."""
         self.menu_button.set_visible(self.fold_button.get_active() and any(button.get_visible() for button in (
             self.save_agent_button, self.save_changes_button, self.discard_button, self.compact_button,
             self.save_run_button, self.save_task_button, self.run_diagram_button, self.agent_diagram_button,
@@ -4025,14 +4016,14 @@ class AgentTab(Gtk.Box):
             self.error = words
             self._changed()
 
-    # The lower half folded to one line and opened again (WP-269).
+    # The lower part folded to one line and opened again (WP-269).
 
     @property
     def folded(self) -> bool:
         return not self.fold_button.get_active()
 
     def fold(self, folded: bool = True, dragged: bool = False) -> None:
-        """Fold the lower half to its line, or open it, as its button does; `dragged`, as a drag of the handle did
+        """Fold the lower part to its line, or open it, as its button does; `dragged`, as a drag of the handle did
         (`RunSplit.fold`)."""
         self._fold_dragged = dragged
         try:
@@ -4041,7 +4032,7 @@ class AgentTab(Gtk.Box):
             self._fold_dragged = False
 
     def _folded(self):
-        """The button pressed, or the lower half folded or opened for it: the line alone shown, Run and Stop moved
+        """The button pressed, or the lower part folded or opened for it: the line alone shown, Run and Stop moved
         into it, and the keyboard's focus on the button where it was in what is hidden; or all shown again, Run and
         Stop back at the task's right. Then the handle (`RunSplit.fold`)."""
         folded = self.folded
@@ -4129,6 +4120,7 @@ class AgentTab(Gtk.Box):
         it on (`keep_runs`) or stops it, as the other tabs'."""
         self._shutting_down = True
         self.rows.close_windows()
+        self._write_last_request()
         self.guards.flush()
         self.draft.flush()
         self.picker.close()
@@ -4153,6 +4145,7 @@ class AgentTab(Gtk.Box):
         it is sent, is stopped as it is found."""
         session = self.strategy.chat_id
         if not delete:
+            self._write_last_request()
             self.guards.flush()
             reader = self._live()
             if reader is not None and self._status(reader) == 'running':

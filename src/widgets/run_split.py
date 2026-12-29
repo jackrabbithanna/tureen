@@ -1,5 +1,5 @@
-"""A tab's two parts with a handle between them, the lower one folded away and opened again, and a page of the lower
-part's switcher in a scroller of its own: an agent's tab (`agent_view`) and the editor of a chat, a response and a
+"""A tab's two parts with a handle between them, the lower one folded away and opened again, and what stands in the lower
+part or in the side pane in a scroller of its own: an agent's tab (`agent_view`) and the editor of a chat, a response and a
 comparison (`tab.ChatEditor`) share them."""
 from typing import Callable, Optional
 
@@ -15,8 +15,9 @@ OPEN_DRAG = 12
 
 
 def page_scroller(child: Gtk.Widget, framed: bool = False) -> Gtk.ScrolledWindow:
-    """`child` in a scroller of its own, which scrolls only up and down, for a page of a switcher. `framed`: the page is
-    a field (`child`, which scrolls itself), framed and kept off the switcher as the other pages' rows are."""
+    """`child` in a scroller of its own, which scrolls only up and down, for a page of a switcher, a panel of the
+    side pane or an agent's folders. `framed`: `child` is a field, which scrolls itself, framed and kept off what is over
+    it as the others' rows are."""
     scroller = Gtk.ScrolledWindow(child=child, hscrollbar_policy=Gtk.PolicyType.NEVER,
                                   vscrollbar_policy=Gtk.PolicyType.AUTOMATIC, min_content_height=FORM_LEAST,
                                   vexpand=True)
@@ -31,13 +32,14 @@ def page_scroller(child: Gtk.Widget, framed: bool = False) -> Gtk.ScrolledWindow
 
 class RunSplit(Gtk.Paned):
     """A tab's two parts (WP-237): the run's area above (`top`: the timeline and the run's lines and controls) and
-    the editor below (an agent's: the session's task, Run and its pages, or a scroller of the recipe's form above Run; a
+    the editor below (an agent's: the session's task, Run and its folders, or a scroller of the recipe's form above Run; a
     chat's: its message and its pages), with the handle between them to drag. The run's area takes the height the
     window gains; neither part is made smaller than its least height, the editor's being its scroller's least and its
     rows'.
 
-    The handle is placed once, at the first allocation with a height (`placed`). With `share` (half, for a
-    session's tab and a chat's) the editor has that share of the height. Else (recipe mode) the editor is at its natural
+    The handle is placed once, at the first allocation with a height (`placed`). With `share` (a third for a
+    session's tab, half for a chat's) the editor has that share of the height, or its least height where that is
+    more. Else (recipe mode) the editor is at its natural
     height where that leaves the run's area at least half of the height, else the run's area at half; the editor's
     natural height is found from what it holds at that moment: the folder picker's parts, read from `folders/list` on a
     worker, may come after, and then scroll with the form. After that the handle is the person's; it is kept for the

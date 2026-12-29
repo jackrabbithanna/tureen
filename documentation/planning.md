@@ -40,7 +40,7 @@ The agent is told to keep them for work of several steps, to mark them as it goe
 
 ## The Plan page
 
-The **Plan** page is in a pane at the right of the tab, beside the run and the lower half. **Plan**, the button in the strip at the tab's right edge, opens and closes the pane, and so does Shift+F9. A recipe's tab has no such button. The plan's two switches and the question's are at the end of the page, under the plan itself.
+The **Plan** page is in a pane at the right of the tab, beside the run and the lower part. **Plan**, the button in the strip at the tab's right edge, opens and closes the pane, and so does Shift+F9. A recipe's tab has no such button. The plan's two switches and the question's are at the end of the page, under the plan itself.
 
 **The pane opens by itself** when a session's first plan is written, its document or its steps, in the tab you have in view. It does not where you have closed the pane in that tab before, where the pane would lie over the run, or for a plan that was there when you opened the session.
 

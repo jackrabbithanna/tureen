@@ -6,7 +6,7 @@
     <property name="default-width">900</property>
     <property name="default-height">800</property>
     <property name="width-request">360</property>
-    <property name="height-request">500</property>
+    <property name="height-request">550</property>
     <child>
       <object class="AdwBreakpoint" id="narrow">
         <condition>max-width: 800sp</condition>

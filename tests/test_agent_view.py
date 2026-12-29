@@ -194,12 +194,11 @@ class AgentCase(ToolCase):
             super().click(tab.fold_button)
         pump_until(lambda: not tab.folded and tab.editor.get_mapped() and tab.split.placed, timeout=WAIT)
 
-    def show_page(self, tab, name):
-        """The editor's page `name` shown, as its switcher shows it, the lower half opened first where it is folded."""
+    def show_folders(self, tab):
+        """The folders under the task shown, the lower part opened first where it is folded."""
         if tab.folded:
             self.unfold(tab)
-        tab.pages.set_visible_child_name(name)
-        pump_until(lambda: tab.page_scrollers[name].get_mapped(), timeout=WAIT)
+        pump_until(tab.folders.get_mapped, timeout=WAIT)
 
     def show_panel(self, tab, name):
         """The side pane's panel `name` shown, as its button shows it."""
@@ -763,36 +762,35 @@ class AgentViewTests(AgentCase):
         self.assertIn('new_agent', NEW_TAB_ACTIONS)
         self.assertNotIn('new_conductor', NEW_TAB_ACTIONS)
 
-    def test_a_session_s_tab_is_split_half_and_half_its_settings_scroll_run_in_view(self):
-        """The run's area and the editor begin at half of the height each; the pages of the settings scroll under
-        Run."""
+    def test_a_session_s_editor_begins_at_a_third_or_its_least_its_folders_scroll_run_in_view(self):
+        """The editor begins at a third of the height, or at its least height where that is more; the folders scroll under
+        the task and Run."""
         window, _first = self.window()
-        # High enough, and the tab wide enough beside no sidebar for the agent's row to be one line, that half of the tab is
-        # more than the editor's least height (Broadway holds the window to 1024 by 768).
         window.set_default_size(1000, 800)
         window.sections['agents'].split_view.set_show_sidebar(False)
         window.activate_action('win.new_agent', None)
         pump_until(lambda: len(window.sections['agents'].tabs()) == 1, timeout=WAIT)
         tab = self.opened(window.sections['agents'].tabs()[0])
         split = tab.split
-        self.assertEqual(split.share, 1 / 2)
+        self.assertEqual(split.share, 1 / 3)
         pump_until(lambda: split.placed and tab.get_height() > 0
                    and tab.timeline.get_height() == split.get_position(), timeout=WAIT)
         editor = tab.editor
         given = editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
-        self.assertLessEqual(abs(tab.timeline.get_height() - given), 2)
+        least = editor.measure(Gtk.Orientation.VERTICAL, split.get_width()).minimum
+        self.assertGreaterEqual(given, least)
+        self.assertLessEqual(abs(given - max(least, split.get_height() / 3)), 8, (given, least, split.get_height()))
         self.assertIs(split.get_start_child().get_first_child(), tab.timeline)
         self.assertIs(split.get_end_child(), editor)
-        # The agent, the task and Run stay put, with the folder picker's line under the task; the pages under the
-        # switcher, each scrolling by itself (WP-268).
+        # The agent, the task and Run stay put, with the folder picker's line under the task; the folders under
+        # them in a scroller of their own (WP-429).
         self.assertIs(tab.agent_row.get_parent(), editor)
         self.assertIs(tab.chat_input.get_parent(), editor)
         self.assertTrue(tab.picker.is_ancestor(tab.agent_row))
         self.assertTrue(tab.run_button.is_ancestor(tab.chat_input))
         self.assertIs(tab.folders.note.get_parent().get_parent(), editor)
-        self.assertTrue(tab.pages.is_ancestor(editor) and tab.switcher.is_ancestor(editor))
-        for name, each in (('folders', tab.folders), ('instructions', tab.instructions)):
-            self.assertTrue(each.is_ancestor(tab.page_scrollers[name]))
+        self.assertTrue(tab.folders.is_ancestor(tab.folders_scroller) and tab.folders_scroller.is_ancestor(editor))
+        self.assertTrue(tab.instructions.is_ancestor(tab.side.pane))
 
         def run_in_view():
             found, box = tab.run_button.compute_bounds(window)
@@ -800,11 +798,11 @@ class AgentViewTests(AgentCase):
 
         self.assertTrue(run_in_view())
         # The handle dragged as far down as it goes but folding (its lowest folds it, WP-269): Run stays in view, the
-        # page scrolling in what is left.
+        # folders scrolling in what is left.
         lowest = split.get_property('max-position') - 1
         split.set_position(lowest)
         pump_until(lambda: split.get_position() == lowest and not tab.folded and run_in_view()
-                   and tab.page_scrollers['folders'].get_height() >= FORM_LEAST, timeout=WAIT)
+                   and tab.folders_scroller.get_height() >= FORM_LEAST, timeout=WAIT)
 
     def test_the_agents_section_new_buttons(self):
         """The section's + makes a New Agent; with nothing open it offers one, with what it is (WP-268)."""
@@ -2256,7 +2254,7 @@ class NewAgentTests(AgentCase):
     said with how to go on; a folder chosen in a faked dialog granted after the line that says what that allows, one at
     a time (the home folder after the second question; a refusal in the engine's words), one granted already, through
     a link or not, used as it is, one inside a grant used under it with no question; a grant made by another client or
-    on the Folders page seen without the picker being shown again; a line where commands do not run in the working
+    on Preferences' Folders page seen without the picker being shown again; a line where commands do not run in the working
     folder; a path's direction mark shown; and each folder's trust level with Folder Settings…, which opens its page in
     Preferences, a level changed there shown on the tab (WP-419). The folders are made under a temporary folder; no command runs."""
 
@@ -2321,7 +2319,7 @@ class NewAgentTests(AgentCase):
         tab.draft.changed()
         picker = self.picker(tab)
         # A file tool is on (the New Agent's default): what to do, grant one or switch them off (WP-268).
-        words = _('No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or '
+        words = _('No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or '
                   'switch off Files and Commands under Tools in the side pane.')
         pump_until(lambda: picker.note.get_mapped() and picker.note.get_text() == words, timeout=WAIT)
         self.assertTrue(picker.reach.get_mapped())
@@ -2398,7 +2396,7 @@ class NewAgentTests(AgentCase):
         tab.chat_input.entry.restore_draft('Tidy the notes.')
         tab.draft.changed()
         picker = self.picker(tab)
-        choose = _('A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch '
+        choose = _('A file tool is on, so the run needs a working folder. Choose one under the task, or switch '
                    'off Files and Commands under Tools in the side pane.')
         pump_until(lambda: strings(picker.working_choice) == [_('No folder chosen'), f'{other} (Read Only)',
                                                               f'{self.work} (Ask Before Writing)']
@@ -2620,7 +2618,7 @@ class NewAgentTests(AgentCase):
         pump_until(lambda: strings(picker.working_choice) == [_('No folder chosen'),
                                                               f'{self.work} (Ask Before Writing)'], timeout=WAIT)
         self.assertEqual(maps, [])
-        # And one made on the Folders page.
+        # And one made on Preferences' Folders page.
         other = os.path.join(self.root, 'other')
         os.makedirs(other)
         window.lookup_action('preferences').activate(None)

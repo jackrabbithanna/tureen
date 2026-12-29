@@ -1,5 +1,5 @@
 """Saved agents in the window (step 11, WP-272): the tab's drop-down, Save as Agent… and Save Changes, the mark, the
-line over the pages, the Instructions page, the sidebar's Agents section and the new-tab ways; and (WP-273) an agent
+line over the folders, the Instructions panel, the sidebar's Agents section and the new-tab ways; and (WP-273) an agent
 exported to a file and imported from one, with the sidebar header's Import… menu. A real window over a real engine,
 the host's chat scripted. Needs a display."""
 from gettext import gettext as _, ngettext
@@ -405,16 +405,15 @@ class SavedAgentsTests(AgentCase):
         pump_until(lambda: again.agent_words.get_text() == gone and self.instructions(again) == 'Be thorough.',
                    timeout=WAIT)
 
-    # Done when 4: the Instructions page.
+    # Done when 4: the instructions, a panel of the side pane since WP-429.
 
     def test_instructions_are_kept_in_the_draft_and_the_session_sent_with_the_first_run_and_none_sends_none(self):
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
-        self.assertIn('instructions', tab.page_scrollers)
-        self.assertFalse(tab.instructions_line.get_visible())
-        self.show_page(tab, 'instructions')
+        self.assertEqual(list(tab.side.buttons)[-1], 'instructions')
+        self.assertFalse(tab.instructions_line.get_mapped())
+        self.show_panel(tab, 'instructions')
         pump_until(lambda: tab.instructions_line.get_mapped() and tab.from_default.get_mapped(), timeout=WAIT)
-        self.assertIs(tab.page_scrollers['instructions'].get_child(), tab.instructions)
         self.assertTrue(Gtk.test_accessible_has_property(tab.instructions, Gtk.AccessibleProperty.LABEL))
         # Start from the Default: the setting's text, to be edited.
         self.click(tab.from_default)
@@ -463,12 +462,11 @@ class SavedAgentsTests(AgentCase):
         self.reach(again, rec.COMPLETED)
         self.settled(again)
         self.assertNotIn('system', self.sent(again))
-        # A recipe's tab has no Instructions page and no saved agents.
+        # A recipe's tab has no Instructions panel and no saved agents.
         window.recipes.run(self.recipe['id'])
         pump_until(lambda: any(t.recipe is not None for t in section.tabs()), timeout=WAIT)
         recipe_tab = next(t for t in section.tabs() if t.recipe is not None)
         self.agents.append(recipe_tab)
-        self.assertNotIn('instructions', recipe_tab.page_scrollers)
         # Nor a Plan button, so that its pane has Changes alone (WP-414), nor the plan's switches (WP-413).
         self.assertEqual(list(recipe_tab.side.buttons), ['changes'])
         self.assertFalse(recipe_tab.plan_page.list.get_visible())

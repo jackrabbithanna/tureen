@@ -259,7 +259,6 @@ class PageTests(SkillsCase):
         self.assertEqual((tab.folded, list(tab.side.buttons)[:5]), (True, ['plan', 'changes', 'memory', 'tools', 'skills']))
         self.assertEqual((tab.side.buttons['skills'].get_tooltip_text(), tab.side.counts['skills'].get_visible()),
                          (_('Skills'), False))
-        self.assertNotIn('skills', tab.page_scrollers)
         self.choose(page, 'sums', OFF)
         self.assertEqual(tab._skill_choice, {'choices': {'sums': 'off'}})
         # As narrow as the pane may be, with a long description and the longest choice.
@@ -533,7 +532,7 @@ class FolderTests(SkillsCase):
         tab = self.tab()
         page = self.listed(tab)
         self.assertEqual((page.keep_row.get_sensitive(), page.keep_row.get_subtitle()), (False, _(
-            'Choices are kept for a granted folder. Choose a working folder on the Folders page first.')))
+            'Choices are kept for a granted folder. Choose a working folder under the task first.')))
         self.choose(page, 'sums', OFF)
         self.assertFalse(page.keep_button.get_sensitive())
         # A folder inside the granted one: the granted one is named, and keeps it.

@@ -4376,16 +4376,16 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Bado hakuna folda iliyotolewa kwa wakala, kwa hivyo mapishi haya, yanayofanya kazi katika folda, hayawezi kuendeshwa."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Bado hakuna folda iliyotolewa kwa wakala. Toa moja kwa Chagua Folda… kwenye ukurasa wa Folda, au zima Faili na Amri chini ya Zana kwenye kidirisha cha pembeni."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Bado hakuna folda iliyotolewa kwa wakala. Toa moja kwa Chagua Folda… chini ya maelezo ya kazi, au zima Faili na Amri chini ya Zana kwenye kidirisha cha pembeni."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Chagua folda ya kazi: mapishi haya hufanya kazi katika mojawapo ya folda zilizotolewa."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Zana ya faili imewashwa, kwa hivyo uendeshaji unahitaji folda ya kazi. Chagua moja kwenye ukurasa wa Folda, au zima Faili na Amri chini ya Zana kwenye kidirisha cha pembeni."
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Zana ya faili imewashwa, kwa hivyo uendeshaji unahitaji folda ya kazi. Chagua moja chini ya maelezo ya kazi, au zima Faili na Amri chini ya Zana kwenye kidirisha cha pembeni."
 
 #: src/widgets/agent_view.py
 msgid "Show Tools"
@@ -7569,8 +7569,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "Uendeshaji katika {0} na folda zilizo ndani yake huanza na chaguo hizi."
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "Chaguo huhifadhiwa kwa folda iliyotolewa. Kwanza chagua folda ya kazi kwenye ukurasa wa Folda."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "Chaguo huhifadhiwa kwa folda iliyotolewa. Kwanza chagua folda ya kazi chini ya maelezo ya kazi."
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."

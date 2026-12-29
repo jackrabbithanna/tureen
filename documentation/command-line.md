@@ -557,7 +557,7 @@ tureen memory list
 tureen memory list --folder ~/notes
 ```
 
-`tureen memory list` prints the [notes agents keep between sessions](agents.md#memory), under the path of the folder each is for and then under **Everywhere**, the newest first, with who wrote each and when. `--folder PATH` prints one folder's, `--everywhere` those for every folder. In a pipe each note is one line: its place, its words, and who wrote it and when, parted by tabs. Notes are written, corrected and forgotten in the window, on the **Memory** page of Preferences or an Agents tab's **Folders** page. A command [Tureen's own agent started](#a-command-started-by-tureens-agent) is refused (status 3).
+`tureen memory list` prints the [notes agents keep between sessions](agents.md#memory), under the path of the folder each is for and then under **Everywhere**, the newest first, with who wrote each and when. `--folder PATH` prints one folder's, `--everywhere` those for every folder. In a pipe each note is one line: its place, its words, and who wrote it and when, parted by tabs. Notes are written, corrected and forgotten in the window, on the **Memory** page of Preferences or under **Memory** in an Agents tab's side pane. A command [Tureen's own agent started](#a-command-started-by-tureens-agent) is refused (status 3).
 
 ### collections
 

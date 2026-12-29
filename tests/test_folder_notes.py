@@ -1,5 +1,5 @@
 """The Memory panel of an agent tab's side pane (step 22, WP-427): the switch Memory, and under it the notes of the folders chosen
-on the Folders page (step 18, WP-382; `widgets.folder_notes`), in their groups, read, corrected and forgotten as on Preferences' Memory page, whose rows it has (`test_memory_page`);
+under the task (step 18, WP-382; `widgets.folder_notes`), in their groups, read, corrected and forgotten as on Preferences' Memory page, whose rows it has (`test_memory_page`);
 with memory off, while a run is under way, and when it is read again; and what the next run is then sent. What a run reads of
 its further folders is `test_memory_folders`'. The host's chat is scripted, every folder is the test's own. Needs a
 display."""
@@ -268,7 +268,7 @@ class ChangeTests(SectionCase):
         self.assertIn(f'For the folder {self.work}:', sent)
         self.assertIn('Of the work, corrected.', sent)
         # The folder taken away, its notes are neither on the page nor in the session's next run.
-        self.show_page(tab, 'folders')
+        self.show_folders(tab)
         pump_until(lambda: self.work in tab.folders.removers and not tab.folders.read_only, timeout=WAIT)
         tab.folders.removers[self.work].emit('clicked')
         self.shows(tab, (self.other, True, ['Of the other.']), everywhere)
@@ -449,7 +449,7 @@ class ReadTests(SectionCase):
         self.noted()
         with patch.object(type(self.context.engine), 'list_folders', side_effect=ValueError('Away.')):
             tab = self.opened(self.window()[0].new_agent_tab())
-            tab.fold()  # the Folders page, which says it too, out of view
+            tab.fold()  # the folders under the task, which say it too, out of view
             self.show_panel(tab, 'memory')
             section = tab.folder_notes
             pump_until(lambda: tab.folders.failed and section.loaded and section.try_again.get_mapped(), timeout=WAIT)

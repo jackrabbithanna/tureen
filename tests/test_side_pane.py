@@ -266,7 +266,8 @@ class WindowPaneTests(AgentCase):
         window = self.window()
         tab = self.opened(window.new_agent_tab())
         self.assertEqual((tab.side.strip.get_visible(), list(tab.side.buttons)),
-                         (True, ['plan', 'changes', 'tools', 'skills', 'agents', 'models', 'asking', 'limits']))
+                         (True, ['plan', 'changes', 'memory', 'tools', 'skills', 'agents', 'models', 'asking', 'limits',
+                                 'instructions']))
         window.section_stack.set_visible_child_name('chats')
         self.key(window)
         self.assertEqual((tab.side.open, self.widths(window)), (False, (900, 900)))

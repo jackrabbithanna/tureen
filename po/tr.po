@@ -4351,16 +4351,16 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Ajana henüz hiçbir klasöre izin verilmedi, bu yüzden bir klasörde çalışan bu tarif çalışamaz."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Ajana henüz hiçbir klasöre izin verilmedi. Klasörler sayfasında Klasör Seç… ile birine izin verin ya da yan bölmede Araçlar altında Dosyalar ve Komutlar seçeneğini kapatın."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Ajana henüz hiçbir klasöre izin verilmedi. Görevin altında Klasör Seç… ile birine izin verin ya da yan bölmede Araçlar altında Dosyalar ve Komutlar seçeneğini kapatın."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Bir çalışma klasörü seçin: bu tarif izin verilen klasörlerden birinde çalışır."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Bir dosya aracı açık, bu yüzden çalıştırmanın bir çalışma klasörüne ihtiyacı var. Klasörler sayfasında bir tane seçin ya da yan bölmede Araçlar altında Dosyalar ve Komutlar seçeneğini kapatın."
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Bir dosya aracı açık, bu yüzden çalıştırmanın bir çalışma klasörüne ihtiyacı var. Görevin altında bir tane seçin ya da yan bölmede Araçlar altında Dosyalar ve Komutlar seçeneğini kapatın."
 
 #: src/widgets/agent_view.py
 msgid "Show Tools"
@@ -7535,8 +7535,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "{0} ve içindeki klasörlerdeki çalıştırmalar bu seçimlerle başlar."
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "Seçimler izin verilen bir klasör için saklanır. Önce Klasörler sayfasında bir çalışma klasörü seçin."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "Seçimler izin verilen bir klasör için saklanır. Önce görevin altında bir çalışma klasörü seçin."
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."

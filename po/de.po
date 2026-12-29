@@ -4409,16 +4409,16 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Dem Agenten ist noch kein Ordner freigegeben, daher kann dieses Rezept, das in einem Ordner arbeitet, nicht laufen."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Dem Agenten ist noch kein Ordner freigegeben. Geben Sie einen mit „Ordner wählen …“ auf der Seite „Ordner“ frei, oder schalten Sie „Dateien und Befehle“ im Seitenbereich unter „Werkzeuge“ aus."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Dem Agenten ist noch kein Ordner freigegeben. Geben Sie einen mit „Ordner wählen …“ unter der Aufgabe frei, oder schalten Sie „Dateien und Befehle“ im Seitenbereich unter „Werkzeuge“ aus."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Wählen Sie einen Arbeitsordner: Dieses Rezept arbeitet in einem der freigegebenen Ordner."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Ein Dateiwerkzeug ist eingeschaltet, daher braucht der Lauf einen Arbeitsordner. Wählen Sie einen auf der Seite „Ordner“, oder schalten Sie „Dateien und Befehle“ im Seitenbereich unter „Werkzeuge“ aus."
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Ein Dateiwerkzeug ist eingeschaltet, daher braucht der Lauf einen Arbeitsordner. Wählen Sie einen unter der Aufgabe, oder schalten Sie „Dateien und Befehle“ im Seitenbereich unter „Werkzeuge“ aus."
 
 #: src/widgets/agent_view.py
 msgid "Show Tools"
@@ -7609,8 +7609,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "Läufe in {0} und den Ordnern darin beginnen mit dieser Auswahl."
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "Eine Auswahl wird für einen freigegebenen Ordner gespeichert. Wählen Sie zuerst auf der Seite „Ordner“ einen Arbeitsordner."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "Eine Auswahl wird für einen freigegebenen Ordner gespeichert. Wählen Sie zuerst unter der Aufgabe einen Arbeitsordner."
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."

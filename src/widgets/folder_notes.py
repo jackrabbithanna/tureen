@@ -1,5 +1,5 @@
 """The notes of an agent tab's Memory panel (step 18, WP-382; in the side pane, under the switch Memory, since step 22, WP-427):
-those of the folders chosen on the tab's Folders page, which a run of the tab is sent (`agent.notes`), to be read, corrected
+those of the folders chosen under the tab's task, which a run of the tab is sent (`agent.notes`), to be read, corrected
 and forgotten beside the run, with the rows and dialogs of Preferences' Memory page (`note_rows`) and the same calls.
 
 **The groups:** the working folder's, each further folder's, then Everywhere, which alone there is with no folder chosen. A
@@ -10,7 +10,7 @@ Everywhere folded to begin with, and shows its newest `FIRST` until Show All; bo
 
 **Read** (`notes/list`, whole, and the setting `agent.memory`) as the section comes to be seen, and while it is, for each notice
 of the notes, of the granted folders and of that setting, and as the folders chosen change: never while the pane is closed
-or shows another panel, after which it is read as it is seen again; whether the tab's lower half is folded is nothing to it.
+or shows another panel, after which it is read as it is seen again; whether the tab's lower part is folded is nothing to it.
 A read that fails, of the notes or of the granted folders, is said, with Try Again.
 
 Lines say where memory is off, for the agent or for every agent, that the notes are not sent; and while a run is under way,

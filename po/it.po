@@ -4383,16 +4383,16 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Nessuna cartella è ancora concessa all’agente, quindi questa ricetta, che lavora in una cartella, non può essere eseguita."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Nessuna cartella è ancora concessa all’agente. Concedine una con Scegli cartella… nella pagina Cartelle, oppure disattiva File e comandi sotto Strumenti nel riquadro laterale."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Nessuna cartella è ancora concessa all’agente. Concedine una con Scegli cartella… sotto il compito, oppure disattiva File e comandi sotto Strumenti nel riquadro laterale."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Scegli una cartella di lavoro: questa ricetta lavora in una delle cartelle concesse."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Uno strumento per i file è attivo, quindi l’esecuzione ha bisogno di una cartella di lavoro. Scegline una nella pagina Cartelle, oppure disattiva File e comandi sotto Strumenti nel riquadro laterale."
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Uno strumento per i file è attivo, quindi l’esecuzione ha bisogno di una cartella di lavoro. Scegline una sotto il compito, oppure disattiva File e comandi sotto Strumenti nel riquadro laterale."
 
 #: src/widgets/agent_view.py
 msgid "Show Tools"
@@ -7577,8 +7577,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "Le esecuzioni in {0} e nelle cartelle al suo interno iniziano con queste scelte."
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "Le scelte vengono conservate per una cartella concessa. Scegli prima una cartella di lavoro nella pagina Cartelle."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "Le scelte vengono conservate per una cartella concessa. Scegli prima una cartella di lavoro sotto il compito."
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."

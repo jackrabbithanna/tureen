@@ -4385,16 +4385,16 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Ainda não foi concedida nenhuma pasta ao agente, por isso esta receita, que trabalha numa pasta, não pode ser executada."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Ainda não foi concedida nenhuma pasta ao agente. Conceda uma com Escolher pasta… na página Pastas ou desative Ficheiros e comandos em Ferramentas, no painel lateral."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Ainda não foi concedida nenhuma pasta ao agente. Conceda uma com Escolher pasta… por baixo da tarefa ou desative Ficheiros e comandos em Ferramentas, no painel lateral."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Escolha uma pasta de trabalho: esta receita trabalha numa das pastas concedidas."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Uma ferramenta de ficheiros está ativada, por isso a execução precisa de uma pasta de trabalho. Escolha uma na página Pastas ou desative Ficheiros e comandos em Ferramentas, no painel lateral."
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Uma ferramenta de ficheiros está ativada, por isso a execução precisa de uma pasta de trabalho. Escolha uma por baixo da tarefa ou desative Ficheiros e comandos em Ferramentas, no painel lateral."
 
 #: src/widgets/agent_view.py
 msgid "Show Tools"
@@ -7578,8 +7578,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "As execuções em {0} e nas pastas que contém começam com estas escolhas."
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "As escolhas são guardadas para uma pasta concedida. Escolha primeiro uma pasta de trabalho na página Pastas."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "As escolhas são guardadas para uma pasta concedida. Escolha primeiro uma pasta de trabalho por baixo da tarefa."
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."

@@ -14,7 +14,7 @@ switch is off, a line says that instead, and a plan that stands is still shown u
 
 Where Plan first is on and the session's plan was approved, a line says so, with **Plan Again** (`plan_again()`, which the
 tab answers with `sessions/update`'s `planAgain`). Over it an error of Plan first or of Plan Again (`say`), which the guard
-panel's line in the lower half does not show while that is folded.
+panel's line in the lower part does not show while that is folded.
 
 **The order** of the session's plan (WP-411): the steps, then the buttons, then the document, so that a long document pushes
 neither out of sight. Without steps the buttons come first.

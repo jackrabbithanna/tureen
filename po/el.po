@@ -4393,16 +4393,16 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα, οπότε αυτή η συνταγή, που δουλεύει σε φάκελο, δεν μπορεί να εκτελεστεί."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα. Παραχωρήστε έναν με την Επιλογή φακέλου… στη σελίδα Φάκελοι ή απενεργοποιήστε τα Αρχεία και εντολές στα Εργαλεία του πλευρικού πλαισίου."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα. Παραχωρήστε έναν με την Επιλογή φακέλου… κάτω από την εργασία ή απενεργοποιήστε τα Αρχεία και εντολές στα Εργαλεία του πλευρικού πλαισίου."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Επιλέξτε φάκελο εργασίας: αυτή η συνταγή δουλεύει σε έναν από τους παραχωρημένους φακέλους."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Ένα εργαλείο αρχείων είναι ενεργό, οπότε η εκτέλεση χρειάζεται φάκελο εργασίας. Επιλέξτε έναν στη σελίδα Φάκελοι ή απενεργοποιήστε τα Αρχεία και εντολές στα Εργαλεία του πλευρικού πλαισίου."
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Ένα εργαλείο αρχείων είναι ενεργό, οπότε η εκτέλεση χρειάζεται φάκελο εργασίας. Επιλέξτε έναν κάτω από την εργασία ή απενεργοποιήστε τα Αρχεία και εντολές στα Εργαλεία του πλευρικού πλαισίου."
 
 #: src/widgets/agent_view.py
 msgid "Show Tools"
@@ -7595,8 +7595,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "Οι εκτελέσεις στο {0} και στους φακέλους μέσα του ξεκινούν με αυτές τις επιλογές."
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "Οι επιλογές φυλάσσονται για έναν παραχωρημένο φάκελο. Επιλέξτε πρώτα φάκελο εργασίας στη σελίδα Φάκελοι."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "Οι επιλογές φυλάσσονται για έναν παραχωρημένο φάκελο. Επιλέξτε πρώτα φάκελο εργασίας κάτω από την εργασία."
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."

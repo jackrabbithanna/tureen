@@ -4247,16 +4247,16 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "아직 에이전트에 허용된 폴더가 없어서 폴더에서 작업하는 이 레시피를 실행할 수 없습니다."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "아직 에이전트에 허용된 폴더가 없습니다. 폴더 페이지의 폴더 선택…으로 하나를 허용하거나 사이드 창의 도구에서 파일 및 명령을 끄세요."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "아직 에이전트에 허용된 폴더가 없습니다. 작업 아래의 폴더 선택…으로 하나를 허용하거나 사이드 창의 도구에서 파일 및 명령을 끄세요."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "작업 폴더를 선택하세요. 이 레시피는 허용된 폴더 중 하나에서 작업합니다."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "파일 도구가 켜져 있으므로 실행에는 작업 폴더가 필요합니다. 폴더 페이지에서 하나를 선택하거나 사이드 창의 도구에서 파일 및 명령을 끄세요."
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "파일 도구가 켜져 있으므로 실행에는 작업 폴더가 필요합니다. 작업 아래에서 하나를 선택하거나 사이드 창의 도구에서 파일 및 명령을 끄세요."
 
 #: src/widgets/agent_view.py
 msgid "Show Tools"
@@ -7371,8 +7371,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "{0} 및 그 안의 폴더에서의 실행은 이 선택으로 시작합니다."
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "선택은 허용된 폴더에 저장됩니다. 먼저 폴더 페이지에서 작업 폴더를 선택하세요."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "선택은 허용된 폴더에 저장됩니다. 먼저 작업 아래에서 작업 폴더를 선택하세요."
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."

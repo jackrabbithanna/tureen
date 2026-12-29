@@ -78,7 +78,7 @@ Besides these:
 - **Skills** are off: they cost 470 tokens and three more tools.
 - **Memory** is off: its three tools are about 340 tokens, and the [notes](agents.md#memory) sent with every request up to 4 KiB, about 1,000 more.
 - **[Your Instructions](agents.md#your-instructions)** are sent to it as to every agent, in every request: 500 bytes of them about 180 tokens with the line that introduces them, and the most they can be, 8 KiB, about 2,100, a quarter of a context of 8,192. Keep them short if you use small models.
-- **Its instructions** are six lines, in place of the usual ones, on the tab's **Instructions** page.
+- **Its instructions** are six lines, in place of the usual ones, under **Instructions** in the tab's side pane.
 
 Its first request began at about 1,600 tokens.
 

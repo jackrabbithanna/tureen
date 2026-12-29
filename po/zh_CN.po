@@ -4241,16 +4241,16 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "还没有向智能体授予任何文件夹，因此这个在文件夹中工作的配方无法运行。"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "还没有向智能体授予任何文件夹。请在“文件夹”页面用“选择文件夹…”授予一个，或在侧边窗格的“工具”下关闭“文件和命令”。"
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "还没有向智能体授予任何文件夹。请在任务下方用“选择文件夹…”授予一个，或在侧边窗格的“工具”下关闭“文件和命令”。"
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "请选择一个工作文件夹：此配方在已授予的文件夹之一中工作。"
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "已开启文件工具，因此运行需要一个工作文件夹。请在“文件夹”页面选择一个，或在侧边窗格的“工具”下关闭“文件和命令”。"
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "已开启文件工具，因此运行需要一个工作文件夹。请在任务下方选择一个，或在侧边窗格的“工具”下关闭“文件和命令”。"
 
 #: src/widgets/agent_view.py
 msgid "Show Tools"
@@ -7361,8 +7361,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "在 {0} 及其中文件夹内的运行以这些选择开始。"
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "选择会为已授予的文件夹保存。请先在“文件夹”页面中选择一个工作文件夹。"
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "选择会为已授予的文件夹保存。请先在任务下方选择一个工作文件夹。"
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."

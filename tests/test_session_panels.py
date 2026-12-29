@@ -1,5 +1,5 @@
-"""Sub-agents, Models, Asking and Limits in an agent tab's side pane (step 22, WP-423), from a real window over a real engine:
-the nine buttons and what each of the four opens; the least width of each, and a model's long name whole in a
+"""Sub-agents, Models, Asking, Limits (step 22, WP-423) and Instructions (WP-429) in an agent tab's side pane, from a real
+window over a real engine: the ten buttons and what each of the five opens; the least width of each, and a model's long name whole in a
 picker's open list; the recipes read again as the Sub-agents
 panel comes into view; the button beside the guardrails' error; and the panels not to be used while the tab is read. That
 a draft, a session and a saved agent keep and send what is chosen in them is in `test_agent_pages`, `test_agent_view` and
@@ -17,7 +17,7 @@ from test_agent_view import WAIT, AgentCase, strings
 from test_chat_view import answer, find
 from test_ui import provider_patch, pump_until
 
-FOUR = ('agents', 'models', 'asking', 'limits')
+FIVE = ('agents', 'models', 'asking', 'limits', 'instructions')
 LONG = 'a-model-whose-name-is-much-longer-than-a-drop-down-shows-480b-instruct:latest'
 
 
@@ -43,14 +43,14 @@ class SessionPanelsTests(AgentCase):
     def quiet(self, tab):
         return not tab.guards.writing and not tab.guards._reading and self.context.services.idle
 
-    def test_each_of_the_four_is_opened_by_its_button_with_the_lower_half_folded_and_two_pages_are_left_below(self):
+    def test_each_of_the_five_is_opened_by_its_button_with_the_lower_part_folded_and_no_switcher_is_left_below(self):
         window, _first = self.window()
         tab = self.tab(window)
         side, guards = tab.side, tab.guards
         self.assertEqual([button.get_tooltip_text() for button in side.buttons.values()],
                          [_('Plan'), 'Changes', _('Memory'), _('Tools'), _('Skills'), _('Sub-agents'), _('Models'),
-                          _('Asking'), _('Limits')])
-        self.assertEqual(list(tab.page_scrollers), ['folders', 'instructions'])
+                          _('Asking'), _('Limits'), _('Instructions')])
+        self.assertFalse(find(tab, Adw.InlineViewSwitcher) or find(tab, Adw.ViewStack))
         icons = Gtk.IconTheme.get_for_display(window.get_display())
         for button in side.buttons.values():
             self.assertTrue(icons.has_icon(button.get_icon_name()), button.get_icon_name())
@@ -60,8 +60,10 @@ class SessionPanelsTests(AgentCase):
         tab.fold()
         held = {'agents': (tab.agent_switches.switch,), 'models': (guards.roles_list, guards.models_list, guards.limited),
                 'asking': tuple(guards.asking[key].row for key in guards.asking if key != PLAN_FIRST),
-                'limits': tuple(row.row for row in guards.limits.values())}
-        for name in FOUR:
+                'limits': tuple(row.row for row in guards.limits.values()),
+                # The line that says what an empty field means is there whenever the panel is.
+                'instructions': (tab.instructions, tab.instructions_line, tab.from_default)}
+        for name in FIVE:
             with self.subTest(panel=name):
                 self.click(side.buttons[name])
                 pump_until(lambda: all(each.get_mapped() for each in held[name]), timeout=WAIT)
@@ -69,10 +71,11 @@ class SessionPanelsTests(AgentCase):
                 self.assertFalse(side.counts[name].get_visible())
                 panel = side.stack.get_child_by_name(name)
                 self.assertTrue(all(each.is_ancestor(panel) and each.is_sensitive() for each in held[name]))
-                self.assertEqual(panel.get_policy(), (Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC))
+                scroller = tab.instructions.get_parent() if name == 'instructions' else panel
+                self.assertEqual(scroller.get_policy(), (Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC))
                 self.assertFalse(find(panel, Adw.ExpanderRow))
 
-    def test_each_of_the_four_is_as_narrow_as_the_pane_may_be_whatever_a_model_is_called(self):
+    def test_each_of_the_five_is_as_narrow_as_the_pane_may_be_whatever_a_model_is_called(self):
         window, _first = self.window()
         tab = self.tab(window)
         side, guards, host = tab.side, tab.guards, self.context.directory.hosts[0]['id']
@@ -85,7 +88,7 @@ class SessionPanelsTests(AgentCase):
         for note in guards.unstopped.notes.values():
             note.set_visible(True)
         side.pane_width = PANE_LEAST
-        for name in FOUR:
+        for name in FIVE:
             with self.subTest(panel=name):
                 self.show_panel(tab, name)
                 self.assertLessEqual(side.pane.measure(Gtk.Orientation.HORIZONTAL, -1).minimum, PANE_LEAST)
@@ -176,11 +179,11 @@ class SessionPanelsTests(AgentCase):
         guards.change_parts({'agent': None})
         pump_until(lambda: not guards.notice.get_parent().get_visible() and self.quiet(tab), timeout=WAIT)
 
-    def test_the_four_are_not_to_be_used_while_the_tab_is_read(self):
+    def test_the_five_are_not_to_be_used_while_the_tab_is_read(self):
         window, _first = self.window()
         tab = self.tab(window)
         controls = (tab.agent_switches.switch, tab.guards.limited, tab.guards.asking['approval.read'].row,
-                    tab.guards.limits[MAX_TURNS].row)
+                    tab.guards.limits[MAX_TURNS].row, tab.instructions, tab.from_default)
         self.assertTrue(all(each.is_sensitive() for each in controls))
         tab.loading = True
         tab._changed()
@@ -188,6 +191,46 @@ class SessionPanelsTests(AgentCase):
         tab.loading = False
         tab._changed()
         self.assertTrue(all(each.is_sensitive() for each in controls))
+
+    def test_instructions_typed_are_kept_as_the_pane_and_the_tab_close_and_sent_with_the_next_run(self):
+        window, _first = self.window()
+        tab = self.session_tab(window)
+        session = tab.strategy.chat_id
+
+        def system():
+            return (self.runtime.engine.get_session({'contextId': session})['settings']['request']).get('system')
+        self.show_panel(tab, 'instructions')
+        tab.instructions.get_buffer().set_text('Use short words.')
+        self.click(tab.side.buttons['instructions'])  # closes the pane
+        pump_until(lambda: not tab.side.shown and system() == 'Use short words.', timeout=WAIT)
+        tab.fold()  # nor does the fold touch them
+        self.assertEqual(tab._system, 'Use short words.')
+        self.unfold(tab)
+        self.show_panel(tab, 'instructions')
+        tab.instructions.get_buffer().set_text('Use long words.')
+        self.close_agent(tab)
+        pump_until(lambda: system() == 'Use long words.', timeout=WAIT)
+        again = self.reopen(window, session)
+        self.show_panel(again, 'instructions')
+        self.assertEqual((again._system, again.from_default.get_visible()), ('Use long words.', False))
+        first = self.newest(again)
+        self.begin(again, 'Again.', answer('Again.'))
+        pump_until(lambda: self.newest(again) != first, timeout=WAIT)
+        self.settled(again)
+        self.assertEqual(self.storage.db.runs.get_run(self.newest(again))['request']['system'], 'Use long words.')
+
+    def test_instructions_typed_as_the_application_quits_are_kept_to_the_last_letter(self):
+        window, _first = self.window()
+        tab = self.session_tab(window)
+        session = tab.strategy.chat_id
+        self.show_panel(tab, 'instructions')
+        with patch.object(self.context, 'shutdown'):
+            for words in ('Use', 'Use short', 'Use short words.'):  # the first write is still being made
+                tab.instructions.get_buffer().set_text(words)
+            window.request_shutdown()
+            pump_until(lambda: window._allow_close, timeout=WAIT)
+        self.assertEqual(self.runtime.engine.get_session({'contextId': session})['settings']['request'].get('system'),
+                         'Use short words.')
 
 
 if __name__ == '__main__':

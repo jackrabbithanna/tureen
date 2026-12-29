@@ -4385,16 +4385,16 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Агентові ще не надано жодної теки, тому цей рецепт, що працює в теці, не може запуститися."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Агентові ще не надано жодної теки. Надайте її за допомогою «Вибрати теку…» на сторінці «Теки» або вимкніть «Файли й команди» у розділі «Інструменти» бічної області."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Агентові ще не надано жодної теки. Надайте її за допомогою «Вибрати теку…» під завданням або вимкніть «Файли й команди» у розділі «Інструменти» бічної області."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Виберіть робочу теку: цей рецепт працює в одній із наданих тек."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "Увімкнено інструмент для файлів, тому запуску потрібна робоча тека. Виберіть її на сторінці «Теки» або вимкніть «Файли й команди» у розділі «Інструменти» бічної області."
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Увімкнено інструмент для файлів, тому запуску потрібна робоча тека. Виберіть її під завданням або вимкніть «Файли й команди» у розділі «Інструменти» бічної області."
 
 #: src/widgets/agent_view.py
 msgid "Show Tools"
@@ -7596,8 +7596,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "Запуски у {0} та теках у ній починаються з цього вибору."
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "Вибір зберігається для наданої теки. Спершу виберіть робочу теку на сторінці «Теки»."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "Вибір зберігається для наданої теки. Спершу виберіть робочу теку під завданням."
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."

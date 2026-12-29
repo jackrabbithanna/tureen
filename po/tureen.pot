@@ -16039,7 +16039,7 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr ""
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
 msgstr ""
 
 #: src/widgets/skills_page.py
@@ -16151,9 +16151,8 @@ msgstr ""
 
 #: src/widgets/agent_view.py:1496
 msgid ""
-"No folder is granted to the agent yet. Grant one with Choose Folder… on "
-"the Folders page, or switch off Files and Commands under Tools in the side "
-"pane."
+"No folder is granted to the agent yet. Grant one with Choose Folder… under "
+"the task, or switch off Files and Commands under Tools in the side pane."
 msgstr ""
 
 #: src/widgets/agent_view.py
@@ -16162,8 +16161,8 @@ msgstr ""
 
 #: src/widgets/agent_view.py:1493
 msgid ""
-"A file tool is on, so the run needs a working folder. Choose one on the "
-"Folders page, or switch off Files and Commands under Tools in the side pane."
+"A file tool is on, so the run needs a working folder. Choose one under the "
+"task, or switch off Files and Commands under Tools in the side pane."
 msgstr ""
 
 #: src/widgets/agent_view.py

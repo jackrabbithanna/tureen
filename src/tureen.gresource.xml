@@ -32,6 +32,7 @@
     <file>icons/scalable/actions/tureen-models-symbolic.svg</file>
     <file>icons/scalable/actions/tureen-asking-symbolic.svg</file>
     <file>icons/scalable/actions/tureen-limits-symbolic.svg</file>
+    <file>icons/scalable/actions/tureen-instructions-symbolic.svg</file>
     <file>icons/scalable/actions/tureen-changes-symbolic.svg</file>
     <file>icons/scalable/actions/tureen-memory-symbolic.svg</file>
   </gresource>

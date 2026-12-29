@@ -170,8 +170,7 @@ class PlanPageTests(AgentCase):
         window, _first = self.window()
         tab = self.tab(window)
         page = self.page(tab)
-        # The side pane's panel and no page of the lower half (WP-413), its button with no count while there is no plan.
-        self.assertNotIn('plan', tab.page_scrollers)
+        # The side pane's panel (WP-413), its button with no count while there is no plan.
         self.assertEqual(list(tab.side.buttons)[0], 'plan')
         self.assertTrue(page.is_ancestor(tab.side.pane))
         self.assertEqual(tab.side.buttons['plan'].get_tooltip_text(), _('Plan'))
@@ -252,7 +251,6 @@ class PlanPageTests(AgentCase):
         session = tab.strategy.chat_id
         self.close_agent(tab)
         again = self.reopen(window, session)
-        self.assertEqual(again.pages.get_visible_child_name(), 'folders')
         page = again.plan_page
         pump_until(lambda: page.drawing.shown() == later and page.plan_box.get_visible()
                    and self.agents_shown(page) == [('alpha', _('Ended'), second), ('beta', _('Ended'), second)]
@@ -1077,7 +1075,6 @@ class PlanPaneTests(AgentCase):
             page.say('')
             first.set_active(True)
             pump_until(lambda: page.notice.get_mapped() and page.notice.get_text() == 'No room is left.', timeout=WAIT)
-            self.assertTrue(first.get_mapped() and first.get_subtitle() == 'No room is left.')  # and beside its switch
             self.assertTrue(tab.folded)
             self.assertFalse(tab.guards.notice.get_visible())
         pump_until(lambda: not tab.guards._reading and not tab.guards._busy, timeout=WAIT)

@@ -1,10 +1,11 @@
 """The Agents tab's editor drawn again (step 11, WP-268): the agent's row with Thinking beside the model and the menu,
-Run at the task's right, the switcher over pages that each scroll by themselves and hold nothing that opens; and one
+Run at the task's right, the folders under it in a scroller of their own (WP-429), with nothing that opens; and one
 kind of agent: a new tab's file tools on with Run waiting for a folder, the preset a run is sent following the working
 folder, a draft and a session opened with every value, an old Conductor's session as it was, and no New Conductor
 anywhere. Then the lower half folded to one line and opened again (WP-269): its button, the height it opens to, a
 drag to its lowest, Run folding it once sent, an approval card read whole folded, and the line's words, Run and Stop.
-And a new chat's editor, which has the same share of a tall window as an agent's (WP-384).
+And how much of a tall window a new chat's editor has, a half (WP-384), and an agent's, a third (WP-429); and the side
+pane's ten buttons in a window as low as it goes.
 A real window over a real engine, the host's chat scripted. Needs a display."""
 from gettext import gettext as _, ngettext
 import os
@@ -63,6 +64,7 @@ class AgentPagesTests(AgentCase):
         """A window of the screenshot's size, and its first tab's model read."""
         window = TureenWindow(context=self.runtime.window_context())
         self.windows.append(window)
+        self.lowest = window.get_size_request().height  # the window's own least height
         self.frame = (0, 0)
         self.resize(window, *self.SIZE)
         window.present()
@@ -98,13 +100,14 @@ class AgentPagesTests(AgentCase):
         """The newest run's request record, as the engine keeps it."""
         return self.storage.db.runs.get_run(self.newest(tab))['request']
 
-    def test_the_tools_panel_shows_six_rows_with_the_handle_at_half_in_a_window_of_its_size(self):
+    def test_the_tools_panel_shows_six_rows_in_a_window_of_its_size(self):
         window = self.sized()
         tab = self.ready(self.opened(window.new_agent_tab()))
         self.six_rows(window, tab)
 
-    def test_a_new_chat_s_editor_and_a_new_agent_s_have_the_same_share_of_a_tall_window(self):
+    def test_a_new_chat_s_editor_has_half_of_a_tall_window_and_a_new_agent_s_a_third(self):
         window = self.sized()
+        self.resize(window, 1374, 1300)
         chat = window.new_chat_tab()
         self.tabs.append(chat)
         test_ui.wait_for_model(chat)
@@ -112,10 +115,9 @@ class AgentPagesTests(AgentCase):
         agent = self.ready(self.opened(window.new_agent_tab()))
         found.append(self.given_of(agent, agent.split))
         self.assertEqual(found[0][1], found[1][1])
-        self.assertLessEqual(abs(found[0][0] - found[1][0]), 2, found)
-        for given, height, least in found:
-            self.assertLess(least + OPEN_DRAG, height * 0.45, found)  # so its least height does not decide
-            self.assertLessEqual(abs(given - height / 2), HANDLE, found)
+        for (given, height, least), share in zip(found, (1 / 2, 1 / 3)):
+            self.assertLess(least + OPEN_DRAG, height * share, found)  # so its least height does not decide
+            self.assertLessEqual(abs(given - height * share), HANDLE, found)
 
     def given_of(self, tab, split):
         """The height a new tab's editor is given, its margins with it, the tab's height, and the editor's least."""
@@ -146,33 +148,23 @@ class AgentPagesTests(AgentCase):
         scroller, rows = tab.tools_panel, list(tab.switches.switches.values())[:6]
         pump_until(lambda: tab.split.placed and tab.timeline.get_height() == tab.split.get_position()
                    and all(row.get_mapped() and row.get_height() > 0 for row in rows), timeout=WAIT)
-        editor = tab.editor
-        given = editor.get_height() + editor.get_margin_top() + editor.get_margin_bottom()
-        self.assertLessEqual(abs(tab.timeline.get_height() - given), 2)
-        heights = [(type(child).__name__, child.get_height()) for child in walk(editor)
-                   if child.get_parent() is editor]
         found, sixth = rows[-1].compute_bounds(scroller)
         self.assertTrue(found)
-        said = (scroller.get_height(), sixth.get_y(), sixth.get_height(), given, heights, tab.get_height())
+        said = (scroller.get_height(), sixth.get_y(), sixth.get_height(), tab.get_height())
         self.assertEqual((scroller.get_height(), scroller.get_vadjustment().get_value()), (tab.get_height(), 0), said)
         self.assertLessEqual(sixth.get_y() + sixth.get_height(), scroller.get_height(), said)
 
-    def test_no_page_holds_an_expander_or_a_scroller_of_its_own(self):
+    def test_neither_the_folders_nor_the_tools_hold_an_expander_or_a_scroller_of_their_own(self):
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
         pump_until(lambda: tab.guards.roles is not None and tab.guards.pickers, timeout=WAIT)
-        self.assertEqual(list(tab.page_scrollers), ['folders', 'instructions'])
-        self.assertEqual([tab.pages.get_page(scroller).get_title() for scroller in tab.page_scrollers.values()],
-                         [_('Folders'), _('Instructions')])
-        self.assertIs(tab.switcher.get_stack(), tab.pages)
-        for name, scroller in tab.page_scrollers.items():
-            with self.subTest(page=name):
-                self.show_page(tab, name)
-                self.assertIs(scroller.get_parent(), tab.pages)
-                self.assertEqual(scroller.get_policy(), (Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC))
-                self.assertEqual(scroller.get_max_content_height(), -1)
-                self.assertFalse([widget for widget in walk(scroller.get_child(), popovers=False)
-                                  if isinstance(widget, (Gtk.Expander, Adw.ExpanderRow, Gtk.ScrolledWindow))])
+        self.show_folders(tab)
+        scroller = tab.folders_scroller
+        self.assertTrue(tab.folders.is_ancestor(scroller))
+        self.assertEqual(scroller.get_policy(), (Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC))
+        self.assertEqual(scroller.get_max_content_height(), -1)
+        self.assertFalse([widget for widget in walk(scroller.get_child(), popovers=False)
+                          if isinstance(widget, (Gtk.Expander, Adw.ExpanderRow, Gtk.ScrolledWindow))])
         # The tools, in the side pane (WP-415), the lower half folded: Tureen's own, then the file tools' group with its one
         # switch.
         tab.fold()
@@ -239,7 +231,7 @@ class AgentPagesTests(AgentCase):
         tab = self.ready(self.opened(window.new_agent_tab()))
         tab.chat_input.entry.restore_draft('Look around.')
         tab.draft.changed()
-        words = _('A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch '
+        words = _('A file tool is on, so the run needs a working folder. Choose one under the task, or switch '
                   'off Files and Commands under Tools in the side pane.')
         pump_until(lambda: tab.folders.note.get_text() == words and tab.folders.note.get_mapped(), timeout=WAIT)
         self.assertFalse(tab.run_button.get_sensitive())
@@ -259,7 +251,7 @@ class AgentPagesTests(AgentCase):
         # On again, with a working folder: the file tools and the folder sent, and still no preset.
         tab.switches.files_switch.set_active(True)
         pump_until(lambda: not tab.run_button.get_sensitive() and tab.folders.note.get_text() == words, timeout=WAIT)
-        self.show_page(tab, 'folders')
+        self.show_folders(tab)
         pump_until(lambda: len(strings(tab.folders.working_choice)) == 2, timeout=WAIT)
         tab.folders.working_choice.set_selected(1)
         pump_until(lambda: tab.works_in_folders() and self.request(tab).get('folder') == self.work, timeout=WAIT)
@@ -315,7 +307,7 @@ class AgentPagesTests(AgentCase):
         self.runtime.engine.clear_setting({'key': NOTIFY_AGENT_MESSAGE})
         # A new tab with a folder and its switches as they came: no tools named, and the run has them all.
         tab = self.ready(self.opened(window.new_agent_tab()))
-        self.show_page(tab, 'folders')
+        self.show_folders(tab)
         pump_until(lambda: len(strings(tab.folders.working_choice)) == 2, timeout=WAIT)
         tab.folders.working_choice.set_selected(1)
         pump_until(lambda: tab.works_in_folders() and tab.folder_chosen(), timeout=WAIT)
@@ -373,7 +365,7 @@ class AgentPagesTests(AgentCase):
         self.assertNotIn('folder', self.sent(tab))
         pump_until(lambda: tab.save_run_button.get_sensitive(), timeout=WAIT)
         # ... whatever folder is chosen since.
-        self.show_page(tab, 'folders')
+        self.show_folders(tab)
         pump_until(lambda: len(strings(tab.folders.working_choice)) == 2, timeout=WAIT)
         tab.folders.working_choice.set_selected(1)
         pump_until(lambda: tab.works_in_folders() and tab.folder_chosen(), timeout=WAIT)
@@ -406,7 +398,7 @@ class AgentPagesTests(AgentCase):
         self.use(tab, 'kit_read')
         thinking = tab.picker.input.thinking_dropdown
         thinking.set_selected(strings(thinking).index(_('On')))
-        self.show_page(tab, 'folders')
+        self.show_folders(tab)
         picker = tab.folders
         pump_until(lambda: len(strings(picker.working_choice)) == 3, timeout=WAIT)
         picker.working_choice.set_selected(strings(picker.working_choice).index(f'{self.work} (Ask Before Writing)'))
@@ -508,16 +500,6 @@ class AgentPagesTests(AgentCase):
         # With nothing set each row shows the profile's value, with nothing to take back and no warning.
         self.assertFalse(any(row.reset.get_visible() for row in guards.limits.values()))
         self.assertFalse(any(note.get_visible() for note in guards.unstopped.notes.values()))
-
-    def test_the_switcher_asks_for_no_more_width_than_the_pages(self):
-        window, _first = self.window()
-        tab = self.limits_tab(window)
-        pump_until(lambda: tab.guards.pickers and tab.switcher.get_mapped(), timeout=WAIT)
-
-        def least(widget):
-            return widget.measure(Gtk.Orientation.HORIZONTAL, -1).minimum
-        self.assertTrue(tab.switcher.get_can_shrink())
-        self.assertLessEqual(least(tab.switcher), least(tab.pages))
 
     def test_a_limit_typed_is_the_draft_s_then_the_session_s_own_and_goes_back_to_the_profile_s(self):
         engine = self.runtime.engine
@@ -688,7 +670,51 @@ class AgentPagesTests(AgentCase):
         tab = self.opened(window.new_agent_tab())
         self.assertEqual(tab.title, _('New Agent'))
 
-    # The lower half folded to one line and opened again (WP-269).
+    def test_a_long_list_of_folders_scrolls_and_the_task_stays_where_it_is(self):
+        further = [os.path.join(self.other, str(number)) for number in range(12)]
+        for folder in further:
+            os.makedirs(folder)
+            self.storage.db.folders.add(folder, trust='ask')
+        window = self.sized()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        pump_until(lambda: self.at_first(tab), timeout=WAIT)
+        tab.folders.set_values(further[0], further[1:])
+        tab.folders.emit('changed')
+        bar = tab.folders_scroller.get_vadjustment()
+        pump_until(lambda: len(tab.folders.removers) == 11 and self.context.services.idle
+                   and tab.folders.further_list.get_mapped() and bar.get_upper() > 2 * bar.get_page_size() > 0
+                   and not tab.folders.note.get_visible() and self.laid(tab), timeout=WAIT)
+
+        def task():
+            found, box = tab.chat_input.compute_bounds(tab)
+            return found and tab.chat_input.get_mapped() and (box.get_y(), box.get_height())
+        before, position = task(), tab.split.get_position()
+        self.assertTrue(before)
+        last = tab.folders.removers[further[-1]]
+
+        def seen():
+            found, box = last.compute_bounds(tab.folders_scroller)
+            return found and 0 <= box.get_y() and box.get_y() + box.get_height() <= tab.folders_scroller.get_height()
+        self.assertFalse(seen())
+        bar.set_value(last.compute_bounds(tab.folders)[1].get_y())
+        pump_until(seen, timeout=WAIT)
+        self.assertEqual((task(), tab.split.get_position()), (before, position))
+
+    def test_the_ten_buttons_are_whole_in_a_window_as_low_as_it_goes_with_three_numbers(self):
+        window = self.sized()
+        tab = self.ready(self.opened(window.new_agent_tab()))
+        tab.fold()
+        for name in ('plan', 'changes', 'tools'):
+            tab.side.set_count(name, '16/18')
+        self.resize(window, 900, self.lowest)
+        strip = tab.side.strip
+        pump_until(lambda: self.one_line(tab) and tab.side.get_height() == tab.get_height() > 0, timeout=WAIT)
+        self.assertEqual((len(tab.side.buttons), sum(count.get_visible() for count in tab.side.counts.values())), (10, 3))
+        self.assertLessEqual(strip.measure(Gtk.Orientation.VERTICAL, -1).minimum, tab.get_height())
+        found, last = tab.side.buttons['instructions'].compute_bounds(window)
+        self.assertTrue(found and last.get_y() + last.get_height() <= window.get_height())
+
+    # The lower part folded to one line and opened again (WP-269).
 
     def given(self, tab):
         """The lower half's height: the editor's, with its margins."""
@@ -709,14 +735,17 @@ class AgentPagesTests(AgentCase):
         return tab.folded and self.laid(tab) and tab.line.get_height() > 0 and abs(self.given(tab) - line) <= 2 \
             and tab.split.get_position() == tab.split.get_property('max-position')
 
-    def at_half(self, tab):
-        """Whether the tab is laid out open with the lower half at half of its height."""
-        return not tab.folded and self.laid(tab) and abs(tab.split.get_position() - self.given(tab)) <= 2
+    def at_first(self, tab):
+        """Whether the tab is laid out open with the lower part at its first height: a third of the tab's, or its least
+        where that is more."""
+        least = tab.editor.measure(Gtk.Orientation.VERTICAL, tab.split.get_width()).minimum
+        return not tab.folded and self.laid(tab) \
+            and abs(self.given(tab) - max(least, tab.split.get_height() / 3)) <= HANDLE
 
-    def test_a_new_tab_begins_at_half_open_its_button_first_in_the_agent_s_row(self):
+    def test_a_new_tab_begins_at_a_third_open_its_button_first_in_the_agent_s_row(self):
         window = self.sized()
         tab = self.ready(self.opened(window.new_agent_tab()))
-        pump_until(lambda: self.at_half(tab) and tab.fold_button.get_mapped(), timeout=WAIT)
+        pump_until(lambda: self.at_first(tab) and tab.fold_button.get_mapped(), timeout=WAIT)
         self.assertTrue(tab.fold_button.get_active())
         self.assertFalse(tab.split.folded)
         # The button starts the agent's row, so the keyboard reaches it before the row's other controls; it has a
@@ -733,12 +762,12 @@ class AgentPagesTests(AgentCase):
         # Open, the line's words are not shown, and Run is at the task's right.
         self.assertFalse(tab.line_label.get_visible())
         self.assertIs(tab.run_button.get_parent(), tab.chat_input.entry.get_parent())
-        # Each tab has its own fold: another opened while this one is folded begins at half, open, and this one stays
+        # Each tab has its own fold: another opened while this one is folded begins at a third, open, and this one stays
         # folded.
         self.click(tab.fold_button)
         pump_until(lambda: self.one_line(tab), timeout=WAIT)
         other = self.ready(self.opened(window.new_agent_tab()))
-        pump_until(lambda: self.at_half(other), timeout=WAIT)
+        pump_until(lambda: self.at_first(other), timeout=WAIT)
         section = window.sections['agents']
         section.tab_view.set_selected_page(section.tab_view.get_page(tab))
         pump_until(lambda: self.one_line(tab), timeout=WAIT)
@@ -768,7 +797,7 @@ class AgentPagesTests(AgentCase):
         window = self.sized()
         tab = self.ready(self.opened(window.new_agent_tab()))
         split = tab.split
-        pump_until(lambda: self.at_half(tab), timeout=WAIT)
+        pump_until(lambda: self.at_first(tab), timeout=WAIT)
         dragged = split.get_position() - 120  # the lower half given more of the height
         split.set_position(dragged)
         pump_until(lambda: self.laid(tab) and split.get_position() == dragged, timeout=WAIT)
@@ -784,7 +813,7 @@ class AgentPagesTests(AgentCase):
         window = self.sized()
         tab = self.ready(self.opened(window.new_agent_tab()))
         split = tab.split
-        pump_until(lambda: self.at_half(tab), timeout=WAIT)
+        pump_until(lambda: self.at_first(tab), timeout=WAIT)
         self.click(tab.fold_button)
         pump_until(lambda: self.one_line(tab) and tab.timeline.get_height() == split.get_position(), timeout=WAIT)
 
@@ -795,8 +824,8 @@ class AgentPagesTests(AgentCase):
         # Nothing of the lower half shows but the line: the button, the words and Run.
         for shown in (tab.fold_button, tab.line_label, tab.run_button):
             self.assertTrue(shown.get_mapped(), shown)
-        for hidden in (tab.agent_choice, tab.picker, tab.menu_button, tab.chat_input, tab.folders.note, tab.switcher,
-                       tab.pages, tab.guards.notice):
+        for hidden in (tab.agent_choice, tab.picker, tab.menu_button, tab.chat_input, tab.folders.note, tab.folders,
+                       tab.guards.notice):
             self.assertFalse(hidden.get_mapped(), hidden)
         # The window made lower, then higher: the line stays one line, and the run's area takes the change.
         for height in (900, 1047):
@@ -812,7 +841,7 @@ class AgentPagesTests(AgentCase):
         window = self.sized()
         tab = self.ready(self.opened(window.new_agent_tab()))
         split = tab.split
-        pump_until(lambda: self.at_half(tab), timeout=WAIT)
+        pump_until(lambda: self.at_first(tab), timeout=WAIT)
         choice = tab.folders.working_choice
         pump_until(lambda: len(strings(choice)) == 2, timeout=WAIT)
         choice.set_selected(1)
@@ -835,11 +864,9 @@ class AgentPagesTests(AgentCase):
         self.assertEqual(len([line for line in find(card, Gtk.Label) if line.get_text().startswith('+Line ')]), 40)
 
     def test_run_folds_it_once_sent_its_end_leaves_it_folded_and_only_the_button_opens_it(self):
-        # In the sized window: at the default size, 900 by 800 since WP-420, the lower half needs all but 16 px of
-        # half the tab here and more than half on CI's display, so the tab does not begin half and half there.
         window = self.sized()
         tab = self.conductor(window)
-        pump_until(lambda: self.at_half(tab), timeout=WAIT)
+        pump_until(lambda: self.at_first(tab), timeout=WAIT)
         # A send that fails leaves it open.
         with patch.object(self.context.engine, 'send', side_effect=OSError('not now')):
             self.begin(tab, 'Wait, then answer.')
@@ -868,28 +895,28 @@ class AgentPagesTests(AgentCase):
         pump_until(lambda: self.one_line(tab) and tab.run_button.get_mapped(), timeout=WAIT)
         self.assertTrue(tab.folded)
 
-    def test_a_drag_of_the_handle_to_its_lowest_folds_it_and_opening_gives_half(self):
+    def test_a_drag_of_the_handle_to_its_lowest_folds_it_and_opening_gives_its_first_height(self):
         window = self.sized()
         tab = self.ready(self.opened(window.new_agent_tab()))
         split = tab.split
-        pump_until(lambda: self.at_half(tab), timeout=WAIT)
-        half = split.get_position()
-        split.set_position(half - 80)
-        pump_until(lambda: self.laid(tab) and split.get_position() == half - 80, timeout=WAIT)
+        pump_until(lambda: self.at_first(tab), timeout=WAIT)
+        first = split.get_position()
+        split.set_position(first - 80)
+        pump_until(lambda: self.laid(tab) and split.get_position() == first - 80, timeout=WAIT)
         split.set_position(split.get_property('max-position'))
         pump_until(lambda: self.one_line(tab), timeout=WAIT)
         self.assertFalse(tab.fold_button.get_active())  # the button follows
         self.click(tab.fold_button)
-        pump_until(lambda: self.at_half(tab), timeout=WAIT)
-        self.assertEqual(split.get_position(), half)
+        pump_until(lambda: self.at_first(tab), timeout=WAIT)
+        self.assertEqual(split.get_position(), first)
         # Folded, a drag a little way up leaves it folded; one past where the opened lower half's least would put the
         # handle opens it there, the button following.
         split.set_position(split.get_property('max-position'))
         pump_until(lambda: self.one_line(tab), timeout=WAIT)
         split.set_position(split.get_property('max-position') - 4)
         pump_until(lambda: self.one_line(tab), timeout=WAIT)
-        split.set_position(half + 40)
-        pump_until(lambda: not tab.folded and self.laid(tab) and split.get_position() == half + 40
+        split.set_position(first - 40)
+        pump_until(lambda: not tab.folded and self.laid(tab) and split.get_position() == first - 40
                    and tab.chat_input.get_mapped(), timeout=WAIT)
         self.assertTrue(tab.fold_button.get_active())
 

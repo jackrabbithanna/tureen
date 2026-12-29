@@ -18,7 +18,7 @@ calls (`folders/...`, `rules/...`) on a worker; the window holds no store and bu
   engine's words. Until the first `folders/list` answer nothing is offered to choose.
 - **Every view reads the folders** as it is made, as it is shown, and for each `notifications/folders/list_changed`
   (`Directory`'s signal `folders`), from this window or any other client.
-- **The picker** (`FolderPicker`, the Agents tab's Folders page): the working folder, chosen among the granted folders
+- **The picker** (`FolderPicker`, under the task in the Agents tab): the working folder, chosen among the granted folders
   or from the dialog, and the further allowed folders, a line each with its trust level and a remove button, added
   with Add Folder…, which offers the granted folders not chosen and, last, the dialog; with no folder granted it says
   what the agent can and cannot reach (`settings_descriptors.reach_words`). The tab says why Run is off (`set_note`;

@@ -4246,16 +4246,16 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "まだエージェントに許可されたフォルダーがないため、フォルダーで作業するこのレシピは実行できません。"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "まだエージェントに許可されたフォルダーがありません。「フォルダー」ページの「フォルダーを選択…」で許可するか、サイドペインの「ツール」で「ファイルとコマンド」をオフにしてください。"
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "まだエージェントに許可されたフォルダーがありません。タスクの下の「フォルダーを選択…」で許可するか、サイドペインの「ツール」で「ファイルとコマンド」をオフにしてください。"
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "作業フォルダーを選んでください。このレシピは、許可されたフォルダーのいずれかで作業します。"
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands under Tools in the side pane."
-msgstr "ファイルのツールがオンになっているため、実行には作業フォルダーが必要です。「フォルダー」ページで選ぶか、サイドペインの「ツール」で「ファイルとコマンド」をオフにしてください。"
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "ファイルのツールがオンになっているため、実行には作業フォルダーが必要です。タスクの下で選ぶか、サイドペインの「ツール」で「ファイルとコマンド」をオフにしてください。"
 
 #: src/widgets/agent_view.py
 msgid "Show Tools"
@@ -7368,8 +7368,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "{0} とその中のフォルダーでの実行は、これらの選択で始まります。"
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "選択は、許可されたフォルダーに保存されます。まず「フォルダー」ページで作業フォルダーを選んでください。"
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "選択は、許可されたフォルダーに保存されます。まずタスクの下で作業フォルダーを選んでください。"
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."
