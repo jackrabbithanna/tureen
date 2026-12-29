@@ -1,7 +1,8 @@
 """The plan document in later runs, sub-agents and summaries (step 14, WP-334), without widgets: what a later run's first
 agent is given of the checklist and the document, by what the session has of each, approved or changed since, in words
-written out here and the same in every request of the run; cleared with empty content, and what that means to a run that
-plans first; a document too long for one result named by a handle that `read_result` reads in parts, and in a small context
+written out here (but the line on what to do, held by its facts) and the same in every request of the run; cleared with
+empty content, and what that means to a run that plans first; a document too long for one result named by a handle that
+`read_result` reads in parts, and in a small context
 no larger a first request; handed to a sub-agent whole or by a handle, with its own first plan and without, and refused in
 words; kept by a summary of the run's first agent and of a sub-agent's. The model is scripted; nothing is sent."""
 import json
@@ -25,8 +26,7 @@ from test_plan_document import SECOND as CHANGED
 from test_plan_document import WHOLE, DocumentCase, passage, writing
 from test_plan_approval import ApprovalCase
 
-NOT_THIS = ('If the task you are given now is not part of this plan, clear it with write_plan and empty content, or write a '
-            'new one.')
+NOT_THIS = documents.NOT_THIS
 READS = 'read_result {"result": {"ref": "text#1"}} reads it a page at a time, and {{text#1}} puts it into a later call\'s text.'
 TOO_LONG_WORDS = f'It is too long to give here, and is kept as text#1. {READS}'
 # 200 lines told apart by their numbers, about 8 KB.
@@ -102,6 +102,21 @@ class LaterRunTests(DocumentCase):
         value, = given_of(self, task['id'])
         self.assertNotIn('plan', value)
         self.assertIs(value['document']['finished'], True)
+
+    def test_both_forms_end_with_what_to_do_where_the_run_may_write_and_neither_where_it_may_not(self):
+        document = {'version': 1, 'text': WHOLE}
+        for finished in (False, True):
+            with self.subTest(finished=finished):
+                may, may_not = (documents.given(None, document, 'Its words.', None, finished, writes)['content']
+                                for writes in (True, False))
+                self.assertTrue(may.endswith(NOT_THIS))
+                self.assertNotIn(NOT_THIS, may_not)
+                self.assertEqual(may[:-len(NOT_THIS)].rstrip(), may_not)
+        # It keeps the steps and adds to the document, read first where only its handle is given; it asks for no clearing.
+        for named in (plans.NAME, documents.NAME, 'old_text', 'new_text', 'handle'):
+            self.assertIn(named, NOT_THIS)
+        self.assertNotIn('empty content', NOT_THIS)
+        self.assertIn('Do not clear', NOT_THIS)
 
     def test_a_document_written_in_a_run_after_the_checklist_was_completed_is_given_whole(self):
         first = self.first(planning(*THIRD))
@@ -273,7 +288,7 @@ class SmallContextTests(SummaryCase):
             self.assertEqual(task['status']['state'], rec.COMPLETED, self.closing(task['id']))
             sizes.append(len(json.dumps(self.calls[-1]['messages'])))
         self.assertEqual(last_words(self.calls[-1]), 'Again.\n\n' + given_document(1, TOO_LONG_WORDS))
-        self.assertLess(sizes[1] - sizes[0], 600)
+        self.assertLess(sizes[1] - sizes[0], len(NOT_THIS) + 480)  # nothing of the document's 20 KB
 
 
 class ChildTests(SubagentCase):

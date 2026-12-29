@@ -507,7 +507,7 @@ Before release, recheck the linked terms, disclosures and supported requests. Sc
 
 **`plan-words`: what a model is told of the plan.** `src/agent/plan_first.py`: `INSTRUCTIONS`, `DOCUMENT_INSTRUCTIONS`, `CHILD`; `src/agent/plan_document.py`: `DESCRIPTION`, `GIVEN`, `NOT_THIS`; `src/tools/policy.py`: `PLANNING_WORDS`, `PLANNING_DOCUMENT_WORDS`
 - **Holds:** the instructions of a run that plans first, what a call refused while it plans is answered, the words of `write_plan`, and those of the note that gives a later run the session's plan document.
-- **When stale:** a new model writes a thin plan or no document, stops to ask where it should plan, or never clears a plan that is done.
+- **When stale:** a new model writes a thin plan or no document, stops to ask where it should plan, clears a plan nobody asked it to clear, or adds nothing to the plan for work done since.
 - **Truth:** only a run shows it: a planning run on a larger model and on a small one, read by a person.
 - **Check:** one short planning run a model. Paid on a paid host.
 - **A decision:** the instructions' words.

@@ -26,7 +26,7 @@ The orchestrator writes the document in Markdown with **Write a Plan** (`write_p
 - **Named diagrams.** The document can also show a diagram the agent keeps under a name, with a block whose language is `diagram` and whose one line is the name. It is drawn at its newest version, and in the version of the plan you approved, as it was when you approved it: see [A named diagram in a plan](diagrams.md#a-named-diagram-in-a-plan).
 - **In the timeline** it is one line, with the version's number and the document's title, such as **Plan written, version 2: Tidy the notes**, and **Open**, which opens [the plan window](#the-plan-window) at that version.
 - **A turn made again.** A version written in a turn that was replaced since is kept, but is no longer the session's document: that is the newest version of the turns that stand.
-- **Cleared by the orchestrator** when a new task is not part of it, as each later run is told to do: the session then has no document until another is written, the timeline says **Plan document cleared**, and the versions before are kept. A model may leave this undone.
+- **Cleared by the orchestrator** where you ask it to: the session then has no document until another is written, the timeline says **Plan document cleared**, and the versions before are kept. A later run is told not to clear it otherwise, and what to do with a new task instead: see [A plan across a session's runs](#a-plan-across-a-sessions-runs).
 - **Cleared by you,** with **Clear Plan…** on the **Plan** page, when an old plan is in the way. It asks first. Later runs of the session are then given no document until another is written, as after the orchestrator's own clearing; the steps stay, and so does every version, which **Open** on the timeline's line of a version still shows. The timeline has no line for your clearing: the plan window's list of versions has it, as **cleared**. The button is there while the session has a document and none of its runs is at work or waits for an answer: stop the run, or answer it, first.
 
 ### The steps
@@ -204,7 +204,12 @@ The plan is the session's, not one run's: **Run** again in the same tab carries 
 - **The steps,** where some are not completed: as they last stood, word for word, and how many are left.
 - **The document,** its newest version, approved or not and with steps or without: whole where it fits what the model reads of one result (see [Limits](agents.md#limits)), else by a handle it can read it with.
 - **One line,** with the document's title and its handle, where the steps are all completed, since the work it planned is then done. A document written in a run after the one that completed them is given in full.
-- **What to do with it:** clear the document, or write a new one, where your task is not part of it.
+- **What to do with the document,** by your task. It is told to clear it only where you ask for that.
+  - **Part of the plan:** carry on with it.
+  - **An addition to what the plan describes:** do the work, keeping steps where it has three or more, and once it is done add a short section on it to the document. The **Plan** page then shows a new version, under **Changed since you approved it** where you had approved one.
+  - **A change to what the plan decided, or large work of another kind:** write a new plan document. The versions before are kept.
+
+A model may leave some of this undone. Ask for it in your next message, such as to add the work to the plan.
 
 The note stays the same for the whole run, so a host that caches reads it from the cache. Steps that are all completed, or were cleared, are not given, but are still shown on the page until others are written. Until the later run writes its own, the page shows the earlier steps under **From an earlier run.**
 
