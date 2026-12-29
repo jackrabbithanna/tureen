@@ -197,6 +197,10 @@ class AgentPagesTests(AgentCase):
 
     def test_thinking_sits_right_of_the_model_in_the_agent_s_row_and_run_at_the_task_s_right(self):
         window, _first = self.window()
+        # In a window with room for the row on one line: at the default width, 1000 px since step 22 with the side
+        # pane's strip beside the run, the row wraps and Thinking stands under the model (CI, 2026-12-28).
+        window.set_size_request(1400, -1)
+        pump_until(lambda: window.get_width() >= 1400, timeout=WAIT)
         tab = self.ready(self.opened(window.new_agent_tab()))
         model, thinking = tab.picker.input.model_dropdown, tab.picker.input.thinking_dropdown
         pump_until(lambda: thinking.get_mapped() and thinking.get_width() > 0
