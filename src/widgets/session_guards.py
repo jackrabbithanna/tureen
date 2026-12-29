@@ -12,8 +12,6 @@ the profile its runs start from; its owner places `models_page`, `asking_page`, 
 - **Asking**: the per-class `approval.*` values for this session, as its `overrides` (`OVERRIDES`), in Preferences'
   rows (`SettingRow` writing the session's layer); a session may set them either way, looser or tighter. Plan first
   (`approval.plan_first`, WP-285) is one of them, though its row (`plan_first`) is placed by the owner on the Tools panel.
-  The owner places the switch of the agent's question to the person at the head of the page's list (`place_ask`,
-  WP-290): a tool's switch, stored in the session's tools and not here.
 - **Limits** (step 14, WP-328): Preferences' five groups of limits with their rows (`LIMITS`), compacting first, all but a
   chat's rounds of tool calls and its Autocompact, which an agent's run never reads; among the `overrides` and written
   as the asking rows are. A limit that may be unlimited has its warning under it where a person emptied it (`UnstoppedNotes`), by the values the
@@ -181,11 +179,6 @@ class GuardPanel(GObject.Object):
                 SettingRow(*given, **more)
         return made(self.engine, lambda work: None, descriptor, write=lambda value: self._override(key, value),
                     clear=lambda: self._override(key, None, clear=True), layer='session')
-
-    def place_ask(self, row: Gtk.Widget) -> None:
-        """The switch of the agent's question to the person (`ask_user`, WP-290), the owner's, at the head of the
-        Asking page's list."""
-        self.asking_list.prepend(row)
 
     def flush(self) -> None:
         """As the tab closes or the application quits: write the rows' waiting edits, to the session or the draft."""

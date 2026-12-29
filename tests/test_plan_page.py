@@ -1096,24 +1096,9 @@ DATABASE = {'question': 'Which database?', 'recommended': 'Postgres',
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
 class AskQuestionTests(AgentCase):
-    """The agent's questions with options (WP-290) in the agent tab: the switch on the Asking page and the card. Kept
-    with the plan's card, whose window it shares."""
+    """The agent's questions with options (WP-290) in the agent tab: the card, kept with the plan's, whose
+    window it shares. The switch is in `test_tools_panel`."""
     tab = PlanPageTests.tab
-
-    def test_the_switch_heads_the_asking_page_on_in_a_new_tab_and_off_leaves_the_tool_out(self):
-        window, _first = self.window()
-        tab = self.tab(window)
-        self.show_page(tab, 'asking')
-        self.assertTrue(tab.ask_switch.get_active())
-        self.assertEqual(tab.ask_switch.get_title(), _('Ask a Question'))
-        self.assertIs(tab.guards.asking_list.get_row_at_index(0), tab.ask_switch)
-        pump_until(lambda: tab._tools is not None and 'ask_user' in tab.tool_names(), timeout=WAIT)
-        tab.ask_switch.set_active(False)
-        pump_until(lambda: 'ask_user' not in tab.tool_names(), timeout=WAIT)
-        self.assertFalse(tab.ask_on())
-        self.assertIn(plans.NAME, tab.tool_names())  # the plan's switch is its own
-        tab.ask_switch.set_active(True)
-        pump_until(lambda: 'ask_user' in tab.tool_names(), timeout=WAIT)
 
     def test_the_card_asks_and_the_answer_is_the_call_s_result_and_the_row_says_it(self):
         from src.widgets.ask_question import ask_question

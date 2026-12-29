@@ -33,13 +33,13 @@ The run's area and the editor are split by a handle the person drags (`RunSplit`
 height to begin with. The editor holds the agent's row (the agent chosen, its host and model, thinking, and a menu of
 the draft's and the run's actions), the task with Run at its right and the line on why Run is off under it, then a
 switcher over the pages of the settings (`pages`, each one scroller, `add_page`): Folders (with the notes agents keep of
-those chosen, `folder_notes`, WP-382), Sub-agents, Models, Asking (with, at its head, the switch of the agent's question
-to the person, `ask_switch`, WP-290), Limits (WP-328), and
-Instructions, the orchestrator's own for this tab in place of the setting's (`_system`, the session's
-`request.system`). Beside both parts, the tab's full height, is the side pane (`side`, WP-412), whose panels are the
+those chosen, `folder_notes`, WP-382), Sub-agents, Models, Asking, Limits (WP-328), and Instructions,
+the orchestrator's own for this tab in place of the setting's (`_system`, the session's `request.system`).
+Beside both parts, the tab's full height, is the side pane (`side`, WP-412), whose panels are the
 session's plan (`plan_page`, WP-413), what its runs changed (`changes_panel`, WP-414), the tools (`tools_panel`,
-WP-415: the plan's switches, Memory, then a search over Tureen's, Files and Commands, and each outside server's) and the
-skills (`skills_page` in `skills_panel`, WP-420: what a run would be offered and what the session chooses of each).
+WP-415: the plan's switches, Memory, the switch of the agent's question to the person, `ask_switch`, WP-290, then a
+search over Tureen's, Files and Commands, and each outside server's) and the skills
+(`skills_page` in `skills_panel`, WP-420: what a run would be offered and what the session chooses of each).
 In recipe mode the form and the folder picker scroll together above Run, and the run's area has at least half of the
 tab's height to begin with. Run stays in view in both, with the line on why it is off.
 
@@ -1373,6 +1373,16 @@ class AgentTab(Gtk.Box):
         self.memory_list = boxed(_('Memory'))
         self.memory_list.append(self.memory_switch)
         self.memory_list.set_visible(recipe is None)
+        # The agent's question to the person (WP-290), a tool's switch, under Memory (WP-421); a recipe's run never has it.
+        self.ask_switch = Adw.SwitchRow(title=_('Ask a Question'), use_markup=False, title_lines=2,
+                                        subtitle=_('The agent may ask you a question with options to pick from, when a '
+                                                   'choice is yours to make.'))
+        self._ask_restoring = False
+        self.ask_switch.connect('notify::active',
+                                lambda *_args: None if self._ask_restoring else self._agents_switched())
+        self.ask_list = boxed(_('Ask a Question'))
+        self.ask_list.append(self.ask_switch)
+        self.ask_list.set_visible(recipe is None)
         # The tools of sub-agents and the recipes they may run (WP-262); the session's plan as it stands (WP-265, WP-283),
         # and its switches, on the Tools panel over Memory (WP-413). What the panel's plan was read for (`_plan_key`), the
         # reads of `sessions/plan` asked, and the newest answer with what it was asked for.
@@ -1381,7 +1391,8 @@ class AgentTab(Gtk.Box):
         self.plan_page = PlanPage(self._agents_switched, self._plan_again, self.rows.open_plan, self._clear_plan,
                                   self.rows.open_diagram)
         self.plan_page.list.set_visible(recipe is None)
-        for child in (self.plan_page.list, self.memory_list, self.tool_search, self.tools_list, self.tool_groups):
+        for child in (self.plan_page.list, self.memory_list, self.ask_list, self.tool_search, self.tools_list,
+                      self.tool_groups):
             tools.append(child)
         self.tools_panel = page_scroller(tools)  # placed in the side pane, but in a recipe's tab, which shows no switches
         self._plan_key = None
@@ -1405,16 +1416,8 @@ class AgentTab(Gtk.Box):
         self.guards.connect('shown', lambda *args: self._show_agent())
         self.guards.connect('overridden', lambda _guards, key, words:
                             self.plan_page.say(words) if key == PLAN_FIRST else None)
-        # The agent's question to the person (WP-290): a tool's switch, at the head of the Asking page.
-        self.ask_switch = Adw.SwitchRow(title=_('Ask a Question'), use_markup=False, title_lines=2,
-                                        subtitle=_('The agent may ask you a question with options to pick from, when a '
-                                                   'choice is yours to make.'))
-        self._ask_restoring = False
-        self.ask_switch.connect('notify::active',
-                                lambda *_args: None if self._ask_restoring else self._agents_switched())
         if recipe is None:
             self.plan_page.place_plan_first(self.guards.plan_first.row)
-            self.guards.place_ask(self.ask_switch)
         # The orchestrator's instructions for this tab (answer 10): the page is the field, which scrolls by itself;
         # under it, while it is shown, the line that says what an empty one means, with Start from the Default while
         # it is empty.

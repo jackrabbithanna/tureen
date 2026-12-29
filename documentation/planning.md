@@ -263,7 +263,7 @@ When a choice is yours to make and reading cannot answer it, the orchestrator ma
 
 **Who has it.** The orchestrator alone, in an agent's run. A sub-agent never has it: it says what it needs in its answer, and the orchestrator may ask you. A recipe's run, a chat and a program that uses [Tureen's MCP server](mcp-server.md) never have it, and `tureen tools call ask_user` ends in words. An agent such a program started has it as in your own runs, and asks you.
 
-**The switch** is **Ask a Question** (**The agent may ask you a question with options to pick from, when a choice is yours to make.**), at the head of the tab's **Asking** page. It is on in a new session, and a saved agent holds it with its tools. A session or a saved agent that kept its own list of tools from before Tureen had it does not gain it: switch it on there.
+**The switch** is **Ask a Question** (**The agent may ask you a question with options to pick from, when a choice is yours to make.**), under **Tools** in the tab's side pane, after **Plan tool**, **Plan first** and **Memory**. It is on in a new session, and a saved agent holds it with its tools. A session or a saved agent that kept its own list of tools from before Tureen had it does not gain it: switch it on there.
 
 ## A run that ends with steps left
 

@@ -510,7 +510,7 @@ class AgentPagesTests(AgentCase):
                 self.assertEqual(titled(guards.limits_lists[group.id]),
                                  [guards.limits[key].descriptor.label() for key in keys])
         self.assertEqual(titled(guards.asking_page),
-                         [_('Ask a Question'), *[guards.asking[key].descriptor.label() for key in ASKING]])
+                         [guards.asking[key].descriptor.label() for key in ASKING])
         # With nothing set each row shows the profile's value, with nothing to take back and no warning.
         self.assertFalse(any(row.reset.get_visible() for row in guards.limits.values()))
         self.assertFalse(any(note.get_visible() for note in guards.unstopped.notes.values()))
