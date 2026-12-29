@@ -1,7 +1,7 @@
 """The group Your Instructions of Preferences (step 17, WP-373): the setting `agent.own_instructions`, the person's own
 text for every agent, in a field of several lines.
 
-It is written when applied, as the dialog's other texts are, never as it is typed: **Apply** can be pressed while the
+It is written when applied, never as it is typed or left: **Apply** can be pressed while the
 field differs from what is stored. Emptied, or of white space alone, the setting is cleared. Under the field stands how
 many of the bytes it may have are used, as an error past them; a text the engine refuses (too long, a character that is
 not seen) stays in the field, with why. A change made elsewhere is shown, unless the field holds an edit not applied."""

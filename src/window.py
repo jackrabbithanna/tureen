@@ -483,7 +483,7 @@ class TureenWindow(Adw.ApplicationWindow):
     def _calls_made(self):
         """Whether the calls asked of the engine are made, or the quit has waited for them as long as it waits:
         `STOP_SECONDS` while runs are being stopped, `QUIT_SECONDS` otherwise. Reads of a server are not waited for."""
-        if self.context.idle:
+        if self.context.idle and not any(getattr(tab, 'writing', False) for tab in self.tabs()):
             return True
         return time.monotonic() - self._waited_since >= (STOP_SECONDS if self._stop_runs else QUIT_SECONDS)
 

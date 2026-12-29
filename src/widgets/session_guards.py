@@ -187,11 +187,24 @@ class GuardPanel(GObject.Object):
         Asking page's list."""
         self.asking_list.prepend(row)
 
-    def close(self) -> None:
+    def flush(self) -> None:
+        """As the tab closes or the application quits: write the rows' waiting edits, to the session or the draft."""
+        for row in [*self.asking.values(), *self.limits.values()]:
+            row.flush(quiet=True)
+
+    @property
+    def writing(self) -> bool:
+        """Whether a write of the session's is being made or waits for the one before it."""
+        return self._busy or bool(self._jobs)
+
+    def close(self, discard: bool = False) -> None:
+        """The tab closes: its rows' waiting edits are written, or dropped with `discard`, the session deleted."""
+        for row in [*self.asking.values(), *self.limits.values()]:
+            row.close(discard)
         self.closed = True
         for disconnect in self._heard:
             disconnect()
-        for picker in [*self.pickers.values(), self.adding, *(row.picker for row in self._model_rows())]:
+        for picker in [*self.pickers.values(), self.adding]:
             picker.dispose_picker()
 
     def _model_rows(self) -> list:

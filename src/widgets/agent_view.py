@@ -4102,11 +4102,17 @@ class AgentTab(Gtk.Box):
         it on (`keep_runs`) or stops it, as the other tabs'."""
         self._shutting_down = True
         self.rows.close_windows()
+        self.guards.flush()
         self.draft.flush()
         self.picker.close()
         if self.sending is not None:
             self.sending.cancel.cancel()
         self._changed()
+
+    @property
+    def writing(self):
+        """Whether a write of the session's settings waits to be made: the application's quit waits for it."""
+        return self.guards.writing
 
     def cancel_shutdown(self):
         """The application stays open after all (Keep Open): a run working is the tab's again."""
@@ -4120,6 +4126,7 @@ class AgentTab(Gtk.Box):
         it is sent, is stopped as it is found."""
         session = self.strategy.chat_id
         if not delete:
+            self.guards.flush()
             reader = self._live()
             if reader is not None and self._status(reader) == 'running':
                 task_id = reader.task_id
@@ -4158,7 +4165,7 @@ class AgentTab(Gtk.Box):
             self.completion.shut()
         self.from_server.close()
         self.skills_page.close()
-        self.guards.close()
+        self.guards.close(discard=delete)
         self.folders.close()
         if self.folder_notes is not None:
             self.folder_notes.close()
