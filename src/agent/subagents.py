@@ -1623,6 +1623,9 @@ class Agents:
             # Its end, however it came (ended, failed, stopped or closed, at work or at rest): the commands it keeps
             # running are ended with it, before the end wakes a parent that waits for it (WP-266).
             running.end_agent(context.task_id, child.id)
+            access = getattr(context, 'plan_access', None)
+            if access is not None:
+                access.agent_ended(child.id)  # and so is the connection it had to a ChatGPT plan
         if not (isinstance(outcome, Suspend) and outcome.ids):
             context.close_owned(child.id)  # one that asked keeps its calls open for their answers
         self._kept(child)

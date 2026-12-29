@@ -125,6 +125,8 @@ tureen_sources = [
   'chatgpt_oauth.py',
   'chatgpt_records.py',
   'chatgpt_sessions.py',
+  'chatgpt_lines.py',
+  'chatgpt_reasons.py',
   'keys.py',
   'directory.py',
   'storage.py',

@@ -208,7 +208,7 @@ class Socket:
         self._cancelled = False
         self._failure: Any = None  # why it can no longer be used, where it was not cancelled
         self._refusal: Any = None  # the status, the phrase and the body of a refused opening
-        self._began = None
+        self._began = self._ended = None
         self._sent = 0
         self._close_code, self._close_words = None, None
         self._over = False
@@ -232,8 +232,12 @@ class Socket:
 
     @property
     def age(self) -> float:
-        """The seconds since it opened, those the computer slept included."""
-        return time.clock_gettime(time.CLOCK_BOOTTIME) - self._began if self._began is not None else 0.0
+        """The seconds it has been open, those the computer slept included: from its opening to now, or to the moment it
+        was over."""
+        with self._turn:
+            if self._began is None:
+                return 0.0
+            return (time.clock_gettime(time.CLOCK_BOOTTIME) if self._ended is None else self._ended) - self._began
 
     @property
     def sent(self) -> int:
@@ -523,6 +527,7 @@ class Socket:
             return
         with self._turn:
             self._over, self._usable = True, False
+            self._ended = time.clock_gettime(time.CLOCK_BOOTTIME)
         if self._timer is not None:
             self._timer.destroy()
         for cancellable, watch in self._watched:

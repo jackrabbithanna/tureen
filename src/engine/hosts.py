@@ -491,5 +491,8 @@ class HostCalls(own.Part):
 
     def _hosts_changed(self, host_id=None):
         """The store's hook: a host record changed, here or by a write made straight to the store."""
-        self._needs_context().services.catalog.invalidate()
+        context = self._needs_context()
+        context.services.catalog.invalidate()
+        if getattr(context, 'lines', None) is not None:
+            context.lines.hosts_changed(context.storage.get_host)
         self._changed(own.HOSTS_CHANGED, {'hostIds': [host_id] if host_id else []})

@@ -17,6 +17,7 @@ from host_kit import MemoryKeys
 from src import chatgpt_oauth as oauth
 from src.chatgpt_records import Records, Registration
 from src.credentials import ABSENT
+from src.engine import plans
 from src.engine import records as rec
 from src.host_manager import HostEditDialog, HostManagerDialog
 from src.settings_policy import PLAN_FIRST
@@ -41,6 +42,8 @@ class PlanTests(test_agent_view.AgentCase):
         self.sessions = self.context.chatgpt
         self.sessions._keys = self.keys
         self.transport = self.context.providers.transport = Script(self)
+        # Every reply over HTTP, which `Script` answers; the WebSockets are `test_chatgpt_lines`'.
+        self.enterContext(patch.object(plans.Access, '_seat', return_value=None))
         self.sent = self.stack.enter_context(patch.object(self.transport, 'response', wraps=self.transport.response))
         self.read_key = self.stack.enter_context(patch.object(self.keys, 'chatgpt_record', wraps=self.keys.chatgpt_record))
         self.stack.enter_context(patch.object(oauth, 'fetch', side_effect=AssertionError('unscripted OAuth')))

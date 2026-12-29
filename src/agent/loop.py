@@ -700,6 +700,12 @@ def _counted(context, owner=None) -> tuple:
     return previous, 1.0 if previous is not None else contexts.ratio(contexts.before(earlier))
 
 
+def _over_http(connection):
+    """A stretch's `connection` for a request that is no reply of the run's own conversation (a summary, an answer to a
+    server's question): on a ChatGPT plan it goes over HTTP, and not on the run's own WebSocket (`chatgpt_lines`)."""
+    return replace(connection, seat=None) if connection.kind == 'chatgpt' else connection
+
+
 def _loaded(connection, model: str, cancel) -> Optional[int]:
     """The context the host says `model` is loaded with now (Ollama's running models, `/api/ps`); None where it
     lists no such model or no size, or cannot be asked. Asking loads nothing."""
@@ -1866,12 +1872,13 @@ class AgentKind(RunKind):
         stretch's window cannot differ."""
         not_asked = ev.tureen_metadata(asked=False) if fresh else None
         try:
-            action = 'subagent' if owners.of(context) is not None else None
+            agent = owners.of(context)
+            action = 'subagent' if agent is not None else None
             if action is None and self.planning(context) and isinstance(self._planner(context), dict):
                 action = 'planner'
             host, connection, sees, details = check_target(
                 self.app, target, wire, images, cancel, documents, getattr(context, 'plan_access', None),
-                action)
+                action, agent)
             wire, sizes = with_sizes(self.app, connection, target['model'], details, wire, context.settings, cancel)
             if connection.kind == 'chatgpt' and context.settings.get(MAX_OUTPUT):
                 connection.capabilities.require(WireOptions(options={'num_predict': context.settings[MAX_OUTPUT]}), host)
@@ -2385,7 +2392,7 @@ class AgentKind(RunKind):
         details, found = self._details(context, state(context, owner=owner)[2])
         way = summaries.Way(summaries.outline_with(summaries.OUTLINE, words), summaries.ASK,
                             summaries.share_kept(reason, context.settings), reason)
-        by = summaries.Writer(stretch.connection, stretch.model, stretch.details, stretch.wire,
+        by = summaries.Writer(_over_http(stretch.connection), stretch.model, stretch.details, stretch.wire,
                               sent_thinking(False, stretch.details), stretch.spent, limit, stretch.asked_at)
         choice = summaries.chosen(context.settings, stretch.target, lambda *model: self.app.executor.allows(context, *model))
         claims: list = []
@@ -2615,7 +2622,7 @@ class AgentKind(RunKind):
         made = app.executor.run_calls(context, stretch.tools, reply.calls, parent=reply.message.id,
                                       caller=stretch.caller,
                                       answerer=questions.answerer(app, stretch.target, stretch.wire, cancel,
-                                                                  (stretch.connection, stretch.details)),
+                                                                  (_over_http(stretch.connection), stretch.details)),
                                       blocks=[(block.number, block.call(), block.words()) for block in found],
                                       documents=lambda: self.writes_document(context, stretch.tools))
         return self._after(context, made, stretch.spent, lambda _context: reply.text)

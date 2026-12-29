@@ -325,6 +325,9 @@ class SocketTests(unittest.TestCase):
         self.raises(CONNECTION, lambda: socket.send({}))
         self.raises(CONNECTION, lambda: next(socket.events(SECONDS)))
         self.assertEqual((socket.close_code, socket.close_words, socket.sent), (4001, 'rest over', 0))
+        until(lambda: not threads(), 'the connection did not end')
+        with mock.patch.object(sockets.time, 'clock_gettime', return_value=time.clock_gettime(time.CLOCK_BOOTTIME) + 3600):
+            self.assertLess(socket.age, SECONDS)  # its age when it was over, an hour later too
         self.assertEqual(self.server.received, [])
 
     def test_a_close_that_came_is_seen_before_a_message_is_sent(self):

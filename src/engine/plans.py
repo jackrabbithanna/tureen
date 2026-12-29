@@ -14,7 +14,7 @@ from typing import Any
 
 from gi.repository import Gio
 
-from .. import quick_model
+from .. import chatgpt_lines, chatgpt_reasons as reasons, quick_model
 from ..chatgpt_oauth import Failed
 from ..providers import ProviderError
 from ..providers.chatgpt import USAGE
@@ -47,6 +47,19 @@ def permitted(record, holder, profile):
     return ((interactive or window(holder) and profile in ('tab', 'agent')) and not record.get('noPlan')
             and (record['kind'] in ('chat', 'agent', 'compact') or
                  record['kind'] == 'recipe' and 'prompt' in record.get('document', {})))
+
+
+def ending(run, otherwise=reasons.RUN_ENDED):
+    """Why a connection of `run` closes now, for the log alone (`chatgpt_lines`): what stops the run, else `otherwise`."""
+    access = run.plan_access
+    if run.engine.stopped:
+        return reasons.ENDING
+    if run.engine.deleted(run.context_id):
+        return reasons.SESSION_DELETED
+    if not run.stop.is_set():
+        return otherwise
+    gone = access is not None and access.holder is not None and access.holder.gone and not access.goes_on
+    return reasons.LEFT if gone else reasons.STOP
 
 
 class Pending:
@@ -163,11 +176,11 @@ class Pending:
         return (self.allowed and host == self.row['id'] and generation == self.generation and
                 (model is None or self.access is not None and model == self.model) and self.live())
 
-    def connection(self):
+    def connection(self, seat=None):
         connection = self.app.connection(self.row)
         if connection.kind != 'chatgpt':
             raise refused()
-        return replace(connection, sessions=self.app.chatgpt, generation=self.generation, allows=self.allows)
+        return replace(connection, sessions=self.app.chatgpt, generation=self.generation, allows=self.allows, seat=seat)
 
 
 class Access:
@@ -198,6 +211,11 @@ class Access:
                     self.choices[row['id']] = choice
 
         self.bound = (run.request.get('target') or {}).get('hostId') in self.hosts
+
+    @property
+    def goes_on(self):
+        """Whether the run may go on using the plan once its window or command has gone."""
+        return self.used and self.background
 
     def eligible(self):
         record = self.run.request
@@ -270,7 +288,25 @@ class Access:
             notify(names.PLAN_USE, dict(taskId=self.run.task_id, hostId=item.row['id'], generation=item.generation,
                                         model=item.model, action=action))
 
-    def connection(self, row, model, action, cancel):
+    def _seat(self, row, generation, action, agent):
+        """The place of the run's own WebSocket for these requests, kept by the daemon and found again by every stretch
+        (`chatgpt_lines`); None where they go over HTTP: Quick Ask's, a summary's, a compact's and a tool's. `agent` is the
+        sub-agent that asks, which has one of its own. A planner's requests are the first agent's own turns while the run
+        plans, never beside another of them, so they go on the run's."""
+        lines = getattr(self.app, 'lines', None)
+        if (lines is None or self.run.request.get('quick') or self.run.kind_name == 'compact'
+                or action not in (None, 'subagent', 'planner')):
+            return None
+        key = chatgpt_lines.Key(row['id'], generation, self.run.context_id, self.run.task_id, agent)
+        return chatgpt_lines.Seat(lines, key, row, self.active, lambda: ending(self.run, reasons.CANCELLED))
+
+    def agent_ended(self, agent):
+        """The sub-agent `agent` has ended: its connection closes."""
+        lines = getattr(self.app, 'lines', None)
+        if lines is not None:
+            lines.agent_ended(self.run.task_id, agent)
+
+    def connection(self, row, model, action, cancel, agent=None):
         """Bind only the model actually resolved, including one reached through a tool."""
         try:
             item = self.selected
@@ -284,7 +320,7 @@ class Access:
                 bound = Pending(self.app, self.holder, row, item.generation, action, model, self, cancel)
                 bound.allowed, bound.after_close = True, item.after_close
                 item = bound
-            return item.connection()
+            return item.connection(self._seat(row, item.generation, action, agent))
         except ClientNotPermittedError as exc:
             raise ProviderError(exc.message, diagnostics=exc.data) from None
 

@@ -31,6 +31,7 @@ from src import flatpak
 from src import notifications as notes
 from src import window_notices
 from src import chat_run
+from src.engine import plans
 from src.engine import reader as rd
 from src.engine import records as rec
 from src.main import TureenApplication
@@ -223,6 +224,8 @@ class QuickCase(unittest.TestCase):
         self.sessions = self.context.chatgpt
         self.sessions._keys = self.keys
         self.transport = self.context.providers.transport = Script(self)
+        # Every reply over HTTP, which `Script` answers; the WebSockets are `test_chatgpt_lines`'.
+        self.enterContext(patch.object(plans.Access, '_seat', return_value=None))
         self.sent = self.stack.enter_context(patch.object(self.transport, 'response', wraps=self.transport.response))
         self.stack.enter_context(patch.object(oauth, 'fetch', side_effect=AssertionError('unscripted OAuth')))
         self.stack.enter_context(patch.object(oauth, 'revoke', return_value=True))

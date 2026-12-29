@@ -36,7 +36,7 @@ from gi.repository import Gio
 
 from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
 from ..history import QUICK
-from .. import quick_model
+from .. import chatgpt_reasons, quick_model
 from ..providers import ProviderError, provider_class
 from ..run_store import KeptDetails, RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration
 from ..settings_registry import RECORD_COMMANDS
@@ -1579,9 +1579,14 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self._starters.pop(run.task_id, None)
         self._released(run)
 
-    @staticmethod
-    def _released(run: _Run):
-        """Tell the run's kind that the run has ended (`RunKind.released`)."""
+    def _released(self, run: _Run):
+        """Close the ChatGPT connections kept for the run (`chatgpt_lines`: a connection closes with its run), and tell its
+        kind that it has ended (`RunKind.released`)."""
+        if self._lines is not None:
+            try:
+                self._lines.run_ended(run.task_id, plans.ending(run))
+            except Exception:
+                log.exception('The ChatGPT connections of run %s could not be closed', run.task_id)
         if run.kind is None:
             return
         try:
@@ -1597,6 +1602,11 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self._busy += 1
             self._queue.put(run)
         return True
+
+    @property
+    def _lines(self):
+        """The connections kept for runs on a ChatGPT plan; None for an engine with no application around it."""
+        return getattr(self.context, 'lines', None)
 
     def _work(self):
         while True:
@@ -1689,6 +1699,9 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 discovery = list(holder.discovery)
                 holder.notify = None
             active = self._ending_with(holder)
+            # Those that wait keep no connection for a window that has gone, unless they may use the plan without it.
+            left = [run.task_id for run in self._runs.values() if run.plan_access is not None
+                    and run.plan_access.holder is holder and not run.plan_access.goes_on]
             self._attached.discard(holder)
             for task_id in [task_id for task_id, held in self._starters.items() if held is holder]:
                 del self._starters[task_id]
@@ -1706,6 +1719,9 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             return
         for run in active:
             run.cancel(working_only=True)
+        if self._lines is not None:
+            for task_id in left:
+                self._lines.run_left(task_id, chatgpt_reasons.LEFT)
         for context_id in ended:
             self._drop_unkept(context_id)
         self._close_unreachable()
@@ -1713,7 +1729,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
     def _ending_with(self, holder: Optional[Holder]) -> list:
         """The runs at work that use a ChatGPT plan and may not once `holder`'s connection closes. `_lock` held."""
         return [run for run in self._runs.values() if run.plan_access is not None
-                and run.plan_access.holder is holder and run.plan_access.used and not run.plan_access.background
+                and run.plan_access.holder is holder and run.plan_access.used and not run.plan_access.goes_on
                 and (run.stretch_open or run.pending_input is not None)]
 
     def starter_here(self, task_id: str) -> bool:

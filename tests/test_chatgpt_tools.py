@@ -15,6 +15,7 @@ from src.chatgpt_oauth import PLAN, Tokens
 from src.chatgpt_records import Records, Registration
 from src.chatgpt_sessions import Sessions
 from src.engine import events as ev
+from src.engine import plans
 from src.engine import records as rec
 from src.providers import PROVIDERS, ProviderError, RequestCancelled, Transport, carried_for
 from src.providers import chatgpt, openai_platform
@@ -114,6 +115,8 @@ class ToolsTests(AgentCase):
         self.context.chatgpt = sessions
         self.assertTrue(sessions.state(HOST).plan)
         self.context.providers.transport = self.transport
+        # Every reply over HTTP, which `Script` answers; the WebSockets are `test_chatgpt_lines`'.
+        self.enterContext(patch.object(plans.Access, '_seat', return_value=None))
         holder = self.engine.holder('window')
         self.addCleanup(self.engine.let_go, holder)
         self.questions = []

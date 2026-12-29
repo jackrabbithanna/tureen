@@ -10,6 +10,7 @@ from gi.repository import Gio
 
 from . import chatgpt_oauth as oauth
 from .chatgpt_oauth import Failed, Tokens
+from .chatgpt_reasons import ENDING, HOST_DELETED, SIGNED_IN, SIGNED_OUT
 from .chatgpt_records import ASKING, UNASKED, Records, Registration
 from .chatgpt_sign_in import Attempt, SignIns
 from .mcp.oauth_http import Stop
@@ -39,6 +40,8 @@ class Sessions:
     def __init__(self, folder: Path, keys, host_of: Callable):
         self._folder, self._keys, self._host_of = folder, keys, host_of
         self.changed: Callable = lambda host: None
+        # Told, with the reason, as a sign-in ends or becomes another: what was opened with it is closed (`chatgpt_lines`).
+        self.ended: Callable = lambda host, why: None
         self._signs = SignIns(folder)
         self._lock = threading.Lock()
         self._closed = False
@@ -52,7 +55,7 @@ class Sessions:
             if not row or row['provider'] != 'chatgpt':
                 raise Failed('host')
             if host not in self._entries:
-                self._entries[host] = _Entry(Records(self._folder, self._keys, host))
+                self._entries[host] = _Entry(Records(self._folder, self._keys, host), lambda why: self.ended(host, why))
             return self._entries[host]
 
     def start(self, host: str, consent: bool = False, generation: int | None = None) -> 'SignIn':
@@ -177,6 +180,7 @@ class Sessions:
                 tokens = entry.current(saved, saved.tokens)
             finally:
                 if generation != entry.generation:
+                    self.ended(host, SIGNED_IN)
                     self.changed(host)
             with entry.lock:
                 entry.check(cancellable, generation)
@@ -272,6 +276,7 @@ class SignIn:
                         with entry.lock:
                             entry.disable()
                     raise
+                entry.over(SIGNED_IN)
                 for request in active:
                     request.cancel()
                 try:
@@ -295,8 +300,9 @@ class SignIn:
 class _Entry:
     """The lane serializes keyring changes and renewal. The short lock lets sign-out disable use during either."""
 
-    def __init__(self, records: Records):
+    def __init__(self, records: Records, over: Callable):
         self.records = records
+        self.over = over  # `Sessions.ended` of this host, called with the reason and without `lock`
         self.lock = threading.Lock()
         self.lane = threading.Lock()
         self.stop = Stop()
@@ -410,11 +416,12 @@ class _Entry:
                 self.generation += 1
             raise Failed('reconnect') from None
 
-    def _cancel(self) -> None:
+    def _cancel(self, why: str) -> None:
         with self.lock:
             pending, active = self.pending, list(self.active)
         if pending:
             pending.cancel()
+        self.over(why)  # first, so that a connection in use knows why its reply is cancelled
         for request in active:
             request.cancel()
 
@@ -422,7 +429,7 @@ class _Entry:
         with self.lock:
             self.closed = True
         self.stop.set()
-        self._cancel()
+        self._cancel(ENDING)
 
     def disable(self) -> None:
         self.records.state = 'cleanup'
@@ -443,7 +450,7 @@ class _Entry:
                     records.choice = None
                     self.disable()
             finally:
-                self._cancel()
+                self._cancel(HOST_DELETED if delete else SIGNED_OUT)
             if not self.lane.acquire(timeout=30):
                 raise Failed('cleanup')
             try:
