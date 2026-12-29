@@ -11,9 +11,9 @@ other than what is stored.
 The hosts are the window's (`Directory.hosts`), followed as they change; a host's models are its list of the kind
 (`models/list`), asked in its server's lane and shared with other askers, as a chat's picker asks it."""
 from gettext import gettext as _
-from typing import Callable, List, Optional
+from typing import Callable, List, Optional, Union
 
-from gi.repository import Gio, GLib, GObject, Gtk, Pango
+from gi.repository import Adw, Gio, GLib, GObject, Gtk, Pango
 
 from ..providers import RequestCancelled
 from .timeline import plain
@@ -42,15 +42,15 @@ def entries_of(listed: Optional[list]) -> Optional[list]:
     return [(entry.get('hostId'), entry.get('model')) for entry in listed if isinstance(entry, dict)]
 
 
-def whole_rows(dropdown: Gtk.DropDown) -> Gtk.SignalListItemFactory:
-    """The rows of `dropdown`'s open list, for one whose own `factory` cuts its words: each choice's words whole, and a
-    tick at the one chosen, as GTK's own rows have."""
+def ticked_rows(dropdown: Union[Gtk.DropDown, Adw.ComboRow], **shape) -> Gtk.SignalListItemFactory:
+    """The rows of `dropdown`'s open list, for one whose own `factory` cuts its words: each choice's words, whole or as
+    `shape` (properties of their label) has them, and a tick at the one chosen, as GTK's own rows have."""
     chosen = [dropdown.get_selected()]
     ticks: dict = {}  # each row in use -> its tick
 
     def setup(_factory, item) -> None:
         row = Gtk.Box(spacing=6)
-        row.append(Gtk.Label(xalign=0, hexpand=True))
+        row.append(Gtk.Label(xalign=0, hexpand=True, **shape))
         row.append(Gtk.Image(icon_name='object-select-symbolic', accessible_role=Gtk.AccessibleRole.PRESENTATION))
         item.set_child(row)
 
@@ -133,7 +133,7 @@ class RolePicker(Gtk.Box):
                     Gtk.Label(ellipsize=Pango.EllipsizeMode.END, xalign=0)))
                 factory.connect('bind', self._bind_cut)
                 dropdown.set_factory(factory)
-                dropdown.set_list_factory(whole_rows(dropdown))
+                dropdown.set_list_factory(ticked_rows(dropdown))
             self.append(dropdown)
         self.list_plan = Gtk.Button(icon_name='view-refresh-symbolic', visible=False,
                                     tooltip_text=_('Refresh models list'))

@@ -3,10 +3,11 @@ corrects, moves and forgets them; what a run's head says it read and shows, in t
 and Forget beside the step that saved one. The calls themselves are `test_memory_calls`'. The host's chat is scripted, every
 folder is the test's own. Needs a display."""
 import os
+import shutil
 import unittest
 from unittest.mock import patch
 
-from gi.repository import Gdk, Gtk
+from gi.repository import Gdk, Gtk, Pango
 
 import test_activity_window
 from src.engine import records as rec
@@ -122,6 +123,62 @@ class PageTests(PageCase):
         response(self.asked.pop(), 'forget')
         self.shows()
         self.assertEqual(self.notes.every(), [])
+
+    def test_a_long_path_is_cut_at_its_front_and_its_folder_is_the_one_saved(self):
+        def under(widget, kind):
+            child = widget.get_first_child()
+            while child is not None:
+                if isinstance(child, kind):
+                    yield child
+                yield from under(child, kind)
+                child = child.get_next_sibling()
+
+        def closed(dialog):
+            """The label of the folder chosen, in the row itself."""
+            popover = next(under(dialog.place, Gtk.Popover))
+            return next((label for label in under(dialog.place, Gtk.Label) if not label.is_ancestor(popover)
+                         and label.get_text() == dialog.place.get_selected_item().get_string()), None)
+
+        def opened(dialog):
+            """The open list: each row's label, and whether it has the tick."""
+            popover = next(under(dialog.place, Gtk.Popover))
+            return [(label, label.get_next_sibling().get_opacity() == 1) for label in under(popover, Gtk.Label)
+                    if label.get_mapped() and isinstance(label.get_next_sibling(), Gtk.Image)]
+
+        def cut(label):
+            return label.get_ellipsize() == Pango.EllipsizeMode.START and label.get_layout().is_ellipsized()
+        top = os.path.realpath(f'{self.temp.name}-long')
+        self.addCleanup(shutil.rmtree, top)
+        long = os.path.join(top, *(['a-folder-with-a-long-name'] * 6), 'last')
+        os.makedirs(long)
+        self.storage.db.folders.add(long, home_confirmed=True)
+        self.shows()
+        dialog = self.edited(lambda: self.page.add.emit('clicked'))
+        self.assertEqual((dialog.get_content_width(), closed(dialog).get_text(), cut(closed(dialog))),
+                         (600, 'Everywhere', False))
+        dialog.place.activate()
+        pump_until(lambda: len(opened(dialog)) == 4, timeout=WAIT)
+        places = self.places(dialog)
+        self.assertEqual(places, ['Everywhere', *sorted((self.work, self.beside, long))])
+        self.assertEqual([(label.get_text(), tick) for label, tick in opened(dialog)],
+                         [(place, place == 'Everywhere') for place in places])
+        pump_until(lambda: cut(opened(dialog)[places.index(long)][0]), timeout=WAIT)
+        self.assertFalse(cut(opened(dialog)[0][0]))
+        dialog.place.set_selected(places.index(long))
+        pump_until(lambda: [tick for _label, tick in opened(dialog)] == [place == long for place in places], timeout=WAIT)
+        pump_until(lambda: closed(dialog) is not None and cut(closed(dialog)), timeout=WAIT)
+        next(under(dialog.place, Gtk.Popover)).popdown()
+        dialog.field.get_buffer().set_text('Of the long one.')
+        self.saved(dialog)
+        self.shows((long, ['Of the long one.']))
+        self.assertEqual([note['folder'] for note in self.notes.every()], [long])
+        dialog = self.edited(lambda: self.parts('Of the long one.')['edit'].emit('clicked'))
+        pump_until(lambda: closed(dialog) is not None and cut(closed(dialog)), timeout=WAIT)
+        self.assertEqual((dialog.get_content_width(), dialog.folder(), closed(dialog).get_text()), (600, long, long))
+        dialog.place.set_selected(places.index(self.work))
+        self.saved(dialog)
+        self.shows((self.work, ['Of the long one.']))
+        self.assertEqual([note['folder'] for note in self.notes.every()], [self.work])
 
     def test_words_that_may_not_be_are_not_saved_and_stay_as_typed(self):
         self.shows()

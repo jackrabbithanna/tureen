@@ -10,11 +10,14 @@ from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 from ..run_words import note_origin_words
 from .mcp_clients import PageRead, _boxed, _label
+from .role_picker import ticked_rows
 from .timeline import plain, visible_line
 
 # The most characters of a note (`notes_store.CHARACTERS`, written out: the window's process loads no store; a test holds
 # the two together).
 CHARACTERS = 500
+# The most characters' width a row of the open list of folders takes: about the width of `NoteDialog`.
+PATH_CHARS = 60
 
 
 def one_line(text: str) -> str:
@@ -44,11 +47,12 @@ def ask_forget(parent: Optional[Gtk.Widget], words: str, chosen: Callable[[], An
 class NoteDialog(Adw.Dialog):
     """A note to write (`note` None) or to correct: its words, how many characters they have of those they may, and where it
     belongs, one of the `folders` granted or everywhere, a new one `here` to begin with; a note whose folder is granted no more
-    may stay there. Save makes the call by `call(work, then)` and closes once it is done; a refusal is said here, the words left as typed."""
+    may stay there. A folder's path too long for its room is cut at its front, its last parts whole. Save makes
+    the call by `call(work, then)` and closes once it is done; a refusal is said here, the words left as typed."""
 
     def __init__(self, engine, call: Callable, folders: list, note: Optional[dict] = None,
                  here: Optional[str] = None) -> None:
-        super().__init__(title=_('Edit Note') if note else _('Add Note'), content_width=460)
+        super().__init__(title=_('Edit Note') if note else _('Add Note'), content_width=600)
         self.engine, self.call, self.note = engine, call, note
         here = note['folder'] if note else here if here in folders else None
         self.places: list = [None, *folders, *([here] if here is not None and here not in folders else [])]
@@ -67,6 +71,13 @@ class NoteDialog(Adw.Dialog):
         self.count = Gtk.Label(xalign=0)
         self.place = Adw.ComboRow(title=_('Belongs To'), use_markup=False, model=Gtk.StringList.new(
             [_('Everywhere') if path is None else visible_line(path) for path in self.places]))
+        closed = Gtk.SignalListItemFactory()
+        closed.connect('setup', lambda _factory, item: item.set_child(
+            Gtk.Label(ellipsize=Pango.EllipsizeMode.START, xalign=0)))
+        closed.connect('bind', lambda _factory, item: item.get_child().set_text(item.get_item().get_string()))
+        self.place.set_factory(closed)
+        self.place.set_list_factory(ticked_rows(self.place, ellipsize=Pango.EllipsizeMode.START,
+                                                max_width_chars=PATH_CHARS))
         self.place.set_selected(self.places.index(here))
         belongs = _boxed(_('Belongs To'))
         belongs.append(self.place)
