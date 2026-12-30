@@ -58,7 +58,7 @@ KINDS = {'type': 'array', 'items': {'enum': list(LISTED)}, 'uniqueItems': True}
 # What `sessions/list` may list: the listed kinds and a `tool` run's, which the activity record holds.
 LIST_KINDS = {'type': 'array', 'items': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'uniqueItems': True}
 # The parts of a session's settings (`settings_store.PARTS['session']`), which `sessions/update`'s `settingsChange` names;
-# `agent`, the saved agent they were taken from (WP-271).
+# `agent`, the saved agent they were taken from (WP-271). Not among them `projectModels` (WP-436), which the engine alone changes.
 SESSION_PARTS = ('request', 'overrides', 'allowedModels', 'roles', 'agent')
 # The origins a listing names (`history.LISTABLE`); a session's record may also say a quick ask's, which none lists.
 ORIGINS = list(LISTABLE)
@@ -236,7 +236,8 @@ DEFS: dict = {
         # context it has, and the tokens of the message, of what goes with every request and of the reply's room.
         'turn': _object({'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT}), 'tokens': TOKENS,
                          'fixed': TOKENS, 'output': TOKENS, 'limit': dict(TOKENS, minimum=1)},
-                        {'contextSize': dict(TOKENS, minimum=1), 'keepAlive': {'oneOf': [
+                        {'modelChosen': {'type': 'object'}, 'modelsAgreed': {'type': 'array', 'items': {'type': 'object'}},
+                         'contextSize': dict(TOKENS, minimum=1), 'keepAlive': {'oneOf': [
                             {'type': 'string', 'minLength': 1, 'maxLength': 40},
                             {'type': 'integer', 'minimum': -1, 'maximum': 10 ** 9}]}})}),
     'sessions/compact#result': _object({'state': {'enum': ['ready', 'started', 'waits', 'nothing']}}, {
@@ -741,7 +742,8 @@ DEFS.update({
     'projects/get#result': {'oneOf': [{'type': 'null'}, _ref('Project')]},
     'projects/put#params': _object({}, {'id': ID, 'name': TEXT, 'description': TEXT, 'folder': {'type': ['string', 'null']},
                                         'folders': WORDS, 'homeConfirmed': FLAG, 'archived': FLAG,
-                                        'defaults': {'type': 'object'}, 'defaultsWere': {'type': 'object'}, 'collectionIds': {'type': 'array', 'items': ID}}),
+                                        'defaults': {'type': 'object'}, 'defaultsWere': {'type': 'object'},
+                                        'defaultsAgreed': {'type': 'array', 'items': {'type': 'object'}}, 'collectionIds': {'type': 'array', 'items': ID}}),
     'projects/put#result': _object({'project': _ref('Project'), 'created': FLAG}),
     # The working folders of the agents' sessions in no project, by their real paths, and projects made of some of them.
     'projects/usedFolders#params': _object({}),

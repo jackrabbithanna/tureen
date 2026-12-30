@@ -20304,11 +20304,6 @@ msgstr "Ujumbe na viambatisho vinabaki kama vilivyo."
 msgid "This tab is not in “{project}” any more, so its settings were not used."
 msgstr "Kichupo hiki hakiko tena katika “{project}”, kwa hivyo mipangilio yake haikutumika."
 
-#: src/project_giving.py
-#, python-brace-format
-msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
-msgstr "Wakala wa mradi, {name}, alifutwa, kwa hivyo wakala wa kichupo hiki anabaki kama alivyo."
-
 #. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
 #: src/project_giving.py
 #, python-brace-format
@@ -20389,13 +20384,107 @@ msgstr "{field}: hakuna wakala kama huyo."
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model, {model}, is not here, so the model chosen stays."
-msgstr "Modeli ya mradi, {model}, haipo hapa, kwa hivyo modeli iliyochaguliwa inabaki."
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "Modeli ya mradi kwa jukumu {role}, {model}, haipo hapa, kwa hivyo jukumu lina iliyowekwa katika Mapendeleo."
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
-msgstr "Modeli ya mradi kwa jukumu {role}, {model}, haipo hapa, kwa hivyo jukumu lina iliyowekwa katika Mapendeleo."
+msgid "{host} was {type} at {address} when this project’s default was saved. It is now {type2} at {address2}."
+msgstr "{host} ilikuwa {type} kwenye {address} wakati chaguo-msingi la mradi huu lilipohifadhiwa. Sasa ni {type2} kwenye {address2}."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used."
+msgstr "Wakala “{agent}” wa mradi hayupo tena. Wakala aliyejengewa ndani “{builtin}” anatumika."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. This tab keeps its own agent."
+msgstr "Wakala “{agent}” wa mradi hayupo tena. Kichupo hiki kinabaki na wakala wake."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. This tab keeps its own model."
+msgstr "Modeli {model} ya mradi kwenye {host} haipo tena. Kichupo hiki kinabaki na modeli yake."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone."
+msgstr "Modeli {model} ya mradi kwenye {host} haipo tena."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. {model2} on {host2} is used."
+msgstr "Modeli {model} ya mradi kwenye {host} haipo tena. {model2} kwenye {host2} inatumika."
+
+#: src/widgets/project_defaults.py
+msgid "Use This from Now On"
+msgstr "Tumia Hii Kuanzia Sasa"
+
+#: src/engine/project_models.py
+msgid "Send a message in this session from Tureen’s window to be asked."
+msgstr "Tuma ujumbe katika kipindi hiki kutoka dirisha la Tureen ili uulizwe."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{model} kwenye {host} si ile ambayo chaguo-msingi la mradi lilihifadhiwa nayo, na hujaikubali. Hakuna kilichotumwa kwake. Tuma ujumbe katika kipindi hiki ili uulizwe."
+
+#: src/project_models.py
+msgid "Use This Model?"
+msgid_plural "Use These Models?"
+msgstr[0] "Utumie Modeli Hii?"
+msgstr[1] "Utumie Modeli Hizi?"
+
+#: src/project_models.py
+msgid "This is not on your computer or network."
+msgstr "Hii haiko kwenye kompyuta au mtandao wako."
+
+#: src/project_models.py
+msgid "This host is marked as paid."
+msgstr "Seva hii imewekwa alama kuwa ya kulipia."
+
+#: src/project_models.py
+msgid "This is not what the project’s default was saved with. Nothing has been sent."
+msgstr "Hii si ile ambayo chaguo-msingi la mradi lilihifadhiwa nayo. Hakuna kilichotumwa."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The model of this session: {model} on {host}, at {address}"
+msgstr "Modeli ya kipindi hiki: {model} kwenye {host}, katika {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The role {role}: {model} on {host}, at {address}"
+msgstr "Jukumu {role}: {model} kwenye {host}, katika {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "This host is now {type2}; it was {type}."
+msgstr "Seva hii sasa ni {type2}; ilikuwa {type}."
+
+#: src/project_models.py
+msgid "This is not what it was when you chose it. Nothing has been sent."
+msgstr "Hii si kama ilivyokuwa ulipoichagua. Hakuna kilichotumwa."
+
+#: src/project_models.py
+msgid "It was not so when you chose it."
+msgstr "Haikuwa hivyo ulipoichagua."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{host} was changed while you were asked, so the project’s default was not changed."
+msgstr "{host} ilibadilishwa ulipokuwa ukiulizwa, kwa hiyo chaguo-msingi la mradi halikubadilishwa."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of {model} on {host}."
+msgstr "Badala ya {model} kwenye {host}."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of the same model at {address}."
+msgstr "Badala ya modeli hiyo hiyo kwenye {address}."
 
 #: src/widgets/project_defaults.py
 #, python-brace-format

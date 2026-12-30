@@ -1853,7 +1853,7 @@ class Executor:
         session = self._session(context)
         found.planning = self._planning(context, found)
         found.documents = found.planning and documents is not None and documents()
-        tool_context = ToolContext(plan_access=getattr(context, 'plan_access', None),
+        tool_context = ToolContext(plan_access=getattr(context, 'plan_access', None), led=getattr(context, 'led', None),
                                    profile=context.profile, session_id=context.context_id, run_id=context.task_id,
                                    settings=dict(context.settings), services=self.services,
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,

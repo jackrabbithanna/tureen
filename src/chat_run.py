@@ -461,13 +461,13 @@ def request_from_arguments(arguments, target=None, resolve=None, context_id=None
 # The checks.
 
 # Why a request cannot be sent as it stands (`CannotSend.reason`).
-NO_HOST, NO_MODEL, UNLOADING, LOADING, GONE, NO_VISION, NO_DOCUMENTS = (
-    'no_host', 'no_model', 'unloading', 'loading', 'gone', 'no_vision', 'no_documents')
+NO_HOST, NO_MODEL, UNLOADING, LOADING, GONE, NO_VISION, NO_DOCUMENTS, NOT_AGREED = (
+    'no_host', 'no_model', 'unloading', 'loading', 'gone', 'no_vision', 'no_documents', 'not_agreed')
 
 
 class CannotSend(ValueError):
     """A request that cannot be sent as it stands, for `reason` (`NO_HOST`, `NO_MODEL`, `UNLOADING`, `LOADING`,
-    `GONE`, `NO_VISION`, `NO_DOCUMENTS`): its words are a tab's, translated, for a person; a tool that asks a model says the
+    `GONE`, `NO_VISION`, `NO_DOCUMENTS`, `NOT_AGREED`): its words are a tab's, translated, for a person; a tool that asks a model says the
     reason in its own English (`tools.tureen.cannot_send`)."""
 
     def __init__(self, reason: str, words: str):
@@ -475,13 +475,16 @@ class CannotSend(ValueError):
         self.reason = reason
 
 
-def check_target(app, target, wire, images=False, cancellable=None, documents=False, access=None, action=None, agent=None):
+def check_target(app, target, wire, images=False, cancellable=None, documents=False, access=None, action=None, agent=None,
+                 led=None):
     """(host, connection, sees images, the model's details or None) for the record's target, or ValueError
     (`CannotSend` for what has to change first, as the tab says it; ProviderError for an address that is not one, or
     a host that cannot say). `images` says whether this turn attaches any, `documents` whether it attaches a PDF.
     Asks the host for its models, and for the model's details when the catalog holds none, so it is called off the
     main loop. A chat says no `documents`: a model that reads no PDF is sent its text (`prepare`). `access` is the run's
-    use of a ChatGPT plan (`engine.plans.Access`), `action` what asks for it and `agent` the sub-agent that does, by its id."""
+    use of a ChatGPT plan (`engine.plans.Access`), `action` what asks for it and `agent` the sub-agent that does, by its id. `led`
+    is the run's look at what its project's default lets it ask (`RunContext.led`), made of the very row the connection is, before
+    the host is asked anything (`NOT_AGREED`)."""
     cancellable = cancellable or Gio.Cancellable()
     host = app.storage.get_host(target['hostId']) if target.get('hostId') else None
     if not host:
@@ -492,6 +495,9 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
     model = target.get('model')
     if not model:
         raise CannotSend(NO_MODEL, _('Select an available model before sending.'))
+    refused = led(host, model) if led is not None else None
+    if refused is not None:
+        raise CannotSend(NOT_AGREED, refused)
     if model_key(host, model) in app.services.models.loading:
         raise CannotSend(LOADING, _('Wait for this model to finish loading before sending.'))
     if model_key(host, model) in app.services.models.reserved:
@@ -2250,7 +2256,7 @@ class ChatKind(RunKind):
         images = attached_kinds(context.message)[0] if first_ask else False
         try:
             host, connection, sees, details = check_target(app, record['target'], sending, images, cancel,
-                                                            access=context.plan_access)
+                                                            access=context.plan_access, led=context.led)
             if first_ask and knowledge.get('enabled') and choice != WITHOUT:
                 validate_rag(knowledge)
         except RequestCancelled:
@@ -2365,7 +2371,7 @@ class ChatKind(RunKind):
         offered = [*(wire.tools or []), *tools.wire_tools()] or None
         attached = _attachments(files, attached_text.served_of((reading.message or {}).get('parts'), rec.EXT))
         _host, connection, sees, found = check_target(app, target, dataclasses.replace(wire, tools=offered),
-                                                      attached.get('images', []), cancel)
+                                                      attached.get('images', []), cancel, led=getattr(reading, 'led', None))
         wire, sizes = with_sizes(app, connection, target['model'], found, wire, values, cancel)
         if host_search.NAME in tools.hosted() and connection.model_capabilities(found).web_search:
             offered = [host_search.entry(None, None, host_search.most_searches(values)), *(offered or [])]

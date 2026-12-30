@@ -20427,11 +20427,6 @@ msgstr "Повідомлення та вкладення лишаться як �
 msgid "This tab is not in “{project}” any more, so its settings were not used."
 msgstr "Ця вкладка вже не в «{project}», тому його налаштування не використано."
 
-#: src/project_giving.py
-#, python-brace-format
-msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
-msgstr "Агента проєкту, {name}, видалено, тому агент цієї вкладки лишається як є."
-
 #. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
 #: src/project_giving.py
 #, python-brace-format
@@ -20512,13 +20507,108 @@ msgstr "{field}: такого агента немає."
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model, {model}, is not here, so the model chosen stays."
-msgstr "Моделі проєкту, {model}, тут немає, тому лишається вибрана модель."
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "Моделі проєкту для ролі {role}, {model}, тут немає, тому роль має задану в Параметрах."
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
-msgstr "Моделі проєкту для ролі {role}, {model}, тут немає, тому роль має задану в Параметрах."
+msgid "{host} was {type} at {address} when this project’s default was saved. It is now {type2} at {address2}."
+msgstr "Коли зберігали типове цього проєкту, {host} був {type} за адресою {address}. Тепер це {type2} за адресою {address2}."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used."
+msgstr "Агента «{agent}» проєкту більше немає. Використовується вбудований агент «{builtin}»."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. This tab keeps its own agent."
+msgstr "Агента «{agent}» проєкту більше немає. Ця вкладка залишає власного агента."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. This tab keeps its own model."
+msgstr "Моделі {model} проєкту на {host} більше немає. Ця вкладка залишає власну модель."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone."
+msgstr "Моделі {model} проєкту на {host} більше немає."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. {model2} on {host2} is used."
+msgstr "Моделі {model} проєкту на {host} більше немає. Використовується {model2} на {host2}."
+
+#: src/widgets/project_defaults.py
+msgid "Use This from Now On"
+msgstr "Відтепер використовувати це"
+
+#: src/engine/project_models.py
+msgid "Send a message in this session from Tureen’s window to be asked."
+msgstr "Надішліть повідомлення в цьому сеансі з вікна Tureen, щоб вас запитали."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{model} на {host} — не те, з чим зберігали типове проєкту, і ви не погодилися на це. Туди нічого не надіслано. Надішліть повідомлення в цьому сеансі, щоб вас запитали."
+
+#: src/project_models.py
+msgid "Use This Model?"
+msgid_plural "Use These Models?"
+msgstr[0] "Використати цю модель?"
+msgstr[1] "Використати ці моделі?"
+msgstr[2] "Використати ці моделі?"
+
+#: src/project_models.py
+msgid "This is not on your computer or network."
+msgstr "Це не на вашому комп’ютері й не у вашій мережі."
+
+#: src/project_models.py
+msgid "This host is marked as paid."
+msgstr "Цей сервер позначено як платний."
+
+#: src/project_models.py
+msgid "This is not what the project’s default was saved with. Nothing has been sent."
+msgstr "Це не те, з чим зберігали типове проєкту. Нічого не надіслано."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The model of this session: {model} on {host}, at {address}"
+msgstr "Модель цього сеансу: {model} на {host}, за адресою {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The role {role}: {model} on {host}, at {address}"
+msgstr "Роль {role}: {model} на {host}, за адресою {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "This host is now {type2}; it was {type}."
+msgstr "Цей сервер тепер {type2}; був {type}."
+
+#: src/project_models.py
+msgid "This is not what it was when you chose it. Nothing has been sent."
+msgstr "Це вже не те, що було, коли ви це вибрали. Нічого не надіслано."
+
+#: src/project_models.py
+msgid "It was not so when you chose it."
+msgstr "Коли ви це вибирали, було інакше."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{host} was changed while you were asked, so the project’s default was not changed."
+msgstr "{host} змінили, поки вас запитували, тому типове проєкту не змінено."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of {model} on {host}."
+msgstr "Замість {model} на {host}."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of the same model at {address}."
+msgstr "Замість тієї самої моделі за адресою {address}."
 
 #: src/widgets/project_defaults.py
 #, python-brace-format

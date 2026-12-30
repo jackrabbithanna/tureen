@@ -542,6 +542,8 @@ class ToolContext:
     check_diagram: Optional[Callable[[str], dict]] = None  # whether a diagram can be drawn, and if not why
     draw_diagram: Optional[Callable[[str, str], dict]] = None  # a diagram drawn, in the colours of a scheme
     plan_access: Any = None  # daemon-only permission for this run, never part of a result
+    # why the run may not ask a model on the host of a row, None where it may (`RunContext.led`)
+    led: Optional[Callable[[dict, Any], Optional[str]]] = None
 
 
 def result_bytes(ctx: Optional[ToolContext]) -> int:

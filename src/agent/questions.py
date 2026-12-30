@@ -42,17 +42,19 @@ def read(text: str) -> Any:
     return None
 
 
-def answerer(app, target: dict, wire: WireOptions, cancel, reached: Optional[tuple] = None) -> Callable:
+def answerer(app, target: dict, wire: WireOptions, cancel, reached: Optional[tuple] = None,
+             led: Optional[Callable] = None) -> Callable:
     """A function that asks the run's model (`target`, on the host `reached` already gave as (connection, details),
     else reached at the first question, `wire` then sent with the context size the person gave the model, as
-    a stretch's is already) to answer a question: its answer, or None when it gave none it could read."""
+    a stretch's is already; `led`, the run's look at whether it may be asked, `chat_run.check_target`) to answer a question: its answer, or None when it gave none it could read."""
     held: dict = {'wire': wire}
     if reached is not None:
         held['connection'], held['details'] = reached
 
     def answer(question: 'questions.Question') -> Any:
         if 'connection' not in held:
-            _host, held['connection'], _sees, held['details'] = check_target(app, target, wire, False, cancel)
+            _host, held['connection'], _sees, held['details'] = check_target(app, target, wire, False, cancel,
+                                                                                 led=led)
             held['wire'], _sizes = with_sizes(app, held['connection'], target['model'], held['details'], wire,
                                               cancel=cancel)
         sending = replace(held['wire'], system=None, tools=None, format=None, logprobs=False, top_logprobs=None,

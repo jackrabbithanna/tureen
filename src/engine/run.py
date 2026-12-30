@@ -294,6 +294,13 @@ class RunContext:
         answers only then. Always for a run started in process; never after a restart."""
         return self._run.engine.starter_here(self.task_id)
 
+    def led(self, row: dict, model: Any) -> Optional[str]:
+        """Why `model` on the host of `row`, the row a connection is made from, may not be asked by the run, in words: its project's
+        default meant another, near or free, and the person has not said yes (`project_models`, WP-436); None where it may. Looked at
+        as each stretch reaches its model, by the session's settings as they are now, and not again for that stretch's later requests."""
+        engine = self._run.engine
+        return engine.asking.refused(engine.run_store.get_session(self.context_id), self.request, row, model)
+
     def window_reachable(self) -> bool:
         """Whether a person at a window can be asked now (`Engine.window_reachable`): what an outside client's run,
         which a window alone answers, has somebody to ask by."""

@@ -29,13 +29,14 @@ from typing import Any, Callable, Dict, List, Optional
 from ..agent.recipe import MOST_NAME
 from .. import flatpak
 from ..agent_folders import FolderRefused, check_path, located
+from ..project_models import agreed_reads
 from ..project_store import CollectionGone, NameTaken, ProjectArchived, ProjectBusy, ProjectError, ProjectGone, further
 from ..tools.paths import there
 from . import own
 from . import records as rec
 from . import project_defaults as defaults
 from .errors import (ClientNotPermittedError, EngineError, KnowledgeNotFoundError, ProjectBusyError, ProjectNotFoundError,
-                     ProjectRefusedError)
+                     ProjectRefusedError, invalid)
 from .folders import _refused as folder_refused
 from .names import WINDOW
 
@@ -167,7 +168,8 @@ class ProjectCalls(own.Part):
         folders, `data.reason` `taken` and `data.name` the other's for a name; FolderRefusedError for a folder, `data.path` which; KnowledgeNotFoundError for a collection there is none of;
         ProjectNotFoundError for an id no project has. Of `defaults` only the members named are changed, null clearing one, and
         ProjectRefusedError names the one that does not fit; `defaultsWere` says what the caller read there, and where the project
-        has another by now the put is refused, `data.reason` `changed`. Nothing is then kept."""
+        has another by now the put is refused, `data.reason` `changed`; `defaultsAgreed` names the models the person said yes to with what
+        their hosts were then, and where one is not so now the put is refused, `data.reason` `moved` (`project_defaults`). Nothing is then kept."""
         params = own.params('projects/put', self._in(params))
         project_id, store = params.get('id'), self.project_store
         old = store.get(project_id) if project_id is not None else None
@@ -183,12 +185,14 @@ class ProjectCalls(own.Part):
             defaults.unchanged(kept, params.get('defaultsWere') or {})
             return defaults.merged(kept, given or {})
         try:
-            given = self._defaults_checked(params['defaults']) if 'defaults' in params else None
+            given = self._defaults_checked(params) if 'defaults' in params else None
             found, created = self.write(lambda: store.put(
                 fields, project_id, params.get('archived'), params.get('collectionIds'),
                 defaults=None if given is None else put))
         except defaults.DefaultsChanged as exc:
             raise ProjectRefusedError(str(exc), {'reason': 'changed', 'field': exc.field}) from None
+        except defaults.DefaultsMoved as exc:
+            raise ProjectRefusedError(str(exc), {'reason': 'moved', 'field': exc.field}) from None
         except defaults.DefaultsRefused as exc:
             raise ProjectRefusedError(str(exc), {'field': exc.field}) from None
         except NameTaken as exc:
@@ -198,11 +202,14 @@ class ProjectCalls(own.Part):
         self._changed(own.PROJECTS_CHANGED, {'projectIds': [found['id']]})
         return self._out({'project': whole(found), 'created': created})
 
-    def _defaults_checked(self, given: Any) -> dict:
-        """What a put gives of a project's defaults, checked, each model with its host's facts as they are now."""
+    def _defaults_checked(self, params: dict) -> dict:
+        """What a put gives of a project's defaults, checked, each model with its host's facts (`project_defaults.Checks`)."""
+        agreed = params.get('defaultsAgreed')
+        if agreed is not None and not agreed_reads(agreed):
+            raise invalid('defaultsAgreed: a list of what was asked', ('defaultsAgreed',))
         return defaults.Checks(self.storage.get_host, self.settings_store.is_paid, self.agent_store.get,
                                lambda document, held: self._agent_checked(document, held=held),
-                               self.settings_store.registry).read(given)
+                               self.settings_store.registry, agreed, params.get('defaultsWere')).read(params['defaults'])
 
     def _project_folder(self, path: str, home_confirmed: bool, used: bool = False) -> str:
         """The real path of a folder given for a project, checked. With `used`, one that `projects/usedFolders` gave: it is

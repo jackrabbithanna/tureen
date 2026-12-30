@@ -13,7 +13,7 @@ from dataclasses import asdict
 
 from gi.repository import GLib
 
-from . import attached_text
+from . import attached_text, project_models
 from .engine.artifacts import read_whole, write_whole
 from .engine.connection import ConnectionClosed
 from .engine.errors import (ArtifactDamagedError, ArtifactMissingError, ArtifactNotFoundError, DraftConflictError,
@@ -29,6 +29,8 @@ SERVED = 'served'
 # A draft without it, one from before or one another tab made, has settings somebody chose.
 AS_OPENED = 'asOpened'
 TAKING = ('agent', 'chat', 'decision', 'image')
+# In the settings of a draft of these modes too: the model the person chose themselves (`picked`), and `project_models.PART`.
+OWN = 'modelPicked'
 _running: set = set()  # the lanes making calls now
 
 
@@ -102,6 +104,11 @@ class DraftController:
         # Whether the person changed a setting in the tab (`chose`), as against its text: what a project moved into may put in its
         # settings' place unasked (`widgets.project_defaults`). Kept with the draft.
         self.chosen = False
+        # What its project's default kept of its models, sent with the message that makes its session (`project_models`); and the model the
+        # person chose themselves, (its host's id, it or None for whichever that host gives first, what the host was as they chose it), None for
+        # none. Kept with the draft.
+        self.led = None
+        self.own = None
         self.source = None
         self.restoring = False
         self.closed = False
@@ -132,6 +139,19 @@ class DraftController:
             self.chosen = True
         self.changed()
 
+    def picked(self, host_id, model, facts):
+        """The person chose this model themselves, or, with None, this host, which was then as `facts` say (`project_models.seen`). What a list or a host that was removed puts in the
+        picker is no such choice, and is not said here."""
+        if not self.restoring and not self.closed and facts is not None:
+            self.own = (host_id, model, facts)
+            self.changed()
+
+    def own_choice(self, host_id, model):
+        """The model about to be asked as the person chose it (`project_models.CHOSEN`), where they did; else None."""
+        if self.own is None or not model or self.own[0] != host_id or self.own[1] not in (None, model):
+            return None
+        return {'hostId': host_id, 'model': model, **self.own[2]}
+
     def took(self):
         """The tab's settings are its project's now: kept again so, and none of them the person's change."""
         self.chosen = False
@@ -143,6 +163,10 @@ class DraftController:
             values['settings'].pop(AS_OPENED, None)
             if not self.chosen:
                 values['settings'][AS_OPENED] = True
+            for name, value in ((project_models.PART, self.led), (OWN, list(self.own) if self.own is not None and (self.led or self.chat_id) else None)):
+                values['settings'].pop(name, None)
+                if value is not None:
+                    values['settings'][name] = value
         return asdict(Draft(id=self.id, mode=self.mode, chat_id=self.chat_id,
             revision=self.revision, project_id=None if self.chat_id else self.project_id, **copy.deepcopy(values)))
 
@@ -150,7 +174,14 @@ class DraftController:
         """A draft read back (`read_draft`) is this controller's: its revision, its project where it has no session, and its images
         known as stored."""
         self.revision = draft.get('revision', 0)
-        self.chosen = (draft.get('settings') or {}).get(AS_OPENED) is not True
+        settings = draft.get('settings') or {}
+        self.chosen = settings.get(AS_OPENED) is not True
+        led, own = settings.get(project_models.PART), settings.get(OWN)
+        self.led = led if project_models.reads(led) else None
+        self.own = tuple(own) if isinstance(own, list) and len(own) == 3 and isinstance(own[2], dict) else None
+        if self.own is not None and not project_models.chosen_reads(
+                {'hostId': self.own[0], 'model': self.own[1] or 'any', **self.own[2]}):
+            self.own = None
         if self.chat_id is None and draft.get('project_id') is not None:
             self.project_id = draft['project_id']
             if self.moved is not None:

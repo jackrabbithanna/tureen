@@ -25,8 +25,9 @@ from test_ui import pump_until
 BUILT_IN = {'agentId': None, 'preset': saved.BUILT_IN}
 
 
-@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
-class GivingTests(ProjectWindowCase):
+class GivingCase(ProjectWindowCase):
+    """A window whose one host has two models, with what a test of a project's defaults does in it."""
+
     def setUp(self):
         super().setUp()
         self.stack.enter_context(provider_patch('list_models', return_value=['test', 'zeta']))
@@ -97,6 +98,16 @@ class GivingTests(ProjectWindowCase):
     def defaults(self, project):
         return self.engine.get_project({'id': project})['defaults']
 
+    def said(self, window, words):
+        """The toast that says `words`, then gone, so that the next is not one still waiting its turn."""
+        self.toast(window, words, button=False)
+        window.toast_overlay.dismiss_all()
+        pump_until(lambda: not [each for each in find(window.toast_overlay, Gtk.Widget)
+                                if type(each).__gtype__.name == 'AdwToastWidget'], timeout=WAIT)
+
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class GivingTests(GivingCase):
     # A new session.
 
     def test_an_agent_takes_the_folders_the_agent_what_differs_and_the_instructions(self):
@@ -160,9 +171,11 @@ class GivingTests(ProjectWindowCase):
             'agentId': kept['id'], 'preset': None, 'document': {'format': 1, 'name': MARKUP[:20]}}})
         self.engine.delete_agent({'id': kept['id']})
         window, _tab = self.opens()
-        for mode, words in (('chat', _('The project’s model, {model}, is not here, so the model chosen stays.').format(model='gone')),
-                            ('agent', _('The project’s agent, {name}, was deleted, so this tab’s agent stays as it is.').format(
-                                name=MARKUP[:20]))):
+        host = self.storage.get_all_hosts()[0]['name']
+        for mode, words in (('chat', _('The project’s model {model} on {host} is gone. {model2} on {host2} is used.').format(
+                                model='gone', host=host, model2='test', host2=host)),
+                            ('agent', _('The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used.').format(
+                                agent=MARKUP[:20], builtin=saved.BUILT_IN))):
             with self.subTest(mode=mode):
                 tab = self.new(window, mode, project)
                 note = tab.project.giving.note
@@ -433,7 +446,7 @@ class GivingTests(ProjectWindowCase):
         offered = tab._offered()
         self.assertTrue(set(presets.FILE_TOOLS) & set(offered))
         self.move(window, tab, gone)
-        words = _('The project’s agent, {name}, was deleted, so this tab’s agent stays as it is.').format(name='Den')
+        words = _('The project’s agent “{agent}” is gone. This tab keeps its own agent.').format(agent='Den')
         pump_until(lambda: tab.project.giving.note.get_text() == words, timeout=WAIT)
         self.assertIsNone(tab.project.giving.question)
         self.move(window, tab, told)
@@ -611,13 +624,6 @@ class GivingTests(ProjectWindowCase):
             tab.project.giving.save()
             self.said(window, _('The project {name} is archived. Make it active again first.').format(name=MARKUP))
         self.assertEqual(sorted(found), ['agent', 'models'])
-
-    def said(self, window, words):
-        """The toast that says `words`, then gone, so that the next is not one still waiting its turn."""
-        self.toast(window, words, button=False)
-        window.toast_overlay.dismiss_all()
-        pump_until(lambda: not [each for each in find(window.toast_overlay, Gtk.Widget)
-                                if type(each).__gtype__.name == 'AdwToastWidget'], timeout=WAIT)
 
     def save(self, tab):
         words = _('Save as Project Defaults')

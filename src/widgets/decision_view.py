@@ -6,13 +6,14 @@ run being sent followed into the same reader by a `Follower`. Runs are started w
 """
 from gettext import gettext as _
 import base64
+from functools import partial
 from types import SimpleNamespace
 from gi.repository import Gtk, GObject, GLib
 from ..comparison import EngineTargets
 from ..decision import box_size_hint, check_request
 from ..decision_run import prepare, run_from_tree, send_params
 from ..drafts import DraftController, attach, read_draft, read_image
-from ..engine.errors import EngineError, TaskNotCancelableError
+from ..engine.errors import EngineError, ProjectModelsError, TaskNotCancelableError
 from ..engine.reader import MESSAGE, Follower, SessionReader, find
 from ..engine import records as rec
 from ..records import DecisionSettings, ModelTarget
@@ -79,6 +80,7 @@ class DecisionTab(PickerTab, Gtk.Box):
         self.scroll = Gtk.ScrolledWindow(child=content, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.append(self.scroll)
         self.picker = TargetPicker(context, self._target_changed, kind='decision')
+        self.project.giving.watch(self.picker.panel, self.picker.input)
         content.append(self.picker)
         content.append(self.project.giving.note)
 
@@ -316,31 +318,40 @@ class DecisionTab(PickerTab, Gtk.Box):
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
         project = self.project.begins()
         request = self.request = SimpleNamespace(task_id=None, follower=None, stop=False)
+        target = settings.target
+        says = request.says = self.project.giving.says(session, target.host_id if target else None, target.model if target else None)
         self.error = ''
         self._changed()
 
         def work():
             # Whatever happens here is handed back, so the tab is never left sending.
-            sent = SimpleNamespace(task=None, attached=[], error='', title=None, host=None)
+            sent = SimpleNamespace(task=None, attached=[], error='', title=None, host=None, params=None, asked=None)
             try:
                 if session and self.engine.get_session({'contextId': session}) is None:
                     raise ValueError(_('Conversation no longer exists.'))
                 self.draft.settle()  # the draft's writes asked before are stored first
                 sent.attached = attach(self.engine, images, session, draft_id)
                 # The run consumes the draft it was written in, in the transaction that stores it.
-                sent.task = self.engine.send(send_params(settings, text, sent.attached, session,
-                                                         draft=(draft_id, revision), project_id=project))
-                made = self.engine.get_session({'contextId': sent.task['contextId']})
-                sent.title = made['title'] if made else None
                 host = self.context.engine.get_host({'id': settings.target.host_id}) if settings.target else None
                 sent.host = host['name'] if host else None
+                sent.params = send_params(settings, text, sent.attached, session,
+                                          draft=(draft_id, revision), project_id=project)
+                sent.task = self.engine.send(says.of(sent.params))
+                made = self.engine.get_session({'contextId': sent.task['contextId']})
+                sent.title = made['title'] if made else None
             except Exception as exc:
+                sent.asked = exc if isinstance(exc, ProjectModelsError) else None
                 sent.error = str(exc) or _('Error occurred.')
             finally:
                 GLib.idle_add(self._sent, request, settings, text, images, sent, draft_id, revision)
         self.context.services.control.submit(work)
 
     def _sent(self, request, settings, text, images, sent, draft_id, revision):
+        if sent.asked is not None and not self._disposed and not request.stop:
+            # Nothing of it is stored: the person is asked first, and the tab stays sending until they have answered.
+            self.project.giving.ask_models(sent, request.says, partial(
+                self._sent, request, settings, text, images, sent, draft_id, revision))
+            return False
         task = sent.task
         if task is None:
             self.request, self.error = None, sent.error
@@ -375,6 +386,8 @@ class DecisionTab(PickerTab, Gtk.Box):
         if task['status']['state'] == rec.REJECTED:
             said = task['status'].get('message') or {}
             self.error = ''.join(part.get('text', '') for part in said.get('parts', []))
+        else:
+            self.project.giving.sent(request.says)
         self.emit('chat-updated', session, self.title)
         return False
 

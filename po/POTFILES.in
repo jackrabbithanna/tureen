@@ -81,7 +81,9 @@ src/engine/engine.py
 src/engine/plans.py
 src/engine/projects.py
 src/engine/project_defaults.py
+src/engine/project_models.py
 src/project_giving.py
+src/project_models.py
 src/engine/hosts.py
 src/engine/imports.py
 src/engine/jobs.py

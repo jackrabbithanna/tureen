@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import engine_modes
-from src import project_giving, project_words
+from src import project_giving, project_models, project_words
 from src.agent import notes, own_instructions, saved
 from src.agent.request import send_params
 from src.agent.loop import AgentKind, system_prompt
@@ -42,19 +42,25 @@ def built_in(**fields):
 class NearTests(unittest.TestCase):
     def test_each_kind_of_address(self):
         near = ('http://127.0.0.1:11434', 'http://localhost:1234', 'http://[::1]:8080', 'http://10.0.0.136:1234', 'http://192.168.1.4',
-                'http://172.16.0.9/v1', 'http://169.254.1.1', 'http://[fd00::1]:9', 'http://[fe80::1]', 'http://100.64.0.1',
+                'http://172.16.0.9/v1', 'http://169.254.1.1', 'http://[fd00::1]:9', 'http://[fe80::1]', 'http://[fe80::1%25eth0]:9', 'http://0.0.0.0:9',
+                'http://[::]:9', 'http://127.8.9.1', 'http://172.31.255.255', 'http://den.localhost', 'http://[::ffff:127.0.0.1]',
                 'http://den:1234', 'http://den.local', 'http://den.home.arpa/v1', 'http://LOCALHOST.:1', 'http://[::ffff:10.0.0.1]',
                 'unix:///run/ollama.sock', '/run/ollama.sock')
         far = ('https://openrouter.ai/api/v1', 'https://8.8.8.8', 'http://[2606:4700::1111]', 'https://local.example.com',
-               'http://172.32.0.1', '', None, 3, 'http://[bad', 'nonsense',
+               'http://172.32.0.1', 'http://172.15.0.1', 'http://100.64.0.1', 'http://198.18.0.1', 'http://203.0.113.5', 'http://192.0.2.1',
+               'http://0.0.0.1', 'http://240.0.0.1', 'http://224.0.0.1', 'http://[2001:db8::1]', 'http://[64:ff9b::a00:1]',
+               'http://[2002:a00:1::1]', 'http://[::10.0.0.1]', 'http://[::ffff:100.64.0.1]', 'http://[::1%25eth0]', 'http://[ff02::1]',
+               'http://8。8。8。8', 'http://dén', 'http://８', 'http://8%2e8%2e8%2e8', 'http://ai.', 'http://localhost.example.com',
+               'http://a..local', '//models.example.com/x', 'http://models.example.com\\@127.0.0.1', 'http://den@models.example.com',
+               '', None, 3, 'http://[bad', 'nonsense',
                'http://134744072/', 'http://0x08080808/', 'http://0X08080808/', 'http://8.8.2056', 'http://010.0.0.1', 'http://1.2.3.0x4',
                'http://[2001:0:4136:e378:8000:63bf:3fff:fdd2]', 'https://models.internal/v1', 'http://[::ffff:8.8.8.8]', 'http://den.lan')
         for address in near:
             with self.subTest(address=address):
-                self.assertTrue(project_defaults.near(address))
+                self.assertTrue(project_models.near(address))
         for address in far:
             with self.subTest(address=address):
-                self.assertFalse(project_defaults.near(address))
+                self.assertFalse(project_models.near(address))
 
 
 class FormTests(unittest.TestCase):
@@ -181,10 +187,10 @@ class GivenTests(ProjectCase):
             'Den', target=ONE, tools=[]), 'without': ['system']}, instructions='Go.')
         self.assertEqual((found.agent['id'], found.document['tools'], found.document['target']), (agent['id'], [], ONE))
         self.assertNotIn('system', found.document)
-        self.assertEqual((found.model.kept, found.instructions, found.said),
+        self.assertEqual((found.model.kept, found.instructions, project_giving.taken_words(found, None)),
                          (FACTS, {'project': '<b>Heron</b>', 'text': 'Go.'}, []))
 
-    def test_what_is_not_there_any_more_gives_nothing_and_is_said(self):
+    def test_what_is_not_there_any_more_is_said_and_the_built_in_agent_stands_in(self):
         self.listing('one')
         agent = self.engine.put_agent({'document': document('Den')})['agent']
         project = self.put(name='Heron', defaults={
@@ -192,12 +198,20 @@ class GivenTests(ProjectCase):
             'models': {'chat': ONE, 'image': {'hostId': 'b52e', 'model': 'other'}}})
         self.engine.delete_agent({'id': agent['id']})
         self.db.hosts.delete_host('a41d')
-        for kind, words in (('agent', 'The project’s agent, Den, was deleted, so this tab’s agent stays as it is.'),
-                            ('chat', 'The project’s model, one, is not here, so the model chosen stays.'),
-                            ('image', 'The project’s model, other, is not here, so the model chosen stays.')):
+        host = self.db.hosts.get_host('b52e')['name']
+        for kind, words, kept in (
+                ('agent', 'The project’s agent “Den” is gone. The built-in agent “Agent” is used.',
+                 'The project’s agent “Den” is gone. This tab keeps its own agent.'),
+                ('chat', 'The project’s model one on http://127.0.0.1:9 is gone. small on Desk is used.',
+                 'The project’s model one on http://127.0.0.1:9 is gone. This tab keeps its own model.'),
+                ('image', f'The project’s model other on {host} is gone. small on Desk is used.',
+                 f'The project’s model other on {host} is gone. This tab keeps its own model.')):
             with self.subTest(kind=kind):
                 found = project_giving.given(self.engine, project, kind)
-                self.assertEqual((found.said, found.has_agent, found.model), ([words], False, None))
+                self.assertEqual((project_giving.taken_words(found, ('small', 'Desk')), project_giving.kept_words(found)),
+                                 ([words], [kept]))
+                self.assertEqual((found.has_agent, found.agent, found.model), (kind == 'agent', None, None))
+        self.assertEqual(project_giving.taken_words(found, None), [f'The project’s model other on {host} is gone.'])
 
     def test_which_kinds_a_project_gives_something(self):
         project = {'folder': None, 'folders': [], 'defaults': {}}
@@ -215,7 +229,7 @@ class GivenTests(ProjectCase):
         made = {'agentId': agent['id'], 'preset': None, 'document': document('Den', settings={'limits.max_turns': 5}),
                 'without': ['settings.limits.max_tool_calls']}
         found = self.given('agent', agent=made)
-        self.assertEqual((found.document['settings'], found.said), ({'approval.execute': 'always', 'limits.max_turns': 5}, []))
+        self.assertEqual((found.document['settings'], found.left), ({'approval.execute': 'always', 'limits.max_turns': 5}, []))
         self.assertEqual(self.engine.get_agent({'id': agent['id']}), before)
 
     def test_nothing_that_asks_less_than_the_person_s_own_settings_is_taken(self):
@@ -226,7 +240,7 @@ class GivenTests(ProjectCase):
             'limits.max_turns': 9})})['agent']
         found = self.given('agent', agent={'agentId': agent['id'], 'preset': None, 'document': document('Den')})
         self.assertEqual(found.document['settings'], {'approval.read': 'once_per_run', 'limits.max_turns': 9})
-        self.assertEqual(found.said, ['Not taken from the project’s default, because you would be asked less than your own settings '
+        self.assertEqual(found.left, ['Not taken from the project’s default, because you would be asked less than your own settings '
                                       'say: Writing files, Running commands, Model for Compact.'])
         self.engine.set_setting({'key': SUMMARY_MODEL, 'value': ONE})  # the person's own, so nothing is sent elsewhere
         found = project_giving.given(self.engine, found.project, 'agent')
@@ -236,7 +250,7 @@ class GivenTests(ProjectCase):
         found = project_giving.given(self.engine, small, 'agent')
         self.assertNotIn('approval.plan_first', found.document['settings'])
         self.assertEqual((found.document['settings']['limits.max_turns'], found.document['settings']['limits.max_tool_calls']), (5, 40))
-        self.assertIn('Plan first', found.said[0])
+        self.assertIn('Plan first', found.left[0])
 
     def test_the_facts_of_the_models_its_agent_leads_to_are_kept_and_a_role_s_model_that_is_gone_is_left_out(self):
         two = {'hostId': 'b52e', 'model': 'two'}
@@ -251,7 +265,7 @@ class GivenTests(ProjectCase):
         self.listing('one')
         found = project_giving.given(self.engine, project, 'agent')
         self.assertEqual((found.roles, found.role_model, 'roles' in found.document), ({}, None, False))
-        self.assertEqual(found.said, ['The project’s model for the role orchestrator, two, is not here, so the role has the one set in '
+        self.assertEqual(found.left, ['The project’s model for the role orchestrator, two, is not here, so the role has the one set in '
                                       'Preferences.'])
         # Changed since to lead elsewhere: nothing is known of how that one was.
         self.engine.put_agent({'id': agent['id'], 'document': document('Den', target={**ONE, 'model': 'other'})})
@@ -267,7 +281,7 @@ class GivenTests(ProjectCase):
             began = time.monotonic()
             found = project_giving.given(self.engine, project, 'chat')
         self.assertLess(time.monotonic() - began, WAIT / 2)
-        self.assertEqual((found.model, found.said), (('a41d', 'one', FACTS), []))
+        self.assertEqual((found.model, found.model_gone), (('a41d', 'one', FACTS), None))
 
     def test_a_put_made_from_a_default_another_window_changed_since_is_refused(self):
         project = self.put(name='Heron', defaults={'models': {'chat': ONE}, 'instructions': 'Go.'})

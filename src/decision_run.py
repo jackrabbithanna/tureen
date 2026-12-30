@@ -234,6 +234,9 @@ class DecisionKind(RunKind):
         host = self.app.storage.get_host(context.request['target']['hostId'])
         if host is None:
             return context.fail(_('Select an available model before sending.'))
+        refused = context.led(host, context.request['target']['model'])  # before the host is asked anything
+        if refused is not None:
+            return context.fail(refused)
         connection = self.app.connection(host)
         claim = self.app.services.models.claim(connection, context.request['target']['model'])
         try:

@@ -95,6 +95,7 @@ class ChatInput(Gtk.Box):
         self._setting_models = False
         self._selection_explicit = False
         self.pending_model_selection = None  # The model to select once the list that holds it arrives.
+        self._selecting = False
         self.services = None
         # The window's directory of hosts (`directory.Directory`): the engine's calls on models go through it.
         self.directory = None
@@ -462,15 +463,20 @@ class ChatInput(Gtk.Box):
 
     @property
     def listing(self):
-        """Whether the list of models is being put in the drop-down, so that what it selects is nobody's choice."""
-        return self._setting_models
+        """Whether the application selects in the drop-down, or puts the list of models in it, so that it is nobody's choice."""
+        return self._setting_models or self._selecting
 
     def select_model(self, model_name):
+        """Select it in the drop-down, as the application does: what a person selects, they select there."""
         model = self.model_dropdown.get_model()
         if model:
             for i in range(model.get_n_items()):
                 if (self._slugs[i] if self._slugs else model.get_item(i).get_string()) == model_name:
-                    self.model_dropdown.set_selected(i)
+                    self._selecting = True
+                    try:
+                        self.model_dropdown.set_selected(i)
+                    finally:
+                        self._selecting = False
                     return
 
     def get_selected_model(self):

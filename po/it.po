@@ -20315,11 +20315,6 @@ msgstr "Il messaggio e gli allegati restano come sono."
 msgid "This tab is not in “{project}” any more, so its settings were not used."
 msgstr "Questa scheda non è più in «{project}», quindi le sue impostazioni non sono state usate."
 
-#: src/project_giving.py
-#, python-brace-format
-msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
-msgstr "L’agente del progetto, {name}, è stato eliminato, quindi l’agente di questa scheda resta com’è."
-
 #. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
 #: src/project_giving.py
 #, python-brace-format
@@ -20400,13 +20395,107 @@ msgstr "{field}: non esiste un agente del genere."
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model, {model}, is not here, so the model chosen stays."
-msgstr "Il modello del progetto, {model}, non è qui, quindi resta il modello scelto."
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "Il modello del progetto per il ruolo {role}, {model}, non è qui, quindi il ruolo ha quello impostato nelle Preferenze."
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
-msgstr "Il modello del progetto per il ruolo {role}, {model}, non è qui, quindi il ruolo ha quello impostato nelle Preferenze."
+msgid "{host} was {type} at {address} when this project’s default was saved. It is now {type2} at {address2}."
+msgstr "{host} era {type} all’indirizzo {address} quando è stato salvato il predefinito di questo progetto. Ora è {type2} all’indirizzo {address2}."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used."
+msgstr "L’agente “{agent}” del progetto non c’è più. Viene usato l’agente integrato “{builtin}”."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. This tab keeps its own agent."
+msgstr "L’agente “{agent}” del progetto non c’è più. Questa scheda mantiene il proprio agente."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. This tab keeps its own model."
+msgstr "Il modello {model} del progetto su {host} non c’è più. Questa scheda mantiene il proprio modello."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone."
+msgstr "Il modello {model} del progetto su {host} non c’è più."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. {model2} on {host2} is used."
+msgstr "Il modello {model} del progetto su {host} non c’è più. Viene usato {model2} su {host2}."
+
+#: src/widgets/project_defaults.py
+msgid "Use This from Now On"
+msgstr "Usa questo d’ora in poi"
+
+#: src/engine/project_models.py
+msgid "Send a message in this session from Tureen’s window to be asked."
+msgstr "Invia un messaggio in questa sessione dalla finestra di Tureen perché ti venga chiesto."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{model} su {host} non è ciò con cui è stato salvato il predefinito del progetto e non hai detto di sì. Non gli è stato inviato nulla. Invia un messaggio in questa sessione perché ti venga chiesto."
+
+#: src/project_models.py
+msgid "Use This Model?"
+msgid_plural "Use These Models?"
+msgstr[0] "Usare questo modello?"
+msgstr[1] "Usare questi modelli?"
+
+#: src/project_models.py
+msgid "This is not on your computer or network."
+msgstr "Non è sul tuo computer né sulla tua rete."
+
+#: src/project_models.py
+msgid "This host is marked as paid."
+msgstr "Questo host è contrassegnato come a pagamento."
+
+#: src/project_models.py
+msgid "This is not what the project’s default was saved with. Nothing has been sent."
+msgstr "Non è ciò con cui è stato salvato il predefinito del progetto. Non è stato inviato nulla."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The model of this session: {model} on {host}, at {address}"
+msgstr "Il modello di questa sessione: {model} su {host}, all’indirizzo {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The role {role}: {model} on {host}, at {address}"
+msgstr "Il ruolo {role}: {model} su {host}, all’indirizzo {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "This host is now {type2}; it was {type}."
+msgstr "Questo host ora è {type2}; era {type}."
+
+#: src/project_models.py
+msgid "This is not what it was when you chose it. Nothing has been sent."
+msgstr "Non è più com’era quando l’hai scelto. Non è stato inviato nulla."
+
+#: src/project_models.py
+msgid "It was not so when you chose it."
+msgstr "Non era così quando l’hai scelto."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{host} was changed while you were asked, so the project’s default was not changed."
+msgstr "{host} è stato modificato mentre ti veniva posta la domanda, quindi il predefinito del progetto non è stato modificato."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of {model} on {host}."
+msgstr "Al posto di {model} su {host}."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of the same model at {address}."
+msgstr "Al posto dello stesso modello all’indirizzo {address}."
 
 #: src/widgets/project_defaults.py
 #, python-brace-format

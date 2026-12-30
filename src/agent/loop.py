@@ -651,7 +651,8 @@ def ready_writer(app, context, target, asked: WireOptions, spent, cancel) -> Any
     settings' size of context for it; `agent.summary.Unmade` where it cannot be asked (`chat_run.check_target`)."""
     try:
         _host, connection, _sees, details = check_target(app, target, asked, cancellable=cancel,
-                                                         access=getattr(context, 'plan_access', None), action='summary')
+                                                         access=getattr(context, 'plan_access', None), action='summary',
+                                                         led=getattr(context, 'led', None))
         wire, sizes = with_sizes(app, connection, target['model'], details, asked, context.settings, cancel)
     except RequestCancelled:
         raise
@@ -1897,7 +1898,7 @@ class AgentKind(RunKind):
                 action = 'planner'
             host, connection, sees, details = check_target(
                 self.app, target, wire, images, cancel, documents, getattr(context, 'plan_access', None),
-                action, agent)
+                action, agent, getattr(context, 'led', None))
             wire, sizes = with_sizes(self.app, connection, target['model'], details, wire, context.settings, cancel)
             if connection.kind == 'chatgpt' and context.settings.get(MAX_OUTPUT):
                 connection.capabilities.require(WireOptions(options={'num_predict': context.settings[MAX_OUTPUT]}), host)
@@ -2178,7 +2179,8 @@ class AgentKind(RunKind):
         context.on_cancel(cancel)
         owner = owners.of(context)
         waited = self.app.executor.resume(context, tools, caller=Caller(target['hostId'], target['model'], None),
-                                          answerer=questions.answerer(self.app, target, wire, cancel), owner=owner,
+                                          answerer=questions.answerer(self.app, target, wire, cancel, led=getattr(context, 'led', None)),
+                                          owner=owner,
                                           documents=lambda: self.writes_document(context, tools))
         return None if waited is None else self._after(context, waited, spent,
                                                        lambda context: _said_last(context, owner=owner))

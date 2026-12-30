@@ -41,6 +41,7 @@ under the tab's draft id as every draft is.
 """
 from gettext import gettext as _, ngettext
 import dataclasses
+from functools import partial
 import json
 import logging
 import uuid
@@ -60,7 +61,7 @@ from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.artifacts import read_whole
 from ..engine.connection import ConnectionClosed
-from ..engine.errors import SessionNotFoundError
+from ..engine.errors import ProjectModelsError, SessionNotFoundError
 from ..history import display_chat_title
 from ..notifications import plain
 from ..providers import ProviderError
@@ -794,6 +795,7 @@ class ChatTab(Gtk.Box):
         self.project.set_visible(chat)
         self.editor.row.prepend(self.project)
         self.editor.lines.append(self.project.giving.note)
+        self.project.giving.watch(self.options_panel, self.chat_input)
         if chat:
             self.project.giving.entry = self.editor.defaults_button
             self.project.draw()
@@ -1173,6 +1175,8 @@ class ChatTab(Gtk.Box):
         chat = self.mode == 'chat'
         sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), replacing=replacing)
         sending.expected = (self.context.directory.host(settings.target.host_id), settings.target.model)
+        says = sending.says = self.project.giving.says(session, settings.target.host_id, settings.target.model)
+        says.agreed = held.agreed if held is not None else None
         self.error = ''
         if self._estimate_source:
             GLib.source_remove(self._estimate_source)
@@ -1190,7 +1194,8 @@ class ChatTab(Gtk.Box):
 
         def work():
             # Whatever happens here is handed back, so the tab is never left sending.
-            sent = SimpleNamespace(task=None, error='', title=None, params=None, unanswered=None, prompt=prompt)
+            sent = SimpleNamespace(task=None, error='', title=None, params=None, unanswered=None, prompt=prompt,
+                                   asked=None)
             try:
                 if session and self.engine.get_session({'contextId': session}) is None:
                     raise ValueError(_('Conversation no longer exists.'))
@@ -1215,13 +1220,14 @@ class ChatTab(Gtk.Box):
                 else:
                     params = generate_run.send_params(settings, prompt, attached, context)
                 sent.params = params
-                sent.task = self.engine.send(params)
+                sent.task = self.engine.send(says.of(params))
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
             except Exception as exc:
                 if sent.task is None and sent.params is not None and isinstance(exc, (ConnectionClosed, TimeoutError)):
                     # Sent, perhaps received: the answer is what was lost.
                     sent.unanswered = sent.params
+                sent.asked = exc if isinstance(exc, ProjectModelsError) else None
                 sent.error = str(exc) or _('Error occurred.')
             finally:
                 GLib.idle_add(self._sent, sending, sent, draft_id, revision)
@@ -1230,6 +1236,10 @@ class ChatTab(Gtk.Box):
             self._changed()
 
     def _sent(self, sending, sent, draft_id, revision):
+        if getattr(sent, 'asked', None) is not None and not self._disposed and not sending.cancel.is_cancelled():
+            # Nothing of it is stored: the person is asked first, and the tab stays sending until they have answered.
+            self.project.giving.ask_models(sent, sending.says, partial(self._sent, sending, sent, draft_id, revision))
+            return False
         if self.sending is sending:
             self.sending = None
         task = sent.task
@@ -1244,7 +1254,7 @@ class ChatTab(Gtk.Box):
             if sent.unanswered is not None:
                 self._unanswered = SimpleNamespace(params=sent.unanswered, prompt=sent.prompt, draft_id=draft_id,
                                                    revision=revision, replacing=sending.replacing,
-                                                   switched=sending.switched)
+                                                   switched=sending.switched, says=sending.says)
                 self.error = _('The connection was lost as this was sent. Once Tureen has reconnected, this tab '
                                'shows whether it was received.')
                 if not self.engine.stopped:
@@ -1312,6 +1322,8 @@ class ChatTab(Gtk.Box):
         if not self.closing and not self._shutting_down:
             self.plan_use.follow(task['id'], getattr(sending, 'expected', None))
             self.timeline.follow(task['id'])
+        if not refused:
+            self.project.giving.sent(sending.says)
         if self.mode == 'chat':
             self.emit('chat-updated', session, self.title)
         self._changed()
@@ -1536,12 +1548,13 @@ class ChatTab(Gtk.Box):
         if self._may_replace() and task_id == self._turn:
             self._compact_with('', again=task_id)
 
-    def _compact_first(self, prompt, settings, images):
+    def _compact_first(self, prompt, settings, images, agreed=None):
         """Autocompact, on Send of a new message: whether the engine is asked first if the chat is to be compacted for it
         (`sessions/compact`, `turn`), which measures the chat itself; the tab is sending until it has answered. Not asked
         with Autocompact off, in a chat with nothing sent yet, or for a model whose context is not known. The compact it
         starts is followed as any; the message is sent as the composer holds it now once that has ended
-        (`_compact_changed`), or now where there is nothing to win or the engine could not be asked."""
+        (`_compact_changed`), or now where there is nothing to win or the engine could not be asked. Where the message's model is
+        one the person is asked about first, they are asked here, before the compact, and once for both: `agreed` is their yes."""
         self._again_after = self._again = None
         if self.mode != 'chat' or self._autocompact is False or self._turn is None:
             return False
@@ -1555,20 +1568,45 @@ class ChatTab(Gtk.Box):
                 'fixed': parts['system'] + parts['tools_schema'], 'output': made['output_allowance'],
                 'limit': size['capacity'], **({'contextSize': loaded} if loaded else {}),
                 **({'keepAlive': settings.wire.keep_alive} if settings.wire.keep_alive not in (None, '') else {})}
+        says = self.project.giving.says(self.session_id, settings.target.host_id, settings.target.model)
+        says.agreed = agreed
+        told.update(says.compact())
         held = SimpleNamespace(prompt=prompt, settings=settings, images=images, revision=self.draft.revision, wire=wire,
                                pages=pages, files=self.chat_input.document_names(),
                                tool_names=self.options_panel.tool_names(),
-                               switched=self.options_panel.search_switched, turn=self._turn)
+                               switched=self.options_panel.search_switched, turn=self._turn, agreed=agreed)
         engine, session = self.engine, self.session_id
         sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), replacing=None)
         self.error = ''
         self._changed()
 
+        def gone():
+            return self.closing or self._disposed or self._shutting_down or sending.cancel.is_cancelled()
+
+        def refused():  # the person said no, or the tab is closing
+            if self.sending is sending:
+                self.sending = None
+            self._stopping = False
+            if not self._disposed:
+                self._changed()
+
+        def resume(models):
+            if gone() or self.sending is not sending:
+                refused()
+                return
+            self.sending = None
+            held.agreed = models
+            if not self._compact_first(prompt, settings, images, models):
+                self._send_message(held)
+
         def answered(result, error):
+            if isinstance(error, ProjectModelsError) and self.sending is sending and not gone():
+                self.project.giving.ask_models(SimpleNamespace(asked=error, error=''), says, refused, resume)
+                return
             if self.sending is sending:
                 self.sending = None
             started = error is None and result['state'] == 'started'
-            if self.closing or self._disposed or self._shutting_down or sending.cancel.is_cancelled():
+            if gone():
                 self._stopping = False
                 if started:
                     self._call(lambda: engine.cancel_task({'id': result['taskId']}))  # as a send then is
@@ -2569,6 +2607,7 @@ class ChatTab(Gtk.Box):
         owner, revision, pages = draft.id if edit is None else None, draft.revision, self.chat_input.document_pages()
         trees = [reader.tree() for reader in found[0]] if found is not None else None
         tool_names = self.options_panel.tool_names()
+        says = self.project.giving.says(session, settings.target.host_id, settings.target.model)
         wire, files = self._with_tureens(settings.wire), self.chat_input.document_names()
         latest, size = self._measured(prompt, wire, images, pages)
         self._counting = True
@@ -2589,7 +2628,7 @@ class ChatTab(Gtk.Box):
             else:
                 params = chat_run.send_params(settings, prompt, attached, session, draft=(owner, revision),
                                               tool_names=tool_names or None, names=names)
-            return engine.count_tokens(params)['tokens']
+            return engine.count_tokens(says.of(params))['tokens']
 
         def answered(tokens, error):
             self._counting = False
@@ -2918,7 +2957,8 @@ class ChatTab(Gtk.Box):
         # What attaching again read (the hosts, the panel) may have touched the draft: the composer is emptied
         # as a sent turn leaves it while it still holds what was sent.
         unchanged = self.chat_input.entry.read_draft() == lost.prompt
-        return self._sent(SimpleNamespace(cancel=Gio.Cancellable(), replacing=lost.replacing, switched=lost.switched),
+        return self._sent(SimpleNamespace(cancel=Gio.Cancellable(), replacing=lost.replacing, switched=lost.switched,
+                                          says=lost.says),
                           sent, lost.draft_id, self.draft.revision if unchanged else lost.revision)
 
     def prepare_shutdown(self, keep_runs=False):

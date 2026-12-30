@@ -276,6 +276,14 @@ class ProjectBusyError(EngineError):
     code, name = -32082, 'ProjectBusyError'
 
 
+class ProjectModelsError(EngineError):
+    """Tureen: nothing sent, since a model the session would use is not what its project's default was saved with, and the person has
+    not said yes to it (step 23, WP-436, `engine.project_models`). The message says all of it, in words. `data.project` is the
+    project's id, and `data.models` each that is asked about: `{role, hostId, model, hostName, hostType, typeName, address, near,
+    paid, was}`, `role` null for the session's own model, `was` what the default kept, or, with `chosen` true, what the person chose."""
+    code, name = -32083, 'ProjectModelsError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -292,7 +300,7 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           FolderNotFoundError, ImportRefusedError, ImportNotFoundError,
                                           AgentNotFoundError, AgentRefusedError, SkillNotFoundError,
                                           SkillRefusedError, SignInRefusedError, ServerReadError,
-                                          ProjectNotFoundError, ProjectRefusedError, ProjectBusyError)}
+                                          ProjectNotFoundError, ProjectRefusedError, ProjectBusyError, ProjectModelsError)}
 
 
 def from_error(error: dict) -> EngineError:

@@ -20735,11 +20735,6 @@ msgstr "تبقى الرسالة والمرفقات كما هي."
 msgid "This tab is not in “{project}” any more, so its settings were not used."
 msgstr "لم تعد علامة التبويب هذه في «{project}»، لذا لم تُستخدم إعداداته."
 
-#: src/project_giving.py
-#, python-brace-format
-msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
-msgstr "حُذف وكيل المشروع، {name}، لذا يبقى وكيل علامة التبويب هذه كما هو."
-
 #. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
 #: src/project_giving.py
 #, python-brace-format
@@ -20820,13 +20815,111 @@ msgstr "{field}: لا يوجد وكيل كهذا."
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model, {model}, is not here, so the model chosen stays."
-msgstr "نموذج المشروع، {model}، ليس هنا، لذا يبقى النموذج المختار."
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "نموذج المشروع للدور {role}، {model}، ليس هنا، لذا يستخدم الدور النموذج المحدد في التفضيلات."
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
-msgstr "نموذج المشروع للدور {role}، {model}، ليس هنا، لذا يستخدم الدور النموذج المحدد في التفضيلات."
+msgid "{host} was {type} at {address} when this project’s default was saved. It is now {type2} at {address2}."
+msgstr "كان {host} من النوع {type} على العنوان {address} عند حفظ الإعداد الافتراضي لهذا المشروع. وهو الآن {type2} على العنوان {address2}."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used."
+msgstr "وكيل المشروع «{agent}» لم يعد موجودًا. يُستخدم الوكيل المدمج «{builtin}»."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. This tab keeps its own agent."
+msgstr "وكيل المشروع «{agent}» لم يعد موجودًا. يحتفظ هذا اللسان بوكيله."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. This tab keeps its own model."
+msgstr "نموذج المشروع {model} على {host} لم يعد موجودًا. يحتفظ هذا اللسان بنموذجه."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone."
+msgstr "نموذج المشروع {model} على {host} لم يعد موجودًا."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. {model2} on {host2} is used."
+msgstr "نموذج المشروع {model} على {host} لم يعد موجودًا. يُستخدم {model2} على {host2}."
+
+#: src/widgets/project_defaults.py
+msgid "Use This from Now On"
+msgstr "استخدام هذا من الآن فصاعدًا"
+
+#: src/engine/project_models.py
+msgid "Send a message in this session from Tureen’s window to be asked."
+msgstr "أرسل رسالة في هذه الجلسة من نافذة Tureen لكي تُسأل."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{model} على {host} ليس ما حُفظ به الإعداد الافتراضي للمشروع، ولم توافق عليه. لم يُرسل إليه شيء. أرسل رسالة في هذه الجلسة لكي تُسأل."
+
+#: src/project_models.py
+msgid "Use This Model?"
+msgid_plural "Use These Models?"
+msgstr[0] "استخدام هذه النماذج؟"
+msgstr[1] "استخدام هذا النموذج؟"
+msgstr[2] "استخدام هذين النموذجين؟"
+msgstr[3] "استخدام هذه النماذج؟"
+msgstr[4] "استخدام هذه النماذج؟"
+msgstr[5] "استخدام هذه النماذج؟"
+
+#: src/project_models.py
+msgid "This is not on your computer or network."
+msgstr "هذا ليس على حاسوبك أو شبكتك."
+
+#: src/project_models.py
+msgid "This host is marked as paid."
+msgstr "هذا المضيف مُعلَّم على أنه مدفوع."
+
+#: src/project_models.py
+msgid "This is not what the project’s default was saved with. Nothing has been sent."
+msgstr "هذا ليس ما حُفظ به الإعداد الافتراضي للمشروع. لم يُرسل شيء."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The model of this session: {model} on {host}, at {address}"
+msgstr "نموذج هذه الجلسة: {model} على {host}، على العنوان {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The role {role}: {model} on {host}, at {address}"
+msgstr "الدور {role}: {model} على {host}، على العنوان {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "This host is now {type2}; it was {type}."
+msgstr "هذا المضيف الآن {type2}، وكان {type}."
+
+#: src/project_models.py
+msgid "This is not what it was when you chose it. Nothing has been sent."
+msgstr "هذا ليس ما كان عليه عندما اخترته. لم يُرسل شيء."
+
+#: src/project_models.py
+msgid "It was not so when you chose it."
+msgstr "لم يكن الأمر كذلك عندما اخترته."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{host} was changed while you were asked, so the project’s default was not changed."
+msgstr "تغيّر {host} أثناء سؤالك، لذلك لم يتغيّر الإعداد الافتراضي للمشروع."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of {model} on {host}."
+msgstr "بدلًا من {model} على {host}."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of the same model at {address}."
+msgstr "بدلًا من النموذج نفسه على العنوان {address}."
 
 #: src/widgets/project_defaults.py
 #, python-brace-format

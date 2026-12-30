@@ -18,6 +18,7 @@ from typing import Any, NamedTuple, Optional
 
 from . import settings_policy
 from .allowed_entries import merged
+from .project_models import PART, reads
 from .providers.registry import provider_class
 from .records import is_ceiling
 from .settings_descriptors import (PROFILES, LooserValue, MalformedSettings, NotOverridable, NotPerProfile, SettingRefused,
@@ -37,8 +38,9 @@ ROLE_KINDS = ('chat', 'decision', 'image', 'embedding')
 ANY_HOST_PROFILES = ('tab', 'cli', 'agent')
 # The parts of a session's settings, and of a recipe's or a request's values. A session's `agent` names the saved
 # agent its settings were taken from (step 11, WP-271): `{id, name, updatedAt}`, when the agent was last changed as the
-# session took it; kept as it is when that agent changes or is deleted.
-PARTS = {'session': ('request', 'overrides', 'allowedModels', 'roles', 'agent'),
+# session took it; kept as it is when that agent changes or is deleted. `projectModels` is what its project's default kept of its
+# models (step 23, WP-436, `project_models`), which the engine alone changes.
+PARTS = {'session': ('request', 'overrides', 'allowedModels', 'roles', 'agent', PART),
          'recipe': ('overrides', 'allowedModels', 'roles'),
          'request': ('overrides', 'allowedModels', 'roles')}
 
@@ -218,7 +220,7 @@ def check_settings(registry, values, layer='session'):
 
     Refuses an unknown part, an override that is unknown, that only the global layers may set, that a recipe may not
     bring (an imported agent's settings are checked as a recipe's), or that fails its descriptor, a malformed allowed-models entry or role binding, and a session's `agent` that is not its id, name
-    and `updatedAt`, each text. A session's `request` is not checked here.
+    and `updatedAt`, each text, and a `projectModels` that is not one (`project_models.reads`). A session's `request` is not checked here.
     """
     if not isinstance(values, dict):
         raise MalformedSettings(_('These settings are malformed.'), layer=layer)
@@ -256,6 +258,8 @@ def check_settings(registry, values, layer='session'):
         if not isinstance(agent, dict) or set(agent) != {'id', 'name', 'updatedAt'} or not all(
                 _named(part) for part in agent.values()):
             raise _malformed('agent', layer)
+    if PART in values and not reads(values[PART]):
+        raise _malformed(PART, layer)
     return values
 
 

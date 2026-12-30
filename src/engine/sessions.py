@@ -14,6 +14,7 @@ from typing import Any, Callable, Optional
 
 from .. import history, session_states
 from ..export import export_json, export_markdown, session_snapshot
+from ..project_models import PART
 from ..project_store import APART, ProjectError, ProjectGone
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
 from ..settings_registry import KEEP_DAYS, MOST_DAYS
@@ -401,6 +402,8 @@ class SessionCalls(own.Part):
                                                    if value is not None})
             except (MalformedSettings, SettingRefused) as exc:
                 raise invalid(f'settingsChange: {exc}', ('settingsChange',)) from None
+        if PART in params.get('settings', {}):
+            raise invalid(f'settings: {PART} is changed by the engine alone', ('settings', PART))
         if 'settings' in params:
             try:
                 self.settings_store.check_session(params['settings'])
@@ -436,7 +439,9 @@ class SessionCalls(own.Part):
             if 'isPinned' in params:
                 history.pin_session(self.connections, context_id, params['isPinned'])
             if 'settings' in params:
-                runs.set_session_settings(context_id, params['settings'])
+                # What its project's default kept of its models stays (`project_models`).
+                runs.change_session_settings(context_id, lambda settings: {
+                    **params['settings'], **({PART: settings[PART]} if PART in settings else {})})
             if 'settingsChange' in params:
                 if runs.change_session_settings(context_id, lambda settings: changed_parts(settings, change)) is None:
                     return None

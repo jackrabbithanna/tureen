@@ -3,12 +3,17 @@ used here, and what is said of one that cannot. No widgets, nothing of the engin
 process, and its calls block, so `given` is called on a worker.
 
 **`given` is the one place where a default's agent and each of its models is resolved** (`agent_of`, `model_of`): a saved agent that
-was deleted, a host that was removed and a model its host does not have give nothing (None), and one sentence each in
-`Given.said`; the tab then has what it had. A host that does not answer is not one that is gone, nor is one that takes longer than
+was deleted gives the built-in one its default names, else Agent, with what differed from it; a host that was removed and a model its
+host does not have give none, and the tab's own is what any other tab begins with. A sentence says each (`taken_words`; `kept_words` in a
+tab moved in that keeps its own settings). A host that does not answer is not one that is gone, nor is one that takes longer than
 `LOOK_SECONDS`, in which every host is asked at once (`look`): its model is chosen all the same, and nothing is sent until the host
 has listed it. What was kept beside a model as the default was set (`KEPT`: the host's type and address, whether it was near and
-whether paid) is in `Model.kept`, compared with nothing here: of the model chosen in `Given.model`, of each role's in
-`Given.roles`. It is empty where the agent was changed since to lead to another model.
+whether paid) is in `Model.kept`, of the model chosen in `Given.model`, of each role's in `Given.roles`. It is empty where the agent
+was changed since to lead to another model. A host with another type or address since is said (`elsewhere`), one renamed is not.
+
+**What the engine asks by** is `Given.led` (`project_models`): what the default kept of the session's own model and of each role's, those
+that are gone too, since what takes their place is judged by it. Where a deleted agent named a model of its own, that is among them.
+The tab hands it on with the message that makes its session; nothing here decides whether the person is asked.
 
 A folder that is gone is no matter of this module: the window looks (`folder_state`), says so, and holds Run off in the project's
 tab. In a tab of no project a working folder that is granted and gone stops nothing: the run starts, and each tool says that there
@@ -16,7 +21,8 @@ is no such file or folder.
 
 **No default has a new session ask the person less** than their own settings would (`asking_no_less`): of what the default leads to,
 its agent's settings with its own over them key by key, an `approval.*` setting is taken only where it is not looser than the
-person's own value, and `agent.summary_model` only where it is the person's own. What is left out is named in `Given.said`.
+person's own value, and `agent.summary_model` only where it is the person's own. What is left out is named in `Given.left`. The
+built-in agent in a deleted one's place has none of these: it asks what the person's own settings say.
 
 **An agent's default** is its agent's document as it is now with what the default says in its place (`document`), and without the
 fields and the settings it names in `without`. It never holds what is asked first (`project_words.guarded`), so a tab where asking is
@@ -26,15 +32,15 @@ import threading
 import time
 from dataclasses import dataclass, field
 from gettext import gettext as _
-from typing import Any, List, NamedTuple, Optional
+from typing import Any, List, NamedTuple, Optional, Tuple
 
-from . import project_words, skill_choice
+from . import project_models, project_words, skill_choice
 from .agent import presets, saved
 from .notifications import plain
 from .records import chosen_thinking
 from .settings_registry import default_registry
 
-KEPT = ('hostType', 'address', 'near', 'paid')
+KEPT = project_models.FACTS
 # The kinds of tab that take a project's defaults.
 KINDS = ('agent', 'chat', 'decision', 'image')
 # The fields of an agent's document whose absence no value of theirs says: named in a default's `without`.
@@ -146,7 +152,9 @@ class Model(NamedTuple):
 class Given:
     """What a tab takes. `agent`, a saved one as `agents/get` gives it, or Small Model, and None for the built-in Agent, where
     `has_agent`; `document`, its settings with the default's in their place; `names`, the saved prompt recipes' by id; `model`,
-    the one the tab is to choose; `instructions`, {project, text}; `said`, a sentence for each default that cannot be used (`gone`) and for what is left out."""
+    the one the tab is to choose; `instructions`, {project, text}; `agent_gone`, the name of its agent where that was deleted;
+    `model_gone`, (its model, its host as it is named) where that is not there; `left`, a sentence for each thing left out; `elsewhere`, one
+    for each host that is not what it was; `led`, the part `projectModels`."""
     project: dict
     kind: str
     has_agent: bool = False
@@ -157,12 +165,11 @@ class Given:
     roles: dict = field(default_factory=dict)  # role -> its Model, of those `document` binds
     role_model: Optional[Model] = None  # what the role orchestrator is bound to by the document, where it names no model
     instructions: Optional[dict] = None
-    gone: List[str] = field(default_factory=list)  # what is not there any more, true whether or not the rest is taken
-    left: List[str] = field(default_factory=list)  # what is left out of the agent that is taken
-
-    @property
-    def said(self) -> List[str]:
-        return [*self.gone, *self.left]
+    agent_gone: Optional[str] = None
+    model_gone: Optional[Tuple[str, str]] = None
+    left: List[str] = field(default_factory=list)
+    elsewhere: List[str] = field(default_factory=list)
+    led: Optional[dict] = None
 
     @property
     def folders(self) -> tuple:
@@ -239,12 +246,32 @@ def agent_of(engine: Any, agent: dict) -> tuple:
     return found is not None, found
 
 
-def _agent(engine: Any, hosts: dict, agent: dict, made: Given) -> None:
+def host_words(host: Optional[dict], kept: Any) -> str:
+    """A default's host in a sentence: its name; of one that was removed the address it had, where that was kept."""
+    address = kept.get('address') if isinstance(kept, dict) else None
+    return line(host['name']) if host else line(address) if address else _('a host that was removed')
+
+
+def _elsewhere(hosts: dict, types: dict, entries: list) -> List[str]:
+    """A sentence for each host of `entries` that has another type or address now than was kept beside them."""
+    said: List[str] = []
+    for kept in entries:
+        host = hosts.get(kept['hostId'])
+        if host is None or 'address' not in kept or (kept['hostType'], kept['address']) == (host['provider'], host['url']):
+            continue
+        words = _('{host} was {type} at {address} when this project’s default was saved. It is now {type2} at {address2}.').format(
+            host=line(host['name']), type=line(types.get(kept['hostType'], kept['hostType'])), address=line(kept['address']),
+            type2=line(types.get(host['provider'], host['provider'])), address2=line(host['url']))
+        if words not in said:
+            said.append(words)
+    return said
+
+
+def _agent(engine: Any, hosts: dict, types: dict, agent: dict, made: Given) -> None:
     there, found = agent_of(engine, agent)
     if not there:
-        made.gone.append(_('The project’s agent, {name}, was deleted, so this tab’s agent stays as it is.').format(
-            name=agent_name(agent)))
-        return
+        made.agent_gone = agent_name(agent)
+        found = saved.small_model() if agent.get('preset') == saved.SMALL_MODEL else None
     own = found['document'] if found is not None else {}
     theirs = {name: value for name, value in agent['document'].items() if name in FIELDS}
     document, without = {**own, **theirs}, agent.get('without') or ()
@@ -265,10 +292,16 @@ def _agent(engine: Any, hosts: dict, agent: dict, made: Given) -> None:
     kinds = {role['name']: role['kind'] for role in engine.list_roles({'profile': PROFILE})['roles']} if roles else {}
     looks = look(engine, hosts, [*([(target, 'chat')] if isinstance(target, dict) else ()),
                                  *((binding, kinds.get(role)) for role, binding in roles.items())])
+    # What the model of the session is judged by: the default's own, or, where the agent that named one names none now, that one.
+    first = project_models.entry(target, target_kept) or project_models.entry(kept.get('target'), kept.get('target'))
+    others = {**({} if 'roles' in theirs else bound(kept.get('roles'))), **roles}
+    made.led = project_models.part(made.project['id'], first, {
+        role: project_models.entry(binding, bound(roles_kept).get(role) or binding) for role, binding in others.items()})
+    made.elsewhere = _elsewhere(hosts, types, [entry for entry in (first, *((made.led or {}).get('roles') or {}).values()) if entry])
     if isinstance(target, dict):
         made.model = model_of(looks, target, 'chat', target_kept)
         if made.model is None:
-            made.gone.append(gone_words(target['model']))
+            made.model_gone = line(target['model']), host_words(hosts.get(target['hostId']), first)
         else:
             document['target'] = {'hostId': made.model.host_id, 'model': made.model.model}
     for role, binding in roles.items():
@@ -287,8 +320,79 @@ def _agent(engine: Any, hosts: dict, agent: dict, made: Given) -> None:
     made.has_agent, made.agent, made.document = True, found, document
 
 
-def gone_words(model: str) -> str:
-    return _('The project’s model, {model}, is not here, so the model chosen stays.').format(model=line(model))
+def renewed(engine: Any, project: Optional[dict], kind: str, models: List[dict]) -> Optional[dict]:
+    """What a put of the project says (`defaults`, `defaultsWere`, `defaultsAgreed`) that makes `models`, as `engine.errors.ProjectModelsError`
+    holds them, the project's default for a tab of this kind, with their hosts as they were asked about; None where that is not to be offered: the project is gone or archived, its default is
+    by now another than the session was begun with, or its agent was deleted. Its calls block."""
+    if project is None or project['archivedAt'] is not None:
+        return None
+    defaults, agreed = project.get('defaults') or {}, project_models.answer(models)
+
+    def was(binding: Any, item: dict) -> bool:
+        return isinstance(binding, dict) and all(binding.get(name) == item['was'][name] for name in ('hostId', 'model'))
+
+    def plainly(binding: dict) -> dict:
+        return {'hostId': binding['hostId'], 'model': binding['model']}
+    if kind != 'agent':
+        kept = (defaults.get('models') or {}).get(kind)
+        if len(models) != 1 or not was(kept, models[0]):
+            return None
+        return {'defaults': {'models': {kind: plainly(models[0])}}, 'defaultsWere': {'models': {kind: kept}}, 'defaultsAgreed': agreed}
+    agent = defaults.get('agent')
+    if not agent:
+        return None
+    there, found = agent_of(engine, agent)
+    if not there:
+        return None
+    leads, document = agent.get('models') or {}, dict(agent['document'])
+    own = document['roles'] if 'roles' in document else ((found or {}).get('document') or {}).get('roles')
+    roles = {role: plainly(binding) if isinstance(binding, dict) else None for role, binding in (own or {}).items()}
+    if isinstance(document.get('target'), dict):
+        document['target'] = plainly(document['target'])
+    if 'roles' in document:
+        document['roles'] = roles
+    for item in models:
+        role = item['role']
+        if role is None:
+            if not was(agent['document'].get('target') or leads.get('target'), item):
+                return None
+            document['target'] = plainly(item)
+        else:
+            if not was(roles.get(role) or (leads.get('roles') or {}).get(role), item):
+                return None
+            roles[role] = plainly(item)
+            document['roles'] = roles
+    made = {name: agent[name] for name in ('agentId', 'preset', 'without') if name in agent}
+    return {'defaults': {'agent': {**made, 'document': document}}, 'defaultsWere': {'agent': agent}, 'defaultsAgreed': agreed}
+
+
+def builtin_name(given: Given) -> str:
+    """The built-in agent that stands in a deleted one's place."""
+    return _('Small Model') if given.agent is not None and given.agent.get('id') == saved.SMALL_ID else _('Agent')
+
+
+def taken_words(given: Given, used: Optional[Tuple[str, str]]) -> List[str]:
+    """What is said in a tab that takes what is given; `used`, (the model, its host's name) the tab has now, None for none yet."""
+    said = []
+    if given.agent_gone is not None:
+        said.append(_('The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used.').format(
+            agent=given.agent_gone, builtin=builtin_name(given)))
+    if given.model_gone is not None:
+        model, host = given.model_gone
+        said.append(_('The project’s model {model} on {host} is gone.').format(model=model, host=host) if used is None else _(
+            'The project’s model {model} on {host} is gone. {model2} on {host2} is used.').format(
+                model=model, host=host, model2=line(used[0]), host2=line(used[1])))
+    return [*said, *given.left, *given.elsewhere]
+
+
+def kept_words(given: Given) -> List[str]:
+    """What is said in a tab moved in that keeps its own settings."""
+    if given.agent_gone is not None:
+        return [_('The project’s agent “{agent}” is gone. This tab keeps its own agent.').format(agent=given.agent_gone)]
+    if given.model_gone is not None:
+        return [_('The project’s model {model} on {host} is gone. This tab keeps its own model.').format(
+            model=given.model_gone[0], host=given.model_gone[1])]
+    return []
 
 
 def given(engine: Any, project: dict, kind: str) -> Given:
@@ -296,16 +400,21 @@ def given(engine: Any, project: dict, kind: str) -> Given:
     made, defaults = Given(project, kind), project['defaults']
     if kind not in KINDS or not defaults:
         return made
-    hosts = {host['id']: host for host in engine.list_hosts()['hosts']}
+    listing = engine.list_hosts()
+    hosts = {host['id']: host for host in listing['hosts']}
+    types = {kind['provider']: kind['label'] for kind in listing.get('types') or ()}
     if kind == 'agent':
         if defaults.get('agent'):
-            _agent(engine, hosts, defaults['agent'], made)
+            _agent(engine, hosts, types, defaults['agent'], made)
     else:
         kept = (defaults.get('models') or {}).get(kind)
         if kept is not None:
             made.model = model_of(look(engine, hosts, [(kept, kind)]), kept, kind, kept)
+            entry = project_models.entry(kept, kept)
+            made.led = project_models.part(project['id'], entry)
+            made.elsewhere = _elsewhere(hosts, types, [entry] if entry else [])
             if made.model is None:
-                made.gone.append(gone_words(kept['model']))
+                made.model_gone = line(kept['model']), host_words(hosts.get(kept['hostId']), kept)
     if kind in ('agent', 'chat') and defaults.get('instructions'):
         made.instructions = {'project': project['name'], 'text': defaults['instructions']}
     return made
@@ -321,4 +430,4 @@ def gives(project: dict, kind: str) -> bool:
 
 
 __all__ = ['ABSENT', 'FIELDS', 'Given', 'KINDS', 'Model', 'agent_name', 'agent_of', 'bound', 'changes', 'differing', 'given',
-           'gives', 'gone_words', 'joined', 'line', 'listed', 'look', 'meanings', 'model_of', 'system_of']
+           'gives', 'host_words', 'joined', 'kept_words', 'line', 'listed', 'look', 'meanings', 'model_of', 'renewed', 'system_of', 'taken_words']

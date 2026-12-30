@@ -96,7 +96,7 @@ run begins (WP-342, `compact_undo`); undone, the note says so and stays.
 """
 from collections import Counter
 from decimal import Decimal
-from functools import cache
+from functools import cache, partial
 from gettext import gettext as _, ngettext, pgettext
 import json
 import logging
@@ -117,6 +117,7 @@ from ..engine import reader as rd
 from ..engine import records as rec
 from ..engine.artifacts import read_whole
 from ..engine.connection import ConnectionClosed
+from ..engine.errors import ProjectModelsError
 from ..history import display_chat_title
 from ..image_generation import OPTIONS as IMAGE_OPTIONS
 from ..import_words import thinking_line
@@ -1543,6 +1544,7 @@ class AgentTab(Gtk.Box):
             rest = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
             rest.append(self.agent_line)
             rest.append(self.project.giving.note)
+            self.project.giving.watch(self.picker.panel, self.picker.input)
             rest.append(self.folders_scroller)
             self.editor.append(rest)
             self._unfolded = [self.agent_box, self.picker, self.chat_input, rest]
@@ -2422,6 +2424,7 @@ class AgentTab(Gtk.Box):
         self._choosing += 1
         if agent_id is None or agent_id == SMALL_ID:
             self._take_agent(None if agent_id is None else small_model())  # the model chosen stays
+            self.project.giving.agent_chosen(None)
             return
         asked, engine = self._choosing, self.engine
         hosts = {host['id']: host['provider'] for host in self.context.directory.hosts or ()}
@@ -2466,6 +2469,8 @@ class AgentTab(Gtk.Box):
                 self._changed()
                 return
             self._take_agent(*result)
+            place = result[2]
+            self.project.giving.agent_chosen(place[1] if place is not None and place[0] == 'target' else None)
         self._call(work, read)
 
     def _take_agent(self, found, names=None, place=None, document=None):
@@ -3016,12 +3021,13 @@ class AgentTab(Gtk.Box):
         # A new session's id is chosen here, so that a send whose answer is lost can be looked for in it.
         context = session or str(uuid.uuid4())
         sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), expected=(host, value['model']))
+        says = sending.says = self.project.giving.says(session, *((value['host_id'], value['model']) if target else (None, None)))
         self.error = ''
         self._changed()
 
         def work():
             # Whatever happens here is handed back, so the tab is never left sending.
-            sent = SimpleNamespace(task=None, error='', title=None, params=None, unanswered=None)
+            sent = SimpleNamespace(task=None, error='', title=None, params=None, unanswered=None, asked=None)
             try:
                 if session and self.engine.get_session({'contextId': session}) is None:
                     raise ValueError(_('Conversation no longer exists.'))
@@ -3041,12 +3047,13 @@ class AgentTab(Gtk.Box):
                                           session_settings=carried or None, folder=folder,
                                           allowed_folders=allowed, agent_recipes=chosen, skills=skills, memory=memory,
                                           **choices)
-                sent.task = self.engine.send(sent.params)
+                sent.task = self.engine.send(says.of(sent.params))
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
             except Exception as exc:
                 if sent.task is None and sent.params is not None and isinstance(exc, (ConnectionClosed, TimeoutError)):
                     sent.unanswered = sent.params  # sent, perhaps received: the answer is what was lost
+                sent.asked = exc if isinstance(exc, ProjectModelsError) else None
                 sent.error = str(exc) or _('Error occurred.')
             finally:
                 GLib.idle_add(self._sent, sending, sent, draft_id, revision)
@@ -3055,6 +3062,10 @@ class AgentTab(Gtk.Box):
             self._changed()
 
     def _sent(self, sending, sent, draft_id, revision):
+        if getattr(sent, 'asked', None) is not None and not self._disposed and not sending.cancel.is_cancelled():
+            # Nothing of it is stored: the person is asked first, and the tab stays sending until they have answered.
+            self.project.giving.ask_models(sent, sending.says, partial(self._sent, sending, sent, draft_id, revision))
+            return False
         if self.sending is sending:
             self.sending = None
         task = sent.task
@@ -3067,7 +3078,7 @@ class AgentTab(Gtk.Box):
             self._stopping = False
             if sent.unanswered is not None:
                 self._unanswered = SimpleNamespace(params=sent.unanswered, prompt=self.chat_input.entry.read_draft(),
-                                                   draft_id=draft_id, revision=revision)
+                                                   draft_id=draft_id, revision=revision, says=sending.says)
                 self.error = _('The connection was lost as this was sent. Once Tureen has reconnected, this tab '
                                'shows whether it was received.')
                 if not self.engine.stopped:
@@ -3116,6 +3127,8 @@ class AgentTab(Gtk.Box):
             self.plan_use.follow(task['id'], getattr(sending, 'expected', None))
             self.timeline.follow(task['id'])
         self._fold_sent(sending, refused)
+        if not refused:
+            self.project.giving.sent(sending.says)
         self.emit('chat-updated', session, self.title)
         self._changed()
         return False
@@ -3154,7 +3167,7 @@ class AgentTab(Gtk.Box):
         if self.recipe is not None:
             return self._recipe_sent(SimpleNamespace(cancel=Gio.Cancellable()), SimpleNamespace(task=task, title=title))
         unchanged = self.chat_input.entry.read_draft() == lost.prompt
-        return self._sent(SimpleNamespace(cancel=Gio.Cancellable()), SimpleNamespace(task=task, title=title),
+        return self._sent(SimpleNamespace(cancel=Gio.Cancellable(), says=lost.says), SimpleNamespace(task=task, title=title),
                           lost.draft_id, self.draft.revision if unchanged else lost.revision)
 
     def _submit(self, work):

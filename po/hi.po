@@ -20246,11 +20246,6 @@ msgstr "संदेश और अटैचमेंट जैसे हैं �
 msgid "This tab is not in “{project}” any more, so its settings were not used."
 msgstr "यह टैब अब “{project}” में नहीं है, इसलिए उसकी सेटिंग इस्तेमाल नहीं की गईं।"
 
-#: src/project_giving.py
-#, python-brace-format
-msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
-msgstr "प्रोजेक्ट का एजेंट, {name}, हटा दिया गया, इसलिए इस टैब का एजेंट जैसा है वैसा रहेगा।"
-
 #. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
 #: src/project_giving.py
 #, python-brace-format
@@ -20331,13 +20326,107 @@ msgstr "{field}: ऐसा कोई एजेंट नहीं है।"
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model, {model}, is not here, so the model chosen stays."
-msgstr "प्रोजेक्ट का मॉडल, {model}, यहाँ नहीं है, इसलिए चुना हुआ मॉडल बना रहता है।"
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "भूमिका {role} के लिए प्रोजेक्ट का मॉडल, {model}, यहाँ नहीं है, इसलिए भूमिका में वरीयताओं में तय मॉडल है।"
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
-msgstr "भूमिका {role} के लिए प्रोजेक्ट का मॉडल, {model}, यहाँ नहीं है, इसलिए भूमिका में वरीयताओं में तय मॉडल है।"
+msgid "{host} was {type} at {address} when this project’s default was saved. It is now {type2} at {address2}."
+msgstr "जब इस प्रोजेक्ट का डिफ़ॉल्ट सहेजा गया था, तब {host} {address} पर {type} था। अब यह {address2} पर {type2} है।"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used."
+msgstr "प्रोजेक्ट का एजेंट “{agent}” अब नहीं है। अंतर्निहित एजेंट “{builtin}” का उपयोग हो रहा है।"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. This tab keeps its own agent."
+msgstr "प्रोजेक्ट का एजेंट “{agent}” अब नहीं है। यह टैब अपना एजेंट रखता है।"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. This tab keeps its own model."
+msgstr "{host} पर प्रोजेक्ट का मॉडल {model} अब नहीं है। यह टैब अपना मॉडल रखता है।"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone."
+msgstr "{host} पर प्रोजेक्ट का मॉडल {model} अब नहीं है।"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. {model2} on {host2} is used."
+msgstr "{host} पर प्रोजेक्ट का मॉडल {model} अब नहीं है। {host2} पर {model2} का उपयोग हो रहा है।"
+
+#: src/widgets/project_defaults.py
+msgid "Use This from Now On"
+msgstr "अब से इसका उपयोग करें"
+
+#: src/engine/project_models.py
+msgid "Send a message in this session from Tureen’s window to be asked."
+msgstr "पूछे जाने के लिए Tureen की विंडो से इस सत्र में एक संदेश भेजें।"
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{host} पर {model} वह नहीं है जिसके साथ प्रोजेक्ट का डिफ़ॉल्ट सहेजा गया था, और आपने इसके लिए हाँ नहीं कहा है। उसे कुछ नहीं भेजा गया। पूछे जाने के लिए इस सत्र में एक संदेश भेजें।"
+
+#: src/project_models.py
+msgid "Use This Model?"
+msgid_plural "Use These Models?"
+msgstr[0] "इस मॉडल का उपयोग करें?"
+msgstr[1] "इन मॉडलों का उपयोग करें?"
+
+#: src/project_models.py
+msgid "This is not on your computer or network."
+msgstr "यह आपके कंप्यूटर या नेटवर्क पर नहीं है।"
+
+#: src/project_models.py
+msgid "This host is marked as paid."
+msgstr "यह होस्ट सशुल्क के रूप में चिह्नित है।"
+
+#: src/project_models.py
+msgid "This is not what the project’s default was saved with. Nothing has been sent."
+msgstr "यह वह नहीं है जिसके साथ प्रोजेक्ट का डिफ़ॉल्ट सहेजा गया था। कुछ नहीं भेजा गया है।"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The model of this session: {model} on {host}, at {address}"
+msgstr "इस सत्र का मॉडल: {host} पर {model}, पता {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The role {role}: {model} on {host}, at {address}"
+msgstr "भूमिका {role}: {host} पर {model}, पता {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "This host is now {type2}; it was {type}."
+msgstr "यह होस्ट अब {type2} है; पहले {type} था।"
+
+#: src/project_models.py
+msgid "This is not what it was when you chose it. Nothing has been sent."
+msgstr "यह वैसा नहीं है जैसा आपके चुनते समय था। कुछ नहीं भेजा गया है।"
+
+#: src/project_models.py
+msgid "It was not so when you chose it."
+msgstr "जब आपने इसे चुना था, तब ऐसा नहीं था।"
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{host} was changed while you were asked, so the project’s default was not changed."
+msgstr "जब आपसे पूछा जा रहा था, तब {host} बदल दिया गया, इसलिए प्रोजेक्ट का डिफ़ॉल्ट नहीं बदला गया।"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of {model} on {host}."
+msgstr "{host} पर {model} के स्थान पर।"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of the same model at {address}."
+msgstr "{address} पर उसी मॉडल के स्थान पर।"
 
 #: src/widgets/project_defaults.py
 #, python-brace-format

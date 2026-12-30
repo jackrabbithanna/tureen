@@ -19976,11 +19976,6 @@ msgstr "メッセージと添付はそのままです。"
 msgid "This tab is not in “{project}” any more, so its settings were not used."
 msgstr "このタブはもう「{project}」にないため、その設定は使われませんでした。"
 
-#: src/project_giving.py
-#, python-brace-format
-msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
-msgstr "プロジェクトのエージェント {name} は削除されたため、このタブのエージェントはそのままです。"
-
 #. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
 #: src/project_giving.py
 #, python-brace-format
@@ -20061,13 +20056,106 @@ msgstr "{field}: そのようなエージェントはありません。"
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model, {model}, is not here, so the model chosen stays."
-msgstr "プロジェクトのモデル {model} はここにないため、選択中のモデルのままです。"
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "ロール {role} のプロジェクトのモデル {model} はここにないため、ロールは設定で決めたモデルを使います。"
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
-msgstr "ロール {role} のプロジェクトのモデル {model} はここにないため、ロールは設定で決めたモデルを使います。"
+msgid "{host} was {type} at {address} when this project’s default was saved. It is now {type2} at {address2}."
+msgstr "このプロジェクトの既定を保存したとき、{host} は {address} の {type} でした。現在は {address2} の {type2} です。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used."
+msgstr "プロジェクトのエージェント「{agent}」はなくなりました。組み込みのエージェント「{builtin}」を使います。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. This tab keeps its own agent."
+msgstr "プロジェクトのエージェント「{agent}」はなくなりました。このタブは自身のエージェントのままです。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. This tab keeps its own model."
+msgstr "{host} にあるプロジェクトのモデル {model} はなくなりました。このタブは自身のモデルのままです。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone."
+msgstr "{host} にあるプロジェクトのモデル {model} はなくなりました。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. {model2} on {host2} is used."
+msgstr "{host} にあるプロジェクトのモデル {model} はなくなりました。{host2} の {model2} を使います。"
+
+#: src/widgets/project_defaults.py
+msgid "Use This from Now On"
+msgstr "今後はこれを使う"
+
+#: src/engine/project_models.py
+msgid "Send a message in this session from Tureen’s window to be asked."
+msgstr "確認を受けるには、Tureen のウィンドウからこのセッションでメッセージを送信してください。"
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{host} の {model} は、プロジェクトの既定を保存したときのものではなく、使用をまだ承認していません。そこには何も送信されていません。確認を受けるには、このセッションでメッセージを送信してください。"
+
+#: src/project_models.py
+msgid "Use This Model?"
+msgid_plural "Use These Models?"
+msgstr[0] "このモデルを使いますか?"
+
+#: src/project_models.py
+msgid "This is not on your computer or network."
+msgstr "これはお使いのコンピューターやネットワーク上にありません。"
+
+#: src/project_models.py
+msgid "This host is marked as paid."
+msgstr "このホストは有料とされています。"
+
+#: src/project_models.py
+msgid "This is not what the project’s default was saved with. Nothing has been sent."
+msgstr "これはプロジェクトの既定を保存したときのものではありません。まだ何も送信されていません。"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The model of this session: {model} on {host}, at {address}"
+msgstr "このセッションのモデル: {host} の {model}、アドレス {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The role {role}: {model} on {host}, at {address}"
+msgstr "ロール {role}: {host} の {model}、アドレス {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "This host is now {type2}; it was {type}."
+msgstr "このホストは現在 {type2} です。以前は {type} でした。"
+
+#: src/project_models.py
+msgid "This is not what it was when you chose it. Nothing has been sent."
+msgstr "これは選択したときのものではなくなっています。まだ何も送信されていません。"
+
+#: src/project_models.py
+msgid "It was not so when you chose it."
+msgstr "選択したときはそうではありませんでした。"
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{host} was changed while you were asked, so the project’s default was not changed."
+msgstr "確認している間に {host} が変更されたため、プロジェクトの既定は変更されませんでした。"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of {model} on {host}."
+msgstr "{host} の {model} の代わりです。"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of the same model at {address}."
+msgstr "{address} にある同じモデルの代わりです。"
 
 #: src/widgets/project_defaults.py
 #, python-brace-format

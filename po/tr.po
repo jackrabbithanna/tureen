@@ -20267,11 +20267,6 @@ msgstr "İleti ve ekler olduğu gibi kalır."
 msgid "This tab is not in “{project}” any more, so its settings were not used."
 msgstr "Bu sekme artık “{project}” projesinde değil, bu yüzden ayarları kullanılmadı."
 
-#: src/project_giving.py
-#, python-brace-format
-msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
-msgstr "Projenin ajanı {name} silindi, bu yüzden bu sekmenin ajanı olduğu gibi kalır."
-
 #. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
 #: src/project_giving.py
 #, python-brace-format
@@ -20352,13 +20347,107 @@ msgstr "{field}: böyle bir ajan yok."
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model, {model}, is not here, so the model chosen stays."
-msgstr "Projenin modeli {model} burada yok, bu yüzden seçili model kalıyor."
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "Projenin {role} rolü için modeli {model} burada yok, bu yüzden rol Tercihler’de ayarlananı kullanıyor."
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
-msgstr "Projenin {role} rolü için modeli {model} burada yok, bu yüzden rol Tercihler’de ayarlananı kullanıyor."
+msgid "{host} was {type} at {address} when this project’s default was saved. It is now {type2} at {address2}."
+msgstr "Bu projenin varsayılanı kaydedildiğinde {host}, {address} adresinde {type} idi. Şimdi {address2} adresinde {type2}."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used."
+msgstr "Projenin “{agent}” ajanı artık yok. Yerleşik “{builtin}” ajanı kullanılıyor."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. This tab keeps its own agent."
+msgstr "Projenin “{agent}” ajanı artık yok. Bu sekme kendi ajanını koruyor."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. This tab keeps its own model."
+msgstr "Projenin {host} üzerindeki {model} modeli artık yok. Bu sekme kendi modelini koruyor."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone."
+msgstr "Projenin {host} üzerindeki {model} modeli artık yok."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. {model2} on {host2} is used."
+msgstr "Projenin {host} üzerindeki {model} modeli artık yok. {host2} üzerindeki {model2} kullanılıyor."
+
+#: src/widgets/project_defaults.py
+msgid "Use This from Now On"
+msgstr "Bundan Sonra Bunu Kullan"
+
+#: src/engine/project_models.py
+msgid "Send a message in this session from Tureen’s window to be asked."
+msgstr "Size sorulması için Tureen penceresinden bu oturumda bir ileti gönderin."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{host} üzerindeki {model}, projenin varsayılanının kaydedildiği model değil ve buna evet demediniz. Ona hiçbir şey gönderilmedi. Size sorulması için bu oturumda bir ileti gönderin."
+
+#: src/project_models.py
+msgid "Use This Model?"
+msgid_plural "Use These Models?"
+msgstr[0] "Bu Model Kullanılsın mı?"
+msgstr[1] "Bu Modeller Kullanılsın mı?"
+
+#: src/project_models.py
+msgid "This is not on your computer or network."
+msgstr "Bu, bilgisayarınızda veya ağınızda değil."
+
+#: src/project_models.py
+msgid "This host is marked as paid."
+msgstr "Bu sunucu ücretli olarak işaretli."
+
+#: src/project_models.py
+msgid "This is not what the project’s default was saved with. Nothing has been sent."
+msgstr "Bu, projenin varsayılanının kaydedildiği hâl değil. Hiçbir şey gönderilmedi."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The model of this session: {model} on {host}, at {address}"
+msgstr "Bu oturumun modeli: {host} üzerinde {model}, adres {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The role {role}: {model} on {host}, at {address}"
+msgstr "{role} rolü: {host} üzerinde {model}, adres {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "This host is now {type2}; it was {type}."
+msgstr "Bu sunucu şimdi {type2}; önceden {type} idi."
+
+#: src/project_models.py
+msgid "This is not what it was when you chose it. Nothing has been sent."
+msgstr "Bu, seçtiğiniz zamanki hâli değil. Hiçbir şey gönderilmedi."
+
+#: src/project_models.py
+msgid "It was not so when you chose it."
+msgstr "Seçtiğinizde böyle değildi."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{host} was changed while you were asked, so the project’s default was not changed."
+msgstr "Size sorulurken {host} değiştirildi, bu yüzden projenin varsayılanı değiştirilmedi."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of {model} on {host}."
+msgstr "{host} üzerindeki {model} yerine."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of the same model at {address}."
+msgstr "{address} adresindeki aynı modelin yerine."
 
 #: src/widgets/project_defaults.py
 #, python-brace-format

@@ -19962,11 +19962,6 @@ msgstr "消息和附件保持不变。"
 msgid "This tab is not in “{project}” any more, so its settings were not used."
 msgstr "此标签页已不在“{project}”中，因此未使用其设置。"
 
-#: src/project_giving.py
-#, python-brace-format
-msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
-msgstr "项目的智能体 {name} 已删除，因此此标签页的智能体保持不变。"
-
 #. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
 #: src/project_giving.py
 #, python-brace-format
@@ -20047,13 +20042,106 @@ msgstr "{field}：没有这样的智能体。"
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model, {model}, is not here, so the model chosen stays."
-msgstr "项目的模型 {model} 不在此处，因此保留所选模型。"
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "项目为角色 {role} 设定的模型 {model} 不在此处，因此该角色使用首选项中设定的模型。"
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
-msgstr "项目为角色 {role} 设定的模型 {model} 不在此处，因此该角色使用首选项中设定的模型。"
+msgid "{host} was {type} at {address} when this project’s default was saved. It is now {type2} at {address2}."
+msgstr "保存此项目的默认设置时，{host} 是位于 {address} 的 {type}。现在它是位于 {address2} 的 {type2}。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used."
+msgstr "项目的智能体“{agent}”已不存在。将使用内置智能体“{builtin}”。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. This tab keeps its own agent."
+msgstr "项目的智能体“{agent}”已不存在。此标签页保留自己的智能体。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. This tab keeps its own model."
+msgstr "项目在 {host} 上的模型 {model} 已不存在。此标签页保留自己的模型。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone."
+msgstr "项目在 {host} 上的模型 {model} 已不存在。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. {model2} on {host2} is used."
+msgstr "项目在 {host} 上的模型 {model} 已不存在。将使用 {host2} 上的 {model2}。"
+
+#: src/widgets/project_defaults.py
+msgid "Use This from Now On"
+msgstr "从现在起使用此模型"
+
+#: src/engine/project_models.py
+msgid "Send a message in this session from Tureen’s window to be asked."
+msgstr "请从 Tureen 的窗口在此会话中发送一条消息，以便向您询问。"
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{host} 上的 {model} 不是保存项目默认设置时的模型，而且您尚未同意使用它。没有向它发送任何内容。请在此会话中发送一条消息，以便向您询问。"
+
+#: src/project_models.py
+msgid "Use This Model?"
+msgid_plural "Use These Models?"
+msgstr[0] "使用此模型？"
+
+#: src/project_models.py
+msgid "This is not on your computer or network."
+msgstr "它不在您的计算机或网络上。"
+
+#: src/project_models.py
+msgid "This host is marked as paid."
+msgstr "此主机被标记为付费。"
+
+#: src/project_models.py
+msgid "This is not what the project’s default was saved with. Nothing has been sent."
+msgstr "这不是保存项目默认设置时的情况。尚未发送任何内容。"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The model of this session: {model} on {host}, at {address}"
+msgstr "此会话的模型：{host} 上的 {model}，地址 {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The role {role}: {model} on {host}, at {address}"
+msgstr "角色 {role}：{host} 上的 {model}，地址 {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "This host is now {type2}; it was {type}."
+msgstr "此主机现在是 {type2}，之前是 {type}。"
+
+#: src/project_models.py
+msgid "This is not what it was when you chose it. Nothing has been sent."
+msgstr "这与您选择时的情况不同。尚未发送任何内容。"
+
+#: src/project_models.py
+msgid "It was not so when you chose it."
+msgstr "您选择时并非如此。"
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{host} was changed while you were asked, so the project’s default was not changed."
+msgstr "在询问您期间 {host} 已更改，因此未更改项目的默认设置。"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of {model} on {host}."
+msgstr "代替 {host} 上的 {model}。"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of the same model at {address}."
+msgstr "代替位于 {address} 的同一模型。"
 
 #: src/widgets/project_defaults.py
 #, python-brace-format

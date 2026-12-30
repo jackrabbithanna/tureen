@@ -24,6 +24,7 @@ from src.engine.connection import Connection, hello
 from src.engine.errors import (ClientNotPermittedError, HostNotFoundError, InvalidParamsError, SessionNotFoundError,
                                SettingRefusedError)
 from src.engine.server import Server
+from src.project_models import PART
 from test_socket import Checker
 
 ANY = {'hostId': None, 'model': None}
@@ -207,7 +208,13 @@ class SettingsChangeTests(RoleCase):
     """`sessions/update`'s `settingsChange`: parts of a session's settings written alone, in one transaction."""
 
     def test_the_parts_it_may_name_are_a_session_s_parts(self):
-        self.assertEqual(own.SESSION_PARTS, settings_store.PARTS['session'])
+        # But for what the engine alone changes (`project_models`).
+        self.assertEqual((*own.SESSION_PARTS, PART), settings_store.PARTS['session'])
+        context_id = self.session({})
+        part = {'project': 'p', 'target': {'hostId': 'a41d', 'model': 'one'}}
+        for change in ({'settingsChange': {PART: part}}, {'settings': {PART: part}}):
+            with self.assertRaises(InvalidParamsError):
+                self.engine.update_session({'contextId': context_id, **change})
 
     def test_the_parts_named_are_written_and_the_others_kept(self):
         context_id = self.session({'roles': {'writer': {'hostId': 'a41d', 'model': 'one'}}})

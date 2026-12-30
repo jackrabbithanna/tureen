@@ -13,7 +13,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Callable, Iterable, NamedTuple, Optional
 
-from .. import project_words
+from .. import project_models, project_words
 from ..settings_descriptors import LAYERS, PROFILES
 from ..settings_policy import SKIPPABLE
 from ..skill_choice import reads as reads_skills
@@ -374,6 +374,8 @@ class Sent(NamedTuple):
     draft: Optional[tuple] = None
     session_settings: Optional[dict] = None
     project_id: Optional[str] = None
+    chosen: Optional[dict] = None  # the run's model, where that is the person's own choice, as they chose it (`project_models.CHOSEN`)
+    agreed: tuple = ()  # the models the person said yes to (`project_models.AGREED`)
 
 
 def draft_metadata(draft_id: str, revision: int) -> dict:
@@ -419,6 +421,21 @@ def read_session_project(message: dict) -> Optional[str]:
         raise InvalidRequest(f'message/metadata/{EXT}/projectId: a project is named by its id',
                              ('message', 'metadata', EXT, 'projectId'))
     return named['projectId']
+
+
+def read_models(message: dict) -> tuple:
+    """(the model a starting message says the person chose, None for none; the models it says they agreed to), of its metadata
+    (`project_models`); refused when malformed."""
+    named = ((message.get('metadata') or {}).get(EXT) or {})
+    if not isinstance(named, dict):
+        return None, ()
+    if project_models.CHOSEN in named and not project_models.chosen_reads(named[project_models.CHOSEN]):
+        raise InvalidRequest(f'message/metadata/{EXT}/{project_models.CHOSEN}: a model, with what its host was as it was chosen',
+                             ('message', 'metadata', EXT, project_models.CHOSEN))
+    if project_models.AGREED in named and not project_models.agreed_reads(named[project_models.AGREED]):
+        raise InvalidRequest(f'message/metadata/{EXT}/{project_models.AGREED}: a list of what was asked, each with '
+                             f'{", ".join(project_models.AGREED_FIELDS)}', ('message', 'metadata', EXT, project_models.AGREED))
+    return named.get(project_models.CHOSEN), tuple(named.get(project_models.AGREED) or ())
 
 
 def read_draft(message: dict) -> Optional[tuple]:
@@ -487,13 +504,16 @@ def read_send(params: Any) -> Sent:
         if answers:
             raise InvalidRequest('message: a message that starts a run answers nothing', ('message',))
         return Sent('start', sent, check_request(request), None if match is None else read_int64(match), answers,
-                    read_draft(sent), read_session_settings(sent), read_session_project(sent))
+                    read_draft(sent), read_session_settings(sent), read_session_project(sent), *read_models(sent))
     if read_session_settings(sent) is not None:
         raise InvalidRequest(f'message/metadata/{EXT}/sessionSettings: only a message that starts a run, and makes its '
                              'session, gives the session its settings', ('message', 'metadata', EXT, 'sessionSettings'))
     if read_session_project(sent) is not None:
         raise InvalidRequest(f'message/metadata/{EXT}/projectId: only a message that starts a run, and makes its session, '
                              'puts the session in a project', ('message', 'metadata', EXT, 'projectId'))
+    if read_models(sent) != (None, ()):
+        raise InvalidRequest(f'message/metadata/{EXT}: only a message that starts a run says of its models',
+                             ('message', 'metadata', EXT))
     if request is not None:
         raise InvalidRequest(f'metadata/{EXT}: only a message that starts a run carries a request record', ('metadata', EXT))
     use = 'answer' if answers else 'steer'

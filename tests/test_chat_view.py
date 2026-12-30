@@ -2276,7 +2276,7 @@ class ChatViewTests(ViewCase):
         self.result(tab, 0, 'Rain')
         entered = threading.Event()
 
-        def checking(app, target, wire, attached, cancel, documents=False, access=None):
+        def checking(app, target, wire, attached, cancel, documents=False, access=None, **_more):
             entered.set()
             until(cancel.is_cancelled, timeout=WAIT, message='The continuation was never stopped')
             raise RequestCancelled()
@@ -2334,7 +2334,7 @@ class ChatViewTests(ViewCase):
             checked.wait(WAIT)
             return task
 
-        def checking(app, target, wire, attached, cancel, documents=False, access=None):  # until it is stopped
+        def checking(app, target, wire, attached, cancel, documents=False, access=None, **_more):  # until it is stopped
             checked.set()
             until(cancel.is_cancelled, timeout=WAIT, message='The turn was never stopped')
             raise RequestCancelled()

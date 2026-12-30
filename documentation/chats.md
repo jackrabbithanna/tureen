@@ -326,7 +326,17 @@ Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** i
 
 ### What a project gives a new session
 
-A new chat, decision or image made in a project begins with the model the project has for that kind, and a new chat has the project's instructions as its **System prompt**, yours to change from there. [Agents](agents.md#in-a-project) take more. A comparison and a model conversation take none of it. What a session took is its own: a change of the project reaches new sessions alone. Where the model is not there any more, the tab keeps the one it would have had, and a line says so.
+A new chat, decision or image made in a project begins with the model the project has for that kind, and a new chat has the project's instructions as its **System prompt**, yours to change from there. [Agents](agents.md#in-a-project) take more. A comparison and a model conversation take none of it. What a session took is its own: a change of the project reaches new sessions alone.
+
+**A model that is gone, or whose host leads elsewhere.** Where the project's model or its host is not there any more, the tab has the model any new one would, and a line names both. Where the host has another type or address than when the default was saved, a line says what it was and what it is. The lines stand until you choose a model yourself or send the first message. A host that was only renamed is nothing new.
+
+**Asked before anything is sent.** Where the model to be used is not on your computer or network and the project's was, or its host is marked as paid and was not, Tureen asks as you send, in a chat, a decision or an image. It names the model, its host and its address, what it stands in place of, and what changed:
+
+- **Cancel** sends nothing. Your message and what you attached stay as they are.
+- **Yes** sends it. This session does not ask again for that model on that host, unless the host gets another type or address, or is marked as paid later.
+- **Use This from Now On** is Yes, and also makes it the project's default, so that its new sessions are not asked about it. A model of the project that the question did not name stays as it was kept, and is asked about when it is used. If the host changes again while the question is open, the default is not changed, and Tureen says so.
+
+A model you chose in the tab yourself is not asked about as it was when you chose it, also where that is not near or is paid. If its host has moved away or was marked as paid since, as it may while a draft waits, Tureen asks. A tab opened from an agent's step with **Open as Chat**, **Open as Decision** or **Open as Image** is not asked about. Nor is a comparison or a model conversation, which take nothing from a project. What **Paid hosts** in Preferences asks comes after this question and is not changed by it. Where the host changes while a message waits its turn, the message is not sent there: the session says so, and its next message asks.
 
 **Save as Project Defaults** keeps the tab's model for its kind: under **More Actions** in a chat, and in the menu of the project's button in a decision or an image. Where the project has one already, Tureen names it and asks first. The project's page lists them under **Defaults**, with **Clear** for each and **Edit…** for the instructions.
 

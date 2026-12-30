@@ -20346,11 +20346,6 @@ msgstr "Το μήνυμα και τα συνημμένα μένουν ως έχ�
 msgid "This tab is not in “{project}” any more, so its settings were not used."
 msgstr "Αυτή η καρτέλα δεν ανήκει πλέον στο «{project}», οπότε οι ρυθμίσεις του δεν χρησιμοποιήθηκαν."
 
-#: src/project_giving.py
-#, python-brace-format
-msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
-msgstr "Ο πράκτορας του έργου, {name}, διαγράφηκε, οπότε ο πράκτορας αυτής της καρτέλας μένει ως έχει."
-
 #. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
 #: src/project_giving.py
 #, python-brace-format
@@ -20431,13 +20426,107 @@ msgstr "{field}: δεν υπάρχει τέτοιος πράκτορας."
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model, {model}, is not here, so the model chosen stays."
-msgstr "Το μοντέλο του έργου, {model}, δεν είναι εδώ, οπότε μένει το επιλεγμένο μοντέλο."
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "Το μοντέλο του έργου για τον ρόλο {role}, {model}, δεν είναι εδώ, οπότε ο ρόλος έχει αυτό που ορίζεται στις Προτιμήσεις."
 
 #: src/project_giving.py
 #, python-brace-format
-msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
-msgstr "Το μοντέλο του έργου για τον ρόλο {role}, {model}, δεν είναι εδώ, οπότε ο ρόλος έχει αυτό που ορίζεται στις Προτιμήσεις."
+msgid "{host} was {type} at {address} when this project’s default was saved. It is now {type2} at {address2}."
+msgstr "Το {host} ήταν {type} στη διεύθυνση {address} όταν αποθηκεύτηκε η προεπιλογή αυτού του έργου. Τώρα είναι {type2} στη διεύθυνση {address2}."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. The built-in agent “{builtin}” is used."
+msgstr "Ο πράκτορας «{agent}» του έργου δεν υπάρχει πια. Χρησιμοποιείται ο ενσωματωμένος πράκτορας «{builtin}»."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone. This tab keeps its own agent."
+msgstr "Ο πράκτορας «{agent}» του έργου δεν υπάρχει πια. Αυτή η καρτέλα κρατά τον δικό της πράκτορα."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. This tab keeps its own model."
+msgstr "Το μοντέλο {model} του έργου στο {host} δεν υπάρχει πια. Αυτή η καρτέλα κρατά το δικό της μοντέλο."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone."
+msgstr "Το μοντέλο {model} του έργου στο {host} δεν υπάρχει πια."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model {model} on {host} is gone. {model2} on {host2} is used."
+msgstr "Το μοντέλο {model} του έργου στο {host} δεν υπάρχει πια. Χρησιμοποιείται το {model2} στο {host2}."
+
+#: src/widgets/project_defaults.py
+msgid "Use This from Now On"
+msgstr "Χρήση αυτού από εδώ και πέρα"
+
+#: src/engine/project_models.py
+msgid "Send a message in this session from Tureen’s window to be asked."
+msgstr "Στείλτε ένα μήνυμα σε αυτή τη συνεδρία από το παράθυρο του Tureen για να ερωτηθείτε."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "Το {model} στο {host} δεν είναι αυτό με το οποίο αποθηκεύτηκε η προεπιλογή του έργου και δεν έχετε πει ναι. Δεν του στάλθηκε τίποτα. Στείλτε ένα μήνυμα σε αυτή τη συνεδρία για να ερωτηθείτε."
+
+#: src/project_models.py
+msgid "Use This Model?"
+msgid_plural "Use These Models?"
+msgstr[0] "Χρήση αυτού του μοντέλου;"
+msgstr[1] "Χρήση αυτών των μοντέλων;"
+
+#: src/project_models.py
+msgid "This is not on your computer or network."
+msgstr "Δεν βρίσκεται στον υπολογιστή ή στο δίκτυό σας."
+
+#: src/project_models.py
+msgid "This host is marked as paid."
+msgstr "Αυτός ο διακομιστής έχει σημειωθεί ως επί πληρωμή."
+
+#: src/project_models.py
+msgid "This is not what the project’s default was saved with. Nothing has been sent."
+msgstr "Αυτό δεν είναι εκείνο με το οποίο αποθηκεύτηκε η προεπιλογή του έργου. Δεν έχει σταλεί τίποτα."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The model of this session: {model} on {host}, at {address}"
+msgstr "Το μοντέλο αυτής της συνεδρίας: {model} στο {host}, στη διεύθυνση {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "The role {role}: {model} on {host}, at {address}"
+msgstr "Ο ρόλος {role}: {model} στο {host}, στη διεύθυνση {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "This host is now {type2}; it was {type}."
+msgstr "Αυτός ο διακομιστής είναι τώρα {type2}· ήταν {type}."
+
+#: src/project_models.py
+msgid "This is not what it was when you chose it. Nothing has been sent."
+msgstr "Αυτό δεν είναι όπως ήταν όταν το επιλέξατε. Δεν έχει σταλεί τίποτα."
+
+#: src/project_models.py
+msgid "It was not so when you chose it."
+msgstr "Δεν ήταν έτσι όταν το επιλέξατε."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{host} was changed while you were asked, so the project’s default was not changed."
+msgstr "Το {host} άλλαξε ενώ σας γινόταν η ερώτηση, γι’ αυτό η προεπιλογή του έργου δεν άλλαξε."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of {model} on {host}."
+msgstr "Στη θέση του {model} στο {host}."
+
+#: src/project_models.py
+#, python-brace-format
+msgid "In place of the same model at {address}."
+msgstr "Στη θέση του ίδιου μοντέλου στη διεύθυνση {address}."
 
 #: src/widgets/project_defaults.py
 #, python-brace-format

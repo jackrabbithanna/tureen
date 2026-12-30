@@ -62,7 +62,7 @@ class TargetPicker(Gtk.Box):
                 self.panel.host_dropdown.set_selected(Gtk.INVALID_LIST_POSITION)
             for index, host in enumerate(self.panel.host_list):
                 if host['id'] == target.get('host_id'):
-                    self.panel.host_dropdown.set_selected(index)
+                    self.panel.select_host_at(index)
             self.input.pending_model_selection = target.get('model')
         self.panel.host_dropdown.connect('notify::selected-item', refresh)
         self.input.model_dropdown.connect('notify::selected', lambda *args: changed())
@@ -99,7 +99,7 @@ class TargetPicker(Gtk.Box):
         self.input.pending_model_selection = target.get('model')
         for index, host in enumerate(self.panel.host_list):
             if host['id'] == target.get('host_id') and index != self.panel.host_dropdown.get_selected():
-                self.panel.host_dropdown.set_selected(index)
+                self.panel.select_host_at(index)
                 return
         self.refresh()
 

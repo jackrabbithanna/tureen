@@ -15,7 +15,7 @@ checks `projects/put` makes, and what is kept beside a model. No widgets, and no
 - `instructions`, text, held to the check of Your Instructions (`settings_descriptors.validate`).
 
 **Beside each model**, that of `document.target` and of each role in `document.roles` too, stand `hostType`, `address` (with no
-user or password), `near` (`near`) and `paid`, as the host was when that default was put. The engine writes them from the host's
+user or password), `near` (`project_models.near`) and `paid`, as the host was when that default was put. The engine writes them from the host's
 row; a caller that gives them is refused, as for any member that is not known. So is one that gives the agent's `models`.
 
 **What the person is asked before is never in a default:** `document.settings` and `without` may name no `approval.*` setting and not
@@ -25,22 +25,25 @@ what asks no less than the person's own settings.
 **A put may say what it was made from** (`defaultsWere`, WP-436): for each member and each of `models` it names, what the caller
 read there, null for nothing. Where the project has another now, the put is refused (`DefaultsChanged`) and changes nothing.
 
+**A put may name the models the person said yes to** (`defaultsAgreed`, Use This from Now On), each with its role, null for the own
+model, and with its host's facts as they were shown. Those facts are what is kept of them, and the put is refused (`DefaultsMoved`) where
+the host is not so now. Of every other model it holds, which the person was not asked about, it keeps what `defaultsWere` had, or no
+facts where that had none: a host that has moved meanwhile is then still asked about.
+
 **A put changes what it names:** a member left out stays as it is, its kept facts too, and null clears it; so does each of
 `models`. So the window that changes one keeps another's change to the rest, and a host that has gone since stands in the way of
 nothing else. The folders are the project's own, and nothing here grants one."""
 import dataclasses
-import ipaddress
 import json
 from gettext import gettext as _
 from typing import Any, Callable, Optional
-from urllib.parse import urlsplit
 
 from ..agent import saved
+from ..project_models import entry, near
 from ..project_words import guarded
 from ..providers import public_url
 from ..settings_descriptors import SettingRefused, validate
 from ..settings_registry import OWN_INSTRUCTIONS
-from ..tools.web import local_address
 
 MEMBERS = ('agent', 'models', 'instructions')
 MODELS = ('chat', 'decision', 'image')
@@ -51,9 +54,6 @@ FACTS = ('hostType', 'address', 'near', 'paid')
 MOST_BYTES = 64 * 1024
 # How `without` names a setting.
 SETTING = 'settings.'
-# The endings of a name that is of the local network alone, and Teredo's addresses, which are reached over the internet.
-LOCAL_ENDINGS = ('.local', '.home.arpa')
-TEREDO = ipaddress.ip_network('2001::/32')
 
 
 class DefaultsChanged(Exception):
@@ -64,6 +64,14 @@ class DefaultsChanged(Exception):
         self.field = field
 
 
+class DefaultsMoved(Exception):
+    """A host is not what it was as the person said yes to a model on it: the `field`."""
+
+    def __init__(self, field: str, host: str):
+        super().__init__(_('{host} was changed while you were asked, so the project’s default was not changed.').format(host=host))
+        self.field = field
+
+
 class DefaultsRefused(Exception):
     """What a put of `defaults` holds that is not kept: the `field`, and `words` with a place for it and for the `facts`. Words that
     only a fault of the window's own could bring are English."""
@@ -71,30 +79,6 @@ class DefaultsRefused(Exception):
     def __init__(self, field: str, words: str, **facts: Any):
         super().__init__(words.format(field=field, **facts))
         self.field, self.facts = field, facts
-
-
-def near(address: Any) -> bool:
-    """Whether a host's address is one of this computer or of the local network: a Unix socket; an IP address that is not a
-    public one (`tools.web.local_address`: loopback, private, link-local, shared), but for Teredo's; or, of names, `localhost`, one
-    with no dot, and one under `.local` or `.home.arpa`. A name that ends in a number or in `0x…` is an address written another way
-    (`134744072` is 8.8.8.8), and is far. Nothing is looked up, and an address that cannot be read is far."""
-    text = address.strip() if isinstance(address, str) else ''
-    try:
-        parts = urlsplit(text)
-        name = parts.hostname
-    except ValueError:
-        return False
-    if text.startswith('/') or parts.scheme in ('unix', 'http+unix'):
-        return True
-    if not name:
-        return False
-    try:
-        address = ipaddress.ip_address(name)
-    except ValueError:
-        name = name.rstrip('.').lower()
-        last = name.rpartition('.')[2]
-        return bool(last) and not last.isdigit() and not last.startswith('0x') and ('.' not in name or name.endswith(LOCAL_ENDINGS))
-    return local_address(name) and not (address.version == 6 and address in TEREDO)
 
 
 def _object(field: str, value: Any, known: tuple) -> dict:
@@ -109,9 +93,11 @@ def _object(field: str, value: Any, known: tuple) -> dict:
 class Checks:
     """The checks of one put: `host(id)`, a host's row or None; `paid(id)`; `agent(id)`, a saved agent as the store has it or None;
     `document(document, held)`, the findings of a saved agent's checks, which may have the name `held`; `registry`, the
-    settings'."""
+    settings'; `agreed` and `were`, the put's `defaultsAgreed`, None for none, and `defaultsWere`."""
 
-    def __init__(self, host: Callable, paid: Callable, agent: Callable, document: Callable, registry: Any):
+    def __init__(self, host: Callable, paid: Callable, agent: Callable, document: Callable, registry: Any,
+                 agreed: Optional[list] = None, were: Any = None):
+        self.agreed, self.were = agreed, were if isinstance(were, dict) else {}
         self.host, self.paid, self.agent, self.document, self.registry = host, paid, agent, document, registry
 
     def read(self, given: Any) -> dict:
@@ -124,7 +110,7 @@ class Checks:
         if 'models' in given:
             models = _object('defaults.models', {} if given['models'] is None else given['models'], MODELS)
             made['models'] = {kind: None for kind in MODELS} if given['models'] is None else {
-                kind: None if value is None else self._model(f'defaults.models.{kind}', value) for kind, value in models.items()}
+                kind: None if value is None else self._model(f'defaults.models.{kind}', kind, value) for kind, value in models.items()}
         if 'instructions' in given:
             made['instructions'] = self._instructions(given['instructions'])
         return made
@@ -139,6 +125,29 @@ class Checks:
             raise DefaultsRefused(field, _('{field}: there is no such host.'))
         return self._beside(row, paid)
 
+    def _kept(self, field: str, role: Optional[str], bound: dict, *were: Any) -> dict:
+        """What is kept beside the model `bound` of a role, None for the own model; `were`, the models the project had there."""
+        if self.agreed is None:
+            return self._facts(field, bound['hostId'])
+        said = next((item for item in self.agreed if (item['role'], item['hostId'], item['model'])
+                     == (role, bound['hostId'], bound['model'])), None)
+        if said is None:
+            found = (entry(bound, old) or {} for old in were)
+            return next(({name: old[name] for name in FACTS} for old in found if 'near' in old), {})
+        now = self._facts(field, bound['hostId'])
+        if any(now[name] != said[name] for name in FACTS):
+            raise DefaultsMoved(field, (self.host(bound['hostId']) or {}).get('name') or now['address'])
+        return now
+
+    def _agent_were(self, role: Optional[str]) -> tuple:
+        """The models the project's agent had for a role, None for its own: the default's, and that of its agent."""
+        agent = self.were.get('agent')
+        agent = agent if isinstance(agent, dict) else {}
+        found = [part for part in (agent.get('document'), agent.get('models')) if isinstance(part, dict)]
+        if role is None:
+            return tuple(part.get('target') for part in found)
+        return tuple(part['roles'].get(role) for part in found if isinstance(part.get('roles'), dict))
+
     @staticmethod
     def _beside(row: dict, paid: Any) -> dict:
         address = public_url(row['hostname'])
@@ -146,23 +155,24 @@ class Checks:
 
     def _leads(self, document: dict) -> dict:
         """`models` of a default's agent: the models its own document leads to, with their hosts' facts."""
-        def kept(bound: Any) -> Optional[dict]:
+        def kept(role: Optional[str], bound: Any) -> Optional[dict]:
             if not isinstance(bound, dict):
                 return None
             try:
-                return {'hostId': bound['hostId'], 'model': bound['model'], **self._facts('', bound['hostId'])}
+                return {'hostId': bound['hostId'], 'model': bound['model'], **self._kept('defaults.agent', role, bound, *self._agent_were(role))}
             except DefaultsRefused:  # its host is gone, which stands in the way of nothing here
                 return None
-        target = kept(document.get('target'))
-        roles = {role: found for role, bound in (document.get('roles') or {}).items() if (found := kept(bound)) is not None}
+        target = kept(None, document.get('target'))
+        roles = {role: found for role, bound in (document.get('roles') or {}).items() if (found := kept(role, bound)) is not None}
         return {**({'target': target} if target else {}), **({'roles': roles} if roles else {})}
 
-    def _model(self, field: str, value: Any) -> dict:
+    def _model(self, field: str, kind: str, value: Any) -> dict:
         _object(field, value, ('hostId', 'model'))
         for name in ('hostId', 'model'):
             if not isinstance(value.get(name), str) or not value[name]:
                 raise DefaultsRefused(f'{field}.{name}', _('{field}: must be text.'))
-        return {'hostId': value['hostId'], 'model': value['model'], **self._facts(f'{field}.hostId', value['hostId'])}
+        return {'hostId': value['hostId'], 'model': value['model'],
+                **self._kept(f'{field}.hostId', None, value, were.get(kind) if isinstance(were := self.were.get('models'), dict) else None)}
 
     def _agent(self, value: Any) -> dict:
         field = 'defaults.agent'
@@ -198,10 +208,10 @@ class Checks:
         document = dict(document)
         if 'target' in document:
             document['target'] = {**document['target'],
-                                  **self._facts(f'{field}.document.target', document['target']['hostId'])}
+                                  **self._kept(f'{field}.document.target', None, document['target'], *self._agent_were(None))}
         if 'roles' in document:
             document['roles'] = {role: None if bound is None else {
-                **bound, **self._facts(f'{field}.document.roles.{role}', bound['hostId'])}
+                **bound, **self._kept(f'{field}.document.roles.{role}', role, bound, *self._agent_were(role))}
                 for role, bound in document['roles'].items()}
         leads = self._leads(own)
         return {'agentId': agent_id, 'preset': preset, 'document': document,

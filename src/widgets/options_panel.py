@@ -56,6 +56,7 @@ class OptionsPanel(Gtk.Box):
         # The window's directory of hosts, which the host list is read from.
         self.directory = None
         self.host_list: List[Dict[str, Any]] = []
+        self.listing_hosts = False  # while the application selects a host, or puts the hosts in the drop-down
         self.schema_text = ''
         self._schema_dialog = None
         self._restoring_options = False
@@ -569,21 +570,33 @@ class OptionsPanel(Gtk.Box):
         if not host_names:
             host_names = [_("No hosts configured")]
         
-        string_list = Gtk.StringList.new(host_names)
-        self.host_dropdown.set_model(string_list)
+        self.listing_hosts = True  # what the list selects is nobody's choice
+        try:
+            string_list = Gtk.StringList.new(host_names)
+            self.host_dropdown.set_model(string_list)
         
-        target_idx = 0
-        for i, h in enumerate(hosts):
-            if h.get('default', False):
-                target_idx = i
-                break
+            target_idx = 0
+            for i, h in enumerate(hosts):
+                if h.get('default', False):
+                    target_idx = i
+                    break
                 
-        for i, host in enumerate(hosts):
-            if host['id'] == selected_id:
-                target_idx = i
-                break
-        if hosts:
-            self.host_dropdown.set_selected(target_idx)
+            for i, host in enumerate(hosts):
+                if host['id'] == selected_id:
+                    target_idx = i
+                    break
+            if hosts:
+                self.host_dropdown.set_selected(target_idx)
+        finally:
+            self.listing_hosts = False
+
+    def select_host_at(self, index: int) -> None:
+        """Select a host in the drop-down, as the application does: what a person selects, they select there."""
+        self.listing_hosts = True
+        try:
+            self.host_dropdown.set_selected(index)
+        finally:
+            self.listing_hosts = False
 
     def get_selected_host(self) -> Optional[Dict[str, Any]]:
         """Returns the currently selected host configuration."""

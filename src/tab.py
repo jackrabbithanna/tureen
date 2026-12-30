@@ -110,7 +110,7 @@ class ChatEditor(Gtk.Box):
         self.options_panel.watch_draft(self._settings_edited)
         self.chat_input.thinking_dropdown.connect('notify::selected', self._settings_edited)
         self.chat_input.connect('choice-changed', self._settings_edited)
-        self.options_panel.host_dropdown.connect('notify::selected', self._settings_edited)
+        self.options_panel.host_dropdown.connect('notify::selected', self._host_edited)
         self.chat_input.model_dropdown.connect('notify::selected', self._model_edited)
         self.fold_button.connect('notify::active', lambda *args: self._folded())
         self.pages.connect('notify::visible-child-name', lambda *args: self.update_context())
@@ -340,6 +340,15 @@ class ChatEditor(Gtk.Box):
             if self.draft.dirty:
                 self.draft.changed()
 
+    def _host_edited(self, *args):
+        if not self.options_panel.listing_hosts:
+            self._settings_edited()
+            return
+        # The hosts were listed again, as one was added, changed or removed: no setting the person changed.
+        if self.draft is not None and self.draft.dirty:
+            self.draft.changed()
+        self.drop_count()
+
     def _settings_edited(self, *args):
         if (self.draft is not None and not self.draft.restoring
                 and not getattr(self.chat_input, '_setting_thinking', False)):
@@ -407,7 +416,7 @@ class ChatEditor(Gtk.Box):
     def select_host(self, host_id):
         for index, host in enumerate(self.options_panel.host_list):
             if host['id'] == host_id:
-                self.options_panel.host_dropdown.set_selected(index)
+                self.options_panel.select_host_at(index)
                 return
 
     def read_input(self, prompt):

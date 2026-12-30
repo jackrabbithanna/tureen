@@ -200,6 +200,7 @@ NOT_MIRRORED = {
     'recipe_store': 'A view never opens the store.',
     'agent_store': 'A view never opens the store.',
     'project_store': 'A view never opens the store.',
+    'asking': 'What is asked of a project’s models is decided in the engine, and a client has it as an error.',
     'skill_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
     'folder_store': 'A view never opens the store.',

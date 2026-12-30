@@ -953,6 +953,9 @@ def cannot_send(reason: str, model: str, host_name: Optional[str], role: Optiona
         return f'{who} cannot see images, so it cannot be sent them.'
     if reason == chat_run.NO_DOCUMENTS:
         return f'{who} cannot read PDF documents, so it cannot be sent them.'
+    if reason == chat_run.NOT_AGREED:
+        return (f'{who} is not what the default of this session\'s project was saved with, and the user has not agreed to it, so it '
+                'was not asked. Tell the user, who is asked with the next message.')
     return f'{who} cannot be asked.'
 
 
@@ -1149,6 +1152,9 @@ class _AsksAModel(Tool):
         host = self.app.storage.get_host(risk.host_id)
         if host is None:
             raise ToolError(f'The host of {risk.model} no longer exists.')
+        if ctx.led is not None and ctx.led(host, risk.model) is not None:
+            from .. import chat_run  # late: chat_run imports this module
+            raise ToolError(cannot_send(chat_run.NOT_AGREED, risk.model, host['name'], None, _named_of(ctx)))
         try:
             reserved = model_key(host, risk.model) in self.app.services.models.reserved
         except (ProviderError, ValueError):  # an address that is not one: the request to it says so
@@ -1272,7 +1278,7 @@ class GenerateText(_AsksAModel):
         try:
             _found, connection, sees, details = chat_run.check_target(self.app, {'hostId': host_id, 'model': model},
                                                                       wire, False, cancel, access=ctx.plan_access,
-                                                                      action='tool')
+                                                                      action='tool', led=ctx.led)
         except RequestCancelled:
             return self.stopped(host, model, ctx)
         except chat_run.CannotSend as exc:
