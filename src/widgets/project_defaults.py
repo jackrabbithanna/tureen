@@ -140,27 +140,17 @@ class Choices:
         """The message was taken: what the run kept is what its models are judged by from now on."""
         for picker in self.tab.targets:
             picker.picked = None
+        self.tab.host_look.again()
 
 
-class Giving:
-    """A tab's side of its project's defaults (see the module), made by its `ProjectButton`. `note` says which of them could not be
-    used, `taking` that they are on their way."""
+class AsksModels:
+    """What asks the person before a model is used whose host is not what they knew it as, over `tab`: a tab, by its `Giving`, or a page of the
+    Activity window, which sends nothing but answers. One question at a time."""
 
-    def __init__(self, tab: Any, button: Any) -> None:
-        self.button = button  # the tab's `ProjectButton`, which draws before the tab has it
-        self.tab, self.engine, self.directory = tab, tab.engine, tab.context.directory
-        self.kind: Optional[str] = tab.mode if tab.mode in KINDS and getattr(tab, 'recipe', None) is None else None
-        self.note = Gtk.Label(wrap=True, xalign=0, visible=False, css_classes=['dim-label'])
-        self.taking = False
-        self.entry: Optional[Gtk.Widget] = None  # Save as Project Defaults in the tab's own menu, shown while it can be used
+    def __init__(self, tab: Any, engine: Any, directory: Any) -> None:
+        self.tab, self.engine, self.directory = tab, engine, directory
+        self.kind: Optional[str] = None  # the tab's among those a project has defaults for
         self.question: Optional[Adw.AlertDialog] = None  # the one shown now, closed with the tab
-        self._lines: Any = None  # what the note says, of the model used now
-        self._panel: Any = None
-        self._input: Any = None
-        self._asks = ''  # while it asks whether a project's settings are used, that project's name
-        # The project left last with instructions given back, its id and they, for the toast that says so and its Undo.
-        self.left: Optional[tuple] = None
-        self._asked = 0
         self.closed = False
 
     def close(self) -> None:
@@ -173,7 +163,151 @@ class Giving:
             question.force_close()
 
     def _there(self) -> bool:
-        return not self.closed and not self.tab.closing
+        return not self.closed and not getattr(self.tab, 'closing', False)
+
+    def ask_models(self, sent: Any, says: Says, finish: Callable[[], Any], resume: Optional[Callable[[list], None]] = None, over: Any = None) -> None:
+        """The engine refused `sent.params` until the person says yes to its models (`sent.asked`, the error): ask, and send again or
+        not. `sent` is then as the worker that sent it would have left it, and `finish` is called; the tab stays sending until then. With
+        `resume` nothing was sent yet (a chat's Autocompact was refused): a yes calls that with the models instead. It is asked over the window `over`, while
+        that is open, or, with None, over the tab."""
+        error = sent.asked
+        # In a session begun with no project's default there is none to change from now on, nor for a tab that saves none.
+        models, project_id, kind = error.data['models'], error.data['project'], self.kind
+        engine = self.engine
+
+        def ended(words: str = '') -> None:
+            sent.asked, sent.error = None, words
+            finish()
+
+        def look() -> Any:
+            project = engine.get_project({'id': project_id})
+            return project_id, renewed(engine, project, str(kind), models)
+
+        def ask_now(found: Any, _error: Any) -> None:
+            if not self._there():
+                ended()
+                return
+            again = found[1] if found is not None else None  # what the project's default would be, and is
+            dialog = Adw.AlertDialog(heading=project_models.heading(models), body=project_models.body(models, line))
+            dialog.add_response('cancel', _('Cancel'))
+            if again is not None:
+                dialog.add_response('from-now-on', _('Use This from Now On'))
+            dialog.add_response('yes', _('Yes'))
+            dialog.set_default_response('cancel')
+            dialog.set_close_response('cancel')
+
+            def answered(_dialog: Any, response: str) -> None:
+                self.question = None
+                if response not in ('yes', 'from-now-on') or not self._there():
+                    ended()
+                    return
+                kept = {'id': project_id, **again} if response == 'from-now-on' and again is not None else None
+                if resume is None:
+                    self._send_agreed(sent, says, models, kept, finish)
+                else:
+                    self._keep_agreed(kept, partial(resume, models))
+            dialog.connect('response', answered)
+            self.question = dialog
+            if over is None or not over.get_mapped():
+                dialog.present(self.tab)
+                return
+            # That window closed is a Cancel: the dialog goes with it, and would say nothing.
+            closing = over.connect('close-request', lambda _window: dialog.force_close() if self.question is dialog else None)
+            dialog.connect('response', lambda *_args: over.disconnect(closing))
+            dialog.present(over)
+        if project_id is None or kind is None:
+            ask_now(None, None)
+            return
+        try:
+            self.directory.call_apart('project-defaults', look, ask_now)
+        except RuntimeError:  # the workers were shut down as the application quit
+            ended()
+
+    def _keep_agreed(self, kept: Optional[dict], then: Callable[[], None]) -> None:
+        """The project's default changed first, where the person said so (`kept`): refused, why is said, and it goes on all the same."""
+        def done(_result: Any, error: Any) -> None:
+            if error is not None and self._there():
+                self._refused(error)
+            then()
+        if kept is None:
+            then()
+        else:
+            try:
+                self.directory.call(self.engine.put_project, done, kept)
+            except RuntimeError:  # the workers were shut down as the application quit
+                then()
+
+    def _send_agreed(self, sent: Any, says: Says, models: list, kept: Optional[dict], finish: Callable[[], Any]) -> None:
+        """Send again with the person's yes, the project's default changed first where they said so (`kept`): refused, why is said, and
+        the message is sent all the same."""
+        engine, found = self.engine, SimpleNamespace(refused=None)
+
+        def work() -> None:
+            sent.asked, sent.error = None, ''
+            if kept is not None:
+                try:
+                    engine.put_project(kept)
+                except Exception as error:
+                    found.refused = error
+            try:
+                sent.task = engine.send(says.of(sent.params, models))
+                made = engine.get_session({'contextId': sent.task['contextId']})
+                sent.title = made['title'] if made else None
+            except ProjectModelsError as error:
+                sent.asked = error  # changed again since: asked again
+            except Exception as error:
+                if sent.task is None and isinstance(error, (ConnectionClosed, TimeoutError)) and hasattr(sent, 'unanswered'):
+                    sent.unanswered = sent.params
+                sent.raised = error
+                sent.error = str(error) or _('Error occurred.')
+
+        def done(_result: Any, _error: Any) -> None:
+            if found.refused is not None and self._there():
+                self._refused(found.refused)
+            finish()
+        try:
+            self.directory.call(work, done)
+        except RuntimeError:  # as above
+            sent.asked, sent.error = None, ''
+            finish()
+
+    def ask_answer(self, params: dict, error: ProjectModelsError, done: Callable[[Any, Any], None], over: Any = None) -> None:
+        """The engine refused an answer to a run that waits (`params`) until the person says yes to its models: ask, and send it again or not.
+        `done(task, error)`: the task it was taken by, or what refused it, or neither where the person said no, and the run waits as it did. `over`, the
+        window it was given in, where that is not the tab's."""
+        sent = SimpleNamespace(task=None, error='', title=None, params=params, asked=error, raised=None)
+
+        def ended() -> None:
+            if sent.asked is not None and sent.task is None:
+                self.ask_answer(params, sent.asked, done, over)  # changed again since
+            else:
+                if sent.task is not None and hasattr(self.tab, 'host_look'):  # a page of the Activity window has no pickers
+                    self.tab.host_look.again()
+                done(sent.task, None if sent.task is not None else sent.raised)
+        self.ask_models(sent, Says(None, None, None), ended, over=over)
+
+    def _refused(self, error: Any) -> None:
+        toast(self.tab, visible_line(str(error) or _('Error occurred.')))
+
+
+class Giving(AsksModels):
+    """A tab's side of its project's defaults (see the module), made by its `ProjectButton`. `note` says which of them could not be
+    used, `taking` that they are on their way."""
+
+    def __init__(self, tab: Any, button: Any) -> None:
+        self.button = button  # the tab's `ProjectButton`, which draws before the tab has it
+        super().__init__(tab, tab.engine, tab.context.directory)
+        self.kind = tab.mode if tab.mode in KINDS and getattr(tab, 'recipe', None) is None else None
+        self.note = Gtk.Label(wrap=True, xalign=0, visible=False, css_classes=['dim-label'])
+        self.taking = False
+        self.entry: Optional[Gtk.Widget] = None  # Save as Project Defaults in the tab's own menu, shown while it can be used
+        self._lines: Any = None  # what the note says, of the model used now
+        self._panel: Any = None
+        self._input: Any = None
+        self._asks = ''  # while it asks whether a project's settings are used, that project's name
+        # The project left last with instructions given back, its id and they, for the toast that says so and its Undo.
+        self.left: Optional[tuple] = None
+        self._asked = 0
 
     def _busy(self) -> bool:
         """Whether a message of the tab is on its way, whose session begins with what the tab had."""
@@ -382,104 +516,7 @@ class Giving:
         if self.tab.strategy.chat_id is not None:
             draft.led = None
         self.say([])
-
-    def ask_models(self, sent: Any, says: Says, finish: Callable[[], Any], resume: Optional[Callable[[list], None]] = None) -> None:
-        """The engine refused `sent.params` until the person says yes to its models (`sent.asked`, the error): ask, and send again or
-        not. `sent` is then as the worker that sent it would have left it, and `finish` is called; the tab stays sending until then. With
-        `resume` nothing was sent yet (a chat's Autocompact was refused): a yes calls that with the models instead."""
-        error = sent.asked
-        # In a session begun with no project's default there is none to change from now on, nor for a tab that saves none.
-        models, project_id, kind = error.data['models'], error.data['project'], self.kind
-        engine = self.engine
-
-        def ended(words: str = '') -> None:
-            sent.asked, sent.error = None, words
-            finish()
-
-        def look() -> Any:
-            project = engine.get_project({'id': project_id})
-            return project_id, renewed(engine, project, str(kind), models)
-
-        def ask_now(found: Any, _error: Any) -> None:
-            if not self._there():
-                ended()
-                return
-            again = found[1] if found is not None else None  # what the project's default would be, and is
-            dialog = Adw.AlertDialog(heading=project_models.heading(models), body=project_models.body(models, line))
-            dialog.add_response('cancel', _('Cancel'))
-            if again is not None:
-                dialog.add_response('from-now-on', _('Use This from Now On'))
-            dialog.add_response('yes', _('Yes'))
-            dialog.set_default_response('cancel')
-            dialog.set_close_response('cancel')
-
-            def answered(_dialog: Any, response: str) -> None:
-                self.question = None
-                if response not in ('yes', 'from-now-on') or not self._there():
-                    ended()
-                    return
-                kept = {'id': project_id, **again} if response == 'from-now-on' and again is not None else None
-                if resume is None:
-                    self._send_agreed(sent, says, models, kept, finish)
-                else:
-                    self._keep_agreed(kept, partial(resume, models))
-            dialog.connect('response', answered)
-            self.question = dialog
-            dialog.present(self.tab)
-        if project_id is None or kind is None:
-            ask_now(None, None)
-            return
-        try:
-            self.directory.call_apart('project-defaults', look, ask_now)
-        except RuntimeError:  # the workers were shut down as the application quit
-            ended()
-
-    def _keep_agreed(self, kept: Optional[dict], then: Callable[[], None]) -> None:
-        """The project's default changed first, where the person said so (`kept`): refused, why is said, and it goes on all the same."""
-        def done(_result: Any, error: Any) -> None:
-            if error is not None and self._there():
-                self._refused(error)
-            then()
-        if kept is None:
-            then()
-        else:
-            try:
-                self.directory.call(self.engine.put_project, done, kept)
-            except RuntimeError:  # the workers were shut down as the application quit
-                then()
-
-    def _send_agreed(self, sent: Any, says: Says, models: list, kept: Optional[dict], finish: Callable[[], Any]) -> None:
-        """Send again with the person's yes, the project's default changed first where they said so (`kept`): refused, why is said, and
-        the message is sent all the same."""
-        engine, found = self.engine, SimpleNamespace(refused=None)
-
-        def work() -> None:
-            sent.asked, sent.error = None, ''
-            if kept is not None:
-                try:
-                    engine.put_project(kept)
-                except Exception as error:
-                    found.refused = error
-            try:
-                sent.task = engine.send(says.of(sent.params, models))
-                made = engine.get_session({'contextId': sent.task['contextId']})
-                sent.title = made['title'] if made else None
-            except ProjectModelsError as error:
-                sent.asked = error  # changed again since: asked again
-            except Exception as error:
-                if sent.task is None and isinstance(error, (ConnectionClosed, TimeoutError)) and hasattr(sent, 'unanswered'):
-                    sent.unanswered = sent.params
-                sent.error = str(error) or _('Error occurred.')
-
-        def done(_result: Any, _error: Any) -> None:
-            if found.refused is not None and self._there():
-                self._refused(found.refused)
-            finish()
-        try:
-            self.directory.call(work, done)
-        except RuntimeError:  # as above
-            sent.asked, sent.error = None, ''
-            finish()
+        self.tab.host_look.again()
 
     # Saving.
 
@@ -539,9 +576,6 @@ class Giving:
             else:
                 toast(self.tab, _('Saved as the default of “{project}”').format(project=name))
         self.directory.call(self.engine.put_project, done, {'id': project_id, 'defaults': part, 'defaultsWere': were})
-
-    def _refused(self, error: Any) -> None:
-        toast(self.tab, visible_line(str(error) or _('Error occurred.')))
 
 
 # A decision's and an image's tab, whose one setting a project gives is the model of their `picker`.

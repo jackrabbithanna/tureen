@@ -104,7 +104,7 @@ from ..engine import names
 from ..engine import records as rec
 from ..engine.client import HOLD_SECONDS, CallTimedOut
 from ..engine.connection import ConnectionClosed
-from ..engine.errors import EngineError, TaskGenerationMismatchError, TaskNotCancelableError, TaskNotFoundError
+from ..engine.errors import EngineError, ProjectModelsError, TaskGenerationMismatchError, TaskNotCancelableError, TaskNotFoundError
 from ..engine.feed import STOPPED, UNCLOSED
 from ..engine.reader import Follower, RunReader
 from . import chatgpt, statuses
@@ -1583,6 +1583,10 @@ class Runner:
                     return  # another answer came first
             except ConnectionClosed:
                 return  # the service went, which the follower says
+            except ProjectModelsError as error:
+                self.printer.say(str(error))  # what changed, and that the window asks: a command says no yes
+                self._wait_for_window(asked)
+                return
             except (EngineError, ValueError) as error:
                 self.printer.say(not_yours_words() if not_yours(error) else str(error))
                 self.failed = True
@@ -1593,6 +1597,17 @@ class Runner:
             ANSWERS))
         self.failed = True
         self._cancel()
+
+    def _wait_for_window(self, asked: Asked):
+        """The run waits on for an answer in Tureen's window: wait with it, as `--ask-window` does, until it moves on or is stopped."""
+        from .approver import Window  # late: it imports this module
+        window = Window(self.output)
+        self.printer.moved_words = functools.partial(window.moved, asked)
+        try:
+            window.wait(asked)
+        finally:
+            self.printer.moved_words = None
+        self._react()
 
     def _documents(self, question: Question) -> dict:
         """The text of each version of the plan document the interrupts of `question` ask about, by its number, which the

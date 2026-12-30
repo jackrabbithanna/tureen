@@ -15,18 +15,20 @@ question has its picker (`role_picker.Pickers`), kept while it waits. The plan's
 document, whose text is read here once by its number (`document`, WP-331) and drawn on its card.
 
 Who may answer is the engine's (WP-108): a window may answer any run, so the view only says when its buttons may be
-pressed (`may_answer`), and what the engine refuses is said in words. A run whose outside client asks its own user
+pressed (`may_answer`), and what the engine refuses is said in words. Where the host of one of the run's models is not what it was as
+the message was sent, the engine refuses the answer until the person says yes (`ProjectModelsError`): `ask` asks them (`project_defaults.AsksModels.ask_answer`) and sends
+it again; said no to, the run waits as it did and its card is as it was. A run whose outside client asks its own user
 (WP-137, `asks_client`) is the client's alone to answer: its card offers no answer, and says so. A question of an agent
 an outside client started (WP-360) says above it whose run asks (`started_words`)."""
 from gettext import gettext as _
 import uuid
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from ..agent.request import pause_answer_params
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
-from ..engine.errors import TaskGenerationMismatchError
+from ..engine.errors import ProjectModelsError, TaskGenerationMismatchError
 from ..engine.names import PLAN_VERSION
 from ..run_words import boxes_of, is_compact, walk
 from .approval_card import answer_payload, chosen, executors, role_chosen, role_question
@@ -94,16 +96,19 @@ class Answering:
     `profile` the one its runs resolve a role's models for. `closing()` says the view is closing, which sends no
     answer and stops a run an answer in flight set working; `blocked()` that no button may be pressed now; `gone()`
     that the view is disposed; `said(words)` gives the view an answer's failure ('' when there is none) and
-    `refresh()` has it draw its cards and controls again; `cancel(task_id)` stops a run."""
+    `refresh()` has it draw its cards and controls again; `cancel(task_id)` stops a run; `ask(params, error, done, over)` asks before a
+    model is used whose host is another now, over the window `over` or, with None, the view's."""
 
     def __init__(self, engine, directory, timeline, call: Callable, *, session: Callable, profile: str,
                  closing: Callable, blocked: Callable, gone: Callable, said: Callable, refresh: Callable,
-                 cancel: Callable) -> None:
+                 cancel: Callable, ask: Callable) -> None:
         self.engine, self.directory, self.timeline, self.call = engine, directory, timeline, call
         self.session, self.profile = session, profile
         self.closing, self.blocked, self.gone = closing, blocked, gone
-        self.refresh, self.cancel = refresh, cancel
+        self.refresh, self.cancel, self.ask = refresh, cancel, ask
         self._said = said
+        # The window the answer being given is given in, where that is not the view's own (the plan's), which sets it: a question is asked over it.
+        self.over: Any = None
         # The words of the last answer's failure, for the plan's window (WP-332), which answers here too.
         self.failure = ''
         # The generation each waiting run had when the view read it waiting: what an answer is sent with.
@@ -114,7 +119,7 @@ class Answering:
         self.choices: dict = {}
         self.answering = False
         # An answer given before the run's generation was read: (task id, the params' maker, the stale words,
-        # the ids of the questions it answers, what is done once it is taken).
+        # the ids of the questions it answers, what is done once it is taken, what where the person said no to its model, the window it was given in).
         self.held: Optional[tuple] = None
         # The versions of the plan document the plan's questions name, by (session, version): the text, or None for one
         # that is not there; one being read, or that could not be, is in `documents_reading` or `documents_failed`.
@@ -160,7 +165,7 @@ class Answering:
             if held is not None:
                 self.held = None
                 if read and not self.closing() and self._asked_now() == held[3]:
-                    self._send(task_id, held[1], held[2], self.generations[task_id], held[4])
+                    self._send(task_id, held[1], held[2], self.generations[task_id], *held[4:])
                     return
                 self.answering = False  # it moved on, or could not be read: nothing is sent
                 if not self.gone() and not self.closing():
@@ -245,36 +250,60 @@ class Answering:
         entries = [ev.resume_entry(each.fields['interruptId'], payload=answer_payload(choices[each.fields['interruptId']]))
                    for each in asked]
         self.choices.pop(task_id, None)
+        others = {key: choice for key, choice in choices.items() if key != interrupt_id}
+
+        def undone():
+            if others:
+                self.choices.setdefault(task_id, others)  # the card pressed last is as it was, and the others keep their answers
         self.answer(task_id, lambda generation: rec.send_params(
             rec.resume_message(str(uuid.uuid4()), task_id, entries), if_generation_match=int(generation)),
-            stale=_('This question has already been answered.'))
+            stale=_('This question has already been answered.'), undone=undone)
         self.timeline.relabel()
 
-    def answer(self, task_id, make, stale='', done=None):
+    def answer(self, task_id, make, stale='', done=None, undone=None):
         """Answer a waiting run with `make(generation)`'s params, sent with the generation it had when the view
         drew it, so an answer to a run that has moved on since is refused (`stale` says so). Given before the
-        generation was read, it is held until it is (`read_generation`). `done()` once it was taken."""
+        generation was read, it is held until it is (`read_generation`). `done()` once it was taken; `undone()` where
+        the person said no to a model whose host changed, and it was not."""
         if self.answering or self.closing():
             return
         self.answering, self.failure = True, ''
         generation = self.generations.get(task_id)
         if generation is None:
-            self.held = (task_id, make, stale, self._asked_now(), done)
+            self.held = (task_id, make, stale, self._asked_now(), done, undone, self.over)
             if task_id not in self.reading:
                 self.read_generation(task_id)
             self.refresh()
             return
         self.refresh()
-        self._send(task_id, make, stale, generation, done)
+        self._send(task_id, make, stale, generation, done, undone, self.over)
 
     def _asked_now(self) -> frozenset:
         """The ids of the questions the newest run asks now: what a held answer answers."""
         reader = self.newest()
         return frozenset(item.fields.get('interruptId') for item in (open_questions(reader) if reader else ()))
 
-    def _send(self, task_id, make, stale, generation, done=None):
-        def answered(_task, error):
+    def _send(self, task_id, make, stale, generation, done=None, undone=None, over=None):
+        made = []  # the params as sent, for the same answer sent again with a yes
+
+        def send():
+            made.append(make(generation))
+            return self.engine.send(made[-1])
+
+        def answered(task, error):
+            if isinstance(error, ProjectModelsError) and not self.gone() and not self.closing():
+                self.ask(made[-1], error, answered, over)  # nothing of it is taken: no card answers until they have said
+                return
             self.answering = False
+            if error is None and task is None:  # the person said no: the run waits as it did
+                if not self.gone():
+                    if undone is not None:
+                        undone()
+                    self.said('')
+                    if self.unread_generation(self.newest()):
+                        self.read_generation(task_id)
+                    self.refresh()
+                return
             if error is None:
                 if self.generations.get(task_id) == generation:
                     self.generations.pop(task_id, None)  # spent; one read since is the run's new wait's
@@ -294,7 +323,7 @@ class Answering:
                 if self.unread_generation(self.newest()):
                     self.read_generation(task_id)  # waiting again at once: its new question is answered as well
             self.refresh()
-        self.call(lambda: self.engine.send(make(generation)), answered)
+        self.call(send, answered)
 
     def carry_on(self):
         """Continue the newest run, paused: its pause answered `resolved`, so it goes on from its log."""

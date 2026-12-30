@@ -7,7 +7,7 @@ was deleted gives the built-in one its default names, else Agent, with what diff
 host does not have give none, and the tab's own is what any other tab begins with. A sentence says each (`taken_words`; `kept_words` in a
 tab moved in that keeps its own settings). A host that does not answer is not one that is gone, nor is one that takes longer than
 `LOOK_SECONDS`, in which every host is asked at once (`look`): its model is chosen all the same, and nothing is sent until the host
-has listed it. What was kept beside a model as the default was set (`KEPT`: the host's type and address, whether it was near and
+has listed it. A host the person is to be asked about first is asked nothing at all (`held`), and its model is chosen as it was kept. What was kept beside a model as the default was set (`KEPT`: the host's type and address, whether it was near and
 whether paid) is in `Model.kept`, of the model chosen in `Given.model`, of each role's in `Given.roles`. It is empty where the agent
 was changed since to lead to another model. A host with another type or address since is said (`elsewhere`), one renamed is not.
 
@@ -198,16 +198,29 @@ def listed(engine: Any, host: Optional[dict], model: str, kind: Optional[str]) -
         return None
 
 
-def look(engine: Any, hosts: dict, wanted: list, seconds: Optional[float] = None) -> dict:
+def held(hosts: dict, uses: list) -> frozenset:
+    """The ids of the hosts the person is to be asked about before they are used, by `project_models.asks`: of `uses`, (the binding of a default's,
+    the entry it is judged by, None for none)."""
+    found = set()
+    for binding, kept in uses:
+        host = hosts.get(binding['hostId'])
+        if host is not None and kept is not None and project_models.asks(kept, {
+                'hostId': host['id'], 'model': binding['model'], **(project_models.seen({**host, 'hostname': host['url']}) or {})}):
+            found.add(host['id'])
+    return frozenset(found)
+
+
+def look(engine: Any, hosts: dict, wanted: list, seconds: Optional[float] = None, unasked: frozenset = frozenset()) -> dict:
     """`listed` for each (binding, kind) of `wanted`, by (its host's id, its model, the kind): every one is asked at once, and one
-    with no answer within `LOOK_SECONDS` in all is None, as of a host that does not answer."""
+    with no answer within `LOOK_SECONDS` in all is None, as of a host that does not answer, and as of one of `unasked` (`held`), which is asked nothing."""
     found: dict = {}
     asked = {(bound['hostId'], bound['model'], kind) for bound, kind in wanted}
 
     def ask(key: tuple) -> None:
         host_id, model, kind = key
         found[key] = listed(engine, hosts.get(host_id), model, kind)
-    threads = [threading.Thread(target=ask, args=(key,), name='TureenDefaults', daemon=True) for key in asked]
+    threads = [threading.Thread(target=ask, args=(key,), name='TureenDefaults', daemon=True) for key in asked
+               if key[0] not in unasked]
     ends = time.monotonic() + (LOOK_SECONDS if seconds is None else seconds)
     for thread in threads:
         thread.start()
@@ -304,7 +317,9 @@ def _agent(engine: Any, hosts: dict, types: dict, agent: dict, made: Given, prof
         before(made.led, hosts, types, target if isinstance(target, dict) else None, roles)
     kinds = {role['name']: role['kind'] for role in engine.list_roles({'profile': profile})['roles']} if roles else {}
     looks = look(engine, hosts, [*([(target, 'chat')] if isinstance(target, dict) else ()),
-                                 *((binding, kinds.get(role)) for role, binding in roles.items())])
+                                 *((binding, kinds.get(role)) for role, binding in roles.items())],
+                 unasked=held(hosts, [*([(target, first)] if isinstance(target, dict) else ()), *(
+                     (binding, ((made.led or {}).get('roles') or {}).get(role)) for role, binding in roles.items())]))
     if isinstance(target, dict):
         made.model = model_of(looks, target, 'chat', target_kept)
         if made.model is None:
@@ -425,7 +440,7 @@ def given(engine: Any, project: dict, kind: str, profile: str = PROFILE, named: 
             made.led = project_models.part(project['id'], entry)
             if before is not None:
                 before(made.led, hosts, types, kept, {})
-            made.model = model_of(look(engine, hosts, [(kept, kind)]), kept, kind, kept)
+            made.model = model_of(look(engine, hosts, [(kept, kind)], unasked=held(hosts, [(kept, entry)])), kept, kind, kept)
             made.elsewhere = _elsewhere(hosts, types, [entry] if entry else [])
             if made.model is None:
                 made.model_gone = line(kept['model']), host_words(hosts.get(kept['hostId']), kept)

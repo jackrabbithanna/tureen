@@ -4,17 +4,17 @@
 
 <img src="./data/icons/hicolor/scalable/apps/io.github.jackrabbithanna.Tureen.svg" width="128" height="128"></img>
 
-**Native GNOME client for local and cloud AI**
+**Native GNOME AI Agent and client for local and cloud AI**
 
 [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai), [Ubuntu Inference Manager](https://github.com/canonical/inference), [OpenAI](https://openai.com), [Anthropic](documentation/hosts-and-providers.md#anthropic), [Google Gemini](documentation/hosts-and-providers.md#google-gemini), [OpenRouter](https://openrouter.ai), the [Vercel AI Gateway](https://vercel.com/ai-gateway), and more.<br>
-Chat, compare models, generate images, create local RAG collections, and give agents tasks.
+Chat, compare models, generate images, create local RAG collections, and full featured agentic development environment.
 
 *Formerly known as Gnollama.*
 </div>
 
 ## Description
 
-**Tureen** is a native GNOME client for local and cloud AI models. It brings many model providers together in one responsive Linux desktop app: chat with any of them, compare their answers side by side, let two models talk to each other, generate images, and ground answers in local RAG collections built from your own documents. Agents can work on a task with Tureen's tools, other MCP servers' tools, and the folders you grant them. All of it can also be used from a terminal, and other programs can use Tureen's tools over MCP.
+**Tureen** is a native GNOME AI Agent and client for local and cloud AI models. It brings many model providers together in one responsive Linux desktop app: chat with any of them, compare their answers side by side, let two models talk to each other, generate images, and ground answers in local RAG collections built from your own documents. Agents can work on a project with Tureen's tools, other MCP servers' tools, and the folders you grant them. All of it can also be used from a terminal, and other programs can use Tureen's tools over MCP.
 
 Whether you are developing, experimenting, or chatting with local models, Tureen makes it easy to run prompts across multiple local or remote hosts simultaneously.
 

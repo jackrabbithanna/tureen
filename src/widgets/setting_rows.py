@@ -49,6 +49,7 @@ from gettext import gettext as _
 from gi.repository import Adw, GLib, Gtk
 
 from ..engine.errors import EngineError
+from ..project_models import COMPACT
 from ..settings_descriptors import SettingRefused, validate
 from ..settings_policy import unstopped, unstopped_words
 from ..settings_registry import LIMIT_KEYS
@@ -478,10 +479,10 @@ class ModelSettingRow(SettingRow):
     """The row of a setting that names a model (step 15, WP-340): a role's picker (`picker`, `RolePicker`) of the chat
     models its owner says may be used (`set_allowed`), the descriptor's word for an empty value first. A choice is written
     at once; the empty one chosen in a session is written there as its own, so that it holds over what lies below it, and
-    elsewhere it takes the value away."""
+    elsewhere it takes the value away. `look`, a tab's `host_look.HostLook`, before a host that has changed is asked its models."""
 
-    def __init__(self, directory, engine, submit, descriptor, **given):
-        self.directory = directory
+    def __init__(self, directory, engine, submit, descriptor, look=None, **given):
+        self.directory, self.look = directory, look
         super().__init__(engine, submit, descriptor, **given)
 
     def _build(self):
@@ -490,6 +491,7 @@ class ModelSettingRow(SettingRow):
         # One above the other: side by side, with the word for an empty value, they ask for more than a narrow page has.
         self.picker = RolePicker(self.directory, 'chat', label,
                                  self.descriptor.empty() if self.descriptor.empty else _('None'), narrow=True)
+        self.picker.look, self.picker.place = self.look, {'leads': COMPACT}
         self.picker.set_valign(Gtk.Align.CENTER)
         self.picker.connect('changed', lambda picker: self._picked(picker.selection()))
         row.add_suffix(self.picker)

@@ -15,6 +15,7 @@ from typing import Any, Callable, Optional
 from . import events as ev
 from . import own
 from . import records as rec
+from ..project_models import unsaid
 from .errors import (ExtendedAgentCardNotConfiguredError, ExtensionSupportRequiredError, InvalidParamsError,
                      PushNotificationNotSupportedError, UnsupportedOperationError, VersionNotSupportedError)
 from .names import (A2A_VERSION, BRIDGE, BRIDGE_FORM, BRIDGE_FORMS, BRIDGE_MCP, CLIENT_KINDS, LIST_CHANGED, MCP,
@@ -284,6 +285,7 @@ def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
              'projects/list': lambda params, caller: engine.list_projects(params, may_call('notes/list', caller)),
              'projects/get': lambda params, caller: engine.get_project(params, may_call('notes/list', caller)),
              'projects/repository': engine._project_repository,
+             'sessions/get': lambda params, caller: _asks_for(caller, engine.get_session(params)),
              'collections/cancelSearch': engine._cancel_search, 'sessions/update': engine.update_session,
              'roles/set': engine.set_role,
              'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,
@@ -305,6 +307,33 @@ def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
                    for method, call in owned.items()]
 
 
+def _run_for(caller: Caller, run: Optional[dict]) -> Optional[dict]:
+    """A run's row as this caller is given it: what the run was sent for (`project_models.SENT`) holds the addresses of hosts, which are a window's to read."""
+    if run is None or caller.kind == 'window' and not caller.marked:
+        return run
+    return {**run, 'request': unsaid(run['request'])}
+
+
+def _page_for(caller: Caller, page: dict) -> dict:
+    return {**page, 'runs': [_run_for(caller, run) for run in page['runs']]}
+
+
+def _asks_for(caller: Caller, session: Optional[dict]) -> Optional[dict]:
+    """A session as this caller is given it, where it asked what a model would be asked about (`asks`): a window has all of it; a command the person typed
+    what its words say of what the model is judged by (`project_models.body`), so a host's name only where that is of another model; and a marked
+    connection, a program an agent started, that something is asked and nothing of what was kept."""
+    if session is None or 'asks' not in session or caller.kind == 'window' and not caller.marked:
+        return session
+
+    def given(item: dict) -> dict:
+        if caller.marked:
+            return {key: item[key] for key in ('role', 'hostId', 'model')}
+        was = item['was']
+        same = (was['hostId'], was['model']) == (item['hostId'], item['model'])
+        return {**item, 'was': {key: value for key, value in was.items() if key != 'hostName' or not same}}
+    return {**session, 'asks': [given(item) for item in session['asks']]}
+
+
 def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
     """Every call the in-process engine has, and A2A's others answered as the specification says. `holder_of(caller)`
     is the connection's holder (`Engine.holder`): the starter of its runs, and of the sessions it asks not to keep;
@@ -320,9 +349,9 @@ def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
         Method('events/subscribe', READ, _stream(engine, engine.subscribe_events, EVENT_NOTICE), stream=True),
         Method('runs/pause', WRITE, lambda _caller, params: engine.pause(params)),
         Method('runs/stopSubagent', WRITE, lambda _caller, params: engine.stop_subagent(params)),
-        Method('runs/get', READ, lambda _caller, params: engine.get_run(params)),
+        Method('runs/get', READ, lambda caller, params: _run_for(caller, engine.get_run(params))),
         Method('events/read', READ, lambda _caller, params: engine.read_events(params)),
-        Method('sessions/read', READ, lambda _caller, params: engine.read_session(params)),
+        Method('sessions/read', READ, lambda caller, params: _page_for(caller, engine.read_session(params))),
         Method('sessions/delete', WRITE, lambda _caller, params: engine.delete_session(params)),
         Method('SendStreamingMessage', WRITE,
                _unsupported(UnsupportedOperationError('Send the message, then subscribe to the task'))),

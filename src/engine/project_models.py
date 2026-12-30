@@ -39,6 +39,14 @@ run, a model it was not sent for, such as one a role was bound to since. A model
 a step of a recipe names by what a step before it made, and one the person chose on a run's question for a role's model. Each is as its host is
 then, but where the run was already sent for a model of the same host: that host's facts are what they were.
 
+**An answer to a run that waits** (`Asking.waiting`, `Engine._answer`: an approval or a refusal of a tool, a question answered, a plan's, the
+result of a call the person makes by hand, a pause gone on with) is looked at before it is taken, and so before the tool runs: the run goes on with what
+its models are told of it. It goes by what that run kept, the one rule of a stretch (`refused`), and is refused as a send is; the run goes on waiting. A window
+asks and sends the answer again with `modelsAgreed`: the run keeps from then on the host as it was agreed to (`agreed_since`), and so does the project's default. An
+answer in a terminal is refused in words, and a window's is waited for. **An answer after which no model is asked** (`goes_on`) is taken with no question: a round
+given up, a plan stopped, a run finished at its limit. **Two more are not refused**, since nobody could then say yes: a question that is closed
+because nobody answered it, and the answer of an outside client's own user, whose question no window may answer. The stretch looks, as after a wait in the queue.
+
 **What is of the project's default** (`uses`): the session's own model, for a turn, a decision, an image and an agent's run, and a
 compact made for a turn; and the model each role is bound to, by the session as the default bound it, or, where the default's was
 gone, by Preferences. Of any other run (a recipe's, a command's one call, a compact asked by hand) the own model is of it only where it
@@ -208,15 +216,15 @@ class Asking:
 
     def looks(self, settings: Optional[dict], record: dict, chosen: Iterable[dict] = (),
               before: Optional[Callable[[str, str], Optional[dict]]] = None, named: bool = False,
-              profile: str = 'tab', leads: Iterable[tuple] = ()) -> List[Look]:
+              profile: str = 'tab', leads: Iterable[tuple] = (), waits: bool = False) -> List[Look]:
         """The look at each model a run of `record` in a session of `settings` is sent for, before it starts (see the module). `chosen`, the
         models the message says the person chose; `named`, that they named the run's own in a command, which is their choice of it as
         its host is now; `before(host id, model)`, what an earlier run of the session kept of one, None for nothing; `profile`, the
         run's; `leads`, each other model the run is led to (`Engine._leads`), `{hostId, model}`, with what leads it there (`project_models.COMPACT`, `RECIPE`),
         None where it is the session's own model all the same. What is `asked` is `{role, hostId, model, hostName, hostType, typeName, address,
         near, paid, was}`: `was` what it is judged by, with its host's name where that is there, and beside them `chosen` true where that is
-        the person's own choice, `sent` true where it is an earlier run's, `among` true for one of several models of a run, `leads` what leads the run to it. A host that is
-        gone is not looked at: no request can go to it."""
+        the person's own choice, `sent` true where it is an earlier run's, or the run's own (`waits`), `among` true for one of several models of a run, `leads` what leads the run to it. A host that is
+        gone is not looked at: no request can go to it. `waits`: the run of `record` waits for an answer (`waiting`), and what it kept of a model decides alone."""
         settings = settings or {}
         found: dict = {}  # (role, host id, model) -> the entry of the default, None where it is no use of it
         for role, model, entry in uses(settings, record, self.binding) if settings.get(PART) else ():
@@ -232,6 +240,12 @@ class Asking:
             key = (None, model['hostId'], model['model'])
             found.setdefault(key, target if target is not None and same(target, model) else None)
             led_by[key] = lead
+        several = record['kind'] in SEVERAL
+        others = set()  # what the run came to know later, or by a name of a call's: neither its own model, a role's nor what a setting leads to
+        for item in record.get(SENT) or () if waits else ():
+            if not any((host_id, name) == (item['hostId'], item['model']) for _role, host_id, name in found):
+                found[(None, item['hostId'], item['model'])] = None
+                others.add((None, item['hostId'], item['model']))
         choices = {(each.get('role'), each['hostId'], each['model']): {name: value for name, value in each.items() if name != 'role'} for each in chosen}
         facts_of: dict = {}  # a host's row and facts, read once: one look
         looks = []
@@ -251,13 +265,19 @@ class Asking:
                 by = [(choice, {'chosen': True})]
             else:
                 kept = before(host_id, name) if before is not None else None
-                by = [(each, said) for each, said in ((entry, {}), (kept, {'sent': True})) if each is not None]
+                by = [(each, said) for each, said in ((None if waits and kept is not None else entry, {}), (kept, {'sent': True})) if each is not None]
             asked = next(((each, said) for each, said in by if asks(each, now)), None)
             looks.append(Look(role, now, entry, choice is not None, None if asked is None else {
                 'role': role, **now, 'hostName': row['name'], 'typeName': self.type_name(now['hostType']), **asked[1],
-                **({'among': True} if record['kind'] in SEVERAL else {}),
+                **({'among': True} if several or (role, host_id, name) in others else {}),
                 **({'leads': led_by[(role, host_id, name)]} if led_by.get((role, host_id, name)) else {}), 'was': self._was(asked[0])}))
         return looks
+
+    def waiting(self, settings: Optional[dict], record: dict, profile: str, leads: Iterable[tuple]) -> List[Look]:
+        """What is asked before an answer is taken of the run of `record`, which waits in a session of `settings`: a look at each model it is sent for
+        whose host is not what the run kept (see the module), or, of one it kept nothing of, what its project's default meant."""
+        return [look for look in self.looks(settings, record, (), lambda host_id, model: sent_for(record, host_id, model),
+                                            profile=profile, leads=leads, waits=True) if look.asked is not None]
 
     def _was(self, entry: dict) -> dict:
         was = self.host(entry['hostId'])
@@ -274,33 +294,91 @@ class Asking:
         if kept is None and (call or has_steps(record)):
             # Its one model, or a recipe's step's, which it may have named by another name of its host's.
             kept = next((item for item in record.get(SENT) or () if item['hostId'] == row['id']), None)
-        if kept is not None:
-            if not asks(kept, now):
-                return None
+        if kept is not None and not asks(kept, now):
+            return None
+        settings, one = (session or {}).get('settings') or {}, _one_call(record)
+        if one:  # what it reached, whichever way the call named it
+            record = {**record, 'arguments': {'model': {'host': row['id'], 'name': model}}}
+        led = bool(settings.get(PART)) and any(same(used, now) and asks(entry, now) for _role, used, entry in uses(settings, record, self.binding))
+        # A command's one call sent again is judged by its project's default first, and refused by that: these words say how to go on.
+        if kept is not None and not (one and led):
             # No message can be sent in the session of a call by itself.
             words = _('{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it '
                       'is now.') if call else _(
                 '{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to '
                 'be asked.')
-            return words.format(model=line(model), host=line(row['name']))
-        settings = (session or {}).get('settings') or {}
-        if not settings.get(PART):
-            return None
-        if _one_call(record):  # what it reached, whichever way the call named it
-            record = {**record, 'arguments': {'model': {'host': row['id'], 'name': model}}}
-        if any(same(used, now) and asks(entry, now) for _role, used, entry in uses(settings, record, self.binding)):
+        elif led:
             words = _('{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing '
-                      'was sent to it. Name a model with --model, or change the project’s defaults in Tureen’s window.') if _one_call(record) else _(
+                      'was sent to it. Name a model with --model, or change the project’s defaults in Tureen’s window.') if one else _(
                 '{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing '
                 'was sent to it. Send a message in this session to be asked.')
-            return words.format(model=line(model), host=line(row['name']))
-        return None
+        else:
+            return None
+        return words.format(model=line(model), host=line(row['name']))
+
+
+def goes_on(record: dict, asked: List[dict], entries: List[dict], results: List[dict]) -> bool:
+    """Whether the run of `record`, which waits with the questions `asked`, may ask a model after its answer: resume `entries`, or `results` of calls made
+    by hand. It may not after:
+
+    - a chat's round of calls by hand that is given up (Cancel); a failed search with the draft kept (Keep Draft, and Adjust); a plan that is stopped;
+    - a limit not raised (Finish Here), and a question about a call of the run's own agent, or for a role's model it needs, that is closed with no
+      answer, where no other answer of the round lets a call run: the run ends with what it has, its sub-agents stopped as they rest. One of a
+      sub-agent's closed ends that one, and the run's own agent goes on; one about the host's search left unanswered goes on without it;
+    - a refused call of a run that is that one call, or of a recipe's step: it ends so.
+
+    What cannot be told goes on, and is asked about."""
+    from ..agent import owner, plan_first
+    from ..chat_run import CANCELLED_RESULT, RETRY, WITHOUT, asked_after_search
+    from ..tools import executor, host_search, policy
+    from . import events as ev
+    if results:
+        return not (record['kind'] == 'chat' and any(each.get('error') == CANCELLED_RESULT for each in results))
+    given = {entry.get('interruptId'): entry for entry in entries}
+
+    def payload(item: dict) -> dict:
+        entry = given.get(item.get('id')) or {}
+        found = entry.get('payload') if entry.get('status') == ev.RESOLVED else None
+        return found if isinstance(found, dict) else {}
+    if record['kind'] == 'chat' and asked_after_search(asked):
+        return any(payload(item).get('optionId') in (RETRY, WITHOUT) for item in asked)
+    if any(plan_first.asked(item) is not None for item in asked):
+        return any(payload(item).get('optionId') in (plan_first.APPROVE, plan_first.REVISE) for item in asked)
+    if not asked:
+        return True
+    alone, ends = record['kind'] == 'tool' or has_steps(record), False
+    for item in asked:
+        ours, option = (item.get('metadata') or {}).get(ev.TUREEN) or {}, payload(item).get('optionId')
+        offered = option in [each.get('optionId') for each in ours.get('options') or () if isinstance(each, dict)]
+        if ours.get('asker') != executor.ASKER:
+            return True
+        if item.get('reason') == ev.LIMIT:
+            if offered and option == executor.LIMIT_RAISE:
+                return True
+            ends = True
+        elif item.get('reason') == ev.APPROVAL and isinstance(ours.get('tool'), str):
+            if offered and option in policy.ALLOWING or not offered and ours['tool'] == host_search.NAME:
+                return True
+            ends = ends or alone or not offered and owner.KEY not in item
+        elif ours.get('question') == executor.ROLE_QUESTION and not payload(item):
+            ends = ends or owner.KEY not in item
+        else:
+            return True
+    return not ends
 
 
 def kept(looks: List[Look]) -> List[dict]:
     """What a run whose `looks` were all found good or agreed to (`check`) keeps of what it is sent for (`SENT`): the facts those looks
     found, once for each model."""
     return list({(look.now['hostId'], look.now['model']): look.now for look in looks}.values())
+
+
+def agreed_since(record: dict, looks: List[Look]) -> List[dict]:
+    """What the run of `record` keeps of what it is sent for once the person said yes to `looks` as they answered it: those hosts as these
+    looks found them, the others as they were."""
+    now = {(item['hostId'], item['model']): item for item in kept(looks)}
+    held = {(item['hostId'], item['model']): item for item in record.get(SENT) or ()}
+    return list({**held, **now}.values())
 
 
 def settled(settings: dict, looks: List[Look]) -> Optional[dict]:
@@ -328,18 +406,20 @@ def settled(settings: dict, looks: List[Look]) -> Optional[dict]:
             **({'roles': roles} if roles else {})}
 
 
-def told(models: List[dict]) -> str:
-    """What is asked, for a client that cannot ask it."""
-    return body(models, line) + '\n\n' + _('Send a message in this session from Tureen’s window to be asked.')
+def told(models: List[dict], waits: bool = False) -> str:
+    """What is asked, for a client that cannot ask it; `waits`, of a run that goes on waiting for its answer."""
+    return body(models, line) + '\n\n' + (
+        _('The run still waits. Answer it in Tureen’s window to be asked.') if waits else
+        _('Send a message in this session from Tureen’s window to be asked.'))
 
 
-def check(looks: List[Look], agreed: Any, project: Optional[str]) -> None:
+def check(looks: List[Look], agreed: Any, project: Optional[str], waits: bool = False) -> None:
     """ProjectModelsError, of all that is asked, where some of it was not agreed to as it was found; `project`, the one whose default the
-    session was begun with, None for none."""
+    session was begun with, None for none; `waits`, for an answer (`told`)."""
     models = [look.asked for look in looks if look.asked is not None]
     said = [(item['role'], item['hostId'], item['model'], *(item[name] for name in FACTS)) for item in agreed]
     if any((item['role'], item['hostId'], item['model'], *(item[name] for name in FACTS)) not in said for item in models):
-        raise ProjectModelsError(told(models), {'project': project, 'models': models})
+        raise ProjectModelsError(told(models, waits), {'project': project, 'models': models})
 
 
-__all__ = ['Asking', 'LED', 'Look', 'check', 'facts', 'kept', 'settled', 'told', 'uses']
+__all__ = ['Asking', 'LED', 'Look', 'agreed_since', 'check', 'facts', 'goes_on', 'kept', 'settled', 'told', 'uses']

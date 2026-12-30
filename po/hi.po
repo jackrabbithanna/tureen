@@ -11939,8 +11939,8 @@ msgid "Model for Compact"
 msgstr "कॉम्पैक्ट करने का मॉडल"
 
 #: src/settings_registry.py
-msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
-msgstr "वह मॉडल जो किसी एजेंट का सत्र या चैट कॉम्पैक्ट करते समय सारांश लिखता है। बातचीत उस मॉडल के होस्ट को बिना पूछे भेजी जाती है, होस्ट सशुल्क हो तब भी। जहाँ वह मॉडल इसे नहीं लिख सकता, सत्र का अपना मॉडल लिखता है।"
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, also where the host is paid. You are asked first where that host has changed since a run of the session was last sent for that model. Where the model cannot write it, the session’s own does."
+msgstr "वह मॉडल जो किसी एजेंट का सत्र या चैट कॉम्पैक्ट करते समय सारांश लिखता है। बातचीत उस मॉडल के होस्ट को भेजी जाती है, होस्ट सशुल्क हो तब भी। आपसे पहले पूछा जाता है यदि सत्र का कोई रन उस मॉडल के लिए पिछली बार भेजे जाने के बाद वह होस्ट बदल गया हो। जहाँ वह मॉडल इसे नहीं लिख सकता, सत्र का अपना मॉडल लिखता है।"
 
 #: src/settings_registry.py
 msgid "The session’s own"
@@ -16894,6 +16894,14 @@ msgstr[0] "इसमें मॉडल को लगभग {0} अनुरो�
 msgstr[1] "इसमें मॉडल को लगभग {0} अनुरोध लगते हैं।"
 
 #: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it, and the compact is refused here, so it is not known how many requests it takes."
+msgstr "सारांश लिखने वाले मॉडल का होस्ट वैसा नहीं है जैसा था। उससे कुछ नहीं पूछा जाता और कॉम्पैक्ट करना यहाँ अस्वीकार किया जाता है, इसलिए यह ज्ञात नहीं है कि इसमें कितने अनुरोध लगेंगे।"
+
+#: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it until you say yes, so it is not known how many requests this takes."
+msgstr "सारांश लिखने वाले मॉडल का होस्ट वैसा नहीं है जैसा था। जब तक आप हाँ नहीं कहते, उससे कुछ नहीं पूछा जाता, इसलिए यह ज्ञात नहीं है कि इसमें कितने अनुरोध लगेंगे।"
+
+#: src/run_words.py
 #, python-brace-format
 msgid "It was rebuilt from the full history, in {0} request to the model."
 msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
@@ -20886,6 +20894,22 @@ msgstr "यह वैसा नहीं है जैसा आपके चु
 #: src/project_models.py
 msgid "This is not what it was when the last message was sent. Nothing has been sent."
 msgstr "यह वैसा नहीं है जैसा पिछला संदेश भेजे जाते समय था। कुछ नहीं भेजा गया है।"
+
+#: src/engine/project_models.py
+msgid "The run still waits. Answer it in Tureen’s window to be asked."
+msgstr "रन अब भी प्रतीक्षा कर रहा है। पूछे जाने के लिए Tureen की विंडो में उसका उत्तर दें।"
+
+#: src/widgets/host_look.py
+msgid "The host of this model is not what it was. Nothing is asked of it until you send and say yes, or open the list of models."
+msgstr "इस मॉडल का होस्ट वैसा नहीं है जैसा था। जब तक आप भेजकर हाँ नहीं कहते या मॉडलों की सूची नहीं खोलते, उससे कुछ नहीं पूछा जाता।"
+
+#: src/widgets/host_look.py
+msgid "Tureen could not find out whether the host of this model is what it was. Nothing is asked of it until you send, or open the list of models."
+msgstr "Tureen यह पता नहीं लगा सका कि इस मॉडल का होस्ट वैसा ही है जैसा था। जब तक आप भेजते नहीं या मॉडलों की सूची नहीं खोलते, उससे कुछ नहीं पूछा जाता।"
+
+#: src/widgets/host_look.py
+msgid "This host is not what it was when you chose it. Nothing is asked of it until you open the list of models."
+msgstr "यह होस्ट वैसा नहीं है जैसा आपके चुनते समय था। जब तक आप मॉडलों की सूची नहीं खोलते, उससे कुछ नहीं पूछा जाता।"
 
 #: src/project_models.py
 msgid "It was not so when you chose it."

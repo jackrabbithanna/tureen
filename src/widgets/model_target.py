@@ -11,8 +11,8 @@ from .options_panel import OptionsPanel
 
 
 class TargetPicker(Gtk.Box):
-    def __init__(self, context, changed, target=None, participant=False, kind='chat'):
-        """`kind` is the list of models offered: 'chat', 'decision', or 'image'."""
+    def __init__(self, context, changed, target=None, participant=False, kind='chat', look=None):
+        """`kind` is the list of models offered: 'chat', 'decision', or 'image'; `look`, the tab's `host_look.HostLook`."""
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, hexpand=True)
         self.participant = participant
         self.context, self.limits = context, ModelLimits(context)
@@ -26,6 +26,7 @@ class TargetPicker(Gtk.Box):
         self.input.services = context.services
         self.input.directory = context.directory
         self.input.kind = kind
+        self.input.look, self.input.picked = look, lambda: self.picked
         self.input.connection_box.get_parent().remove(self.input.connection_box)
         self.input.connection_box.prepend(self.panel.host_row)
         self.input.thinking_dropdown.get_parent().set_visible(participant)

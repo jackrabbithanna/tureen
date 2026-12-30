@@ -237,12 +237,14 @@ class RunChange:
 
     The record is an item of A2A's stream; the store writes into it the generation the change brings the run
     to, and the change's time where the item has one and none is given. `state` None leaves the state as it is;
-    a new state replaces `status_message` (A2A's `status.message`).
+    a new state replaces `status_message` (A2A's `status.message`). `sent`, given, is what the run is sent for from then on
+    (`project_models.SENT`).
     """
     record: Any
     state: Optional[str] = None
     status_message: Any = None
     usage: Any = None
+    sent: Any = None
 
 
 @dataclass
@@ -535,6 +537,13 @@ class RunDatabase(Repository):
             row = conn.execute('SELECT kind FROM runs WHERE session_id=? AND kind<>? ORDER BY ordinal DESC LIMIT 1',
                                (session_id, records.COMPACT)).fetchone()
         return None if row is None else row[0]
+
+    def newest_request(self, session_id):
+        """The request record of the session's newest run that is no compact; None with none."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT request FROM runs WHERE session_id=? AND kind<>? ORDER BY ordinal DESC LIMIT 1',
+                               (session_id, records.COMPACT)).fetchone()
+        return None if row is None else json.loads(row[0])
 
     def sent_for(self, session_id, host_id, model):
         """What the session's newest run that was sent for this model of this host kept of it (`project_models.SENT`), a compact's
@@ -1585,6 +1594,9 @@ class RunDatabase(Repository):
         if change.usage is not None:
             sets.append('usage=?')
             values.append(_dump(change.usage))
+        if change.sent is not None:
+            sets.append('request=json_set(request, ?, json(?))')
+            values += [f'$.{project_models.SENT}', _dump(change.sent)]
         conn.execute(f'UPDATE runs SET {", ".join(sets)} WHERE id=?', (*values, run['id']))
         if change.state in TERMINAL:
             run_costs.keep(conn, run['id'])  # its closing event is in the log by now

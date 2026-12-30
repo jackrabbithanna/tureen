@@ -416,6 +416,23 @@ class ModelTests(Case):
                         'it. Name a model with --model, or change the project’s defaults in Tureen’s window.\n'), err)
                     self.assertEqual(touched, [])
 
+    def test_one_of_no_project_moved_so_says_to_send_it_again_which_then_goes(self):
+        for argv in (DECIDE, self.picture()):
+            whole = tools._AsksAModel.checked
+
+            def moved(tool, *args, _whole=whole, **named):
+                self.host_is()
+                return _whole(tool, *args, **named)
+            with self.subTest(argv=argv[0]):
+                self.host_is(NEAR)
+                with patch.object(tools._AsksAModel, 'checked', moved):
+                    status, out, err = self.tureen(*argv, *MODEL)
+                self.assertEqual((status, out), (statuses.FAILED, ''))
+                self.assertTrue(err.endswith('one on Local is not what it was when this was sent. Nothing was sent to it. Send it again to use it as '
+                                             'it is now.\n'), err)
+                status, _out, err = self.tureen(*argv, *MODEL)
+                self.assertEqual(status, statuses.OK, err)
+
     def test_no_host_is_asked_anything_before_one_that_moved_or_is_paid_is_refused(self):
         commands = [(kind, argv) for kind, argv in self.commands()]
         commands += [('chat with a tool', ('chat', 'Hi.', '--tool', 'kit_read', '--project', 'chat project')),
@@ -475,7 +492,9 @@ class ModelTests(Case):
                     patch('src.engine.project_models.asks', lambda entry, now: judged.append(entry) or asks(entry, now)):
                 status, out, err = self.tureen('run', 'Look.', '--project', 'Heron', *OTHER)
             self.assertEqual((status, out), (statuses.OK, 'Done.\n'), err)
-            self.assertEqual((asked, judged), ([], []))
+            # The model named is looked at as what it is now, for the run to keep; nothing of the default agent's is.
+            self.assertEqual((asked, {(entry['hostId'], entry['model']) for entry in judged}), ([], {('b52e', 'two')}))
+            judged.clear()
             self.assertNotIn('was saved', err)
             self.assertNotIn('Local', err)
 
@@ -669,6 +688,33 @@ class ContinueTests(Case):
         self.assertEqual((status, self.rows(), self.asked_hosts()), (statuses.REFUSED, before, calls))
         self.assertIn(self.SENT, err)
         self.assertTrue(err.endswith('tureen: To go on, continue this session in Tureen’s window, where you are asked.\n'), err)
+
+    def test_a_rebuild_whose_writer_s_host_moved_asks_it_nothing_and_ends_with_the_status_of_a_refusal(self):
+        session = self.begun()
+        for _each in range(4):
+            self.goes_on(session)
+        self.db.settings.set(SUMMARY_MODEL, TWO)
+        with patch.object(Look, 'worth', property(lambda _look: True)):
+            self.answers()
+            status, _out, err = self.tureen('history', 'compact', session)
+            self.assertEqual(status, statuses.OK, err)
+            self.host_is(host_id='b52e', name='OpenRouter')
+            touched = self.touched()
+            for more, wanted in (('--dry-run', statuses.OK), (None, statuses.REFUSED)):
+                status, _out, err = self.tureen('history', 'compact', session, '--rebuild', *([more] if more else []))
+                self.assertEqual((status, touched), (wanted, []), err)
+            self.assertIn('Model for Compact: two on OpenRouter', err)
+            status, out, err = self.tureen('history', 'compact', session, '--rebuild', '--dry-run')
+            self.assertEqual((status, touched), (statuses.OK, []), err)
+            self.assertIn('Nothing is asked of it, and the compact is refused here', ' '.join((out + err).split()))
+            status, out, err = self.tureen('history', 'compact', session, '--rebuild', '--dry-run', '--json')
+            self.assertEqual((status, touched), (statuses.OK, []), err)
+            look = json.loads(out)
+            self.assertEqual((look['writerChanged'], 'requests' in look), (True, False))
+            self.host_is(NEAR, host_id='b52e', name='OpenRouter')
+            status, out, err = self.tureen('history', 'compact', session, '--rebuild', '--dry-run', '--json')
+            look = json.loads(out)
+            self.assertEqual((status, 'writerChanged' in look, 'requests' in look), (statuses.OK, False, True), err)
 
     def test_so_does_one_a_model_for_compact_is_to_write_where_the_session_s_own_would_in_its_place(self):
         session = self.begun()

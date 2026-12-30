@@ -410,6 +410,15 @@ def compact_requests_words(count: int) -> str:
                     count).format(f'{count:,}')
 
 
+def compact_unasked_words(refused: bool = False) -> str:
+    """Why it is not said how many: the host of the model that writes has changed. `refused`, for a command, which cannot say yes."""
+    if refused:
+        return _('The host of the model that writes the summary is not what it was. Nothing is asked of it, and the compact is refused here, so it is '
+                 'not known how many requests it takes.')
+    return _('The host of the model that writes the summary is not what it was. Nothing is asked of it until you say yes, so it is not known how many '
+             'requests this takes.')
+
+
 def marker_words(value: dict) -> str:
     """What the marker of a chat's summary (its record) says above the first turn still sent word for word."""
     tokens = value.get('tokens') or {}

@@ -1006,7 +1006,11 @@ class PlanWindow(Adw.Window):
             payload['message'] = words
         for widget in (self.stop, self.revise, self.approve, self.words, self.send):
             widget.set_sensitive(False)  # at once: one press answers; drawn again as the answer moves
-        self.rows.timeline.emit('answer', reader.task_id, item.fields.get('interruptId') or '', payload)
+        self.rows.answers.over = self
+        try:
+            self.rows.timeline.emit('answer', reader.task_id, item.fields.get('interruptId') or '', payload)
+        finally:
+            self.rows.answers.over = None
 
     # Saving, and the end.
 

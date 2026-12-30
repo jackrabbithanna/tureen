@@ -33,7 +33,7 @@ A saved agent chosen in the tab puts all three at once (`replace`, WP-272). The 
 whole: those the panel has no row for are kept as they are, and written back with them."""
 from functools import partial
 from gettext import gettext as _
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from gi.repository import Adw, GObject, Gtk
 
@@ -42,6 +42,7 @@ from ..settings_policy import CHAT_TOOL_ROUNDS, HOST_SEARCH_ASKING, PLAN_FIRST, 
 from ..settings_registry import (CHAT_AUTOCOMPACT, LIMIT_ROWS, OWN_INSTRUCTIONS, SUMMARY_LIMITS, default_registry,
                                  words_of)
 from .given_words import SECTIONS, SessionWords
+from .host_look import chosen_look
 from .role_picker import RolePicker, entries_of
 from .setting_rows import ModelSettingRow, SettingRow, UnstoppedNotes
 from .timeline import plain
@@ -107,7 +108,7 @@ class GuardPanel(GObject.Object):
                     # A setting written to the session: its key, and why it was refused, '' where it was not.
                     'overridden': (GObject.SignalFlags.RUN_FIRST, None, (str, str))}
 
-    def __init__(self, engine, directory, call: Callable, profile: str = 'agent') -> None:
+    def __init__(self, engine, directory, call: Callable, profile: str = 'agent', look: Any = None) -> None:
         super().__init__()
         self.engine, self.directory, self._call, self.profile = engine, directory, call, profile
         self.session: Optional[str] = None
@@ -115,6 +116,7 @@ class GuardPanel(GObject.Object):
         self.allowed: Optional[list] = None  # the profile's list, as pairs
         self.applies: Optional[list] = None  # what the session's runs may use, as pairs
         self.role_bound: Callable[[str, Optional[tuple]], None] = lambda _role, _binding: None  # told as the person binds a role
+        self.look = look  # the tab's `host_look.HostLook`, for the pickers of the roles and of Model for Compact
         self.own_roles: dict = {}  # the session's own bindings: name -> {hostId, model}
         self.own_allowed: Optional[list] = None  # the session's narrowing, as pairs; None for none
         self.own_overrides: dict = {}  # the session's own overrides: of `OVERRIDES`, and any other it holds
@@ -145,6 +147,7 @@ class GuardPanel(GObject.Object):
         self.whole: dict = {}  # host id -> its check
         self.removers: dict = {}  # (host id, model) -> its remove button
         self.adding = RolePicker(directory, 'chat', _('the model to add'), narrow=True)
+        self.adding.look = chosen_look
         self.adding.connect('changed', lambda *_args: self._addable())
         self.add_button = Gtk.Button(label=_('Add Model'), sensitive=False, halign=Gtk.Align.END)
         self.add_button.connect('clicked', self._add)
@@ -190,7 +193,7 @@ class GuardPanel(GObject.Object):
         descriptor = self._registry.get(key)
 
         def made(*given, **more):
-            return ModelSettingRow(self.directory, *given, **more) if descriptor.kind == 'model' else \
+            return ModelSettingRow(self.directory, *given, look=self.look, **more) if descriptor.kind == 'model' else \
                 SettingRow(*given, **more)
         return made(self.engine, lambda work: None, descriptor, write=lambda value: self._override(key, value),
                     clear=lambda: self._override(key, None, clear=True), layer='session')
@@ -389,6 +392,7 @@ class GuardPanel(GObject.Object):
             for role in self.roles or ():
                 picker = RolePicker(self.directory, role['kind'], role['name'], self._default_words(role),
                                     narrow=True)
+                picker.look, picker.place = self.look, {'role': role['name']}
                 picker.set_margin_top(6)
                 picker.set_margin_bottom(6)
                 picker.set_valign(Gtk.Align.CENTER)

@@ -16,7 +16,7 @@ from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
 from ..bubbles import format_statistics
 from .project_button import ProjectButton
-from .project_defaults import Choices, Says
+from .project_defaults import Choices
 from .queued_run import QueuedRun, last_run
 from ..comparison import EngineTargets
 from ..context import describe_context
@@ -29,6 +29,7 @@ from ..model_conversation import (began, check_prompt, continue_params, continue
                                   send_params, status_of, steer_params, validate_participants)
 from . import timeline as tl
 from .chat_input import ChatInput
+from .host_look import HostLook, asked_first
 from .model_target import TargetPicker
 
 ROUNDS = 5
@@ -64,6 +65,7 @@ class ModelConversationTab(Gtk.Box):
         self._hosts = dict()
         self._hosts_asked = set()
         self.targets = []
+        self.host_look = HostLook(self)
         self.choices = Choices(self)  # the models the person chose for them
         self.draft = DraftController(engine, self.mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
@@ -139,7 +141,7 @@ class ModelConversationTab(Gtk.Box):
         values = (draft or {}).get('targets') or [None, None]
         for index in range(2):
             picker = TargetPicker(context, self._draft_changed, values[index] if index < len(values) else None,
-                                  participant=True)
+                                  participant=True, look=self.host_look)
             self.choices.watch(picker)
             picker.panel.settings_title = label(index) + ' · ' + _('Advanced settings…')
             card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, hexpand=True)
@@ -272,8 +274,11 @@ class ModelConversationTab(Gtk.Box):
             try:
                 if session and self.engine.get_session({'contextId': session}) is None:
                     raise ValueError(_('Conversation no longer exists.'))
-                # Refused here, nothing is stored and the set-up stays as it is.
-                validate_participants(EngineTargets(self.engine), participants, sending.cancel)
+                # Refused here, nothing is stored and the set-up stays as it is. Where the person is asked first the engine refuses
+                # below, before any host is asked, and the run checks the participants itself.
+                if not asked_first(self.engine, session, [(each.target.host_id, each.target.model) for each in participants],
+                                   sending.says.chosen):
+                    validate_participants(EngineTargets(self.engine), participants, sending.cancel)
                 if sending.cancel.is_cancelled():
                     return
                 # The run consumes the draft it was written in, in the transaction that stores it.
@@ -383,7 +388,7 @@ class ModelConversationTab(Gtk.Box):
         run = self.run
         if run is None or self.closing or self._answering or self.loading:
             return
-        params = None
+        sending: dict = {}  # the params as sent, for the same again with a yes
         if run['status'] == 'paused':
             interrupt_id = interrupt_id or run['interrupt']
             if interrupt_id is None:
@@ -394,11 +399,12 @@ class ModelConversationTab(Gtk.Box):
                 # Sent as the run is now: one that has moved on since refuses it.
                 task = self.engine.get_task({'id': task_id})
                 entries = [ev.resume_entry(interrupt_id, payload=payload)]
-                return self.engine.send(rec.send_params(rec.resume_message(str(uuid.uuid4()), task_id, entries),
-                                                        if_generation_match=int(task['generation'])))
+                sending['params'] = rec.send_params(rec.resume_message(str(uuid.uuid4()), task_id, entries),
+                                                    if_generation_match=int(task['generation']))
+                return self.engine.send(sending['params'])
             call = answer
         elif run['continued']:
-            params = continue_params(run['record'], run['id'], self.strategy.chat_id, _('Continue'))
+            params = sending['params'] = continue_params(run['record'], run['id'], self.strategy.chat_id, _('Continue'))
 
             def call():
                 return self.engine.send(params)
@@ -409,9 +415,8 @@ class ModelConversationTab(Gtk.Box):
 
         def answered(task, error):
             if isinstance(error, ProjectModelsError) and not self._disposed and not self.closing:
-                # Nothing of it is stored: the person is asked first, and no control answers until they have.
-                sent = SimpleNamespace(task=None, error='', title=None, params=params, asked=error)
-                self.project.giving.ask_models(sent, Says(None, None, None), lambda: answered(sent.task, sent.asked or sent.error or None))
+                # Nothing of it is stored, or taken: the person is asked first, and no control answers until they have.
+                self.project.giving.ask_answer(sending['params'], error, answered)
                 return
             self._answering = False
             if self._disposed:

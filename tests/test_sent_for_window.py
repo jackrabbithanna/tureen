@@ -15,6 +15,7 @@ from src.drafts import DraftController
 from src.engine import records as rec
 from src.engine.errors import ProjectModelsError
 from src.providers import ProviderError
+from src.run_words import compact_unasked_words
 from src.settings_registry import SUMMARY_MODEL
 from test_autocompact_tab import HeldCase
 from test_chat_view import answer
@@ -125,6 +126,9 @@ class TabTests(AskingCase):
         pump_until(lambda: self.chat.call_count == 3, timeout=WAIT)  # not asked
         self.idle(tab)
         self.host_is(window, url=THIRD)
+        self.settles(tab)
+        self.assertTrue(tab.chat_input.held)
+        tab.chat_input.read_held()  # as the list is opened
         self.settles(tab)
         self.pick(tab, 1 - tab.chat_input.model_dropdown.get_selected())  # chosen as it is now
         self.assertIn('modelPicked', tab.draft.snapshot()['settings'])
@@ -377,6 +381,32 @@ class CompactTests(HeldCase):
         question.force_close()
         pump_until(lambda: not tab._compact_asking, timeout=WAIT)
         self.assertEqual(self.chat.call_count, asked)
+
+
+    def test_a_rebuild_in_the_dialog_says_why_it_is_not_known_how_many_requests_it_takes(self):
+        _window, tab = self.talk()
+        host = self.sized['hostId']
+        self.chat.side_effect = answer(SAID)
+        self.ask(tab)
+        self.compacted(tab, 5)
+        catalog, asked = self.context.services.catalog, []
+        for name in ('models', 'details'):
+            real = getattr(catalog, name)
+            self.enterContext(patch.object(catalog, name, lambda *args, _real=real, **named: asked.append(args) or _real(*args, **named)))
+        self.settled(tab)
+        self.storage.db.settings.set_paid(host, True)
+        asked.clear()
+        dialog = self.dialog(tab)
+        dialog.again.set_active(True)
+        self.assertEqual((dialog.requests.get_text(), dialog.requests.get_visible(), asked), (compact_unasked_words(), True, []))
+        dialog.force_close()
+        pump_until(lambda: tab.compact_dialog is None, timeout=WAIT)
+        self.storage.db.settings.set_paid(host, False)
+        dialog = self.dialog(tab)
+        dialog.again.set_active(True)
+        self.assertNotIn(dialog.requests.get_text(), ('', compact_unasked_words()))
+        dialog.force_close()
+        pump_until(lambda: tab.compact_dialog is None, timeout=WAIT)
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')

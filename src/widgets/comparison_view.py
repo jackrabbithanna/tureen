@@ -25,6 +25,7 @@ from ..records import ModelTarget, RequestSettings
 from ..sending import ComposerInput
 from ..structured import InvalidSchema
 from ..tab import ChatEditor
+from .host_look import HostLook, asked_first
 from .model_target import TargetPicker
 from .project_button import ProjectButton
 from .project_defaults import Choices
@@ -130,6 +131,7 @@ class ComparisonTab(Gtk.Box):
         self._found = None
         self._wide = None
         self.targets = []
+        self.host_look = HostLook(self)
         self.choices = Choices(self)  # the models the person chose for them
         # The targets as last chosen, once every picker has settled on a model; None until then.
         self._chosen = None
@@ -239,7 +241,7 @@ class ComparisonTab(Gtk.Box):
     def add_target(self, target=None):
         if len(self.targets) >= 4:
             return
-        picker = TargetPicker(self.context, self._targets_changed, target)
+        picker = TargetPicker(self.context, self._targets_changed, target, look=self.host_look)
         self.choices.watch(picker)
         self.targets.append(picker)
         self.target_box.append(picker)
@@ -365,8 +367,10 @@ class ComparisonTab(Gtk.Box):
                 if session and self.engine.get_session({'contextId': session}) is None:
                     raise ValueError(_('Conversation no longer exists.'))
                 # Refused here, nothing is stored and the editor stays as it is. The sources are searched once,
-                # by the run; what can be checked without a host is checked here.
-                check_targets(EngineTargets(self.context.engine), targets, settings.wire, images, request.cancel)
+                # by the run; what can be checked without a host is checked here. Where the person is asked first the engine refuses
+                # below, before any host is asked, and the run checks the targets itself.
+                if not asked_first(self.engine, session, [(target['host_id'], target['model']) for target in targets], request.says.chosen):
+                    check_targets(EngineTargets(self.context.engine), targets, settings.wire, images, request.cancel)
                 if settings.view.knowledge.get('enabled'):
                     self.context.engine.check_sources({'options': settings.view.knowledge,
                                                        'query': settings.view.query_override or prompt})

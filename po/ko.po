@@ -11768,8 +11768,8 @@ msgid "Model for Compact"
 msgstr "압축에 쓸 모델"
 
 #: src/settings_registry.py
-msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
-msgstr "에이전트의 세션이나 채팅을 압축할 때 요약을 작성하는 모델입니다. 대화는 묻지 않고 그 모델의 호스트로 전송되며, 유료 호스트인 경우에도 그렇습니다. 그 모델이 작성할 수 없으면 세션 자체의 모델이 작성합니다."
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, also where the host is paid. You are asked first where that host has changed since a run of the session was last sent for that model. Where the model cannot write it, the session’s own does."
+msgstr "에이전트의 세션이나 채팅을 압축할 때 요약을 작성하는 모델입니다. 대화는 그 모델의 호스트로 전송되며, 유료 호스트인 경우에도 그렇습니다. 세션의 실행이 그 모델을 대상으로 마지막으로 전송된 이후 그 호스트가 바뀐 경우 먼저 질문을 받습니다. 그 모델이 작성할 수 없으면 세션 자체의 모델이 작성합니다."
 
 #: src/settings_registry.py
 msgid "The session’s own"
@@ -16680,6 +16680,14 @@ msgid_plural "This takes about {0} requests to the model."
 msgstr[0] "모델에 약 {0}번 요청해야 합니다."
 
 #: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it, and the compact is refused here, so it is not known how many requests it takes."
+msgstr "요약을 작성하는 모델의 호스트가 예전과 다릅니다. 아무것도 요청하지 않으며 여기서는 압축이 거부되므로 요청이 몇 번 필요한지 알 수 없습니다."
+
+#: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it until you say yes, so it is not known how many requests this takes."
+msgstr "요약을 작성하는 모델의 호스트가 예전과 다릅니다. 예라고 답하기 전에는 아무것도 요청하지 않으므로 요청이 몇 번 필요한지 알 수 없습니다."
+
+#: src/run_words.py
 #, python-brace-format
 msgid "It was rebuilt from the full history, in {0} request to the model."
 msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
@@ -20603,6 +20611,22 @@ msgstr "이것은 선택했을 때와 다릅니다. 아무것도 보내지 않�
 #: src/project_models.py
 msgid "This is not what it was when the last message was sent. Nothing has been sent."
 msgstr "이것은 마지막 메시지를 보냈을 때와 다릅니다. 아무것도 보내지 않았습니다."
+
+#: src/engine/project_models.py
+msgid "The run still waits. Answer it in Tureen’s window to be asked."
+msgstr "실행이 아직 기다리고 있습니다. 질문을 받으려면 Tureen 창에서 답하세요."
+
+#: src/widgets/host_look.py
+msgid "The host of this model is not what it was. Nothing is asked of it until you send and say yes, or open the list of models."
+msgstr "이 모델의 호스트가 예전과 다릅니다. 메시지를 보내고 예라고 답하거나 모델 목록을 열기 전에는 그 호스트에 아무것도 요청하지 않습니다."
+
+#: src/widgets/host_look.py
+msgid "Tureen could not find out whether the host of this model is what it was. Nothing is asked of it until you send, or open the list of models."
+msgstr "이 모델의 호스트가 예전과 같은지 Tureen이 확인하지 못했습니다. 메시지를 보내거나 모델 목록을 열기 전에는 그 호스트에 아무것도 요청하지 않습니다."
+
+#: src/widgets/host_look.py
+msgid "This host is not what it was when you chose it. Nothing is asked of it until you open the list of models."
+msgstr "이 호스트는 선택했을 때와 다릅니다. 모델 목록을 열기 전에는 그 호스트에 아무것도 요청하지 않습니다."
 
 #: src/project_models.py
 msgid "It was not so when you chose it."

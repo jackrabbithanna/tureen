@@ -1,10 +1,15 @@
 """Where a run may send (step 23, WP-445): what each run keeps of the hosts it is sent for (`sentFor`), the look at the send in every
-session, a project's or none, and the look as each stretch begins, a wait in the queue, an answer and a restart between them: a chat, an
+session, a project's or none, and the look as each stretch begins, a wait in the queue and a restart between them: a chat, an
 agent with its roles, a recipe, a decision, an image, a single response, a comparison, a model conversation, Compact and Count Exactly.
+The look before an answer is taken is `test_sent_for_answers`'s.
 In both forms of the engine (`engine_modes`), with the scripted hosts of `test_project_models`: nothing leaves the process. A command's
 `--continue` is `test_cli_project`'s, the window's question `test_sent_for_window`'s."""
 from dataclasses import replace
+import contextlib
 import json
+import os
+import re
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -20,8 +25,12 @@ from src.decision_run import send_params as decision_params
 from src.engine import events as ev
 from src.engine import project_models as models_led
 from src.engine import records as rec
+from src.engine.calls import EngineService
+from src.engine.client import EngineClient
+from src.engine.connection import Connection, hello
 from src.engine.engine import MAX_RUNNING, Holder
 from src.engine.errors import InvalidParamsError, ProjectModelsError
+from src.engine.server import Server
 from src.generate_run import send_params as generate_params
 from src.image_run import send_params as image_params
 from src.providers import LOCAL_SERVER, OllamaProvider, ProviderError
@@ -102,11 +111,52 @@ class Moved(Guarded):
     def sent_for(self, task):
         return self.db.runs.get_run(task['id'])['request'].get(project_models.SENT)
 
+    @contextlib.contextmanager
+    def connected(self, kind, marked=False):
+        """A client of `kind` on a socket of its own to this engine, `marked` as a program an agent started is."""
+        with tempfile.TemporaryDirectory(prefix='tc') as folder:
+            path = os.path.join(folder, 's')
+            service = EngineService(test_tool_run.in_process(self.engine), f'unix:{path}', '0.0-test')
+            server = Server(path, service, marks=lambda _sock: marked).start()
+            client = EngineClient(Connection.open(path, hello('test', '0', kind)))
+            try:
+                yield client
+            finally:
+                client.close()
+                server.stop()
+
+    def asks(self, session, model, **place):
+        """What a message would be asked of `model` in its place, as (role, host id, model)."""
+        found = self.engine.get_session({'contextId': session, 'asksOf': {**model, **place}})['asks']
+        return [(item['role'], item['hostId'], item['model']) for item in found]
+
+    def what_it_kept_is_a_window_s_alone(self, task):
+        """`sentFor`, what the run kept of its hosts, is in no event of it, and in its request as a window reads that, but not as a command, a
+        marked connection or a marked window does. This is not that no event has a host's address: a target's own is left out of the comparison."""
+        addresses = {entry['address'] for entry in self.sent_for(task)}
+        self.assertTrue(addresses)
+        for kind, marked, given in (('window', False, True), ('command', False, False), ('command', True, False), ('window', True, False)):
+            with self.subTest(kind=kind, marked=marked):
+                with self.connected(kind, marked) as client:
+                    read = client.get_run({'taskId': task['id']})
+                    page = client.read_session({'contextId': task['contextId']})['runs']
+                    same, = [run for run in page if run['id'] == task['id']]
+                    events = json.dumps([client.read_events({'taskId': task['id']}), same.pop('events')])
+                self.assertIn(ev.RUN_STARTED, events)
+                self.assertNotIn(project_models.SENT, events)
+                # A target names its host's address (`records.target`), a sub-agent's in its start, whoever reads it: older than `sentFor`, and none of it.
+                events = re.sub(r'"hostUrl": "[^"]*"', '', events)
+                for each in (read['request'], same['request']):
+                    self.assertEqual(each.get(project_models.SENT), self.sent_for(task) if given else None)
+                for address in addresses:
+                    self.assertNotIn(address, events)
+                    self.assertEqual(address in json.dumps(read['request']), given)
+
     def moving(self, *args, **kwargs):
         look = models_led.check
 
-        def moved(*given):
-            look(*given)
+        def moved(*given, **more):
+            look(*given, **more)
             self.host_is(*args, **kwargs)
         return patch.object(models_led, 'check', moved)
 
@@ -156,22 +206,6 @@ class QueueTests(Moved, LoopCase):
         self.asked_since(self.params(waiting['contextId']), (None, 'a41d', 'one'))
         self.assertNotIn(FAR, self.hosts)
 
-    def test_an_answer_after_a_restart_goes_by_what_the_run_kept(self):
-        for named, kept in (('project', part()), ('none', None)):
-            with self.subTest(session=named):
-                self.host_is(NEAR)
-                self.hosts.clear()
-                self.engine.set_setting({'key': 'approval.read', 'value': 'always'})
-                self.script = [answering(piece(calls=[{'function': {'name': 'kit_read', 'arguments': {'key': 'a'}}}]), done())]
-                params = self.params(kept=kept)
-                params['metadata'][rec.EXT]['toolNames'] = ['kit_read']
-                task = self.ends(params)
-                self.assertIn(task['status']['state'], rec.WAITING)
-                self.host_is()
-                self.restart()
-                self.failed(self.respond(task['id'], 'allow_once'))
-                self.assertEqual(self.hosts, [NEAR])
-
 
 class ChatTests(Moved, LoopCase):
     params = params_of
@@ -180,10 +214,12 @@ class ChatTests(Moved, LoopCase):
         self.host_is(paid=True)
         task = self.ends(self.params(kept=None))
         self.assertEqual(self.sent_for(task), [{**ONE, **AWAY_NOW, 'paid': True}])
+        self.what_it_kept_is_a_window_s_alone(task)
         with self.moving(THIRD):
             task = self.ends(self.params(kept=None, chosen=picked(address=FAR, near=False, paid=True)))
         self.assertEqual(self.sent_for(task), [{**ONE, **AWAY_NOW, 'paid': True}])  # not as it was a moment later
         self.failed(task)
+        self.what_it_kept_is_a_window_s_alone(task)
 
     def test_no_client_says_it(self):
         for given in ([KEPT], [{**ONE, **AWAY_NOW}], []):
@@ -346,6 +382,7 @@ class CompactTests(Moved, CompactChatCase):
         self.assertEqual(len(self.calls), sent)
         task = self.compact(session, modelsAgreed=project_models.answer(asked))
         self.assertEqual((self.hosts[sent:], self.sent_for(task)), ([FAR], [{**ONE, **AWAY_NOW}]))
+        self.what_it_kept_is_a_window_s_alone(task)
         self.say(5, session)  # the compact's yes is the session's
 
     def test_a_compact_whose_host_moves_as_it_waits_sends_nothing(self):
@@ -412,6 +449,52 @@ class CompactWriterTests(Moved, Other, CompactChatCase):
             task = self.compact(session)
         self.assertIn(NOTHING_SENT, self.record(task)['insteadOf']['error'])  # its own wrote, near as it was
         self.assertEqual(self.hosts, [NEAR])
+
+    def test_a_look_at_a_rebuild_asks_the_one_named_nothing_once_its_host_moved(self):
+        """The look works out about how many requests a rebuild takes, by the context of the model that writes, which its host is asked for."""
+        session, _tasks = self.talk()
+        self.compact(session)
+        catalog = self.runtime.context.services.catalog
+        real, asked = catalog.models.side_effect, []
+
+        def models(connection, *args, **kwargs):
+            asked.append(connection.url)
+            return real(connection, *args, **kwargs)
+        with patch.object(catalog, 'models', side_effect=models):
+            near = self.ask(session, dryRun=True, rebuild=True)
+            self.assertGreater(near['requests'], 0)
+            self.assertNotIn('writerChanged', near)
+            self.assertIn(URL, asked)
+            asked.clear()
+            self.host_is(host_id=CHEAP, name='Cheap')
+            look = self.ask(session, dryRun=True, rebuild=True)
+            self.assertEqual((look['writer']['model'], 'requests' in look, look['writerChanged'], asked), ('tiny', False, True, []))
+            with self.assertRaises(ProjectModelsError) as caught:
+                self.ask(session, rebuild=True)
+            self.assertEqual(asked, [])
+        task = self.compact(session, rebuild=True, modelsAgreed=project_models.answer(caught.exception.data['models']))
+        self.assertIn({**self.TINY, **AWAY_NOW}, self.sent_for(task))
+        self.assertGreater(self.ask(session, dryRun=True, rebuild=True)['requests'], 0)  # known to the session now
+
+    def test_the_one_named_is_told_as_the_compact_would_ask_of_it(self):
+        tiny = {'hostId': CHEAP, 'model': 'tiny'}
+        for named, kept in (('project', part()), ('none', None)):
+            with self.subTest(session=named):
+                # Far all along, and sent for: the session's default, which is near, does not decide.
+                self.host_is(host_id=CHEAP, name='Cheap')
+                session, _tasks = self.talk()
+                if kept is not None:
+                    self.db.runs.set_session_settings(session, {project_models.PART: kept})
+                self.assertEqual(self.asks(session, tiny, leads='compact'), [])  # no run was sent for it: nothing to compare it with
+                self.compact(session)
+                self.assertEqual(self.asks(session, tiny, leads='compact'), [])
+                self.host_is(THIRD, host_id=CHEAP, name='Cheap')
+                self.assertEqual(self.asks(session, tiny, leads='compact'), [(None, CHEAP, 'tiny')])
+                for number in (5, 6, 7):
+                    self.say(number, session)
+                with self.assertRaises(ProjectModelsError) as caught:
+                    self.ask(session)
+                self.assertEqual([item['model'] for item in caught.exception.data['models']], ['tiny'])
 
     def test_a_model_chosen_for_the_compact_itself_has_none_to_write_in_its_place(self):
         session, _tasks = self.talk()
@@ -487,6 +570,7 @@ class AgentTests(Moved, SubagentCase):
         self.script = [answering(piece('Done.'), done()) for _each in range(2)]
         task = self.ends(self.params())
         self.assertCountEqual(self.sent_for(task), [KEPT, {**TWO, **FACTS}])
+        self.what_it_kept_is_a_window_s_alone(task)
         self.host_is()
         self.host_is(host_id='b52e', name='OpenRouter')
         asked = self.asked_since(self.params(task['contextId']), (None, 'a41d', 'one'), ('writer', 'b52e', 'two'))
@@ -592,6 +676,79 @@ class AgentTests(Moved, SubagentCase):
         self.assertEqual(self.sent_for(task), [KEPT])
 
 
+class PlaceTests(Moved, SubagentCase):
+    """What a tab's picker is told of a role's model (`sessions/get`'s `asksOf` with `role`): what the send would ask of it in that place."""
+    AWAY_TWO = {**TWO, **AWAY_NOW}
+
+    def begun(self, kept=None, roles=None):
+        self.script = [answering(piece('Done.'), done())]
+        settings = {'roles': roles} if roles else None
+        return self.ends(says(agent_params('Do it.', ONE, tools=ON, session_settings=settings), kept))['contextId']
+
+    def next_one(self, session):
+        return agent_params('And?', ONE, tools=ON, context_id=session)
+
+    def test_a_role_on_a_far_host_that_never_changed_is_not_held_by_the_session_s_near_default(self):
+        self.host_is(host_id='b52e', name='OpenRouter')
+        for named, kept, roles in (('project', part(writer=self.AWAY_TWO), {'writer': TWO}), ('no entry', part(), {'writer': TWO}), ('none', None, {'writer': TWO})):
+            with self.subTest(session=named):
+                session = self.begun(kept, roles)
+                self.assertEqual(self.asks(session, TWO, role='writer'), [])
+                self.script = [answering(piece('Again.'), done())]
+                self.assertEqual(self.ends(self.next_one(session))['status']['state'], rec.COMPLETED)
+
+    def test_a_role_whose_host_changed_is_told_as_the_send_tells_it(self):
+        for named, kept in (('project', part(writer={**TWO, **FACTS})), ('none', None)):
+            with self.subTest(session=named):
+                self.host_is(NEAR, host_id='b52e', name='OpenRouter')
+                session = self.begun(kept, {'writer': TWO})
+                self.assertEqual(self.asks(session, TWO, role='writer'), [])
+                self.host_is(host_id='b52e', name='OpenRouter')
+                self.assertEqual(self.asks(session, TWO, role='writer'), [('writer', 'b52e', 'two')])
+                self.assertEqual(self.asks(session, ONE), [])  # the session's own is near as it was
+                self.refused(self.next_one(session), ('writer', 'b52e', 'two'))
+
+    def test_one_of_which_no_run_kept_anything_goes_by_the_default_s_own_entry_for_the_role(self):
+        for named, kept, asked in (('project', part(writer={**TWO, **FACTS}), [('writer', 'b52e', 'two')]), ('none', None, [])):
+            with self.subTest(session=named):
+                self.host_is(NEAR, host_id='b52e', name='OpenRouter')
+                session = self.begun(kept)
+                self.assertEqual(self.sent_for({'id': self.engine.list_tasks({'contextId': session})['tasks'][0]['id']}), [KEPT])
+                self.engine.update_session({'contextId': session, 'settingsChange': {'roles': {'writer': TWO}}})
+                self.host_is(host_id='b52e', name='OpenRouter')
+                self.assertEqual(self.asks(session, TWO, role='writer'), asked)
+                if asked:
+                    self.refused(self.next_one(session), *asked)
+                else:
+                    self.script = [answering(piece('Again.'), done())]
+                    self.assertEqual(self.ends(self.next_one(session))['status']['state'], rec.COMPLETED)
+
+    def test_who_reads_what_is_asked_is_given_what_they_may_have_of_it(self):
+        """A window all of it; a command the person typed what its words say, the host's old address with it; and a marked connection that
+        something is asked, and nothing of what was kept."""
+        session = self.begun(None, {'writer': TWO})
+        self.host_is(host_id='b52e', name='OpenRouter')
+        self.host_is()
+        for place, role, model in (({}, None, ONE), ({'role': 'writer'}, 'writer', TWO)):
+            for kind, marked in (('window', False), ('command', False), ('command', True), ('window', True)):
+                with self.subTest(place=place, kind=kind, marked=marked), self.connected(kind, marked) as client:
+                    item, = client.get_session({'contextId': session, 'asksOf': {**model, **place}})['asks']
+                    if marked:
+                        self.assertEqual(item, {'role': role, **model})
+                        continue
+                    self.assertEqual((item['address'], item['was']['address']), (FAR, NEAR))
+                    self.assertEqual('hostName' in item['was'], kind == 'window')
+                    if kind == 'command':
+                        self.assertEqual(set(item['was']), {'hostId', 'model', 'typeName', *FACTS})
+                        self.assertIn(f'In place of the same model at {NEAR}.', project_models.body([item], str))
+
+    def test_what_asks_of_may_say(self):
+        session = self.begun()
+        for wrong in ({'role': 5}, {'leads': 'writer'}, {'role': 'writer', 'more': 1}, {'leads': None}):
+            with self.subTest(wrong=wrong), self.connected('window') as client, self.assertRaises(InvalidParamsError):
+                client.get_session({'contextId': session, 'asksOf': {**ONE, **wrong}})
+
+
 class RecipeTests(Moved, RecipeCase):
     def test_a_recipe_goes_by_what_it_kept_and_its_session_s_next_run_is_asked(self):
         self.db.settings.bind_role('orchestrator', 'a41d', 'one')
@@ -643,6 +800,7 @@ class RecipeTests(Moved, RecipeCase):
         self.assertEqual((task['status']['state'], self.hosts), (rec.COMPLETED, [FAR]))
         self.assertNotIn('two', str(first.call_args_list))
         self.assertIn({**TWO, **AWAY_NOW}, self.sent_for(task))
+        self.what_it_kept_is_a_window_s_alone(task)
         self.host_is(THIRD, host_id='b52e', name='OpenRouter')
         self.assertEqual(self.engine.get_session({'contextId': task['contextId'], 'asksOf': TWO})['asks'][0]['was']['address'], FAR)
 
@@ -666,6 +824,7 @@ class RecipeChildTests(Moved, RecipeChildCase):
         self.assertEqual((task['status']['state'], len(self.asked['Look.'])), (rec.COMPLETED, 1))
         self.assertNotIn('two', str(first.call_args_list))
         self.assertEqual(self.sent_for(task), [KEPT, {**TWO, **AWAY_NOW}])
+        self.what_it_kept_is_a_window_s_alone(task)
 
     def test_one_whose_host_moved_as_the_agent_worked_is_sent_nothing(self):
         self.child('Look.', answering(piece('Looked.'), done()))
@@ -691,6 +850,7 @@ class DecisionTests(Moved, test_decision_run.DecisionCase):
         asked = self.asked_since(again, (None, 'a41d', 'seeing'))
         self.assertEqual(self.ends(says(again, agreed=asked))['status']['state'], rec.COMPLETED)
         self.decide.assert_called_once()
+        self.what_it_kept_is_a_window_s_alone(task)
 
 
 class ImageTests(Moved, test_image_run.ImageCase):
@@ -705,6 +865,7 @@ class ImageTests(Moved, test_image_run.ImageCase):
         asked = self.asked_since(again, (None, 'a41d', 'painter'))
         self.assertEqual(self.ends(says(again, agreed=asked))['status']['state'], rec.COMPLETED)
         self.generate_image.assert_called_once()
+        self.what_it_kept_is_a_window_s_alone(task)
 
 
 class GenerateTests(Moved, GenerateCase):
@@ -717,6 +878,7 @@ class GenerateTests(Moved, GenerateCase):
         asked = self.asked_since(again, (None, 'a41d', 'one'))
         self.assertEqual(self.ends(says(again, agreed=asked))['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.generated), 1)
+        self.what_it_kept_is_a_window_s_alone(task)
 
 
 class ComparisonTests(Moved, ComparisonCase):
@@ -728,8 +890,10 @@ class ComparisonTests(Moved, ComparisonCase):
         params = self.again(task['contextId'])
         asked = self.asked_since(params, (None, 'b52e', 'two'))
         self.assertIn('A model of this session: two on OpenRouter', self.words)
-        self.assertEqual(self.ends(says(params, agreed=asked))['status']['state'], rec.COMPLETED)
+        task = self.ends(says(params, agreed=asked))
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(len(self.calls), 2)
+        self.what_it_kept_is_a_window_s_alone(task)
 
     def test_each_is_judged_by_its_own_choice(self):
         self.host_is()
@@ -753,25 +917,7 @@ class ConversationTests(Moved, ConversationCase):
             task = self.reach(self.send()['id'], *rec.TERMINAL)
         self.failed(task)
         self.assertEqual((self.calls, self.sent_for(task)), ([], [KEPT, {**TWO, **FACTS}]))
-
-    def test_one_gone_on_with_after_its_host_moved_fails_and_continue_asks(self):
-        """A failed turn waits to be tried again: tried where the host has moved, nothing is sent, and no question is left open that no
-        answer could close."""
-        def broken(_kwargs):
-            raise RuntimeError('The host fell over.')
-        self.answers['two'] = broken
-        task = self.send()
-        self.reach(task['id'], rec.INPUT_REQUIRED)
-        self.host_is(host_id='b52e', name='OpenRouter')
-        sent = len(self.calls)
-        self.go_on(task['id'])
-        self.failed(self.reach(task['id'], *rec.TERMINAL))
-        from src.model_conversation import continue_params
-        params = continue_params(self.db.runs.get_run(task['id'])['request'], task['id'], task['contextId'], 'Continue')
-        asked = self.asked_since(params, (None, 'b52e', 'two'))
-        self.assertEqual(len(self.calls), sent)
-        self.answers.clear()
-        self.assertEqual(self.ends(says(params, agreed=asked))['status']['state'], rec.COMPLETED)
+        self.what_it_kept_is_a_window_s_alone(self.reach(self.send()['id'], *rec.TERMINAL))
 
 
 class CallTests(Moved, test_tool_run.ToolCase):
@@ -784,6 +930,7 @@ class CallTests(Moved, test_tool_run.ToolCase):
             task = test_tool_run.in_process(self.engine).send(params, 'cli')
         self.assertEqual(self.sent_for(task), [KEPT])
         self.reach(task['id'], *rec.TERMINAL)
+        self.what_it_kept_is_a_window_s_alone(task)
         self.assertIn('Nothing was sent to it. Send it again', str([event for _s, event in self.stored(task['id'])]))
         self.assertEqual(self.left, [])
 

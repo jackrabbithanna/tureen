@@ -21,8 +21,9 @@ the window never switches one on for a recipe. A tool the recipe needs (its `too
 session does not have on is said, and Run waits (`ready`); nothing here switches it on. The recipe's tools are shown
 under what it tightens only when they leave out a tool the session has."""
 import re
+from functools import partial
 from gettext import gettext as _
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
@@ -248,11 +249,12 @@ class VariableRow:
 class RecipeForm(Gtk.Box):
     """See the module. `recipe` is a stored recipe as `recipes/get` gives it; `checked` what `recipes/check` found
     for its document (`{findings, tightens}`), or None. `call(work, then)` makes a call on a worker; `changed()` is
-    told when what Run needs changes."""
+    told when what Run needs changes; `look` is the tab's `host_look.HostLook`."""
 
     def __init__(self, engine, directory, call: Callable, recipe: dict, checked: Optional[dict],
-                 changed: Callable[[], None] = lambda: None) -> None:
+                 changed: Callable[[], None] = lambda: None, look: Any = None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.look = look
         self.engine, self.directory, self._call, self._told = engine, directory, call, changed
         self.recipe = recipe
         self.document = recipe['document']
@@ -388,6 +390,8 @@ class RecipeForm(Gtk.Box):
             else:
                 picker = RolePicker(self.directory, role['kind'], role['name'],
                                     self._binding_words(role.get('applies'), _('Default: {0} on {1}')))
+                picker.look, picker.place = self.look, {'role': role['name']}
+                picker.picked = partial(self._choice, role['name'])
                 picker.set_allowed(allowed)
                 picker.connect('changed', lambda made, name=role['name']: self._picked(name, made.selection()))
                 self.pickers[role['name']] = picker
@@ -395,6 +399,9 @@ class RecipeForm(Gtk.Box):
             rows.append(row)
         self.role_rows.set_rows(rows)
         self._roles_changed()
+
+    def _choice(self, role: str) -> Optional[tuple]:
+        return self.picked.get(role)
 
     def _picked(self, role: str, binding: Optional[tuple]) -> None:
         self.picked.pop(role, None)

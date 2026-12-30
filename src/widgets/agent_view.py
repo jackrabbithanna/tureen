@@ -156,6 +156,7 @@ from .chat_view import ChatReplyRow, ChatUserRow, find_sent
 from .decision_answers import CARDS, answer_card
 from .model_target import TargetPicker
 from . import chatgpt, feedback, reverting
+from .host_look import HostLook
 from .run_changes import RunChanges, changed_calls
 from .run_split import FORM_LEAST, RUN_AREA_LEAST, RunSplit, page_scroller
 from .side_pane import SidePane
@@ -1172,7 +1173,8 @@ class AgentTab(Gtk.Box):
         self.answers = self.rows.answers = Answering(
             engine, context.directory, self.timeline, self._call, session=lambda: self.strategy.chat_id,
             profile=AGENT_PROFILE, closing=lambda: self.closing, blocked=lambda: self.closing or self._shutting_down,
-            gone=lambda: self._disposed, said=self._said, refresh=self._refresh, cancel=self._cancel)
+            gone=lambda: self._disposed, said=self._said, refresh=self._refresh, cancel=self._cancel,
+            ask=lambda params, error, done, over: self.project.giving.ask_answer(params, error, done, over))
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
                               self.answers.answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
@@ -1300,7 +1302,8 @@ class AgentTab(Gtk.Box):
         self.rows.changes_read = self._changed
         # The agent's row: its host and model, Thinking beside the model, the model's prices and context, the menu.
         target = ((draft or {}).get('settings') or {}).get('target')
-        self.picker = TargetPicker(context, self._target_changed, target if isinstance(target, dict) else None)
+        self.host_look = HostLook(self)
+        self.picker = TargetPicker(context, self._target_changed, target if isinstance(target, dict) else None, look=self.host_look)
         # Thinking, right of the model: the composer's own list, for a model that offers more than its default. What is
         # chosen is the composer's `thinking`, None for Model default.
         chosen = self.picker.input
@@ -1430,7 +1433,7 @@ class AgentTab(Gtk.Box):
             self.chat_input.entry, self.skills_page.names, self.skills_page.need,
             ServerPrompts(self.chat_input, self.from_server, context.directory, engine, attaches=False))
         # The session's guardrails: the roles' models, the models it may use, when to ask, and its limits.
-        self.guards = GuardPanel(engine, context.directory, self._call, profile=AGENT_PROFILE)
+        self.guards = GuardPanel(engine, context.directory, self._call, profile=AGENT_PROFILE, look=self.host_look)
         self.guards.connect('changed', lambda *args: (self.draft.chose(), self._show_agent()))
         self.folders.asking = lambda: (self.guards.session, self.guards.own_overrides.get(WRITE_ASKING))
         self.guards.role_bound = lambda role, binding: self.project.giving.role_chosen(role, binding)
@@ -1485,7 +1488,7 @@ class AgentTab(Gtk.Box):
             # Recipe mode: the recipe's form, and Run and Stop under it, in place of the task and the agent; for a
             # recipe that works in a folder, the folder picker between them, which Run needs.
             from .recipe_form import RecipeForm
-            self.form = RecipeForm(engine, self.titled, self._call, recipe, checked, changed=self._changed)
+            self.form = RecipeForm(engine, self.titled, self._call, recipe, checked, changed=self._changed, look=self.host_look)
             for button in (self.save_agent_button, self.save_changes_button, self.discard_button,
                            self.compact_button, self.save_run_button, self.save_task_button, self.agent_diagram_button):
                 button.set_visible(False)
@@ -4000,7 +4003,7 @@ class AgentTab(Gtk.Box):
         self.recipe = recipe
         self.title = recipe['name']
         self.form = RecipeForm(self.engine, self.titled, self._call, recipe, checked,
-                               changed=self._changed)
+                               changed=self._changed, look=self.host_look)
         self.form_box.remove(old)
         self.form_box.prepend(self.form)
         if self.works_in_folders() != was:

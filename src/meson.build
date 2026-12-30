@@ -205,6 +205,7 @@ tureen_widget_sources = [
   'widgets/image_settings.py',
   'widgets/image_view.py',
   'widgets/history_sidebar.py',
+  'widgets/host_look.py',
   'widgets/workspace_section.py',
   'widgets/model_target.py',
   'widgets/setting_rows.py',

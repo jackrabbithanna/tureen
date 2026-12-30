@@ -5,7 +5,8 @@ which decides, and by the window, which asks. No widgets, no engine.
 **What a run keeps** (`SENT`, a member of its request record): an entry `{hostId, model}` with its host's `FACTS` for each model it is
 sent for, once each: every one that the person's own settings, their tab or a saved recipe leads it to send words to. Those are its own, each role's, each of a
 comparison's and of a model conversation's, the one that may write its summary, and each its recipe's steps name. The engine writes them from the very
-rows it looked at as the message was sent (`engine.project_models`), adds one that was not known before a step or a sub-agent of the run came to it, and takes them from no client. They are the run's own: they
+rows it looked at as the message was sent (`engine.project_models`), adds one that was not known before a step or a sub-agent of the run came to it, and takes them from no client. They stand in the run's row alone, for they hold
+addresses: no event has them, and of its readers a window alone is given them (`unsaid`). They are the run's own: they
 go by nothing its session has of a project's defaults. A run from before has none.
 
 **The part `projectModels` of a session's settings** (`PART`), `{project, target?, roles?}`: `project`, the id of the project whose
@@ -164,6 +165,12 @@ def sent_reads(value: Any) -> bool:
 def sent_for(record: Any, host_id: Any, model: Any) -> Optional[dict]:
     """What the run of `record` kept of this model's host; None for a model it was not sent for, and for a run from before."""
     return next((item for item in (record or {}).get(SENT) or () if (item['hostId'], item['model']) == (host_id, model)), None)
+
+
+def unsaid(record: Any) -> Any:
+    """A run's request record as its events have it, and as anyone but a window is given it: without `SENT`, which holds the addresses of hosts. An event
+    is read by every client of the run, an outside one among them."""
+    return {name: value for name, value in record.items() if name != SENT} if isinstance(record, dict) and SENT in record else record
 
 
 def seen(host: Optional[dict]) -> Optional[dict]:

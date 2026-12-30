@@ -51,7 +51,7 @@ class ChatEditor(Gtk.Box):
     switcher: Adw.InlineViewSwitcher = Gtk.Template.Child()
     pages: Adw.ViewStack = Gtk.Template.Child()
 
-    def __init__(self, context, mode: str, discover_models=True, **kwargs: Any) -> None:
+    def __init__(self, context, mode: str, discover_models=True, look=None, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.init_template()
         self.context = context
@@ -71,6 +71,7 @@ class ChatEditor(Gtk.Box):
         self.chat_input.services = context.services
         self.chat_input.directory = context.directory
         self.chat_input.discovery_enabled = discover_models
+        self.chat_input.look = look  # the owner's `host_look.HostLook`
         # A chat's turn takes a PDF, sent as its text to a model that reads none; a single response does not.
         self.chat_input.takes_documents = mode == 'chat'
         if mode == 'chat':

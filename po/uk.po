@@ -12023,8 +12023,8 @@ msgid "Model for Compact"
 msgstr "Модель для стиснення"
 
 #: src/settings_registry.py
-msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
-msgstr "Модель, яка пише підсумок, коли стискається сеанс агента або чат. Розмова надсилається на хост цієї моделі без запитання, навіть якщо хост платний. Якщо модель не може його написати, це робить власна модель сеансу."
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, also where the host is paid. You are asked first where that host has changed since a run of the session was last sent for that model. Where the model cannot write it, the session’s own does."
+msgstr "Модель, яка пише підсумок, коли стискається сеанс агента або чат. Розмова надсилається на хост цієї моделі, навіть якщо хост платний. Спершу вас запитують, якщо цей хост змінився відтоді, як запуск сеансу востаннє надсилався для цієї моделі. Якщо модель не може його написати, це робить власна модель сеансу."
 
 #: src/settings_registry.py
 msgid "The session’s own"
@@ -17021,6 +17021,14 @@ msgstr[1] "Для цього потрібно приблизно {0} запит�
 msgstr[2] "Для цього потрібно приблизно {0} запитів до моделі."
 
 #: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it, and the compact is refused here, so it is not known how many requests it takes."
+msgstr "Хост моделі, яка пише підсумок, уже не той, що був. До нього не звертаються, а стискання тут відхиляється, тому невідомо, скільки запитів для нього потрібно."
+
+#: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it until you say yes, so it is not known how many requests this takes."
+msgstr "Хост моделі, яка пише підсумок, уже не той, що був. До нього не звертаються, доки ви не погодитеся, тому невідомо, скільки запитів для цього потрібно."
+
+#: src/run_words.py
 #, python-brace-format
 msgid "It was rebuilt from the full history, in {0} request to the model."
 msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
@@ -21083,6 +21091,22 @@ msgstr "Це вже не те, що було, коли ви це вибрали.
 #: src/project_models.py
 msgid "This is not what it was when the last message was sent. Nothing has been sent."
 msgstr "Це вже не те, що було, коли надсилали останнє повідомлення. Нічого не надіслано."
+
+#: src/engine/project_models.py
+msgid "The run still waits. Answer it in Tureen’s window to be asked."
+msgstr "Запуск усе ще чекає. Дайте відповідь у вікні Tureen, щоб вас запитали."
+
+#: src/widgets/host_look.py
+msgid "The host of this model is not what it was. Nothing is asked of it until you send and say yes, or open the list of models."
+msgstr "Хост цієї моделі вже не той, що був. До нього не звертаються, доки ви не надішлете повідомлення й не погодитеся або не відкриєте список моделей."
+
+#: src/widgets/host_look.py
+msgid "Tureen could not find out whether the host of this model is what it was. Nothing is asked of it until you send, or open the list of models."
+msgstr "Tureen не вдалося з’ясувати, чи хост цієї моделі такий, як був. До нього не звертаються, доки ви не надішлете повідомлення або не відкриєте список моделей."
+
+#: src/widgets/host_look.py
+msgid "This host is not what it was when you chose it. Nothing is asked of it until you open the list of models."
+msgstr "Цей хост уже не такий, яким був, коли ви його вибрали. До нього не звертаються, доки ви не відкриєте список моделей."
 
 #: src/project_models.py
 msgid "It was not so when you chose it."

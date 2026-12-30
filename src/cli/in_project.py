@@ -126,6 +126,10 @@ def judged_again(service, session_id: str, target: dict) -> None:
     session = service.call(lambda engine: engine.get_session({'contextId': session_id, 'asksOf': target})) or {}
     if session.get('asks'):
         from ..engine.errors import ProjectModelsError
+        from .service import Failed, marked_words
+        if any('was' not in item for item in session['asks']):  # this command was started by an agent, which is told no more
+            service.output.say(marked_words())
+            raise Failed(statuses.REFUSED)
         models_refused(service.output.say, ProjectModelsError('', {'project': None, 'models': session['asks']}), True)
 
 

@@ -74,6 +74,7 @@ from ..tab import ChatEditor
 from ..tool_calling import InvalidTools
 from ..tools import host_search
 from . import chatgpt, feedback
+from .host_look import HostLook
 from .. import project_models
 from .project_button import ProjectButton
 from .queued_run import QueuedRun, last_run
@@ -749,7 +750,8 @@ class ChatTab(Gtk.Box):
             closing=lambda: self.closing,
             blocked=lambda: self.closing or self._shutting_down or not self.timeline.followed(self.task_id),
             gone=lambda: self._disposed, said=self._said, refresh=self._refresh,
-            cancel=lambda task_id: self._call(lambda: self.engine.cancel_task({'id': task_id})))
+            cancel=lambda task_id: self._call(lambda: self.engine.cancel_task({'id': task_id})),
+            ask=lambda params, error, done, over: self.project.giving.ask_answer(params, error, done, over))
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
                               self._card_answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
@@ -770,7 +772,8 @@ class ChatTab(Gtk.Box):
         self.cancel_edit_button.connect('clicked', lambda *args: self.cancel_edit())
         self.editing_bar.append(self.editing_label)
         self.editing_bar.append(self.cancel_edit_button)
-        self.editor = ChatEditor(context, mode, discover_models=discover_models)
+        self.host_look = HostLook(self)
+        self.editor = ChatEditor(context, mode, discover_models=discover_models, look=self.host_look)
         self.chat_input, self.options_panel = self.editor.chat_input, self.editor.options_panel
         self.knowledge_control = self.editor.knowledge_control
         self.discard_button, self.compact_button = self.editor.discard_button, self.editor.compact_button
@@ -983,6 +986,7 @@ class ChatTab(Gtk.Box):
             return
 
         capabilities = self.context.directory.capabilities(self.options_panel.get_selected_host())
+        held = self.chat_input.held  # its host is asked nothing yet
 
         def deliver(size, others):
             if (chosen == self._size_of and (size, others) != (self._size, self._others) and not self._disposed
@@ -1003,7 +1007,7 @@ class ChatTab(Gtk.Box):
             details = size = None
             try:
                 size = self.engine.get_model_settings({'hostId': chosen[0], 'model': name})['contextSize']
-                details = self.engine.get_model({'hostId': chosen[0], 'model': name}).get('details')
+                details = None if held else self.engine.get_model({'hostId': chosen[0], 'model': name}).get('details')
             except Exception:
                 pass  # not known: the estimate is not lowered by it
             return fallbacks.of(name, details, capabilities, size)
@@ -1929,9 +1933,8 @@ class ChatTab(Gtk.Box):
         if choice not in (chat_run.RETRY, chat_run.WITHOUT, chat_run.KEEP):
             return
         self.answers.answer(task_id, lambda generation: chat_run.search_answer_params(task_id, interrupt_id, choice,
-                                                                                      generation), _('Not answered'))
-        if adjust:
-            self.knowledge_control.open_picker()
+                                                                                      generation), _('Not answered'),
+                            self.knowledge_control.open_picker if adjust else None)  # once it was taken
 
     # What the timeline shows.
 

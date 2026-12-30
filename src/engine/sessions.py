@@ -17,7 +17,7 @@ from ..agent import notes as session_notes
 from ..agent.presets import requested, session_tools
 from ..agent.request import RECIPE
 from ..export import export_json, export_markdown, session_snapshot
-from ..project_models import PART
+from ..project_models import COMPACT, PART
 from ..project_store import APART, ProjectError, ProjectGone
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
 from ..settings_registry import KEEP_DAYS, MOST_DAYS
@@ -29,6 +29,7 @@ from .names import CLEARED_BY_AGENT, CLEARED_BY_PERSON, NOT_COMMANDS, SESSION_BU
 from .projects import move_refusal, refused
 from .feed import STOPPED, UNSUBSCRIBED, Outbox
 from .outline import KINDS, outline
+from .project_models import ASKING, same
 
 log = logging.getLogger(__name__)
 
@@ -102,8 +103,9 @@ class SessionCalls(own.Part):
         `createdAt`, `updatedAt`, `planApproval`, `projectId`, `state`), or None; for one whose run is queued, how many
         queued runs begin before it too (`ahead`).
 
-        With `asksOf`, a model, also what a message to it, as the session's own, would be asked about before it is sent, as things are now: `asks`, the `models` a
-        `ProjectModelsError` holds, `[]` for nothing. It is the look the send takes (`project_models`), and no host is asked anything."""
+        With `asksOf`, a model, also what a message would be asked about it before it is sent, as things are now: `asks`, the `models` a
+        `ProjectModelsError` holds, `[]` for nothing. It is that model in its place: the session's own, or with `role` that role's, or with `leads` the one
+        Model for Compact names. It is the look the send takes (`project_models`), and no host is asked anything."""
         params = own.params('sessions/get', self._in(params))
         with self.connections.connection() as conn:
             conn.execute('BEGIN')
@@ -114,9 +116,29 @@ class SessionCalls(own.Part):
                     row['ahead'] = session_states.ahead_of(conn, row['id'])
         found = own.session(row)
         if found is not None and 'asksOf' in params:
-            looks = self.asking.looks(found['settings'], {'kind': found['kind'], 'target': params['asksOf']}, (), self._sent_before(found['contextId']))
-            found['asks'] = [look.asked for look in looks if look.role is None and look.asked is not None]
+            found['asks'] = self._asks_of(found, params['asksOf'])
         return self._out(found)
+
+    def _asks_of(self, session: dict, asked: dict) -> list:
+        """What is asked of the model `asked` names, in its place in a run of the `session`."""
+        model, role = {key: asked[key] for key in ('hostId', 'model')}, asked.get('role')
+        settings, record, leads = session['settings'] or {}, {'kind': session['kind']}, []
+        if role is not None:
+            own = settings.get('roles') or {}
+            bound = own.get(role) or self.asking.binding(role)
+            if bound is None or not same(bound, model):
+                settings = {**settings, 'roles': {**own, role: model}}  # the tab has it bound so, and its message would say so
+            record['toolNames'] = list(ASKING)
+        elif 'leads' in asked:
+            # What it is judged by goes by whether the session's own model is another.
+            target = (self.run_store.newest_request(session['contextId']) or {}).get('target')
+            record.update({'target': target} if target else {})
+            leads.append((COMPACT, model))
+        else:
+            record['target'] = model
+        looks = self.asking.looks(settings, record, (), self._sent_before(session['contextId']), leads=leads,
+                                  profile='agent' if session['kind'] == 'agent' else 'tab')
+        return [look.asked for look in looks if look.role == role and look.asked is not None and same(look.now, model)]
 
     def session_seen(self, params: Any) -> dict:
         """`sessions/seen` (WP-435), the window's alone: the session's tab is in view, so what came of its newest run is read,

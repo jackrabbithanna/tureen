@@ -44,6 +44,7 @@ from .settings_registry import KEEP_DAYS
 from .widgets import timeline as tl
 from .widgets.agent_view import AgentRows, AgentsList
 from .widgets.answering import Answering, asks_client, newest, waits
+from .widgets.project_defaults import AsksModels
 
 log = logging.getLogger(__name__)
 
@@ -194,11 +195,12 @@ class SessionPage(Adw.NavigationPage):
         # Drawn as the Agents tab draws a session, whatever its kind; nothing is opened from it.
         self.rows = AgentRows(self.engine, self.context.directory, self._submit)
         self.timeline = self.rows.make_timeline(vexpand=True)
+        self.asks = AsksModels(self, self.engine, self.context.directory)
         # Closing the page leaves its run as it is: an answer in flight goes on, and nothing is stopped.
         self.answers = self.rows.answers = Answering(
             self.engine, self.context.directory, self.timeline, window.call, session=lambda: self.session_id,
             profile=PROFILE, closing=lambda: False, blocked=lambda: self.closed, gone=lambda: self.closed,
-            said=self._said, refresh=self._refresh, cancel=self._cancel)
+            said=self._said, refresh=self._refresh, cancel=self._cancel, ask=self.asks.ask_answer)
         self.timeline.connect('answer', lambda _timeline, task_id, interrupt_id, payload:
                               self.answers.answered(task_id, interrupt_id, payload))
         self.timeline.connect('stop', lambda *args: self.stop())
@@ -397,6 +399,7 @@ class SessionPage(Adw.NavigationPage):
         if self.closed:
             return
         self.closed = True
+        self.asks.close()
         self.rows.close()
         self.timeline.close()
         self.answers.close()

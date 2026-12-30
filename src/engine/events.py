@@ -6,6 +6,7 @@ An absent field is left out, never written as null.
 """
 from typing import Any, Iterable, NamedTuple, Optional
 
+from ..project_models import unsaid
 from .schema import InvalidEvent, SchemaViolation, validate, validate_event
 
 PROTOCOL_VERSION = '1.0'
@@ -365,8 +366,8 @@ def tool(name: str, description: str, parameters: Any = None) -> dict:
 # The request, echoed on the first event of every stretch.
 
 def forwarded_props(task_id: str, request: dict) -> dict:
-    """`forwardedProps`: under `TUREEN`, the run's id and its request record."""
-    return {TUREEN: {'taskId': task_id, 'request': request}}
+    """`forwardedProps`: under `TUREEN`, the run's id and its request record, without the hosts it was sent for (`project_models.unsaid`)."""
+    return {TUREEN: {'taskId': task_id, 'request': unsaid(request)}}
 
 
 def read_forwarded(input: Any):

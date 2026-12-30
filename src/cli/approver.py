@@ -278,6 +278,12 @@ class Window:
             message = one_line(interrupt.get('message') or '', _message_width(interrupt))
             if message:
                 self.output.say(message)
+        self.wait(asked)
+        return None
+
+    def wait(self, asked) -> None:
+        """Say until when the answer in Tureen's window is waited for, and wait for it. So does the runner by itself, with an answer given on a terminal
+        that the engine refused until the person says yes in the window to a model whose host changed."""
         until = waits_until(asked.interrupts)
         self.output.say(_('Waiting for an answer in Tureen’s window until {0}.').format(until) if until else
                         _('Waiting for an answer in Tureen’s window.'))
@@ -286,7 +292,6 @@ class Window:
         said = self.moved(asked)
         if said:
             self.output.say(said)
-        return None
 
 
 def waits_until(interrupts) -> Optional[str]:

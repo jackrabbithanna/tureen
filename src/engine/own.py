@@ -167,7 +167,7 @@ DEFS: dict = {
                        {'contextId': ID, 'projectId': NULL_ID, 'text': {'type': 'string'}, 'settings': {'type': 'object'},
                         'targets': {'type': 'array'}, 'attachments': {'type': 'array', 'items': ID}}),
     # Each call's params and result.
-    'sessions/get#params': _object({'contextId': ID}, {'asksOf': _ref('Binding')}),
+    'sessions/get#params': _object({'contextId': ID}, {'asksOf': _object({'hostId': ID, 'model': ID}, {'role': ID, 'leads': {'const': 'compact'}})}),
     'sessions/get#result': {'oneOf': [{'type': 'null'}, _ref('Session')]},
     'sessions/overview#params': _object({}, {'query': {'type': 'string'}, 'kinds': KINDS, 'modes': MODES,
                                              'expanded': {'type': 'array', 'items': {'enum': list(CATEGORIES)},
@@ -247,7 +247,7 @@ DEFS: dict = {
                             {'type': 'string', 'minLength': 1, 'maxLength': 40},
                             {'type': 'integer', 'minimum': -1, 'maximum': 10 ** 9}]}})}),
     'sessions/compact#result': _object({'state': {'enum': ['ready', 'started', 'waits', 'nothing']}}, {
-        'taskId': ID, 'attached': FLAG, 'earlier': FLAG, 'requests': COUNT, 'figures': _object({'tokens': COUNT, 'older': COUNT, 'least': COUNT}, {'limit': COUNT}),
+        'taskId': ID, 'attached': FLAG, 'earlier': FLAG, 'requests': COUNT, 'writerChanged': FLAG, 'figures': _object({'tokens': COUNT, 'older': COUNT, 'least': COUNT}, {'limit': COUNT}),
         'writer': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT})}),
     # A chat's next request counted by its host before it is sent (WP-349): the params are those of the `SendMessage` that
     # would send it, checked as that call's are, its attachments named by `tureen:artifact/<id>`.

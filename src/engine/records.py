@@ -375,7 +375,7 @@ class Sent(NamedTuple):
     session_settings: Optional[dict] = None
     project_id: Optional[str] = None
     chosen: tuple = ()  # the run's models that are the person's own choice, as they chose each (`project_models.CHOSEN`)
-    agreed: tuple = ()  # the models the person said yes to (`project_models.AGREED`)
+    agreed: tuple = ()  # the models the person said yes to (`project_models.AGREED`), of a start or an answer
     named: bool = False  # the person named the run's model in the command they typed (`project_models.NAMED`)
 
 
@@ -516,13 +516,14 @@ def read_send(params: Any) -> Sent:
     if read_session_project(sent) is not None:
         raise InvalidRequest(f'message/metadata/{EXT}/projectId: only a message that starts a run, and makes its session, '
                              'puts the session in a project', ('message', 'metadata', EXT, 'projectId'))
-    if read_models(sent) != ((), (), False):
-        raise InvalidRequest(f'message/metadata/{EXT}: only a message that starts a run says of its models',
-                             ('message', 'metadata', EXT))
+    use = 'answer' if answers else 'steer'
+    chosen, agreed, named = read_models(sent)
+    if chosen or named or agreed and use != 'answer':
+        raise InvalidRequest(f'message/metadata/{EXT}: only a message that starts a run says of its models, and an answer that the '
+                             f'person said yes to them ({project_models.AGREED})', ('message', 'metadata', EXT))
     if request is not None:
         raise InvalidRequest(f'metadata/{EXT}: only a message that starts a run carries a request record', ('metadata', EXT))
-    use = 'answer' if answers else 'steer'
-    return Sent(use, sent, None, None if match is None else read_int64(match), answers)
+    return Sent(use, sent, None, None if match is None else read_int64(match), answers, agreed=agreed)
 
 
 # Parts: A2A in, AG-UI out, and back.

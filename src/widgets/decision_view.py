@@ -22,6 +22,7 @@ from .decision_answers import RunView
 from .decision_form import QuestionForm
 from .decision_images import load
 from .json_view import buffer_text, code_view, editor_frame
+from .host_look import HostLook
 from .model_target import TargetPicker
 from .project_button import ProjectButton
 from .project_defaults import PickerTab
@@ -79,7 +80,8 @@ class DecisionTab(PickerTab, Gtk.Box):
                           margin_start=12, margin_end=12, margin_top=12, margin_bottom=12)
         self.scroll = Gtk.ScrolledWindow(child=content, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.append(self.scroll)
-        self.picker = TargetPicker(context, self._target_changed, kind='decision')
+        self.host_look = HostLook(self)
+        self.picker = TargetPicker(context, self._target_changed, kind='decision', look=self.host_look)
         self.project.giving.watch(self.picker.panel, self.picker.input)
         content.append(self.picker)
         content.append(self.project.giving.note)

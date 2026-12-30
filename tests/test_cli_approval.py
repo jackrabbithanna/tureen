@@ -37,7 +37,7 @@ from unittest.mock import patch
 import test_chat_run
 import test_tool_run
 from engine_kind import until
-from src import chat_run
+from src import chat_run, project_models
 from src.cli import approver, output, runner, statuses
 from src.cli import main as cli
 from src.cli.options import Options
@@ -47,6 +47,7 @@ from src.engine import attach as attaching
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.client import attached
+from src.engine.errors import ProjectModelsError
 from src.tools import NETWORK, Risk, policy
 from src.tools.executor import LIMIT_FINISH, LIMIT_RAISE
 from test_cli_run import COMMAND, Terminal
@@ -839,6 +840,55 @@ class ChatTests(test_chat_run.LoopCase):
         # "For this run" on the first does not answer the second, already open: it is asked too.
         self.assertEqual(self.answers_of(task_id), [[policy.ALLOW_RUN, policy.REJECT_ONCE]])
         self.assertEqual(len(self.kit['kit_network'].calls), 1)
+
+    def moved_since_asked(self, then):
+        """A chat asks on the terminal, its host moves away, and a yes is typed; `then(task id, what standard error holds)` once the command
+        waits for the window: (status, out, err, task id)."""
+        self.script += [test_chat_run.answering(*chunks) for chunks in (
+            [test_chat_run.piece(calls=[self.fetching('https://a.example/')]), test_chat_run.done()],
+            [test_chat_run.piece('Fetched.'), test_chat_run.done()])]
+        client, screen = test_tool_run.ToolCase.client_of(self, 'command'), Screen(self)
+        failures: list = []
+        out, err = io.StringIO(), Terminal()
+
+        def drive():
+            try:
+                screen.wait_for(AT_PROMPT, 1)
+                self.db.hosts.update_host('a41d', 'Local', 'https://models.invalid/v1', False)
+                screen.type(b'y\n')
+                until(lambda: 'Waiting for an answer' in err.getvalue(), WAIT, 'The command did not wait for the window')
+                then(client.list_tasks({})['tasks'][0]['id'], err.getvalue())
+            except BaseException as error:
+                failures.append(error)
+        thread = threading.Thread(target=drive, daemon=True)
+        thread.start()
+        record = chat_run.request_record(self.settings(), tool_names=['kit_network'])
+        with patch.object(approver, 'DEVICE', screen.path):
+            status = within(self, lambda: approver.run(Served(client, Output(out, err)), record, [rec.text_part('Look it up.')], Options()), screen)
+        thread.join(WAIT)
+        if failures:
+            raise failures[0]
+        return status, out.getvalue(), err.getvalue(), client.list_tasks({})['tasks'][0]['id']
+
+    def test_an_answer_once_the_host_moved_is_refused_in_words_and_the_command_waits_for_the_window(self):
+        def window(task_id, said):
+            self.assertEqual((self.task(task_id)['status']['state'], self.kit['kit_network'].calls, len(self.calls)), (rec.AUTH_REQUIRED, [], 1))
+            self.assertIn('one on Local, at https://models.invalid/v1', said)
+            self.assertIn('The run still waits. Answer it in Tureen’s window to be asked.', said)
+            params = rec.send_params(rec.resume_message('window', task_id, [
+                ev.resume_entry(self.stored(task_id)[-1][1]['outcome']['interrupts'][0]['id'], payload={'optionId': policy.ALLOW_ONCE})]))
+            with self.assertRaises(ProjectModelsError) as caught:
+                self.engine.send(params)
+            self.engine.send(project_models.with_metadata(params, rec.EXT, agreed=caught.exception.data['models']))
+        status, out, err, task_id = self.moved_since_asked(window)
+        self.assertEqual((status, out), (statuses.OK, 'Fetched.\n'), err)
+        self.assertTrue(err.endswith('tureen: The question was answered in Tureen’s window.\n'), err)
+        self.assertEqual((self.answers_of(task_id), len(self.kit['kit_network'].calls)), ([[policy.ALLOW_ONCE]], 1))
+
+    def test_waiting_for_the_window_it_ends_once_the_run_is_stopped(self):
+        status, out, err, task_id = self.moved_since_asked(lambda task_id, _said: self.engine.cancel_task({'id': task_id}))
+        self.assertEqual((out, self.task(task_id)['status']['state'], self.kit['kit_network'].calls, len(self.calls)), ('', rec.CANCELED, [], 1), err)
+        self.assertNotEqual(status, statuses.OK)
 
     def test_the_limit_raised_and_refused(self):
         self.db.settings.set('limits.max_tool_calls', 1)

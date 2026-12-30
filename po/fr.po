@@ -12044,8 +12044,8 @@ msgid "Model for Compact"
 msgstr "Modèle pour le compactage"
 
 #: src/settings_registry.py
-msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, without asking, also where the host is paid. Where the model cannot write it, the session’s own does."
-msgstr "Le modèle qui écrit le résumé quand la session d’un agent ou un chat est compacté. La conversation est envoyée à l’hôte de ce modèle sans demander, même si l’hôte est payant. Si le modèle ne peut pas l’écrire, celui de la session le fait."
+msgid "The model that writes the summary when an agent’s session or a chat is compacted. The conversation is sent to that model’s host, also where the host is paid. You are asked first where that host has changed since a run of the session was last sent for that model. Where the model cannot write it, the session’s own does."
+msgstr "Le modèle qui écrit le résumé quand la session d’un agent ou un chat est compacté. La conversation est envoyée à l’hôte de ce modèle, même si l’hôte est payant. La question vous est posée d’abord si cet hôte a changé depuis le dernier envoi d’une exécution de la session pour ce modèle. Si le modèle ne peut pas l’écrire, celui de la session le fait."
 
 #: src/settings_registry.py
 msgid "The session’s own"
@@ -16999,6 +16999,14 @@ msgstr[0] "Cela demande environ {0} requête au modèle."
 msgstr[1] "Cela demande environ {0} requêtes au modèle."
 
 #: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it, and the compact is refused here, so it is not known how many requests it takes."
+msgstr "L’hôte du modèle qui écrit le résumé n’est plus ce qu’il était. Rien ne lui est demandé et le compactage est refusé ici ; le nombre de requêtes nécessaires n’est donc pas connu."
+
+#: src/run_words.py
+msgid "The host of the model that writes the summary is not what it was. Nothing is asked of it until you say yes, so it is not known how many requests this takes."
+msgstr "L’hôte du modèle qui écrit le résumé n’est plus ce qu’il était. Rien ne lui est demandé tant que vous n’avez pas dit oui ; le nombre de requêtes nécessaires n’est donc pas connu."
+
+#: src/run_words.py
 #, python-brace-format
 msgid "It was rebuilt from the full history, in {0} request to the model."
 msgid_plural "It was rebuilt from the full history, in {0} requests to the model."
@@ -20994,6 +21002,22 @@ msgstr "Ce n’est plus ce que c’était quand vous l’avez choisi. Rien n’a
 #: src/project_models.py
 msgid "This is not what it was when the last message was sent. Nothing has been sent."
 msgstr "Ce n’est plus ce que c’était quand le dernier message a été envoyé. Rien n’a été envoyé."
+
+#: src/engine/project_models.py
+msgid "The run still waits. Answer it in Tureen’s window to be asked."
+msgstr "L’exécution attend toujours. Répondez-lui dans la fenêtre de Tureen pour que la question vous soit posée."
+
+#: src/widgets/host_look.py
+msgid "The host of this model is not what it was. Nothing is asked of it until you send and say yes, or open the list of models."
+msgstr "L’hôte de ce modèle n’est plus ce qu’il était. Rien ne lui est demandé tant que vous n’avez pas envoyé et dit oui, ou ouvert la liste des modèles."
+
+#: src/widgets/host_look.py
+msgid "Tureen could not find out whether the host of this model is what it was. Nothing is asked of it until you send, or open the list of models."
+msgstr "Tureen n’a pas pu savoir si l’hôte de ce modèle est toujours ce qu’il était. Rien ne lui est demandé tant que vous n’avez pas envoyé ou ouvert la liste des modèles."
+
+#: src/widgets/host_look.py
+msgid "This host is not what it was when you chose it. Nothing is asked of it until you open the list of models."
+msgstr "Cet hôte n’est plus ce qu’il était quand vous l’avez choisi. Rien ne lui est demandé tant que vous n’avez pas ouvert la liste des modèles."
 
 #: src/project_models.py
 msgid "It was not so when you chose it."

@@ -295,14 +295,15 @@ class ChatTests(Guarded, LoopCase):
             self.assertTrue(entered.wait(WAIT))
         return entered, release
 
-    def test_a_question_answered_after_the_host_moved_sends_the_result_nowhere(self):
+    def test_a_question_answered_after_the_host_moved_is_refused_and_waits_on(self):
         self.engine.set_setting({'key': 'approval.read', 'value': 'always'})
         self.script = [answering(piece(calls=[{'function': {'name': 'kit_read', 'arguments': {'key': 'a'}}}]), done())]
         task = self.ends(says(chat_params(self.settings(), 'Look.', tool_names=['kit_read']), part()))
         self.assertIn(task['status']['state'], rec.WAITING)
         self.host_is()
-        task = self.respond(task['id'], 'allow_once')
-        self.assertEqual((task['status']['state'], self.hosts), (rec.FAILED, [NEAR]))
+        with self.assertRaises(ProjectModelsError):
+            self.respond(task['id'], 'allow_once')
+        self.assertEqual((self.task(task['id'])['status']['state'], self.kit['kit_read'].calls, self.hosts), (task['status']['state'], [], [NEAR]))
 
     def test_count_exactly_and_compact_send_nothing_either(self):
         session = self.ends(self.params())['contextId']

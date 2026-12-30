@@ -301,6 +301,8 @@ class AskingTests(AskingCase):
         self.host_is(window, url=FAR)
         tab = self.new(window, 'chat', project)
         self.assertNotEqual(self.note(tab), '')
+        tab.chat_input.read_held()  # as the list is opened
+        self.settles(tab)
         tab.chat_input.model_dropdown.set_selected(0)
         self.assertEqual((self.chosen(tab), self.note(tab)), ('test', ''))
         self.send(tab)
