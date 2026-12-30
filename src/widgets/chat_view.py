@@ -46,7 +46,7 @@ import logging
 import uuid
 from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
-from .. import chat_run, citations, fallbacks, generate_run, pdf_text, run_words
+from .. import chat_run, citations, fallbacks, generate_run, pdf_text, project_words, run_words
 from ..agent import context as contexts
 from ..artifact_ids import URL_PREFIX
 from ..attached_text import is_text, is_text_type, origin, served_of
@@ -670,6 +670,7 @@ class ChatTab(Gtk.Box):
         # The newest run given back, as the session's draft keeps it: given back once, though the tab that
         # should have closed first (a crash, a quit, a close during the search); and whether that draft is read.
         self._given_back = None
+        self._project_given = None
         self._draft_read = saved is None
         self._searching = False
         # The newest run waits for its tool round's results: Send is no Stop then, as before.
@@ -792,6 +793,11 @@ class ChatTab(Gtk.Box):
         self.project = ProjectButton(self, saved)
         self.project.set_visible(chat)
         self.editor.row.prepend(self.project)
+        self.editor.lines.append(self.project.giving.note)
+        if chat:
+            self.project.giving.entry = self.editor.defaults_button
+            self.project.draw()
+        self.editor.defaults_button.connect('clicked', lambda *_args: self.project.giving.save())
         self.editor.estimate = self._estimate
         # Attach from a Server (WP-367): a chat's message takes attachments.
         self.from_server = ServerButton(
@@ -883,6 +889,8 @@ class ChatTab(Gtk.Box):
             value['settings']['tool_results'] = {'task': self.results_task, 'results': dict(self.tool_results)}
         if self._given_back:
             value['settings']['given_back'] = self._given_back
+        if self._project_given is not None and self.strategy.chat_id is None:
+            value['settings'][project_words.FIELD] = self._project_given
         return value
 
     def restore_draft(self, draft):
@@ -895,12 +903,59 @@ class ChatTab(Gtk.Box):
             kept = draft.get('settings', {}).get('tool_results') or {}
             self.results_task, self.tool_results = kept.get('task'), dict(kept.get('results') or {})
             self._given_back = draft.get('settings', {}).get('given_back') or self._given_back
+            given = draft.get('settings', {}).get(project_words.FIELD)
+            self._project_given = given if project_words.reads(given) else None
         finally:
             self.draft.restoring = False
         self._panel_set = True  # the draft's settings, not the last turn's
         self._drop_ended_results()
         self.timeline.relabel()
         self._changed()
+
+    # A project's defaults (`project_defaults`). `_project_given`, the instructions taken from it, `{project, text}`.
+
+    def take_project(self, given, _untouched):
+        """The project's model chosen, and its instructions the chat's system prompt, its own from here on."""
+        restoring, self.draft.restoring = self.draft.restoring, True
+        try:
+            if given.model is not None:
+                self.editor.choose(given.model.host_id, given.model.model)
+            if given.instructions is not None:
+                self.options_panel.system_prompt_entry.set_text(given.instructions['text'])
+                self._project_given = given.instructions
+        finally:
+            self.draft.restoring = restoring
+        self.draft.took()
+
+    def leave_project(self):
+        """The project's instructions out of the system prompt, where they are still as they were taken."""
+        words, self._project_given = self._project_given, None
+        entry = self.options_panel.system_prompt_entry
+        if words is None or entry.get_text().strip() != words['text'].strip():
+            return None
+        restoring, self.draft.restoring = self.draft.restoring, True
+        entry.set_text('')
+        self.draft.restoring = restoring
+        return words
+
+    def put_back(self, words):
+        entry = self.options_panel.system_prompt_entry
+        if not entry.get_text().strip():
+            restoring, self.draft.restoring = self.draft.restoring, True
+            entry.set_text(words['text'])
+            self.draft.restoring = restoring
+            self._project_given = words
+
+    def replaced(self, given):
+        parts = ['model'] if given.model is not None and self._chosen_model() != given.model[:2] else []
+        if given.instructions is not None and \
+                self.options_panel.system_prompt_entry.get_text().strip() != given.instructions['text'].strip():
+            parts.append('instructions')
+        return parts
+
+    def default_part(self):
+        chosen = self._chosen_model()
+        return {'models': {'chat': {'hostId': chosen[0], 'model': chosen[1]}}} if chosen is not None else None
 
     def _model_changed(self, *args):
         if self._chosen_model() != self._size_of:
@@ -1024,7 +1079,7 @@ class ChatTab(Gtk.Box):
         whose answer was lost, images still read, the model's abilities still asked, a question about replacing
         turns open, or a message to edit not yet in the composer."""
         return (self.closing or self.loading or self.sending is not None or self.request is not None or self.waiting
-                or self._unanswered is not None or self.chat_input.pending_imports
+                or self._unanswered is not None or self.chat_input.pending_imports or self.project.giving.taking
                 or self.chat_input.capabilities_loading or self.replace_question is not None
                 or (self._edit is not None and not self._edit.ready))
 
@@ -2732,13 +2787,14 @@ class ChatTab(Gtk.Box):
         self.chat_input.set_running(active)
         self.chat_input.send_button.set_sensitive(
             (active and not self._stopping and not self.answers.answering and not self.closing)
-            or (not active and editing and self.chat_input.send_button.get_sensitive()))
+            or (not active and editing and not self.project.giving.taking and self.chat_input.send_button.get_sensitive()))
         self.editor.set_sensitive(not self.loading and not self.closing)
         # While the sources are searched, a line by the message says so, and they are not chosen.
         self.knowledge_control.set_sensitive(editing and not self._searching)
         self.editor.retrieving_label.set_visible(self._searching)
         self.editor.set_editing(editing)
         self.discard_button.set_sensitive(editing and self._edit is None)  # the draft is held aside while editing
+        self.editor.defaults_button.set_sensitive(self.default_part() is not None)
         self.editing_bar.set_visible(self._edit is not None)
         self.cancel_edit_button.set_sensitive(not sending and not self.closing)
         replace = self._may_replace()

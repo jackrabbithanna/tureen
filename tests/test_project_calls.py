@@ -137,7 +137,7 @@ class ProjectCallTests(ProjectCase):
         with self.assertRaises(KnowledgeNotFoundError) as raised:
             self.engine.put_project({'name': 'x', 'collectionIds': ['gone']})
         self.assertEqual(raised.exception.data, {'collectionId': 'gone'})
-        for fields in ({'name': 'x', 'defaults': {}}, {'name': 3}, {'name': 'x', 'folders': [3]}):
+        for fields in ({'name': 'x', 'defaults': 3}, {'name': 3}, {'name': 'x', 'folders': [3]}):
             with self.subTest(fields=fields), self.assertRaises(InvalidParamsError):
                 self.engine.put_project(fields)
         self.assertEqual(self.call('list_projects')['projects'], [{key: kept[key] for key in ROW}])

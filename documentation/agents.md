@@ -75,6 +75,7 @@ From the top it holds:
 | Entry | What it is for |
 | --- | --- |
 | **Save as Agent…**, **Save Changes to “…”** | Keeping the tab's settings as a [saved agent](#saved-agents), or in the one it took them from |
+| **Save as Project Defaults** | Having every new agent of the tab's project begin with this agent and these settings: see [In a project](#in-a-project). It is there only while the tab is in a project that is not archived |
 | **Discard Draft** | Removing the task you wrote and what is kept of it unsent |
 | **Compact…** | Shortening what the model is sent of the session: see [Compact](#compact) |
 | **Save Run as Recipe…**, **Save Task as Recipe…** | Making a [recipe](recipes.md#making-a-recipe-in-the-window) |
@@ -108,7 +109,7 @@ The side pane is at the right of the tab, as high as the tab, and shows one pane
 | **Models** | **Roles** and **Allowed Models**, for this session | [Session settings](#session-settings) |
 | **Asking** | When to ask for each class of call, for this session | [Session settings](#session-settings) |
 | **Limits** | The limits in five groups, **Compact Limits**, **Run Limits**, **Reply Limits**, **Tool Result Limits** and **Skill and Instruction Limits**, for this session | [Limits](#limits), [Session settings](#session-settings) |
-| **Instructions** | The orchestrator's instructions for this tab; under them **Planning**, **Delegating**, **A Later Task** and **Summarising**; and **Your Instructions**, to read | [The instructions](#the-instructions), [Four more instructions](#four-more-instructions), [Your instructions](#your-instructions) |
+| **Instructions** | The orchestrator's instructions for this tab; under them **Planning**, **Delegating**, **A Later Task** and **Summarising**; **Your Instructions**, to read; and, in a session that took them, **Project Instructions**, to read | [The instructions](#the-instructions), [Four more instructions](#four-more-instructions), [Your instructions](#your-instructions), [In a project](#in-a-project) |
 
 A recipe's tab has **Changes** alone.
 
@@ -124,6 +125,8 @@ Choose the orchestrator's model, describe the task, and click **Run** or press E
 
 **In a new tab** every tool is on but the outside servers' tools, **Web search by the host** and **Create skills** among them, **Plan tool** and **Sub-agents** are on, and no folder is chosen. **A file tool needs a working folder:** while one of **Files and Commands** is on and no folder is chosen, **Run** is off, and the line under the task says **A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane.**, or, with no folder granted yet, **No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane.** **Show Tools**, at the end of that line, opens the pane there. A run with no file tool on needs no folder, and has none. A run with a working folder is described in [Files, commands and git](os-agent.md#a-run-in-a-folder).
 
+**In a tab of a project** the tab begins with what the project gives it instead: see [In a project](#in-a-project).
+
 **A skill by its name.** A task that begins with `/` and a skill's name loads that skill for the run. The names are offered as you type: Up and Down move, Enter or Tab takes one, Escape closes the list. A skill set to **Off** under **Skills** in the side pane can be named so too, but not while **Skills** is off. See [Skills](skills.md). The prompts of an MCP server whose **Resources and Prompts** is on stand in the same list, after the skills: see [Prompts](mcp-client.md#prompts).
 
 The run's turns appear above the lower part as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, the reply was cut off as the model reasoned and the model was told, or the request failed.
@@ -131,6 +134,25 @@ The run's turns appear above the lower part as they happen. Each turn is a headi
 A call to **Generate Text**, **Decide** or **Generate Image** has a button to open what it asked in a tab of its own: **Open as Chat**, **Open as Decision** or **Open as Image**. The new tab holds a draft with the prompt (or the text and questions) and the model; nothing is sent. A stored result the call named by its handle, such as `{{text#1}}`, is put in as its text. One that cannot be put in is left as the agent wrote it, and the window says so. Images are not carried.
 
 Clicking **Run** again in the same tab, once a run has ended, adds another run to the same session. The model is sent the earlier tasks, with their calls and results, as a chat's earlier turns are sent.
+
+### In a project
+
+A new agent made in a project, with **New** on its page, **New Session in Project** or the **+** of its group in the sidebar, begins with what the project gives:
+
+- **Its folders:** the main one as the working folder, the others as further folders. Choosing them grants nothing. One that is not granted is chosen all the same, **Run** stays off, and the line under the task says so, with **Grant…**, which asks you as **Choose Folder…** does. One that is not there any more is said to be gone.
+- **No folder in the project:** **Files and Commands** is off, so that **Run** works at once. If you choose a folder later, the switches stay as they are, and the line under the task says where to switch them on.
+- **Its agent,** a built-in or a saved one, with the settings that were different when it was kept: the model, the tools, the skills, the limits and the rest.
+- **Its instructions,** shown under **Project Instructions** in the **Instructions** panel, with the project's name. The agent and its sub-agents are sent them after [Your instructions](#your-instructions) and before the notes. The agent's own instructions are unchanged.
+
+What a session took is its own: a change of the project reaches new sessions alone. Where the project's agent was deleted, the tab's agent stays as it is, and where a model is not there any more, the tab keeps the one it had; a line says which was missing. The model of a role that is not there is left out, and the role has the one set in Preferences. Tureen asks the hosts for up to 4 seconds whether they have the models, while **Run** waits; a host that has not answered by then is taken to have them. A step opened in a tab of its own takes what the step gives it, not the project's defaults.
+
+**A project's agent never has a new session ask you less than your own settings do.** Of what it says about asking first, **Plan first** and when each kind of tool asks, a stricter value is taken and a looser one is left out, and so is another model for **Compact** than your own. A line in the tab names what was left out. The saved agent itself is not changed, and chosen by hand in a tab it gives all its settings, as anywhere.
+
+**To set the agent,** set up a tab in the project as you want it and choose **Save as Project Defaults** under **More Actions**. It keeps the agent with its settings, not the folders, the task or the instructions of the project, and nothing about what is asked first. Where **Files and Commands** is off only because the project has no folder, the file tools are kept as switched on. Where the project has an agent already, Tureen names it and asks first. The project's page lists what is kept under **Defaults**, with **Clear** for each, and **Edit…** for the instructions, 8 KiB at most.
+
+**A tab moved into a project before its first run** takes the same where you changed no setting in it. Where you did, Tureen asks **Use the settings of “…”?** and names what would be replaced: **Keep My Settings** or **Use the Project’s**. The task and what you attached stay either way, and so does the move. **Use the Project’s** leaves the tools' switches as they are where the project names none. A session that has had a run keeps its settings and its copy of the project's instructions.
+
+**A tab that leaves its project before its first run** gives back that project's instructions, which the message at the bottom says; **Undo** puts them back. Its other settings stay. A closed draft moved from its row in the sidebar takes nothing from the project, also when you open it later.
 
 ### The instructions
 

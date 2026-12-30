@@ -718,8 +718,9 @@ DEFS.update({
 })
 
 # Projects (`engine.projects`, step 23): one as a list shows it, `lastActiveAt` when a session of it was last active, and
-# whole, with how many sessions, drafts with no session and collections are in it (`counts`). `projects/put` takes no
-# `defaults` yet. A folder is a path as the daemon sees it, and `homeConfirmed` the second confirmation the home folder needs, as
+# whole, with how many sessions, drafts with no session and collections are in it (`counts`). `projects/put` changes
+# of `defaults` what it names, null clearing it (`engine.project_defaults`, which says their form and checks it by hand, so that a
+# refusal names the member). A folder is a path as the daemon sees it, and `homeConfirmed` the second confirmation the home folder needs, as
 # `folders/add` has it.
 NULL_TIME = {'oneOf': [{'type': 'null'}, TIME]}
 # The most a project's description holds, in characters, and the most folders beside its main one.
@@ -740,7 +741,7 @@ DEFS.update({
     'projects/get#result': {'oneOf': [{'type': 'null'}, _ref('Project')]},
     'projects/put#params': _object({}, {'id': ID, 'name': TEXT, 'description': TEXT, 'folder': {'type': ['string', 'null']},
                                         'folders': WORDS, 'homeConfirmed': FLAG, 'archived': FLAG,
-                                        'collectionIds': {'type': 'array', 'items': ID}}),
+                                        'defaults': {'type': 'object'}, 'defaultsWere': {'type': 'object'}, 'collectionIds': {'type': 'array', 'items': ID}}),
     'projects/put#result': _object({'project': _ref('Project'), 'created': FLAG}),
     # The working folders of the agents' sessions in no project, by their real paths, and projects made of some of them.
     'projects/usedFolders#params': _object({}),

@@ -11,7 +11,7 @@ The **Chats** section is where you talk to models. It holds multi-turn chats and
 
 The composer is under the conversation, in every chat and response, and stays in reach however long the conversation is. From the top it has:
 
-- **The model's row:** in a chat, the project it is in, a button with the project's name, or a symbol alone (**No project**), whose menu has **Move to Project…** and, in a project, **Open Project**, **New Session in Project** and **Remove from Project**; **Toggle Bottom Panel**, the server, the model, **Thinking**, [**Speed**](#speed) and [**Reply Detail**](#reply-detail) where the model has them, what the model costs and can do, and **More Actions**, a menu with **Compact…** in a chat and **Discard Draft**. In a narrow window the row wraps.
+- **The model's row:** in a chat, the project it is in, a button with the project's name, or a symbol alone (**No project**), whose menu has **Move to Project…** and, in a project, **Open Project**, **New Session in Project** and **Remove from Project**; **Toggle Bottom Panel**, the server, the model, **Thinking**, [**Speed**](#speed) and [**Reply Detail**](#reply-detail) where the model has them, what the model costs and can do, and **More Actions**, a menu with **Compact…** in a chat, **Save as Project Defaults** in a chat of a project (see [What a project gives a new session](#what-a-project-gives-a-new-session)) and **Discard Draft**. In a narrow window the row wraps.
 - **The message,** with the attach buttons, **Send**, and what is attached.
 - **The lines that need you,** only while there is something to say: that the context is nearly full, that sources are being searched, that you are editing a message.
 - **The pages** of its settings, one at a time under a switcher.
@@ -323,6 +323,14 @@ A session with no symbol has nothing new. A run you stopped has none either. A r
 Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** it, or to put it in a project with **Move to Project…**. A draft has **Move to Project…** too, in the menu a right click on it opens, but for a single response's, which is kept in no history and in no project. A move is made at once, with **Undo** for a moment, unless it was out of an archived project, which takes nothing back; where it changes what an agent's next runs use, Tureen says what and asks first.
 
 ![History sidebar](../screenshots/tureen-history.png)
+
+### What a project gives a new session
+
+A new chat, decision or image made in a project begins with the model the project has for that kind, and a new chat has the project's instructions as its **System prompt**, yours to change from there. [Agents](agents.md#in-a-project) take more. A comparison and a model conversation take none of it. What a session took is its own: a change of the project reaches new sessions alone. Where the model is not there any more, the tab keeps the one it would have had, and a line says so.
+
+**Save as Project Defaults** keeps the tab's model for its kind: under **More Actions** in a chat, and in the menu of the project's button in a decision or an image. Where the project has one already, Tureen names it and asks first. The project's page lists them under **Defaults**, with **Clear** for each and **Edit…** for the instructions.
+
+Moved into a project before its first message, a tab takes the same where you changed no setting in it; where you did, Tureen asks first and names what would be replaced. Your message and what you attached stay as they are. Moved out again before its first message, a chat gives back the project's instructions where you did not change them.
 
 ### Search
 

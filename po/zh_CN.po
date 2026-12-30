@@ -19932,6 +19932,195 @@ msgstr "移动"
 msgid "Moved to {project}"
 msgstr "已移动到 {project}"
 
+#: src/widgets/project_defaults.py
+msgid "The folders"
+msgstr "文件夹"
+
+#: src/widgets/project_defaults.py
+msgid "The agent with its settings"
+msgstr "智能体及其设置"
+
+#: src/widgets/project_defaults.py
+msgid "The model"
+msgstr "模型"
+
+#: src/widgets/project_defaults.py
+msgid "The instructions"
+msgstr "指示"
+
+#. Translators: what would be replaced follows, each on a line of its own, such as "The folders".
+#: src/widgets/project_defaults.py
+msgid "This would replace:"
+msgstr "以下内容将被替换："
+
+#: src/widgets/project_defaults.py
+msgid "The message and what is attached stay as they are."
+msgstr "消息和附件保持不变。"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "This tab is not in “{project}” any more, so its settings were not used."
+msgstr "此标签页已不在“{project}”中，因此未使用其设置。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
+msgstr "项目的智能体 {name} 已删除，因此此标签页的智能体保持不变。"
+
+#. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
+#: src/project_giving.py
+#, python-brace-format
+msgid "Not taken from the project’s default, because you would be asked less than your own settings say: {names}."
+msgstr "未从项目的默认设置中采用，因为这样询问您的次数会少于您自己的设置：{names}。"
+
+#. Translators: this joins the names of a list, two at a time, such as "Reading, Writing files".
+#: src/project_giving.py
+#, python-brace-format
+msgid "{first}, {second}"
+msgstr "{first}、{second}"
+
+#: src/engine/project_defaults.py
+msgid "This default was changed in another window meanwhile. Save again to replace it."
+msgstr "此默认设置在此期间已在另一个窗口中更改。请再次保存以替换它。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this tab."
+msgstr "已从 {project} 中移除。其指示已不在此标签页中。"
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
+msgstr "已移动到 {project}。{old} 的指示已不在此标签页中。"
+
+#: src/widgets/agent_view.py
+msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
+msgstr "“文件和命令”已关闭，因此智能体无法使用所选文件夹。可在侧边窗格的“工具”下开启。"
+
+#: src/widgets/agent_view.py src/widgets/project_button.py src/tab.ui
+msgid "Save as Project Defaults"
+msgstr "保存为项目默认设置"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Choose another under the task."
+msgstr "项目的文件夹 {path} 已不存在。请在任务下方选择另一个。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not granted to the agent, so the run cannot start yet. Grant it, or choose another under the task."
+msgstr "项目的文件夹 {path} 未授予智能体，因此运行还不能开始。请授予它，或在任务下方选择另一个。"
+
+#: src/widgets/given_words.py
+#, python-brace-format
+msgid "Taken from {project} as this session began"
+msgstr "此会话开始时取自 {project}"
+
+#: src/widgets/project_page.py
+msgid "Defaults"
+msgstr "默认设置"
+
+#: src/widgets/project_page.py
+msgid "A new session of this project begins with its folders and with these. The agent and the models are set in a tab of the project, with Save as Project Defaults in its menu."
+msgstr "此项目的新会话以其文件夹和这些默认设置开始。智能体和模型在项目的标签页中，通过其菜单里的“保存为项目默认设置”来设定。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. Its settings are in this tab now."
+msgstr "已移动到 {project}。其设置现在已在此标签页中。"
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a project’s defaults may hold at most {most} KiB."
+msgstr "{field}：大小为 {size} KiB，而项目的默认设置最多为 {most} KiB。"
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such host."
+msgstr "{field}：没有这样的主机。"
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such agent."
+msgstr "{field}：没有这样的智能体。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model, {model}, is not here, so the model chosen stays."
+msgstr "项目的模型 {model} 不在此处，因此保留所选模型。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "项目为角色 {role} 设定的模型 {model} 不在此处，因此该角色使用首选项中设定的模型。"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}, with {n} change"
+msgid_plural "Agent: {name}, with {n} changes"
+msgstr[0] "智能体：{name}，有 {n} 处更改"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for chats: {model} on {host}"
+msgstr "聊天模型：{host} 上的 {model}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for decisions: {model} on {host}"
+msgstr "决策模型：{host} 上的 {model}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for images: {model} on {host}"
+msgstr "图片模型：{host} 上的 {model}"
+
+#: src/widgets/project_defaults.py
+msgid "Keep My Settings"
+msgstr "保留我的设置"
+
+#: src/widgets/project_defaults.py
+msgid "Use the Project’s"
+msgstr "使用项目的设置"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}"
+msgstr "智能体：{name}"
+
+#: src/widgets/project_defaults.py
+msgid "The project has this already, and it is replaced. Sessions made from it stay as they are."
+msgstr "项目已有此默认设置，它将被替换。由它创建的会话保持不变。"
+
+#: src/widgets/project_defaults.py
+msgid "A new chat of this project has them in its system prompt. A new agent is sent them after Your Instructions. Sessions there are already stay as they are."
+msgstr "此项目的新聊天会将其放入系统提示词。新智能体会在“您的指示”之后收到它们。已有的会话保持不变。"
+
+#: src/widgets/project_defaults.py
+msgid "Instructions: none"
+msgstr "指示：无"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Use the settings of “{project}”?"
+msgstr "使用“{project}”的设置？"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Replace the Default of “{project}”?"
+msgstr "替换“{project}”的默认设置？"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Saved as the default of “{project}”"
+msgstr "已保存为“{project}”的默认设置"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Instructions: {text}"
+msgstr "指示：{text}"
+
 #: src/widgets/session_moves.py
 #, python-brace-format
 msgid "Removed from {project}"

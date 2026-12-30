@@ -20216,6 +20216,196 @@ msgstr "ले जाएँ"
 msgid "Moved to {project}"
 msgstr "{project} में ले जाया गया"
 
+#: src/widgets/project_defaults.py
+msgid "The folders"
+msgstr "फ़ोल्डर"
+
+#: src/widgets/project_defaults.py
+msgid "The agent with its settings"
+msgstr "एजेंट और उसकी सेटिंग"
+
+#: src/widgets/project_defaults.py
+msgid "The model"
+msgstr "मॉडल"
+
+#: src/widgets/project_defaults.py
+msgid "The instructions"
+msgstr "निर्देश"
+
+#. Translators: what would be replaced follows, each on a line of its own, such as "The folders".
+#: src/widgets/project_defaults.py
+msgid "This would replace:"
+msgstr "इससे ये बदल जाएँगे:"
+
+#: src/widgets/project_defaults.py
+msgid "The message and what is attached stay as they are."
+msgstr "संदेश और अटैचमेंट जैसे हैं वैसे रहेंगे।"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "This tab is not in “{project}” any more, so its settings were not used."
+msgstr "यह टैब अब “{project}” में नहीं है, इसलिए उसकी सेटिंग इस्तेमाल नहीं की गईं।"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
+msgstr "प्रोजेक्ट का एजेंट, {name}, हटा दिया गया, इसलिए इस टैब का एजेंट जैसा है वैसा रहेगा।"
+
+#. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
+#: src/project_giving.py
+#, python-brace-format
+msgid "Not taken from the project’s default, because you would be asked less than your own settings say: {names}."
+msgstr "प्रोजेक्ट के डिफ़ॉल्ट से नहीं लिया गया, क्योंकि आपसे आपकी अपनी सेटिंग की तुलना में कम पूछा जाता: {names}।"
+
+#. Translators: this joins the names of a list, two at a time, such as "Reading, Writing files".
+#: src/project_giving.py
+#, python-brace-format
+msgid "{first}, {second}"
+msgstr "{first}, {second}"
+
+#: src/engine/project_defaults.py
+msgid "This default was changed in another window meanwhile. Save again to replace it."
+msgstr "इस बीच यह डिफ़ॉल्ट किसी दूसरी विंडो में बदल दिया गया। इसे बदलने के लिए फिर से सहेजें।"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this tab."
+msgstr "{project} से हटाया गया। उसके निर्देश अब इस टैब में नहीं हैं।"
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
+msgstr "{project} में ले जाया गया। {old} के निर्देश अब इस टैब में नहीं हैं।"
+
+#: src/widgets/agent_view.py
+msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
+msgstr "फ़ाइलें और कमांड बंद है, इसलिए एजेंट चुने हुए फ़ोल्डर का उपयोग नहीं कर सकता। इसे साइड पेन में टूल के अंतर्गत चालू किया जाता है।"
+
+#: src/widgets/agent_view.py src/widgets/project_button.py src/tab.ui
+msgid "Save as Project Defaults"
+msgstr "प्रोजेक्ट के डिफ़ॉल्ट के रूप में सहेजें"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Choose another under the task."
+msgstr "प्रोजेक्ट का फ़ोल्डर {path} अब वहाँ नहीं है। कार्य के नीचे कोई दूसरा चुनें।"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not granted to the agent, so the run cannot start yet. Grant it, or choose another under the task."
+msgstr "प्रोजेक्ट का फ़ोल्डर {path} एजेंट को नहीं दिया गया है, इसलिए रन अभी शुरू नहीं हो सकता। इसे दें, या कार्य के नीचे कोई दूसरा चुनें।"
+
+#: src/widgets/given_words.py
+#, python-brace-format
+msgid "Taken from {project} as this session began"
+msgstr "इस सत्र के शुरू होते समय {project} से लिए गए"
+
+#: src/widgets/project_page.py
+msgid "Defaults"
+msgstr "डिफ़ॉल्ट"
+
+#: src/widgets/project_page.py
+msgid "A new session of this project begins with its folders and with these. The agent and the models are set in a tab of the project, with Save as Project Defaults in its menu."
+msgstr "इस प्रोजेक्ट का नया सत्र उसके फ़ोल्डरों और इनके साथ शुरू होता है। एजेंट और मॉडल प्रोजेक्ट के किसी टैब में, उसके मेनू के “प्रोजेक्ट के डिफ़ॉल्ट के रूप में सहेजें” से तय होते हैं।"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. Its settings are in this tab now."
+msgstr "{project} में ले जाया गया। उसकी सेटिंग अब इस टैब में हैं।"
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a project’s defaults may hold at most {most} KiB."
+msgstr "{field}: यह {size} KiB है, और किसी प्रोजेक्ट के डिफ़ॉल्ट अधिकतम {most} KiB हो सकते हैं।"
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such host."
+msgstr "{field}: ऐसा कोई होस्ट नहीं है।"
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such agent."
+msgstr "{field}: ऐसा कोई एजेंट नहीं है।"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model, {model}, is not here, so the model chosen stays."
+msgstr "प्रोजेक्ट का मॉडल, {model}, यहाँ नहीं है, इसलिए चुना हुआ मॉडल बना रहता है।"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "भूमिका {role} के लिए प्रोजेक्ट का मॉडल, {model}, यहाँ नहीं है, इसलिए भूमिका में वरीयताओं में तय मॉडल है।"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}, with {n} change"
+msgid_plural "Agent: {name}, with {n} changes"
+msgstr[0] "एजेंट: {name}, {n} बदलाव के साथ"
+msgstr[1] "एजेंट: {name}, {n} बदलावों के साथ"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for chats: {model} on {host}"
+msgstr "चैट के लिए मॉडल: {host} पर {model}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for decisions: {model} on {host}"
+msgstr "निर्णयों के लिए मॉडल: {host} पर {model}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for images: {model} on {host}"
+msgstr "चित्रों के लिए मॉडल: {host} पर {model}"
+
+#: src/widgets/project_defaults.py
+msgid "Keep My Settings"
+msgstr "मेरी सेटिंग रखें"
+
+#: src/widgets/project_defaults.py
+msgid "Use the Project’s"
+msgstr "प्रोजेक्ट की सेटिंग लें"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}"
+msgstr "एजेंट: {name}"
+
+#: src/widgets/project_defaults.py
+msgid "The project has this already, and it is replaced. Sessions made from it stay as they are."
+msgstr "प्रोजेक्ट में यह पहले से है, और इसे बदला जाएगा। इससे बने सत्र जैसे हैं वैसे रहेंगे।"
+
+#: src/widgets/project_defaults.py
+msgid "A new chat of this project has them in its system prompt. A new agent is sent them after Your Instructions. Sessions there are already stay as they are."
+msgstr "इस प्रोजेक्ट की नई चैट के सिस्टम निर्देश में ये होते हैं। नए एजेंट को ये “आपके निर्देश” के बाद भेजे जाते हैं। मौजूदा सत्र जैसे हैं वैसे रहते हैं।"
+
+#: src/widgets/project_defaults.py
+msgid "Instructions: none"
+msgstr "निर्देश: कोई नहीं"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Use the settings of “{project}”?"
+msgstr "“{project}” की सेटिंग का उपयोग करें?"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Replace the Default of “{project}”?"
+msgstr "“{project}” का डिफ़ॉल्ट बदलें?"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Saved as the default of “{project}”"
+msgstr "“{project}” के डिफ़ॉल्ट के रूप में सहेजा गया"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Instructions: {text}"
+msgstr "निर्देश: {text}"
+
 #: src/widgets/session_moves.py
 #, python-brace-format
 msgid "Removed from {project}"

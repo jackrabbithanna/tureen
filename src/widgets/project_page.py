@@ -7,6 +7,8 @@
     description
     folder, its state                      [Grant…]
     > and N further folders                (each as the main one)
+    Defaults                               (what a new session takes, `project_defaults`: the agent and a model for each other
+                                            kind, each with [Clear]; the instructions, with [Edit…])
     Needs attention                        (sessions that wait, then those that failed and are not read, each with [Open];
                                             Show more)
     In progress                            (those at work, then the queued, then the paused; Show more)
@@ -37,6 +39,7 @@ from .agent_folders import Granting, ask, holder, select_folder
 from .feedback import toast
 from .history_sidebar import ICONS
 from .session_state import StateMark
+from .project_defaults import InstructionsDialog, default_row, defaults_rows
 from .project_dialogs import CollectionChoice, ProjectDialog, UnfinishedRuns
 from .timeline import visible, visible_line
 from .tool_switches import boxed
@@ -245,6 +248,11 @@ class ProjectPage(Gtk.Box):
         for part in (self.no_folder, self.main, self.expander):
             folders.append(part)
 
+        self.defaults = Part(_('Defaults'))
+        about = _label('dim-label')
+        about.set_text(_('A new session of this project begins with its folders and with these. The agent and the models are set '
+                         'in a tab of the project, with Save as Project Defaults in its menu.'))
+        self.defaults.insert_child_after(about, self.defaults.get_first_child())
         self.attention = Part(_('Needs attention'), step=STATED, ask=self.refresh)
         self.progress = Part(_('In progress'), step=STATED, ask=self.refresh)
         self.sessions = Part(_('Recent Sessions'), step=SESSIONS, ask=self.refresh)
@@ -252,7 +260,7 @@ class ProjectPage(Gtk.Box):
         self.add_button = Gtk.Button(label=_('Add Collection…'), valign=Gtk.Align.CENTER, css_classes=['flat'])
         self.add_button.connect('clicked', lambda *_args: self.add_collection())
         self.knowledge = Part(_('Knowledge'), self.add_button)
-        for part in (head, self.archived, self.description, folders, self.attention, self.progress, self.sessions,
+        for part in (head, self.archived, self.description, folders, self.defaults, self.attention, self.progress, self.sessions,
                      self.knowledge):
             self.append(part)
 
@@ -278,7 +286,7 @@ class ProjectPage(Gtk.Box):
             self.project_id, self.project = project_id, project
             self._attention, self._folders, self.states = set(), None, {}
             self.expander.set_expanded(False)
-            for part in (self.attention, self.progress, self.sessions, self.knowledge):
+            for part in (self.defaults, self.attention, self.progress, self.sessions, self.knowledge):
                 part.clear()
             self._draw()
         self.refresh()
@@ -358,6 +366,9 @@ class ProjectPage(Gtk.Box):
             self.menu.append(_('Unarchive'), 'project.unarchive')
         self.menu.append(_('Delete…'), 'project.delete')
         self._draw_folders()
+        if 'defaults' in project:  # not read yet else
+            self.defaults.show(defaults_rows(project, self.directory.host),
+                               partial(default_row, self._clear_default, self.edit_instructions))
         held = [self.directory.collection(each) for each in project.get('collectionIds', ())]
         self.knowledge.show([(each['id'], (each['id'], each['name'])) for each in held if each is not None],
                             self._collection_row)
@@ -437,6 +448,14 @@ class ProjectPage(Gtk.Box):
     def edit(self) -> None:
         if self.project is not None:
             self.present(ProjectDialog(self.context, self.project, lambda _project: self.refresh()))
+
+    def _clear_default(self, cleared: dict) -> None:
+        self.directory.call(self.engine.put_project, lambda _found, error: self._refused(error),
+                            {'id': self.project_id, 'defaults': cleared})
+
+    def edit_instructions(self) -> None:
+        if self.project is not None:
+            self.present(InstructionsDialog(self.context, self.project, self.refresh))
 
     def archive(self, archived: bool) -> None:
         if self.project_id is not None:

@@ -20285,6 +20285,196 @@ msgstr "Sposta"
 msgid "Moved to {project}"
 msgstr "Spostato in {project}"
 
+#: src/widgets/project_defaults.py
+msgid "The folders"
+msgstr "Le cartelle"
+
+#: src/widgets/project_defaults.py
+msgid "The agent with its settings"
+msgstr "L’agente con le sue impostazioni"
+
+#: src/widgets/project_defaults.py
+msgid "The model"
+msgstr "Il modello"
+
+#: src/widgets/project_defaults.py
+msgid "The instructions"
+msgstr "Le istruzioni"
+
+#. Translators: what would be replaced follows, each on a line of its own, such as "The folders".
+#: src/widgets/project_defaults.py
+msgid "This would replace:"
+msgstr "Verrebbe sostituito quanto segue:"
+
+#: src/widgets/project_defaults.py
+msgid "The message and what is attached stay as they are."
+msgstr "Il messaggio e gli allegati restano come sono."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "This tab is not in “{project}” any more, so its settings were not used."
+msgstr "Questa scheda non è più in «{project}», quindi le sue impostazioni non sono state usate."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
+msgstr "L’agente del progetto, {name}, è stato eliminato, quindi l’agente di questa scheda resta com’è."
+
+#. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
+#: src/project_giving.py
+#, python-brace-format
+msgid "Not taken from the project’s default, because you would be asked less than your own settings say: {names}."
+msgstr "Non preso dal predefinito del progetto, perché ti verrebbe chiesto meno di quanto dicono le tue impostazioni: {names}."
+
+#. Translators: this joins the names of a list, two at a time, such as "Reading, Writing files".
+#: src/project_giving.py
+#, python-brace-format
+msgid "{first}, {second}"
+msgstr "{first}, {second}"
+
+#: src/engine/project_defaults.py
+msgid "This default was changed in another window meanwhile. Save again to replace it."
+msgstr "Questo predefinito è stato nel frattempo modificato in un’altra finestra. Salva di nuovo per sostituirlo."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this tab."
+msgstr "Rimosso da {project}. Le sue istruzioni non sono più in questa scheda."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
+msgstr "Spostato in {project}. Le istruzioni di {old} non sono più in questa scheda."
+
+#: src/widgets/agent_view.py
+msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
+msgstr "File e comandi è disattivato, quindi l’agente non può usare la cartella scelta. Si attiva sotto Strumenti nel riquadro laterale."
+
+#: src/widgets/agent_view.py src/widgets/project_button.py src/tab.ui
+msgid "Save as Project Defaults"
+msgstr "Salva come predefiniti del progetto"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Choose another under the task."
+msgstr "La cartella del progetto {path} non c’è più. Scegline un’altra sotto il compito."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not granted to the agent, so the run cannot start yet. Grant it, or choose another under the task."
+msgstr "La cartella del progetto {path} non è concessa all’agente, quindi l’esecuzione non può ancora iniziare. Concedila, o scegline un’altra sotto il compito."
+
+#: src/widgets/given_words.py
+#, python-brace-format
+msgid "Taken from {project} as this session began"
+msgstr "Prese da {project} all’inizio di questa sessione"
+
+#: src/widgets/project_page.py
+msgid "Defaults"
+msgstr "Predefiniti"
+
+#: src/widgets/project_page.py
+msgid "A new session of this project begins with its folders and with these. The agent and the models are set in a tab of the project, with Save as Project Defaults in its menu."
+msgstr "Una nuova sessione di questo progetto inizia con le sue cartelle e con questi valori. L’agente e i modelli si impostano in una scheda del progetto, con Salva come predefiniti del progetto nel suo menu."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. Its settings are in this tab now."
+msgstr "Spostato in {project}. Le sue impostazioni sono ora in questa scheda."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a project’s defaults may hold at most {most} KiB."
+msgstr "{field}: occupa {size} KiB, e i predefiniti di un progetto possono occupare al massimo {most} KiB."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such host."
+msgstr "{field}: non esiste un host del genere."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such agent."
+msgstr "{field}: non esiste un agente del genere."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model, {model}, is not here, so the model chosen stays."
+msgstr "Il modello del progetto, {model}, non è qui, quindi resta il modello scelto."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "Il modello del progetto per il ruolo {role}, {model}, non è qui, quindi il ruolo ha quello impostato nelle Preferenze."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}, with {n} change"
+msgid_plural "Agent: {name}, with {n} changes"
+msgstr[0] "Agente: {name}, con {n} modifica"
+msgstr[1] "Agente: {name}, con {n} modifiche"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for chats: {model} on {host}"
+msgstr "Modello per le chat: {model} su {host}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for decisions: {model} on {host}"
+msgstr "Modello per le decisioni: {model} su {host}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for images: {model} on {host}"
+msgstr "Modello per le immagini: {model} su {host}"
+
+#: src/widgets/project_defaults.py
+msgid "Keep My Settings"
+msgstr "Mantieni le mie impostazioni"
+
+#: src/widgets/project_defaults.py
+msgid "Use the Project’s"
+msgstr "Usa quelle del progetto"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}"
+msgstr "Agente: {name}"
+
+#: src/widgets/project_defaults.py
+msgid "The project has this already, and it is replaced. Sessions made from it stay as they are."
+msgstr "Il progetto ha già questo valore, che viene sostituito. Le sessioni create da esso restano come sono."
+
+#: src/widgets/project_defaults.py
+msgid "A new chat of this project has them in its system prompt. A new agent is sent them after Your Instructions. Sessions there are already stay as they are."
+msgstr "Una nuova chat di questo progetto le ha nelle sue istruzioni di sistema. A un nuovo agente sono inviate dopo Le tue istruzioni. Le sessioni esistenti restano come sono."
+
+#: src/widgets/project_defaults.py
+msgid "Instructions: none"
+msgstr "Istruzioni: nessuna"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Use the settings of “{project}”?"
+msgstr "Usare le impostazioni di «{project}»?"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Replace the Default of “{project}”?"
+msgstr "Sostituire il predefinito di «{project}»?"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Saved as the default of “{project}”"
+msgstr "Salvato come predefinito di «{project}»"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Instructions: {text}"
+msgstr "Istruzioni: {text}"
+
 #: src/widgets/session_moves.py
 #, python-brace-format
 msgid "Removed from {project}"

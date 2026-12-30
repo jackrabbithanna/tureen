@@ -80,6 +80,8 @@ src/engine/notes.py
 src/engine/engine.py
 src/engine/plans.py
 src/engine/projects.py
+src/engine/project_defaults.py
+src/project_giving.py
 src/engine/hosts.py
 src/engine/imports.py
 src/engine/jobs.py
@@ -286,6 +288,7 @@ src/widgets/project_dialogs.py
 src/widgets/project_page.py
 src/widgets/projects_view.py
 src/widgets/project_button.py
+src/widgets/project_defaults.py
 src/widgets/session_moves.py
 src/widgets/used_folders.py
 src/widgets/queued_run.py

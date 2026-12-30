@@ -23,13 +23,14 @@ from .decision_images import load
 from .json_view import buffer_text, code_view, editor_frame
 from .model_target import TargetPicker
 from .project_button import ProjectButton
+from .project_defaults import PickerTab
 from .queued_run import QueuedRun, last_run
 
 # Runs read from the log at a time.
 PAGE = 50
 
 
-class DecisionTab(Gtk.Box):
+class DecisionTab(PickerTab, Gtk.Box):
     __gsignals__ = {'chat-updated': (GObject.SignalFlags.RUN_FIRST, None, (str, str)),
                     'request-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
     title = GObject.Property(type=str, default='')
@@ -79,6 +80,7 @@ class DecisionTab(Gtk.Box):
         self.append(self.scroll)
         self.picker = TargetPicker(context, self._target_changed, kind='decision')
         content.append(self.picker)
+        content.append(self.project.giving.note)
 
         state_head = Gtk.Box(spacing=6)
         state_head.append(Gtk.Label(label=_('State'), xalign=0, hexpand=True, css_classes=['heading']))
@@ -271,7 +273,7 @@ class DecisionTab(Gtk.Box):
         if value['model'] and value != self._target and not self.picker.input.pending_model_selection:
             chosen, self._target = self._target is not None, value
             if chosen:
-                self.draft.changed()
+                self.draft.chose()
         self._changed()
 
     def _edited(self, *args):
@@ -295,7 +297,7 @@ class DecisionTab(Gtk.Box):
         return ''
 
     def _ready(self):
-        return bool(not self.closing and not self.loading and not self.form.error
+        return bool(not self.closing and not self.loading and not self.project.giving.taking and not self.form.error
                     and self.picker.input.get_selected_model() and not self.chat_input.pending_imports
                     and (self.state_text().strip() or self.images()))
 

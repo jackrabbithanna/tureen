@@ -20274,6 +20274,196 @@ msgstr "Hamisha"
 msgid "Moved to {project}"
 msgstr "Imehamishiwa kwenye {project}"
 
+#: src/widgets/project_defaults.py
+msgid "The folders"
+msgstr "Folda"
+
+#: src/widgets/project_defaults.py
+msgid "The agent with its settings"
+msgstr "Wakala na mipangilio yake"
+
+#: src/widgets/project_defaults.py
+msgid "The model"
+msgstr "Modeli"
+
+#: src/widgets/project_defaults.py
+msgid "The instructions"
+msgstr "Maelekezo"
+
+#. Translators: what would be replaced follows, each on a line of its own, such as "The folders".
+#: src/widgets/project_defaults.py
+msgid "This would replace:"
+msgstr "Hivi vingebadilishwa:"
+
+#: src/widgets/project_defaults.py
+msgid "The message and what is attached stay as they are."
+msgstr "Ujumbe na viambatisho vinabaki kama vilivyo."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "This tab is not in “{project}” any more, so its settings were not used."
+msgstr "Kichupo hiki hakiko tena katika “{project}”, kwa hivyo mipangilio yake haikutumika."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
+msgstr "Wakala wa mradi, {name}, alifutwa, kwa hivyo wakala wa kichupo hiki anabaki kama alivyo."
+
+#. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
+#: src/project_giving.py
+#, python-brace-format
+msgid "Not taken from the project’s default, because you would be asked less than your own settings say: {names}."
+msgstr "Haikuchukuliwa kutoka chaguo-msingi la mradi, kwa sababu ungeulizwa kidogo kuliko mipangilio yako mwenyewe inavyosema: {names}."
+
+#. Translators: this joins the names of a list, two at a time, such as "Reading, Writing files".
+#: src/project_giving.py
+#, python-brace-format
+msgid "{first}, {second}"
+msgstr "{first}, {second}"
+
+#: src/engine/project_defaults.py
+msgid "This default was changed in another window meanwhile. Save again to replace it."
+msgstr "Chaguo-msingi hili lilibadilishwa kwenye dirisha lingine wakati huo huo. Hifadhi tena ili kulibadilisha."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this tab."
+msgstr "Imeondolewa kwenye {project}. Maelekezo yake hayapo tena kwenye kichupo hiki."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
+msgstr "Imehamishiwa kwenye {project}. Maelekezo ya {old} hayapo tena kwenye kichupo hiki."
+
+#: src/widgets/agent_view.py
+msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
+msgstr "Faili na Amri imezimwa, kwa hivyo wakala hawezi kutumia folda iliyochaguliwa. Huwashwa chini ya Zana kwenye kidirisha cha pembeni."
+
+#: src/widgets/agent_view.py src/widgets/project_button.py src/tab.ui
+msgid "Save as Project Defaults"
+msgstr "Hifadhi kama Chaguo-msingi za Mradi"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Choose another under the task."
+msgstr "Folda ya mradi {path} haipo tena. Chagua nyingine chini ya maelezo ya kazi."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not granted to the agent, so the run cannot start yet. Grant it, or choose another under the task."
+msgstr "Folda ya mradi {path} haijaruhusiwa kwa wakala, kwa hivyo uendeshaji hauwezi kuanza bado. Iruhusu, au chagua nyingine chini ya maelezo ya kazi."
+
+#: src/widgets/given_words.py
+#, python-brace-format
+msgid "Taken from {project} as this session began"
+msgstr "Yalichukuliwa kutoka {project} kipindi hiki kilipoanza"
+
+#: src/widgets/project_page.py
+msgid "Defaults"
+msgstr "Chaguo-msingi"
+
+#: src/widgets/project_page.py
+msgid "A new session of this project begins with its folders and with these. The agent and the models are set in a tab of the project, with Save as Project Defaults in its menu."
+msgstr "Kipindi kipya cha mradi huu huanza na folda zake na chaguo hizi. Wakala na modeli huwekwa kwenye kichupo cha mradi, kwa Hifadhi kama Chaguo-msingi za Mradi kwenye menyu yake."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. Its settings are in this tab now."
+msgstr "Imehamishiwa kwenye {project}. Mipangilio yake sasa iko kwenye kichupo hiki."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a project’s defaults may hold at most {most} KiB."
+msgstr "{field}: ni KiB {size}, na chaguo-msingi za mradi zinaweza kuwa KiB {most} kwa wingi."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such host."
+msgstr "{field}: hakuna seva kama hiyo."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such agent."
+msgstr "{field}: hakuna wakala kama huyo."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model, {model}, is not here, so the model chosen stays."
+msgstr "Modeli ya mradi, {model}, haipo hapa, kwa hivyo modeli iliyochaguliwa inabaki."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "Modeli ya mradi kwa jukumu {role}, {model}, haipo hapa, kwa hivyo jukumu lina iliyowekwa katika Mapendeleo."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}, with {n} change"
+msgid_plural "Agent: {name}, with {n} changes"
+msgstr[0] "Wakala: {name}, na badiliko {n}"
+msgstr[1] "Wakala: {name}, na mabadiliko {n}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for chats: {model} on {host}"
+msgstr "Modeli ya gumzo: {model} kwenye {host}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for decisions: {model} on {host}"
+msgstr "Modeli ya maamuzi: {model} kwenye {host}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for images: {model} on {host}"
+msgstr "Modeli ya picha: {model} kwenye {host}"
+
+#: src/widgets/project_defaults.py
+msgid "Keep My Settings"
+msgstr "Baki na Mipangilio Yangu"
+
+#: src/widgets/project_defaults.py
+msgid "Use the Project’s"
+msgstr "Tumia ya Mradi"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}"
+msgstr "Wakala: {name}"
+
+#: src/widgets/project_defaults.py
+msgid "The project has this already, and it is replaced. Sessions made from it stay as they are."
+msgstr "Mradi tayari una hii, na inabadilishwa. Vipindi vilivyotokana nayo vinabaki kama vilivyo."
+
+#: src/widgets/project_defaults.py
+msgid "A new chat of this project has them in its system prompt. A new agent is sent them after Your Instructions. Sessions there are already stay as they are."
+msgstr "Gumzo jipya la mradi huu lina maagizo haya kwenye maagizo yake ya mfumo. Wakala mpya hutumiwa baada ya Maelekezo Yako. Vipindi vilivyopo vinabaki kama vilivyo."
+
+#: src/widgets/project_defaults.py
+msgid "Instructions: none"
+msgstr "Maelekezo: hakuna"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Use the settings of “{project}”?"
+msgstr "Tumia mipangilio ya “{project}”?"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Replace the Default of “{project}”?"
+msgstr "Badilisha chaguo-msingi la “{project}”?"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Saved as the default of “{project}”"
+msgstr "Imehifadhiwa kama chaguo-msingi la “{project}”"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Instructions: {text}"
+msgstr "Maelekezo: {text}"
+
 #: src/widgets/session_moves.py
 #, python-brace-format
 msgid "Removed from {project}"

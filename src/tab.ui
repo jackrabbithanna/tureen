@@ -45,6 +45,15 @@
                       </object>
                     </child>
                     <child>
+                      <object class="GtkButton" id="defaults_button">
+                        <property name="label" translatable="yes">Save as Project Defaults</property>
+                        <property name="visible">False</property>
+                        <style>
+                          <class name="flat"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
                       <object class="GtkButton" id="discard_button">
                         <property name="label" translatable="yes">Discard Draft</property>
                         <style>

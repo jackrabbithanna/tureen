@@ -1,0 +1,448 @@
+"""What a project gives a tab, in the window (step 23, WP-436): the tab that takes it (`Giving`), Save as Project Defaults
+(`Giving.save`), and on the project's page the part Defaults (`defaults_rows`) and the dialog of its instructions
+(`InstructionsDialog`). What of the defaults can be used is worked out by `project_giving`.
+
+**A tab made in a project** takes its defaults as it opens (`Giving.begin`, by `window.new_in_project` alone: a tab opened from
+another takes what that one gives it). **One moved into a project before its first run** takes them where no setting was changed in
+it, and is asked where one was (`Giving.moved`, by `session_moves`). Until then its Run or Send waits (`taking`), so that nothing is
+sent with settings about to change. What is taken is copied: nothing of the tab follows the project after.
+
+**Whether a setting was changed** is `tab.draft.chosen` (`drafts.DraftController`): each change of a setting by the person sets it,
+no list that arrives does, and it is kept with the draft; one kept from before that, or made by another tab, counts as changed.
+What changes a picker with nobody choosing, a host removed or a model that has not the Thinking chosen, counts so too, and leads to
+one question more. A closed draft moved from its row in the sidebar takes nothing and asks nothing, also when it is opened later.
+
+**While a message is on its way** nothing is taken and nothing asked: the session it makes has begun with what the tab had.
+
+**A tab that leaves its project before its first run** gives back that project's instructions (`leave`), which were never the
+tab's own; Undo puts them back. The rest it took stays. A session that has run keeps its copy.
+
+**What a tab has for it:** `take_project(given, untouched)`, put what is given in its settings, `untouched` where nobody changed one;
+`leave_project()`, give back the project's instructions, `{project, text}`, None for none, and `put_back(words)`; `replaced(given)`, which of `PARTS` that would
+change; `default_part()`, what Save as Project Defaults keeps of it (None while that is not known). The task and what is attached
+are in none of them."""
+from functools import partial
+from gettext import gettext as _, ngettext
+from typing import Any, Callable, List, Optional
+
+from gi.repository import Adw, Gtk
+
+from ..engine.errors import EngineError
+from ..project_giving import KINDS, Given, agent_name, changes, given, gives, line
+from ..settings_registry import OWN_INSTRUCTIONS_BYTES
+from .agent_folders import ask
+from .feedback import toast
+from .given_words import field_text, text_field
+from .project_dialogs import error_label, refusal
+from .timeline import plain, visible_line
+
+# What of a tab's settings a project may replace, in the order they are named.
+PARTS = ('folders', 'agent', 'model', 'instructions')
+FIELD_HEIGHT = 220
+# The most characters of a project's instructions its page's row says, and a reader of the screen reads.
+MOST_SHOWN = 120
+
+
+def parts_words(parts: List[str]) -> str:
+    """What would be replaced, a line for each."""
+    named = {'folders': _('The folders'), 'agent': _('The agent with its settings'), 'model': _('The model'),
+             'instructions': _('The instructions')}
+    return '\n'.join((_('This would replace:'), *(named[part] for part in PARTS if part in parts), '',
+                      _('The message and what is attached stay as they are.')))
+
+
+def agent_words(agent: dict) -> str:
+    """A default's agent as the page names it."""
+    count = changes(agent)
+    if not count:
+        return _('Agent: {name}').format(name=agent_name(agent))
+    return ngettext('Agent: {name}, with {n} change', 'Agent: {name}, with {n} changes', count).format(
+        name=agent_name(agent), n=count)
+
+
+def model_words(kind: str, model: dict, host: Optional[dict]) -> str:
+    """A default's model as the page names it."""
+    said = {'chat': _('Model for chats: {model} on {host}'), 'decision': _('Model for decisions: {model} on {host}'),
+            'image': _('Model for images: {model} on {host}')}[kind]
+    return said.format(model=line(model['model']), host=line(host['name']) if host else _('a host that was removed'))
+
+
+class Giving:
+    """A tab's side of its project's defaults (see the module), made by its `ProjectButton`. `note` says which of them could not be
+    used, `taking` that they are on their way."""
+
+    def __init__(self, tab: Any, button: Any) -> None:
+        self.button = button  # the tab's `ProjectButton`, which draws before the tab has it
+        self.tab, self.engine, self.directory = tab, tab.engine, tab.context.directory
+        self.kind: Optional[str] = tab.mode if tab.mode in KINDS and getattr(tab, 'recipe', None) is None else None
+        self.note = Gtk.Label(wrap=True, xalign=0, visible=False, css_classes=['dim-label'])
+        self.taking = False
+        self.entry: Optional[Gtk.Widget] = None  # Save as Project Defaults in the tab's own menu, shown while it can be used
+        self.question: Optional[Adw.AlertDialog] = None  # the one shown now, closed with the tab
+        self._asks = ''  # while it asks whether a project's settings are used, that project's name
+        # The project left last with instructions given back, its id and they, for the toast that says so and its Undo.
+        self.left: Optional[tuple] = None
+        self._asked = 0
+        self.closed = False
+
+    def close(self) -> None:
+        self.closed = True
+        self._dismiss()
+
+    def _dismiss(self) -> None:
+        if self.question is not None:
+            question, self.question = self.question, None
+            question.force_close()
+
+    def _there(self) -> bool:
+        return not self.closed and not self.tab.closing
+
+    def _busy(self) -> bool:
+        """Whether a message of the tab is on its way, whose session begins with what the tab had."""
+        return self.button._owed() or getattr(self.tab, 'sending', None) is not None
+
+    def _here(self, project_id: str) -> bool:
+        return self.button.project_id == project_id and self.tab.strategy.chat_id is None
+
+    # Taking.
+
+    def begin(self, project_id: str) -> None:
+        """A new tab, just put in the project."""
+        self._read(project_id, True, lambda _used: None)
+
+    def moved(self, project: dict, done: Callable[[bool], None]) -> bool:
+        """The tab, with nothing sent, was moved into the project; False where that has nothing for it. Else `done(used)`, once it
+        is settled whether the project's settings are in the tab."""
+        if self.kind is None or self._busy() or not gives(project, self.kind):
+            return False
+        self._read(project['id'], False, done)
+        return True
+
+    def leave(self) -> None:
+        """The tab, with nothing sent, is about to leave its project: that one's instructions go, and so does a question about its
+        settings, which says why."""
+        self.left = None
+        if self.kind is None or self.tab.strategy.chat_id is not None or self._busy():
+            return
+        self._asked += 1
+        name, self._asks = self._asks, ''
+        self._dismiss()
+        if self.taking:
+            self._take(False)
+        if name and self._there():
+            toast(self.tab, _('This tab is not in “{project}” any more, so its settings were not used.').format(project=name))
+        words = self.tab.leave_project()
+        if words is not None:
+            self.left = self.button.project_id, words
+
+    def say_left(self) -> None:
+        """That the instructions of the project it left are gone, where no move's own toast says it."""
+        if self.left is None or not self._there():
+            return
+        old, project = visible_line(self.left[1]['project']), self.button.project
+        toast(self.tab, _('Removed from {project}. Its instructions are no longer in this tab.').format(project=old)
+              if project is None else _('Moved to {project}. The instructions of {old} are no longer in this tab.').format(
+                  project=visible_line(project['name']), old=old))
+
+    def back(self, left: Optional[tuple]) -> None:
+        """Undo of a move out of a project (`left`, as that move had it): the tab is in it again, with its instructions."""
+        if left is not None and self._here(left[0]) and not self._busy():
+            self.tab.put_back(left[1])
+            self.tab.draft.changed()
+
+    def _read(self, project_id: str, new: bool, done: Callable[[bool], None]) -> None:
+        if self.kind is None:
+            return
+        self._asked += 1
+        asked, engine, kind = self._asked, self.engine, self.kind
+        self._take(True)
+
+        def work() -> Optional[Given]:
+            project = engine.get_project({'id': project_id})
+            return given(engine, project, kind) if project is not None else None
+
+        def read(found: Optional[Given], error: Any) -> None:
+            if asked != self._asked or not self._there():
+                return
+            here = self._here(project_id) and not self._busy()
+            if error is not None and here:
+                toast(self.tab, visible_line(str(error) or _('Error occurred.')))
+            if found is None or not here:
+                self._settled(False, done)
+                return
+            chosen = self.tab.draft.chosen
+            parts = self.tab.replaced(found) if chosen else []
+            if not chosen:
+                self._use(found, new, True, done)
+            elif parts:
+                self._ask(found, parts, new, done)
+            else:
+                self.say(found.gone)
+                self._settled(False, done)
+        try:
+            self.directory.call_apart('project-defaults', work, read)  # it may wait on a host, and holds up no other call
+        except RuntimeError:  # the workers were shut down as the application quit
+            self._take(False)
+
+    def _take(self, taking: bool) -> None:
+        self.taking = taking
+        self.tab._changed()
+
+    def _settled(self, used: bool, done: Callable[[bool], None]) -> None:
+        self._take(False)
+        done(used)
+
+    def _use(self, found: Given, new: bool, untouched: bool, done: Callable[[bool], None]) -> None:
+        if found.anything or new:
+            self.tab.take_project(found, untouched)
+        self.say(found.said)
+        self._settled(found.anything, done)
+
+    def _ask(self, found: Given, parts: List[str], new: bool, done: Callable[[bool], None]) -> None:
+        self._asks = visible_line(found.project['name'])
+        dialog = Adw.AlertDialog(heading=_('Use the settings of “{project}”?').format(project=self._asks), body=parts_words(parts))
+        dialog.add_response('keep', _('Keep My Settings'))
+        dialog.add_response('use', _('Use the Project’s'))
+        dialog.set_default_response('keep')
+        dialog.set_close_response('keep')
+        asked = self._asked
+
+        def answered(_dialog: Any, response: str) -> None:
+            if asked != self._asked or not self._there():
+                return  # the tab left the project, or was closed
+            self.question, self._asks = None, ''
+            if self._busy() or not self._here(found.project['id']):
+                self._settled(False, done)
+            elif response == 'use':
+                self._use(found, new, False, done)
+            else:
+                self.say(found.gone)
+                self._settled(False, done)
+        dialog.connect('response', answered)
+        self.question = dialog
+        dialog.present(self.tab)
+
+    def say(self, said: List[str]) -> None:
+        """What of the project's defaults could not be used, or nothing."""
+        self.note.set_text('\n'.join(said))
+        self.note.set_visible(bool(said))
+
+    # Saving.
+
+    def savable(self) -> bool:
+        """Whether the tab is in a project that takes its settings as defaults."""
+        project = self.button.project
+        return self.kind is not None and project is not None and project['archivedAt'] is None
+
+    def save(self) -> None:
+        """Save as Project Defaults: asked first where the project has such a default."""
+        part, project = self.tab.default_part(), self.button.project
+        if part is None or not self.savable():
+            return
+        name = visible_line(project['name'])
+
+        def read(found: Optional[dict], error: Any) -> None:
+            if not self._there() or found is None:
+                if error is not None:
+                    self._refused(error)
+                return
+            if found['archivedAt'] is not None:
+                toast(self.tab, _('The project {name} is archived. Make it active again first.').format(name=name))
+                return
+            # What it was asked of, so that another window's change meanwhile is not replaced unseen.
+            were = {'agent': found['defaults'].get('agent')} if self.kind == 'agent' else {
+                'models': {self.kind: (found['defaults'].get('models') or {}).get(self.kind)}}
+            put = partial(self._put, found['id'], part, were, name)
+            words = self._replaces(found)
+            if words is None:
+                put()
+                return
+            self.question = ask(self.tab, _('Replace the Default of “{project}”?').format(project=name), words, 'replace',
+                                _('Replace'), put,
+                                closed=lambda: setattr(self, 'question', None))
+        self.directory.call(self.engine.get_project, read, {'id': project['id']})
+
+    def _replaces(self, project: dict) -> Optional[str]:
+        """What the project has already in the place of what is saved, in a sentence; None for nothing."""
+        defaults = project['defaults']
+        if self.kind == 'agent':
+            if not defaults.get('agent'):
+                return None
+            old = agent_words(defaults['agent'])
+        else:
+            kept = (defaults.get('models') or {}).get(self.kind)
+            if kept is None:
+                return None
+            old = model_words(str(self.kind), kept, self.directory.host(kept['hostId']))
+        return _('The project has this already, and it is replaced. Sessions made from it stay as they are.') + '\n\n' + old
+
+    def _put(self, project_id: str, part: dict, were: dict, name: str) -> None:
+        def done(_found: Any, error: Any) -> None:
+            if not self._there():
+                return
+            if error is not None:
+                self._refused(error)
+            else:
+                toast(self.tab, _('Saved as the default of “{project}”').format(project=name))
+        self.directory.call(self.engine.put_project, done, {'id': project_id, 'defaults': part, 'defaultsWere': were})
+
+    def _refused(self, error: Any) -> None:
+        toast(self.tab, visible_line(str(error) or _('Error occurred.')))
+
+
+# A decision's and an image's tab, whose one setting a project gives is the model of their `picker`.
+
+def picked(tab: Any) -> Optional[tuple]:
+    """(host, model) as the tab's picker has them; None while it has none, or is on its way to one."""
+    value = tab.picker.value()
+    if not value.get('host_id') or not value.get('model') or tab.picker.input.pending_model_selection:
+        return None
+    return value['host_id'], value['model']
+
+
+def pick(tab: Any, found: Given) -> None:
+    """Choose the project's model in the tab's picker, which is no change of the person's."""
+    if found.model is None:
+        return
+    restoring, tab.draft.restoring = tab.draft.restoring, True
+    try:
+        tab._target = {'host_id': found.model.host_id, 'model': found.model.model}
+        tab.picker.select(tab._target)
+    finally:
+        tab.draft.restoring = restoring
+
+
+class PickerTab:
+    """A decision's and an image's tab."""
+    picker: Any
+    draft: Any
+    mode: str
+
+    def take_project(self, found: Given, _untouched: bool) -> None:
+        pick(self, found)
+        self.draft.took()
+
+    def leave_project(self) -> None:
+        return None
+
+    def put_back(self, _words: dict) -> None:
+        pass
+
+    def replaced(self, found: Given) -> List[str]:
+        return ['model'] if found.model is not None and picked(self) != found.model[:2] else []
+
+    def default_part(self) -> Optional[dict]:
+        chosen = picked(self)
+        return None if chosen is None else {'models': {self.mode: {'hostId': chosen[0], 'model': chosen[1]}}}
+
+
+# The project's page.
+
+def defaults_rows(project: dict, host: Callable[[str], Optional[dict]]) -> List[tuple]:
+    """The rows of the part Defaults, each (key, (its words, what clears it, None for the instructions')): the agent and each
+    model the project has, then its instructions, there with none too."""
+    defaults = project.get('defaults') or {}
+    rows: List[tuple] = []
+    if defaults.get('agent'):
+        rows.append(('agent', (agent_words(defaults['agent']), {'agent': None})))
+    for kind, model in (defaults.get('models') or {}).items():
+        rows.append((kind, (model_words(kind, model, host(model['hostId'])), {'models': {kind: None}})))
+    text = line(defaults.get('instructions'))
+    text = text if len(text) <= MOST_SHOWN else text[:MOST_SHOWN].rstrip() + '…'
+    rows.append(('instructions', (_('Instructions: {text}').format(text=text) if text else _('Instructions: none'), None)))
+    return rows
+
+
+def default_row(clear: Callable[[dict], None], edit: Callable[[], None], data: tuple) -> Adw.ActionRow:
+    words, cleared = data
+    row = Adw.ActionRow(title=words, use_markup=False, title_lines=1 if cleared is None else 3)
+    button = Gtk.Button(label=_('Edit…') if cleared is None else _('Clear'), valign=Gtk.Align.CENTER, css_classes=['flat'])
+    button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [words])
+    button.connect('clicked', lambda *_args: edit() if cleared is None else clear(cleared))
+    row.add_suffix(button)
+    return row
+
+
+class InstructionsDialog(Adw.Dialog):
+    """The project's instructions, to be changed: the field, how many of the bytes it may have are used, and why the engine refused
+    it. Nothing else of the project is sent, so what another window changes meanwhile stays; where that is these instructions, the
+    save is refused, in words, and a second one replaces them."""
+
+    def __init__(self, context: Any, project: dict, saved: Callable[[], None]) -> None:
+        super().__init__(title=_('Project Instructions'), content_width=520)
+        self.engine, self.directory, self.project_id, self.saved = context.engine, context.directory, project['id'], saved
+        self.closed = self.busy = False
+        header = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        cancel = Gtk.Button(label=_('Cancel'))
+        cancel.connect('clicked', lambda *_args: self.close())
+        self.save_button = Gtk.Button(label=_('Save'), css_classes=['suggested-action'])
+        self.save_button.connect('clicked', lambda *_args: self.act())
+        header.pack_start(cancel)
+        header.pack_end(self.save_button)
+        self.field, frame = text_field(_('Project Instructions'), FIELD_HEIGHT)
+        self.stored = (project.get('defaults') or {}).get('instructions') or ''
+        self.field.get_buffer().set_text(self.stored)
+        self.count = Gtk.Label(xalign=0)
+        self.notice = error_label()
+        about = Gtk.Label(label=_('A new chat of this project has them in its system prompt. A new agent is sent them after Your '
+                                  'Instructions. Sessions there are already stay as they are.'), wrap=True, xalign=0,
+                          css_classes=['dim-label'])
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=12, margin_bottom=12, margin_start=12,
+                       margin_end=12)
+        for part in (about, frame, self.count, self.notice):
+            body.append(part)
+        view = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=body, propagate_natural_height=True,
+                                                          hscrollbar_policy=Gtk.PolicyType.NEVER))
+        view.add_top_bar(header)
+        self.set_child(view)
+        self.set_focus(self.field)
+        self.field.get_buffer().connect('changed', lambda *_args: self._changed())
+        self.connect('closed', lambda *_args: setattr(self, 'closed', True))
+        self._changed()
+
+    def _changed(self) -> None:
+        used = len(field_text(self.field).encode('utf-8'))
+        self.count.set_text(_('{0} of {1} bytes used').format(f'{used:,}', f'{OWN_INSTRUCTIONS_BYTES:,}'))
+        self.count.set_css_classes(['error' if used > OWN_INSTRUCTIONS_BYTES else 'dim-label', 'caption'])
+        self.save_button.set_sensitive(not self.busy)
+
+    def act(self) -> None:
+        if self.closed or self.busy:
+            return
+        text = field_text(self.field)
+        if text == self.stored:
+            self.close()
+            return
+        self.busy = True
+        self._changed()
+        engine, project_id, stored = self.engine, self.project_id, self.stored
+
+        def work() -> tuple:
+            """(why another window's change stood in the way, or None, what the project has then)."""
+            try:
+                engine.put_project({'id': project_id, 'defaults': {'instructions': text if text.strip() else None},
+                                    'defaultsWere': {'instructions': stored or None}})
+            except EngineError as error:
+                if refusal(error).get('reason') != 'changed':
+                    raise
+                return error, (engine.get_project({'id': project_id}) or {}).get('defaults', {}).get('instructions') or ''
+            return None, ''
+        self.directory.call(work, self._put)
+
+    def _put(self, found: Optional[tuple], error: Any) -> None:
+        self.busy = False
+        if found is not None and found[0] is not None:
+            error, self.stored = found  # said, and saved over by a second Save
+        if error is None:
+            if not self.closed:
+                self.close()
+            self.saved()
+        elif not self.closed:
+            self.notice.set_text(plain(str(error) or _('Error occurred.')))
+            self.notice.set_visible(True)
+            self._changed()
+            self.field.grab_focus()
+
+
+__all__ = ['Giving', 'InstructionsDialog', 'PickerTab', 'agent_words', 'default_row', 'defaults_rows', 'model_words', 'parts_words',
+           'picked']

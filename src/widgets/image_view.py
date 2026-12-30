@@ -21,6 +21,7 @@ from .image_results import ImageRunView
 from .image_settings import ImageSettingsForm
 from .model_target import TargetPicker
 from .project_button import ProjectButton
+from .project_defaults import PickerTab
 from .queued_run import QueuedRun, last_run
 
 # Runs read from the log at a time.
@@ -33,7 +34,7 @@ def asking(reader):
     return bool(reader.root.fields['request'] and find(reader.tree(), MESSAGE, role='user'))
 
 
-class ImageTab(Gtk.Box):
+class ImageTab(PickerTab, Gtk.Box):
     __gsignals__ = {'chat-updated': (GObject.SignalFlags.RUN_FIRST, None, (str, str)),
                     'request-changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
     title = GObject.Property(type=str, default='')
@@ -82,6 +83,7 @@ class ImageTab(Gtk.Box):
         self.append(self.scroll)
         self.picker = TargetPicker(context, self._target_changed, kind='image')
         content.append(self.picker)
+        content.append(self.project.giving.note)
 
         content.append(Gtk.Label(label=_('Prompt'), xalign=0, css_classes=['heading']))
         # The prompt. Its host and model controls are the picker's, and Generate is this tab's own.
@@ -136,7 +138,7 @@ class ImageTab(Gtk.Box):
         # An image being read holds a run back until it is attached.
         self.chat_input.connect('attachments-ready', lambda *args: self._changed())
         self.chat_input.entry.connect('activate', self.run)
-        self.form.connect('changed', self._edited)
+        self.form.connect('changed', lambda *_args: (self.draft.chose(), self._edited()))
         self._load(*self._saved)
         if saved:
             self._open()
@@ -234,7 +236,7 @@ class ImageTab(Gtk.Box):
         if value['model'] and value != self._target and not self.picker.input.pending_model_selection:
             chosen, self._target = self._target is not None, value
             if chosen:
-                self.draft.changed()
+                self.draft.chose()
         self._changed()
 
     def _edited(self, *args):
@@ -259,7 +261,7 @@ class ImageTab(Gtk.Box):
         return ''
 
     def _ready(self):
-        return bool(not self.closing and not self.loading and self.picker.input.get_selected_model()
+        return bool(not self.closing and not self.loading and not self.project.giving.taking and self.picker.input.get_selected_model()
                     and not self.chat_input.pending_imports and self.prompt().strip())
 
     def run_or_stop(self, *args):

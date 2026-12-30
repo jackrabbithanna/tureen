@@ -38,6 +38,7 @@ class ChatEditor(Gtk.Box):
     fold_button: Gtk.ToggleButton = Gtk.Template.Child()
     menu_button: Gtk.MenuButton = Gtk.Template.Child()
     compact_button: Gtk.Button = Gtk.Template.Child()
+    defaults_button: Gtk.Button = Gtk.Template.Child()
     discard_button: Gtk.Button = Gtk.Template.Child()
     chat_input: ChatInput = Gtk.Template.Child()
     # The lines by the message: the context nearly full, the sources searched, and the owner's.
@@ -152,7 +153,7 @@ class ChatEditor(Gtk.Box):
             described.set_valign(Gtk.Align.CENTER)
             described.set_margin_bottom(0)
             self.row.insert_child_after(described, before)
-        for button in (self.compact_button, self.discard_button):
+        for button in (self.compact_button, self.defaults_button, self.discard_button):
             button.get_child().set_xalign(0)
             button.connect('clicked', lambda _button: self.menu_button.popdown())
 
@@ -334,6 +335,8 @@ class ChatEditor(Gtk.Box):
     def _model_edited(self, *args):
         if self.chat_input.get_selected_model() and self.draft is not None:
             # Model discovery is not an explicit settings edit.
+            if not self.draft.restoring and not self.chat_input.listing:
+                self.draft.chosen = True
             if self.draft.dirty:
                 self.draft.changed()
 
@@ -341,7 +344,7 @@ class ChatEditor(Gtk.Box):
         if (self.draft is not None and not self.draft.restoring
                 and not getattr(self.chat_input, '_setting_thinking', False)):
             self._configured = True
-            self.draft.changed()
+            self.draft.chose()
             self.drop_count()
 
     def read_draft(self):
@@ -393,6 +396,13 @@ class ChatEditor(Gtk.Box):
                 self.chat_input.pending_model_selection = target.model
                 self.chat_input.select_model(target.model)
         self.chat_input.load_choices(settings.wire.speed, settings.wire.verbosity)
+
+    def choose(self, host_id, model):
+        """The host and the model chosen for the person, as soon as the host has listed it. The owner holds its draft's
+        `restoring`."""
+        self.select_host(host_id)
+        self.chat_input.pending_model_selection = model
+        self.on_host_changed()
 
     def select_host(self, host_id):
         for index, host in enumerate(self.options_panel.host_list):

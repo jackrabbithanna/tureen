@@ -17,6 +17,9 @@ in no project, and `projects/fromFolders` makes a project of each one chosen and
 transaction of its own. The window's alone, both. Folders are told apart by their real paths, exactly: one inside another is
 another. One that is not there any more may be a project's all the same, as it may stay one's.
 
+**Defaults** (WP-436, `engine.project_defaults`): what a new session takes from the project, copied by the window as its tab opens.
+They are the window's to put as the rest is, and grant nothing. A put changes the members it names.
+
 Each change is told to every listener of `listen_changes` as `notifications/projects/list_changed` with the project's id."""
 import os
 import unicodedata
@@ -30,6 +33,7 @@ from ..project_store import CollectionGone, NameTaken, ProjectArchived, ProjectB
 from ..tools.paths import there
 from . import own
 from . import records as rec
+from . import project_defaults as defaults
 from .errors import (ClientNotPermittedError, EngineError, KnowledgeNotFoundError, ProjectBusyError, ProjectNotFoundError,
                      ProjectRefusedError)
 from .folders import _refused as folder_refused
@@ -139,6 +143,7 @@ def check_words(given: dict) -> None:
 class ProjectCalls(own.Part):
     """The engine's calls on projects (`Engine` is made of this)."""
     _sessions_changed: Callable[[list], None]
+    _agent_checked: Callable[..., list]
 
     def list_projects(self, params: Any = None) -> dict:
         """`projects/list`: every project, the active ones by name and then the archived by name, case set aside: `{id, name,
@@ -160,7 +165,9 @@ class ProjectCalls(own.Part):
         """`projects/put`: keep a project, new, or with `id` that one changed, where what is left out stays as it is;
         `{project, created}`. ProjectRefusedError, in words, for a name another has or one that does not fit, and for too many
         folders, `data.reason` `taken` and `data.name` the other's for a name; FolderRefusedError for a folder, `data.path` which; KnowledgeNotFoundError for a collection there is none of;
-        ProjectNotFoundError for an id no project has. Nothing is then kept."""
+        ProjectNotFoundError for an id no project has. Of `defaults` only the members named are changed, null clearing one, and
+        ProjectRefusedError names the one that does not fit; `defaultsWere` says what the caller read there, and where the project
+        has another by now the put is refused, `data.reason` `changed`. Nothing is then kept."""
         params = own.params('projects/put', self._in(params))
         project_id, store = params.get('id'), self.project_store
         old = store.get(project_id) if project_id is not None else None
@@ -171,15 +178,31 @@ class ProjectCalls(own.Part):
         check_words(params)
         fields = {field: params[field] for field in ('name', 'description') if field in params}
         fields.update(self._project_folders(params, old))
+
+        def put(kept: dict) -> dict:
+            defaults.unchanged(kept, params.get('defaultsWere') or {})
+            return defaults.merged(kept, given or {})
         try:
-            found, created = self.write(lambda: store.put(fields, project_id, params.get('archived'),
-                                                          params.get('collectionIds')))
+            given = self._defaults_checked(params['defaults']) if 'defaults' in params else None
+            found, created = self.write(lambda: store.put(
+                fields, project_id, params.get('archived'), params.get('collectionIds'),
+                defaults=None if given is None else put))
+        except defaults.DefaultsChanged as exc:
+            raise ProjectRefusedError(str(exc), {'reason': 'changed', 'field': exc.field}) from None
+        except defaults.DefaultsRefused as exc:
+            raise ProjectRefusedError(str(exc), {'field': exc.field}) from None
         except NameTaken as exc:
             raise _taken(exc) from None
         except ProjectError as exc:
             raise refused(exc) from None
         self._changed(own.PROJECTS_CHANGED, {'projectIds': [found['id']]})
         return self._out({'project': whole(found), 'created': created})
+
+    def _defaults_checked(self, given: Any) -> dict:
+        """What a put gives of a project's defaults, checked, each model with its host's facts as they are now."""
+        return defaults.Checks(self.storage.get_host, self.settings_store.is_paid, self.agent_store.get,
+                               lambda document, held: self._agent_checked(document, held=held),
+                               self.settings_store.registry).read(given)
 
     def _project_folder(self, path: str, home_confirmed: bool, used: bool = False) -> str:
         """The real path of a folder given for a project, checked. With `used`, one that `projects/usedFolders` gave: it is

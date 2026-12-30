@@ -11,6 +11,12 @@ is not given says nothing.
 (`drafts.move_draft`); and a tab with no session, whose project is its own until its first message (`ProjectButton.put`). Which
 one it is, is looked up at each step (`Moves._where`): a tab may get its session, or be closed, while the question is open.
 
+**What a tab with no session takes from the project** (WP-436, `project_defaults.Giving.moved`) is settled once it is moved: put in, or
+asked for by a question of its own, which follows the one above where that is asked. The toast then says that the settings are in the
+tab, with no Undo, since leaving a project puts none of them back. The instructions of the project it leaves go with that, which the
+toast says, and its Undo puts them back. A closed draft moved from its row takes nothing and asks nothing, also when it is opened
+later.
+
 Where another window has the same draft open, that window's next save puts its own project back: a draft has no notice, so it is
 not told of the move."""
 from functools import partial
@@ -22,6 +28,7 @@ from gi.repository import Adw, Gtk
 from ..drafts import move_draft
 from ..engine.errors import DraftConflictError, SessionNotFoundError
 from ..history import folded_words, words_begin
+from ..project_giving import gives
 from ..records import has_saved_work
 from .agent_folders import ask
 from .project_dialogs import ProjectDialog
@@ -35,8 +42,9 @@ TAKES = ('agent',)
 SEARCHED = 10
 
 
-def sentences(effects: dict) -> List[str]:
-    """What a move changes for the session's next runs (`sessions/moveEffects`), empty where nothing does."""
+def sentences(effects: dict, keeps: bool = True) -> List[str]:
+    """What a move changes for the session's next runs (`sessions/moveEffects`), empty where nothing does. `keeps`: false for a tab
+    with nothing sent that may take the project's settings, whose question comes after."""
     old, new = effects['from'] or {}, effects['to'] or {}
     said = []
     if effects['kind'] in TAKES:
@@ -48,7 +56,7 @@ def sentences(effects: dict) -> List[str]:
         return []
     if effects.get('unfinished'):
         said.append(_('The run under way goes on with what it began with.'))
-    return [_('This session keeps its folders, model, tools and instructions.'), *said]
+    return [*([_('This session keeps its folders, model, tools and instructions.')] if keeps else []), *said]
 
 
 class Moved(NamedTuple):
@@ -214,7 +222,16 @@ class Moves:
             return False
 
     def _read(self, moved: Moved, project_id: Optional[str], named: dict) -> None:
-        def read(effects: Optional[dict], error: Any) -> None:
+        engine, tab = self.engine, self._where(moved)[2]
+        kind = tab.mode if tab is not None else None
+
+        def work() -> tuple:
+            project = engine.get_project({'id': project_id}) if kind is not None and project_id is not None else None
+            takes = kind is not None and project is not None and gives(project, kind)
+            return engine.move_effects({**named, 'projectId': project_id}), takes
+
+        def read(found: Optional[tuple], error: Any) -> None:
+            effects, takes = found or (None, False)
             if self.window._shutting_down:
                 return
             if effects is None:
@@ -229,7 +246,7 @@ class Moves:
             if effects['from'] == effects['to'] or effects['from'] is not None and effects['from']['id'] == project_id:
                 self._moved(moved, project_id)  # it is there already, moved by another window
                 return
-            said = sentences(effects)
+            said = sentences(effects, keeps=not takes)
             if not said:
                 self._make(moved, project_id, effects)
                 return
@@ -237,10 +254,12 @@ class Moves:
             title = _('Move to {project}?') if project_id is not None else _('Remove from {project}?')
             self._present(ask(self.window, title.format(project=name), '\n'.join(said), 'move', _('Move'),
                               lambda: self._make(moved, project_id, effects, asked=True)), shown=True)
-        self.directory.call(self.engine.move_effects, read, {**named, 'projectId': project_id})
+        self.directory.call(work, read)
 
-    def _make(self, moved: Moved, project_id: Optional[str], effects: Optional[dict] = None, asked: bool = False) -> None:
-        """The move itself; unless it was `asked`, a toast says it, with Undo."""
+    def _make(self, moved: Moved, project_id: Optional[str], effects: Optional[dict] = None, asked: bool = False,
+              back: bool = False, left: Optional[tuple] = None) -> None:
+        """The move itself; unless it was `asked`, a toast says it, with Undo, which is a move `back`: a tab takes nothing then but the
+        instructions it gave back (`left`, `Giving.left`)."""
         if self.window._shutting_down:
             return
         engine, (session, draft, tab) = self.engine, self._where(moved)
@@ -270,21 +289,27 @@ class Moves:
             if error is not None:
                 now = self._where(moved)[0]
                 if draft is not None and now is not None and isinstance(error, SessionNotFoundError):
-                    self._make(moved, project_id, effects, asked)  # sent by a tab of this window meanwhile
+                    self._make(moved, project_id, effects, asked, back, left)  # sent by a tab of this window meanwhile
                     return
                 self._say(error)
                 return
             if tab is not None:
                 if self._where(moved)[2] is not tab:
-                    self._make(moved, project_id, effects, asked)  # it has a session by now, or was closed
+                    self._make(moved, project_id, effects, asked, back, left)  # it has a session by now, or was closed
                     return
                 tab.project.put(project_id)
+                if back:
+                    tab.project.giving.back(left)
+            gone = tab.project.giving.left if tab is not None and not back else None
             self._moved(moved, project_id)
             if self._toasted is not None:
                 self._toasted.dismiss()  # its Undo is of a move before this one
                 self._toasted = None
-            if not asked:
-                self._toast(moved, old, new)
+            if tab is not None and new is not None and not back and tab.project.giving.moved(
+                    new, lambda used: self._toast(moved, old, new, used, gone) if used or gone or not asked else None):
+                return
+            if gone or not asked:
+                self._toast(moved, old, new, left=gone)
         self.directory.call(work, done)
 
     def _moved(self, moved: Moved, project_id: Optional[str]) -> None:
@@ -298,11 +323,24 @@ class Moves:
         else:
             self.window.load_history_sidebar()
 
-    def _toast(self, moved: Moved, old: Optional[dict], new: Optional[dict]) -> None:
+    def _toast(self, moved: Moved, old: Optional[dict], new: Optional[dict], used: bool = False,
+               left: Optional[tuple] = None) -> None:
+        """`used`: the project's settings are in the tab. `left`: the instructions of the one it was in are not any more."""
+        if self.window._shutting_down:
+            return
+        if new is not None and used:
+            self.window.say(_('Moved to {project}. Its settings are in this tab now.').format(project=visible_line(new['name'])))
+            return
         if new is not None:
             words = _('Moved to {project}').format(project=visible_line(new['name']))
+            if left is not None:
+                words = _('Moved to {project}. The instructions of {old} are no longer in this tab.').format(
+                    project=visible_line(new['name']), old=visible_line(left[1]['project']))
         elif old is not None:
             words = _('Removed from {project}').format(project=visible_line(old['name']))
+            if left is not None:
+                words = _('Removed from {project}. Its instructions are no longer in this tab.').format(
+                    project=visible_line(old['name']))
         else:
             return
         toast = Adw.Toast(title=words, use_markup=False)
@@ -310,7 +348,7 @@ class Moves:
         if old is None or back is not None and back['archivedAt'] is None:  # an archived project takes nothing back
             toast.set_button_label(_('Undo'))
             old_id = old['id'] if old is not None else None
-            toast.connect('button-clicked', lambda *_args: self._make(moved, old_id, asked=True))
+            toast.connect('button-clicked', lambda *_args: self._make(moved, old_id, asked=True, back=True, left=left))
         toast.connect('dismissed', self._gone)
         self._toasted = toast
         self.window.toast_overlay.add_toast(toast)

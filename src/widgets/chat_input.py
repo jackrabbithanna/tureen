@@ -460,6 +460,11 @@ class ChatInput(Gtk.Box):
             self._setting_models = False
         self._model_changed(preserve_selection=True)
 
+    @property
+    def listing(self):
+        """Whether the list of models is being put in the drop-down, so that what it selects is nobody's choice."""
+        return self._setting_models
+
     def select_model(self, model_name):
         model = self.model_dropdown.get_model()
         if model:

@@ -19946,6 +19946,195 @@ msgstr "移動"
 msgid "Moved to {project}"
 msgstr "{project} に移動しました"
 
+#: src/widgets/project_defaults.py
+msgid "The folders"
+msgstr "フォルダー"
+
+#: src/widgets/project_defaults.py
+msgid "The agent with its settings"
+msgstr "エージェントとその設定"
+
+#: src/widgets/project_defaults.py
+msgid "The model"
+msgstr "モデル"
+
+#: src/widgets/project_defaults.py
+msgid "The instructions"
+msgstr "指示"
+
+#. Translators: what would be replaced follows, each on a line of its own, such as "The folders".
+#: src/widgets/project_defaults.py
+msgid "This would replace:"
+msgstr "次のものが置き換えられます:"
+
+#: src/widgets/project_defaults.py
+msgid "The message and what is attached stay as they are."
+msgstr "メッセージと添付はそのままです。"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "This tab is not in “{project}” any more, so its settings were not used."
+msgstr "このタブはもう「{project}」にないため、その設定は使われませんでした。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
+msgstr "プロジェクトのエージェント {name} は削除されたため、このタブのエージェントはそのままです。"
+
+#. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
+#: src/project_giving.py
+#, python-brace-format
+msgid "Not taken from the project’s default, because you would be asked less than your own settings say: {names}."
+msgstr "ご自身の設定より確認が少なくなるため、プロジェクトの既定から取り込みませんでした: {names}。"
+
+#. Translators: this joins the names of a list, two at a time, such as "Reading, Writing files".
+#: src/project_giving.py
+#, python-brace-format
+msgid "{first}, {second}"
+msgstr "{first}、{second}"
+
+#: src/engine/project_defaults.py
+msgid "This default was changed in another window meanwhile. Save again to replace it."
+msgstr "この既定はその間に別のウィンドウで変更されました。置き換えるには、もう一度保存してください。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this tab."
+msgstr "{project} から外しました。その指示はもうこのタブにありません。"
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
+msgstr "{project} に移動しました。{old} の指示はもうこのタブにありません。"
+
+#: src/widgets/agent_view.py
+msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
+msgstr "「ファイルとコマンド」がオフのため、エージェントは選んだフォルダーを使えません。サイドペインの「ツール」でオンにします。"
+
+#: src/widgets/agent_view.py src/widgets/project_button.py src/tab.ui
+msgid "Save as Project Defaults"
+msgstr "プロジェクトの既定として保存"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Choose another under the task."
+msgstr "プロジェクトのフォルダー {path} はもうありません。タスクの下で別のフォルダーを選んでください。"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not granted to the agent, so the run cannot start yet. Grant it, or choose another under the task."
+msgstr "プロジェクトのフォルダー {path} はエージェントに許可されていないため、まだ実行を開始できません。許可するか、タスクの下で別のフォルダーを選んでください。"
+
+#: src/widgets/given_words.py
+#, python-brace-format
+msgid "Taken from {project} as this session began"
+msgstr "このセッションの開始時に {project} から取り込みました"
+
+#: src/widgets/project_page.py
+msgid "Defaults"
+msgstr "既定"
+
+#: src/widgets/project_page.py
+msgid "A new session of this project begins with its folders and with these. The agent and the models are set in a tab of the project, with Save as Project Defaults in its menu."
+msgstr "このプロジェクトの新しいセッションは、そのフォルダーとこれらの既定で始まります。エージェントとモデルは、プロジェクトのタブのメニューにある「プロジェクトの既定として保存」で設定します。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. Its settings are in this tab now."
+msgstr "{project} に移動しました。その設定がこのタブに入りました。"
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a project’s defaults may hold at most {most} KiB."
+msgstr "{field}: {size} KiB です。プロジェクトの既定は最大 {most} KiB です。"
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such host."
+msgstr "{field}: そのようなホストはありません。"
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such agent."
+msgstr "{field}: そのようなエージェントはありません。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model, {model}, is not here, so the model chosen stays."
+msgstr "プロジェクトのモデル {model} はここにないため、選択中のモデルのままです。"
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "ロール {role} のプロジェクトのモデル {model} はここにないため、ロールは設定で決めたモデルを使います。"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}, with {n} change"
+msgid_plural "Agent: {name}, with {n} changes"
+msgstr[0] "エージェント: {name} (変更 {n} 件)"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for chats: {model} on {host}"
+msgstr "チャットのモデル: {host} の {model}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for decisions: {model} on {host}"
+msgstr "判定のモデル: {host} の {model}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for images: {model} on {host}"
+msgstr "画像のモデル: {host} の {model}"
+
+#: src/widgets/project_defaults.py
+msgid "Keep My Settings"
+msgstr "自分の設定を保つ"
+
+#: src/widgets/project_defaults.py
+msgid "Use the Project’s"
+msgstr "プロジェクトの設定を使う"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}"
+msgstr "エージェント: {name}"
+
+#: src/widgets/project_defaults.py
+msgid "The project has this already, and it is replaced. Sessions made from it stay as they are."
+msgstr "プロジェクトにはすでにこれがあり、置き換えられます。これから作られたセッションはそのままです。"
+
+#: src/widgets/project_defaults.py
+msgid "A new chat of this project has them in its system prompt. A new agent is sent them after Your Instructions. Sessions there are already stay as they are."
+msgstr "このプロジェクトの新しいチャットでは、システムプロンプトに入ります。新しいエージェントには「あなたの指示」の後に送られます。既存のセッションはそのままです。"
+
+#: src/widgets/project_defaults.py
+msgid "Instructions: none"
+msgstr "指示: なし"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Use the settings of “{project}”?"
+msgstr "「{project}」の設定を使いますか？"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Replace the Default of “{project}”?"
+msgstr "「{project}」の既定を置き換えますか？"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Saved as the default of “{project}”"
+msgstr "「{project}」の既定として保存しました"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Instructions: {text}"
+msgstr "指示: {text}"
+
 #: src/widgets/session_moves.py
 #, python-brace-format
 msgid "Removed from {project}"

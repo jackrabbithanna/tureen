@@ -7,7 +7,8 @@ Project, Move to Project… and Remove from Project; with none it is an icon alo
 else keeps it. It comes from the session's row as the tab is opened (`saved['project_id']`), from the draft it is opened with,
 or from the way it was made (`put`, by `window.new_in_project`). The first message or run takes it (`begins`) and the engine makes
 the session in it; from then on it is the session's, and the tab follows the sessions' notice (`follow`, by `window_link`), so
-that a move by another window shows here too. A move while the first message is on its way is made once the session is there,
+that a move by another window shows here too. What the project gives the tab, and Save as Project Defaults, is `giving`'s
+(`project_defaults`); a decision's and an image's tab, which have no other menu, have that entry here. A move while the first message is on its way is made once the session is there,
 also where the connection was lost with the answer and the session is found after."""
 from gettext import gettext as _
 from typing import Any, Optional, Tuple
@@ -16,6 +17,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 
 from ..records import has_saved_work
 from .feedback import toast
+from .project_defaults import Giving
 from .timeline import visible_line
 
 # The most characters of a name shown before it is cut.
@@ -86,6 +88,7 @@ class ProjectButton(Adw.Bin):
         # (its project, its draft, the window) of the first message, until its session is there.
         self._sent: Optional[tuple] = None
         self._source = 0
+        self.giving = Giving(tab, self)
         self.face = Face()
         self.label = self.face.label
         self.menu = Gio.Menu()
@@ -96,7 +99,8 @@ class ProjectButton(Adw.Bin):
         self.connect('map', lambda *_args: self._follow_width())
         group = Gio.SimpleActionGroup()
         self.actions = {}
-        for name, act in (('open', self._open), ('new', self._new), ('move', self._move), ('remove', self._remove)):
+        for name, act in (('open', self._open), ('new', self._new), ('move', self._move), ('remove', self._remove),
+                          ('save', self.giving.save)):
             action = self.actions[name] = Gio.SimpleAction.new(name, None)
             action.connect('activate', lambda _action, _value, act=act: act())
             group.add_action(action)
@@ -110,6 +114,7 @@ class ProjectButton(Adw.Bin):
 
     def close(self) -> None:
         self._disconnect()
+        self.giving.close()
         if self._source:
             GLib.source_remove(self._source)
             self._source = 0
@@ -135,6 +140,7 @@ class ProjectButton(Adw.Bin):
         """Have a tab with no session be in a project, or in none: its draft is kept again with it. A message on its way took
         the one before, which `_session_made` sets right."""
         if project_id != self.project_id:
+            self.giving.leave()
             self.tab.draft.project_id = project_id
             if not self._owed():
                 self.tab.draft.changed()
@@ -184,6 +190,8 @@ class ProjectButton(Adw.Bin):
         if sent == self.project_id:
             return
         if session is None:
+            self.giving.leave()  # the instructions of the project it was in as the message was sent
+            self.giving.say_left()
             self.tab.draft.changed()
             return
 
@@ -213,6 +221,7 @@ class ProjectButton(Adw.Bin):
         if written:
             toast(self, _('“{project}” was deleted. This draft is in no project now.').format(project=name) if name
                   else _('The project was deleted. This draft is in no project now.'))
+            self.giving.say_left()
 
     # What is shown.
 
@@ -229,12 +238,17 @@ class ProjectButton(Adw.Bin):
         self.inner.update_property([Gtk.AccessibleProperty.LABEL],
                                    [_('Project: {project}').format(project=words) if inside else words])
         self.actions['new'].set_enabled(project is not None and not archived)
-        if inside != self._listed:
-            self._listed = inside
+        # An agent's and a chat's tab have it in the menu of their own (`giving.entry`).
+        if self.giving.entry is not None:
+            self.giving.entry.set_visible(self.giving.savable())
+        saves = self.tab.mode in ('decision', 'image') and self.giving.savable()
+        if (inside, saves) != self._listed:
+            self._listed = inside, saves
             self.menu.remove_all()
             for label, action in ((_('Open Project'), 'open'), (_('New Session in Project'), 'new'),
-                                  (_('Move to Project…'), 'move'), (_('Remove from Project'), 'remove')):
-                if inside or action == 'move':
+                                  (_('Move to Project…'), 'move'), (_('Remove from Project'), 'remove'),
+                                  (_('Save as Project Defaults'), 'save')):
+                if (inside or action == 'move') and (saves or action != 'save'):
                     self.menu.append(label, 'tab-project.' + action)
 
     # What its menu does, all of it the window's.

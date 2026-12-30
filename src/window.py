@@ -977,10 +977,12 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def new_in_project(self, mode, project_id):
         """A new tab of this mode in a project: New on its page, New Session in Project in a tab, and + on its heading in a
-        sidebar."""
-        {'chat': self.new_chat_tab, 'comparison': self.new_comparison_tab, 'conversation': self.new_model_conversation_tab,
+        sidebar. It takes the project's defaults as it opens, which no other way to a tab does (`widgets.project_defaults`)."""
+        tab = {'chat': self.new_chat_tab, 'comparison': self.new_comparison_tab, 'conversation': self.new_model_conversation_tab,
          'decision': self.new_decision_tab, 'image': self.new_image_tab, 'agent': self.new_agent_tab}[mode](
              project_id=project_id)
+        tab.project.giving.begin(project_id)
+        return tab
 
     def open_project(self, project_id):
         """The Projects section at a project's page."""

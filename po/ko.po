@@ -19949,6 +19949,195 @@ msgstr "이동"
 msgid "Moved to {project}"
 msgstr "{project}(으)로 이동했습니다"
 
+#: src/widgets/project_defaults.py
+msgid "The folders"
+msgstr "폴더"
+
+#: src/widgets/project_defaults.py
+msgid "The agent with its settings"
+msgstr "에이전트와 그 설정"
+
+#: src/widgets/project_defaults.py
+msgid "The model"
+msgstr "모델"
+
+#: src/widgets/project_defaults.py
+msgid "The instructions"
+msgstr "지시문"
+
+#. Translators: what would be replaced follows, each on a line of its own, such as "The folders".
+#: src/widgets/project_defaults.py
+msgid "This would replace:"
+msgstr "다음 항목이 바뀝니다:"
+
+#: src/widgets/project_defaults.py
+msgid "The message and what is attached stay as they are."
+msgstr "메시지와 첨부 파일은 그대로 유지됩니다."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "This tab is not in “{project}” any more, so its settings were not used."
+msgstr "이 탭은 더 이상 “{project}”에 없으므로 그 설정을 사용하지 않았습니다."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
+msgstr "프로젝트의 에이전트 {name}이(가) 삭제되어 이 탭의 에이전트는 그대로 유지됩니다."
+
+#. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
+#: src/project_giving.py
+#, python-brace-format
+msgid "Not taken from the project’s default, because you would be asked less than your own settings say: {names}."
+msgstr "직접 정한 설정보다 덜 묻게 되므로 프로젝트의 기본값에서 가져오지 않았습니다: {names}."
+
+#. Translators: this joins the names of a list, two at a time, such as "Reading, Writing files".
+#: src/project_giving.py
+#, python-brace-format
+msgid "{first}, {second}"
+msgstr "{first}, {second}"
+
+#: src/engine/project_defaults.py
+msgid "This default was changed in another window meanwhile. Save again to replace it."
+msgstr "그사이 다른 창에서 이 기본값이 변경되었습니다. 바꾸려면 다시 저장하세요."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this tab."
+msgstr "{project}에서 제거했습니다. 이제 이 탭에 그 지시문이 없습니다."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
+msgstr "{project}(으)로 이동했습니다. 이제 이 탭에 {old}의 지시문이 없습니다."
+
+#: src/widgets/agent_view.py
+msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
+msgstr "파일 및 명령이 꺼져 있어 에이전트가 선택한 폴더를 사용할 수 없습니다. 사이드 창의 도구에서 켭니다."
+
+#: src/widgets/agent_view.py src/widgets/project_button.py src/tab.ui
+msgid "Save as Project Defaults"
+msgstr "프로젝트 기본값으로 저장"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Choose another under the task."
+msgstr "프로젝트 폴더 {path}이(가) 더 이상 없습니다. 작업 아래에서 다른 폴더를 선택하세요."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not granted to the agent, so the run cannot start yet. Grant it, or choose another under the task."
+msgstr "프로젝트 폴더 {path}이(가) 에이전트에 허용되지 않아 아직 실행을 시작할 수 없습니다. 허용하거나 작업 아래에서 다른 폴더를 선택하세요."
+
+#: src/widgets/given_words.py
+#, python-brace-format
+msgid "Taken from {project} as this session began"
+msgstr "이 세션을 시작할 때 {project}에서 가져왔습니다"
+
+#: src/widgets/project_page.py
+msgid "Defaults"
+msgstr "기본값"
+
+#: src/widgets/project_page.py
+msgid "A new session of this project begins with its folders and with these. The agent and the models are set in a tab of the project, with Save as Project Defaults in its menu."
+msgstr "이 프로젝트의 새 세션은 프로젝트의 폴더와 이 기본값으로 시작합니다. 에이전트와 모델은 프로젝트의 탭에서 메뉴의 프로젝트 기본값으로 저장으로 설정합니다."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. Its settings are in this tab now."
+msgstr "{project}(으)로 이동했습니다. 이제 이 탭에 그 설정이 있습니다."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a project’s defaults may hold at most {most} KiB."
+msgstr "{field}: {size} KiB이며, 프로젝트의 기본값은 최대 {most} KiB까지 가능합니다."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such host."
+msgstr "{field}: 그런 호스트가 없습니다."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such agent."
+msgstr "{field}: 그런 에이전트가 없습니다."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model, {model}, is not here, so the model chosen stays."
+msgstr "프로젝트의 모델 {model}이(가) 여기에 없어 선택한 모델을 그대로 둡니다."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "역할 {role}에 대한 프로젝트의 모델 {model}이(가) 여기에 없어 역할은 기본 설정에서 정한 모델을 사용합니다."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}, with {n} change"
+msgid_plural "Agent: {name}, with {n} changes"
+msgstr[0] "에이전트: {name}, 변경 {n}개"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for chats: {model} on {host}"
+msgstr "채팅 모델: {host}의 {model}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for decisions: {model} on {host}"
+msgstr "판단 모델: {host}의 {model}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for images: {model} on {host}"
+msgstr "이미지 모델: {host}의 {model}"
+
+#: src/widgets/project_defaults.py
+msgid "Keep My Settings"
+msgstr "내 설정 유지"
+
+#: src/widgets/project_defaults.py
+msgid "Use the Project’s"
+msgstr "프로젝트 설정 사용"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}"
+msgstr "에이전트: {name}"
+
+#: src/widgets/project_defaults.py
+msgid "The project has this already, and it is replaced. Sessions made from it stay as they are."
+msgstr "프로젝트에 이미 이 기본값이 있으며, 새 것으로 바뀝니다. 이 기본값으로 만든 세션은 그대로 유지됩니다."
+
+#: src/widgets/project_defaults.py
+msgid "A new chat of this project has them in its system prompt. A new agent is sent them after Your Instructions. Sessions there are already stay as they are."
+msgstr "이 프로젝트의 새 채팅에는 시스템 프롬프트에 들어갑니다. 새 에이전트에는 내 지시문 다음에 전송됩니다. 기존 세션은 그대로 유지됩니다."
+
+#: src/widgets/project_defaults.py
+msgid "Instructions: none"
+msgstr "지시문: 없음"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Use the settings of “{project}”?"
+msgstr "“{project}”의 설정을 사용할까요?"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Replace the Default of “{project}”?"
+msgstr "“{project}”의 기본값을 바꿀까요?"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Saved as the default of “{project}”"
+msgstr "“{project}”의 기본값으로 저장했습니다"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Instructions: {text}"
+msgstr "지시문: {text}"
+
 #: src/widgets/session_moves.py
 #, python-brace-format
 msgid "Removed from {project}"

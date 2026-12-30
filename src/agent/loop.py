@@ -110,7 +110,9 @@ of the run, every agent's, sends it from the log in its system prompt, after the
 
 The person's own instructions for every agent (step 17, WP-373, `agent.own_instructions`): taken from the run's settings
 by its first agent in the same stretch, kept as a `CUSTOM` event `events.OWN_INSTRUCTIONS`, and sent from the log by every
-agent of the run after the project's file. Not in a run that serves an outside client.
+agent of the run after the project's file. Not in a run that serves an outside client. After them come those the session
+took from its project of Tureen's own as it was made (step 23, WP-436, `project_words`), from the run's record, which has them
+from the session's settings (`fill`).
 
 The notes kept from earlier sessions (step 17, WP-374, `agent.notes`): taken by the run's first agent in the same stretch,
 kept as a `CUSTOM` event `events.NOTES`, and sent from the log by every agent of the run after the person's instructions,
@@ -190,7 +192,7 @@ from typing import Any, Optional
 
 from gi.repository import Gio
 
-from .. import flatpak, skill_choice
+from .. import flatpak, project_words, skill_choice
 from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, CannotSend, Spent, agui_tools, ask_model, asking,
                         attached_kinds, calls_as_text, chat_title, check_target, cited_on_end, close, context_of, counted,
                         cut_reasoning, encoder, exported_runs, found_on_end, holds_files, page_figure, plan_failure, prepare,
@@ -440,13 +442,14 @@ def asks_models(tools) -> bool:
 def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: Optional[str] = None,
                   part: Optional[str] = None, project: Optional[str] = None, planning: Optional[str] = None,
                   skills: Optional[str] = None, own: Optional[str] = None,
-                  kept_notes: Optional[str] = None) -> str:
+                  kept_notes: Optional[str] = None, given: Optional[str] = None) -> str:
     """The orchestrator's system prompt: the rules of tools and handles, the words of sub-agents where there are any
     (`part`: `agent.subagents.CHILD` for a sub-agent, `PARENT` for an agent offered `spawn_agent`), the roles with the
     model each is bound to and the models a call may name (`roles` None: neither, for a run with no tool that takes
     one, `asks_models`), the folder's rules where the run has the OS tools (`folder`,
     `folder_rules`), the project's instructions file where the run read one (`project`, `agent.instructions.block`),
-    the person's own instructions for every agent (`own`, `agent.own_instructions.block`),
+    the person's own instructions for every agent (`own`, `agent.own_instructions.block`), those the session took from its
+    project as it was made (`given`, `project_words.block`),
     the notes kept from earlier sessions (`kept_notes`, `agent.notes.block`),
     the list of skills where the run is offered any (`skills`, `agent.skill_list.block`),
     the instructions of a run that plans first while its plan is not approved (`planning`, `agent.plan_first`, WP-285),
@@ -465,6 +468,8 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
         lines += ['', project]
     if own:
         lines += ['', own]
+    if given:
+        lines += ['', given]
     if kept_notes:
         lines += ['', kept_notes]
     if skills:
@@ -1111,6 +1116,8 @@ class AgentKind(RunKind):
             filled['skills'] = given['skills']
         if 'memory' not in filled and 'memory' in given:
             filled['memory'] = given['memory']
+        if project_words.FIELD not in filled and project_words.FIELD in given:
+            filled[project_words.FIELD] = given[project_words.FIELD]
         filled.update(self.hour_hosts())
         return filled
 
@@ -1420,7 +1427,7 @@ class AgentKind(RunKind):
                                self._allowed(context), self._folder_rules(context, form), part,
                                self._project(context), planning,
                                self._skills(context) if tools.source(skill_tools.LOAD) == skill_tools.SOURCE else None,
-                               self._own(context), self._notes(context))
+                               self._own(context), self._notes(context), self._given(context))
         return WireOptions(system=system, tools=tools.wire_tools() or None)
 
     def _run_folders(self, record) -> paths.Folders:
@@ -1462,6 +1469,15 @@ class AgentKind(RunKind):
         """The person's own instructions as the run kept them (`agent.own_instructions`), read from the log, every agent of
         the run alike; None where it kept none."""
         return own_instructions.block(own_instructions.kept(event for _s, event in context.history()))
+
+    @staticmethod
+    def _given(context) -> Optional[str]:
+        """The instructions the session took from its project (`project_words`), from the run's record, a sub-agent's as its
+        parent's; None where it has none, and in a run that serves an outside MCP client, as Your Instructions are not sent
+        there."""
+        if context.profile == 'mcp' or rec.started_for(context.request) is not None:
+            return None
+        return project_words.block(context.request.get(project_words.FIELD))
 
     def _notes(self, context) -> Optional[str]:
         """The notes of earlier sessions as the run kept them (`agent.notes`), read from the log, every agent of the run

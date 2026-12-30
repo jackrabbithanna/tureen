@@ -9,7 +9,7 @@ says whose text is used, with Start from the Default, which puts that text in th
 setting refuses (too long, a character that is not seen) stays in the field, with why under it.
 
 `OwnWords` shows the person's own instructions for every agent under a session's four, to be read there, with a button that
-opens Preferences where they are changed."""
+opens Preferences where they are changed; `ProjectWords`, those the session took from its project, to be read."""
 from gettext import gettext as _
 from typing import Any, Callable, Optional
 
@@ -19,7 +19,7 @@ from ..settings_descriptors import SettingRefused, validate
 from ..settings_registry import (DELEGATING_INSTRUCTIONS, LATER_TASK_INSTRUCTIONS, OWN_INSTRUCTIONS_BYTES,
                                  PLANNING_INSTRUCTIONS, SUMMARY_INSTRUCTIONS)
 from .setting_rows import FocusLeft
-from .timeline import plain
+from .timeline import plain, visible_line
 
 # Each text's title and, in a few words, when it is sent, in the order the sections stand.
 SECTIONS: dict = {
@@ -209,5 +209,26 @@ class OwnWords(Gtk.Box):
         self.words.set_text(_own(text) or _('None.'))
 
 
-__all__ = ['OPEN_OWN_INSTRUCTIONS', 'OwnWords', 'SECTIONS', 'SessionWords', 'WORDS_HEIGHT', 'WordsRow', 'default_line',
+class ProjectWords(Gtk.Box):
+    """The instructions the tab took from its project (`project_words`), to be read, with the project's name; away with none."""
+
+    def __init__(self) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
+        self.append(Gtk.Label(label=_('Project Instructions'), xalign=0, wrap=True, css_classes=['heading'],
+                              accessible_role=Gtk.AccessibleRole.HEADING))
+        self.project = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, css_classes=['dim-label'])
+        self.append(self.project)
+        self.words = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, yalign=0, selectable=True)
+        self.append(Gtk.ScrolledWindow(child=self.words, hscrollbar_policy=Gtk.PolicyType.NEVER,
+                                       propagate_natural_height=True, max_content_height=WORDS_HEIGHT))
+
+    def show_words(self, given: Any) -> None:
+        """`{project, text}`, or None."""
+        self.set_visible(given is not None)
+        if given is not None:
+            self.project.set_text(_('Taken from {project} as this session began').format(project=visible_line(given['project'])))
+            self.words.set_text(_own(given['text']))
+
+
+__all__ = ['OPEN_OWN_INSTRUCTIONS', 'OwnWords', 'ProjectWords', 'SECTIONS', 'SessionWords', 'WORDS_HEIGHT', 'WordsRow', 'default_line',
            'field_text', 'text_field']

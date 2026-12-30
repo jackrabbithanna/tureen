@@ -25,6 +25,10 @@ from .sent_files import PDF, is_pdf, is_pdf_type
 log = logging.getLogger(__name__)
 # In a draft's settings, where each text it holds came from (`attached_text.Served`), by its artifact's id.
 SERVED = 'served'
+# In the settings of a draft of these modes: that no setting was changed in the tab since it opened, or since it took its project's.
+# A draft without it, one from before or one another tab made, has settings somebody chose.
+AS_OPENED = 'asOpened'
+TAKING = ('agent', 'chat', 'decision', 'image')
 _running: set = set()  # the lanes making calls now
 
 
@@ -95,6 +99,9 @@ class DraftController:
         self.moved = None  # called when a draft read back brought its project (`ProjectButton.draw`)
         self.project_gone = None  # told, on the main loop, of the project a save found deleted (`ProjectButton.deleted`)
         self.revision = 0
+        # Whether the person changed a setting in the tab (`chose`), as against its text: what a project moved into may put in its
+        # settings' place unasked (`widgets.project_defaults`). Kept with the draft.
+        self.chosen = False
         self.source = None
         self.restoring = False
         self.closed = False
@@ -119,8 +126,23 @@ class DraftController:
             GLib.source_remove(self.source)
         self.source = GLib.timeout_add(500, self.flush)
 
+    def chose(self, *args):
+        """`changed`, by the person changing a setting of the tab."""
+        if not self.restoring and not self.closed:
+            self.chosen = True
+        self.changed()
+
+    def took(self):
+        """The tab's settings are its project's now: kept again so, and none of them the person's change."""
+        self.chosen = False
+        self.changed()
+
     def snapshot(self):
         values = self.read()
+        if self.mode in TAKING and isinstance(values.get('settings'), dict):
+            values['settings'].pop(AS_OPENED, None)
+            if not self.chosen:
+                values['settings'][AS_OPENED] = True
         return asdict(Draft(id=self.id, mode=self.mode, chat_id=self.chat_id,
             revision=self.revision, project_id=None if self.chat_id else self.project_id, **copy.deepcopy(values)))
 
@@ -128,6 +150,7 @@ class DraftController:
         """A draft read back (`read_draft`) is this controller's: its revision, its project where it has no session, and its images
         known as stored."""
         self.revision = draft.get('revision', 0)
+        self.chosen = (draft.get('settings') or {}).get(AS_OPENED) is not True
         if self.chat_id is None and draft.get('project_id') is not None:
             self.project_id = draft['project_id']
             if self.moved is not None:

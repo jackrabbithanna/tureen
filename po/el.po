@@ -20316,6 +20316,196 @@ msgstr "Μετακίνηση"
 msgid "Moved to {project}"
 msgstr "Μετακινήθηκε στο {project}"
 
+#: src/widgets/project_defaults.py
+msgid "The folders"
+msgstr "Οι φάκελοι"
+
+#: src/widgets/project_defaults.py
+msgid "The agent with its settings"
+msgstr "Ο πράκτορας με τις ρυθμίσεις του"
+
+#: src/widgets/project_defaults.py
+msgid "The model"
+msgstr "Το μοντέλο"
+
+#: src/widgets/project_defaults.py
+msgid "The instructions"
+msgstr "Οι οδηγίες"
+
+#. Translators: what would be replaced follows, each on a line of its own, such as "The folders".
+#: src/widgets/project_defaults.py
+msgid "This would replace:"
+msgstr "Θα αντικατασταθούν:"
+
+#: src/widgets/project_defaults.py
+msgid "The message and what is attached stay as they are."
+msgstr "Το μήνυμα και τα συνημμένα μένουν ως έχουν."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "This tab is not in “{project}” any more, so its settings were not used."
+msgstr "Αυτή η καρτέλα δεν ανήκει πλέον στο «{project}», οπότε οι ρυθμίσεις του δεν χρησιμοποιήθηκαν."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s agent, {name}, was deleted, so this tab’s agent stays as it is."
+msgstr "Ο πράκτορας του έργου, {name}, διαγράφηκε, οπότε ο πράκτορας αυτής της καρτέλας μένει ως έχει."
+
+#. Translators: {names} is a list of settings by their names, such as "Writing files, Plan first".
+#: src/project_giving.py
+#, python-brace-format
+msgid "Not taken from the project’s default, because you would be asked less than your own settings say: {names}."
+msgstr "Δεν ελήφθησαν από την προεπιλογή του έργου, επειδή θα ερωτηθείτε λιγότερο απ’ όσο ορίζουν οι δικές σας ρυθμίσεις: {names}."
+
+#. Translators: this joins the names of a list, two at a time, such as "Reading, Writing files".
+#: src/project_giving.py
+#, python-brace-format
+msgid "{first}, {second}"
+msgstr "{first}, {second}"
+
+#: src/engine/project_defaults.py
+msgid "This default was changed in another window meanwhile. Save again to replace it."
+msgstr "Αυτή η προεπιλογή άλλαξε στο μεταξύ σε άλλο παράθυρο. Αποθηκεύστε ξανά για να την αντικαταστήσετε."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this tab."
+msgstr "Αφαιρέθηκε από το {project}. Οι οδηγίες του δεν είναι πλέον σε αυτήν την καρτέλα."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
+msgstr "Μετακινήθηκε στο {project}. Οι οδηγίες του {old} δεν είναι πλέον σε αυτήν την καρτέλα."
+
+#: src/widgets/agent_view.py
+msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
+msgstr "Τα Αρχεία και εντολές είναι ανενεργά, οπότε ο πράκτορας δεν μπορεί να χρησιμοποιήσει τον επιλεγμένο φάκελο. Ενεργοποιούνται στα Εργαλεία του πλευρικού πλαισίου."
+
+#: src/widgets/agent_view.py src/widgets/project_button.py src/tab.ui
+msgid "Save as Project Defaults"
+msgstr "Αποθήκευση ως προεπιλογές έργου"
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Choose another under the task."
+msgstr "Ο φάκελος του έργου {path} δεν υπάρχει πια. Επιλέξτε άλλον κάτω από την εργασία."
+
+#: src/widgets/agent_view.py
+#, python-brace-format
+msgid "The project’s folder {path} is not granted to the agent, so the run cannot start yet. Grant it, or choose another under the task."
+msgstr "Ο φάκελος του έργου {path} δεν έχει παραχωρηθεί στον πράκτορα, οπότε η εκτέλεση δεν μπορεί να ξεκινήσει ακόμη. Παραχωρήστε τον ή επιλέξτε άλλον κάτω από την εργασία."
+
+#: src/widgets/given_words.py
+#, python-brace-format
+msgid "Taken from {project} as this session began"
+msgstr "Λήφθηκαν από το {project} όταν ξεκίνησε αυτή η συνεδρία"
+
+#: src/widgets/project_page.py
+msgid "Defaults"
+msgstr "Προεπιλογές"
+
+#: src/widgets/project_page.py
+msgid "A new session of this project begins with its folders and with these. The agent and the models are set in a tab of the project, with Save as Project Defaults in its menu."
+msgstr "Μια νέα συνεδρία αυτού του έργου ξεκινά με τους φακέλους του και με αυτές. Ο πράκτορας και τα μοντέλα ορίζονται σε μια καρτέλα του έργου, με την «Αποθήκευση ως προεπιλογές έργου» στο μενού της."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. Its settings are in this tab now."
+msgstr "Μετακινήθηκε στο {project}. Οι ρυθμίσεις του είναι τώρα σε αυτήν την καρτέλα."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: it is {size} KiB, and a project’s defaults may hold at most {most} KiB."
+msgstr "{field}: είναι {size} KiB, και οι προεπιλογές ενός έργου μπορούν να είναι έως {most} KiB."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such host."
+msgstr "{field}: δεν υπάρχει τέτοιος κεντρικός υπολογιστής."
+
+#: src/engine/project_defaults.py
+#, python-brace-format
+msgid "{field}: there is no such agent."
+msgstr "{field}: δεν υπάρχει τέτοιος πράκτορας."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model, {model}, is not here, so the model chosen stays."
+msgstr "Το μοντέλο του έργου, {model}, δεν είναι εδώ, οπότε μένει το επιλεγμένο μοντέλο."
+
+#: src/project_giving.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model}, is not here, so the role has the one set in Preferences."
+msgstr "Το μοντέλο του έργου για τον ρόλο {role}, {model}, δεν είναι εδώ, οπότε ο ρόλος έχει αυτό που ορίζεται στις Προτιμήσεις."
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}, with {n} change"
+msgid_plural "Agent: {name}, with {n} changes"
+msgstr[0] "Πράκτορας: {name}, με {n} αλλαγή"
+msgstr[1] "Πράκτορας: {name}, με {n} αλλαγές"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for chats: {model} on {host}"
+msgstr "Μοντέλο για συνομιλίες: {model} στο {host}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for decisions: {model} on {host}"
+msgstr "Μοντέλο για αποφάσεις: {model} στο {host}"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Model for images: {model} on {host}"
+msgstr "Μοντέλο για εικόνες: {model} στο {host}"
+
+#: src/widgets/project_defaults.py
+msgid "Keep My Settings"
+msgstr "Διατήρηση των ρυθμίσεών μου"
+
+#: src/widgets/project_defaults.py
+msgid "Use the Project’s"
+msgstr "Χρήση αυτών του έργου"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Agent: {name}"
+msgstr "Πράκτορας: {name}"
+
+#: src/widgets/project_defaults.py
+msgid "The project has this already, and it is replaced. Sessions made from it stay as they are."
+msgstr "Το έργο το έχει ήδη, και αντικαθίσταται. Οι συνεδρίες που έγιναν από αυτό μένουν ως έχουν."
+
+#: src/widgets/project_defaults.py
+msgid "A new chat of this project has them in its system prompt. A new agent is sent them after Your Instructions. Sessions there are already stay as they are."
+msgstr "Μια νέα συνομιλία αυτού του έργου τις έχει στις οδηγίες συστήματός της. Σε έναν νέο πράκτορα αποστέλλονται μετά το «Οι οδηγίες σας». Οι υπάρχουσες συνεδρίες μένουν ως έχουν."
+
+#: src/widgets/project_defaults.py
+msgid "Instructions: none"
+msgstr "Οδηγίες: καμία"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Use the settings of “{project}”?"
+msgstr "Χρήση των ρυθμίσεων του «{project}»;"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Replace the Default of “{project}”?"
+msgstr "Αντικατάσταση της προεπιλογής του «{project}»;"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Saved as the default of “{project}”"
+msgstr "Αποθηκεύτηκε ως προεπιλογή του «{project}»"
+
+#: src/widgets/project_defaults.py
+#, python-brace-format
+msgid "Instructions: {text}"
+msgstr "Οδηγίες: {text}"
+
 #: src/widgets/session_moves.py
 #, python-brace-format
 msgid "Removed from {project}"

@@ -2,9 +2,10 @@
 description, a main folder and further ones, and the collections of the library that are in it. No widgets, and nothing of the
 engine. This is no folder's own `project`, whose skills and instructions are read (`skills.project`).
 
-A folder is kept by its real path alone, and grants nothing. `defaults` is what a new session of the project is to take: `{}`,
-as nothing writes it yet. `archived_at` is null while the project is active. An id is never used again, so a project made anew
-under an old name starts with nothing.
+A folder is kept by its real path alone, and grants nothing. `defaults` is what a new session of the project takes (step 23,
+WP-436; its form and its checks are `engine.project_defaults`'), a JSON object as it was checked, `{}` for nothing.
+`archived_at` is null while the project is active. An id is never used again, so a project made anew under an old name starts
+with nothing.
 
 **What belongs to a project** says so in its own row, null for none: a session (`sessions.project_id`); a run, which keeps
 the project its session was in as it began (`runs.project_id`, written once, by `RunDatabase.start_run`), however the session
@@ -161,25 +162,29 @@ class ProjectDatabase(Repository):
             return self._whole(conn, 'casefold(p.name)=casefold(?)', name)
 
     def put(self, fields: dict, project_id: Optional[str] = None, archived: Optional[bool] = None,
-            collections: Optional[Iterable[str]] = None, at: Optional[float] = None) -> tuple:
+            collections: Optional[Iterable[str]] = None, at: Optional[float] = None,
+            defaults: Optional[Callable[[dict], dict]] = None) -> tuple:
         """Keep a project, new, or with `project_id` that one changed, in one transaction: `fields` are those of `FIELDS` that
         are given, checked already, a new one's `name` among them, and the rest stays as it is; `archived`, given, archives
-        it or makes it active again; `collections`, given, are all that are in it. Returns (the project, as `get` gives it;
+        it or makes it active again; `collections`, given, are all that are in it; `defaults`, given, makes what it is to have of
+        the defaults it has as this is written, and what it raises stops the put. Returns (the project, as `get` gives it;
         whether it is new). `ProjectGone` for an id no project has, `NameTaken` for a name another one holds, case set aside,
         and `CollectionGone`: nothing is written."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            row, created = self._put(conn, fields, project_id, archived, collections, time.time() if at is None else at)
+            row, created = self._put(conn, fields, project_id, archived, collections, time.time() if at is None else at,
+                                     defaults)
             conn.commit()
         return row, created
 
     def _put(self, conn, fields: dict, project_id: Optional[str], archived: Optional[bool],
-             collections: Optional[Iterable[str]], at: float) -> tuple:
+             collections: Optional[Iterable[str]], at: float,
+             defaults: Optional[Callable[[dict], dict]] = None) -> tuple:
         """`put`, in a caller's transaction."""
         old = None if project_id is None else self._whole(conn, 'p.id=?', project_id)
         if project_id is not None and old is None:
             raise ProjectGone(project_id)
-        held = old or {'description': '', 'folder': None, 'folders': [], 'archived_at': None}
+        held = old or {'description': '', 'folder': None, 'folders': [], 'archived_at': None, 'defaults': {}}
         made = {**{field: held.get(field) for field in FIELDS}, **fields}
         taken = conn.execute('SELECT id, name FROM projects WHERE casefold(name)=casefold(?)', (made['name'],)).fetchone()
         if taken is not None and taken['id'] != project_id:
@@ -188,14 +193,14 @@ class ProjectDatabase(Repository):
         if archived is not None:
             archived_at = None if not archived else at if archived_at is None else archived_at
         values = (made['name'], made['description'], made['folder'], _text(further(made['folder'], made['folders'])),
-                  at, archived_at)
+                  _text(held['defaults'] if defaults is None else defaults(held['defaults'])), at, archived_at)
         if project_id is None:
             project_id = str(uuid.uuid4())
-            conn.execute('INSERT INTO projects(name, description, folder, folders, updated_at, archived_at, id, created_at) '
-                         'VALUES (?,?,?,?,?,?,?,?)', (*values, project_id, at))
+            conn.execute('INSERT INTO projects(name, description, folder, folders, defaults, updated_at, archived_at, id, '
+                         'created_at) VALUES (?,?,?,?,?,?,?,?,?)', (*values, project_id, at))
         else:
-            conn.execute('UPDATE projects SET name=?, description=?, folder=?, folders=?, updated_at=?, archived_at=? '
-                         'WHERE id=?', (*values, project_id))
+            conn.execute('UPDATE projects SET name=?, description=?, folder=?, folders=?, defaults=?, updated_at=?, '
+                         'archived_at=? WHERE id=?', (*values, project_id))
         if collections is not None:
             conn.execute('DELETE FROM project_collections WHERE project_id=?', (project_id,))
             for collection_id in dict.fromkeys(collections):
