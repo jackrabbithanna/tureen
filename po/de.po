@@ -20982,3 +20982,150 @@ msgstr "Der Entwurf hat sich inzwischen geändert und wurde nicht verschoben."
 msgid "The draft was sent or discarded meanwhile and was not moved."
 msgstr ""
 "Der Entwurf wurde inzwischen gesendet oder verworfen und nicht verschoben."
+
+#: src/widgets/what_is_sent.py
+msgid "Part of Tureen; not changed here"
+msgstr "Teil von Tureen; wird hier nicht geändert"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s Rules for Tools"
+msgstr "Tureens Regeln für Werkzeuge"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s words and the text under Delegating"
+msgstr "Tureens Worte und der Text unter „Delegieren“"
+
+#: src/widgets/what_is_sent.py
+msgid "Roles and Models"
+msgstr "Rollen und Modelle"
+
+#: src/widgets/what_is_sent.py
+msgid "The roles’ models and those a call may name"
+msgstr "Die Modelle der Rollen und die, die ein Aufruf nennen darf"
+
+#: src/widgets/what_is_sent.py
+msgid "From the folder the agent works in"
+msgstr "Aus dem Ordner, in dem der Agent arbeitet"
+
+#: src/widgets/what_is_sent.py
+msgid "The Folder’s Rules"
+msgstr "Die Regeln des Ordners"
+
+#: src/widgets/what_is_sent.py
+msgid "A file of the working folder"
+msgstr "Eine Datei des Arbeitsordners"
+
+#: src/widgets/what_is_sent.py
+msgid "From Preferences, for every agent"
+msgstr "Aus den Einstellungen, für jeden Agenten"
+
+#: src/widgets/what_is_sent.py
+msgid "Taken from the project as the session began"
+msgstr "Aus dem Projekt übernommen, als die Sitzung begann"
+
+#: src/widgets/what_is_sent.py
+msgid "Kept from earlier sessions"
+msgstr "Aus früheren Sitzungen behalten"
+
+#: src/widgets/what_is_sent.py
+msgid "Show Memory"
+msgstr "Gedächtnis zeigen"
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Collections"
+msgstr "Die Sammlungen des Projekts"
+
+#: src/widgets/what_is_sent.py
+msgid "Their names, from the project"
+msgstr "Ihre Namen, aus dem Projekt"
+
+#: src/widgets/what_is_sent.py
+msgid "The skills the run is offered"
+msgstr "Die Skills, die dem Lauf angeboten werden"
+
+#: src/widgets/what_is_sent.py
+msgid "Until the plan is approved"
+msgstr "Bis der Plan genehmigt ist"
+
+#: src/widgets/what_is_sent.py
+msgid "The Agent’s Instructions"
+msgstr "Die Anweisungen des Agenten"
+
+#: src/widgets/what_is_sent.py
+msgid "This session’s own, or the default"
+msgstr "Die eigenen dieser Sitzung oder der Standard"
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it reads this file."
+msgstr "Ein Lauf fragt, bevor er diese Datei liest."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "about {n} tokens"
+msgstr "etwa {n} Tokens"
+
+#: src/widgets/what_is_sent.py
+msgid "What Is Sent"
+msgstr "Was gesendet wird"
+
+#: src/widgets/what_is_sent.py
+msgid "Last Request Sent"
+msgstr "Letzte gesendete Anfrage"
+
+#: src/widgets/what_is_sent.py
+msgid "Preview Next Request"
+msgstr "Vorschau der nächsten Anfrage"
+
+#: src/widgets/what_is_sent.py
+msgid "The tools’ definitions, the conversation and what tools gave back take context too. They are not shown here."
+msgstr "Die Definitionen der Werkzeuge, die Unterhaltung und was Werkzeuge zurückgaben, belegen ebenfalls Kontext. Sie werden hier nicht gezeigt."
+
+#: src/widgets/what_is_sent.py
+msgid "No request was sent yet."
+msgstr "Es wurde noch keine Anfrage gesendet."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: planning, {time}"
+msgstr "Früher: beim Planen, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: at work, {time}"
+msgstr "Früher: bei der Arbeit, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run would not begin now: {0}"
+msgstr "Ein Lauf würde jetzt nicht beginnen: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "The instructions of this run were not kept."
+msgstr "Die Anweisungen dieses Laufs wurden nicht behalten."
+
+#: src/widgets/what_is_sent.py
+msgid "What the next run would begin with, under the settings as they are now."
+msgstr "Womit der nächste Lauf beginnen würde, mit den Einstellungen, wie sie jetzt sind."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, while planning"
+msgstr "Gesendet an {model} seit {time}, beim Planen"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, at work"
+msgstr "Gesendet an {model} seit {time}, bei der Arbeit"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run asks before it begins: {0}"
+msgstr "Ein Lauf fragt, bevor er beginnt: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Made without asking the host for the model’s details. Refresh asks it."
+msgstr "Erstellt, ohne den Host nach den Einzelheiten des Modells zu fragen. „Aktualisieren“ fragt ihn."
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it offers this folder’s skills. They are not in this preview."
+msgstr "Ein Lauf fragt, bevor er die Skills dieses Ordners anbietet. Sie sind nicht in dieser Vorschau."

@@ -18,6 +18,7 @@ from typing import Any, Callable, Optional
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import best_match
 
+from .. import run_instructions
 from ..agent import recipe as recipe_forms
 from ..history import ACTIVITY_KINDS, CATEGORIES, DRAFT_MODES, LISTABLE, LISTED, QUICK
 from ..knowledge import PRESETS
@@ -1457,6 +1458,29 @@ DEFS.update({
                                           {'parent': ID, 'by': TEXT, 'recipe': TEXT})}}, {'name': TEXT}),
 })
 
+# What instructions a run was sent, and what the next would be (step 23, WP-444): parts of `run_instructions.KINDS`, each with its
+# text whole and the tokens it is reckoned to take. `asksFirst`: a run asks before it reads what the part is made of: the project's file,
+# whose text is not here, or its skills, which are not in the list.
+_SENT = {'runId': ID, 'number': {'type': 'integer', 'minimum': 1}, 'at': TIME, 'phase': {'enum': list(run_instructions.PHASES)},
+         'model': TEXT, 'host': TEXT}
+_PARTS = {'type': 'array', 'items': _object({'kind': {'enum': list(run_instructions.KINDS)}, 'text': TEXT, 'tokens': COUNT},
+                                            {'asksFirst': FLAG})}
+DEFS.update({
+    # `runId` and `number`, both or neither, name an earlier one.
+    'runs/instructions#params': {'oneOf': [_object({'contextId': ID}), _object({
+        'contextId': ID, 'runId': ID, 'number': _SENT['number']})]},
+    'runs/instructions#result': {'oneOf': [
+        _object({**_SENT, 'parts': _PARTS, 'earlier': {'type': 'array', 'items': _object(_SENT)}}),
+        # Nothing was sent yet, or by a run from before they were kept (`kept` false).
+        _object({'earlier': {'type': 'array', 'items': _object(_SENT)}}, {'runId': ID, 'kept': {'const': False}})]},
+    # The params are those of the `SendMessage` that would start the run, checked as that call's are.
+    'runs/instructionsPreview#params': _object({'message': {'type': 'object'}, 'metadata': {'type': 'object'}},
+                                               {'configuration': {'type': 'object'}, 'ask': {'type': 'boolean'}}),
+    'runs/instructionsPreview#result': {'oneOf': [
+        _object({'phase': _SENT['phase'], 'model': TEXT, 'host': TEXT, 'parts': _PARTS},
+                {'asks': TEXT, 'unknown': {'const': True}}), _object({'refused': TEXT})]},
+})
+
 # The daemon's own call, served by the daemon and not the engine (`daemon.Daemon`): an older daemon asked by a window
 # or a command of a later version to exit (`attach.EXIT`), with the notice it gives every connection as it goes. Fixed
 # for every release to come: a field may be added, which a daemon of today passes over, and none taken away or given
@@ -1504,6 +1528,7 @@ CALLS = {
     'sessions/context': 'session_context', 'sessions/plan': 'session_plan',
     'sessions/planDocument': 'session_plan_document', 'sessions/diagrams': 'session_diagrams',
     'sessions/diagram': 'session_diagram', 'runs/outline': 'run_outline',
+    'runs/instructions': 'run_instructions', 'runs/instructionsPreview': 'instructions_preview',
     'sessions/clearPlanDocument': 'clear_plan_document', 'sessions/restorePlanDocument': 'restore_plan_document',
     'sessions/compact': 'compact_session',
     'sessions/undoCompact': 'undo_compact', 'sessions/countTokens': 'count_tokens', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
@@ -1810,6 +1835,7 @@ class Part:
     recipe_store: Any
     agent_store: Any
     project_store: Any
+    instructions_store: Any
     skill_store: Any
     server_store: Any
     folder_store: Any

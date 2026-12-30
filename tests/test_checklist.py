@@ -62,7 +62,8 @@ RUN_STORE = frozenset({'plan_documents', 'named_diagrams', 'sessions', 'runs', '
                        'file_changes',  # what a run's `write` and `edit` changed, with its run (step 7)
                        # The files that differed in a run's repository as it began, and what commands and git changed
                        # there (step 17, WP-376): each run's own, gone with it.
-                       'run_repositories', 'outside_changes'})
+                       'run_repositories', 'outside_changes',
+                       'run_instructions'})  # what instructions each run was sent (step 23, WP-444), gone with it
 # ...the settings tables, the tables outside the design (hosts, knowledge and collections; a vector table is made
 # for each index), and the first-start warning owed since the upgrade.
 OTHER_TABLES = frozenset({

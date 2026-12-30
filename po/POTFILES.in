@@ -87,6 +87,7 @@ src/project_giving.py
 src/project_models.py
 src/engine/hosts.py
 src/engine/imports.py
+src/engine/instructions.py
 src/engine/jobs.py
 src/engine/library.py
 src/engine/lock.py
@@ -284,6 +285,7 @@ src/widgets/side_pane.py
 src/widgets/mcp_agents.py
 src/widgets/own_instructions.py
 src/widgets/given_words.py
+src/widgets/what_is_sent.py
 src/widgets/mcp_clients.py
 src/widgets/memory_page.py
 src/widgets/note_rows.py

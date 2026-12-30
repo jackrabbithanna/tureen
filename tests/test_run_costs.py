@@ -220,6 +220,7 @@ class UpgradeTests(CostCase):
         expected = [(0.5, 0, 0), UNKNOWN, ON_THE_PLAN, KNOWN, (None, None, None)]
         # The file as version 60 had it.
         with self.db._get_conn() as conn:
+            conn.execute('DROP TABLE run_instructions')
             conn.execute('DROP INDEX runs_of_project')
             for column in ('cost', 'cost_unknown', 'on_plan'):
                 conn.execute(f'ALTER TABLE runs DROP COLUMN {column}')
@@ -239,7 +240,7 @@ class UpgradeTests(CostCase):
             self.assertEqual((self.db.upgraded_from, self.db.backup_path), (None, None))
             self.assertEqual((worked_out.call_count, [self.figures(run) for run in (*runs, waits)]), (4, expected))
         self.assertEqual(len(list(Path(self.folder).glob('*.bak'))), 1)
-        self.assertEqual(database.target_version(), 61)
+        self.assertEqual(database.target_version(), 62)
 
 
 class EngineTests(SubagentCase):

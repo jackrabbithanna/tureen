@@ -202,18 +202,22 @@ class ProjectDatabase(Repository):
         return [{'id': row['id'], 'title': row['title'],
                  'content': json.loads(row['content']) if isinstance(row['content'], str) else None} for row in rows]
 
-    def of_run(self, run_id: str) -> Optional[dict]:
-        """The project a run began in, `id` and `name`, wherever its session is now; None for none, and for one deleted since."""
+    # The project of a run's row, or for a run not there the one named, which a preview's would begin in.
+    _RUN_BEGAN_IN = 'p.id=CASE WHEN EXISTS(SELECT 1 FROM runs WHERE id=?1) THEN (SELECT project_id FROM runs WHERE id=?1) ELSE ?2 END'
+
+    def of_run(self, run_id: str, project_id: Optional[str] = None) -> Optional[dict]:
+        """The project a run began in, `id` and `name`, wherever its session is now; None for none, and for one deleted since. Of a
+        run that is not there, a preview's (`agent.preview`), `project_id`, the one it would begin in."""
         with self._get_conn() as conn:
-            row = conn.execute('SELECT p.id, p.name FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=?', (run_id,)).fetchone()
+            row = conn.execute(f'SELECT p.id, p.name FROM projects p WHERE {self._RUN_BEGAN_IN}', (run_id, project_id)).fetchone()
         return None if row is None else dict(row)
 
-    def working_run(self, run_id: str) -> Optional[dict]:
+    def working_run(self, run_id: str, project_id: Optional[str] = None) -> Optional[dict]:
         """The project a run began in as its approvals go by it: `id`, `name`, and `folders`, those it has now, the main one
-        first; None as `of_run`."""
+        first; None, and `project_id`, as `of_run`."""
         with self._get_conn() as conn:
-            row = conn.execute('SELECT p.id, p.name, p.folder, p.folders FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=?',
-                               (run_id,)).fetchone()
+            row = conn.execute(f'SELECT p.id, p.name, p.folder, p.folders FROM projects p WHERE {self._RUN_BEGAN_IN}',
+                               (run_id, project_id)).fetchone()
         return None if row is None else {'id': row['id'], 'name': row['name'], 'folders': [
             *([row['folder']] if row['folder'] is not None else []), *json.loads(row['folders'])]}
 

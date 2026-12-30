@@ -109,7 +109,7 @@ The side pane is at the right of the tab, as high as the tab, and shows one pane
 | **Models** | **Roles** and **Allowed Models**, for this session | [Session settings](#session-settings) |
 | **Asking** | When to ask for each class of call, for this session | [Session settings](#session-settings) |
 | **Limits** | The limits in five groups, **Compact Limits**, **Run Limits**, **Reply Limits**, **Tool Result Limits** and **Skill and Instruction Limits**, for this session | [Limits](#limits), [Session settings](#session-settings) |
-| **Instructions** | The orchestrator's instructions for this tab; under them **Planning**, **Delegating**, **A Later Task** and **Summarising**; **Your Instructions**, to read; and, in a session that took them, **Project Instructions**, to read | [The instructions](#the-instructions), [Four more instructions](#four-more-instructions), [Your instructions](#your-instructions), [In a project](#in-a-project) |
+| **Instructions** | The orchestrator's instructions for this tab; under them **Planning**, **Delegating**, **A Later Task** and **Summarising**; **Your Instructions**, to read; and, in a session that took them, **Project Instructions**, to read; at the end **What Is Sent** | [The instructions](#the-instructions), [Four more instructions](#four-more-instructions), [Your instructions](#your-instructions), [In a project](#in-a-project), [What is sent](#what-is-sent) |
 
 A recipe's tab has **Changes** alone.
 
@@ -189,6 +189,22 @@ Four more of the texts Tureen sends are settings, each with Tureen's own words a
 - **An empty field** means there is no text of its own there. The line under it says whose is used: Tureen's, or, in a session, the one set for every agent in Preferences. **Start from the Default** by that line copies the text used into the field, to be changed. Empty a field, and in Preferences press **Apply**, to go back.
 
 Each has one value for every agent. A session may have its own in its place, and a [saved agent](#saved-agents) may hold one, which it gives its session; a recipe or an agent imported from a file may not bring one. An empty text, or one of spaces alone, means Tureen's own. Each is 8 KiB of text at most and holds no character you would not see, as your instructions above. A run goes by the texts it began with, so a change reaches the next run; **Compact…** between two runs goes by the text as it is then. Words change no permission: while a run plans, a change is refused whatever its planning instructions say.
+
+### What is sent
+
+What a model is told before the conversation is joined of up to twelve parts: Tureen's own rules, the texts above, and what comes from the folder, the project, the notes and the skills. **What Is Sent**, at the end of the **Instructions** panel, shows them as they are sent, in their order. It has two views:
+
+- **Last Request Sent** is what the session's newest run sent its model last, word for word, with the model, since when it was sent these words, and whether the run was planning. It stays as it was, whatever you change afterwards. Where the run sent others before, or the session had earlier runs, a list under that line chooses one of them by its time, up to 50 of them.
+- **Preview Next Request** is what the next run would begin with, under the settings as they are now, before you press **Run**, in a new tab too. It is made again when you open the panel, when you press **Refresh**, and when a setting it shows changes. It starts no run, writes nothing and asks you nothing, and it asks no host anything unless you press **Refresh**.
+
+Each part says where it comes from and about how many tokens it takes. Open one to read its words, which can be selected and copied, and to go to where it is changed; Tureen's own rules are changed nowhere. The tools' definitions, the conversation and what tools gave back take context too, and are not shown there.
+
+- **What is kept, and until when.** Tureen keeps the instructions each run sent in its database, once for every time they differ from those before or go to another model: a run that plans first keeps two, one for planning and one for the work. They go when the run goes, as with its session. They hold your own instructions, your notes and the words of `AGENTS.md`, so they are shown in Tureen's window alone: no command, no agent and no [program outside Tureen](mcp-server.md) can read them, and neither an exported conversation nor an exported settings file holds them.
+- **What a sub-agent is sent** is kept with the run and not shown there: the parts are the orchestrator's.
+- **The model's details.** The list of skills is fitted to the size of the model's context, and is left out for a model that calls no tools. The preview goes by what Tureen has read of the model since it started, however long ago. Where it has read nothing, it says **Made without asking the host for the model’s details. Refresh asks it.**, and the list may differ from what a run sends. **Refresh** asks the host for its models and this one's details, as a run does before its first request, and sends no request to the model. A model on a ChatGPT plan is never asked about.
+- **What a run asks about first.** Where a run would ask before it reads `AGENTS.md`, the preview says so and does not open the file. Where it would ask before it offers the skills of the folder's project, the **Skills** part says so, and they are not in the preview. Where it would ask before it uses the models of a [project's defaults](chats.md#a-projects-page), the question stands over the parts. Where no run would begin at all, as in an archived project, the preview says why.
+- **A skill you name at the head of the task** changes none of the instructions: its words go with the conversation.
+- **A run whose instructions were not kept** says so, as every run from before Tureen kept them does. A later run of the session has them.
 
 ### Memory
 

@@ -94,7 +94,7 @@ REPOSITORY_SECONDS = 86400.0 + CALL_SECONDS
 DIAGRAM_SECONDS = 60.0 + 10.0 + CALL_SECONDS
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
             'sessions/deleteAll': DELETE_ALL_SECONDS,
-            'sessions/countTokens': HOST_CALL_SECONDS,
+            'sessions/countTokens': HOST_CALL_SECONDS, 'runs/instructionsPreview': HOST_CALL_SECONDS,
             'hosts/status': KEYRING_SECONDS, 'hosts/signIn': SIGN_IN_SECONDS, 'hosts/signOut': SIGN_IN_SECONDS,
             'hosts/finishSignIn': 600.0 + KEYRING_SECONDS,
             'plans/answer': HOST_CALL_SECONDS, 'hosts/test': HOST_CALL_SECONDS, 'hosts/account': HOST_CALL_SECONDS,
@@ -130,6 +130,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'session_seen', 'sessions_attention', 'move_effects',
             'export_session', 'session_context', 'session_plan', 'session_plan_document', 'clear_plan_document',
             'restore_plan_document', 'session_diagrams', 'session_diagram', 'run_outline',
+            'run_instructions', 'instructions_preview',
             'compact_session', 'undo_compact', 'count_tokens',
             'listen_sessions', 'list_drafts', 'get_draft', 'save_draft', 'delete_draft', 'read_artifact', 'write_artifact',
             # On hosts, models, jobs and settings, and their notices.
@@ -190,6 +191,7 @@ NOT_MIRRORED = {
     'install_made': 'The same: installed once a person said yes to the approval, which is the only way to it.',
     'submit': "The engine's storage writer.",
     'published': "The engine's hand-over from the writer to a run's feed.",
+    'instructions_store': "What each run was sent; the client asks by `runs/instructions`.",
     'ended': "The engine's table of runs in memory.",
     'later': "The engine's timer thread.",
     'arm': "The engine's timer for interrupts that expire.",
@@ -407,6 +409,12 @@ class EngineClient:
 
     def run_outline(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('runs/outline', params, timeout)
+
+    def run_instructions(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('runs/instructions', params, timeout)
+
+    def instructions_preview(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('runs/instructionsPreview', params, timeout)
 
     def clear_plan_document(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/clearPlanDocument', params, timeout)

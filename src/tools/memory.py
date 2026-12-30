@@ -304,13 +304,14 @@ class ProjectRemember(Remember):
                        'project; or those in every folder.'}}}
 
 
-def for_run(tools: Any, app: Any, run_id: str) -> Any:
+def for_run(tools: Any, app: Any, run_id: str, project_id: Optional[str] = None) -> Any:
     """The tools of a run's first agent (`registry.ToolSet`), `remember` among them as a run of its project has it: as it is
-    where the run began in none. A run keeps the project it began in, so that every stretch offers the same."""
+    where the run began in none. A run keeps the project it began in, so that every stretch offers the same.
+    `project_id` is `ProjectDatabase.of_run`'s, a preview's."""
     if REMEMBER not in tools:
         return tools
     db = app.storage.db
-    if db.projects.of_run(run_id) is None:
+    if db.projects.of_run(run_id, project_id) is None:
         return tools
     made = ProjectRemember(app, db.notes, db.runs, db.folders, db.projects)
     return tools.putting([made], {REMEMBER: schema_validator(made.input_schema)})

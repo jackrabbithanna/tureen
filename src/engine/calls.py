@@ -171,6 +171,9 @@ OWN_ACCESS = {
     'sessions/undoCompact': WRITE,
     # It writes nothing, but sends a chat and a draft to a host at a person's word: the window's, whose button it is.
     'sessions/countTokens': WINDOW,
+    # What instructions a run was sent and the next would be: the person's own words and files in them, shown in the window. No
+    # command reads them, an agent's own among them, and no outside client.
+    'runs/instructions': WINDOW, 'runs/instructionsPreview': WINDOW,
     # What the person had in view is the window's to say, and what asks for a look, over the whole history, its own to ask.
     'sessions/seen': WINDOW, 'sessions/attention': WINDOW,
     # What a move to a project would change, asked by the window's question before it.

@@ -20973,3 +20973,150 @@ msgstr "Το πρόχειρο άλλαξε στο μεταξύ και δεν μ�
 #: src/widgets/session_moves.py
 msgid "The draft was sent or discarded meanwhile and was not moved."
 msgstr "Το πρόχειρο στάλθηκε ή απορρίφθηκε στο μεταξύ και δεν μετακινήθηκε."
+
+#: src/widgets/what_is_sent.py
+msgid "Part of Tureen; not changed here"
+msgstr "Μέρος του Tureen· δεν αλλάζει εδώ"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s Rules for Tools"
+msgstr "Οι κανόνες του Tureen για τα εργαλεία"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s words and the text under Delegating"
+msgstr "Τα λόγια του Tureen και το κείμενο στην ενότητα «Ανάθεση»"
+
+#: src/widgets/what_is_sent.py
+msgid "Roles and Models"
+msgstr "Ρόλοι και μοντέλα"
+
+#: src/widgets/what_is_sent.py
+msgid "The roles’ models and those a call may name"
+msgstr "Τα μοντέλα των ρόλων και όσα μπορεί να ονομάσει μια κλήση"
+
+#: src/widgets/what_is_sent.py
+msgid "From the folder the agent works in"
+msgstr "Από τον φάκελο στον οποίο εργάζεται ο πράκτορας"
+
+#: src/widgets/what_is_sent.py
+msgid "The Folder’s Rules"
+msgstr "Οι κανόνες του φακέλου"
+
+#: src/widgets/what_is_sent.py
+msgid "A file of the working folder"
+msgstr "Ένα αρχείο του φακέλου εργασίας"
+
+#: src/widgets/what_is_sent.py
+msgid "From Preferences, for every agent"
+msgstr "Από τις Προτιμήσεις, για κάθε πράκτορα"
+
+#: src/widgets/what_is_sent.py
+msgid "Taken from the project as the session began"
+msgstr "Λήφθηκαν από το έργο όταν ξεκίνησε η συνεδρία"
+
+#: src/widgets/what_is_sent.py
+msgid "Kept from earlier sessions"
+msgstr "Διατηρήθηκαν από προηγούμενες συνεδρίες"
+
+#: src/widgets/what_is_sent.py
+msgid "Show Memory"
+msgstr "Εμφάνιση μνήμης"
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Collections"
+msgstr "Οι συλλογές του έργου"
+
+#: src/widgets/what_is_sent.py
+msgid "Their names, from the project"
+msgstr "Τα ονόματά τους, από το έργο"
+
+#: src/widgets/what_is_sent.py
+msgid "The skills the run is offered"
+msgstr "Οι δεξιότητες που προσφέρονται στην εκτέλεση"
+
+#: src/widgets/what_is_sent.py
+msgid "Until the plan is approved"
+msgstr "Μέχρι να εγκριθεί το σχέδιο"
+
+#: src/widgets/what_is_sent.py
+msgid "The Agent’s Instructions"
+msgstr "Οι οδηγίες του πράκτορα"
+
+#: src/widgets/what_is_sent.py
+msgid "This session’s own, or the default"
+msgstr "Οι δικές της συνεδρίας ή οι προεπιλεγμένες"
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it reads this file."
+msgstr "Μια εκτέλεση ρωτά πριν διαβάσει αυτό το αρχείο."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "about {n} tokens"
+msgstr "περίπου {n} token"
+
+#: src/widgets/what_is_sent.py
+msgid "What Is Sent"
+msgstr "Τι αποστέλλεται"
+
+#: src/widgets/what_is_sent.py
+msgid "Last Request Sent"
+msgstr "Τελευταίο αίτημα που στάλθηκε"
+
+#: src/widgets/what_is_sent.py
+msgid "Preview Next Request"
+msgstr "Προεπισκόπηση επόμενου αιτήματος"
+
+#: src/widgets/what_is_sent.py
+msgid "The tools’ definitions, the conversation and what tools gave back take context too. They are not shown here."
+msgstr "Οι ορισμοί των εργαλείων, η συνομιλία και όσα επέστρεψαν τα εργαλεία καταλαμβάνουν επίσης πλαίσιο. Δεν εμφανίζονται εδώ."
+
+#: src/widgets/what_is_sent.py
+msgid "No request was sent yet."
+msgstr "Δεν έχει σταλεί ακόμη κανένα αίτημα."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: planning, {time}"
+msgstr "Προηγούμενο: στον σχεδιασμό, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: at work, {time}"
+msgstr "Προηγούμενο: στην εργασία, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run would not begin now: {0}"
+msgstr "Μια εκτέλεση δεν θα ξεκινούσε τώρα: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "The instructions of this run were not kept."
+msgstr "Οι οδηγίες αυτής της εκτέλεσης δεν διατηρήθηκαν."
+
+#: src/widgets/what_is_sent.py
+msgid "What the next run would begin with, under the settings as they are now."
+msgstr "Με τι θα ξεκινούσε η επόμενη εκτέλεση, με τις ρυθμίσεις όπως είναι τώρα."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, while planning"
+msgstr "Στέλνεται στο {model} από τις {time}, κατά τον σχεδιασμό"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, at work"
+msgstr "Στέλνεται στο {model} από τις {time}, κατά την εργασία"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run asks before it begins: {0}"
+msgstr "Μια εκτέλεση ρωτά πριν ξεκινήσει: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Made without asking the host for the model’s details. Refresh asks it."
+msgstr "Έγινε χωρίς να ερωτηθεί ο διακομιστής για τις λεπτομέρειες του μοντέλου. Η Ανανέωση τον ρωτά."
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it offers this folder’s skills. They are not in this preview."
+msgstr "Μια εκτέλεση ρωτά πριν προσφέρει τις δεξιότητες αυτού του φακέλου. Δεν περιλαμβάνονται σε αυτή την προεπισκόπηση."

@@ -20931,3 +20931,150 @@ msgstr "Rasimu ilibadilika wakati huo na haikuhamishwa."
 #: src/widgets/session_moves.py
 msgid "The draft was sent or discarded meanwhile and was not moved."
 msgstr "Rasimu ilitumwa au kutupwa wakati huo na haikuhamishwa."
+
+#: src/widgets/what_is_sent.py
+msgid "Part of Tureen; not changed here"
+msgstr "Sehemu ya Tureen; haibadilishwi hapa"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s Rules for Tools"
+msgstr "Kanuni za Tureen kwa Zana"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s words and the text under Delegating"
+msgstr "Maneno ya Tureen na maandishi yaliyo chini ya Kukabidhi Kazi"
+
+#: src/widgets/what_is_sent.py
+msgid "Roles and Models"
+msgstr "Majukumu na Modeli"
+
+#: src/widgets/what_is_sent.py
+msgid "The roles’ models and those a call may name"
+msgstr "Modeli za majukumu na zile ambazo mwito unaweza kuzitaja"
+
+#: src/widgets/what_is_sent.py
+msgid "From the folder the agent works in"
+msgstr "Kutoka folda ambamo wakala anafanya kazi"
+
+#: src/widgets/what_is_sent.py
+msgid "The Folder’s Rules"
+msgstr "Kanuni za Folda"
+
+#: src/widgets/what_is_sent.py
+msgid "A file of the working folder"
+msgstr "Faili ya folda ya kazi"
+
+#: src/widgets/what_is_sent.py
+msgid "From Preferences, for every agent"
+msgstr "Kutoka Mapendeleo, kwa kila wakala"
+
+#: src/widgets/what_is_sent.py
+msgid "Taken from the project as the session began"
+msgstr "Yalichukuliwa kutoka mradi kipindi kilipoanza"
+
+#: src/widgets/what_is_sent.py
+msgid "Kept from earlier sessions"
+msgstr "Yaliyohifadhiwa kutoka vipindi vya awali"
+
+#: src/widgets/what_is_sent.py
+msgid "Show Memory"
+msgstr "Onyesha Kumbukumbu"
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Collections"
+msgstr "Mikusanyiko ya Mradi"
+
+#: src/widgets/what_is_sent.py
+msgid "Their names, from the project"
+msgstr "Majina yake, kutoka mradi"
+
+#: src/widgets/what_is_sent.py
+msgid "The skills the run is offered"
+msgstr "Ujuzi unaotolewa kwa uendeshaji"
+
+#: src/widgets/what_is_sent.py
+msgid "Until the plan is approved"
+msgstr "Hadi mpango uidhinishwe"
+
+#: src/widgets/what_is_sent.py
+msgid "The Agent’s Instructions"
+msgstr "Maelekezo ya Wakala"
+
+#: src/widgets/what_is_sent.py
+msgid "This session’s own, or the default"
+msgstr "Ya kipindi hiki chenyewe, au chaguomsingi"
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it reads this file."
+msgstr "Uendeshaji huuliza kabla ya kusoma faili hii."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "about {n} tokens"
+msgstr "takriban tokeni {n}"
+
+#: src/widgets/what_is_sent.py
+msgid "What Is Sent"
+msgstr "Kinachotumwa"
+
+#: src/widgets/what_is_sent.py
+msgid "Last Request Sent"
+msgstr "Ombi la Mwisho Lililotumwa"
+
+#: src/widgets/what_is_sent.py
+msgid "Preview Next Request"
+msgstr "Hakiki Ombi Linalofuata"
+
+#: src/widgets/what_is_sent.py
+msgid "The tools’ definitions, the conversation and what tools gave back take context too. They are not shown here."
+msgstr "Fafanuzi za zana, mazungumzo na yale ambayo zana zilirudisha pia huchukua muktadha. Hayaonyeshwi hapa."
+
+#: src/widgets/what_is_sent.py
+msgid "No request was sent yet."
+msgstr "Hakuna ombi lililotumwa bado."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: planning, {time}"
+msgstr "Awali: kupanga, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: at work, {time}"
+msgstr "Awali: kazini, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run would not begin now: {0}"
+msgstr "Uendeshaji haungeanza sasa: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "The instructions of this run were not kept."
+msgstr "Maelekezo ya uendeshaji huu hayakuhifadhiwa."
+
+#: src/widgets/what_is_sent.py
+msgid "What the next run would begin with, under the settings as they are now."
+msgstr "Kile ambacho uendeshaji unaofuata ungeanza nacho, kwa mipangilio ilivyo sasa."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, while planning"
+msgstr "Linatumwa kwa {model} tangu {time}, wakati wa kupanga"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, at work"
+msgstr "Linatumwa kwa {model} tangu {time}, wakati wa kazi"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run asks before it begins: {0}"
+msgstr "Uendeshaji huuliza kabla ya kuanza: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Made without asking the host for the model’s details. Refresh asks it."
+msgstr "Imetengenezwa bila kuuliza seva maelezo ya modeli. Sasisha huiuliza."
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it offers this folder’s skills. They are not in this preview."
+msgstr "Uendeshaji huuliza kabla ya kutoa ujuzi wa folda hii. Haumo katika hakikisho hili."

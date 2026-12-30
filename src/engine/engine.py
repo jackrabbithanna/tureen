@@ -59,6 +59,7 @@ from .changes import ChangeCalls
 from .folders import FolderCalls
 from .hosts import HostCalls
 from .imports import ImportCalls
+from .instructions import InstructionCalls
 from .jobs import JobCalls
 from .library import LibraryCalls
 from .models import ModelCalls
@@ -1236,7 +1237,7 @@ class _Timers:
 class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
              SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, ProjectCalls, SkillCalls, SkillImportCalls, SkillUpdateCalls,
              SkillMakingCalls, SkillsMPCalls, ServerCalls, FolderCalls, ChangeCalls, NoteCalls, ToolCalls, LibraryCalls, ImportCalls, DiagramCalls, NoticeCalls,
-             MessageCalls, UpkeepCalls):
+             InstructionCalls, MessageCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, saved agents,
@@ -1257,7 +1258,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self.recipe_store, self.server_store, self.folder_store = stores.recipes, stores.servers, stores.folders
         self.agent_store, self.skill_store = stores.agents, stores.skills
         self.change_store, self.note_store, self.diagram_store = stores.changes, stores.notes, stores.diagrams
-        self.project_store = stores.projects
+        self.project_store, self.instructions_store = stores.projects, stores.instructions
         # The question before a model a project's default did not mean is used (WP-436).
         self.asking = models_led.Asking(lambda host_id: self.storage.get_host(host_id),
                                         lambda host_id: self.settings_store.is_paid(host_id),
@@ -2012,30 +2013,8 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             record = {**record, 'keep': keep}
         # The kind's look at what starts (a recipe's run: its document checked, its values filled, its message
         # written), and the recipe layer it resolves with.
-        begun = kind.begin(record, message, profile)
-        record, message, recipe, refusal = begun.record, begun.message, begun.recipe, begun.refusal
-        code, resolved = None, {}
-        try:
-            if refusal is None:
-                resolved = self.settings_store.resolve_all(profile, session=settings, recipe=recipe,
-                                                        request=_request_layer(record), yes=record.get('yes', ()))
-        except MalformedSettings as exc:
-            raise invalid(str(exc), ('metadata', rec.EXT)) from None
-        except SettingRefused as exc:
-            refusal = str(exc) if exc.layer != 'recipe' else _('This recipe cannot run here: {0}').format(exc)
-        if refusal is None:
-            layer = _request_layer(record)
-            for target in _targets(record):
-                if ((self.host_store.get_host(target['hostId']) or {}).get('provider') == 'chatgpt'
-                        and not plans.permitted(record, holder, profile)):
-                    refusal, code = plans.refused().message, names.REFUSED
-                    break
-                if not self.settings_store.is_allowed(profile, target['hostId'], target['model'],
-                                                   session=settings, recipe=recipe, request=layer):
-                    refusal, code = _('This model is not allowed.'), names.REFUSED
-                    break
-        if refusal is None:
-            refusal = kind.refuse(record, resolved)
+        record, message, resolved, refusal, code = self._begun(
+            kind, record, message, profile, settings, lambda record: plans.permitted(record, holder, profile))
         carried = sent.session_settings
         settled: Optional[Callable[[dict], dict]] = None
         layered: dict = settings or {}
@@ -2598,6 +2577,34 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self.project_store.check_open(project_id)
         except ProjectError as exc:
             raise project_refused(exc) from None
+
+    def _begun(self, kind, record: dict, message: dict, profile: str, settings: Optional[dict], permitted: Callable) -> tuple:
+        """What a run of `kind` starts with, or why it cannot: (its record, its message, its settings resolved, the refusal's words or
+        None, their code or None). `settings` are its session's, and `permitted(record)` says whether it may ask a ChatGPT plan. It
+        writes nothing: a run that starts and the preview of one (`InstructionCalls.instructions_preview`) are judged alike."""
+        begun = kind.begin(record, message, profile)
+        record, message, recipe, refusal = begun.record, begun.message, begun.recipe, begun.refusal
+        code, resolved = None, {}
+        layer = _request_layer(record)
+        try:
+            if refusal is None:
+                resolved = self.settings_store.resolve_all(profile, session=settings, recipe=recipe, request=layer,
+                                                           yes=record.get('yes', ()))
+        except MalformedSettings as exc:
+            raise invalid(str(exc), ('metadata', rec.EXT)) from None
+        except SettingRefused as exc:
+            refusal = str(exc) if exc.layer != 'recipe' else _('This recipe cannot run here: {0}').format(exc)
+        if refusal is None:
+            for target in _targets(record):
+                if ((self.host_store.get_host(target['hostId']) or {}).get('provider') == 'chatgpt'
+                        and not permitted(record)):
+                    refusal, code = plans.refused().message, names.REFUSED
+                    break
+                if not self.settings_store.is_allowed(profile, target['hostId'], target['model'],
+                                                      session=settings, recipe=recipe, request=layer):
+                    refusal, code = _('This model is not allowed.'), names.REFUSED
+                    break
+        return record, message, resolved, kind.refuse(record, resolved) if refusal is None else refusal, code
 
     def _starting_session(self, session: Optional[dict], carried: Optional[dict], kind: str) -> Optional[dict]:
         """The session a run starts in, as its start reads it: `session`, the one stored; else, for the session the

@@ -193,11 +193,11 @@ import hashlib
 import logging
 import os
 import time
-from typing import Any, Optional
+from typing import Any, NamedTuple, Optional
 
 from gi.repository import Gio
 
-from .. import flatpak, project_words, skill_choice
+from .. import flatpak, project_words, run_instructions as prompts, skill_choice
 from ..chat_run import (COMPLETE, FAILED, INTERRUPTED, TOO_LONG, CannotSend, Spent, agui_tools, ask_model, asking,
                         attached_kinds, calls_as_text, chat_title, check_target, cited_on_end, close, context_of, counted,
                         cut_reasoning, encoder, exported_runs, found_on_end, holds_files, page_figure, plan_failure, prepare,
@@ -212,6 +212,7 @@ from ..engine.run import Ask, Begun, Fail, Paused, RunKind
 from ..providers import (REFUSAL, ProviderError, RequestCancelled, carried_for, sent_speed, sent_verbosity, supports,
                          thinking_values)
 from ..records import MODEL_DEFAULT, WireOptions
+from ..run_instructions import Prompt
 from ..settings_policy import MAX_MINUTES
 from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, DELEGATING_INSTRUCTIONS, LATER_TASK_INSTRUCTIONS,
                                  LIST_SHARE, MAX_OUTPUT, MAX_RESULT, NOTIFY_AGENT_MESSAGE, PLANNING_INSTRUCTIONS,
@@ -224,7 +225,7 @@ from ..tools import target as targets
 from ..tools.executor import can_ask, outside_off, released, spent_by
 from ..tools.policy import EDIT_TOOL
 from ..tools.types import (FORGET, NEVER_OUTSIDE, NOTIFY, READ_RESOURCE, READ_RESULT, REMEMBER, ROLE, Caller, ToolContext,
-                           how_to_read)
+                           begins_in, how_to_read)
 from . import ask_user as asks
 from . import create_skill
 from . import blocks, by_name
@@ -237,6 +238,7 @@ from . import plan as plans
 from . import draw_diagram, plan_document
 from . import plan_first
 from . import presets
+from .preview import Held
 from . import project_skills
 from . import questions
 from . import recipe as recipes
@@ -276,6 +278,8 @@ CALLS_AS_TEXT = 'callsAsText'
 # What a request's reply end keeps of its size against the context (`agent.context.Fullness.figures`), and the mark
 # of the one that crossed into its last part (`agent.context.near_share`).
 CONTEXT, NEAR_FULL = 'context', 'nearFull'
+# The number in its run of the system prompt its request was sent with (`run_instructions`).
+INSTRUCTIONS = 'instructions'
 # What the closing of a run ended before a request too large for the context says of it.
 CONTEXT_FULL = 'contextFull'
 
@@ -448,8 +452,9 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
                   part: Optional[str] = None, project: Optional[str] = None, planning: Optional[str] = None,
                   skills: Optional[str] = None, own: Optional[str] = None,
                   kept_notes: Optional[str] = None, given: Optional[str] = None,
-                  collections: Optional[str] = None) -> str:
-    """The orchestrator's system prompt: the rules of tools and handles, the words of sub-agents where there are any
+                  collections: Optional[str] = None) -> Prompt:
+    """The orchestrator's system prompt, joined of its parts and of nothing else (`run_instructions.Prompt`, which keeps them,
+    each with its kind, WP-444): the rules of tools and handles, the words of sub-agents where there are any
     (`part`: `agent.subagents.CHILD` for a sub-agent, `PARENT` for an agent offered `spawn_agent`), the roles with the
     model each is bound to and the models a call may name (`roles` None: neither, for a run with no tool that takes
     one, `asks_models`), the folder's rules where the run has the OS tools (`folder`,
@@ -462,32 +467,18 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
     the instructions of a run that plans first while its plan is not approved (`planning`, `agent.plan_first`, WP-285),
     then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None
     for any. Words a model reads: English."""
-    lines = [RULES, *(['', part] if part else [])]
+    parts = [(prompts.RULES, RULES), (prompts.SUBAGENTS, part)]
     if roles is not None:
-        lines += ['', 'Roles: a tool that asks a model takes a role, and uses the model bound to it.']
+        lines = ['Roles: a tool that asks a model takes a role, and uses the model bound to it.']
         for name, kind, bound in roles:
             lines.append(f'- {name} ({kind}): ' + (_model(*bound) if bound else 'bound to no model'))
         lines += ['', 'A tool also takes a model by name, as {"model": {"host": ..., "name": ...}}. You may name '
                   + (', '.join(_model(host, model) for host, model in allowed) if allowed else 'no model') + '.']
-    if folder:
-        lines += ['', folder]
-    if project:
-        lines += ['', project]
-    if own:
-        lines += ['', own]
-    if given:
-        lines += ['', given]
-    if kept_notes:
-        lines += ['', kept_notes]
-    if collections:
-        lines += ['', collections]
-    if skills:
-        lines += ['', skills]
-    if planning:
-        lines += ['', planning]
-    if editable.strip():
-        lines += ['', editable.strip()]
-    return '\n'.join(lines)
+        parts.append((prompts.ROLES, '\n'.join(lines)))
+    parts += [(prompts.FOLDER, folder), (prompts.AGENTS_FILE, project), (prompts.OWN, own), (prompts.PROJECT, given),
+              (prompts.NOTES, kept_notes), (prompts.COLLECTIONS, collections), (prompts.SKILLS, skills), (prompts.PLANNING, planning),
+              (prompts.AGENT, editable.strip())]
+    return Prompt.of((kind, text) for kind, text in parts if text)
 
 
 def turn_of(name) -> int:
@@ -1009,6 +1000,7 @@ class _Stretch:
         # messages and tools of the last with their count, None for one that did not come.
         self.turn = 0
         self.counts: tuple = (0, 0, None, None)
+        self.prompt: tuple = (None, None)  # the system prompt last sent, and its number in the run (`AgentKind._kept`)
         self.telling = False  # the request only tells the parent, after its answer, that a sub-agent ended
 
     @property
@@ -1032,6 +1024,15 @@ class _Request:
     trimmed: Optional[int]  # what the newest trimming since that summary left (`agent.trimming.left`), or None
     warn: Any  # the call a stuck loop's warning is sent for with it, for it to be built again
     citable: Citable  # the PDFs it holds, which its reply may cite
+
+
+class Previewed(NamedTuple):
+    """What the next run would begin with (`AgentKind.preview`)."""
+    prompt: Prompt
+    planning: bool
+    target: dict
+    asks_first: tuple  # the kinds of part the run would ask about before it reads what they are made of, which is not read
+    unknown: bool  # the list of skills goes by details of the model that are not held, and its host was not asked
 
 
 def _calls_tools(connection, details) -> bool:
@@ -1654,15 +1655,11 @@ class AgentKind(RunKind):
         return [(names.get(host_id, host_id) if host_id else None, model)
                 for host_id, model in self.app.executor.allowed(context)]
 
-    def _run(self, context, target, claims: Optional[list] = None):
-        app = self.app
-        claims = [] if claims is None else claims
-        # Whose events this loop reads and writes (`agent.owner`): None for the run's first agent.
-        owner = owners.of(context)
+    def _own_tools(self, context, target, agents):
+        """The tools of the agent of `context` as a stretch of it begins, asked of the model `target`: its record's, and those the
+        loop adds; `agents` the run's, as parent or child, None for one with none."""
         tools = self.tool_set(context.request, context.profile)
-        agents = getattr(context, 'agents', None)
-        agents = agents if isinstance(agents, subagents.Agents) else None  # the run's agents, as parent or child
-        if owner is not None:
+        if owners.of(context) is not None:
             # No children of children, no question of a sub-agent's (WP-290), no skill it writes (WP-312), no
             # notification it sends (WP-372) and no note it keeps or forgets (WP-374), whatever its record names.
             tools = tools.without((*subagents.NAMES, asks.NAME, create_skill.NAME, NOTIFY, REMEMBER, FORGET))
@@ -1678,11 +1675,20 @@ class AgentKind(RunKind):
             # The agent's question to the person (WP-290), the run's first agent's alone, where the run has it on.
             tools = tools.putting([asks.AskUser(context)])
             # A note may be for the project the run began in (WP-438).
-            tools = memory.for_run(tools, app, context.task_id)
+            tools = memory.for_run(tools, self.app, context.task_id, begins_in(context))
         # The agent's plan (WP-265), the parent's or a sub-agent's own, where the run has it on; the plan document's
         # tool (WP-330), which a sub-agent is not offered; and that of the session's diagrams (WP-401), which it is.
-        tools = self._with_skills(context, tools.putting([
+        return self._with_skills(context, tools.putting([
             plans.UpdatePlan(context), plan_document.WritePlan(context), draw_diagram.DrawDiagram(context)]), target)
+
+    def _run(self, context, target, claims: Optional[list] = None):
+        app = self.app
+        claims = [] if claims is None else claims
+        # Whose events this loop reads and writes (`agent.owner`): None for the run's first agent.
+        owner = owners.of(context)
+        agents = getattr(context, 'agents', None)
+        agents = agents if isinstance(agents, subagents.Agents) else None  # the run's agents, as parent or child
+        tools = self._own_tools(context, target, agents)
         # Over the most outside tools a run may send, they are held back and the model finds among them, the run's
         # tools as it started deciding (`tools.finding`).
         search = finding.over(tools, context.settings)
@@ -1700,9 +1706,7 @@ class AgentKind(RunKind):
         if not fresh:
             tools = starting.without(tools, starting.left_out(context))
         plain = tools
-        # The model's edit format (WP-181): in blocks, `edit` is held back, callable and not offered.
-        form = self.edit_form(context.request, target)
-        tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owner), form)
+        form, tools = self._offered(context, target, plain, search)
         wire = self._wire(context, tools, form)
         turn = turns(context, owner=owner)
         spent = Spent()
@@ -1886,6 +1890,7 @@ class AgentKind(RunKind):
             # A request made only to tell the parent, after its answer, that a sub-agent ended: an empty reply to it
             # is nothing to add (WP-258).
             stretch.telling = hub is not None and _since_answer(context) == TELLINGS
+            request = self._kept(context, stretch, request)
             with context.step(f'{TURN} {turn}'):
                 outcome = self._turn(context, stretch, cancel, warn, request)
             if isinstance(outcome, _TooLong):
@@ -1907,6 +1912,102 @@ class AgentKind(RunKind):
                 return ended
             if outcome is not None:
                 return outcome
+
+    def preview(self, context) -> 'Previewed':
+        """What a run of `context` (`agent.preview.Preview`) would begin with, by the steps `_run` takes before its first request
+        and by the same `_wire`: its tools, the project's file, the person's instructions, the notes, whether it plans first and
+        so whose model, and the list of skills fitted to that model. Nothing is asked and nothing written. The file a run asks
+        about first is only looked for, a project's skills it asks about first are not in it, and no outside server is started. The
+        words of a skill named for the run are no part of the system prompt: they go with the conversation. The model's host is
+        asked nothing unless the context says so (`Preview.ask`), and then the model is checked as the run checks it. ValueError or
+        ProviderError, in words, where the run would find no model."""
+        agents = subagents.Agents(self, context) if self.offers_agents and subagents.delegates(context.request) else None
+        context = context if agents is None else agents.parent
+        target = self._previewed_target(context)
+        plain = self._own_tools(context, target, agents)
+        search = finding.over(plain, context.settings)
+        form, tools = self._offered(context, target, plain, search)
+        found = self._previewed_model(context, target, self._wire(context, tools, form))
+        asks_first, folders = [], presets.works_in_folders(context.request)
+        if folders:
+            try:
+                if instructions.preview(context, self.app.executor.folders, self._run_folders(context.request)):
+                    asks_first.append(prompts.AGENTS_FILE)
+            except paths.PathError:
+                pass  # as `_instructions`: the folder is refused as the run starts
+            if self.offers_skills(context.request) and _calls_tools(found[0], found[2]) \
+                    and project_skills.asks_first(context, self.project(context)):
+                asks_first.append(prompts.SKILLS)
+        own_instructions.take(context)
+        if self.offers_memory(context.request):
+            session_notes.take(context, self.app.storage.db, self.app.executor.folders, plain)
+        if self._begin_planning(context, self.plan_offered(context, tools)):
+            taken = self._previewed_target(context)
+            if not _same_model(taken, target):
+                target = taken
+                form, tools = self._offered(context, target, plain, search)
+                found = self._previewed_model(context, target, self._wire(context, tools, form))
+        connection, host_name, details, wire, sizes, known = found
+        wire = replace(wire, system=self._wire(context, tools, form).system)
+        listed = False
+        if self.offers_skills(context.request) and _calls_tools(connection, details):
+            stretch = _Stretch(context, target, connection, host_name, None, tools, wire, Spent(), details, sizes)
+            stretch.folder_skills = self._folder_skills(context)
+            listed = self._take_skills(context, stretch)
+            if listed:
+                self._skilled(context, stretch, plain if agents is None else plain.putting(agents.tools()), search, form)
+            wire = stretch.wire
+        return Previewed(wire.system, self.planning(context), target, tuple(asks_first),
+                         not known and (listed or prompts.SKILLS in asks_first))
+
+    def _previewed_model(self, context, target, wire) -> tuple:
+        """What a preview goes by of the model `target`: (connection, its host's name, its details, None for none, the wire and the
+        sizes of context for it, whether the details are known). Checked as the run checks it (`_checked_target`), its host asked,
+        where the context says so; else as the catalogue holds it (`agent.preview.Held`), and what it does not hold is None, with
+        which a run goes on too. A ChatGPT plan's is never asked: only a run is let to."""
+        plan = (self.app.storage.get_host(target['hostId']) or {}).get('provider') == 'chatgpt'
+        cancel = Gio.Cancellable()
+        context.on_cancel(cancel)
+        if context.ask and not plan:
+            checked = self._checked_target(context, target, wire, False, False, cancel, True)
+            if not isinstance(checked, tuple):
+                raise ValueError(checked.message)
+            host, connection, _sees, details, wire, sizes = checked
+            return connection, host.get('name') or target['hostId'], details, wire, sizes, True
+        host, held = self.app.storage.get_host(target['hostId']), Held(self.app)
+        if not host:
+            raise ValueError(_('No host configured.'))
+        connection = self.app.connection(host)
+        if plan:
+            from ..providers.chatgpt import describe
+            details = describe(target['model'])
+        else:
+            details = held.cached_details(connection, target['model'])
+        wire, sizes = with_sizes(held, connection, target['model'], details, wire, context.settings, cancel)
+        return (connection, host.get('name') or target['hostId'], details,
+                self._sending(context, connection, wire, details, sizes), sizes, not held.missing)
+
+    def _previewed_target(self, context) -> dict:
+        found = self._target(context)
+        if isinstance(found, Fail):
+            raise ValueError(found.message)
+        return found
+
+    def _kept(self, context, stretch, request):
+        """`request` as it is sent: its system prompt kept beside the run where it is not the one this agent was sent last
+        (`run_instructions`, WP-444), before the turn's step is written, and the prompt's number in the run among what its
+        reply's end says (`INSTRUCTIONS`), however it ends. What could not be kept never stops a request: it says no number."""
+        prompt, number = stretch.prompt
+        if prompt != stretch.wire.system:
+            prompt, number = stretch.wire.system, None
+            try:
+                number = context.keep_instructions(prompt.parts, prompts.PLANNED if self.planning(context) else prompts.WORKED,
+                                                   stretch.target['hostId'], stretch.host_name, stretch.model, owners.of(context))
+            except Exception:
+                log.exception('The instructions run %s sends could not be kept', context.task_id)
+            else:
+                stretch.prompt = prompt, number
+        return request if number is None else replace(request, base=dict(request.base, **{INSTRUCTIONS: number}))
 
     def _checked_target(self, context, target, wire, images, documents, cancel, fresh):
         """The checks of the stretch's model `target` before it is asked (`chat_run.check_target`, the request's
@@ -1945,9 +2046,14 @@ class AgentKind(RunKind):
         """The stretch's model changed to `target` before its first request (WP-289): the model claimed, and the edit
         format, the tools and the wire made for it, as for the model the stretch began with: (form, tools, wire)."""
         self._claim(target, claims)
-        form = self.edit_form(context.request, target)
-        tools = _formed(finding.offering(finding.searching(plain, search), context.history(), None), form)
+        form, tools = self._offered(context, target, plain, search)
         return form, tools, self._wire(context, tools, form)
+
+    def _offered(self, context, target, plain, search) -> tuple:
+        """The run's tools `plain` as the model `target` is offered them: (its edit format, WP-181: in blocks, `edit` is held back,
+        callable and not offered; the tools)."""
+        form = self.edit_form(context.request, target)
+        return form, _formed(finding.offering(finding.searching(plain, search), context.history(), owners.of(context)), form)
 
     def _stretch_model(self, context, target) -> None:
         """For the run's first agent, before the stretch's first request: its model written to the log

@@ -20572,3 +20572,150 @@ msgstr "草稿在此期间已更改，未被移动。"
 #: src/widgets/session_moves.py
 msgid "The draft was sent or discarded meanwhile and was not moved."
 msgstr "草稿在此期间已发送或丢弃，未被移动。"
+
+#: src/widgets/what_is_sent.py
+msgid "Part of Tureen; not changed here"
+msgstr "Tureen 的一部分；不在此处更改"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s Rules for Tools"
+msgstr "Tureen 的工具规则"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s words and the text under Delegating"
+msgstr "Tureen 的说明以及“委派”下的文本"
+
+#: src/widgets/what_is_sent.py
+msgid "Roles and Models"
+msgstr "角色和模型"
+
+#: src/widgets/what_is_sent.py
+msgid "The roles’ models and those a call may name"
+msgstr "各角色的模型以及调用可以指定的模型"
+
+#: src/widgets/what_is_sent.py
+msgid "From the folder the agent works in"
+msgstr "来自代理工作的文件夹"
+
+#: src/widgets/what_is_sent.py
+msgid "The Folder’s Rules"
+msgstr "文件夹的规则"
+
+#: src/widgets/what_is_sent.py
+msgid "A file of the working folder"
+msgstr "工作文件夹中的一个文件"
+
+#: src/widgets/what_is_sent.py
+msgid "From Preferences, for every agent"
+msgstr "来自首选项，适用于每个代理"
+
+#: src/widgets/what_is_sent.py
+msgid "Taken from the project as the session began"
+msgstr "会话开始时取自项目"
+
+#: src/widgets/what_is_sent.py
+msgid "Kept from earlier sessions"
+msgstr "从以前的会话保留"
+
+#: src/widgets/what_is_sent.py
+msgid "Show Memory"
+msgstr "显示记忆"
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Collections"
+msgstr "项目的集合"
+
+#: src/widgets/what_is_sent.py
+msgid "Their names, from the project"
+msgstr "它们的名称，来自项目"
+
+#: src/widgets/what_is_sent.py
+msgid "The skills the run is offered"
+msgstr "提供给运行的技能"
+
+#: src/widgets/what_is_sent.py
+msgid "Until the plan is approved"
+msgstr "直到计划获得批准"
+
+#: src/widgets/what_is_sent.py
+msgid "The Agent’s Instructions"
+msgstr "代理的指示"
+
+#: src/widgets/what_is_sent.py
+msgid "This session’s own, or the default"
+msgstr "此会话自己的，或默认的"
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it reads this file."
+msgstr "运行在读取此文件之前会先询问。"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "about {n} tokens"
+msgstr "约 {n} 个词元"
+
+#: src/widgets/what_is_sent.py
+msgid "What Is Sent"
+msgstr "发送的内容"
+
+#: src/widgets/what_is_sent.py
+msgid "Last Request Sent"
+msgstr "上次发送的请求"
+
+#: src/widgets/what_is_sent.py
+msgid "Preview Next Request"
+msgstr "预览下一个请求"
+
+#: src/widgets/what_is_sent.py
+msgid "The tools’ definitions, the conversation and what tools gave back take context too. They are not shown here."
+msgstr "工具的定义、对话以及工具返回的内容也占用上下文。它们不在此处显示。"
+
+#: src/widgets/what_is_sent.py
+msgid "No request was sent yet."
+msgstr "尚未发送任何请求。"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: planning, {time}"
+msgstr "更早：计划中，{time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: at work, {time}"
+msgstr "更早：工作中，{time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run would not begin now: {0}"
+msgstr "现在无法开始运行：{0}"
+
+#: src/widgets/what_is_sent.py
+msgid "The instructions of this run were not kept."
+msgstr "此次运行的指示未保留。"
+
+#: src/widgets/what_is_sent.py
+msgid "What the next run would begin with, under the settings as they are now."
+msgstr "按当前设置，下一次运行开始时会发送的内容。"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, while planning"
+msgstr "自 {time} 起发送给 {model}，计划中"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, at work"
+msgstr "自 {time} 起发送给 {model}，工作中"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run asks before it begins: {0}"
+msgstr "运行在开始之前会先询问：{0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Made without asking the host for the model’s details. Refresh asks it."
+msgstr "生成时未向主机询问模型的详细信息。“刷新”会询问。"
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it offers this folder’s skills. They are not in this preview."
+msgstr "运行在提供此文件夹的技能之前会先询问。它们不在此预览中。"

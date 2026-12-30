@@ -20873,3 +20873,150 @@ msgstr "इस बीच मसौदा बदल गया और उसे �
 #: src/widgets/session_moves.py
 msgid "The draft was sent or discarded meanwhile and was not moved."
 msgstr "इस बीच मसौदा भेज दिया गया या छोड़ दिया गया और उसे ले जाया नहीं गया।"
+
+#: src/widgets/what_is_sent.py
+msgid "Part of Tureen; not changed here"
+msgstr "Tureen का हिस्सा; यहाँ नहीं बदला जाता"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s Rules for Tools"
+msgstr "टूल के लिए Tureen के नियम"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s words and the text under Delegating"
+msgstr "Tureen के शब्द और “काम सौंपना” का पाठ"
+
+#: src/widgets/what_is_sent.py
+msgid "Roles and Models"
+msgstr "भूमिकाएँ और मॉडल"
+
+#: src/widgets/what_is_sent.py
+msgid "The roles’ models and those a call may name"
+msgstr "भूमिकाओं के मॉडल और वे जिनका नाम कोई कॉल दे सकती है"
+
+#: src/widgets/what_is_sent.py
+msgid "From the folder the agent works in"
+msgstr "उस फ़ोल्डर से जिसमें एजेंट काम करता है"
+
+#: src/widgets/what_is_sent.py
+msgid "The Folder’s Rules"
+msgstr "फ़ोल्डर के नियम"
+
+#: src/widgets/what_is_sent.py
+msgid "A file of the working folder"
+msgstr "कार्य फ़ोल्डर की एक फ़ाइल"
+
+#: src/widgets/what_is_sent.py
+msgid "From Preferences, for every agent"
+msgstr "प्राथमिकताओं से, हर एजेंट के लिए"
+
+#: src/widgets/what_is_sent.py
+msgid "Taken from the project as the session began"
+msgstr "सत्र शुरू होते समय प्रोजेक्ट से लिए गए"
+
+#: src/widgets/what_is_sent.py
+msgid "Kept from earlier sessions"
+msgstr "पिछले सत्रों से रखे गए"
+
+#: src/widgets/what_is_sent.py
+msgid "Show Memory"
+msgstr "स्मृति दिखाएँ"
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Collections"
+msgstr "प्रोजेक्ट के संग्रह"
+
+#: src/widgets/what_is_sent.py
+msgid "Their names, from the project"
+msgstr "उनके नाम, प्रोजेक्ट से"
+
+#: src/widgets/what_is_sent.py
+msgid "The skills the run is offered"
+msgstr "रन को दिए जाने वाले स्किल"
+
+#: src/widgets/what_is_sent.py
+msgid "Until the plan is approved"
+msgstr "योजना स्वीकृत होने तक"
+
+#: src/widgets/what_is_sent.py
+msgid "The Agent’s Instructions"
+msgstr "एजेंट के निर्देश"
+
+#: src/widgets/what_is_sent.py
+msgid "This session’s own, or the default"
+msgstr "इस सत्र के अपने, या डिफ़ॉल्ट"
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it reads this file."
+msgstr "रन इस फ़ाइल को पढ़ने से पहले पूछता है।"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "about {n} tokens"
+msgstr "लगभग {n} टोकन"
+
+#: src/widgets/what_is_sent.py
+msgid "What Is Sent"
+msgstr "क्या भेजा जाता है"
+
+#: src/widgets/what_is_sent.py
+msgid "Last Request Sent"
+msgstr "पिछला भेजा गया अनुरोध"
+
+#: src/widgets/what_is_sent.py
+msgid "Preview Next Request"
+msgstr "अगले अनुरोध का पूर्वावलोकन"
+
+#: src/widgets/what_is_sent.py
+msgid "The tools’ definitions, the conversation and what tools gave back take context too. They are not shown here."
+msgstr "टूल की परिभाषाएँ, बातचीत और टूल से मिले परिणाम भी संदर्भ में जगह लेते हैं। वे यहाँ नहीं दिखाए जाते।"
+
+#: src/widgets/what_is_sent.py
+msgid "No request was sent yet."
+msgstr "अभी तक कोई अनुरोध नहीं भेजा गया।"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: planning, {time}"
+msgstr "इससे पहले: योजना बनाते समय, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: at work, {time}"
+msgstr "इससे पहले: काम करते समय, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run would not begin now: {0}"
+msgstr "रन अभी शुरू नहीं होगा: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "The instructions of this run were not kept."
+msgstr "इस रन के निर्देश नहीं रखे गए।"
+
+#: src/widgets/what_is_sent.py
+msgid "What the next run would begin with, under the settings as they are now."
+msgstr "अभी की सेटिंग्स के अनुसार अगला रन किससे शुरू होगा।"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, while planning"
+msgstr "{model} को {time} से भेजा जा रहा है, योजना बनाते समय"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, at work"
+msgstr "{model} को {time} से भेजा जा रहा है, काम करते समय"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run asks before it begins: {0}"
+msgstr "रन शुरू होने से पहले पूछता है: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Made without asking the host for the model’s details. Refresh asks it."
+msgstr "होस्ट से मॉडल का विवरण पूछे बिना बनाया गया। “रीफ़्रेश करें” उससे पूछता है।"
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it offers this folder’s skills. They are not in this preview."
+msgstr "रन इस फ़ोल्डर के स्किल देने से पहले पूछता है। वे इस पूर्वावलोकन में नहीं हैं।"

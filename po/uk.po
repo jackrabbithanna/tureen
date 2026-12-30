@@ -21071,3 +21071,150 @@ msgstr "Чернетка тим часом змінилася, і її не пе
 #: src/widgets/session_moves.py
 msgid "The draft was sent or discarded meanwhile and was not moved."
 msgstr "Чернетку тим часом надіслано або відкинуто, і її не переміщено."
+
+#: src/widgets/what_is_sent.py
+msgid "Part of Tureen; not changed here"
+msgstr "Частина Tureen; тут не змінюється"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s Rules for Tools"
+msgstr "Правила Tureen для інструментів"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s words and the text under Delegating"
+msgstr "Слова Tureen і текст із розділу «Делегування»"
+
+#: src/widgets/what_is_sent.py
+msgid "Roles and Models"
+msgstr "Ролі та моделі"
+
+#: src/widgets/what_is_sent.py
+msgid "The roles’ models and those a call may name"
+msgstr "Моделі ролей і ті, які може назвати виклик"
+
+#: src/widgets/what_is_sent.py
+msgid "From the folder the agent works in"
+msgstr "З теки, у якій працює агент"
+
+#: src/widgets/what_is_sent.py
+msgid "The Folder’s Rules"
+msgstr "Правила теки"
+
+#: src/widgets/what_is_sent.py
+msgid "A file of the working folder"
+msgstr "Файл робочої теки"
+
+#: src/widgets/what_is_sent.py
+msgid "From Preferences, for every agent"
+msgstr "З налаштувань, для кожного агента"
+
+#: src/widgets/what_is_sent.py
+msgid "Taken from the project as the session began"
+msgstr "Взято з проєкту на початку сеансу"
+
+#: src/widgets/what_is_sent.py
+msgid "Kept from earlier sessions"
+msgstr "Збережено з попередніх сеансів"
+
+#: src/widgets/what_is_sent.py
+msgid "Show Memory"
+msgstr "Показати пам’ять"
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Collections"
+msgstr "Колекції проєкту"
+
+#: src/widgets/what_is_sent.py
+msgid "Their names, from the project"
+msgstr "Їхні назви, з проєкту"
+
+#: src/widgets/what_is_sent.py
+msgid "The skills the run is offered"
+msgstr "Навички, запропоновані запуску"
+
+#: src/widgets/what_is_sent.py
+msgid "Until the plan is approved"
+msgstr "Доки план не схвалено"
+
+#: src/widgets/what_is_sent.py
+msgid "The Agent’s Instructions"
+msgstr "Інструкції агента"
+
+#: src/widgets/what_is_sent.py
+msgid "This session’s own, or the default"
+msgstr "Власні цього сеансу або типові"
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it reads this file."
+msgstr "Запуск питає, перш ніж прочитати цей файл."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "about {n} tokens"
+msgstr "близько {n} токенів"
+
+#: src/widgets/what_is_sent.py
+msgid "What Is Sent"
+msgstr "Що надсилається"
+
+#: src/widgets/what_is_sent.py
+msgid "Last Request Sent"
+msgstr "Останній надісланий запит"
+
+#: src/widgets/what_is_sent.py
+msgid "Preview Next Request"
+msgstr "Попередній перегляд наступного запиту"
+
+#: src/widgets/what_is_sent.py
+msgid "The tools’ definitions, the conversation and what tools gave back take context too. They are not shown here."
+msgstr "Визначення інструментів, розмова й те, що повернули інструменти, теж займають контекст. Тут їх не показано."
+
+#: src/widgets/what_is_sent.py
+msgid "No request was sent yet."
+msgstr "Ще не надіслано жодного запиту."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: planning, {time}"
+msgstr "Раніше: планування, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: at work, {time}"
+msgstr "Раніше: робота, {time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run would not begin now: {0}"
+msgstr "Запуск зараз не почався б: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "The instructions of this run were not kept."
+msgstr "Інструкції цього запуску не збережено."
+
+#: src/widgets/what_is_sent.py
+msgid "What the next run would begin with, under the settings as they are now."
+msgstr "З чого почався б наступний запуск за теперішніх налаштувань."
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, while planning"
+msgstr "Надсилається до {model} з {time}, під час планування"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, at work"
+msgstr "Надсилається до {model} з {time}, під час роботи"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run asks before it begins: {0}"
+msgstr "Запуск питає, перш ніж почати: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Made without asking the host for the model’s details. Refresh asks it."
+msgstr "Створено без запиту до хоста про подробиці моделі. «Оновити» питає його."
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it offers this folder’s skills. They are not in this preview."
+msgstr "Запуск питає, перш ніж запропонувати навички цієї теки. Їх немає в цьому перегляді."

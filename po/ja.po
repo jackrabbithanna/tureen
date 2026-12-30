@@ -20586,3 +20586,150 @@ msgstr "その間に下書きが変更されたため、移動しませんでし
 #: src/widgets/session_moves.py
 msgid "The draft was sent or discarded meanwhile and was not moved."
 msgstr "その間に下書きが送信または破棄されたため、移動しませんでした。"
+
+#: src/widgets/what_is_sent.py
+msgid "Part of Tureen; not changed here"
+msgstr "Tureen の一部です。ここでは変更しません"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s Rules for Tools"
+msgstr "ツールについての Tureen の規則"
+
+#: src/widgets/what_is_sent.py
+msgid "Tureen’s words and the text under Delegating"
+msgstr "Tureen の文と「委任」のテキスト"
+
+#: src/widgets/what_is_sent.py
+msgid "Roles and Models"
+msgstr "ロールとモデル"
+
+#: src/widgets/what_is_sent.py
+msgid "The roles’ models and those a call may name"
+msgstr "各ロールのモデルと、呼び出しで指定できるモデル"
+
+#: src/widgets/what_is_sent.py
+msgid "From the folder the agent works in"
+msgstr "エージェントが作業するフォルダーから"
+
+#: src/widgets/what_is_sent.py
+msgid "The Folder’s Rules"
+msgstr "フォルダーの規則"
+
+#: src/widgets/what_is_sent.py
+msgid "A file of the working folder"
+msgstr "作業フォルダーのファイル"
+
+#: src/widgets/what_is_sent.py
+msgid "From Preferences, for every agent"
+msgstr "設定から、すべてのエージェントに共通"
+
+#: src/widgets/what_is_sent.py
+msgid "Taken from the project as the session began"
+msgstr "セッションの開始時にプロジェクトから取り込み"
+
+#: src/widgets/what_is_sent.py
+msgid "Kept from earlier sessions"
+msgstr "以前のセッションから保存されたもの"
+
+#: src/widgets/what_is_sent.py
+msgid "Show Memory"
+msgstr "メモリーを表示"
+
+#: src/widgets/what_is_sent.py
+msgid "The Project’s Collections"
+msgstr "プロジェクトのコレクション"
+
+#: src/widgets/what_is_sent.py
+msgid "Their names, from the project"
+msgstr "名前のみ、プロジェクトから"
+
+#: src/widgets/what_is_sent.py
+msgid "The skills the run is offered"
+msgstr "実行に提供されるスキル"
+
+#: src/widgets/what_is_sent.py
+msgid "Until the plan is approved"
+msgstr "計画が承認されるまで"
+
+#: src/widgets/what_is_sent.py
+msgid "The Agent’s Instructions"
+msgstr "エージェントの指示"
+
+#: src/widgets/what_is_sent.py
+msgid "This session’s own, or the default"
+msgstr "このセッション独自のもの、または既定"
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it reads this file."
+msgstr "実行はこのファイルを読む前に確認します。"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "about {n} tokens"
+msgstr "約 {n} トークン"
+
+#: src/widgets/what_is_sent.py
+msgid "What Is Sent"
+msgstr "送信される内容"
+
+#: src/widgets/what_is_sent.py
+msgid "Last Request Sent"
+msgstr "最後に送信したリクエスト"
+
+#: src/widgets/what_is_sent.py
+msgid "Preview Next Request"
+msgstr "次のリクエストのプレビュー"
+
+#: src/widgets/what_is_sent.py
+msgid "The tools’ definitions, the conversation and what tools gave back take context too. They are not shown here."
+msgstr "ツールの定義、会話、ツールが返した内容もコンテキストを使います。ここには表示されません。"
+
+#: src/widgets/what_is_sent.py
+msgid "No request was sent yet."
+msgstr "まだリクエストは送信されていません。"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: planning, {time}"
+msgstr "以前: 計画中、{time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Earlier: at work, {time}"
+msgstr "以前: 作業中、{time}"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run would not begin now: {0}"
+msgstr "今は実行を開始できません: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "The instructions of this run were not kept."
+msgstr "この実行の指示は保存されていません。"
+
+#: src/widgets/what_is_sent.py
+msgid "What the next run would begin with, under the settings as they are now."
+msgstr "現在の設定で、次の実行が最初に送る内容です。"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, while planning"
+msgstr "{time} から {model} へ送信、計画中"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "Sent to {model} since {time}, at work"
+msgstr "{time} から {model} へ送信、作業中"
+
+#: src/widgets/what_is_sent.py
+#, python-brace-format
+msgid "A run asks before it begins: {0}"
+msgstr "実行は開始する前に確認します: {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Made without asking the host for the model’s details. Refresh asks it."
+msgstr "モデルの詳細をホストに問い合わせずに作成しました。「更新」で問い合わせます。"
+
+#: src/widgets/what_is_sent.py
+msgid "A run asks before it offers this folder’s skills. They are not in this preview."
+msgstr "実行はこのフォルダーのスキルを提供する前に確認します。このプレビューには含まれていません。"

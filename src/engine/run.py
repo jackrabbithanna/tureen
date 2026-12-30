@@ -456,6 +456,12 @@ class RunContext:
             engine._sessions_changed([self.context_id])
         return bool(changed)
 
+    def keep_instructions(self, parts, phase: str, host_id: str, host: str, model: str, owner: Optional[str] = None) -> int:
+        """Keep the system prompt a request of the run is about to be sent with, on the storage writer, unless the agent `owner`
+        was sent the same last (`run_instructions`, WP-444): its number in the run."""
+        engine = self._run.engine
+        return engine.write(lambda: engine.instructions_store.keep(self.task_id, owner, parts, phase, host_id, host, model))
+
     def run_request(self) -> dict:
         """The run's own record, whichever agent of it asks (a sub-agent's context gives its own as `request`)."""
         return self.request

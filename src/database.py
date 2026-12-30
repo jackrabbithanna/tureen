@@ -25,6 +25,7 @@ from .origin_store import MIGRATION as ORIGIN_MIGRATION
 from .project_store import MIGRATION as PROJECT_MIGRATION, ProjectDatabase
 from .recipe_store import RecipeDatabase
 from .rule_store import PROJECT_MIGRATION as PROJECT_RULES_MIGRATION, RuleDatabase
+from .run_instructions import InstructionsDatabase, MIGRATION as INSTRUCTIONS_MIGRATION
 from .run_store import RunDatabase
 from .session_states import MIGRATION as SESSION_STATES_MIGRATION
 from .settings_store import SettingsDatabase
@@ -139,9 +140,10 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     PROJECT_NOTES_MIGRATION,
     # Version 60: an approval rule may be a project's, and goes with it (`rule_store`).
     PROJECT_RULES_MIGRATION,
-    # Version 61: what each run cost, kept as it ends, and worked out here for those that have (`run_costs`). The next is
-    # version 62.
+    # Version 61: what each run cost, kept as it ends, and worked out here for those that have (`run_costs`).
     run_costs.migrate,
+    # Version 62: what instructions each run was sent, from then on (`run_instructions`). The next is version 63.
+    INSTRUCTIONS_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.
@@ -202,6 +204,7 @@ class DatabaseManager:
         self.notes = NoteDatabase(self.connections)
         self.diagrams = NamedDiagramDatabase(self.connections)
         self.projects = ProjectDatabase(self.connections)
+        self.instructions = InstructionsDatabase(self.connections)
         try:
             self._prepare_upgrade()
             self._init_db()

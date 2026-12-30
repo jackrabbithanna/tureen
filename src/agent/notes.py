@@ -27,7 +27,7 @@ from ..notes_store import place_of
 from ..run_words import HERE as OWN_FOLDER, OF_FOLDER, OF_PROJECT, notes_by_place
 from ..settings_registry import MEMORY
 from ..tools import memory
-from ..tools.types import RECALL
+from ..tools.types import RECALL, begins_in
 from . import owner as owners
 
 # The most of a request the part takes, in bytes of UTF-8.
@@ -88,7 +88,7 @@ def take(context, database: Any, folders: Any, tools: Any) -> bool:
         return False
     folder = memory.folder_of(context.request, folders)
     # The project of the run's own row, which no move of its session changes.
-    project = database.projects.of_run(context.task_id)
+    project = database.projects.of_run(context.task_id, begins_in(context))
     if project is not None:
         project = {'id': project['id'], 'name': memory.project_name(project)}
     found = memory.readable(database.notes, memory.places_of(context.request, folders, project))

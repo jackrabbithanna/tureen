@@ -181,6 +181,20 @@ def walk(node):
         yield from walk(child)
 
 
+def instructions_number(reader) -> Optional[int]:
+    """The number of the instructions the run's first agent was sent last, as its newest reply that has ended says it
+    (`agent.loop.INSTRUCTIONS`); None for none."""
+    from .engine import reader as rd
+
+    def replies(node):
+        for child in node.children:
+            if child.kind != rd.SUBAGENT:  # its own, of the same run
+                yield child
+                yield from replies(child)
+    found = [ours(item.fields).get('instructions') for item in replies(reader.root) if item.kind == rd.MESSAGE]
+    return next((number for number in reversed(found) if number is not None), None)
+
+
 def _cost(given: dict):
     cost = given.get('cost')
     found = cost.get('amount') if isinstance(cost, dict) else None

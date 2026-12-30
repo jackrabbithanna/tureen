@@ -77,6 +77,7 @@ SOME = {
     'settings/import': {'artifactId': '00000000-0000-4000-8000-000000000000', 'filename': 'tureen-settings.json'},
     'settings/imports': {}, 'settings/confirmImport': {'importId': 'x', 'accept': []},
     'runs/outline': {'taskId': 'none'},
+    'runs/instructions': {'contextId': 'x'}, 'runs/instructionsPreview': {'message': {}, 'metadata': {}},
     'rules/list': {}, 'rules/delete': {'id': '999'}, 'rules/addNever': {'project': 'x', 'from': {'rule': '999'}}, 'tools/list': {}, 'diagrams/draw': {'source': 'pie', 'scheme': 'light'},
     # For every session, so the window's alone (`test_role_calls` has a session's own).
     'roles/list': {}, 'roles/set': {'name': 'writer', 'hostId': 'x', 'model': 'm'}, 'roles/clear': {'name': 'poet'},
@@ -174,7 +175,7 @@ WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'folders/add', 'folders/update', 'folders/remove', 'folders/workers',
                 'notes/add', 'notes/change', 'notes/forget', 'notes/forgetAll',
                 'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
-                'sessions/seen', 'sessions/attention', 'sessions/moveEffects',
+                'sessions/seen', 'sessions/attention', 'sessions/moveEffects', 'runs/instructions', 'runs/instructionsPreview',
                 'agents/forClients', 'projects/put', 'projects/delete', 'projects/usedFolders', 'projects/fromFolders',
                 'skillsmp/setToken'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.

@@ -317,8 +317,8 @@ from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
 from .types import (ARTIFACT_KINDS, INFO, NAMED, NETWORK, NEVER_OUTSIDE, READ, READ_FILE, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
                     SENT, WRITE, Asking,
-                    Caller, Look, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted,
-                    how_to_read, only_waited, result_bytes, saw_in, uncounted)
+                    Caller, Look, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, beginning,
+                    begins_in, dotted, how_to_read, only_waited, result_bytes, saw_in, uncounted)
 from .types import notes as note_list
 
 log = logging.getLogger(__name__)
@@ -1441,7 +1441,7 @@ class Executor:
         """The project whose approval rules a run goes by (`ProjectDatabase.working_run`): the one it began in, wherever its
         session is by now, for its sub-agents too; None for none, and for every run an outside MCP client is behind, whatever
         its record says. Read at each call, so that a folder taken out of the project counts at once."""
-        return None if context.profile == 'mcp' else self.projects.working_run(context.task_id)
+        return None if context.profile == 'mcp' else self.projects.working_run(context.task_id, begins_in(context))
 
     def rules_for(self, context, project: Optional[dict]) -> Callable[..., list]:
         """`RuleDatabase.matching` for the calls of a run, `project` being what `rules_project` gave: the one way the rules are
@@ -3268,6 +3268,9 @@ class Executor:
         return contexts.RESULT_BYTES_PER_TOKEN * tokens
 
     def _session(self, context) -> Optional[dict]:
+        begins = beginning(context)
+        if begins:
+            return begins['settings']
         row = self.runs.get_session(context.context_id)
         return row['settings'] if row else None
 

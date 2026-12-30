@@ -584,6 +584,18 @@ def dotted(handle: str, path: str) -> str:
     return handle + ('' if not path or path[0] in '.[' else '.') + path
 
 
+def beginning(context: Any) -> dict:
+    """What a preview of a run that is not there says of how it would begin (`agent.preview.Preview.begins`): `settings`, its
+    session's, and `projectId`, its project's id; empty for a run's own context, whose row and session say it."""
+    found = getattr(context, 'begins', None)
+    return found if isinstance(found, dict) else {}
+
+
+def begins_in(context: Any) -> Optional[str]:
+    """The project a preview's run would begin in (`beginning`); None for none, and for a run that is there."""
+    return beginning(context).get('projectId')
+
+
 def how_to_read(handle: str, ctx: Optional[ToolContext], offset: Optional[int] = None,
                 path: Optional[str] = None) -> str:
     """The sentence every note that names a stored result ends with: how the call's run reads it. With `read_result`
