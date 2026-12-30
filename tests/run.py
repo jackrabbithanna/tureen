@@ -8,6 +8,8 @@ import time
 import unittest
 
 sys.dont_write_bytecode = True
+# A run ended by a fault (a segfault inside GTK, say) says what every thread was doing; without this it ends with nothing said.
+faulthandler.enable(all_threads=True)
 root = Path(sys.argv[1])
 sys.path.insert(0, str(root))
 sys.path.insert(0, str(root / 'tests'))
