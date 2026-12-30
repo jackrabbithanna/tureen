@@ -1070,6 +1070,9 @@ class _AsksAModel(Tool):
             return  # `risk` says so
         if ctx.plan_access and host_id in ctx.plan_access.hosts:
             return
+        host = self.app.storage.get_host(host_id) if ctx.led is not None else None
+        if host is not None and ctx.led is not None and ctx.led(host, named['name']) is not None:
+            return  # its project's default did not mean it: `checked` says so, and the host is asked nothing
         found = self._listing(host_id)
         if found is None:
             return
@@ -1162,7 +1165,10 @@ class _AsksAModel(Tool):
         host = self.app.storage.get_host(risk.host_id)
         if host is None:
             raise ToolError(f'The host of {risk.model} no longer exists.')
-        if ctx.led is not None and ctx.led(host, risk.model) is not None:
+        refused = ctx.led(host, risk.model) if ctx.led is not None else None
+        if refused is not None:
+            if ctx.caller is None:  # the one call of a command's run: the person reads it, in the words a chat's run has
+                raise ToolError(refused)
             from .. import chat_run  # late: chat_run imports this module
             raise ToolError(cannot_send(chat_run.NOT_AGREED, risk.model, host['name'], None, _named_of(ctx)))
         try:

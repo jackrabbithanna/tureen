@@ -8625,6 +8625,11 @@ msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a q
 msgstr "tureen quick-ask はクイック質問だけを開きます。モデルに質問するための小さなウィンドウです。"
 
 #: src/cli/main.py
+#, python-brace-format
+msgid "A name that begins with a dash is given with an equals sign: {0}"
+msgstr "ダッシュで始まる名前は等号を付けて指定します: {0}"
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "コマンドが受け付けるものは tureen コマンド --help で確認できます。"
 
@@ -10526,8 +10531,91 @@ msgid "List the remembered answers to approvals"
 msgstr "承認への記憶された回答を一覧"
 
 #: src/cli/rules.py
-msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
-msgstr "「常に許可」または「今後も許可しない」で行った、Tureen が保存している承認への回答です。削除は Tureen のウィンドウで行います。"
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow, or with Add Never… on a project’s page. They are removed in Tureen’s window."
+msgstr "「常に許可」または「今後も許可しない」で、またはプロジェクトのページの「「許可しない」を追加…」で行った、Tureen が保存している承認への回答です。削除は Tureen のウィンドウで行います。"
+
+#: src/cli/projects.py
+msgid "Sessions"
+msgstr "セッション"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Removed on {date}"
+msgstr "{date} に削除されます"
+
+#: src/cli/recipe.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
+msgstr "新しいセッションを作るプロジェクト。tureen projects list が示す名前で指定します。レシピはプロジェクトの既定値を何も使いません。モデルもフォルダーも指示も使いません"
+
+#: src/cli/in_project.py
+msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
+msgstr "このセッションはプロジェクトのモデルで始まりました。先に進むには Tureen のウィンドウで続けてください。そこで確認が行われます。"
+
+#: src/cli/in_project.py
+msgid "Name a model with --host and --model, or a role with --role, to go on."
+msgstr "続けるには、--host と --model でモデルを、または --role でロールを指定してください。"
+
+#: src/cli/in_project.py
+msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
+msgstr "続けるには --agent でエージェントを指定するか、Tureen のウィンドウでプロジェクトの既定値を変更してください。"
+
+#: src/cli/in_project.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. What the command names itself is used in place of the project’s defaults"
+msgstr "新しいセッションを作るプロジェクト。tureen projects list が示す名前で指定します。コマンド自体が指定したものは、プロジェクトの既定値の代わりに使われます"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "There is no project named {0}. tureen projects list gives the projects."
+msgstr "{0} という名前のプロジェクトはありません。tureen projects list でプロジェクトがわかります。"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model} on {host}, is gone."
+msgstr "ロール {role} のプロジェクトのモデル、{host} にある {model} はなくなりました。"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Name another with --folder."
+msgstr "プロジェクトのフォルダー {path} はもうありません。--folder で別のものを指定してください。"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Near that name: {names}"
+msgstr "その名前に近いもの: {names}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Left out, as it is not there any more: the project’s folder {path}"
+msgstr "もうないため除外しました: プロジェクトのフォルダー {path}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone, and with it its model {model} on {host}."
+msgstr "プロジェクトのエージェント「{agent}」はなくなり、{host} にあるそのモデル {model} もなくなりました。"
+
+#: src/cli/chat.py
+msgid "--project cannot be given with --continue: the session keeps its project. It is moved to another in Tureen’s window."
+msgstr "--project は --continue と一緒に指定できません。セッションは自分のプロジェクトのままです。別のプロジェクトへは Tureen のウィンドウで移動します。"
+
+#: src/cli/projects.py
+msgid "List the projects"
+msgstr "プロジェクトを一覧表示"
+
+#: src/cli/projects.py
+msgid "Tureen’s projects: each keeps together the sessions, the folders and the collections of one piece of work. They are made and changed in Tureen’s window, and a new session is made in one with --project."
+msgstr "Tureen のプロジェクトです。それぞれが一つの仕事のセッション、フォルダー、コレクションをまとめます。作成と変更は Tureen のウィンドウで行い、--project でその中に新しいセッションを作ります。"
+
+#: src/cli/projects.py
+msgid "List the projects, the archived last: each one’s name, main folder, how many sessions it has, and its ID. Their descriptions are left out."
+msgstr "プロジェクトを一覧表示します。アーカイブされたものは最後です。それぞれの名前、メインフォルダー、セッションの数、ID を示します。説明は省きます。"
+
+#: src/cli/projects.py
+msgid "Print the projects as JSON, without their descriptions"
+msgstr "プロジェクトを説明なしで JSON として出力"
+
+#: src/cli/projects.py
+msgid "There is no project. Projects are made in Tureen’s window."
+msgstr "プロジェクトはありません。プロジェクトは Tureen のウィンドウで作ります。"
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -20433,6 +20521,11 @@ msgstr "今後はこれを使う"
 #: src/engine/project_models.py
 msgid "Send a message in this session from Tureen’s window to be asked."
 msgstr "確認を受けるには、Tureen のウィンドウからこのセッションでメッセージを送信してください。"
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Name a model with --model, or change the project’s defaults in Tureen’s window."
+msgstr "{host} の {model} は、プロジェクトの既定を保存したときのものではなく、使用をまだ承認していません。そこには何も送信されていません。--model でモデルを指定するか、Tureen のウィンドウでプロジェクトの既定値を変更してください。"
 
 #: src/engine/project_models.py
 #, python-brace-format

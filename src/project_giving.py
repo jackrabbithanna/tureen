@@ -32,7 +32,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from gettext import gettext as _
-from typing import Any, List, NamedTuple, Optional, Tuple
+from typing import Any, Callable, List, NamedTuple, Optional, Tuple
 
 from . import project_models, project_words, skill_choice
 from .agent import presets, saved
@@ -50,7 +50,7 @@ FIELDS = ('target', 'thinking', 'speed', 'verbosity', 'system', 'tools', 'agentR
           'allowedModels', 'settings')
 # How `without` names a setting.
 SETTING = 'settings.'
-# The profile whose settings an agent's tab begins with.
+# The profile whose settings an agent's tab begins with; a command's run has its own (`given`, `profile`).
 PROFILE = 'agent'
 # The most seconds the hosts are asked for in all whether they have the models, while the tab's Run waits.
 LOOK_SECONDS = 4.0
@@ -154,7 +154,8 @@ class Given:
     `has_agent`; `document`, its settings with the default's in their place; `names`, the saved prompt recipes' by id; `model`,
     the one the tab is to choose; `instructions`, {project, text}; `agent_gone`, the name of its agent where that was deleted;
     `model_gone`, (its model, its host as it is named) where that is not there; `left`, a sentence for each thing left out; `elsewhere`, one
-    for each host that is not what it was; `led`, the part `projectModels`."""
+    for each host that is not what it was; `roles_gone`, (role, its model, its host as it is named) for each role whose model is not there, which
+    `left` says as well; `led`, the part `projectModels`."""
     project: dict
     kind: str
     has_agent: bool = False
@@ -169,6 +170,7 @@ class Given:
     model_gone: Optional[Tuple[str, str]] = None
     left: List[str] = field(default_factory=list)
     elsewhere: List[str] = field(default_factory=list)
+    roles_gone: List[Tuple[str, str, str]] = field(default_factory=list)
     led: Optional[dict] = None
 
     @property
@@ -223,13 +225,13 @@ def model_of(looks: dict, bound: dict, kind: Optional[str], kept: Optional[dict]
     return Model(bound['hostId'], bound['model'], {name: kept[name] for name in KEPT if name in kept} if same and kept else {})
 
 
-def asking_no_less(engine: Any, settings: dict) -> tuple:
-    """(the settings without each that would ask the person less than their own settings do now, the labels of those)."""
+def asking_no_less(engine: Any, settings: dict, profile: str = PROFILE) -> tuple:
+    """(the settings without each that would ask the person less than their own settings for `profile` do now, the labels of those)."""
     keys = [key for key in settings if project_words.guarded(key)]
     if not keys:
         return settings, []
     registry, left = default_registry(), []
-    own = engine.get_settings({'keys': keys, 'profile': PROFILE})['values']
+    own = engine.get_settings({'keys': keys, 'profile': profile})['values']
     for key in keys:
         descriptor, value, mine = registry.get(key), settings[key], own[key]['value']
         if value != mine and (not descriptor.tighter or descriptor.looser(value, mine)):
@@ -267,7 +269,7 @@ def _elsewhere(hosts: dict, types: dict, entries: list) -> List[str]:
     return said
 
 
-def _agent(engine: Any, hosts: dict, types: dict, agent: dict, made: Given) -> None:
+def _agent(engine: Any, hosts: dict, types: dict, agent: dict, made: Given, profile: str, named: bool, before: Optional[Callable]) -> None:
     there, found = agent_of(engine, agent)
     if not there:
         made.agent_gone = agent_name(agent)
@@ -279,7 +281,7 @@ def _agent(engine: Any, hosts: dict, types: dict, agent: dict, made: Given) -> N
     for name in without:
         document.pop(name, None)
         settings.pop(name.removeprefix(SETTING), None)
-    settings, left = asking_no_less(engine, settings)
+    settings, left = asking_no_less(engine, settings, profile)
     if left:
         made.left.append(_('Not taken from the project’s default, because you would be asked less than your own settings say: '
                            '{names}.').format(names=joined(left)))
@@ -289,15 +291,20 @@ def _agent(engine: Any, hosts: dict, types: dict, agent: dict, made: Given) -> N
     kept = agent.get('models') or {}
     target_kept = target if 'target' in theirs else kept.get('target')
     roles_kept = roles if 'roles' in theirs else kept.get('roles') or {}
-    kinds = {role['name']: role['kind'] for role in engine.list_roles({'profile': PROFILE})['roles']} if roles else {}
-    looks = look(engine, hosts, [*([(target, 'chat')] if isinstance(target, dict) else ()),
-                                 *((binding, kinds.get(role)) for role, binding in roles.items())])
+    if named:  # nothing is kept or said of the model the agent has of its own
+        target = target_kept = None
+        kept = {name: value for name, value in kept.items() if name != 'target'}
     # What the model of the session is judged by: the default's own, or, where the agent that named one names none now, that one.
     first = project_models.entry(target, target_kept) or project_models.entry(kept.get('target'), kept.get('target'))
     others = {**({} if 'roles' in theirs else bound(kept.get('roles'))), **roles}
     made.led = project_models.part(made.project['id'], first, {
         role: project_models.entry(binding, bound(roles_kept).get(role) or binding) for role, binding in others.items()})
     made.elsewhere = _elsewhere(hosts, types, [entry for entry in (first, *((made.led or {}).get('roles') or {}).values()) if entry])
+    if before is not None:
+        before(made.led, hosts, types, target if isinstance(target, dict) else None, roles)
+    kinds = {role['name']: role['kind'] for role in engine.list_roles({'profile': profile})['roles']} if roles else {}
+    looks = look(engine, hosts, [*([(target, 'chat')] if isinstance(target, dict) else ()),
+                                 *((binding, kinds.get(role)) for role, binding in roles.items())])
     if isinstance(target, dict):
         made.model = model_of(looks, target, 'chat', target_kept)
         if made.model is None:
@@ -307,6 +314,7 @@ def _agent(engine: Any, hosts: dict, types: dict, agent: dict, made: Given) -> N
     for role, binding in roles.items():
         model = model_of(looks, binding, kinds.get(role), roles_kept.get(role))
         if model is None:
+            made.roles_gone.append((line(role), line(binding['model']), host_words(hosts.get(binding['hostId']), bound(roles_kept).get(role))))
             made.left.append(_('The project’s model for the role {role}, {model}, is not here, so the role has the one set in '
                                'Preferences.').format(role=line(role), model=line(binding['model'])))
         else:
@@ -395,8 +403,12 @@ def kept_words(given: Given) -> List[str]:
     return []
 
 
-def given(engine: Any, project: dict, kind: str) -> Given:
-    """What the project gives a tab of this kind now (see the module)."""
+def given(engine: Any, project: dict, kind: str, profile: str = PROFILE, named: bool = False, before: Optional[Callable] = None) -> Given:
+    """What the project gives a tab of this kind now (see the module), or a command's session of it (`cli.in_project`), whose `profile` is
+    `cli`: the person's settings no default asks less than are that profile's. A command says two things more: `named`, that it names
+    the session's model itself, so the default's own is left out of all of it; and `before`, called before any host is asked whether it
+    has a model, with the part `projectModels`, the hosts by id, the names of their types, the default's own model (None for none) and
+    those of its roles."""
     made, defaults = Given(project, kind), project['defaults']
     if kind not in KINDS or not defaults:
         return made
@@ -405,13 +417,15 @@ def given(engine: Any, project: dict, kind: str) -> Given:
     types = {kind['provider']: kind['label'] for kind in listing.get('types') or ()}
     if kind == 'agent':
         if defaults.get('agent'):
-            _agent(engine, hosts, types, defaults['agent'], made)
+            _agent(engine, hosts, types, defaults['agent'], made, profile, named, before)
     else:
         kept = (defaults.get('models') or {}).get(kind)
-        if kept is not None:
-            made.model = model_of(look(engine, hosts, [(kept, kind)]), kept, kind, kept)
+        if kept is not None and not named:
             entry = project_models.entry(kept, kept)
             made.led = project_models.part(project['id'], entry)
+            if before is not None:
+                before(made.led, hosts, types, kept, {})
+            made.model = model_of(look(engine, hosts, [(kept, kind)]), kept, kind, kept)
             made.elsewhere = _elsewhere(hosts, types, [entry] if entry else [])
             if made.model is None:
                 made.model_gone = line(kept['model']), host_words(hosts.get(kept['hostId']), kept)

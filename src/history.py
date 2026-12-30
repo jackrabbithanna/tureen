@@ -21,7 +21,8 @@ DRAFT_MODES = (*LISTED, 'generate')
 # The origin of the history's sessions; the activity record's are the others' (`ACTIVITY`), and a `tool` run's of
 # any origin, listed with them (`ACTIVITY_KINDS`).
 HISTORY = 'window'
-ACTIVITY = ('cli', 'mcp')
+COMMAND = 'cli'
+ACTIVITY = (COMMAND, 'mcp')
 # A quick ask's session: a chat no list shows, deleted as its window closes and swept as the daemon starts.
 QUICK = 'quick'
 # The origins a listing may ask for: every one but `QUICK`.

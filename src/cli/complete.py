@@ -9,7 +9,8 @@ each: each id), `settings`
 (`settings/get`: each key), `chat-roles`, `decision-roles` and `image-roles` (`roles/list`: each name of a role of
 that kind the user added; the scripts name the built-in ones), `recipes` (`recipes/list`: each name), `agents`
 (`agents/list`: each saved agent's name, WP-273), `skills` (`skills/list`: the name of each skill outside a project,
-WP-296) and `library-skills` (of those, the ones in Tureen's library, which alone are updated and removed, WP-311). `variables
+WP-296), `library-skills` (of those, the ones in Tureen's library, which alone are updated and removed, WP-311), and `projects`
+(`projects/list`: the name of each project that is not archived, WP-442). `variables
 RECIPE [PREFIX]` gives the variables of the kept recipe named `RECIPE` (`recipes/get`), each as `NAME=`, what
 `tureen recipe run --var` takes. Each is a Read call the daemon answers from its own stores; none makes it ask a host.
 Models are not completed: `models/list` asks the host for its list whenever the daemon has none at hand.
@@ -99,6 +100,12 @@ def library_skills(call: Call) -> list:
     return [skill.get('name') for skill in _listed(call('skills/list', {}), 'skills') if skill.get('place') == 'library']
 
 
+def projects(call: Call) -> list:
+    # One that begins with a dash would be read as an option after `--project`.
+    return [project.get('name') for project in _listed(call('projects/list', {}), 'projects')
+            if project.get('archivedAt') is None and not str(project.get('name')).startswith('-')]
+
+
 def variables(call: Call, recipe: str) -> list:
     """The variables of the kept recipe named `recipe`, each as `NAME=`."""
     found = call('recipes/get', {'name': recipe})
@@ -109,7 +116,8 @@ def variables(call: Call, recipe: str) -> list:
 
 KINDS = {'hosts': hosts, 'collections': collections, 'tools': tools, 'sessions': sessions, 'settings': settings,
          'chat-roles': roles_of('chat'), 'decision-roles': roles_of('decision'), 'image-roles': roles_of('image'),
-         'recipes': recipes, 'agents': agents, 'skills': skills, 'library-skills': library_skills}
+         'recipes': recipes, 'agents': agents, 'skills': skills, 'library-skills': library_skills,
+         'projects': projects}
 # The kinds that take an argument before the prefix: the recipe whose variables are given.
 GIVEN = {'variables': variables}
 

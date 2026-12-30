@@ -215,7 +215,8 @@ class SessionCalls(own.Part):
         one origin or a list of them (the activity's two, `cli` and `mcp`, in one list); without, every origin but a
         quick ask's (`quick`), which no listing shows. With `projectId`, the history's sessions of that project (null: those
         in none), the pinned first and then the one last active first (`history.session_page`); an origin asked beside
-        it stands, and with `states` beside it, only those in one of these states, null for in none."""
+        it stands, and with `states` beside it, only those in one of these states, null for in none. One of the activity's among them
+        says when the sweep removes it (`removedAt`, `_removals`), where it has no run under way and the activity is not kept for ever."""
         params = own.params('sessions/list', self._in(params or {}))
         limit, of_project = params.get('limit', own.PAGE), 'projectId' in params
         if 'states' in params and not of_project:
@@ -226,6 +227,8 @@ class SessionCalls(own.Part):
                                                      if of_project else {}))
         rows, following = own.page(rows, limit, lambda row: (
             *((int(row['is_pinned']), float(row['updated_at'])) if of_project else (float(row['created_at']),)), row['id']))
+        if of_project:
+            self._removals(rows)
         return self._out(dict({'sessions': [own.session(row) for row in rows]},
                               **({'nextCursor': following} if following else {})))
 
@@ -636,6 +639,17 @@ class SessionCalls(own.Part):
             self._sessions_changed(deleted)
         log.info('The activity sweep deleted %d sessions', len(deleted))
         return len(deleted)
+
+    def _removals(self, rows: list) -> None:
+        """Give each of the activity's sessions among `rows` when the sweep may remove it (`removed_at`), by the sweep's own
+        reckoning: `_keep_days` after its last activity (`RunStore.last_active`). None for one it would leave."""
+        activity = [row['id'] for row in rows if history.is_activity(row)]
+        days = self._keep_days() if activity else 0
+        if days:
+            last = self.run_store.last_active(activity)
+            for row in rows:
+                if row['id'] in last:
+                    row['removed_at'] = last[row['id']] + days * DAY
 
     def _keep_days(self) -> int:
         """`activity.keep_days` as the sweep reads it, one value for a command's sessions and an outside client's

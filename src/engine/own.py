@@ -104,12 +104,13 @@ def _list(name: str, item: str) -> dict:
 DEFS: dict = {
     # Records. `projectId` is the project a session or a draft is in (`engine.projects`), null for none; `state` what a
     # session's newest run makes of it (`session_states`), null for none, and `ahead`, which `sessions/get` alone gives, how
-    # many queued runs begin before its queued one.
+    # many queued runs begin before its queued one. `removedAt`, which `sessions/list` with `projectId` alone gives: when the activity's
+    # sweep removes it (WP-442).
     'Session': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'isPinned': {'type': 'boolean'},
                         'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
                         'createdAt': TIME, 'updatedAt': TIME,
                         'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}, 'projectId': NULL_ID,
-                        'state': SESSION_STATE}, {'ahead': COUNT}),
+                        'state': SESSION_STATE}, {'ahead': COUNT, 'removedAt': TIME}),
     # A session's approval of its plan (step 12, WP-285): when, in which run, and which version of the plan document
     # (WP-331; not there for steps approved with no document); its text is `sessions/plan`'s.
     'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}},
@@ -746,15 +747,15 @@ PROJECT_USED_FOLDERS = 200
 # How many agents' sessions of a project are looked at for a plan with a step left, those last active; and how many files that are
 # not committed are named.
 PROJECT_PLANS, PROJECT_FILES = 20, 50
-PROJECT_ROW = {'id': ID, 'name': NAME, 'description': TEXT, 'folder': {'type': ['string', 'null']}, 'folders': WORDS,
+PROJECT_ROW = {'id': ID, 'name': NAME, 'folder': {'type': ['string', 'null']}, 'folders': WORDS,
                'archivedAt': NULL_TIME, 'createdAt': TIME, 'updatedAt': TIME, 'lastActiveAt': NULL_TIME,
                'collectionIds': {'type': 'array', 'items': ID}, 'waiting': COUNT, 'working': COUNT}
 DEFS.update({
-    'ProjectRow': _object(PROJECT_ROW),
+    'ProjectRow': _object(PROJECT_ROW, {'description': TEXT}),  # given to all but a command Tureen's agent started
     'Project': _object({**PROJECT_ROW, 'defaults': {'type': 'object'},
                         'counts': _object({name: {'type': 'integer', 'minimum': 0}
                                            for name in ('sessions', 'drafts', 'collections')},
-                                          {'notes': COUNT, 'rules': COUNT})}),
+                                          {'notes': COUNT, 'rules': COUNT})}, {'description': TEXT}),
     'projects/list#params': _object({}),
     'projects/list#result': _object({'projects': {'type': 'array', 'items': _ref('ProjectRow')}}),
     'projects/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
@@ -1687,7 +1688,8 @@ def session(row: Optional[dict]) -> Optional[dict]:
             'origin': row['origin'], 'settings': settings, 'createdAt': rec.timestamp(row['created_at']),
             'updatedAt': rec.timestamp(row['updated_at']), 'planApproval': plan_approval(row.get('plan_approval')),
             'projectId': row.get('project_id'), 'state': row['state'],
-            **({'ahead': row['ahead']} if row.get('ahead') is not None else {})}
+            **({'ahead': row['ahead']} if row.get('ahead') is not None else {}),
+            **({'removedAt': rec.timestamp(row['removed_at'])} if row.get('removed_at') is not None else {})}
 
 
 def plan_approval(value: Any) -> Optional[dict]:

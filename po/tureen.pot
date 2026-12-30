@@ -3946,6 +3946,11 @@ msgid ""
 "question."
 msgstr ""
 
+#: src/cli/main.py
+#, python-brace-format
+msgid "A name that begins with a dash is given with an equals sign: {0}"
+msgstr ""
+
 #: src/cli/main.py:76
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr ""
@@ -5106,10 +5111,91 @@ msgstr ""
 msgid "List the remembered answers to approvals"
 msgstr ""
 
-#: src/cli/rules.py:13
-msgid ""
-"The answers to approvals Tureen keeps, made with Always Allow or Never "
-"Allow. They are removed in Tureen’s window."
+#: src/cli/rules.py
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow, or with Add Never… on a project’s page. They are removed in Tureen’s window."
+msgstr ""
+
+#: src/cli/projects.py
+msgid "Sessions"
+msgstr ""
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Removed on {date}"
+msgstr ""
+
+#: src/cli/recipe.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
+msgstr ""
+
+#: src/cli/in_project.py
+msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
+msgstr ""
+
+#: src/cli/in_project.py
+msgid "Name a model with --host and --model, or a role with --role, to go on."
+msgstr ""
+
+#: src/cli/in_project.py
+msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
+msgstr ""
+
+#: src/cli/in_project.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. What the command names itself is used in place of the project’s defaults"
+msgstr ""
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "There is no project named {0}. tureen projects list gives the projects."
+msgstr ""
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model} on {host}, is gone."
+msgstr ""
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Name another with --folder."
+msgstr ""
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Near that name: {names}"
+msgstr ""
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Left out, as it is not there any more: the project’s folder {path}"
+msgstr ""
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone, and with it its model {model} on {host}."
+msgstr ""
+
+#: src/cli/chat.py
+msgid "--project cannot be given with --continue: the session keeps its project. It is moved to another in Tureen’s window."
+msgstr ""
+
+#: src/cli/projects.py
+msgid "List the projects"
+msgstr ""
+
+#: src/cli/projects.py
+msgid "Tureen’s projects: each keeps together the sessions, the folders and the collections of one piece of work. They are made and changed in Tureen’s window, and a new session is made in one with --project."
+msgstr ""
+
+#: src/cli/projects.py
+msgid "List the projects, the archived last: each one’s name, main folder, how many sessions it has, and its ID. Their descriptions are left out."
+msgstr ""
+
+#: src/cli/projects.py
+msgid "Print the projects as JSON, without their descriptions"
+msgstr ""
+
+#: src/cli/projects.py
+msgid "There is no project. Projects are made in Tureen’s window."
 msgstr ""
 
 #: src/cli/rules.py:17
@@ -22269,6 +22355,11 @@ msgstr ""
 
 #: src/engine/project_models.py
 msgid "Send a message in this session from Tureen’s window to be asked."
+msgstr ""
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Name a model with --model, or change the project’s defaults in Tureen’s window."
 msgstr ""
 
 #: src/engine/project_models.py

@@ -8867,6 +8867,11 @@ msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a q
 msgstr "tureen quick-ask öffnet nur die Schnellfrage: ein kleines Fenster, um einem Modell eine Frage zu stellen."
 
 #: src/cli/main.py
+#, python-brace-format
+msgid "A name that begins with a dash is given with an equals sign: {0}"
+msgstr "Ein Name, der mit einem Bindestrich beginnt, wird mit einem Gleichheitszeichen angegeben: {0}"
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Führen Sie tureen BEFEHL --help aus, um zu sehen, was ein Befehl annimmt."
 
@@ -10801,8 +10806,91 @@ msgid "List the remembered answers to approvals"
 msgstr "Die gemerkten Antworten auf Freigaben auflisten"
 
 #: src/cli/rules.py
-msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
-msgstr "Die Antworten auf Freigaben, die Tureen aufbewahrt, gegeben mit „Immer erlauben“ oder „Nie erlauben“. Sie werden im Fenster von Tureen entfernt."
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow, or with Add Never… on a project’s page. They are removed in Tureen’s window."
+msgstr "Die Antworten auf Freigaben, die Tureen aufbewahrt, gegeben mit „Immer erlauben“ oder „Nie erlauben“ oder mit „„Nie“ hinzufügen…“ auf der Seite eines Projekts. Sie werden im Fenster von Tureen entfernt."
+
+#: src/cli/projects.py
+msgid "Sessions"
+msgstr "Sitzungen"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Removed on {date}"
+msgstr "Wird am {date} entfernt"
+
+#: src/cli/recipe.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
+msgstr "Das Projekt, in dem die neue Sitzung angelegt wird, mit seinem Namen, wie tureen projects list ihn angibt. Ein Rezept übernimmt keine Vorgaben des Projekts: kein Modell, keinen Ordner und keine Anweisungen"
+
+#: src/cli/in_project.py
+msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
+msgstr "Diese Sitzung wurde mit dem Modell des Projekts begonnen. Setzen Sie sie im Fenster von Tureen fort, wo Sie gefragt werden."
+
+#: src/cli/in_project.py
+msgid "Name a model with --host and --model, or a role with --role, to go on."
+msgstr "Nennen Sie ein Modell mit --host und --model oder eine Rolle mit --role, um fortzufahren."
+
+#: src/cli/in_project.py
+msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
+msgstr "Nennen Sie einen Agenten mit --agent, um fortzufahren, oder ändern Sie die Vorgaben des Projekts im Fenster von Tureen."
+
+#: src/cli/in_project.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. What the command names itself is used in place of the project’s defaults"
+msgstr "Das Projekt, in dem die neue Sitzung angelegt wird, mit seinem Namen, wie tureen projects list ihn angibt. Was der Befehl selbst nennt, wird anstelle der Vorgaben des Projekts verwendet"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "There is no project named {0}. tureen projects list gives the projects."
+msgstr "Es gibt kein Projekt namens {0}. tureen projects list gibt die Projekte an."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model} on {host}, is gone."
+msgstr "Das Modell des Projekts für die Rolle {role}, {model} auf {host}, ist nicht mehr vorhanden."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Name another with --folder."
+msgstr "Der Ordner {path} des Projekts ist nicht mehr vorhanden. Nennen Sie mit --folder einen anderen."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Near that name: {names}"
+msgstr "Ähnliche Namen: {names}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Left out, as it is not there any more: the project’s folder {path}"
+msgstr "Weggelassen, da nicht mehr vorhanden: der Ordner {path} des Projekts"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone, and with it its model {model} on {host}."
+msgstr "Der Agent „{agent}“ des Projekts ist nicht mehr vorhanden und mit ihm sein Modell {model} auf {host}."
+
+#: src/cli/chat.py
+msgid "--project cannot be given with --continue: the session keeps its project. It is moved to another in Tureen’s window."
+msgstr "--project kann nicht zusammen mit --continue angegeben werden: Die Sitzung behält ihr Projekt. In ein anderes wird sie im Fenster von Tureen verschoben."
+
+#: src/cli/projects.py
+msgid "List the projects"
+msgstr "Die Projekte auflisten"
+
+#: src/cli/projects.py
+msgid "Tureen’s projects: each keeps together the sessions, the folders and the collections of one piece of work. They are made and changed in Tureen’s window, and a new session is made in one with --project."
+msgstr "Die Projekte von Tureen: Jedes hält die Sitzungen, die Ordner und die Sammlungen einer Arbeit zusammen. Sie werden im Fenster von Tureen angelegt und geändert, und mit --project wird eine neue Sitzung in einem angelegt."
+
+#: src/cli/projects.py
+msgid "List the projects, the archived last: each one’s name, main folder, how many sessions it has, and its ID. Their descriptions are left out."
+msgstr "Die Projekte auflisten, die archivierten zuletzt: jeweils Name, Hauptordner, Zahl der Sitzungen und ID. Die Beschreibungen werden weggelassen."
+
+#: src/cli/projects.py
+msgid "Print the projects as JSON, without their descriptions"
+msgstr "Die Projekte als JSON ausgeben, ohne ihre Beschreibungen"
+
+#: src/cli/projects.py
+msgid "There is no project. Projects are made in Tureen’s window."
+msgstr "Es gibt kein Projekt. Projekte werden im Fenster von Tureen angelegt."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -20824,6 +20912,11 @@ msgstr "Ab jetzt dieses verwenden"
 #: src/engine/project_models.py
 msgid "Send a message in this session from Tureen’s window to be asked."
 msgstr "Senden Sie in dieser Sitzung eine Nachricht aus dem Fenster von Tureen, um gefragt zu werden."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Name a model with --model, or change the project’s defaults in Tureen’s window."
+msgstr "{model} auf {host} ist nicht das, womit der Standard des Projekts gespeichert wurde, und Sie haben nicht zugestimmt. Es wurde nichts dorthin gesendet. Nennen Sie ein Modell mit --model oder ändern Sie die Vorgaben des Projekts im Fenster von Tureen."
 
 #: src/engine/project_models.py
 #, python-brace-format

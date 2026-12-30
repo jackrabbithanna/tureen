@@ -266,6 +266,7 @@ NOT_TAKEN = {
     ('ending_plans', 'holder'): "The window whose runs are asked about.",
     ('set_plan_use', 'holder'): "The window whose person chooses.",
     ('get_project', 'with_notes'): "The server's, by who asks (`calls.may_call`).",
+    ('list_projects', 'described'): 'The same.',
     ('send', 'holder'): "The server's, for the connection that sends (`Engine.holder`); a client's connection is "
                         "its own.",
     ('send', 'title'): "The daemon's MCP server's, in process, for the session it makes; no client sends a title.",

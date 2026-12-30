@@ -8827,6 +8827,11 @@ msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a q
 msgstr "tureen quick-ask hufungua swali la haraka pekee: dirisha dogo la kuuliza modeli swali."
 
 #: src/cli/main.py
+#, python-brace-format
+msgid "A name that begins with a dash is given with an equals sign: {0}"
+msgstr "Jina linaloanza na kistari hutolewa pamoja na alama ya sawa: {0}"
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Endesha tureen AMRI --help kuona amri inapokea nini."
 
@@ -10755,8 +10760,91 @@ msgid "List the remembered answers to approvals"
 msgstr "Orodhesha majibu yaliyokumbukwa kwa idhini"
 
 #: src/cli/rules.py
-msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
-msgstr "Majibu ya idhini ambayo Tureen huhifadhi, yaliyotolewa kwa Ruhusu kila wakati au Usiruhusu kamwe. Huondolewa katika dirisha la Tureen."
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow, or with Add Never… on a project’s page. They are removed in Tureen’s window."
+msgstr "Majibu ya idhini ambayo Tureen huhifadhi, yaliyotolewa kwa Ruhusu kila wakati au Usiruhusu kamwe, au kwa Ongeza “Kamwe”… kwenye ukurasa wa mradi. Huondolewa katika dirisha la Tureen."
+
+#: src/cli/projects.py
+msgid "Sessions"
+msgstr "Vipindi"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Removed on {date}"
+msgstr "Kitaondolewa tarehe {date}"
+
+#: src/cli/recipe.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
+msgstr "Mradi ambamo kipindi kipya hutengenezwa, kwa jina lake, kama tureen projects list inavyolitoa. Mapishi hayachukui chaguo-msingi lolote la mradi: si modeli, si folda, si maelekezo"
+
+#: src/cli/in_project.py
+msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
+msgstr "Kipindi hiki kilianzishwa kwa modeli ya mradi. Ili kusonga mbele, kiendeleze katika dirisha la Tureen, ambapo unaulizwa."
+
+#: src/cli/in_project.py
+msgid "Name a model with --host and --model, or a role with --role, to go on."
+msgstr "Taja modeli kwa --host na --model, au jukumu kwa --role, ili kuendelea."
+
+#: src/cli/in_project.py
+msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
+msgstr "Taja wakala kwa --agent ili kuendelea, au badilisha chaguo-msingi za mradi katika dirisha la Tureen."
+
+#: src/cli/in_project.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. What the command names itself is used in place of the project’s defaults"
+msgstr "Mradi ambamo kipindi kipya hutengenezwa, kwa jina lake, kama tureen projects list inavyolitoa. Kile ambacho amri yenyewe inataja hutumika badala ya chaguo-msingi za mradi"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "There is no project named {0}. tureen projects list gives the projects."
+msgstr "Hakuna mradi unaoitwa {0}. tureen projects list hutoa miradi."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model} on {host}, is gone."
+msgstr "Modeli ya mradi kwa jukumu {role}, {model} kwenye {host}, haipo tena."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Name another with --folder."
+msgstr "Folda ya mradi {path} haipo tena. Taja nyingine kwa --folder."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Near that name: {names}"
+msgstr "Yanayokaribia jina hilo: {names}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Left out, as it is not there any more: the project’s folder {path}"
+msgstr "Imeachwa, kwa kuwa haipo tena: folda ya mradi {path}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone, and with it its model {model} on {host}."
+msgstr "Wakala wa mradi “{agent}” hayupo tena, pamoja na modeli yake {model} kwenye {host}."
+
+#: src/cli/chat.py
+msgid "--project cannot be given with --continue: the session keeps its project. It is moved to another in Tureen’s window."
+msgstr "--project haiwezi kutolewa pamoja na --continue: kipindi hubaki na mradi wake. Huhamishiwa mwingine katika dirisha la Tureen."
+
+#: src/cli/projects.py
+msgid "List the projects"
+msgstr "Orodhesha miradi"
+
+#: src/cli/projects.py
+msgid "Tureen’s projects: each keeps together the sessions, the folders and the collections of one piece of work. They are made and changed in Tureen’s window, and a new session is made in one with --project."
+msgstr "Miradi ya Tureen: kila mmoja huweka pamoja vipindi, folda na mikusanyiko ya kazi moja. Hutengenezwa na kubadilishwa katika dirisha la Tureen, na kipindi kipya hutengenezwa ndani ya mmoja kwa --project."
+
+#: src/cli/projects.py
+msgid "List the projects, the archived last: each one’s name, main folder, how many sessions it has, and its ID. Their descriptions are left out."
+msgstr "Orodhesha miradi, iliyo kwenye kumbukumbu mwishoni: jina, folda kuu, idadi ya vipindi, na ID ya kila mmoja. Maelezo yake yameachwa."
+
+#: src/cli/projects.py
+msgid "Print the projects as JSON, without their descriptions"
+msgstr "Chapisha miradi kama JSON, bila maelezo yake"
+
+#: src/cli/projects.py
+msgid "There is no project. Projects are made in Tureen’s window."
+msgstr "Hakuna mradi. Miradi hutengenezwa katika dirisha la Tureen."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -20776,6 +20864,11 @@ msgstr "Tumia Hii Kuanzia Sasa"
 #: src/engine/project_models.py
 msgid "Send a message in this session from Tureen’s window to be asked."
 msgstr "Tuma ujumbe katika kipindi hiki kutoka dirisha la Tureen ili uulizwe."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Name a model with --model, or change the project’s defaults in Tureen’s window."
+msgstr "{model} kwenye {host} si ile ambayo chaguo-msingi la mradi lilihifadhiwa nayo, na hujaikubali. Hakuna kilichotumwa kwake. Taja modeli kwa --model, au badilisha chaguo-msingi za mradi katika dirisha la Tureen."
 
 #: src/engine/project_models.py
 #, python-brace-format

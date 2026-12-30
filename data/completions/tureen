@@ -2,25 +2,26 @@
 #
 # Installed where bash-completion looks for it (data/meson.build). The commands and their options are fixed text,
 # kept in step with the command line's parsers by tests/test_cli_complete.py. The names of hosts, collections,
-# tools, sessions, settings, recipes, saved agents, skills, a recipe's variables and the roles the user added come from
+# tools, sessions, settings, recipes, saved agents, projects, skills, a recipe's variables and the roles the user added come from
 # `tureen complete`, which asks a Tureen that is running and never starts one: with none running, nothing is offered.
 # Each name is inserted quoted as one word (printf %q).
 
 # The options that take a value, in every command that has them; but --file of `recipe run` takes none, nor does --yes of
 # `skills` or `revert`.
-_tureen_valued='--agent --allow-folder --args --budget --context-size --continue --count --criteria --document --fallback --file --folder --format --from --host --image --keep --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --query --question --role --run --schema --skill --sort --state --system --tool --tools --var --version --yes'
+_tureen_valued='--agent --allow-folder --args --budget --context-size --continue --count --criteria --document --fallback --file --folder --format --from --host --image --keep --kind --limit --max-minutes --max-turns --model -o --output --page --place --profile --project --query --question --role --run --schema --skill --sort --state --system --tool --tools --var --version --yes'
 # The commands that hold commands of their own.
-_tureen_groups='agents collections history hosts memory recipe rules settings skills tools'
+_tureen_groups='agents collections history hosts memory projects recipe rules settings skills tools'
 
 _tureen_actions()
 {
     case $1 in
-        '') echo 'agents chat collections decide diagram history hosts image mcp memory models quick-ask recipe revert rules run search settings skills tools' ;;
+        '') echo 'agents chat collections decide diagram history hosts image mcp memory models projects quick-ask recipe revert rules run search settings skills tools' ;;
         'agents') echo 'list show import export delete' ;;
         'collections') echo 'list create add build delete' ;;
         'history') echo 'list show plan changes compact export' ;;
         'hosts') echo 'list test account' ;;
         'memory') echo 'list' ;;
+        'projects') echo 'list' ;;
         'recipe') echo 'list show run import export' ;;
         'rules') echo 'list' ;;
         'settings') echo 'list get model export import' ;;
@@ -40,14 +41,14 @@ _tureen_options()
         'agents import') echo '-h --help --dry-run --json' ;;
         'agents export') echo '-h --help -o --output' ;;
         'agents delete') echo '-h --help --yes-delete' ;;
-        'chat') echo "-h --help --system --image --document --file --schema --tool --continue --host --model --role $run" ;;
+        'chat') echo "-h --help --system --image --document --file --schema --tool --continue --host --model --role --project $run" ;;
         'collections') echo '-h --help' ;;
         'collections list') echo '-h --help --json' ;;
         'collections create') echo '-h --help --host --model --json' ;;
         'collections add') echo '-h --help' ;;
         'collections build') echo '-h --help' ;;
         'collections delete') echo '-h --help --yes-delete' ;;
-        'decide') echo "-h --help --state --question --criteria --image --host --model --role $run" ;;
+        'decide') echo "-h --help --state --question --criteria --image --host --model --role --project $run" ;;
         'diagram') echo '-h --help -o --output --check --dark --json' ;;
         'history') echo '-h --help' ;;
         'history list') echo '-h --help --activity --kind --limit --json' ;;
@@ -60,22 +61,24 @@ _tureen_options()
         'hosts list') echo '-h --help --json' ;;
         'hosts test') echo '-h --help --json' ;;
         'hosts account') echo '-h --help --json' ;;
-        'image') echo "-h --help -o --output --count --host --model --role $run" ;;
+        'image') echo "-h --help -o --output --count --host --model --role --project $run" ;;
         'mcp') echo '' ;;
         'memory') echo '-h --help' ;;
         'memory list') echo '-h --help --folder --everywhere --json' ;;
         'models') echo "-h --help --kind --host --query --limit $run" ;;
+        'projects') echo '-h --help' ;;
+        'projects list') echo '-h --help --json' ;;
         'quick-ask') echo '' ;;
         'recipe') echo '-h --help' ;;
         'recipe list') echo '-h --help --json' ;;
         'recipe show') echo '-h --help --json' ;;
-        'recipe run') echo "-h --help --file --name --var --explain --folder --allow-folder $run" ;;
+        'recipe run') echo "-h --help --file --name --var --explain --folder --allow-folder --project $run" ;;
         'recipe import') echo '-h --help --dry-run --json' ;;
         'recipe export') echo '-h --help -o --output' ;;
         'revert') echo '-h --help --run --file --yes --anyway' ;;
         'rules') echo '-h --help' ;;
         'rules list') echo '-h --help --json' ;;
-        'run') echo "-h --help --agent --tools --system --max-turns --max-minutes --plan-first --no-skills --skill --folder --allow-folder --host --model --role $run" ;;
+        'run') echo "-h --help --agent --tools --system --max-turns --max-minutes --plan-first --no-skills --skill --folder --allow-folder --host --model --role --project $run" ;;
         'search') echo "-h --help --count --budget $run" ;;
         'settings') echo '-h --help' ;;
         'settings list') echo '-h --help --profile --json' ;;
@@ -162,6 +165,7 @@ _tureen_value()
         --tools) _tureen_tool_set ;;
         --continue) _tureen_names sessions ;;
         --agent) _tureen_names agents ;;
+        --project) _tureen_names projects ;;
         --skill) [[ $1 == 'run' ]] && _tureen_names skills ;;
         --var) [[ $1 == 'recipe run' ]] && _tureen_variables ;;
         --image|--document|--file|--schema|-o|--output) _tureen_files '' ;;

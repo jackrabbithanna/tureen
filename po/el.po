@@ -8853,6 +8853,11 @@ msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a q
 msgstr "Η εντολή tureen quick-ask ανοίγει μόνο τη γρήγορη ερώτηση: ένα μικρό παράθυρο για να κάνετε μια ερώτηση σε ένα μοντέλο."
 
 #: src/cli/main.py
+#, python-brace-format
+msgid "A name that begins with a dash is given with an equals sign: {0}"
+msgstr "Ένα όνομα που αρχίζει με παύλα δίνεται με σύμβολο ίσον: {0}"
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "Εκτελέστε tureen ΕΝΤΟΛΗ --help για να δείτε τι δέχεται μια εντολή."
 
@@ -10793,8 +10798,91 @@ msgid "List the remembered answers to approvals"
 msgstr "Λίστα των απομνημονευμένων απαντήσεων σε εγκρίσεις"
 
 #: src/cli/rules.py
-msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
-msgstr "Οι απαντήσεις σε εγκρίσεις που φυλάσσει το Tureen, δοσμένες με «Να επιτρέπεται πάντα» ή «Να μην επιτρέπεται ποτέ». Αφαιρούνται στο παράθυρο του Tureen."
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow, or with Add Never… on a project’s page. They are removed in Tureen’s window."
+msgstr "Οι απαντήσεις σε εγκρίσεις που φυλάσσει το Tureen, δοσμένες με «Να επιτρέπεται πάντα» ή «Να μην επιτρέπεται ποτέ», ή με «Προσθήκη «Ποτέ»…» στη σελίδα ενός έργου. Αφαιρούνται στο παράθυρο του Tureen."
+
+#: src/cli/projects.py
+msgid "Sessions"
+msgstr "Συνεδρίες"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Removed on {date}"
+msgstr "Αφαιρείται στις {date}"
+
+#: src/cli/recipe.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
+msgstr "Το έργο στο οποίο δημιουργείται η νέα συνεδρία, με το όνομά του, όπως το δίνει το tureen projects list. Μια συνταγή δεν παίρνει καμία προεπιλογή του έργου: ούτε μοντέλο, ούτε φάκελο, ούτε οδηγίες"
+
+#: src/cli/in_project.py
+msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
+msgstr "Αυτή η συνεδρία ξεκίνησε με το μοντέλο του έργου. Για να προχωρήσετε, συνεχίστε την στο παράθυρο του Tureen, όπου θα ερωτηθείτε."
+
+#: src/cli/in_project.py
+msgid "Name a model with --host and --model, or a role with --role, to go on."
+msgstr "Δώστε ένα μοντέλο με --host και --model, ή έναν ρόλο με --role, για να συνεχίσετε."
+
+#: src/cli/in_project.py
+msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
+msgstr "Δώστε έναν πράκτορα με --agent για να συνεχίσετε, ή αλλάξτε τις προεπιλογές του έργου στο παράθυρο του Tureen."
+
+#: src/cli/in_project.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. What the command names itself is used in place of the project’s defaults"
+msgstr "Το έργο στο οποίο δημιουργείται η νέα συνεδρία, με το όνομά του, όπως το δίνει το tureen projects list. Ό,τι ορίζει η ίδια η εντολή χρησιμοποιείται αντί για τις προεπιλογές του έργου"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "There is no project named {0}. tureen projects list gives the projects."
+msgstr "Δεν υπάρχει έργο με όνομα {0}. Το tureen projects list δίνει τα έργα."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model} on {host}, is gone."
+msgstr "Το μοντέλο του έργου για τον ρόλο {role}, {model} στο {host}, δεν υπάρχει πια."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Name another with --folder."
+msgstr "Ο φάκελος {path} του έργου δεν υπάρχει πια. Δώστε άλλον με --folder."
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Near that name: {names}"
+msgstr "Κοντά σε αυτό το όνομα: {names}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Left out, as it is not there any more: the project’s folder {path}"
+msgstr "Παραλείφθηκε, καθώς δεν υπάρχει πια: ο φάκελος {path} του έργου"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone, and with it its model {model} on {host}."
+msgstr "Ο πράκτορας «{agent}» του έργου δεν υπάρχει πια, και μαζί του το μοντέλο του {model} στο {host}."
+
+#: src/cli/chat.py
+msgid "--project cannot be given with --continue: the session keeps its project. It is moved to another in Tureen’s window."
+msgstr "Το --project δεν μπορεί να δοθεί μαζί με το --continue: η συνεδρία κρατά το έργο της. Μετακινείται σε άλλο στο παράθυρο του Tureen."
+
+#: src/cli/projects.py
+msgid "List the projects"
+msgstr "Λίστα των έργων"
+
+#: src/cli/projects.py
+msgid "Tureen’s projects: each keeps together the sessions, the folders and the collections of one piece of work. They are made and changed in Tureen’s window, and a new session is made in one with --project."
+msgstr "Τα έργα του Tureen: καθένα κρατά μαζί τις συνεδρίες, τους φακέλους και τις συλλογές μιας εργασίας. Δημιουργούνται και αλλάζουν στο παράθυρο του Tureen, και μια νέα συνεδρία δημιουργείται σε ένα με --project."
+
+#: src/cli/projects.py
+msgid "List the projects, the archived last: each one’s name, main folder, how many sessions it has, and its ID. Their descriptions are left out."
+msgstr "Λίστα των έργων, με τα αρχειοθετημένα τελευταία: το όνομα, ο κύριος φάκελος, πόσες συνεδρίες έχει και το ID του καθενός. Οι περιγραφές τους παραλείπονται."
+
+#: src/cli/projects.py
+msgid "Print the projects as JSON, without their descriptions"
+msgstr "Εκτύπωση των έργων ως JSON, χωρίς τις περιγραφές τους"
+
+#: src/cli/projects.py
+msgid "There is no project. Projects are made in Tureen’s window."
+msgstr "Δεν υπάρχει κανένα έργο. Τα έργα δημιουργούνται στο παράθυρο του Tureen."
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -20818,6 +20906,11 @@ msgstr "Χρήση αυτού από εδώ και πέρα"
 #: src/engine/project_models.py
 msgid "Send a message in this session from Tureen’s window to be asked."
 msgstr "Στείλτε ένα μήνυμα σε αυτή τη συνεδρία από το παράθυρο του Tureen για να ερωτηθείτε."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Name a model with --model, or change the project’s defaults in Tureen’s window."
+msgstr "Το {model} στο {host} δεν είναι αυτό με το οποίο αποθηκεύτηκε η προεπιλογή του έργου και δεν έχετε πει ναι. Δεν του στάλθηκε τίποτα. Δώστε ένα μοντέλο με --model, ή αλλάξτε τις προεπιλογές του έργου στο παράθυρο του Tureen."
 
 #: src/engine/project_models.py
 #, python-brace-format

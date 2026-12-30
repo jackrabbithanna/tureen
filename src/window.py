@@ -1360,10 +1360,11 @@ class TureenWindow(Adw.ApplicationWindow):
     def _see_session(self):
         self._seeing = 0
         if not self._shutting_down:
-            self._mark_seen(self.session_in_view())
+            self.mark_seen(self.session_in_view())
         return GLib.SOURCE_REMOVE
 
-    def _mark_seen(self, session_id):
+    def mark_seen(self, session_id):
+        """What came of the session's newest run is read: its tab is in view, or the Activity window shows it."""
         if session_id is None or getattr(self.context.services.control, 'closed', False):
             return
         engine = self.context.engine

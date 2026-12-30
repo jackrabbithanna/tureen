@@ -8774,6 +8774,11 @@ msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a q
 msgstr "tureen quick-ask केवल त्वरित प्रश्न खोलता है: किसी मॉडल से प्रश्न पूछने के लिए एक छोटी विंडो।"
 
 #: src/cli/main.py
+#, python-brace-format
+msgid "A name that begins with a dash is given with an equals sign: {0}"
+msgstr "डैश से शुरू होने वाला नाम बराबर के चिह्न के साथ दिया जाता है: {0}"
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "कोई कमांड क्या लेता है, यह देखने के लिए tureen कमांड --help चलाएँ।"
 
@@ -10697,8 +10702,91 @@ msgid "List the remembered answers to approvals"
 msgstr "अनुमोदनों के याद रखे गए उत्तर सूचीबद्ध करें"
 
 #: src/cli/rules.py
-msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
-msgstr "Tureen द्वारा रखे गए अनुमोदनों के उत्तर, जो हमेशा अनुमति दें या कभी अनुमति न दें से दिए गए। इन्हें Tureen की विंडो में हटाया जाता है।"
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow, or with Add Never… on a project’s page. They are removed in Tureen’s window."
+msgstr "Tureen द्वारा रखे गए अनुमोदनों के उत्तर, जो हमेशा अनुमति दें या कभी अनुमति न दें से, या किसी प्रोजेक्ट के पृष्ठ पर “कभी नहीं” जोड़ें… से दिए गए। इन्हें Tureen की विंडो में हटाया जाता है।"
+
+#: src/cli/projects.py
+msgid "Sessions"
+msgstr "सत्र"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Removed on {date}"
+msgstr "{date} को हटाया जाएगा"
+
+#: src/cli/recipe.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
+msgstr "वह प्रोजेक्ट जिसमें नया सत्र बनाया जाता है, अपने नाम से, जैसा tureen projects list देता है। रेसिपी प्रोजेक्ट का कोई डिफ़ॉल्ट नहीं लेती: न मॉडल, न फ़ोल्डर, न निर्देश"
+
+#: src/cli/in_project.py
+msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
+msgstr "यह सत्र प्रोजेक्ट के मॉडल से शुरू हुआ था। आगे बढ़ने के लिए इसे Tureen की विंडो में जारी रखें, जहाँ आपसे पूछा जाता है।"
+
+#: src/cli/in_project.py
+msgid "Name a model with --host and --model, or a role with --role, to go on."
+msgstr "आगे बढ़ने के लिए --host और --model से कोई मॉडल, या --role से कोई भूमिका बताएँ।"
+
+#: src/cli/in_project.py
+msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
+msgstr "आगे बढ़ने के लिए --agent से कोई एजेंट बताएँ, या Tureen की विंडो में प्रोजेक्ट के डिफ़ॉल्ट बदलें।"
+
+#: src/cli/in_project.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. What the command names itself is used in place of the project’s defaults"
+msgstr "वह प्रोजेक्ट जिसमें नया सत्र बनाया जाता है, अपने नाम से, जैसा tureen projects list देता है। कमांड जो स्वयं बताता है, वह प्रोजेक्ट के डिफ़ॉल्ट की जगह इस्तेमाल होता है"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "There is no project named {0}. tureen projects list gives the projects."
+msgstr "{0} नाम का कोई प्रोजेक्ट नहीं है। tureen projects list प्रोजेक्ट देता है।"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model} on {host}, is gone."
+msgstr "भूमिका {role} के लिए प्रोजेक्ट का मॉडल, {host} पर {model}, अब नहीं है।"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Name another with --folder."
+msgstr "प्रोजेक्ट का फ़ोल्डर {path} अब वहाँ नहीं है। --folder से कोई दूसरा बताएँ।"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Near that name: {names}"
+msgstr "उस नाम से मिलते-जुलते: {names}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Left out, as it is not there any more: the project’s folder {path}"
+msgstr "छोड़ दिया गया, क्योंकि यह अब वहाँ नहीं है: प्रोजेक्ट का फ़ोल्डर {path}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone, and with it its model {model} on {host}."
+msgstr "प्रोजेक्ट का एजेंट “{agent}” अब नहीं है, और उसके साथ {host} पर उसका मॉडल {model} भी।"
+
+#: src/cli/chat.py
+msgid "--project cannot be given with --continue: the session keeps its project. It is moved to another in Tureen’s window."
+msgstr "--project को --continue के साथ नहीं दिया जा सकता: सत्र अपना प्रोजेक्ट रखता है। उसे Tureen की विंडो में दूसरे प्रोजेक्ट में ले जाया जाता है।"
+
+#: src/cli/projects.py
+msgid "List the projects"
+msgstr "प्रोजेक्ट सूचीबद्ध करें"
+
+#: src/cli/projects.py
+msgid "Tureen’s projects: each keeps together the sessions, the folders and the collections of one piece of work. They are made and changed in Tureen’s window, and a new session is made in one with --project."
+msgstr "Tureen के प्रोजेक्ट: हर एक किसी एक काम के सत्रों, फ़ोल्डरों और संग्रहों को साथ रखता है। वे Tureen की विंडो में बनाए और बदले जाते हैं, और --project से किसी एक में नया सत्र बनाया जाता है।"
+
+#: src/cli/projects.py
+msgid "List the projects, the archived last: each one’s name, main folder, how many sessions it has, and its ID. Their descriptions are left out."
+msgstr "प्रोजेक्ट सूचीबद्ध करें, संग्रहीत वाले अंत में: हर एक का नाम, मुख्य फ़ोल्डर, उसमें कितने सत्र हैं, और उसका ID। उनके विवरण छोड़ दिए जाते हैं।"
+
+#: src/cli/projects.py
+msgid "Print the projects as JSON, without their descriptions"
+msgstr "प्रोजेक्ट JSON के रूप में छापें, उनके विवरण के बिना"
+
+#: src/cli/projects.py
+msgid "There is no project. Projects are made in Tureen’s window."
+msgstr "कोई प्रोजेक्ट नहीं है। प्रोजेक्ट Tureen की विंडो में बनाए जाते हैं।"
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -20718,6 +20806,11 @@ msgstr "अब से इसका उपयोग करें"
 #: src/engine/project_models.py
 msgid "Send a message in this session from Tureen’s window to be asked."
 msgstr "पूछे जाने के लिए Tureen की विंडो से इस सत्र में एक संदेश भेजें।"
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Name a model with --model, or change the project’s defaults in Tureen’s window."
+msgstr "{host} पर {model} वह नहीं है जिसके साथ प्रोजेक्ट का डिफ़ॉल्ट सहेजा गया था, और आपने इसके लिए हाँ नहीं कहा है। उसे कुछ नहीं भेजा गया। --model से कोई मॉडल बताएँ, या Tureen की विंडो में प्रोजेक्ट के डिफ़ॉल्ट बदलें।"
 
 #: src/engine/project_models.py
 #, python-brace-format

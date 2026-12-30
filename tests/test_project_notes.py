@@ -444,7 +444,7 @@ class RecipeTests(ProjectNotes, RecipeAgentCase):
 
 class MarkedTests(ProjectNotes, test_mcp_agent_runs.Case):
     def test_how_many_notes_is_told_to_those_alone_who_may_list_them(self):
-        project = self.project()
+        project = self.project(description='Grey ones.')
         self.note('Of Heron.', project=project)
 
         def asked(kind, marked, method, params):
@@ -461,7 +461,12 @@ class MarkedTests(ProjectNotes, test_mcp_agent_runs.Case):
             for marked in (False, True):
                 with self.subTest(kind=kind, marked=marked):
                     for named in ({'id': project}, {'name': 'Heron'}):
-                        counts = asked(kind, marked, 'projects/get', named)['counts']
+                        found = asked(kind, marked, 'projects/get', named)
+                        listed, = [each for each in asked(kind, marked, 'projects/list', {})['projects'] if each['id'] == project]
+                        for given in (found, listed):  # nor is it told what the person wrote of the project (WP-442)
+                            self.assertEqual(given.get('description', 'absent'), 'absent' if marked else 'Grey ones.')
+                        self.assertEqual({name: value for name, value in found.items() if name in listed}, listed)
+                        counts = found['counts']
                         self.assertEqual(counts, {'sessions': 0, 'drafts': 0, 'collections': 0, 'rules': 0, **({} if marked else {'notes': 1})})
                     if marked:
                         with self.assertRaises(EngineError):

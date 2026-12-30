@@ -13,7 +13,8 @@ read, a question given twice, criteria given twice for one question or for a que
 
 **The model:** `--host` and `--model`, or `--role` (`model_options`); with none of them, none is named and the tool
 uses its own role, `judge`, and that role's binding. A role with no binding is the tool's error, in its words: the
-role is not bound to a model this run may use, and a model is to be named instead (status 1).
+role is not bound to a model this run may use, and a model is to be named instead (status 1). With `--project`, the
+project's model for decisions is named (`in_project`).
 
 **Images** (`--image`, at most `IMAGES`) are read by the command and sent as bytes (`files`), each named in the
 arguments as `{"ref": "attachment#k"}`."""
@@ -21,7 +22,7 @@ import json
 from gettext import gettext as _
 from typing import Optional
 
-from . import files, model_options, options, statuses
+from . import files, in_project, model_options, options, statuses
 from .output import flat
 
 TYPES = ('noul', 'choice', 'score', 'box')
@@ -47,6 +48,7 @@ def add(commands):
     decide.add_argument('--image', dest='images', action='append', default=[], metavar=_('FILE'),
                         help=_('An image the questions are also about. May be given more than once'))
     model_options.add(decide)
+    in_project.add(decide)
     options.add(decide)
     decide.set_defaults(run=run_decide)
 
@@ -132,9 +134,14 @@ def run_decide(arguments, service) -> int:
     images = [files.read(path, output) for path in arguments.images]
     if None in images:
         return statuses.USAGE
+    place, project = in_project.read(arguments, service), None
     model = model_options.read(arguments, service, default=False)
     if model is None:
         return statuses.USAGE
+    if place is not None:
+        given, project = in_project.taken(service, place, 'decision', in_project.named_model(arguments))
+        if given.model is not None:
+            model = model_options.Chosen(given.model.host_id, given.model.model, host_id=True)
     from ..engine import records as rec
     from . import approver
     given = {'state': arguments.state, 'questions': asked, **model.arguments()}
@@ -150,7 +157,8 @@ def run_decide(arguments, service) -> int:
             parts = [rec.text_part('decide'), *files.send(service, images)]
     except files.Interrupted as stopped:
         return 128 + stopped.number
-    return approver.run(service, record, parts, chosen, answer=lambda result: answers(result, list(asked)))
+    return approver.run(service, record, parts, chosen, answer=lambda result: answers(result, list(asked)),
+                        project=project)
 
 
 def value_text(answer) -> str:

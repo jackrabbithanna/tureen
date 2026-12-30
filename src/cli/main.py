@@ -55,6 +55,8 @@ class Parser(argparse.ArgumentParser):
     def error(self, message):
         self.print_usage(self._output().err)
         self._output().say(message)
+        if getattr(sys.exc_info()[1], 'argument_name', None) == '--project':  # it got no name, or one that reads as an option
+            self._output().say(_('A name that begins with a dash is given with an equals sign: {0}').format('--project=-x'))
         raise Stop(statuses.USAGE)
 
     def exit(self, status=0, message=None):

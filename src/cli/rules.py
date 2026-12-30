@@ -14,7 +14,8 @@ from . import statuses
 def add(commands):
     rules = commands.add_parser('rules', help=_('List the remembered answers to approvals'),
                                 description=_('The answers to approvals Tureen keeps, made with Always Allow or Never '
-                                              'Allow. They are removed in Tureen’s window.'))
+                                              'Allow, or with Add Never… on a project’s page. They are removed in '
+                                              'Tureen’s window.'))
     actions = rules.add_subparsers(title=_('Commands'), metavar=_('COMMAND'))
     rules.set_defaults(run=None, parser=rules)
     listing = actions.add_parser('list', help=_('List the rules'),

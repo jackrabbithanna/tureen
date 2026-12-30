@@ -22,6 +22,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen search COLLECTION QUERY` | Prints the passages of a collection nearest a query |
 | `tureen models` | Lists the models commands may use, by host |
 | `tureen hosts list`, `hosts test [NAME]`, `hosts account NAME` | Lists the hosts; asks whether they answer; shows what is left on a gateway's account |
+| `tureen projects list` | Lists your [projects](#projects), so that one can be named with `--project` |
 | `tureen tools list`, `tools call NAME` | Lists Tureen's tools, and the outside MCP servers' tools you accepted; calls one |
 | `tureen history list`, `show ID`, `plan ID`, `changes ID`, `compact ID`, `export ID` | Lists, shows, [compacts](#history) and exports sessions, and prints an agent's plan and the files its runs changed |
 | `tureen revert SESSION` | Puts back the [files a run changed](#revert), once asked |
@@ -37,7 +38,7 @@ The examples below use a host named **Lab Box** with the short name `lab`, a cha
 | `tureen mcp` | Serves Tureen's tools to an MCP client over standard input and output: see [MCP server](mcp-server.md) |
 | `tureen quick-ask` | Opens quick ask, a small window for a question, starting Tureen if it is not running; takes no arguments and prints nothing: see [Quick ask](desktop.md#quick-ask) |
 
-Hosts, settings, rules and notes are changed in the window only, but for the notification switches `settings import` sets at once and a model's context size and fallback models, which `settings model` sets, and recipes and saved agents are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models`, `tools call` and `history compact` start a *run* in the daemon and follow it to its end; the others, `models --kind embedding` and [named ChatGPT listings](#chatgpt) make plain calls.
+Hosts, projects, settings, rules and notes are changed in the window only, but for the notification switches `settings import` sets at once and a model's context size and fallback models, which `settings model` sets, and recipes and saved agents are made and changed there. `chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models`, `tools call` and `history compact` start a *run* in the daemon and follow it to its end; the others, `models --kind embedding` and [named ChatGPT listings](#chatgpt) make plain calls.
 
 ### Choosing a model
 
@@ -56,6 +57,52 @@ tureen models --host OpenAI --query luna
 ```
 
 `--kind embedding` lists the embedding models a collection can use (see [collections](#collections)). It starts no run: it asks each host whose type can embed for its list, as `hosts test` asks a host, and prints every model each gives, with its host and whether the host is paid. A host that did not answer is named on standard error. With `--json` it prints one JSON object, `{"hosts": [{"id", "name", "paid", "models": [...]}], "unavailable": [...]}`. `--trace`, `--no-stream`, `--yes`, `--ask-window`, `--save` and `--no-log`, and `--host`, `--query` and `--limit`, mean nothing here and are refused as bad arguments.
+
+### Projects
+
+```sh
+tureen projects list
+tureen run --project "Garden survey" "Sort the notes of this week."
+```
+
+`chat`, `decide`, `image`, `run` and `recipe run` take `--project NAME`: the new session is made in that [project](chats.md#a-projects-page), with what the project gives a new session of its kind.
+
+- **The name** is the same whatever its case, and a project's ID will do too. A name no project has is bad arguments, said with the names near it: **There is no project named Garden. tureen projects list gives the projects.** An archived project is refused (status 3): **The project Garden survey is archived. Make it active again first.** A command Tureen's agent started is refused before anything else is looked at (status 3), as it may start nothing.
+- **What the session takes:**
+  - `chat`: the project's model for chats, and its instructions as the system prompt.
+  - `decide` and `image`: its model for decisions, or for images.
+  - `run`: its default agent, its instructions, its folders, its collections' names and its notes, as a new tab in the project does (see [In a project](agents.md#in-a-project)).
+  - `recipe run`: no default, no folder, no instructions and no notes, as a recipe started in the window takes none. Its run has the project's [approval rules](agents.md#approvals-in-a-project), and the names of its collections where its tools search them.
+- **What the command names itself wins:** a model over the default one, `--agent` over the default agent, `--folder` over the main folder (the further ones stay), `--system` over a chat's or the agent's instructions, and `--tools` over the default agent's tools. A run is sent the project's own instructions besides, whichever agent it has. A default never has a command ask you less than your settings for commands say; what is left out for that is said on standard error.
+- **Its folders** are asked about on the terminal as [`--folder`](#run)'s is, where no granted folder holds them. A main folder that is not there any more is bad arguments, and a further one is left out; both are said.
+- **A model that is gone,** or whose host now leads away from your computer and network, or is marked as paid, and was not when the default was saved, is refused (status 3). The command names the model and its host, and nothing is sent. That a host leads elsewhere now, or is paid, is found out before any host is asked anything. It never takes another model by itself: name one with `--host` and `--model`, or a role with `--role`, and it goes on. Where a role of the default agent has such a model, name another agent with `--agent`, or change the project's defaults in the window.
+- **With `--continue`,** a session keeps its project, and `--project` is refused beside it. A session is moved to another project in the window. A session begun with the project's model keeps being judged by it: where the model of the new turn, the session's own or one you name with `--host` and `--model`, is not on your computer or network and the project's was, or its host is marked as paid and was not, the turn is refused (status 3). Naming another such model does not get past this. Continue the session in the window, where you are asked.
+- **A name that begins with a dash** is given with an equals sign: `--project=-x`. The shell completes no such name.
+
+What becomes of such a session:
+
+| | A command's session in a project |
+| --- | --- |
+| On the project's page | Yes, marked **From a command** and with the day it is removed on |
+| In the sidebars | No, until it is saved |
+| In [what waits and what works](chats.md#what-waits-and-what-works), in the header | While it waits for the window (`--ask-window`) |
+| In the project's spending | Yes, while it is kept |
+| **Keep activity for (days)** | Removes it, and its cost |
+| `--save` | Keeps it in the history: in the project's group in the sidebar, with no day |
+
+- **One of `decide` or `image`, saved,** is kept, and is on the project's page, marked **From a command** and with no day. It is in no sidebar, as one saved without a project is not.
+- **While it works,** a command's session is not among what works in the header, with a project or without.
+
+Where you choose that a command keeps nothing:
+
+| | `chat`, `decide`, `image` | `run`, `recipe run` |
+| --- | --- | --- |
+| `--no-log` | Nothing is kept once it has ended | Refused, with or without `--project` |
+| **Record commands** off, no `--save` | Nothing is kept once it has ended | Nothing is kept once it has ended |
+
+What is not kept is on no project's page and in no spending once it has ended, and what a run's model was sent goes with it. While it works, it is on the page.
+
+`tureen projects list` prints each project's name, main folder, number of sessions and ID, the active ones first and then the archived, marked **(archived)**. In a pipe each is one line, parted by tabs. `--json` prints `{"projects": [{"id", "name", "archived", "folder", "folders", "sessions"}]}`. Neither prints a project's description, and a command Tureen's agent started is not given one by the background service either.
 
 ### ChatGPT
 
@@ -103,7 +150,7 @@ The answer is printed on standard output as it arrives; `--no-stream` prints it 
   tureen chat --host lab --model small-model --schema shape.json "List the planets." > planets.json
   ```
 - `--tool NAME` lets the model call one of Tureen's tools, as `tureen tools list` names it. It may be given more than once. The host's web search (see [Web search by the host](chats.md#web-search-by-the-host)) is not one of them, and the command line has no switch for it. Each call the model makes is asked about on the terminal (see [Approval](#approval)). A model that cannot call tools, and an unknown tool, are refused before anything is sent.
-- `--continue ID` sends a new turn in a chat session, one a command made or one the window made: `tureen history list` gives the id. The last turn's model and system prompt are used unless given; nothing else of it is carried over. A chat [compacted](chats.md#compact) in the window goes on from its summary. A session with a run still going is refused with status 1, and one that is not there, or not a chat, with status 2.
+- `--continue ID` sends a new turn in a chat session, one a command made or one the window made: `tureen history list` gives the id. The last turn's model and system prompt are used unless given; nothing else of it is carried over. A chat [compacted](chats.md#compact) in the window goes on from its summary. A session with a run still going is refused with status 1, and one that is not there, or not a chat, with status 2. One begun with a project's model may be refused with status 3: see [Projects](#projects).
 
 There is no interactive chat: the window is the place for conversations, and `--continue` gives a follow-up.
 
@@ -604,7 +651,7 @@ tureen chat --json "Say hello." | jq -c 'select(.type == "TEXT_MESSAGE_CONTENT")
 | 0 | Done |
 | 1 | The request failed: a host, a model or a tool failed, a reply did not fit its schema, a recipe's step failed, its answer did not fit its result or its check failed, a host did not answer (`hosts test`, `hosts account`), a file was not added or a document is not ready (`collections`), a file was not put back (`revert`), a diagram is faulty or its file was not written (`diagram`), or you answered no (`skills add`, `update` and `remove`, and `revert`) |
 | 2 | Bad arguments, found by the command or by the daemon before a run started; or `skills add`, `update` or `remove` had nobody to ask |
-| 3 | Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, or because Tureen's agent started the command; or a skill was not installed, updated, removed or switched as asked, or a search or a check was refused (`skills`) |
+| 3 | Refused: by the policy, by an answer, because nobody could be asked, because the model may not be used, because a project's model is gone, leads elsewhere now or is paid (with `--project`, or with `--continue` of a session begun with it), because the project is archived, or because Tureen's agent started the command; or a skill was not installed, updated, removed or switched as asked, or a search or a check was refused (`skills`) |
 | 4 | A limit on the run was reached, such as the most turns of `run`; or the model of `run` or `recipe run` was stuck or its context full; or a diagram is too large or took too long (`diagram`) |
 | 5 | The background service could not be reached, started or taken over, or was lost during the run; or diagrams cannot be drawn on this computer (`diagram`) |
 | 130 | Stopped with Ctrl+C, or the run was stopped from elsewhere, such as the window's **Stop** |
@@ -682,7 +729,7 @@ Two settings, under **Command Line** on the **General** page of Preferences, cha
 
 ## A command started by Tureen's agent
 
-A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `hosts account`, `history list`, `show`, `plan` and `changes`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, `skills list` and `show`, and `diagram` work; `hosts test`, `hosts account` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `revert`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3, as `memory list` does, which only reads: an agent finds the notes of its own folder with its own tool. The command says:
+A command that Tureen's own agent started may only read. `tools list`, `hosts list`, `hosts test`, `hosts account`, `history list`, `show`, `plan` and `changes`, `settings list`, `get`, `export` and `model` without `--context-size` and `--fallback`, `rules list`, `projects list`, `collections list`, `models --kind embedding`, `recipe list`, `show`, `export` and `run --explain`, `agents list`, `show` and `export`, `skills list` and `show`, and `diagram` work; `hosts test`, `hosts account` and `models --kind embedding` have the daemon ask the hosts. A command that starts a run (`chat`, `decide`, `image`, `run`, `recipe run`, `search`, `models` of the other kinds, `tools call`) or writes (`history export`, `revert`, `recipe import`, `agents import` and `delete`, `skills on`, `off`, `add`, `update`, `remove`, `check` and `search`, `settings import`, `settings model` with `--context-size` or `--fallback`, and the other `collections` commands) ends with status 3, as `memory list` does, which only reads: an agent finds the notes of its own folder with its own tool. The command says:
 
 ```text
 tureen: This command was started by Tureen’s agent, and such a command may only read: it cannot start a run or change anything.

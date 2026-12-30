@@ -8618,6 +8618,11 @@ msgid "tureen quick-ask opens quick ask alone: a small window to ask a model a q
 msgstr "tureen quick-ask 仅打开快速提问：一个向模型提问的小窗口。"
 
 #: src/cli/main.py
+#, python-brace-format
+msgid "A name that begins with a dash is given with an equals sign: {0}"
+msgstr "以短横线开头的名称须用等号给出：{0}"
+
+#: src/cli/main.py
 msgid "Run tureen COMMAND --help for what a command takes."
 msgstr "运行 tureen 命令 --help 查看某个命令接受什么。"
 
@@ -10512,8 +10517,91 @@ msgid "List the remembered answers to approvals"
 msgstr "列出已记住的审批回答"
 
 #: src/cli/rules.py
-msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow. They are removed in Tureen’s window."
-msgstr "Tureen 保存的审批回答，通过“始终允许”或“永不允许”做出。它们在 Tureen 的窗口中移除。"
+msgid "The answers to approvals Tureen keeps, made with Always Allow or Never Allow, or with Add Never… on a project’s page. They are removed in Tureen’s window."
+msgstr "Tureen 保存的审批回答，通过“始终允许”或“永不允许”，或通过项目页面上的“添加“永不”…”做出。它们在 Tureen 的窗口中移除。"
+
+#: src/cli/projects.py
+msgid "Sessions"
+msgstr "会话"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Removed on {date}"
+msgstr "将于 {date} 移除"
+
+#: src/cli/recipe.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
+msgstr "新会话所在的项目，用 tureen projects list 列出的名称指定。配方不采用项目的任何默认设置：没有模型、文件夹或指示"
+
+#: src/cli/in_project.py
+msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
+msgstr "此会话是用项目的模型开始的。要继续，请在 Tureen 的窗口中继续此会话，届时会向您询问。"
+
+#: src/cli/in_project.py
+msgid "Name a model with --host and --model, or a role with --role, to go on."
+msgstr "要继续，请用 --host 和 --model 指定模型，或用 --role 指定角色。"
+
+#: src/cli/in_project.py
+msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
+msgstr "要继续，请用 --agent 指定智能体，或在 Tureen 的窗口中更改项目的默认设置。"
+
+#: src/cli/in_project.py
+msgid "The project the new session is made in, by its name, as tureen projects list gives it. What the command names itself is used in place of the project’s defaults"
+msgstr "新会话所在的项目，用 tureen projects list 列出的名称指定。命令自己指定的内容会代替项目的默认设置"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "There is no project named {0}. tureen projects list gives the projects."
+msgstr "没有名为 {0} 的项目。tureen projects list 会列出项目。"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s model for the role {role}, {model} on {host}, is gone."
+msgstr "项目为角色 {role} 设定的模型，{host} 上的 {model}，已不存在。"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s folder {path} is not there any more. Name another with --folder."
+msgstr "项目的文件夹 {path} 已不存在。请用 --folder 指定另一个。"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Near that name: {names}"
+msgstr "与该名称相近的有：{names}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "Left out, as it is not there any more: the project’s folder {path}"
+msgstr "已略去，因为它已不存在：项目的文件夹 {path}"
+
+#: src/cli/in_project.py
+#, python-brace-format
+msgid "The project’s agent “{agent}” is gone, and with it its model {model} on {host}."
+msgstr "项目的智能体“{agent}”已不存在，它在 {host} 上的模型 {model} 也随之不存在。"
+
+#: src/cli/chat.py
+msgid "--project cannot be given with --continue: the session keeps its project. It is moved to another in Tureen’s window."
+msgstr "--project 不能与 --continue 一起使用：会话保留其项目。要移到另一个项目，请在 Tureen 的窗口中操作。"
+
+#: src/cli/projects.py
+msgid "List the projects"
+msgstr "列出项目"
+
+#: src/cli/projects.py
+msgid "Tureen’s projects: each keeps together the sessions, the folders and the collections of one piece of work. They are made and changed in Tureen’s window, and a new session is made in one with --project."
+msgstr "Tureen 的项目：每个项目把一项工作的会话、文件夹和集合放在一起。它们在 Tureen 的窗口中创建和更改，用 --project 可在其中创建新会话。"
+
+#: src/cli/projects.py
+msgid "List the projects, the archived last: each one’s name, main folder, how many sessions it has, and its ID. Their descriptions are left out."
+msgstr "列出项目，已归档的排在最后：每个项目的名称、主文件夹、会话数量和 ID。略去其描述。"
+
+#: src/cli/projects.py
+msgid "Print the projects as JSON, without their descriptions"
+msgstr "将项目输出为 JSON，不含其描述"
+
+#: src/cli/projects.py
+msgid "There is no project. Projects are made in Tureen’s window."
+msgstr "没有项目。项目在 Tureen 的窗口中创建。"
 
 #: src/cli/rules.py
 msgid "List the rules"
@@ -20419,6 +20507,11 @@ msgstr "从现在起使用此模型"
 #: src/engine/project_models.py
 msgid "Send a message in this session from Tureen’s window to be asked."
 msgstr "请从 Tureen 的窗口在此会话中发送一条消息，以便向您询问。"
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Name a model with --model, or change the project’s defaults in Tureen’s window."
+msgstr "{host} 上的 {model} 不是保存项目默认设置时的模型，而且您尚未同意使用它。没有向它发送任何内容。请用 --model 指定模型，或在 Tureen 的窗口中更改项目的默认设置。"
 
 #: src/engine/project_models.py
 #, python-brace-format

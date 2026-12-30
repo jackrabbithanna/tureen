@@ -14,7 +14,8 @@
                                             Show more)
     In progress                            (those at work, then the queued, then the paused; Show more)
     Unfinished Plans                       (the agents' sessions with a step of their plan left, each opened at its plan)
-    Recent Sessions                        (the others: the pinned, then the last active; Show more)
+    Recent Sessions                        (the others: the pinned, then the last active; Show more. A command's, in each of these parts, is
+                                            marked From a command, with the day it is removed on)
     Knowledge                              [Add Collection…], each with [Use in Chat] where a chat can search it, and [Remove]
     Approval Rules                         [Add Never…]          (how many are the project's own, and what they do; pressed,
                                             Preferences at them)
@@ -31,6 +32,7 @@ at most. A row that is as it was is kept, with the keyboard's focus.
 `project_dialogs.UnfinishedRuns`. Archiving stops no run, and nothing is taken out of the library here."""
 import logging
 import os
+import time
 from functools import partial
 from gettext import gettext as _, ngettext, pgettext
 from typing import Any, Callable, Dict, List, Optional
@@ -40,6 +42,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 from .. import flatpak
 from ..engine import names, own
 from ..engine.errors import ProjectBusyError
+from ..history import ACTIVITY_KINDS, COMMAND, HISTORY, LISTED
 from ..tools.paths import there
 from . import other_sessions
 from .agent_folders import Granting, ask, holder, select_folder
@@ -64,6 +67,8 @@ STATED = 20
 ATTENTION = (names.SESSION_WAITING, names.SESSION_FAILED)
 PROGRESS = (names.SESSION_WORKING, names.SESSION_QUEUED, names.SESSION_PAUSED)
 RECENT = (None, names.SESSION_FINISHED)
+# The sessions the page lists: the history's, and a command's, which are in no sidebar (WP-442).
+LISTING = {'origin': [HISTORY, COMMAND], 'kinds': [*LISTED, *ACTIVITY_KINDS]}
 # How a folder of a project's stands: granted and there, not granted, or not there any more.
 GRANTED, NOT_GRANTED, GONE = 'granted', 'not granted', 'gone'
 
@@ -97,7 +102,7 @@ def listed(engine: Any, project_id: Optional[str], states: tuple, most: int) -> 
         sessions: List[dict] = []
         cursor = None
         while True:
-            page = engine.list_sessions({'projectId': project_id, 'states': list(wanted),
+            page = engine.list_sessions({'projectId': project_id, 'states': list(wanted), **LISTING,
                                          'limit': min(own.PAGE_MOST, count - len(sessions)),
                                          **({'cursor': cursor} if cursor else {})})
             sessions += page['sessions']
@@ -398,7 +403,8 @@ class ProjectPage(Gtk.Box):
 
     def _draw_sessions(self, parts: List[tuple]) -> None:
         for part, (sessions, more) in zip((self.attention, self.progress, self.sessions), parts):
-            part.show([(each['contextId'], (each['contextId'], each['title'], each['kind'], each['isPinned'], each['state']))
+            part.show([(each['contextId'], (each['contextId'], each['title'], each['kind'], each['isPinned'], each['state'],
+                                            command_words(each)))
                        for each in sessions], partial(self._session_row, offered=part is self.attention), more)
 
     def _draw_overview(self, overview: dict) -> None:
@@ -410,8 +416,8 @@ class ProjectPage(Gtk.Box):
     @staticmethod
     def _session_row(data: tuple, offered: bool = False) -> Gtk.Widget:
         """A session's row, which opens it; with `offered`, by a button too."""
-        session_id, title, kind, pinned, state = data
-        row = Adw.ActionRow(title=other_sessions.shown_title(title), use_markup=False, activatable=True, title_lines=1)
+        session_id, title, kind, pinned, state, command = data
+        row = Adw.ActionRow(title=other_sessions.shown_title(title), use_markup=False, activatable=True, title_lines=1, subtitle=command)
         row.add_prefix(Gtk.Image(icon_name=ICONS.get(kind, ICONS['chat'])))
         if pinned:
             mark = Gtk.Image(icon_name=ICONS['pinned'], tooltip_text=_('Pinned'))
@@ -545,6 +551,18 @@ class ProjectPage(Gtk.Box):
     def _archive_instead(self, project_id: str) -> None:
         self.directory.call(self.engine.put_project, lambda _found, error: self._refused(error),
                             {'id': project_id, 'archived': True})
+
+
+def command_words(session: dict) -> str:
+    """What the row of a command's session says of it, and the day it is removed on, where it is; nothing for another's. A `tool` run is
+    a command's whichever origin it has: a saved one is the history's, and in no sidebar all the same."""
+    if session['origin'] != COMMAND and session['kind'] not in ACTIVITY_KINDS:
+        return ''
+    said = [_('From a command')]
+    if session.get('removedAt') is not None:
+        said.append(_('Removed on {date}').format(
+            date=time.strftime('%Y-%m-%d', time.localtime(own.seconds(session['removedAt'])))))
+    return ' · '.join(said)
 
 
 def rules_words(allow: int, never: int) -> str:

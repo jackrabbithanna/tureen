@@ -19,8 +19,13 @@ a summary reaches, as that is reached.
 **What is of the project's default** (`uses`): the session's own model, for a turn, a decision, an image and an agent's run, and a
 compact made for a turn; and the model each role is bound to, by the session as the default bound it, or, where the default's was
 gone, by Preferences. Of any other run (a recipe's, a command's one call, a compact asked by hand) the own model is of it only where it
-is the very model of the entry. **A recipe's run takes no project's default**, and neither does a command's in a project, whose
-flag is WP-442's: neither sends the part. An outside client's session cannot have it.
+is the very model of the entry. **A recipe's run takes no project's default**, a command's neither (`tureen recipe run --project`): it
+sends no part. An outside client's session cannot have it.
+
+**A command's one call of `decide` or `generate_image`** (`CALLS`: `tureen decide --project`, `tureen image --project`, WP-442) names the
+model it asks in its arguments, by its host's id where that is the project's default's, and in a session that carries the part that model is the
+session's own: judged at the send, and again as the tool reaches its host (`refused`), there by the host it did reach, however the call named
+it. A call of a session with no part is not looked at, as before.
 
 **The person's own choice** (`modelChosen`) is judged by what its host was as they chose it, and by nothing of the default's.
 
@@ -30,25 +35,28 @@ to the socket could say it is one, and answer for the person."""
 from gettext import gettext as _
 from typing import Any, Callable, List, NamedTuple, Optional
 
-from ..providers import provider_class, public_url
+from ..agent.laying import ORCHESTRATOR
 from ..project_giving import line
 from ..project_models import FACTS, PART, asks, body, near
-from ..settings_store import ORCHESTRATOR
 from . import records as rec
 from .errors import ProjectModelsError
 
 # The runs whose own model stands where the project's default put one.
 LED = ('chat', 'agent', 'decision', 'image')
+# The calls a command's `tool` run makes whose named model stands there too.
+CALLS = ('decide', 'generate_image')
 
 
 def facts(row: dict, paid: Any) -> dict:
     """What a host is now, as `project_defaults` keeps it beside a model."""
+    from ..providers import public_url  # late, as below: a command looks too (`cli.in_project.judged`), and loads no provider
     address = public_url(row['hostname'])
     return {'hostType': row['provider'] or 'ollama', 'address': address, 'near': near(address), 'paid': bool(paid)}
 
 
 def type_name(provider: Any) -> str:
     """A host's type as it is named; one there is no more as it was kept."""
+    from ..providers import provider_class
     try:
         return provider_class(provider).label
     except ValueError:
@@ -69,10 +77,18 @@ def _same(one: Any, other: Any) -> bool:
     return (one['hostId'], one['model']) == (other['hostId'], other['model'])
 
 
+def _one_call(record: dict) -> bool:
+    """Whether the run is a command's one call of a tool that asks a model a project has a default of (`CALLS`)."""
+    return record['kind'] == 'tool' and record.get('name') in CALLS
+
+
 def _own_model(record: dict, bound: Callable[[str], Optional[dict]]) -> Optional[dict]:
     """The model that stands in the place of the session's own in a run of `record`; None where that is not the run's to say."""
     if record['kind'] == rec.COMPACT:
         return (record.get('turn') or {}).get('target')
+    if _one_call(record):
+        named = (record.get('arguments') or {}).get('model')
+        return {'hostId': named.get('host'), 'model': named.get('name')} if isinstance(named, dict) else None
     if record['kind'] not in LED:
         return None
     return record.get('target') or (bound(ORCHESTRATOR) if record['kind'] == 'agent' else None)
@@ -116,6 +132,9 @@ class Asking:
             paid = True
         return facts(row, paid)
 
+    def type_name(self, provider: Any) -> str:
+        return type_name(provider)
+
     def looks(self, settings: Optional[dict], record: dict, chosen: Optional[dict] = None) -> List[Look]:
         """The look at each model a run of `record` in a session of `settings` uses for its project's default's, before it starts; `chosen`, the
         model the message says the person chose. What is `asked` is `{role, hostId, model, hostName, hostType, typeName, address, near, paid, was}`:
@@ -130,9 +149,9 @@ class Asking:
             asked, own = None, entry is chosen
             if asks(entry, now):
                 was = self.host(entry['hostId'])
-                asked = {'role': role, **now, 'hostName': row['name'], 'typeName': type_name(now['hostType']), **({'chosen': True} if own else {}),
+                asked = {'role': role, **now, 'hostName': row['name'], 'typeName': self.type_name(now['hostType']), **({'chosen': True} if own else {}),
                          'was': {**{name: value for name, value in entry.items() if name != 'yes'},
-                                 **({'typeName': type_name(entry['hostType'])} if 'hostType' in entry else {}),
+                                 **({'typeName': self.type_name(entry['hostType'])} if 'hostType' in entry else {}),
                                  **({'hostName': was['name']} if was is not None else {})}}
             found.append(Look(role, now, entry, own, asked))
         return found
@@ -144,9 +163,15 @@ class Asking:
         if not settings.get(PART):
             return None
         now = {'hostId': row['id'], 'model': model, **self.facts(row)}
+        if _one_call(record):  # what it reached, whichever way the call named it
+            record = {**record, 'arguments': {'model': {'host': row['id'], 'name': model}}}
         if any(_same(used, now) and asks(entry, now) for _role, used, entry in uses(settings, record, self.binding)):
-            return _('{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing '
-                     'was sent to it. Send a message in this session to be asked.').format(model=line(model), host=line(row['name']))
+            # No message can be sent in the session of a command's one call.
+            words = _('{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing '
+                      'was sent to it. Name a model with --model, or change the project’s defaults in Tureen’s window.') if _one_call(record) else _(
+                '{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing '
+                'was sent to it. Send a message in this session to be asked.')
+            return words.format(model=line(model), host=line(row['name']))
         return None
 
 

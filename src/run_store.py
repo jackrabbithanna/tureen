@@ -175,6 +175,14 @@ CLOSING = ('TEXT_MESSAGE_END', 'TOOL_CALL_END', 'RUN_ERROR', 'SUBAGENT_ERROR')
 MOST_HELD = 16
 
 
+# Over a session `s`: whether it is one the activity's sweep removes once it is old enough (`stale_sessions`), its one value the `keep`
+# of `--save`; and when it was last active.
+_SWEPT = f"""(s.origin IN ('cli','mcp') OR s.kind='tool')
+    AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.session_id=s.id AND r.state IN {OPEN})
+    AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.session_id=s.id AND json_extract(r.request,'$.keep')=?)"""
+_LAST_ACTIVE = 'max(s.updated_at, coalesce((SELECT max(r.updated_at) FROM runs r WHERE r.session_id=s.id), 0))'
+
+
 class RunStoreError(Exception):
     """A write the run store refuses."""
 
@@ -551,13 +559,17 @@ class RunDatabase(Repository):
         `--save`). A session's last activity is the later of its own time and its runs' last write."""
         with self._get_conn() as conn:
             return [row[0] for row in conn.execute(f"""SELECT s.id FROM sessions s
-                WHERE (s.origin IN ('cli','mcp') OR s.kind='tool') AND (? IS NULL OR s.id=?)
-                AND max(s.updated_at, coalesce((SELECT max(r.updated_at) FROM runs r WHERE r.session_id=s.id), 0))<?
-                AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.session_id=s.id AND r.state IN {OPEN})
-                AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.session_id=s.id
-                                AND json_extract(r.request,'$.keep')=?)
+                WHERE {_SWEPT} AND (? IS NULL OR s.id=?) AND {_LAST_ACTIVE}<?
                 ORDER BY s.updated_at, s.id LIMIT ?""",
-                (session_id, session_id, before, records.HISTORY, limit))]
+                (records.HISTORY, session_id, session_id, before, limit))]
+
+    def last_active(self, session_ids):
+        """When each of these sessions that `stale_sessions` would give, once old enough, was last active, by its id: what
+        its removal is reckoned from (`SessionCalls.list_sessions`)."""
+        with self._get_conn() as conn:
+            return {row[0]: row[1] for row in conn.execute(f"""SELECT s.id, {_LAST_ACTIVE}
+                FROM json_each(?) w CROSS JOIN sessions s ON s.id=w.value WHERE {_SWEPT}""",
+                (json.dumps(list(session_ids)), records.HISTORY))}
 
     def newest_write(self):
         """The latest time a session or a run was written, or None with neither."""

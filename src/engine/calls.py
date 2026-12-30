@@ -279,7 +279,9 @@ def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
              'servers/resources': engine._list_resources, 'servers/readResource': engine._read_resource,
              'servers/prompts': engine._list_prompts, 'servers/getPrompt': engine._get_prompt,
              'servers/completePrompt': engine._complete_prompt,
-             # How many notes a project has is told to none that is refused the notes themselves (WP-438).
+             # How many notes a project has is told to none that is refused the notes themselves (WP-438), nor is what the person
+             # wrote of it (WP-442): a command Tureen's agent started.
+             'projects/list': lambda params, caller: engine.list_projects(params, may_call('notes/list', caller)),
              'projects/get': lambda params, caller: engine.get_project(params, may_call('notes/list', caller)),
              'projects/repository': engine._project_repository,
              'collections/cancelSearch': engine._cancel_search, 'sessions/update': engine.update_session,

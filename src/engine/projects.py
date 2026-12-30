@@ -81,11 +81,11 @@ def name_of(folder: str, taken: set) -> str:
     return name
 
 
-def row(found: dict) -> dict:
-    """A project as a list shows it."""
+def row(found: dict, described: bool = True) -> dict:
+    """A project as a list shows it, without its description where not `described`."""
     def when(value):
         return None if value is None else rec.timestamp(value)
-    return {'id': found['id'], 'name': found['name'], 'description': found['description'], 'folder': found['folder'],
+    return {'id': found['id'], 'name': found['name'], **({'description': found['description']} if described else {}), 'folder': found['folder'],
             'folders': found['folders'], 'archivedAt': when(found['archived_at']), 'createdAt': when(found['created_at']),
             'updatedAt': when(found['updated_at']), 'lastActiveAt': when(found['last_active_at']),
             'collectionIds': found['collections'], 'waiting': found['waiting'], 'working': found['working']}
@@ -162,24 +162,25 @@ class ProjectCalls(own.Part):
     def _init_projects(self) -> None:
         self._looks = Looks()
 
-    def list_projects(self, params: Any = None) -> dict:
+    def list_projects(self, params: Any = None, described: bool = True) -> dict:
         """`projects/list`: every project, the active ones by name and then the archived by name, case set aside: `{id, name,
         description, folder, folders, archivedAt, createdAt, updatedAt, lastActiveAt, collectionIds,
         waiting, working}`: when a session of it was last active, null for one with none; the collections in it, by their names; and how many of its sessions the history lists wait for
-        the person, and how many work or are queued to."""
+        the person, and how many work or are queued to. Without `described`, for a command Tureen's agent started
+        (`calls.own_methods`), no `description`."""
         own.params('projects/list', self._in(params or {}))
-        return self._out({'projects': [row(found) for found in self.project_store.projects()]})
+        return self._out({'projects': [row(found, described) for found in self.project_store.projects()]})
 
     def get_project(self, params: Any, with_notes: bool = True) -> Optional[dict]:
         """`projects/get`: the project of `id`, or of `name` (case set aside), with its `defaults`, its `collectionIds` and
         its `counts` (`{sessions, drafts, collections, rules, notes}`: every session, a command's too, the drafts with no session, the
-        project's approval rules, and the notes kept for the project, these left out without `with_notes`: for a caller that may not list them, `calls.own_methods`); null
-        where there is none."""
+        project's approval rules, and the notes kept for the project, these left out without `with_notes`: for a caller that may not list them, `calls.own_methods`,
+        which is given no `description` either); null where there is none."""
         params = own.params('projects/get', self._in(params))
         found = self.project_store.get(params['id']) if 'id' in params else self.project_store.named(params['name'])
         project = None if found is None else whole(found)
         if project is not None and not with_notes:
-            del project['counts']['notes']
+            del project['counts']['notes'], project['description']
         return self._out(project)
 
     def project_overview(self, params: Any) -> dict:

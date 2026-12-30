@@ -18,7 +18,8 @@ from ..attach_failure import COMMAND, another_build, explain
 from ..engine import attach
 from ..engine.client import CallTimedOut, EngineClient, attached
 from ..engine.connection import ConnectionClosed
-from ..engine.errors import ClientNotPermittedError, EngineError, FolderRefusedError, InvalidParamsError, SkillRefusedError
+from ..engine.errors import (ClientNotPermittedError, EngineError, FolderRefusedError, InvalidParamsError, ProjectModelsError,
+                             ProjectRefusedError, SkillRefusedError)
 from ..engine.names import MARKED, NOT_COMMANDS, NOT_YOURS
 from ..hidden_text import visible
 from . import statuses
@@ -147,7 +148,8 @@ class Service:
         to another's run (`not_yours_words`) and a change to a session's settings a command may not make
         (`not_commands_words`). A folder refused (`FolderRefusedError`: a folder granted for one run, WP-184) is said in
         the engine's words, with the status for a refusal, but where `asks_about` takes it; so is a skill not switched as
-        asked (`SkillRefusedError`). A call
+        asked (`SkillRefusedError`), a turn whose session's project's default leads elsewhere now (`ProjectModelsError`), and a project
+        that takes no new session (`ProjectRefusedError`). A call
         that could not be written (`ValueError`: a value JSON cannot hold, a message over the wire's limit) fails.
         One not answered in time is said with "try again", which fits a call that changes nothing; a run's start,
         which may have been made all the same, is the runner's to say."""
@@ -164,7 +166,14 @@ class Service:
             if self.asks_about is None or not self.asks_about(error):
                 self.output.say(str(error))
             return Failed(statuses.REFUSED)
-        if isinstance(error, SkillRefusedError):  # its words may name a file or a skill as another wrote it
+        if isinstance(error, ProjectModelsError):  # a session begun earlier, for one begun now is said by `in_project.models_refused`
+            from ..project_giving import line
+            from ..project_models import body
+            from .in_project import begun_words
+            self.output.say(body(error.data['models'], line))
+            self.output.say(begun_words())
+            return Failed(statuses.REFUSED)
+        if isinstance(error, (SkillRefusedError, ProjectRefusedError)):  # they may name a file, a skill or a project as another wrote it
             self.output.say(visible(str(error)))
             return Failed(statuses.REFUSED)
         if isinstance(error, ClientNotPermittedError):

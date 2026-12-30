@@ -98,6 +98,7 @@ import uuid
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, NamedTuple, Optional, Protocol
 
+from .. import project_models
 from ..engine import events as ev
 from ..engine import names
 from ..engine import records as rec
@@ -1054,6 +1055,7 @@ class Runner:
         self.named = named
         self.plans: Optional[chatgpt.Questions] = None
         self.unread = False  # the answer `named` names could not be read
+        self.in_project = False  # the session it makes is in a project (`run`)
         self.printer = Printer(self.output, options, answer is None and named is None, self._poke, titles,
                                self._titled)
         self.engine: Any = None
@@ -1261,17 +1263,22 @@ class Runner:
     # The run.
 
     def run(self, record: dict, parts: list, context_id: Optional[str] = None,
-            session_settings: Optional[dict] = None) -> int:
+            session_settings: Optional[dict] = None, project=None) -> int:
         """Send the run and follow it; the exit status. `session_settings`, the settings the message gives the new
-        session it makes (`records.start_metadata`)."""
+        session it makes (`records.start_metadata`); `project`, the project it is made in and what that one's defaults kept of
+        its models (`in_project.Taken`), whose refusal is said in the command's words (`in_project.models_refused`)."""
         if self._used:
             raise RuntimeError('A Runner runs one run')  # said before the message is made, which a second has none of
         message_id = str(uuid.uuid4())  # known before it is sent: the words of a send given up name it
         message = rec.message(message_id, rec.ROLE_USER, parts, context_id=context_id,
-                              metadata=rec.start_metadata(session_settings=session_settings))
+                              metadata=rec.start_metadata(session_settings=session_settings,
+                                                          project_id=project.id if project is not None else None))
         if record.get('kind') in ('agent', 'chat', 'recipe'):
             self.plans = chatgpt.Questions(self, record)
         params = rec.send_params(message, record)
+        if project is not None:
+            params = project_models.with_metadata(params, rec.EXT, project.led)
+            self.in_project = True
         return self.follow(lambda engine: engine.send(params)['id'],
                            _('Stopped before Tureen’s background service answered: the run may have '
                              'started all the same, from the message {0}.').format(message_id),
@@ -1319,6 +1326,9 @@ class Runner:
             except (EngineError, ValueError) as error:
                 if context_id is not None:
                     session_refused(self.printer.say, error, context_id)
+                if self.in_project:
+                    from .in_project import models_refused
+                    models_refused(self.printer.say, error)
                 raise self.service.failure(error) from error
             self._react()  # a signal that came while the request was on its way stops the run now
             if self.task_id is None:
