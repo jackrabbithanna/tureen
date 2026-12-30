@@ -79,7 +79,7 @@ WRITES = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
           'notes/list', 'notes/add', 'notes/change', 'notes/forget', 'notes/forgetAll',
           'workspace/files', 'workspace/export', 'settings/import', 'settings/imports', 'settings/confirmImport',
           'sessions/seen', 'sessions/attention', 'sessions/moveEffects',
-          'projects/put', 'projects/delete', 'projects/usedFolders', 'projects/fromFolders',
+          'projects/put', 'projects/delete', 'projects/usedFolders', 'projects/fromFolders', 'projects/repository',
           'agents/put', 'agents/delete', 'agents/import', 'agents/forClients', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview', 'skills/install',
           'skills/discard', 'skillsmp/setToken', 'skillsmp/search'}
 REFUSED = {'SendMessage', 'SendMessage#steer', 'SendMessage#answer', 'CancelTask', 'runs/pause',

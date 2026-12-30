@@ -20392,6 +20392,87 @@ msgstr "Hakuna kanuni yake ya idhini"
 msgid "Approval Rules"
 msgstr "Kanuni za Idhini"
 
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{done} of {n} step done"
+msgid_plural "{done} of {n} steps done"
+msgstr[0] "Hatua {done} kati ya {n} imekamilika"
+msgstr[1] "Hatua {done} kati ya {n} zimekamilika"
+
+#: src/widgets/project_parts.py
+msgid "Spending"
+msgstr "Matumizi"
+
+#: src/widgets/project_parts.py
+msgid "Counted by the project each run began in, for the runs still kept: a session deleted or removed from the activity takes its cost with it."
+msgstr "Yanahesabiwa kwa mradi ambamo kila uendeshaji ulianza, kwa uendeshaji ambao bado umehifadhiwa: kipindi kilichofutwa au kuondolewa kwenye shughuli huondoka na gharama yake."
+
+#: src/widgets/project_parts.py
+msgid "Last 30 days"
+msgstr "Siku 30 zilizopita"
+
+#: src/widgets/project_parts.py
+msgid "In all"
+msgstr "Kwa jumla"
+
+#: src/widgets/project_parts.py
+msgid "Repository"
+msgstr "Hazina"
+
+#: src/widgets/project_parts.py
+msgid "Reading the repository…"
+msgstr "Inasoma hazina…"
+
+#: src/widgets/project_parts.py
+msgid "The repository was not read"
+msgstr "Hazina haikusomwa"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "On branch {name}"
+msgstr "Kwenye tawi {name}"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{n} file not committed"
+msgid_plural "{n} files not committed"
+msgstr[0] "Faili {n} haijawekwa kwenye commit"
+msgstr[1] "Faili {n} hazijawekwa kwenye commit"
+
+#: src/widgets/project_parts.py
+msgid "Nothing to commit"
+msgstr "Hakuna cha kuweka kwenye commit"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr "na {n} zaidi"
+
+#: src/widgets/project_page.py
+msgid "Unfinished Plans"
+msgstr "Mipango Ambayo Haijaisha"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Not known: its {n} run gave no cost"
+msgid_plural "Not known: its {n} runs gave no cost"
+msgstr[0] "Haijulikani: uendeshaji wake {n} haukutoa gharama"
+msgstr[1] "Haijulikani: uendeshaji wake {n} haukutoa gharama"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{cost}, and {n} run whose cost is not known"
+msgid_plural "{cost}, and {n} runs whose cost is not known"
+msgstr[0] "{cost}, na uendeshaji {n} ambao gharama yake haijulikani"
+msgstr[1] "{cost}, na uendeshaji {n} ambao gharama yake haijulikani"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{n} run on a ChatGPT plan, which has no price"
+msgid_plural "{n} runs on a ChatGPT plan, which have no price"
+msgstr[0] "Uendeshaji {n} kwa mpango wa ChatGPT, ambao hauna bei"
+msgstr[1] "Uendeshaji {n} kwa mpango wa ChatGPT, ambao hauna bei"
+
 #: src/widgets/project_rules.py
 msgid "Add Never…"
 msgstr "Ongeza “Kamwe”…"

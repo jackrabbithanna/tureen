@@ -20,18 +20,26 @@ another. One that is not there any more may be a project's all the same, as it m
 **Defaults** (WP-436, `engine.project_defaults`): what a new session takes from the project, copied by the window as its tab opens.
 They are the window's to put as the rest is, and grant nothing. A put changes the members it names.
 
+**The second half of its page** (WP-441): `projects/overview`, the plans with a step left and what its runs cost, read from the store
+alone; and `projects/repository`, its main folder's repository as the git tool finds it, a call of its own, for it starts a program.
+Any caller may have the first; a command that an agent runs may not have the second (`calls.OWN_ACCESS`).
+
 Each change is told to every listener of `listen_changes` as `notifications/projects/list_changed` with the project's id."""
 import os
+import time
 import unicodedata
 from gettext import gettext as _
 from typing import Any, Callable, Dict, List, Optional
 
+from ..agent import plan as plans
 from ..agent.recipe import MOST_NAME
 from .. import flatpak
 from ..agent_folders import FolderRefused, check_path, located
 from ..project_models import agreed_reads
 from ..project_store import CollectionGone, NameTaken, ProjectArchived, ProjectBusy, ProjectError, ProjectGone, further
-from ..tools.paths import there
+from ..settings_registry import COMMAND_SECONDS, COMMAND_SECONDS_MAX
+from ..tools.paths import run_folders, there
+from ..tools.types import ToolError
 from . import own
 from . import records as rec
 from . import project_defaults as defaults
@@ -39,6 +47,7 @@ from .errors import (ClientNotPermittedError, EngineError, KnowledgeNotFoundErro
                      ProjectRefusedError, invalid)
 from .folders import _refused as folder_refused
 from .names import WINDOW
+from .project_repository import Looks
 
 # The longest a description may be, in characters, and how many folders a project may have beside its main one. Its name is
 # as long as a saved agent's or a recipe's may be. The window's dialog holds what is typed to the same.
@@ -47,6 +56,7 @@ MOST_DESCRIPTION, MOST_FOLDERS = own.PROJECT_DESCRIPTION, own.PROJECT_FOLDERS
 
 # The most folders `projects/usedFolders` gives, those used last, and `projects/fromFolders` takes.
 MOST_USED = own.PROJECT_USED_FOLDERS
+DAYS30 = 30 * 86400.0
 
 
 def real_path(path: str) -> Optional[str]:
@@ -146,6 +156,11 @@ class ProjectCalls(own.Part):
     """The engine's calls on projects (`Engine` is made of this)."""
     _sessions_changed: Callable[[list], None]
     _agent_checked: Callable[..., list]
+    _begin_search: Callable[..., Any]
+    _end_search: Callable[..., None]
+
+    def _init_projects(self) -> None:
+        self._looks = Looks()
 
     def list_projects(self, params: Any = None) -> dict:
         """`projects/list`: every project, the active ones by name and then the archived by name, case set aside: `{id, name,
@@ -166,6 +181,62 @@ class ProjectCalls(own.Part):
         if project is not None and not with_notes:
             del project['counts']['notes']
         return self._out(project)
+
+    def project_overview(self, params: Any) -> dict:
+        """`projects/overview`: `plans`, of the `own.PROJECT_PLANS` agents' sessions of the project last active those whose plan has a
+        step left, that one first: `{contextId, title, done, steps}`; and `spending`, what the runs that began in the project cost
+        (`run_costs`), those of the last thirty days (`days30`) and `all` still kept: the `cost` of the `known` among its `runs`, all that have
+        ended, and how many are `unknown`, in whole or in part, or `onPlan`, on a ChatGPT plan, which has no price. Each is absent where there is
+        none. It reads no run's log."""
+        project_id, store = own.params('projects/overview', self._in(params))['id'], self.project_store
+        if store.get(project_id) is None:
+            raise refused(ProjectGone(project_id))
+        answer: dict = {}
+        found = []
+        for session in store.newest_plans(project_id, own.PROJECT_PLANS):
+            done, steps = plans.counted(plans.written(session['content']))
+            if done < steps:
+                found.append({'contextId': session['id'], 'title': session['title'], 'done': done, 'steps': steps})
+        if found:
+            answer['plans'] = found
+        spent = [{'cost': each['known'], 'currency': 'USD', 'runs': each['runs'], 'known': each['priced'], 'unknown': each['unknown'],
+                  'onPlan': each['on_plan']} for each in store.spending(project_id, (time.time() - DAYS30, None))]
+        if spent[1]['runs']:
+            answer['spending'] = {'days30': spent[0], 'all': spent[1]}
+        return self._out(answer)
+
+    def project_repository(self, params: Any) -> dict:
+        """`projects/repository`: how the repository at the top of the project's main folder stands (`project_repository`): the
+        `branch` it is on, null for none, git's own words of that (`head`), how many `files` are not committed, and the `names` of the first
+        `own.PROJECT_FILES`; or `refused`, why the git tool does not work there, in its words. Nothing where the project has no main
+        folder, the folder is gone or there is no repository at its top: no program is then started. It may take as long as a
+        run's command, and is given up by `collections/cancelSearch` with the `searchId` it names."""
+        return self._project_repository(params, None)
+
+    def _project_repository(self, params: Any, owner: Any) -> dict:
+        params = own.params('projects/repository', self._in(params))
+        found = self.project_store.get(params['id'])
+        if found is None:
+            raise refused(ProjectGone(params['id']))
+        tool: Any = self.context.tools.get('git') if self.context is not None else None
+        folder, store = found['folder'], self.folder_store
+        if folder is None or not hasattr(tool, 'standing'):
+            return self._out({})
+        folders = run_folders(folder, (), store.grants(), store.own(), store.workspace())
+        if not tool.repository_at(folders):
+            return self._out({})
+        settings = {key: self.settings_store.resolve_global(key, 'tab').value for key in (COMMAND_SECONDS, COMMAND_SECONDS_MAX)}
+        from ..tools import runner
+        seconds = runner.limit(settings)
+        cancel = self._begin_search(owner, params.get('searchId'))
+        try:
+            stands = self._looks.ask(folder, lambda stop: tool.standing(folders, seconds, stop), seconds, cancel)
+        except ToolError as exc:
+            return self._out({'refused': str(exc)})
+        finally:
+            self._end_search(owner, params.get('searchId'), cancel)
+        return self._out({'branch': stands['branch'], 'head': stands['head'], 'files': len(stands['names']),
+                          'names': stands['names'][:own.PROJECT_FILES]})
 
     def put_project(self, params: Any) -> dict:
         """`projects/put`: keep a project, new, or with `id` that one changed, where what is left out stays as it is;

@@ -212,6 +212,9 @@ OWN_ACCESS = {
     # runs do. Moving a session to one is the window's too (`projects.move_refusal`).
     'projects/list': READ, 'projects/get': READ, 'projects/put': WINDOW, 'projects/delete': WINDOW,
     'projects/usedFolders': WINDOW, 'projects/fromFolders': WINDOW,
+    # The plans and the costs are in what `sessions/plan` and `events/read` give anyone. The repository's look starts a program and
+    # names files of a folder the caller's run may not have: it writes nothing, and is WRITE so that a marked connection is refused it.
+    'projects/overview': READ, 'projects/repository': WRITE,
     # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so
     # that no agent's own command switches a skill on, lets its scripts run, removes one or brings one in.
     'skills/list': READ, 'skills/get': READ, 'skills/update': WRITE, 'skills/remove': WRITE,
@@ -275,6 +278,7 @@ def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
              'servers/completePrompt': engine._complete_prompt,
              # How many notes a project has is told to none that is refused the notes themselves (WP-438).
              'projects/get': lambda params, caller: engine.get_project(params, may_call('notes/list', caller)),
+             'projects/repository': engine._project_repository,
              'collections/cancelSearch': engine._cancel_search, 'sessions/update': engine.update_session,
              'roles/set': engine.set_role,
              'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,

@@ -20334,6 +20334,87 @@ msgstr "इसका अपना कोई स्वीकृति निय�
 msgid "Approval Rules"
 msgstr "स्वीकृति नियम"
 
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{done} of {n} step done"
+msgid_plural "{done} of {n} steps done"
+msgstr[0] "{n} में से {done} चरण हो गया"
+msgstr[1] "{n} में से {done} चरण हो गए"
+
+#: src/widgets/project_parts.py
+msgid "Spending"
+msgstr "खर्च"
+
+#: src/widgets/project_parts.py
+msgid "Counted by the project each run began in, for the runs still kept: a session deleted or removed from the activity takes its cost with it."
+msgstr "हर रन जिस प्रोजेक्ट में शुरू हुआ उसके अनुसार गिना गया, उन रन के लिए जो अब भी रखे हैं: हटाया गया या गतिविधि से निकाला गया सत्र अपनी लागत साथ ले जाता है।"
+
+#: src/widgets/project_parts.py
+msgid "Last 30 days"
+msgstr "पिछले 30 दिन"
+
+#: src/widgets/project_parts.py
+msgid "In all"
+msgstr "कुल"
+
+#: src/widgets/project_parts.py
+msgid "Repository"
+msgstr "रिपॉज़िटरी"
+
+#: src/widgets/project_parts.py
+msgid "Reading the repository…"
+msgstr "रिपॉज़िटरी पढ़ी जा रही है…"
+
+#: src/widgets/project_parts.py
+msgid "The repository was not read"
+msgstr "रिपॉज़िटरी नहीं पढ़ी गई"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "On branch {name}"
+msgstr "ब्रांच {name} पर"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{n} file not committed"
+msgid_plural "{n} files not committed"
+msgstr[0] "{n} फ़ाइल कमिट नहीं की गई"
+msgstr[1] "{n} फ़ाइलें कमिट नहीं की गईं"
+
+#: src/widgets/project_parts.py
+msgid "Nothing to commit"
+msgstr "कमिट करने को कुछ नहीं"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr "और {n} अन्य"
+
+#: src/widgets/project_page.py
+msgid "Unfinished Plans"
+msgstr "अधूरी योजनाएँ"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Not known: its {n} run gave no cost"
+msgid_plural "Not known: its {n} runs gave no cost"
+msgstr[0] "ज्ञात नहीं: इसके {n} रन ने कोई लागत नहीं दी"
+msgstr[1] "ज्ञात नहीं: इसके {n} रन ने कोई लागत नहीं दी"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{cost}, and {n} run whose cost is not known"
+msgid_plural "{cost}, and {n} runs whose cost is not known"
+msgstr[0] "{cost}, और {n} रन जिसकी लागत ज्ञात नहीं"
+msgstr[1] "{cost}, और {n} रन जिनकी लागत ज्ञात नहीं"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{n} run on a ChatGPT plan, which has no price"
+msgid_plural "{n} runs on a ChatGPT plan, which have no price"
+msgstr[0] "ChatGPT प्लान पर {n} रन, जिसका कोई मूल्य नहीं"
+msgstr[1] "ChatGPT प्लान पर {n} रन, जिनका कोई मूल्य नहीं"
+
 #: src/widgets/project_rules.py
 msgid "Add Never…"
 msgstr "“कभी नहीं” जोड़ें…"

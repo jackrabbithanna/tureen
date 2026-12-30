@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Callable, List, Optional, Union
 
 from . import agent_store, file_changes, legacy_tables, mcp_servers, recipe_store, rule_store, run_store, settings_store
-from . import skill_store
+from . import run_costs, skill_store
 from .agent_folders import AgentFolderDatabase
 from .agent_store import AgentDatabase
 from .artifact_store import ArtifactDatabase
@@ -137,8 +137,11 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     SESSION_STATES_MIGRATION,
     # Version 59: a note may be a project's, and goes with it (`notes_store`).
     PROJECT_NOTES_MIGRATION,
-    # Version 60: an approval rule may be a project's, and goes with it (`rule_store`). The next is version 61.
+    # Version 60: an approval rule may be a project's, and goes with it (`rule_store`).
     PROJECT_RULES_MIGRATION,
+    # Version 61: what each run cost, kept as it ends, and worked out here for those that have (`run_costs`). The next is
+    # version 62.
+    run_costs.migrate,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.

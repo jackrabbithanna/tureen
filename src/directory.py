@@ -733,6 +733,12 @@ class Directory:
         """`search`, for a call that waits on an outside MCP server: in a lane of that server's own."""
         return self._stoppable(lambda work: self.services.lookups.submit(('mcp', server_id), work), call, params, done)
 
+    def repository(self, project_id: str, done: Callable) -> Callable[[], None]:
+        """`search`, for how the repository of a project's main folder stands (`projects/repository`), which runs a program there: in
+        a lane of the project's own, so that no other call waits for it."""
+        return self._stoppable(lambda work: self.services.lookups.submit(('repository', project_id), work),
+                               self.engine.project_repository, {'id': project_id}, done)
+
     def _stoppable(self, submit: Callable, call: Callable, params: dict, done: Callable) -> Callable[[], None]:
         search_id = str(uuid.uuid4())
         state = {'over': False}

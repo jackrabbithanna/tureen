@@ -20843,6 +20843,107 @@ msgstr "لا توجد قاعدة موافقة خاصة به"
 msgid "Approval Rules"
 msgstr "قواعد الموافقة"
 
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{done} of {n} step done"
+msgid_plural "{done} of {n} steps done"
+msgstr[0] "لم تتم أي خطوة ({done} من {n})"
+msgstr[1] "تمت {done} من خطوة واحدة ({n})"
+msgstr[2] "تمت {done} من خطوتين ({n})"
+msgstr[3] "تمت {done} من {n} خطوات"
+msgstr[4] "تمت {done} من {n} خطوة"
+msgstr[5] "تمت {done} من {n} خطوة"
+
+#: src/widgets/project_parts.py
+msgid "Spending"
+msgstr "الإنفاق"
+
+#: src/widgets/project_parts.py
+msgid "Counted by the project each run began in, for the runs still kept: a session deleted or removed from the activity takes its cost with it."
+msgstr "يُحسب حسب المشروع الذي بدأ فيه كل تشغيل، للتشغيلات التي ما زالت محفوظة: الجلسة المحذوفة أو المُزالة من النشاط تأخذ تكلفتها معها."
+
+#: src/widgets/project_parts.py
+msgid "Last 30 days"
+msgstr "آخر 30 يومًا"
+
+#: src/widgets/project_parts.py
+msgid "In all"
+msgstr "في المجمل"
+
+#: src/widgets/project_parts.py
+msgid "Repository"
+msgstr "المستودع"
+
+#: src/widgets/project_parts.py
+msgid "Reading the repository…"
+msgstr "جارٍ قراءة المستودع…"
+
+#: src/widgets/project_parts.py
+msgid "The repository was not read"
+msgstr "لم يُقرأ المستودع"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "On branch {name}"
+msgstr "على الفرع {name}"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{n} file not committed"
+msgid_plural "{n} files not committed"
+msgstr[0] "لا ملفات غير مُودَعة ({n})"
+msgstr[1] "ملف واحد غير مُودَع ({n})"
+msgstr[2] "ملفان غير مُودَعين ({n})"
+msgstr[3] "{n} ملفات غير مُودَعة"
+msgstr[4] "{n} ملفًا غير مُودَع"
+msgstr[5] "{n} ملف غير مُودَع"
+
+#: src/widgets/project_parts.py
+msgid "Nothing to commit"
+msgstr "لا شيء لإيداعه"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr "و{n} أخرى"
+
+#: src/widgets/project_page.py
+msgid "Unfinished Plans"
+msgstr "خطط لم تنتهِ"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Not known: its {n} run gave no cost"
+msgid_plural "Not known: its {n} runs gave no cost"
+msgstr[0] "غير معروف: لا تشغيلات ({n}) أعطت تكلفة"
+msgstr[1] "غير معروف: تشغيله الواحد ({n}) لم يعطِ تكلفة"
+msgstr[2] "غير معروف: تشغيلاه ({n}) لم يعطيا تكلفة"
+msgstr[3] "غير معروف: تشغيلاته الـ{n} لم تعطِ تكلفة"
+msgstr[4] "غير معروف: تشغيلاته الـ{n} لم تعطِ تكلفة"
+msgstr[5] "غير معروف: تشغيلاته الـ{n} لم تعطِ تكلفة"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{cost}, and {n} run whose cost is not known"
+msgid_plural "{cost}, and {n} runs whose cost is not known"
+msgstr[0] "{cost}، ولا تشغيلات ({n}) تكلفتها غير معروفة"
+msgstr[1] "{cost}، وتشغيل واحد ({n}) تكلفته غير معروفة"
+msgstr[2] "{cost}، وتشغيلان ({n}) تكلفتهما غير معروفة"
+msgstr[3] "{cost}، و{n} تشغيلات تكلفتها غير معروفة"
+msgstr[4] "{cost}، و{n} تشغيلًا تكلفتها غير معروفة"
+msgstr[5] "{cost}، و{n} تشغيل تكلفتها غير معروفة"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{n} run on a ChatGPT plan, which has no price"
+msgid_plural "{n} runs on a ChatGPT plan, which have no price"
+msgstr[0] "لا تشغيلات ({n}) على خطة ChatGPT، التي لا سعر لها"
+msgstr[1] "تشغيل واحد ({n}) على خطة ChatGPT، ولا سعر له"
+msgstr[2] "تشغيلان ({n}) على خطة ChatGPT، ولا سعر لهما"
+msgstr[3] "{n} تشغيلات على خطة ChatGPT، ولا سعر لها"
+msgstr[4] "{n} تشغيلًا على خطة ChatGPT، ولا سعر لها"
+msgstr[5] "{n} تشغيل على خطة ChatGPT، ولا سعر لها"
+
 #: src/widgets/project_rules.py
 msgid "Add Never…"
 msgstr "إضافة «أبدًا»…"

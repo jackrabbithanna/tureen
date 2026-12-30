@@ -137,7 +137,7 @@ class StoreTests(UpgradeCase):
         db.close()
         upgraded = self.open()
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (58, SCHEMA_VERSION))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v60-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v61-*.bak'))), 1)
         self.assertEqual(upgraded.notes.every(), kept)
         self.assertEqual([row['project_id'] for row in kept], [None] * 3)
         self.assertEqual([row['id'] for row in upgraded.notes.of(in_folder('/gone'))], [3])

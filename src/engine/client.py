@@ -87,6 +87,9 @@ SIGN_IN_SECONDS = KEYRING_SECONDS + 30.0
 # What a server offers is listed or read within the server's own times, which a person may set long (an hour for a call):
 # the engine ends it by those, and whoever waits gives it up (`cancel_search`).
 SERVER_READ_SECONDS = 2 * 3600.0
+# A project's repository is looked at for `agent.command_seconds` at most, a day being the most that takes: the engine ends
+# the look by it, and whoever waits gives it up (`cancel_search`).
+REPOSITORY_SECONDS = 86400.0 + CALL_SECONDS
 # A diagram waits for those before it `diagrams.renderer.TURN_SECONDS` at most, and is drawn within its `DRAW_SECONDS`.
 DIAGRAM_SECONDS = 60.0 + 10.0 + CALL_SECONDS
 TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_SECONDS + CALL_SECONDS,
@@ -112,7 +115,7 @@ TIMEOUTS = {'CancelTask': HOLD_SECONDS + CALL_SECONDS, 'sessions/delete': STOP_S
             'servers/prompts': SERVER_READ_SECONDS, 'servers/getPrompt': SERVER_READ_SECONDS,
             'servers/completePrompt': SERVER_READ_SECONDS,
             'servers/signIn': SIGN_IN_SECONDS, 'servers/signOut': SIGN_IN_SECONDS,
-            'diagrams/draw': DIAGRAM_SECONDS,
+            'diagrams/draw': DIAGRAM_SECONDS, 'projects/repository': REPOSITORY_SECONDS,
             'changes/revert': REVERT_SECONDS, 'workspace/export': EXPORT_SECONDS,
             'settings/confirmImport': CONFIRM_IMPORT_SECONDS, 'skills/remove': REMOVE_SKILL_SECONDS,
             'skills/unpack': UNPACK_SKILLS_SECONDS, 'skills/install': INSTALL_SKILLS_SECONDS,
@@ -150,6 +153,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent', 'agents_for_clients',
             # On projects.
             'list_projects', 'get_project', 'put_project', 'delete_project', 'used_folders', 'projects_from_folders',
+            'project_overview', 'project_repository',
             # On skills outside a project.
             'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'check_skills',
             'preview_skill', 'install_skills', 'discard_skills',
@@ -641,6 +645,12 @@ class EngineClient:
 
     def projects_from_folders(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('projects/fromFolders', params, timeout)
+
+    def project_overview(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/overview', params, timeout)
+
+    def project_repository(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/repository', params, timeout)
 
     # On skills outside a project (`engine.skills`).
 

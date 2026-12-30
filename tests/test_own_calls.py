@@ -93,6 +93,7 @@ SOME = {
     'projects/list': {}, 'projects/get': {'id': 'x'}, 'projects/put': {}, 'projects/delete': {'id': 'x'},
     'projects/usedFolders': {}, 'sessions/seen': {'contextId': 'x'}, 'sessions/attention': {},
     'sessions/moveEffects': {'contextId': 'x', 'projectId': None}, 'projects/fromFolders': {'folders': [{'folder': '/nowhere', 'name': ''}]},
+    'projects/overview': {'id': 'x'}, 'projects/repository': {'id': 'x'},
     # Skills outside a project (`test_skill_calls` makes them work): none of this name in the run's own home folder.
     'skills/list': {'folder': '/nowhere'}, 'skills/get': {'place': 'agents', 'name': 'x'},
     'skills/update': {'place': 'agents', 'name': 'x', 'on': True},
@@ -160,6 +161,7 @@ WRITES = {'plans/prepare', 'plans/answer', 'sessions/update', 'sessions/clearPla
           'agents/import', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview',
           'skills/install', 'skills/discard', 'skillsmp/search', 'modelSettings/set',
           'changes/revert',  # the window's and the person's terminal's (`tureen revert`, WP-377)
+          'projects/repository',  # it writes nothing, but runs a program (WP-441)
           'notes/list'}  # the list writes nothing, and is the person's: no command an agent runs is given it
 WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage', 'hosts/planUse', 'plans/ending',

@@ -20059,6 +20059,82 @@ msgstr "独自の承認ルールはありません"
 msgid "Approval Rules"
 msgstr "承認ルール"
 
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{done} of {n} step done"
+msgid_plural "{done} of {n} steps done"
+msgstr[0] "{n} 件中 {done} 件のステップが完了"
+
+#: src/widgets/project_parts.py
+msgid "Spending"
+msgstr "支出"
+
+#: src/widgets/project_parts.py
+msgid "Counted by the project each run began in, for the runs still kept: a session deleted or removed from the activity takes its cost with it."
+msgstr "各実行が始まったプロジェクトごとに、まだ残っている実行について数えています。セッションを削除したり、アクティビティから取り除いたりすると、その費用も数えられなくなります。"
+
+#: src/widgets/project_parts.py
+msgid "Last 30 days"
+msgstr "過去 30 日間"
+
+#: src/widgets/project_parts.py
+msgid "In all"
+msgstr "合計"
+
+#: src/widgets/project_parts.py
+msgid "Repository"
+msgstr "リポジトリ"
+
+#: src/widgets/project_parts.py
+msgid "Reading the repository…"
+msgstr "リポジトリを読み込み中…"
+
+#: src/widgets/project_parts.py
+msgid "The repository was not read"
+msgstr "リポジトリは読み込まれませんでした"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "On branch {name}"
+msgstr "ブランチ {name}"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{n} file not committed"
+msgid_plural "{n} files not committed"
+msgstr[0] "コミットされていないファイル {n} 件"
+
+#: src/widgets/project_parts.py
+msgid "Nothing to commit"
+msgstr "コミットするものはありません"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr "ほか {n} 件"
+
+#: src/widgets/project_page.py
+msgid "Unfinished Plans"
+msgstr "終わっていない計画"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Not known: its {n} run gave no cost"
+msgid_plural "Not known: its {n} runs gave no cost"
+msgstr[0] "不明: {n} 件の実行から費用が得られませんでした"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{cost}, and {n} run whose cost is not known"
+msgid_plural "{cost}, and {n} runs whose cost is not known"
+msgstr[0] "{cost}、ほかに費用が不明な実行 {n} 件"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{n} run on a ChatGPT plan, which has no price"
+msgid_plural "{n} runs on a ChatGPT plan, which have no price"
+msgstr[0] "ChatGPT プランでの実行 {n} 件（価格なし）"
+
 #: src/widgets/project_rules.py
 msgid "Add Never…"
 msgstr "「許可しない」を追加…"

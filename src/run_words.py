@@ -417,6 +417,28 @@ def cost_words(known, unknown: bool) -> str:
     return _('${0}, and some cost not known').format(spent) if unknown else _('${0}').format(spent)
 
 
+def spending_words(figures: dict) -> str:
+    """What a project's runs cost for a time, of the figures `projects/overview` gives for it: what is known, in US dollars
+    and never rounded above a cent; how many runs have a part that is not; and on a line of its own how many were on a ChatGPT plan, which has no price.
+    What a run on a plan cost is not nothing: with no other run, that line alone is said."""
+    from .model_summary import amount
+    unknown, on_plan = figures['unknown'], figures['onPlan']
+    lines = []
+    if unknown and not figures['known']:
+        lines.append(ngettext('Not known: its {n} run gave no cost', 'Not known: its {n} runs gave no cost', unknown).format(n=unknown))
+    elif figures['known'] or not on_plan:
+        known = Decimal(str(figures['cost']))
+        said = amount(known, digits=max(4, known.adjusted() + 3)) if known else '0'
+        cost = _('${0}').format(said if '.' in said else said + '.00')
+        # Translators: {cost} is an amount, "$1.23".
+        lines.append(ngettext('{cost}, and {n} run whose cost is not known', '{cost}, and {n} runs whose cost is not known',
+                              unknown).format(cost=cost, n=unknown) if unknown else cost)
+    if on_plan:
+        lines.append(ngettext('{n} run on a ChatGPT plan, which has no price', '{n} runs on a ChatGPT plan, which have no price',
+                              on_plan).format(n=on_plan))
+    return '\n'.join(lines)
+
+
 def _parts(node) -> tuple:
     """(kind, fields, children) of a reader's item, or of an item of the plain tree `RunReader.tree()` gives."""
     if isinstance(node, dict):

@@ -7,18 +7,23 @@
     description
     folder, its state                      [Grant…]
     > and N further folders                (each as the main one)
+    Repository                             [Refresh] (the main folder's: its branch and the files not committed; away with none)
     Defaults                               (what a new session takes, `project_defaults`: the agent and a model for each other
                                             kind, each with [Clear]; the instructions, with [Edit…])
     Needs attention                        (sessions that wait, then those that failed and are not read, each with [Open];
                                             Show more)
     In progress                            (those at work, then the queued, then the paused; Show more)
+    Unfinished Plans                       (the agents' sessions with a step of their plan left, each opened at its plan)
     Recent Sessions                        (the others: the pinned, then the last active; Show more)
     Knowledge                              [Add Collection…], each with [Use in Chat] where a chat can search it, and [Remove]
     Approval Rules                         [Add Never…]          (how many are the project's own, and what they do; pressed,
                                             Preferences at them)
+    Spending                               (what the runs that began in it cost, for thirty days and in all)
+
+The parts are `project_parts`', where it is said when the repository is read.
 
 **It follows by reading again** (`refresh`), on a worker and only while it is in view, else as it comes into view: the
-project, its sessions, its approval rules, the granted folders and which of the project's are there. Its view (`projects_view`)
+project, its sessions, its plans and what it cost, its approval rules, the granted folders and which of the project's are there. Its view (`projects_view`)
 tells it of the notices of projects, folders, collections and rules and of sessions and runs that moved. One read at a time, and one more after it
 at most. A row that is as it was is kept, with the keyboard's focus.
 
@@ -30,7 +35,7 @@ from functools import partial
 from gettext import gettext as _, ngettext, pgettext
 from typing import Any, Callable, Dict, List, Optional
 
-from gi.repository import Adw, Gio, GLib, Gtk, Pango
+from gi.repository import Adw, Gio, GLib, Gtk
 
 from .. import flatpak
 from ..engine import names, own
@@ -44,9 +49,10 @@ from .knowledge_common import unready_words
 from .session_state import StateMark
 from .project_defaults import InstructionsDialog, default_row, defaults_rows
 from .project_dialogs import CollectionChoice, ProjectDialog, UnfinishedRuns
+from .project_parts import (Part, RepositoryPart, describe, plain_label, plan_row, spending_part, spending_row,
+                            spending_rows)
 from .project_rules import AddNeverDialog, never_button, replaced_words
 from .timeline import visible, visible_line
-from .tool_switches import boxed
 
 log = logging.getLogger(__name__)
 # How many sessions the page shows at first, and how many more Show more brings.
@@ -70,6 +76,17 @@ def folder_state(path: str, granted: list) -> str:
         seen = held.get('seen') or held['path']
         return GRANTED if there(os.path.join(seen, os.path.relpath(path, held['path']))) else GONE
     return NOT_GRANTED if flatpak.in_flatpak() or there(path) else GONE
+
+
+def has_repository(path: Optional[str], granted: list) -> bool:
+    """Whether there is a repository at the top of the folder `path`, the git tool would work on it or not, where it can be seen
+    from here (`folder_state`). On a worker."""
+    if path is None:
+        return False
+    held = holder(granted, path)
+    if held is not None:
+        path = os.path.join(held.get('seen') or held['path'], os.path.relpath(path, held['path']))
+    return os.path.lexists(os.path.join(path, '.git'))
 
 
 def listed(engine: Any, project_id: Optional[str], states: tuple, most: int) -> tuple:
@@ -98,70 +115,6 @@ def listed(engine: Any, project_id: Optional[str], states: tuple, most: int) -> 
     return sorted(found, key=lambda each: states.index(each['state'])), more
 
 
-def _label(*classes: str) -> Gtk.Label:
-    return Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=list(classes))
-
-
-def _describe(button: Gtk.Widget, words: str) -> None:
-    """Buttons of the same word: which one it is, for a reader of the screen."""
-    button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [words])
-
-
-class Part(Gtk.Box):
-    """One part of the page: a title, at its end a `button` where it has one, and a list of rows; away with no row. With `step`,
-    that many rows are `wanted` at first, and as many more at each press of its Show more (`more`), which then calls `ask`."""
-
-    def __init__(self, title: str, button: Optional[Gtk.Widget] = None, step: int = 0,
-                 ask: Optional[Callable[[], None]] = None) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
-        head = Gtk.Box(spacing=12)
-        head.append(Gtk.Label(label=title, xalign=0, hexpand=True, css_classes=['heading'], wrap=True,
-                              accessible_role=Gtk.AccessibleRole.HEADING))
-        if button is not None:
-            head.append(button)
-        self.list = boxed(title)
-        self.append(head)
-        self.append(self.list)
-        self.rows: Dict[str, Gtk.Widget] = {}  # by key, in order
-        self._data: dict = {}
-        self.step = self.wanted = step
-        self.more = Gtk.Button(label=_('Show more'), halign=Gtk.Align.CENTER, css_classes=['flat'], visible=False)
-        if ask is not None:
-            _describe(self.more, title)
-
-            def pressed(*_args: Any) -> None:
-                self.wanted += self.step
-                ask()
-            self.more.connect('clicked', pressed)
-            self.append(self.more)
-
-    def clear(self) -> None:
-        """No row, and as many wanted as at first."""
-        self.wanted = self.step
-        self.show([], Gtk.Label)
-
-    def show(self, rows: List[tuple], make: Callable[[Any], Gtk.Widget], more: bool = False) -> None:
-        """Have the rows of `rows`, each (its key, what `make` makes it of), in order; one of the same data is kept. `more`:
-        whether there are others."""
-        wanted = dict(rows)
-        for key in [key for key in self.rows if key not in wanted or self._data[key] != wanted[key]]:
-            self.list.remove(self.rows.pop(key))
-        for index, (key, data) in enumerate(rows):
-            row = self.rows.get(key)
-            if row is None:
-                row = make(data)
-            elif self.list.get_row_at_index(index) is row:
-                continue
-            else:
-                self.list.remove(row)
-            self.list.insert(row, index)
-            self.rows[key] = row
-        self.rows = {key: self.rows[key] for key in wanted}
-        self._data = wanted
-        self.more.set_visible(more)
-        self.set_visible(bool(rows))
-
-
 class FolderLine(Adw.WrapBox):
     """One of the project's folders: its path and, unless it is granted and there, how it stands, with Grant… for one not
     granted."""
@@ -169,14 +122,14 @@ class FolderLine(Adw.WrapBox):
     def __init__(self, path: str, state: Optional[str], grant: Callable[[str], None]) -> None:
         super().__init__(child_spacing=12, line_spacing=4)
         self.path = path
-        self.label = _label()
+        self.label = plain_label()
         self.label.set_text(visible_line(path))
         self.append(self.label)
         self.state = Gtk.Label(label={NOT_GRANTED: _('Not granted'), GONE: _('Not there any more')}.get(state or '', ''),
                                css_classes=['dim-label'], visible=state in (NOT_GRANTED, GONE))
         self.append(self.state)
         self.button = Gtk.Button(label=_('Grant…'), visible=state == NOT_GRANTED, valign=Gtk.Align.CENTER)
-        _describe(self.button, visible_line(path))
+        describe(self.button, visible_line(path))
         self.button.connect('clicked', lambda *_args: grant(path))
         self.append(self.button)
 
@@ -201,13 +154,15 @@ class ProjectPage(Gtk.Box):
         self._folders: Any = None  # what the lines of the folders were drawn of
         self.lines: Dict[str, FolderLine] = {}
 
-        self.name = _label('title-1')
+        self.name = plain_label('title-1')
         self.name.set_hexpand(True)
         self.name.set_accessible_role(Gtk.AccessibleRole.HEADING)
         # The kinds of session started here, each in a tab of its own section (`new_session(mode, project)`, the window's).
         self.new_session: Callable[[str, str], None] = lambda _mode, _project_id: None
         # A new chat of the project that answers from a collection (`use_in_chat(project, collection)`, the window's).
         self.use_in_chat: Callable[[str, dict], None] = lambda _project_id, _collection: None
+        # A session of an agent's opened at its plan (`show_plan(session)`, the window's).
+        self.show_plan: Callable[[str], Any] = lambda _session_id: None
         # Preferences at the project's approval rules (`show_rules(project)`, the window's).
         self.show_rules: Callable[[str], Any] = lambda _project_id: None
         self._rules: Optional[tuple] = None  # how many of the project's rules allow, and how many refuse; None until read
@@ -240,15 +195,15 @@ class ProjectPage(Gtk.Box):
         self.insert_action_group('project', group)
 
         self.archived = Adw.WrapBox(child_spacing=12, line_spacing=6, visible=False)
-        words = _label()
+        words = plain_label()
         words.set_text(_('This project is archived. No new session is started in it.'))
         self.archived.append(words)
         self.unarchive_button = Gtk.Button(label=_('Unarchive'), valign=Gtk.Align.CENTER)
         self.unarchive_button.connect('clicked', lambda *_args: self.archive(False))
         self.archived.append(self.unarchive_button)
 
-        self.description = _label()
-        self.no_folder = _label('dim-label')
+        self.description = plain_label()
+        self.no_folder = plain_label('dim-label')
         self.no_folder.set_text(_('No Folder'))
         self.main = Adw.Bin()
         self.further = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=6, margin_start=18)
@@ -257,35 +212,49 @@ class ProjectPage(Gtk.Box):
         for part in (self.no_folder, self.main, self.expander):
             folders.append(part)
 
-        self.defaults = Part(_('Defaults'))
-        about = _label('dim-label')
+        self.repository = RepositoryPart(self.directory.repository)
+        self.defaults = Part(_('Defaults'), rest=self.edit_button)
+        about = plain_label('dim-label')
         about.set_text(_('A new session of this project begins with its folders and with these. The agent and the models are set '
                          'in a tab of the project, with Save as Project Defaults in its menu.'))
         self.defaults.insert_child_after(about, self.defaults.get_first_child())
-        self.attention = Part(_('Needs attention'), step=STATED, ask=self.refresh)
-        self.progress = Part(_('In progress'), step=STATED, ask=self.refresh)
-        self.sessions = Part(_('Recent Sessions'), step=SESSIONS, ask=self.refresh)
+        self.attention = Part(_('Needs attention'), step=STATED, ask=self.refresh, rest=self.edit_button)
+        self.progress = Part(_('In progress'), step=STATED, ask=self.refresh, rest=self.edit_button)
+        self.plans = Part(_('Unfinished Plans'), rest=self.edit_button)
+        self.sessions = Part(_('Recent Sessions'), step=SESSIONS, ask=self.refresh, rest=self.edit_button)
         self.more = self.sessions.more
         self.add_button = Gtk.Button(label=_('Add Collection…'), valign=Gtk.Align.CENTER, css_classes=['flat'])
         self.add_button.connect('clicked', lambda *_args: self.add_collection())
-        self.knowledge = Part(_('Knowledge'), self.add_button)
-        about = _label('dim-label')
+        self.knowledge = Part(_('Knowledge'), self.add_button, rest=self.edit_button)
+        about = plain_label('dim-label')
         about.set_text(_('An agent of this project is told of these. It can search the other collections too.'))
         self.knowledge.insert_child_after(about, self.knowledge.get_first_child())
         self.never_button = never_button()
         self.never_button.connect('clicked', lambda *_args: self.add_never())
-        self.approvals = Part(_('Approval Rules'), self.never_button)
-        for part in (head, self.archived, self.description, folders, self.defaults, self.attention, self.progress, self.sessions,
-                     self.knowledge, self.approvals):
+        self.approvals = Part(_('Approval Rules'), self.never_button, rest=self.edit_button)
+        self.spending = spending_part(self.edit_button)
+        for part in (head, self.archived, self.description, folders, self.repository, self.defaults, self.attention, self.progress,
+                     self.plans, self.sessions, self.knowledge, self.approvals, self.spending):
             self.append(part)
 
-        self.granting = Granting(context, self, lambda: self._granted, lambda *_args: self.refresh(),
+        self.granting = Granting(context, self, lambda: self._granted, lambda *_args: self._was_granted(),
                                  lambda words: self.say(words) if words else None, True, self._draw_folders,
                                  lambda: (self._trust, None))
-        self.connect('map', lambda *_args: self._read_stale())
+        self.connect('map', lambda *_args: self._came_into_view())
+        self.connect('unmap', lambda *_args: self.repository.leave())
+
+    def _came_into_view(self) -> None:
+        self.repository.opened()
+        self._read_stale()
+
+    def _was_granted(self) -> None:
+        """A folder was granted by the question here: the git tool may work on it now."""
+        self.repository.due = True
+        self.refresh()
 
     def close(self) -> None:
         self.closed = True
+        self.repository.leave()
         self.granting.close()
 
     def say(self, words: Any) -> None:
@@ -301,8 +270,10 @@ class ProjectPage(Gtk.Box):
             self.project_id, self.project = project_id, project
             self._attention, self._folders, self.states, self._rules = set(), None, {}, None
             self.expander.set_expanded(False)
-            for part in (self.defaults, self.attention, self.progress, self.sessions, self.knowledge, self.approvals):
+            for part in (self.defaults, self.attention, self.progress, self.plans, self.sessions, self.knowledge, self.approvals,
+                         self.spending):
                 part.clear()
+            self.repository.stands(None)
             self._draw()
         self.refresh()
 
@@ -336,7 +307,8 @@ class ProjectPage(Gtk.Box):
             stand = {path: folder_state(path, folders['folders'])
                       for path in (project['folder'], *project['folders']) if path is not None}
             effects = [rule['effect'] for rule in engine.list_rules({'project': project_id})['rules']]
-            return project, parts, folders, stand, (effects.count('allow'), effects.count('deny'))
+            return (project, parts, folders, stand, (effects.count('allow'), effects.count('deny')),
+                    engine.project_overview({'id': project_id}), has_repository(project['folder'], folders['folders']))
 
         def done(found: Optional[tuple], error: Any) -> None:
             self._reading = False
@@ -347,10 +319,12 @@ class ProjectPage(Gtk.Box):
             elif error is not None:
                 log.info('The project could not be read: %s', error)
             elif found is not None:  # None: deleted meanwhile, which its notice tells the view
-                self.project, parts, folders, self.states, self._rules = found
+                self.project, parts, folders, self.states, self._rules, overview, repository = found
                 self._granted, self._trust = folders['folders'], folders['newTrust']
                 self._draw()
                 self._draw_sessions(parts)
+                self._draw_overview(overview)
+                self.repository.stands((project_id, self.project['folder']) if repository else None)
             if self.get_mapped():
                 self._read_stale()
         try:
@@ -427,6 +401,12 @@ class ProjectPage(Gtk.Box):
             part.show([(each['contextId'], (each['contextId'], each['title'], each['kind'], each['isPinned'], each['state']))
                        for each in sessions], partial(self._session_row, offered=part is self.attention), more)
 
+    def _draw_overview(self, overview: dict) -> None:
+        """The plans with a step left, and what the project cost."""
+        self.plans.show([(each['contextId'], (each['contextId'], each['title'], each['done'], each['steps']))
+                         for each in overview.get('plans', ())], partial(plan_row, lambda session_id: self.show_plan(session_id)))
+        self.spending.show(spending_rows(overview.get('spending')), spending_row)
+
     @staticmethod
     def _session_row(data: tuple, offered: bool = False) -> Gtk.Widget:
         """A session's row, which opens it; with `offered`, by a button too."""
@@ -440,10 +420,10 @@ class ProjectPage(Gtk.Box):
         if state is not None:
             shown = StateMark(state)
             row.add_suffix(shown)
-            _describe(row, shown.get_tooltip_text() or '')
+            describe(row, shown.get_tooltip_text() or '')
         if offered:
             button = Gtk.Button(label=_('Open'), valign=Gtk.Align.CENTER)
-            _describe(button, row.get_title())
+            describe(button, row.get_title())
             button.connect('clicked', lambda *_args: other_sessions.open_session(session_id))
             row.add_suffix(button)
         row.connect('activated', lambda *_args: other_sessions.open_session(session_id))
@@ -456,7 +436,7 @@ class ProjectPage(Gtk.Box):
         row = Adw.ActionRow(title=visible_line(name), use_markup=False, subtitle=unready)
         if not unready and active:
             use = Gtk.Button(label=_('Use in Chat'), valign=Gtk.Align.CENTER, css_classes=['flat'])
-            _describe(use, visible_line(name))
+            describe(use, visible_line(name))
             use.connect('clicked', lambda *_args: self._use(collection_id))
             row.add_suffix(use)
         remove = Gtk.Button(label=_('Remove'), valign=Gtk.Align.CENTER, css_classes=['flat'])
@@ -592,4 +572,4 @@ def delete_words(project: dict) -> str:
     return '\n'.join(words)
 
 
-__all__ = ['FolderLine', 'Part', 'ProjectPage', 'delete_words', 'folder_state', 'rules_words']
+__all__ = ['FolderLine', 'Part', 'ProjectPage', 'delete_words', 'folder_state', 'has_repository', 'rules_words']

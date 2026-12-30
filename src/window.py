@@ -99,6 +99,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.projects_view = ProjectsView(self.context)
         self.projects_view.page.new_session = self.new_in_project
         self.projects_view.page.use_in_chat = self.use_in_project
+        self.projects_view.page.show_plan = lambda session_id: self.open_session(session_id, 'plan')
         self.projects_view.page.show_rules = self.show_project_rules
         self.section_stack.add_titled_with_icon(self.projects_view, 'projects', _('Projects'), PROJECTS_ICON)
         self.narrow.add_setter(self.projects_view.split, 'collapsed', True)
@@ -1210,10 +1211,11 @@ class TureenWindow(Adw.ApplicationWindow):
         session = self.context.engine.get_session({'contextId': chat_id})
         return tab_session(session, match_uid) if is_listed(session) else None
 
-    def open_session(self, chat_id):
+    def open_session(self, chat_id, panel=None):
         """Open a stored session of any kind by its id, or select its tab if it is open: the one way a link, a
         notification's Open and the `open-session` action show a session, and all they can do. A session there is
-        none of is said in a toast, and one a command made is shown in the Activity window (`_activity_session`)."""
+        none of is said in a toast, and one a command made is shown in the Activity window (`_activity_session`). `panel`: which panel of an agent's side
+        pane is shown with it, where its tab has that one."""
         def read():
             GLib.idle_add(deliver, self.context.engine.get_session({'contextId': chat_id}))
         def deliver(session):
@@ -1224,7 +1226,9 @@ class TureenWindow(Adw.ApplicationWindow):
             elif is_activity(session):
                 self._activity_session(session)
             elif is_listed(session):
-                self.open_chat_tab(tab_session(session))
+                side = getattr(self.open_chat_tab(tab_session(session)), 'side', None)
+                if panel is not None and side is not None and panel in side.buttons:
+                    side.show_panel(panel)
             else:
                 self.say(_('This session cannot be opened'))
             return False

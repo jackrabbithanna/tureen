@@ -1983,6 +1983,22 @@ class Git(Tool):
             return None
         return bool(text.replace(MARK, '').strip())
 
+    def standing(self, folders: paths.Folders, seconds: float, cancel: Any) -> dict:
+        """How the repository at the top of a run's working folder (`folders`) stands, for a person who asks and no run
+        (WP-441): the `branch` HEAD is on, None where it is on none, git's own words of it (`head`: `HEAD (no branch)`), and the `names`
+        of what is not committed, a folder git does not track as one. Asked as `uncommitted` asks, with every check an
+        operation has, on the caller's thread until `cancel` says to stop; each git has `seconds` at most. ToolError, in the tool's
+        words, where the tool would refuse."""
+        ctx = ToolContext(folders=folders)
+        state = self._state(ctx, False)
+        plan = self._plan({'operation': 'status'}, state, [], ctx, seconds, cancel)
+        text = self._quiet([*front(plan.git), 'status', '--porcelain', '-z', '--branch', '--no-renames', '--ignore-submodules=all'],
+                           'git status', state, plan.unsafe, seconds, cancel)
+        lines = text.split(MARK)
+        return {'branch': _head(paths.seen(os.path.join(state.working, '.git'))),
+                'head': next((line[3:] for line in lines if line.startswith('## ')), ''),
+                'names': [line[3:] for line in lines if len(line) > 3 and line[2] == ' ' and not line.startswith('## ')]}
+
     @staticmethod
     def repository_at(folders: paths.Folders) -> bool:
         """Whether a repository is at the top of a run's working folder, one the tool would work on or not."""

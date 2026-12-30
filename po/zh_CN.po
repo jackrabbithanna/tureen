@@ -20045,6 +20045,82 @@ msgstr "没有自己的审批规则"
 msgid "Approval Rules"
 msgstr "审批规则"
 
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{done} of {n} step done"
+msgid_plural "{done} of {n} steps done"
+msgstr[0] "已完成 {done}/{n} 个步骤"
+
+#: src/widgets/project_parts.py
+msgid "Spending"
+msgstr "支出"
+
+#: src/widgets/project_parts.py
+msgid "Counted by the project each run began in, for the runs still kept: a session deleted or removed from the activity takes its cost with it."
+msgstr "按每次运行开始时所在的项目计算，只计仍保留的运行：会话被删除或从活动记录中移除后，其费用也不再计入。"
+
+#: src/widgets/project_parts.py
+msgid "Last 30 days"
+msgstr "最近 30 天"
+
+#: src/widgets/project_parts.py
+msgid "In all"
+msgstr "总计"
+
+#: src/widgets/project_parts.py
+msgid "Repository"
+msgstr "仓库"
+
+#: src/widgets/project_parts.py
+msgid "Reading the repository…"
+msgstr "正在读取仓库…"
+
+#: src/widgets/project_parts.py
+msgid "The repository was not read"
+msgstr "未读取仓库"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "On branch {name}"
+msgstr "在分支 {name} 上"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{n} file not committed"
+msgid_plural "{n} files not committed"
+msgstr[0] "{n} 个文件未提交"
+
+#: src/widgets/project_parts.py
+msgid "Nothing to commit"
+msgstr "没有要提交的内容"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr "以及另外 {n} 个"
+
+#: src/widgets/project_page.py
+msgid "Unfinished Plans"
+msgstr "未完成的计划"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Not known: its {n} run gave no cost"
+msgid_plural "Not known: its {n} runs gave no cost"
+msgstr[0] "未知：它的 {n} 次运行没有给出费用"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{cost}, and {n} run whose cost is not known"
+msgid_plural "{cost}, and {n} runs whose cost is not known"
+msgstr[0] "{cost}，另有 {n} 次运行费用未知"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{n} run on a ChatGPT plan, which has no price"
+msgid_plural "{n} runs on a ChatGPT plan, which have no price"
+msgstr[0] "{n} 次使用 ChatGPT 套餐的运行，没有价格"
+
 #: src/widgets/project_rules.py
 msgid "Add Never…"
 msgstr "添加“永不”…"

@@ -1323,6 +1323,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self._init_skillsmp()
         self._init_servers()
         self._init_diagrams()
+        self._init_projects()
         self._init_messages()
         self._init_upkeep()
         if context is not None:

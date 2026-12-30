@@ -21886,6 +21886,87 @@ msgstr ""
 msgid "Approval Rules"
 msgstr ""
 
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{done} of {n} step done"
+msgid_plural "{done} of {n} steps done"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/project_parts.py
+msgid "Spending"
+msgstr ""
+
+#: src/widgets/project_parts.py
+msgid "Counted by the project each run began in, for the runs still kept: a session deleted or removed from the activity takes its cost with it."
+msgstr ""
+
+#: src/widgets/project_parts.py
+msgid "Last 30 days"
+msgstr ""
+
+#: src/widgets/project_parts.py
+msgid "In all"
+msgstr ""
+
+#: src/widgets/project_parts.py
+msgid "Repository"
+msgstr ""
+
+#: src/widgets/project_parts.py
+msgid "Reading the repository…"
+msgstr ""
+
+#: src/widgets/project_parts.py
+msgid "The repository was not read"
+msgstr ""
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "On branch {name}"
+msgstr ""
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{n} file not committed"
+msgid_plural "{n} files not committed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/project_parts.py
+msgid "Nothing to commit"
+msgstr ""
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr ""
+
+#: src/widgets/project_page.py
+msgid "Unfinished Plans"
+msgstr ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Not known: its {n} run gave no cost"
+msgid_plural "Not known: its {n} runs gave no cost"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{cost}, and {n} run whose cost is not known"
+msgid_plural "{cost}, and {n} runs whose cost is not known"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{n} run on a ChatGPT plan, which has no price"
+msgid_plural "{n} runs on a ChatGPT plan, which have no price"
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/widgets/project_rules.py
 msgid "Add Never…"
 msgstr ""

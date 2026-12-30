@@ -20520,6 +20520,92 @@ msgstr "Немає власних правил схвалення"
 msgid "Approval Rules"
 msgstr "Правила схвалення"
 
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{done} of {n} step done"
+msgid_plural "{done} of {n} steps done"
+msgstr[0] "Виконано {done} з {n} кроку"
+msgstr[1] "Виконано {done} з {n} кроків"
+msgstr[2] "Виконано {done} з {n} кроків"
+
+#: src/widgets/project_parts.py
+msgid "Spending"
+msgstr "Витрати"
+
+#: src/widgets/project_parts.py
+msgid "Counted by the project each run began in, for the runs still kept: a session deleted or removed from the activity takes its cost with it."
+msgstr "Рахується за проєктом, у якому почався кожен запуск, для запусків, які ще зберігаються: сеанс, видалений або прибраний з активності, забирає свою вартість із собою."
+
+#: src/widgets/project_parts.py
+msgid "Last 30 days"
+msgstr "Останні 30 днів"
+
+#: src/widgets/project_parts.py
+msgid "In all"
+msgstr "Загалом"
+
+#: src/widgets/project_parts.py
+msgid "Repository"
+msgstr "Репозиторій"
+
+#: src/widgets/project_parts.py
+msgid "Reading the repository…"
+msgstr "Читання репозиторію…"
+
+#: src/widgets/project_parts.py
+msgid "The repository was not read"
+msgstr "Репозиторій не прочитано"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "On branch {name}"
+msgstr "На гілці {name}"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{n} file not committed"
+msgid_plural "{n} files not committed"
+msgstr[0] "{n} файл не зафіксовано"
+msgstr[1] "{n} файли не зафіксовано"
+msgstr[2] "{n} файлів не зафіксовано"
+
+#: src/widgets/project_parts.py
+msgid "Nothing to commit"
+msgstr "Немає чого фіксувати"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr "і ще {n}"
+
+#: src/widgets/project_page.py
+msgid "Unfinished Plans"
+msgstr "Незавершені плани"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Not known: its {n} run gave no cost"
+msgid_plural "Not known: its {n} runs gave no cost"
+msgstr[0] "Невідомо: {n} його запуск не дав вартості"
+msgstr[1] "Невідомо: {n} його запуски не дали вартості"
+msgstr[2] "Невідомо: {n} його запусків не дали вартості"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{cost}, and {n} run whose cost is not known"
+msgid_plural "{cost}, and {n} runs whose cost is not known"
+msgstr[0] "{cost}, і {n} запуск, вартість якого невідома"
+msgstr[1] "{cost}, і {n} запуски, вартість яких невідома"
+msgstr[2] "{cost}, і {n} запусків, вартість яких невідома"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{n} run on a ChatGPT plan, which has no price"
+msgid_plural "{n} runs on a ChatGPT plan, which have no price"
+msgstr[0] "{n} запуск за тарифом ChatGPT, який не має ціни"
+msgstr[1] "{n} запуски за тарифом ChatGPT, які не мають ціни"
+msgstr[2] "{n} запусків за тарифом ChatGPT, які не мають ціни"
+
 #: src/widgets/project_rules.py
 msgid "Add Never…"
 msgstr "Додати «Ніколи»…"

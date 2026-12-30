@@ -742,6 +742,9 @@ NULL_TIME = {'oneOf': [{'type': 'null'}, TIME]}
 PROJECT_DESCRIPTION, PROJECT_FOLDERS = 2000, 32
 # The most folders used already that are offered for projects, and made projects of in one call.
 PROJECT_USED_FOLDERS = 200
+# How many agents' sessions of a project are looked at for a plan with a step left, those last active; and how many files that are
+# not committed are named.
+PROJECT_PLANS, PROJECT_FILES = 20, 50
 PROJECT_ROW = {'id': ID, 'name': NAME, 'description': TEXT, 'folder': {'type': ['string', 'null']}, 'folders': WORDS,
                'archivedAt': NULL_TIME, 'createdAt': TIME, 'updatedAt': TIME, 'lastActiveAt': NULL_TIME,
                'collectionIds': {'type': 'array', 'items': ID}, 'waiting': COUNT, 'working': COUNT}
@@ -775,6 +778,19 @@ DEFS.update({
                                                      'data': {'type': ['object', 'null']}})})]}}}),
     'projects/delete#params': _object({'id': ID}),
     'projects/delete#result': _object({'deleted': FLAG}),
+    # What of a project the second half of its page says (WP-441): the agents' sessions with a step of their plan left, and what
+    # its runs cost, each absent where there is nothing; and how its main folder's repository stands, nothing for none.
+    'projects/overview#params': _object({'id': ID}),
+    'projects/overview#result': _object({}, {
+        'plans': {'type': 'array', 'minItems': 1, 'maxItems': PROJECT_PLANS, 'items': _object(
+            {'contextId': ID, 'title': TEXT, 'done': COUNT, 'steps': {'type': 'integer', 'minimum': 1}})},
+        'spending': _object({'days30': _ref('ProjectSpending'), 'all': _ref('ProjectSpending')})}),
+    'ProjectSpending': _object({'cost': {'type': 'number', 'minimum': 0}, 'currency': {'const': 'USD'}, 'runs': COUNT,
+                                'known': COUNT, 'unknown': COUNT, 'onPlan': COUNT}),
+    'projects/repository#params': _object({'id': ID}, {'searchId': SEARCH_ID}),
+    'projects/repository#result': {'oneOf': [_object({}), _object({'refused': TEXT}), _object({
+        'branch': {'type': ['string', 'null']}, 'head': TEXT, 'files': COUNT,
+        'names': {'type': 'array', 'maxItems': PROJECT_FILES, 'items': TEXT}})]},
     PROJECTS_CHANGED: _object({'projectIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
@@ -1534,6 +1550,7 @@ CALLS = {
     'agents/forClients': 'agents_for_clients',
     'projects/list': 'list_projects', 'projects/get': 'get_project', 'projects/put': 'put_project',
     'projects/delete': 'delete_project', 'projects/usedFolders': 'used_folders', 'projects/fromFolders': 'projects_from_folders',
+    'projects/overview': 'project_overview', 'projects/repository': 'project_repository',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
     'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
     'skills/check': 'check_skills', 'skills/preview': 'preview_skill',

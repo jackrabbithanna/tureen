@@ -20405,6 +20405,87 @@ msgstr "Ninguna regla de aprobación propia"
 msgid "Approval Rules"
 msgstr "Reglas de aprobación"
 
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{done} of {n} step done"
+msgid_plural "{done} of {n} steps done"
+msgstr[0] "{done} de {n} paso hecho"
+msgstr[1] "{done} de {n} pasos hechos"
+
+#: src/widgets/project_parts.py
+msgid "Spending"
+msgstr "Gasto"
+
+#: src/widgets/project_parts.py
+msgid "Counted by the project each run began in, for the runs still kept: a session deleted or removed from the activity takes its cost with it."
+msgstr "Se cuenta por el proyecto en el que empezó cada ejecución, para las ejecuciones que aún se conservan: una sesión eliminada o quitada de la actividad se lleva su coste."
+
+#: src/widgets/project_parts.py
+msgid "Last 30 days"
+msgstr "Últimos 30 días"
+
+#: src/widgets/project_parts.py
+msgid "In all"
+msgstr "En total"
+
+#: src/widgets/project_parts.py
+msgid "Repository"
+msgstr "Repositorio"
+
+#: src/widgets/project_parts.py
+msgid "Reading the repository…"
+msgstr "Leyendo el repositorio…"
+
+#: src/widgets/project_parts.py
+msgid "The repository was not read"
+msgstr "No se leyó el repositorio"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "On branch {name}"
+msgstr "En la rama {name}"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{n} file not committed"
+msgid_plural "{n} files not committed"
+msgstr[0] "{n} archivo sin confirmar"
+msgstr[1] "{n} archivos sin confirmar"
+
+#: src/widgets/project_parts.py
+msgid "Nothing to commit"
+msgstr "Nada que confirmar"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr "y {n} más"
+
+#: src/widgets/project_page.py
+msgid "Unfinished Plans"
+msgstr "Planes sin terminar"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Not known: its {n} run gave no cost"
+msgid_plural "Not known: its {n} runs gave no cost"
+msgstr[0] "Desconocido: su {n} ejecución no dio ningún coste"
+msgstr[1] "Desconocido: sus {n} ejecuciones no dieron ningún coste"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{cost}, and {n} run whose cost is not known"
+msgid_plural "{cost}, and {n} runs whose cost is not known"
+msgstr[0] "{cost}, y {n} ejecución de coste desconocido"
+msgstr[1] "{cost}, y {n} ejecuciones de coste desconocido"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{n} run on a ChatGPT plan, which has no price"
+msgid_plural "{n} runs on a ChatGPT plan, which have no price"
+msgstr[0] "{n} ejecución con un plan de ChatGPT, que no tiene precio"
+msgstr[1] "{n} ejecuciones con un plan de ChatGPT, que no tienen precio"
+
 #: src/widgets/project_rules.py
 msgid "Add Never…"
 msgstr "Añadir un «Nunca»…"

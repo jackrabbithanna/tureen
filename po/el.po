@@ -20432,6 +20432,87 @@ msgstr "Κανένας δικός του κανόνας έγκρισης"
 msgid "Approval Rules"
 msgstr "Κανόνες έγκρισης"
 
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{done} of {n} step done"
+msgid_plural "{done} of {n} steps done"
+msgstr[0] "{done} από {n} βήμα ολοκληρώθηκε"
+msgstr[1] "{done} από {n} βήματα ολοκληρώθηκαν"
+
+#: src/widgets/project_parts.py
+msgid "Spending"
+msgstr "Δαπάνες"
+
+#: src/widgets/project_parts.py
+msgid "Counted by the project each run began in, for the runs still kept: a session deleted or removed from the activity takes its cost with it."
+msgstr "Μετρώνται κατά το έργο στο οποίο ξεκίνησε κάθε εκτέλεση, για τις εκτελέσεις που διατηρούνται ακόμη: μια συνεδρία που διαγράφεται ή αφαιρείται από τη δραστηριότητα παίρνει μαζί και το κόστος της."
+
+#: src/widgets/project_parts.py
+msgid "Last 30 days"
+msgstr "Τελευταίες 30 ημέρες"
+
+#: src/widgets/project_parts.py
+msgid "In all"
+msgstr "Συνολικά"
+
+#: src/widgets/project_parts.py
+msgid "Repository"
+msgstr "Αποθετήριο"
+
+#: src/widgets/project_parts.py
+msgid "Reading the repository…"
+msgstr "Ανάγνωση του αποθετηρίου…"
+
+#: src/widgets/project_parts.py
+msgid "The repository was not read"
+msgstr "Το αποθετήριο δεν διαβάστηκε"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "On branch {name}"
+msgstr "Στον κλάδο {name}"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "{n} file not committed"
+msgid_plural "{n} files not committed"
+msgstr[0] "{n} αρχείο χωρίς υποβολή"
+msgstr[1] "{n} αρχεία χωρίς υποβολή"
+
+#: src/widgets/project_parts.py
+msgid "Nothing to commit"
+msgstr "Τίποτα για υποβολή"
+
+#: src/widgets/project_parts.py
+#, python-brace-format
+msgid "and {n} more"
+msgstr "και {n} ακόμη"
+
+#: src/widgets/project_page.py
+msgid "Unfinished Plans"
+msgstr "Σχέδια που δεν τελείωσαν"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Not known: its {n} run gave no cost"
+msgid_plural "Not known: its {n} runs gave no cost"
+msgstr[0] "Άγνωστο: η {n} εκτέλεσή του δεν έδωσε κόστος"
+msgstr[1] "Άγνωστο: οι {n} εκτελέσεις του δεν έδωσαν κόστος"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{cost}, and {n} run whose cost is not known"
+msgid_plural "{cost}, and {n} runs whose cost is not known"
+msgstr[0] "{cost}, και {n} εκτέλεση με άγνωστο κόστος"
+msgstr[1] "{cost}, και {n} εκτελέσεις με άγνωστο κόστος"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "{n} run on a ChatGPT plan, which has no price"
+msgid_plural "{n} runs on a ChatGPT plan, which have no price"
+msgstr[0] "{n} εκτέλεση με συνδρομή ChatGPT, που δεν έχει τιμή"
+msgstr[1] "{n} εκτελέσεις με συνδρομή ChatGPT, που δεν έχουν τιμή"
+
 #: src/widgets/project_rules.py
 msgid "Add Never…"
 msgstr "Προσθήκη «Ποτέ»…"

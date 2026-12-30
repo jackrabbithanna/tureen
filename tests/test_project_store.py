@@ -69,14 +69,17 @@ class UpgradeTests(StoreCase):
         db.close()
 
         db = self.open()
-        self.assertEqual(self.rows(db, 'PRAGMA user_version'), [(60,)])
+        self.assertEqual(self.rows(db, 'PRAGMA user_version'), [(61,)])
         self.assertEqual(db.upgraded_from, 56)
-        self.assertEqual([Path(db.backup_path)], list(self.folder.glob('tureen.db.pre-v60-*.bak')))
+        self.assertEqual([Path(db.backup_path)], list(self.folder.glob('tureen.db.pre-v61-*.bak')))
         for table in tables:
             with self.subTest(table=table):
                 # In no project, and a session read as of the upgrade (version 58, `session_states`).
                 none = {'knowledge_collections': (), 'sessions': (None, ANY)}.get(table, (None,))
-                self.assertEqual(self.rows(db, f'SELECT * FROM {table} ORDER BY id'), [row + none for row in before[table]])
+                # What the run that ended cost: it asked nothing (version 61, `run_costs`).
+                costs = [(0.0, 0, 0), (None, None, None)] if table == 'runs' else [()] * len(before[table])
+                self.assertEqual(self.rows(db, f'SELECT * FROM {table} ORDER BY id'),
+                                 [row + none + cost for row, cost in zip(before[table], costs)])
         self.assertEqual((db.projects.projects(), self.rows(db, 'SELECT * FROM project_collections')), ([], []))
         self.assertEqual(db.runs.get_session('waiting')['project_id'], None)
         with contextlib.closing(sqlite3.connect(db.backup_path)) as conn:

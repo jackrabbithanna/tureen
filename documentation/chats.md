@@ -324,6 +324,20 @@ Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** i
 
 ![History sidebar](../screenshots/tureen-history.png)
 
+### A project's page
+
+**Projects** in the header lists your projects, and beside them the page of the one you choose: its folders, what a new session of it takes, its sessions, collections and [approval rules](agents.md#approvals-in-a-project). Three parts say where the work stands. Each is left out while it has nothing to say.
+
+- **Repository**, under the folders, is there when the main folder is a git repository. It says which branch it is on and how many files are not committed; open the row for their names, at most 50. Tureen looks as you open the page, when the main folder changes and after you grant a folder on the page, not on its own while you stay. **Refresh** looks again. It looks with the agents' git tool, so it refuses what that tool refuses, such as a folder that is not granted, and says why. If you leave the page while it looks, it stops looking.
+- **Unfinished Plans** lists the sessions whose agent has a step of its plan not done, with how many are done. It looks at the project's 20 agent sessions last active. Click one to open the session at its plan.
+- **Spending**, at the end, says what the project's runs cost in the last 30 days and in all, in US dollars, as their hosts reported it.
+
+**What Spending counts.** Each run counts for the project it began in, also after its session is moved to another project. What an agent's sub-agents and tools cost counts in its run. A run counts once it has ended.
+
+- **A cost that is not known** is said beside the sum, never counted as nothing. That is every chat, comparison and model conversation, whose cost Tureen does not keep, every run on a host that reports no cost, one on your own computer among them, and a run that was cut off before its host said what it cost.
+- **A run on a ChatGPT plan** has no price, and is counted on a line of its own.
+- **A session you delete** takes its cost with it, and so does one removed from the [activity](command-line.md#the-activity).
+
 ### What a project gives a new session
 
 A new chat, decision or image made in a project begins with the model the project has for that kind, and a new chat has the project's instructions as its **System prompt**, yours to change from there. [Agents](agents.md#in-a-project) take more. A comparison and a model conversation take none of it. What a session took is its own: a change of the project reaches new sessions alone.

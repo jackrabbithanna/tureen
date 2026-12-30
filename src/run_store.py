@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from gettext import gettext as _
 from typing import Any, Optional
 
+from . import run_costs
 from .attached_text import is_text_type, served_of
 from .citations import file_names
 from .engine import events, records
@@ -1557,6 +1558,8 @@ class RunDatabase(Repository):
             sets.append('usage=?')
             values.append(_dump(change.usage))
         conn.execute(f'UPDATE runs SET {", ".join(sets)} WHERE id=?', (*values, run['id']))
+        if change.state in TERMINAL:
+            run_costs.keep(conn, run['id'])  # its closing event is in the log by now
         conn.execute('INSERT INTO run_changes(run_id,generation,at,change) VALUES (?,?,?,?)',
                      (run['id'], generation, at, _dump(records.stamp(change.record, generation, at))))
         run['generation'] = generation

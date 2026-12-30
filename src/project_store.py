@@ -24,10 +24,11 @@ import time
 import uuid
 from typing import Any, Callable, Iterable, List, Optional
 
+from .engine.events import ACTIVITY_SNAPSHOT
 from .engine.names import MCP, SESSION_PAUSED
 from .engine.records import OPEN
 from .hidden_text import visible_line
-from .history import QUICK
+from .history import HISTORY, QUICK
 from .project_words import told
 from .session_states import STATE, project_counts
 from .store_common import NameTaken, Repository
@@ -173,6 +174,33 @@ class ProjectDatabase(Repository):
                 JOIN project_collections m ON m.project_id=p.id JOIN knowledge_collections c ON c.id=m.collection_id
                 WHERE p.id=? ORDER BY casefold(c.name), c.id''', (row[0] if row is not None else project_id,)).fetchall()
         return told(rows[0]['project'], [(each['id'], visible_line(each['name'].strip())) for each in rows]) if rows else None
+
+    def spending(self, project_id: str, since: Iterable[Optional[float]]) -> List[dict]:
+        """What the runs that began in a project cost (`run_costs`), for each time of `since` those begun from then on, None
+        for all: `runs`, how many have ended; the sum `known` of `priced` of them, 0 for none; and how many are `unknown` in whole or in
+        part, and `on_plan` so. One statement each, over the index alone: no log is read."""
+        with self._get_conn() as conn:
+            return [dict(conn.execute('''SELECT count(cost_unknown) AS runs, count(cost) AS priced, total(cost) AS known,
+                    coalesce(sum(cost_unknown), 0) AS unknown, coalesce(sum(on_plan), 0) AS on_plan
+                FROM runs INDEXED BY runs_of_project WHERE project_id=? AND created_at>=?''',
+                                      (project_id, begun or 0)).fetchone()) for begun in since]
+
+    def newest_plans(self, project_id: str, most: int) -> List[dict]:
+        """The `most` agents' sessions of a project the history lists that were last active, that one first: each its `id`, its `title`
+        and the `content` of its plan, the newest its first agent wrote in a run that holds messages it has now, as
+        `RunDatabase.newest_activity` finds one; None for none. One statement, however many sessions there are; no log is folded."""
+        with self._get_conn() as conn:
+            rows = conn.execute('''WITH newest AS (SELECT id, title, updated_at FROM sessions INDEXED BY sessions_of_project
+                    WHERE project_id=? AND kind='agent' AND origin=? ORDER BY updated_at DESC, id LIMIT ?)
+                SELECT id, title, (SELECT json_extract(e.event, '$.content') FROM run_events e
+                    JOIN runs r ON r.session_id=e.session_id AND r.ordinal=e.ordinal
+                    WHERE e.session_id=newest.id AND e.type=? AND json_extract(e.event, '$.activityType')='plan'
+                      AND json_extract(e.event, '$.subagentRunId') IS NULL
+                      AND r.id IN (SELECT DISTINCT run_id FROM messages WHERE session_id=newest.id AND is_current)
+                    ORDER BY e.ordinal DESC, e.sequence DESC LIMIT 1) AS content
+                FROM newest ORDER BY updated_at DESC, id''', (project_id, HISTORY, most, ACTIVITY_SNAPSHOT)).fetchall()
+        return [{'id': row['id'], 'title': row['title'],
+                 'content': json.loads(row['content']) if isinstance(row['content'], str) else None} for row in rows]
 
     def of_run(self, run_id: str) -> Optional[dict]:
         """The project a run began in, `id` and `name`, wherever its session is now; None for none, and for one deleted since."""
