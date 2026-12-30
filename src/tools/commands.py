@@ -844,6 +844,29 @@ def prefix(line: Line) -> Optional[tuple]:
     return words[:2]
 
 
+# The most words a Never written without a card may name (`rules/addNever`), and the most characters of each. A prefix a card
+# offers has three words at most (`prefix`) and no bound on a word's length.
+NEVER_WORDS, NEVER_CHARACTERS = 16, 200
+
+
+def first_words(text: str) -> Optional[tuple]:
+    """The words of `text` as a `command` rule keeps them, where it is the beginning of one plain command; None where it is not
+    (a sign that joins commands, an expansion, an open quote, nothing at all), since a rule of such words would match no command, nor where they are more or longer than
+    a rule made so may name, or one holds a NUL or a line break."""
+    line = parse(text)
+    if not line.single or len(line.pieces[0]) > NEVER_WORDS:
+        return None
+    fit = all(word and len(word) <= NEVER_CHARACTERS and not any(sign in word for sign in '\0\r\n') for word in line.pieces[0])
+    return line.pieces[0] if fit else None
+
+
+def unoffered(words: tuple) -> Optional[str]:
+    """The program these words name, where it is one no prefix is offered for (`NO_PREFIX`); None for any other. One that Tureen
+    has a tool of its own for is among them (`git`), since what that tool does is no command."""
+    name = _name(words[0])
+    return name if name is not None and _no_prefix(name) else None
+
+
 # Git (see the module): the subcommands a command line may run, which only read; `branch` only with these words
 # (and names only after `--list` or `-l`); git's options before its subcommand that take the next word as their value.
 GIT_READS = ('status', 'diff', 'log', 'show', 'rev-parse', 'ls-files', 'ls-tree', 'cat-file', 'rev-list', 'shortlog',
@@ -919,8 +942,8 @@ def git_refused(line: Line) -> Optional[str]:
     return None
 
 
-__all__ = ['BARE_TARGETS', 'BLOCKED', 'DEVICE', 'FIND_REFUSED', 'FORK', 'FORK_BOMB', 'Line', 'NESTED', 'NO_PREFIX',
+__all__ = ['NEVER_CHARACTERS', 'NEVER_WORDS', 'BARE_TARGETS', 'BLOCKED', 'DEVICE', 'FIND_REFUSED', 'FORK', 'FORK_BOMB', 'Line', 'NESTED', 'NO_PREFIX',
            'NO_PREFIX_SUBCOMMANDS', 'READS', 'REFUSED_LONG', 'Reads', 'SHELLS', 'SUBCOMMANDS', 'WRAPPERS', 'blocked',
            'blocked_text', 'GIT_BRANCH_LISTS', 'GIT_GLOBAL_REFUSED', 'GIT_GREP_REFUSED', 'GIT_READ_REFUSED',
-           'GIT_READS', 'GIT_TAKES', 'GIT_UNOFFERED', 'GIT_UNREAD', 'git_refused', 'moves', 'parse',
-           'prefix', 'reads', 'through', 'unasked', 'unwrapped', 'words']
+           'GIT_READS', 'GIT_TAKES', 'GIT_UNOFFERED', 'GIT_UNREAD', 'first_words', 'git_refused', 'moves', 'parse',
+           'prefix', 'reads', 'through', 'unasked', 'unoffered', 'unwrapped', 'words']

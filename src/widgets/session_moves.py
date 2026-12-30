@@ -4,7 +4,8 @@ does not. The window has one (`window.moves`), which a row's menu and a tab's bu
 
 **What a move changes is said by `sentences`**, from what the engine reads just before (`sessions/moveEffects`): each sentence
 only where it is true as things stand, and none at all, so no question, where the session's runs take nothing from a project or neither project
-has anything to give. What else a project comes to give is one more member of that read and one more sentence there; a member that
+has anything to give. A chat takes the approval rules alone, and its question says them alone; a decision's and an image's runs call no
+tool, so no rule reaches them and they move with no question. What else a project comes to give is one more member of that read and one more sentence there; a member that
 is not given says nothing. For a tab with something written and not sent, the question goes by the tab's switches as they are, before
 the project's settings are taken, so its sentence on collections can be untrue where the project's agent then switches the search off,
 and that on notes where it switches memory off.
@@ -39,10 +40,13 @@ from .projects_view import last_used
 from .timeline import visible_line
 from .tool_switches import boxed
 
-# The kinds of session whose runs take what a project has. A chat takes a project's collections only as the person chooses them, and
+# The kinds of session whose runs are given what a project has. A chat takes a project's collections only as the person chooses them, and
 # an agent is told of them only where it may search collections (`searches` of `sessions/moveEffects`). It is sent a project's notes only
 # where it has memory (`remembers`), which a recipe's run never has.
 TAKES = ('agent',)
+# The kinds whose runs call tools, and so go by the approval rules of the project they begin in (`Executor.rules_project`): a chat's
+# with Tureen's tools too. A recipe's session is an agent's. Of the others' runs (`decision_run`, `image_run`) none has the executor.
+RULED = (*TAKES, 'chat')
 # A search is offered where there are more projects than this.
 SEARCHED = 10
 
@@ -62,11 +66,16 @@ def sentences(effects: dict, keeps: bool = True) -> List[str]:
             said.append(_('Its next runs are sent the notes of {project}.').format(project=visible_line(new['name'])))
         if old.get('notes'):
             said.append(_('Its next runs are no longer sent the notes of {project}.').format(project=visible_line(old['name'])))
+    if effects['kind'] in RULED:
+        if new.get('rules'):
+            said.append(_('Its next runs go by the approval rules of {project}.').format(project=visible_line(new['name'])))
+        if old.get('rules'):
+            said.append(_('Its next runs no longer go by the approval rules of {project}.').format(project=visible_line(old['name'])))
     if not said:
         return []
     if effects.get('unfinished'):
         said.append(_('The run under way goes on with what it began with.'))
-    return [*([_('This session keeps its folders, model, tools and instructions.')] if keeps else []), *said]
+    return [*([_('This session keeps its folders, model, tools and instructions.')] if keeps and effects['kind'] in TAKES else []), *said]
 
 
 class Moved(NamedTuple):
@@ -216,7 +225,7 @@ class Moves:
         if tab is not None:
             # A tab where something was written is a draft, which the engine reads once it is kept as it is now. Where nothing
             # was, or it cannot be kept, there is nothing to ask of.
-            if tab.mode in TAKES and tab.recipe is None and not tab.draft.failing and self._written(tab):
+            if tab.mode in RULED and getattr(tab, 'recipe', None) is None and not tab.draft.failing and self._written(tab):
                 tab.draft.flush()
                 tab.draft.after(lambda: self._read(moved, project_id, {'draftId': tab.draft.id}))
             else:

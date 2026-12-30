@@ -286,7 +286,7 @@ A call the approval settings or rules do not allow by themselves waits for you o
 | **Never Allow in This Project** | In a session of a project: the same, for that project alone |
 | **Stop Run** | Ends the run |
 
-A call to an address on this computer or your local network is asked about every time: its card says so and offers only **Allow Once** and **No**. Rules made with **Always Allow** and **Never Allow**, for everywhere, are listed and removed in Preferences, on the **Tools** page under **Rules**.
+A call to an address on this computer or your local network is asked about every time: its card says so and offers only **Allow Once** and **No**. Rules made with **Always Allow** and **Never Allow**, for everywhere, are listed and removed in Preferences, on the **Tools** page under **Rules**. The rules of each project are listed there too, under its name (see [Approvals in a project](#approvals-in-a-project)).
 
 When several calls of one turn wait, each card keeps your choice (**Chosen: …**) until every question of the turn has an answer, and then they are sent together. If another window, or the command that started the run, answered first, the card shows that answer.
 
@@ -303,6 +303,10 @@ In a session of a [project](#in-a-project), a card that offers **Always Allow** 
 - **A run goes by the project it began in,** and so do its sub-agents, also when you move the session meanwhile. A question answered after that keeps its rule for the project the card names.
 - **Deleting the project** deletes its rules, and the question before says how many. None becomes a rule for everywhere.
 
+**Where the rules of a project are listed.** In Preferences, after the rules for everywhere, each project that has rules of its own has a group under its name, an archived one too, since its rules hold in its sessions: every kind on the **Tools** page under **Rules**, those for commands also on the **Folders** page. A rule that allows a command says each folder it **Holds in**, and names each folder it was given for that is **No longer a folder of the project**. One that holds in none of them says **Holds nowhere: none of its folders is a folder of the project now.** The button at a rule's end removes it. A rule taken back counts from the next call, also in a run that is at work. The project's page counts its rules under **Approval Rules**, and the line there leads to them.
+
+**Refusing something without waiting for a card.** What is allowed everywhere is not asked about, so no card offers to refuse it in one project. Click **Add Never…** on the project's page under **Approval Rules**, or beside the project's name in Preferences. Then choose a rule that allows something everywhere, or write the first words of a command, such as `npm test` (at most 16 words of 200 characters each), and click **Add**. The project refuses it from the next call, in any folder. Words of a command refuse what the agent runs as a command, through a wrapper or a shell's `-c` too, and nothing else: with `git push` written there, git run as a command is refused, but what the **Git** tool does is not a command, and asks as its own settings say. The dialog says so where Tureen has a tool of that name. A card of the Git tool that offers **Never Allow in This Project**, such as a commit's, refuses the whole tool in that project. If the project allowed the same thing, that rule becomes the Never. Nothing changes for other projects or for everywhere. An archived project takes no new rule here. Nothing in Preferences or on the project's page adds a rule that allows: only an answer on a card does, or a settings file you import, and that for everywhere alone.
+
 What a change does to the commands a project allows:
 
 | Change | What becomes of them |
@@ -311,7 +315,9 @@ What a change does to the commands a project allows:
 | The last folder is taken out | They hold nowhere. The rules are kept |
 | A folder is added | They do not hold there yet. The next such command there asks, and **Always Allow in This Project** adds the project's folders to the rule |
 | A folder is put back | They hold there again |
-| A session is moved to the project | They hold where its working folder is one the rule names, as for any session |
+| A session is moved to the project | They hold where its working folder is one the rule names, as for any session. Moving a chat or an agent's session into or out of a project with rules asks first and says so |
+
+When you edit a project's folders, the dialog says under them, before you save, how many commands stop, or hold again, in which folder.
 
 A **Never Allow in This Project** holds through all of these, in any folder.
 

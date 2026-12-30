@@ -320,7 +320,7 @@ A symbol at the end of a session's row says how its newest run stands, in every 
 
 A session with no symbol has nothing new. A run you stopped has none either. A run cut off as Tureen's background service ended counts as failed.
 
-Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** it, or to put it in a project with **Move to Project…**. A draft has **Move to Project…** too, in the menu a right click on it opens, but for a single response's, which is kept in no history and in no project. A move is made at once, with **Undo** for a moment, unless it was out of an archived project, which takes nothing back; where it changes what an agent's next runs use, Tureen says what and asks first.
+Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** it, or to put it in a project with **Move to Project…**. A draft has **Move to Project…** too, in the menu a right click on it opens, but for a single response's, which is kept in no history and in no project. A move is made at once, with **Undo** for a moment, unless it was out of an archived project, which takes nothing back; where it changes what an agent's next runs use, or which project's [approval rules](agents.md#approvals-in-a-project) a chat's or an agent's next runs go by, Tureen says what and asks first.
 
 ![History sidebar](../screenshots/tureen-history.png)
 

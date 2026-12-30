@@ -20357,6 +20357,149 @@ msgstr "As próximas execuções usam as coleções de {project}."
 msgid "Its next runs no longer use the collections of {project}."
 msgstr "As próximas execuções deixam de usar as coleções de {project}."
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Write how one command begins, such as “npm test”: at most {words} words of {characters} characters each, with no line break and no sign that joins commands or stands for other text, such as && or $."
+msgstr "Escreva como começa um comando, por exemplo «npm test»: no máximo {words} palavras de {characters} caracteres cada, sem quebra de linha nem sinal que junte comandos ou represente outro texto, como && ou $."
+
+#: src/rule_words.py
+msgid "Holds nowhere: none of its folders is a folder of the project now."
+msgstr "Não vale em lado nenhum: nenhuma das suas pastas é agora uma pasta do projeto."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: No longer a folder of the project"
+msgstr "{folder}: já não é uma pasta do projeto"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Holds in {folder}"
+msgstr "Vale em {folder}"
+
+#: src/preferences.py
+msgid "No remembered rules for everywhere"
+msgstr "Nenhuma regra guardada para todo o lado"
+
+#: src/preferences.py
+msgid "These hold in this project alone, beside those for everywhere. A Never wins over an Always, whichever of the two is the project’s."
+msgstr "Estas valem só neste projeto, a par das de todo o lado. Um «Nunca» prevalece sobre um «Sempre», seja qual for o do projeto."
+
+#: src/preferences.py
+msgid "No command rule for everywhere: each command asks as the mode above says, but where a project below has a rule"
+msgstr "Nenhuma regra de comandos para todo o lado: cada comando pergunta conforme o modo acima diz, exceto onde um projeto abaixo tem uma regra"
+
+#: src/widgets/project_page.py
+msgid "No approval rule of its own"
+msgstr "Nenhuma regra de aprovação própria"
+
+#: src/widgets/project_page.py
+msgid "Approval Rules"
+msgstr "Regras de aprovação"
+
+#: src/widgets/project_rules.py
+msgid "Add Never…"
+msgstr "Adicionar um «Nunca»…"
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "{project} allowed this until now. It is refused there from the next call."
+msgstr "{project} permitia isto até agora. É recusado ali a partir da próxima chamada."
+
+#: src/widgets/project_rules.py
+msgid "Allowed Everywhere"
+msgstr "Permitido em todo o lado"
+
+#: src/widgets/project_rules.py
+msgid "A Command"
+msgstr "Um comando"
+
+#: src/widgets/project_rules.py
+msgid "No rule allows anything everywhere."
+msgstr "Nenhuma regra permite algo em todo o lado."
+
+#: src/widgets/project_rules.py
+msgid "Add Never"
+msgstr "Adicionar um «Nunca»"
+
+#: src/widgets/project_rules.py
+msgid "First words of a command"
+msgstr "Primeiras palavras de um comando"
+
+#: src/widgets/project_rules.py
+msgid "Refuses each command the agent runs that begins with these words, each a whole word."
+msgstr "Recusa cada comando que o agente executa e que começa por estas palavras, cada uma inteira."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "This refuses {program} run as a command. What the {tool} tool does is not a command: it asks as its own settings say."
+msgstr "Isto recusa {program} executado como comando. O que a ferramenta {tool} faz não é um comando: pergunta conforme as suas próprias definições."
+
+#: src/preferences.py
+msgid "Allow in this project: runs without asking in the folders below"
+msgstr "Permitir neste projeto: é executado sem perguntar nas pastas abaixo"
+
+#: src/widgets/project_dialogs.py
+msgid "What this does to the commands the project allows changed meanwhile. Nothing was saved yet: read it above, then save again."
+msgstr "O que isto faz aos comandos que o projeto permite mudou entretanto. Ainda nada foi guardado: leia acima e guarde de novo."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "Refused in {project}, in any folder and without asking. Everywhere else nothing changes."
+msgstr "Recusado em {project}, em qualquer pasta e sem perguntar. Em todos os outros sítios nada muda."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs go by the approval rules of {project}."
+msgstr "As próximas execuções seguem as regras de aprovação de {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer go by the approval rules of {project}."
+msgstr "As próximas execuções deixam de seguir as regras de aprovação de {project}."
+
+#: src/engine/rules.py
+msgid "There is no such rule. It may have been removed meanwhile."
+msgstr "Essa regra não existe. Pode ter sido removida entretanto."
+
+#: src/engine/rules.py
+msgid "Only a rule that allows something everywhere can be made a Never of a project."
+msgstr "Só uma regra que permite algo em todo o lado pode tornar-se um «Nunca» de um projeto."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} approval rule: {allow} allow, {never} never"
+msgid_plural "{n} approval rules: {allow} allow, {never} never"
+msgstr[0] "{n} regra de aprovação: {allow} permite, {never} nunca"
+msgstr[1] "{n} regras de aprovação: {allow} permitem, {never} nunca"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows stops there."
+msgid_plural "{folder}: {n} commands this project allows stop there."
+msgstr[0] "{folder}: {n} comando que este projeto permite deixa de valer ali."
+msgstr[1] "{folder}: {n} comandos que este projeto permite deixam de valer ali."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds only in the project’s folders inside it."
+msgid_plural "{folder}: {n} commands this project allows hold only in the project’s folders inside it."
+msgstr[0] "{folder}: {n} comando que este projeto permite vale só nas pastas do projeto dentro dela."
+msgstr[1] "{folder}: {n} comandos que este projeto permite valem só nas pastas do projeto dentro dela."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds there again."
+msgid_plural "{folder}: {n} commands this project allows hold there again."
+msgstr[0] "{folder}: {n} comando que este projeto permite volta a valer ali."
+msgstr[1] "{folder}: {n} comandos que este projeto permite voltam a valer ali."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{n} command this project allows holds nowhere until a folder is put back."
+msgid_plural "{n} commands this project allows hold nowhere until a folder is put back."
+msgstr[0] "{n} comando que este projeto permite não vale em lado nenhum até uma pasta ser reposta."
+msgstr[1] "{n} comandos que este projeto permite não valem em lado nenhum até uma pasta ser reposta."
+
 #: src/widgets/session_moves.py
 #, python-brace-format
 msgid "Its next runs are sent the notes of {project}."

@@ -69,8 +69,9 @@ FLAG = {'type': 'boolean'}
 COUNT = {'type': 'integer', 'minimum': 0}
 # A project a session is moved from or to, null for none (`sessions/moveEffects`): what of it the session's next runs may take.
 MOVED_PROJECT = {'oneOf': [{'type': 'null'}, {
-    'type': 'object', 'properties': {'id': ID, 'name': {'type': 'string'}, 'collections': COUNT, 'notes': COUNT},
-    'required': ['id', 'name', 'collections', 'notes'], 'additionalProperties': False}]}
+    'type': 'object', 'properties': {'id': ID, 'name': {'type': 'string'}, 'collections': COUNT, 'notes': COUNT,
+                                       'rules': COUNT},
+    'required': ['id', 'name', 'collections', 'notes', 'rules'], 'additionalProperties': False}]}
 TOKENS = dict(COUNT, maximum=rec.TOKENS_MOST)
 # Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
 MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
@@ -614,11 +615,18 @@ DEFS.update({
                      'prefix': {'type': 'array', 'items': NAME, 'minItems': 1}, 'site': NAME,
                      # A project's allowance for a command: the folders it was given for, and those it holds in now.
                      'folders': {'type': 'array', 'items': NAME}, 'holdsIn': {'type': 'array', 'items': NAME}}),
-    'rules/list#params': _object({}, {'kind': {'enum': list(RULE_KINDS)}, 'profile': {'enum': list(RULE_PROFILES)},
-                                      'project': {'type': ['string', 'null'], 'minLength': 1}}),
+    # Those for everywhere, or one project's, or every project's; never two of these in one answer.
+    'rules/list#params': {**_object({}, {'kind': {'enum': list(RULE_KINDS)}, 'profile': {'enum': list(RULE_PROFILES)},
+                                         'project': {'type': ['string', 'null'], 'minLength': 1}, 'ofProjects': FLAG}),
+                          'not': {'required': ['project', 'ofProjects']}},
     'rules/list#result': _object({'rules': {'type': 'array', 'items': _ref('Rule')}}),
     'rules/delete#params': _object({'id': RULE_ID}),
     'rules/delete#result': _object({'deleted': FLAG}),
+    # A project's Never, of what a rule allows everywhere or of a command's first words. No effect is named: it can only refuse.
+    # The bounds are `tools.commands`' NEVER_WORDS and NEVER_CHARACTERS (a test holds them together).
+    'rules/addNever#params': _object({'project': ID, 'from': {'oneOf': [
+        _object({'rule': RULE_ID}), _object({'command': {'type': 'array', 'maxItems': 16, 'items': {'type': 'string', 'maxLength': 200}}})]}}),
+    'rules/addNever#result': _object({'rule': _ref('Rule'), 'replaced': FLAG}),
 })
 
 # Roles and allowed models (`engine.roles`): a role's binding for every session (the table's) and a session's own; the
@@ -1516,7 +1524,7 @@ CALLS = {
     'indexes/list': 'list_indexes', 'indexes/create': 'create_index', 'indexes/build': 'build_index',
     'indexes/delete': 'delete_index', 'indexes/chunks': 'list_chunks', 'indexes/chunkIds': 'chunk_ids',
     'indexes/vector': 'read_vector', 'indexes/check': 'check_indexes',
-    'rules/list': 'list_rules', 'rules/delete': 'delete_rule', 'tools/list': 'list_tools',
+    'rules/list': 'list_rules', 'rules/delete': 'delete_rule', 'rules/addNever': 'add_never', 'tools/list': 'list_tools',
     'roles/list': 'list_roles', 'roles/set': 'set_role', 'roles/clear': 'clear_role',
     'allowedModels/list': 'list_allowed_models', 'allowedModels/set': 'set_allowed_models',
     'recipes/list': 'list_recipes', 'recipes/get': 'get_recipe', 'recipes/check': 'check_recipe',

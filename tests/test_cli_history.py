@@ -11,6 +11,7 @@ import io
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
@@ -575,10 +576,67 @@ class RulesTests(HistoryCase):
         status, out, err = self.tureen('rules', 'list')
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertEqual(sorted(out.splitlines()),
-                         ['Never used\tFor MCP clients only\tNever allow Fetch to reach example.com',
-                          'Never used\tTabs, commands and agent runs\tAlways allow Look'])
+                         ['Never used\tFor MCP clients only\tEverywhere\tNever allow Fetch to reach example.com',
+                          'Never used\tTabs, commands and agent runs\tEverywhere\tAlways allow Look'])
         status, out, _err = self.tureen('rules', 'list', '--json')
         self.assertEqual(json.loads(out), self.client().list_rules())
+
+    def test_a_project_s_rules_are_listed_under_its_name_with_the_folders_each_holds_in(self):
+        window = self.client()
+        kept, gone = (tempfile.mkdtemp(prefix='tureen-rules-') for _number in range(2))
+        for folder in (kept, gone):
+            self.addCleanup(os.rmdir, folder)
+        kept, gone = os.path.realpath(kept), os.path.realpath(gone)
+        for folder in (kept, gone):
+            window.add_folder({'path': folder, 'trust': 'ask'})
+        heron, old = (window.put_project({'name': name, 'folder': kept})['project']['id'] for name in ('<b>Heron</b>', 'Everywhere'))
+        window.put_project({'name': 'Bare'})
+        call = window.connection.call
+        window.add_never({'project': old, 'from': {'command': ['rm']}})
+        window.put_project({'id': old, 'archived': True})
+        status, out, err = self.tureen('rules', 'list')  # with none for everywhere
+        self.assertEqual((status, err), (statuses.OK, ''))
+        self.assertEqual(out.splitlines(), ['Never used\tTabs, commands and agent runs\tProject: Everywhere (archived)\t'
+                                            'Never allow commands starting with rm'])
+        call('test/rule', {'args': ['tool', 'allow'], 'named': {'tool': 'kit_read'}}, WAIT)
+        for prefix, folders in ((['make'], [kept, gone]), (['npm', 'test'], [gone])):
+            call('test/rule', {'args': ['command', 'allow'], 'named': {'prefix': prefix, 'project_id': heron, 'folders': folders}}, WAIT)
+        status, out, err = self.tureen('rules', 'list')
+        self.assertEqual((status, err), (statuses.OK, ''))
+        lines = out.splitlines()
+        every = 'Never used\tTabs, commands and agent runs\t'
+        no_more = f'{gone}: No longer a folder of the project'
+        self.assertEqual(lines[0], f'{every}Everywhere\tAlways allow Look')
+        self.assertEqual(lines[1:3], [
+            f'{every}Project: <b>Heron</b>\tAlways allow commands starting with make; Holds in {kept}; {no_more}',
+            f'{every}Project: <b>Heron</b>\tAlways allow commands starting with npm test; Holds nowhere: none of its folders is a folder of '
+            f'the project now; {no_more}'])
+        self.assertEqual(len(lines), 4)
+        status, out, _err = self.tureen('rules', 'list', '--json')
+        found = json.loads(out)
+        self.assertEqual(found['rules'], window.list_rules()['rules'])  # those for everywhere, as before
+        self.assertEqual([(each['id'], each['name'], each['archived'], each['rules']) for each in found['projects']],
+                         [(each, name, archived, window.list_rules({'project': each})['rules'])
+                          for each, name, archived in ((heron, '<b>Heron</b>', False), (old, 'Everywhere', True))])
+
+    def test_a_folder_is_printed_whole_and_what_works_a_terminal_in_it_as_its_code_point(self):
+        window = self.client()
+        root = os.path.realpath(tempfile.mkdtemp(prefix='tureen-rules-'))
+        self.addCleanup(shutil.rmtree, root)
+        dotted, odd = os.path.join(root, 'v1.'), os.path.join(root, 'a\x1b[31m\nb')
+        for folder in (dotted, odd):
+            os.mkdir(folder)
+        heron = window.put_project({'name': 'He\x1bron', 'folder': dotted, 'folders': [odd]})['project']['id']
+        window.connection.call('test/rule', {'args': ['command', 'allow'], 'named': {
+            'prefix': ['make'], 'project_id': heron, 'folders': [dotted, odd]}}, WAIT)
+        shown = os.path.join(root, 'a⟨U+001B⟩[31m⟨U+000A⟩b')
+        for folders, said in ((None, f'Holds in {dotted}; Holds in {shown}'), ([], f'Holds in {dotted}; {shown}: No longer a folder of the project')):
+            if folders is not None:
+                window.put_project({'id': heron, 'folders': folders})
+            status, out, err = self.tureen('rules', 'list')
+            self.assertEqual((status, err), (statuses.OK, ''))
+            self.assertEqual(out, 'Never used\tTabs, commands and agent runs\tProject: He⟨U+001B⟩ron\t'
+                                  f'Always allow commands starting with make; {said}\n')
 
     def test_a_rule_for_an_outside_tool_names_its_server(self):
         server = self.client().add_server({'name': 'files', 'transport': 'stdio', 'command': 'not-run'})
@@ -587,7 +645,7 @@ class RulesTests(HistoryCase):
         status, out, err = self.tureen('rules', 'list')
         self.assertEqual((status, err), (statuses.OK, ''))
         self.assertEqual(out.splitlines(),
-                         ['Never used\tTabs, commands and agent runs\tAlways allow look.up of the server files'])
+                         ['Never used\tTabs, commands and agent runs\tEverywhere\tAlways allow look.up of the server files'])
 
 
 class MarkedTests(HistoryCase):

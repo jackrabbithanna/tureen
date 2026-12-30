@@ -14,10 +14,12 @@
     In progress                            (those at work, then the queued, then the paused; Show more)
     Recent Sessions                        (the others: the pinned, then the last active; Show more)
     Knowledge                              [Add Collection…], each with [Use in Chat] where a chat can search it, and [Remove]
+    Approval Rules                         [Add Never…]          (how many are the project's own, and what they do; pressed,
+                                            Preferences at them)
 
 **It follows by reading again** (`refresh`), on a worker and only while it is in view, else as it comes into view: the
-project, its sessions, the granted folders and which of the project's are there. Its view (`projects_view`) tells it of the
-notices of projects, folders and collections and of sessions and runs that moved. One read at a time, and one more after it
+project, its sessions, its approval rules, the granted folders and which of the project's are there. Its view (`projects_view`)
+tells it of the notices of projects, folders, collections and rules and of sessions and runs that moved. One read at a time, and one more after it
 at most. A row that is as it was is kept, with the keyboard's focus.
 
 **Every change is a call**, whose notice then shows it. What the engine refuses is said in a toast, or for a deletion in
@@ -42,6 +44,7 @@ from .knowledge_common import unready_words
 from .session_state import StateMark
 from .project_defaults import InstructionsDialog, default_row, defaults_rows
 from .project_dialogs import CollectionChoice, ProjectDialog, UnfinishedRuns
+from .project_rules import AddNeverDialog, never_button, replaced_words
 from .timeline import visible, visible_line
 from .tool_switches import boxed
 
@@ -205,6 +208,9 @@ class ProjectPage(Gtk.Box):
         self.new_session: Callable[[str, str], None] = lambda _mode, _project_id: None
         # A new chat of the project that answers from a collection (`use_in_chat(project, collection)`, the window's).
         self.use_in_chat: Callable[[str, dict], None] = lambda _project_id, _collection: None
+        # Preferences at the project's approval rules (`show_rules(project)`, the window's).
+        self.show_rules: Callable[[str], Any] = lambda _project_id: None
+        self._rules: Optional[tuple] = None  # how many of the project's rules allow, and how many refuse; None until read
         new = Gio.Menu()
         for label, mode in ((_('New Chat'), 'chat'), (_('New Decision'), 'decision'), (_('New Image'), 'image'),
                             (_('New Agent'), 'agent')):
@@ -266,8 +272,11 @@ class ProjectPage(Gtk.Box):
         about = _label('dim-label')
         about.set_text(_('An agent of this project is told of these. It can search the other collections too.'))
         self.knowledge.insert_child_after(about, self.knowledge.get_first_child())
+        self.never_button = never_button()
+        self.never_button.connect('clicked', lambda *_args: self.add_never())
+        self.approvals = Part(_('Approval Rules'), self.never_button)
         for part in (head, self.archived, self.description, folders, self.defaults, self.attention, self.progress, self.sessions,
-                     self.knowledge):
+                     self.knowledge, self.approvals):
             self.append(part)
 
         self.granting = Granting(context, self, lambda: self._granted, lambda *_args: self.refresh(),
@@ -290,9 +299,9 @@ class ProjectPage(Gtk.Box):
         project_id = project['id'] if project else None
         if project_id != self.project_id:
             self.project_id, self.project = project_id, project
-            self._attention, self._folders, self.states = set(), None, {}
+            self._attention, self._folders, self.states, self._rules = set(), None, {}, None
             self.expander.set_expanded(False)
-            for part in (self.defaults, self.attention, self.progress, self.sessions, self.knowledge):
+            for part in (self.defaults, self.attention, self.progress, self.sessions, self.knowledge, self.approvals):
                 part.clear()
             self._draw()
         self.refresh()
@@ -326,7 +335,8 @@ class ProjectPage(Gtk.Box):
             folders = engine.list_folders()
             stand = {path: folder_state(path, folders['folders'])
                       for path in (project['folder'], *project['folders']) if path is not None}
-            return project, parts, folders, stand
+            effects = [rule['effect'] for rule in engine.list_rules({'project': project_id})['rules']]
+            return project, parts, folders, stand, (effects.count('allow'), effects.count('deny'))
 
         def done(found: Optional[tuple], error: Any) -> None:
             self._reading = False
@@ -337,7 +347,7 @@ class ProjectPage(Gtk.Box):
             elif error is not None:
                 log.info('The project could not be read: %s', error)
             elif found is not None:  # None: deleted meanwhile, which its notice tells the view
-                self.project, parts, folders, self.states = found
+                self.project, parts, folders, self.states, self._rules = found
                 self._granted, self._trust = folders['folders'], folders['newTrust']
                 self._draw()
                 self._draw_sessions(parts)
@@ -379,6 +389,8 @@ class ProjectPage(Gtk.Box):
         self.knowledge.show([(each['id'], (each['id'], each['name'], unready_words(each), project['archivedAt'] is None))
                              for each in held if each is not None],
                             self._collection_row)
+        self.never_button.set_visible(project['archivedAt'] is None)  # an archived one takes no new rule from the person
+        self.approvals.show([('rules', self._rules)] if self._rules is not None else [], self._rules_row)
 
     def _draw_folders(self) -> None:
         project = self.project
@@ -453,7 +465,23 @@ class ProjectPage(Gtk.Box):
         row.add_suffix(remove)
         return row
 
+    def _rules_row(self, counts: tuple) -> Gtk.Widget:
+        """How many approval rules the project has of its own; with any, it leads to them in Preferences."""
+        count = sum(counts)
+        row = Adw.ActionRow(title=rules_words(*counts), use_markup=False, activatable=bool(count))
+        if count:
+            row.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+            row.connect('activated', lambda *_args: self.show_rules(self.project_id) if self.project_id is not None else None)
+        return row
+
     # What a person does.
+
+    def add_never(self) -> None:
+        """Add Never…: what the project is to refuse. The line follows by the rules' notice."""
+        project = self.project
+        if project is not None:
+            self.present(AddNeverDialog(self.context, project, lambda result: self.say(replaced_words(project['name']))
+                                        if result['replaced'] else None))
 
     def _use(self, collection_id: str) -> None:
         collection = self.directory.collection(collection_id)
@@ -539,6 +567,14 @@ class ProjectPage(Gtk.Box):
                             {'id': project_id, 'archived': True})
 
 
+def rules_words(allow: int, never: int) -> str:
+    """The line of a project's own approval rules."""
+    if not allow + never:
+        return _('No approval rule of its own')
+    return ngettext('{n} approval rule: {allow} allow, {never} never', '{n} approval rules: {allow} allow, {never} never',
+                    allow + never).format(n=allow + never, allow=allow, never=never)
+
+
 def delete_words(project: dict) -> str:
     """What a deletion takes and what it leaves: a count is said only where it is given and more than nothing."""
     words = [_('“{name}” is deleted for good. Nothing in its folders is touched.').format(name=visible_line(project['name']))]
@@ -556,4 +592,4 @@ def delete_words(project: dict) -> str:
     return '\n'.join(words)
 
 
-__all__ = ['FolderLine', 'Part', 'ProjectPage', 'delete_words', 'folder_state']
+__all__ = ['FolderLine', 'Part', 'ProjectPage', 'delete_words', 'folder_state', 'rules_words']

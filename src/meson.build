@@ -231,6 +231,7 @@ tureen_widget_sources = [
   'widgets/project_defaults.py',
   'widgets/project_dialogs.py',
   'widgets/project_page.py',
+  'widgets/project_rules.py',
   'widgets/projects_view.py',
   'widgets/session_moves.py',
   'widgets/used_folders.py',

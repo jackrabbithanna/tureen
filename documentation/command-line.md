@@ -548,7 +548,7 @@ tureen: Set the model’s context size with: tureen settings model --host local 
 
 With `--json` neither is printed. The exit status is the same as without them.
 
-`tureen rules list` prints the answers to approvals made with **Always Allow** or **Never Allow** in the window: what each allows or refuses, whom it applies to, and when it was last used. They are removed in the window, in Preferences.
+`tureen rules list` prints the answers to approvals made with **Always Allow** or **Never Allow** in the window, and what was refused in a project with **Add Never…**: what each allows or refuses, whom it applies to, and when it was last used. Those for everywhere come first, marked **Everywhere**; those of a [project](agents.md#approvals-in-a-project) follow, marked **Project:** and its name, and one that allows a command says the folders it holds in. In a pipe each rule is one line, parted by tabs: last use, whom it applies to, everywhere or the project, the rule. With `--json`, `rules` has those for everywhere alone, and where a project has any, `projects` has each such project with its own `rules`. Rules are removed in the window, in Preferences.
 
 ### memory
 

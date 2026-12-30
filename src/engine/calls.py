@@ -186,6 +186,7 @@ OWN_ACCESS = {
     'models/load': WRITE, 'models/pull': WRITE, 'models/delete': WINDOW,
     'jobs/list': READ, 'jobs/get': READ, 'jobs/cancel': WRITE,
     'settings/get': READ, 'settings/set': WINDOW, 'settings/clear': WINDOW, 'rules/list': READ, 'rules/delete': WINDOW,
+    'rules/addNever': WINDOW,
     # The settings file: Read, so that a command the agent started may make it (step 9, WP-227). It stores the file as
     # an artifact no run takes, let go as `sessions/export`'s is, and holds nothing the Read calls do not give.
     'settings/export': READ,

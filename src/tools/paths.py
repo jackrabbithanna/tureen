@@ -139,6 +139,28 @@ def within(path: str, folder: str) -> bool:
     return path == folder or path.startswith(folder.rstrip('/') + '/')
 
 
+def whole(path) -> bool:
+    """Whether an entry of a rule's folders is a folder at all: the text of a whole path."""
+    return isinstance(path, str) and path.startswith('/')
+
+
+def holds_in(given: Iterable[str], have: Iterable[str]) -> list:
+    """Where a project's allowance for a command holds: given for the folders `given`, in a project that has the folders `have`
+    now. What is inside both, each a real path as it was kept, and never resolved again: the inner of two that lie in one
+    another, so [] is nowhere. An entry that is no whole path's text is no folder, on either side. The match goes by this
+    (`rule_store`), and so does whatever says where such a rule holds, the words before a project's folders are changed among
+    them (`rule_words.change_words`), which the window says: so it is here and not with the store."""
+    have = [each for each in have if whole(each)]
+    found: dict = {}
+    for one in filter(whole, given):
+        for other in have:
+            if within(one, other):
+                found[one] = None
+            elif within(other, one):
+                found[other] = None
+    return list(found)
+
+
 def resolve(path: str, working: Optional[str] = None) -> str:
     """`path` taken against `working` (an absolute path) when it is relative, with every link and `..` followed.
     PathError for a path that is not text, and for a relative one with no working folder."""

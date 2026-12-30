@@ -13,7 +13,7 @@ call only of a run that began there, and never one of a profile `mcp` call, whoe
 part of what a rule is (`approval_rules_key`), so the same rule stands for two projects and for everywhere side by side, and no
 write to one touches another. Deleting the project deletes its rules, by the table, and none becomes one for everywhere.
 A project's `allow` for a command keeps the folders it was given for (`folders`, real paths), and holds only where the command
-works inside one of those and inside a folder the project has now (`holds_in`, the one function that says so). They are not
+works inside one of those and inside a folder the project has now (`tools.paths.holds_in`, the one function that says so). They are not
 edited when the project's folders change: one it no longer has stops there, and one put back holds there again; with none left
 the rule stays and holds nowhere. A project's `deny`, and its `allow` of every other kind, hold in any folder.
 
@@ -30,7 +30,8 @@ from typing import Iterable, Optional, Sequence
 from .settings_descriptors import PROFILES
 from .settings_store import SET_BY, SettingsChange
 from .store_common import Repository
-from .tools.paths import within
+from .tools.paths import holds_in, within
+from .tools.paths import whole as _whole
 
 log = logging.getLogger(__name__)
 
@@ -137,27 +138,6 @@ def _shape(kind, tool, host_id, model, server_id, prefix, site) -> tuple:
             raise ValueError('An mcp_tool rule names a server')
         return tool, None, None, server_id, None, None
     return tool, None, None, None, None, site_name(site)
-
-
-def holds_in(given: Iterable[str], have: Iterable[str]) -> list:
-    """Where a project's allowance for a command holds: given for the folders `given`, in a project that has the folders `have`
-    now. What is inside both, each a real path as it was kept, and never resolved again: the inner of two that lie in one
-    another, so [] is nowhere. An entry that is no whole path's text is no folder, on either side. The match goes by this, and so
-    does whatever says where such a rule holds."""
-    have = [each for each in have if _whole(each)]
-    found: dict = {}
-    for one in filter(_whole, given):
-        for other in have:
-            if within(one, other):
-                found[one] = None
-            elif within(other, one):
-                found[other] = None
-    return list(found)
-
-
-def _whole(path) -> bool:
-    """Whether an entry of a rule's folders is a folder at all: the text of a whole path."""
-    return isinstance(path, str) and path.startswith('/')
 
 
 def _folders(folders) -> str:
@@ -316,10 +296,17 @@ class RuleDatabase(Repository):
     def rules(self, kind=None, profile=None, project_id=None) -> list:
         """Every rule for everywhere, oldest first, or with `project_id` every one of that project's, and never both, so that
         no list shows one as the other; only those of `kind`, and of `profile` ('' or 'mcp'), where given."""
+        return self._listed('r.project_id IS ?', (project_id,), kind, profile)
+
+    def of_projects(self, kind=None, profile=None) -> list:
+        """Every rule that is a project's, of whichever, oldest first, and none for everywhere; `kind` and `profile` as `rules`."""
+        return self._listed('r.project_id IS NOT NULL', (), kind, profile)
+
+    def _listed(self, whose: str, named: tuple, kind, profile) -> list:
         with self._get_conn() as conn:
-            rows = conn.execute(_SELECT + ''' WHERE r.project_id IS ? AND (? IS NULL OR r.kind=?)
-                                             AND (? IS NULL OR r.profile=?) ORDER BY r.id''',
-                                (project_id, kind, kind, profile, profile)).fetchall()
+            rows = conn.execute(_SELECT + f''' WHERE {whose} AND (? IS NULL OR r.kind=?)
+                                              AND (? IS NULL OR r.profile=?) ORDER BY r.id''',
+                                (*named, kind, kind, profile, profile)).fetchall()
         return [_row(row) for row in rows]
 
     def in_projects(self) -> int:

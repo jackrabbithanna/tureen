@@ -5,10 +5,16 @@ collection to add to it (`CollectionChoice`); and the runs that keep it from bei
 the agent's folders follows (`agent_folders.Granting`), and the project keeps the folder whatever is answered. So a refusal of
 `projects/put` is said in words of the dialog's own where the engine's speak of granting (`folder_words`).
 
+**What a change to its folders does to the commands it allows** is said under them before it is saved (`rule_words.change_words`),
+as it would be saved now: the changes made here applied to the folders the project has by then (`folders_after`). The project's
+rules are read with the granted folders, before a folder can be chosen or anything saved, and again as they change. **Save reads the
+project and its rules once more** where a folder changes, and where what is then to be said is not what is shown (another window
+changed them, or they could not be read), says it and writes nothing: the next press does.
+
 A name, a title and a path are shown as plain text, every mark in them visible."""
 import unicodedata
 from gettext import gettext as _
-from typing import Any, Callable, List, Optional
+from typing import Any, Callable, List, Optional, Tuple
 
 from gi.repository import Adw, Gtk, Pango
 
@@ -17,6 +23,7 @@ from ..engine import own
 from ..engine import records as rec
 from ..engine.errors import EngineError
 from ..notifications import plain
+from ..rule_words import change_words
 from . import other_sessions
 from .agent_folders import Granting, ask, failed_words, holder, holds_home, located, select_folder, trust_title
 from .timeline import visible_line
@@ -82,6 +89,9 @@ class ProjectDialog(Adw.Dialog):
         self.further: List[str] = list(project['folders']) if project else []
         self.opened: dict = {}  # a folder chosen here, by its real path -> the path it was chosen at (the Flatpak's portal's)
         self.granted: Optional[list] = None  # as `folders/list` gives them, once read
+        self.rules: Optional[list] = None if project is not None else []  # the project's for commands; None until read
+        self._now: Optional[dict] = None  # the project as Save read it, until the directory has it anew
+        self._reading = self._stale = self._granted_stale = False
         self.trust = 'ask'  # the level a folder is granted at
         self.question: Optional[Adw.AlertDialog] = None  # the home folder's, for tests
         self.select: Callable = select_folder
@@ -119,6 +129,7 @@ class ProjectDialog(Adw.Dialog):
         further_head = Gtk.Box(spacing=12)
         further_head.append(further)
         further_head.append(self.add_button)
+        self.rules_note = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False)
         self.folders_error = error_label()
         self.notice = error_label()
 
@@ -128,7 +139,7 @@ class ProjectDialog(Adw.Dialog):
                      Gtk.ScrolledWindow(child=self.description, height_request=90, css_classes=['card'],
                                         hscrollbar_policy=Gtk.PolicyType.NEVER),
                      self.description_error, _heading(_('Main Folder')), self.main_list, further_head,
-                     self.further_list, self.folders_error, self.notice):
+                     self.further_list, self.rules_note, self.folders_error, self.notice):
             body.append(part)
         view = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=body, propagate_natural_height=True,
                                                           hscrollbar_policy=Gtk.PolicyType.NEVER))
@@ -140,6 +151,8 @@ class ProjectDialog(Adw.Dialog):
         self.granting = Granting(context, self, lambda: self.granted, lambda *_args: self._read_granted(), self._say_folder,
                                  True, self._show_folders, lambda: (self.trust, None))
         self.granting.chooser = self._choose
+        self._disconnect = [self.directory.connect('rules', lambda _ids: self._read_rules()),
+                            self.directory.connect('projects', self._projects_read)] if project is not None else []
         self.connect('closed', self._closed)
         self._show_folders()
         self._update()
@@ -147,6 +160,8 @@ class ProjectDialog(Adw.Dialog):
 
     def _closed(self, *_args: Any) -> None:
         self.closed = True
+        for disconnect in self._disconnect:
+            disconnect()
         self.granting.close()
         if self.question is not None:
             self.question.force_close()
@@ -176,20 +191,55 @@ class ProjectDialog(Adw.Dialog):
         over = len(self.words()) > own.PROJECT_DESCRIPTION
         self._say(self.description_error, _('{0} of {1} characters used').format(len(self.words()), own.PROJECT_DESCRIPTION)
                   if over else '')
-        self.save_button.set_sensitive(bool(self.name()) and not over and not self.busy)
+        self.save_button.set_sensitive(bool(self.name()) and not over and not self.busy and self.rules is not None)
 
     # The folders.
 
+    def _allowed(self) -> list:
+        """The project's rules for commands. On a worker."""
+        return self.engine.list_rules({'project': self.project['id'], 'kind': 'command'})['rules'] if self.project is not None else []
+
+    def _read_rules(self) -> None:
+        """They changed: what is said of them, the rows of the folders left as they are."""
+        self._stale = True
+        self._read_stale()
+
+    def _projects_read(self) -> None:
+        self._now = None
+        self._show_effects()
+
     def _read_granted(self) -> None:
-        def done(found: Optional[dict], error: Any) -> None:
+        """The granted folders, and with them the project's rules."""
+        self._stale = self._granted_stale = True
+        self._read_stale()
+
+    def _read_stale(self) -> None:
+        """Read what is due, one read at a time: what is asked for during one is read after it, once."""
+        if not self._stale or self._reading or self.closed:
+            return
+        granted, self._reading, self._stale, self._granted_stale = self._granted_stale, True, False, False
+
+        def work() -> tuple:
+            return self.engine.list_folders() if granted else None, self._allowed()
+
+        def done(read: Optional[tuple], error: Any) -> None:
+            self._reading = False
             if self.closed:
                 return
-            if found is None:
-                self._say(self.notice, failed_words())
-            self.granted = found['folders'] if found is not None else self.granted or []
-            self.trust = found['newTrust'] if found is not None else self.trust
-            self._show_folders()
-        self.directory.call(self.engine.list_folders, done)
+            found, rules = read or (None, None)
+            # One that failed leaves what was read before; with nothing read, Save reads them itself (`act`).
+            self.rules = rules if rules is not None else self.rules or []
+            if granted:
+                if found is None:
+                    self._say(self.notice, failed_words())
+                self.granted = found['folders'] if found is not None else self.granted or []
+                self.trust = found['newTrust'] if found is not None else self.trust
+                self._show_folders()
+            else:
+                self._show_effects()
+            self._update()
+            self._read_stale()
+        self.directory.call(work, done)
 
     def choose(self, main: bool) -> None:
         """A folder chosen, the main one or one further: the project's at once, then asked about where it is not granted."""
@@ -258,6 +308,27 @@ class ProjectDialog(Adw.Dialog):
         ready = self.granted is not None and not self.granting.busy
         self.main_button.set_sensitive(ready)
         self.add_button.set_sensitive(ready)
+        self._show_effects()
+
+    def _show_effects(self) -> None:
+        """What saving this now does to the commands the project allows; nothing where it does nothing to them."""
+        self._say(self.rules_note, self.effects())
+
+    def effects(self) -> str:
+        if self.project is None:
+            return ''
+        now = self._now or self.directory.project(self.project['id']) or self.project
+        return change_words(self.rules or [], *self.folders_after(now, self.folder, self.further), visible_line)
+
+    def folders_after(self, now: dict, folder: Optional[str], further: List[str]) -> Tuple[List[str], List[str]]:
+        """The folders the project has, being `now`, and those it would have were these saved: as `fields` and `act` send them, a
+        change another window made since the dialog opened kept."""
+        was = self.project or now
+        main = folder if folder != was['folder'] else now['folder']
+        held = [path for path in now['folders'] if path in further or path not in was['folders']]
+        added = [path for path in further if path not in was['folders']]
+        return ([path for path in (now['folder'], *now['folders']) if path is not None],
+                [path for path in (main, *held, *added) if path is not None])
 
     # Saving.
 
@@ -287,12 +358,16 @@ class ProjectDialog(Adw.Dialog):
             fields['folder'] = self.opened.get(fields['folder'], fields['folder'])
         if 'folders' in fields:
             fields['folders'] = [self.opened.get(path, path) for path in fields['folders']]
-        engine = self.engine
+        engine, said, folder, further = self.engine, self.effects(), self.folder, list(self.further)
 
         def work() -> dict:
-            if self.project is not None and (added or removed):
+            if self.project is not None and (added or removed or 'folder' in fields):
                 # Added to and taken from what the project has now, not what it had as the dialog opened.
                 now = engine.get_project({'id': fields['id']})  # with none, the put says so
+                rules = self._allowed()
+                if now is not None and change_words(rules, *self.folders_after(now, folder, further), visible_line) != said:
+                    return {'now': now, 'rules': rules}
+            if self.project is not None and (added or removed):
                 held = [path for path in (now['folders'] if now else ()) if path not in removed and path not in added]
                 fields['folders'] = held + [self.opened.get(path, path) for path in added]
             return engine.put_project(fields)
@@ -304,6 +379,14 @@ class ProjectDialog(Adw.Dialog):
 
     def _put(self, result: Optional[dict], error: Any) -> None:
         self.busy = False
+        if result is not None and 'project' not in result:  # what it does is not what was said: said first, and nothing written
+            if not self.closed:
+                self._now, self.rules = result['now'], result['rules']
+                self._show_effects()
+                self._update()
+                self._say(self.notice, _('What this does to the commands the project allows changed meanwhile. Nothing was saved yet: '
+                                         'read it above, then save again.'))
+            return
         if result is not None:
             if not self.closed:
                 self.close()

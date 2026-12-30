@@ -20399,6 +20399,149 @@ msgstr "Ihre nächsten Läufe verwenden die Sammlungen von {project}."
 msgid "Its next runs no longer use the collections of {project}."
 msgstr "Ihre nächsten Läufe verwenden die Sammlungen von {project} nicht mehr."
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Write how one command begins, such as “npm test”: at most {words} words of {characters} characters each, with no line break and no sign that joins commands or stands for other text, such as && or $."
+msgstr "Schreiben Sie, wie ein Befehl beginnt, etwa „npm test“: höchstens {words} Wörter mit je {characters} Zeichen, ohne Zeilenumbruch und ohne Zeichen, das Befehle verbindet oder für anderen Text steht, etwa && oder $."
+
+#: src/rule_words.py
+msgid "Holds nowhere: none of its folders is a folder of the project now."
+msgstr "Gilt nirgends: Keiner ihrer Ordner ist jetzt ein Ordner des Projekts."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: No longer a folder of the project"
+msgstr "{folder}: Kein Ordner des Projekts mehr"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Holds in {folder}"
+msgstr "Gilt in {folder}"
+
+#: src/preferences.py
+msgid "No remembered rules for everywhere"
+msgstr "Keine gespeicherten Regeln für überall"
+
+#: src/preferences.py
+msgid "These hold in this project alone, beside those for everywhere. A Never wins over an Always, whichever of the two is the project’s."
+msgstr "Diese gelten nur in diesem Projekt, neben denen für überall. Ein „Nie“ geht einem „Immer“ vor, egal welches der beiden das des Projekts ist."
+
+#: src/preferences.py
+msgid "No command rule for everywhere: each command asks as the mode above says, but where a project below has a rule"
+msgstr "Keine Befehlsregel für überall: Jeder Befehl fragt so, wie es der Modus oben sagt, außer wo ein Projekt unten eine Regel hat"
+
+#: src/widgets/project_page.py
+msgid "No approval rule of its own"
+msgstr "Keine eigene Genehmigungsregel"
+
+#: src/widgets/project_page.py
+msgid "Approval Rules"
+msgstr "Genehmigungsregeln"
+
+#: src/widgets/project_rules.py
+msgid "Add Never…"
+msgstr "„Nie“ hinzufügen…"
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "{project} allowed this until now. It is refused there from the next call."
+msgstr "{project} hat dies bisher erlaubt. Ab dem nächsten Aufruf wird es dort abgelehnt."
+
+#: src/widgets/project_rules.py
+msgid "Allowed Everywhere"
+msgstr "Überall erlaubt"
+
+#: src/widgets/project_rules.py
+msgid "A Command"
+msgstr "Ein Befehl"
+
+#: src/widgets/project_rules.py
+msgid "No rule allows anything everywhere."
+msgstr "Keine Regel erlaubt überall etwas."
+
+#: src/widgets/project_rules.py
+msgid "Add Never"
+msgstr "„Nie“ hinzufügen"
+
+#: src/widgets/project_rules.py
+msgid "First words of a command"
+msgstr "Erste Wörter eines Befehls"
+
+#: src/widgets/project_rules.py
+msgid "Refuses each command the agent runs that begins with these words, each a whole word."
+msgstr "Lehnt jeden Befehl ab, den der Agent ausführt und der mit diesen Wörtern beginnt, jedes ein ganzes Wort."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "This refuses {program} run as a command. What the {tool} tool does is not a command: it asks as its own settings say."
+msgstr "Dies lehnt {program} als Befehl ausgeführt ab. Was das Werkzeug {tool} tut, ist kein Befehl: Es fragt so, wie es seine eigenen Einstellungen sagen."
+
+#: src/preferences.py
+msgid "Allow in this project: runs without asking in the folders below"
+msgstr "In diesem Projekt erlauben: läuft in den Ordnern unten ohne Nachfrage"
+
+#: src/widgets/project_dialogs.py
+msgid "What this does to the commands the project allows changed meanwhile. Nothing was saved yet: read it above, then save again."
+msgstr "Was dies mit den Befehlen macht, die das Projekt erlaubt, hat sich inzwischen geändert. Es wurde noch nichts gespeichert: Lesen Sie es oben und speichern Sie dann erneut."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "Refused in {project}, in any folder and without asking. Everywhere else nothing changes."
+msgstr "In {project} abgelehnt, in jedem Ordner und ohne Nachfrage. Überall sonst ändert sich nichts."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs go by the approval rules of {project}."
+msgstr "Für ihre nächsten Läufe gelten die Genehmigungsregeln von {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer go by the approval rules of {project}."
+msgstr "Für ihre nächsten Läufe gelten die Genehmigungsregeln von {project} nicht mehr."
+
+#: src/engine/rules.py
+msgid "There is no such rule. It may have been removed meanwhile."
+msgstr "Diese Regel gibt es nicht. Sie wurde vielleicht inzwischen entfernt."
+
+#: src/engine/rules.py
+msgid "Only a rule that allows something everywhere can be made a Never of a project."
+msgstr "Nur eine Regel, die etwas überall erlaubt, kann zu einem „Nie“ eines Projekts werden."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} approval rule: {allow} allow, {never} never"
+msgid_plural "{n} approval rules: {allow} allow, {never} never"
+msgstr[0] "{n} Genehmigungsregel: {allow} erlaubt, {never} nie"
+msgstr[1] "{n} Genehmigungsregeln: {allow} erlaubt, {never} nie"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows stops there."
+msgid_plural "{folder}: {n} commands this project allows stop there."
+msgstr[0] "{folder}: {n} Befehl, den dieses Projekt erlaubt, gilt dort nicht mehr."
+msgstr[1] "{folder}: {n} Befehle, die dieses Projekt erlaubt, gelten dort nicht mehr."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds only in the project’s folders inside it."
+msgid_plural "{folder}: {n} commands this project allows hold only in the project’s folders inside it."
+msgstr[0] "{folder}: {n} Befehl, den dieses Projekt erlaubt, gilt nur noch in den Ordnern des Projekts darin."
+msgstr[1] "{folder}: {n} Befehle, die dieses Projekt erlaubt, gelten nur noch in den Ordnern des Projekts darin."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds there again."
+msgid_plural "{folder}: {n} commands this project allows hold there again."
+msgstr[0] "{folder}: {n} Befehl, den dieses Projekt erlaubt, gilt dort wieder."
+msgstr[1] "{folder}: {n} Befehle, die dieses Projekt erlaubt, gelten dort wieder."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{n} command this project allows holds nowhere until a folder is put back."
+msgid_plural "{n} commands this project allows hold nowhere until a folder is put back."
+msgstr[0] "{n} Befehl, den dieses Projekt erlaubt, gilt nirgends, bis wieder ein Ordner eingesetzt wird."
+msgstr[1] "{n} Befehle, die dieses Projekt erlaubt, gelten nirgends, bis wieder ein Ordner eingesetzt wird."
+
 #: src/widgets/session_moves.py
 #, python-brace-format
 msgid "Its next runs are sent the notes of {project}."

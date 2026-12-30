@@ -132,7 +132,7 @@ class SessionCalls(own.Part):
     def move_effects(self, params: Any) -> dict:
         """`sessions/moveEffects` (WP-434), the window's alone: what a move of a session, or of a draft in none (`draftId`), to
         the project `projectId`, or out of its own with null, would be between: its `kind` (a draft's mode), the project it is
-        in (`from`) and the other (`to`), each null for none, with how many `collections` and how many `notes` (WP-438) it has;
+        in (`from`) and the other (`to`), each null for none, with how many `collections`, `notes` (WP-438) and approval `rules` (WP-439) it has;
         whether its next run is an agent's that may search collections, which alone is told of its project's (`searches`);
         whether it is an agent's with memory on, which alone is sent its project's notes (`remembers`, never a recipe's); and
         whether a run of the session is not finished (`unfinished`), which keeps the project it began in. What a kind's runs take from their
@@ -158,7 +158,8 @@ class SessionCalls(own.Part):
         def side(project_id: Optional[str]) -> Optional[dict]:
             project = self.project_store.get(project_id) if project_id is not None else None
             return None if project is None else {'id': project['id'], 'name': project['name'],
-                                                 'collections': len(project['collections']), 'notes': project['notes']}
+                                                 'collections': len(project['collections']), 'notes': project['notes'],
+                                                 'rules': project['rules']}
         found: Any = session if session is not None else draft
         new = side(params['projectId'])
         if new is None and params['projectId'] is not None:

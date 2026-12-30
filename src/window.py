@@ -99,6 +99,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.projects_view = ProjectsView(self.context)
         self.projects_view.page.new_session = self.new_in_project
         self.projects_view.page.use_in_chat = self.use_in_project
+        self.projects_view.page.show_rules = self.show_project_rules
         self.section_stack.add_titled_with_icon(self.projects_view, 'projects', _('Projects'), PROJECTS_ICON)
         self.narrow.add_setter(self.projects_view.split, 'collapsed', True)
         # Chats, decisions, images and agents each have a section: its own sidebar and tabs.
@@ -848,6 +849,13 @@ class TureenWindow(Adw.ApplicationWindow):
         self.present()
         dialog = self.show_preferences()
         dialog.show_folder(folder_id)
+        return dialog
+
+    def show_project_rules(self, project_id):
+        """Preferences at a project's approval rules (the project's page)."""
+        self.present()
+        dialog = self.show_preferences()
+        dialog.show_project_rules(project_id)
         return dialog
 
     def show_skill_manager(self):

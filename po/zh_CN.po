@@ -20006,6 +20006,144 @@ msgstr "其后续运行将使用 {project} 的集合。"
 msgid "Its next runs no longer use the collections of {project}."
 msgstr "其后续运行将不再使用 {project} 的集合。"
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Write how one command begins, such as “npm test”: at most {words} words of {characters} characters each, with no line break and no sign that joins commands or stands for other text, such as && or $."
+msgstr "请写出一条命令的开头，例如“npm test”：最多 {words} 个词，每个词最多 {characters} 个字符，不要包含换行，也不要包含连接命令或代表其他文本的符号，例如 && 或 $。"
+
+#: src/rule_words.py
+msgid "Holds nowhere: none of its folders is a folder of the project now."
+msgstr "在任何位置都不生效：它的文件夹现在都不是该项目的文件夹。"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: No longer a folder of the project"
+msgstr "{folder}：不再是该项目的文件夹"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Holds in {folder}"
+msgstr "在 {folder} 中生效"
+
+#: src/preferences.py
+msgid "No remembered rules for everywhere"
+msgstr "没有适用于所有位置的已记住规则"
+
+#: src/preferences.py
+msgid "These hold in this project alone, beside those for everywhere. A Never wins over an Always, whichever of the two is the project’s."
+msgstr "这些规则仅在此项目中生效，与适用于所有位置的规则并存。无论哪一条属于项目，“永不”都优先于“始终”。"
+
+#: src/preferences.py
+msgid "No command rule for everywhere: each command asks as the mode above says, but where a project below has a rule"
+msgstr "没有适用于所有位置的命令规则：每条命令按上方的模式询问，除非下方的项目有规则"
+
+#: src/widgets/project_page.py
+msgid "No approval rule of its own"
+msgstr "没有自己的审批规则"
+
+#: src/widgets/project_page.py
+msgid "Approval Rules"
+msgstr "审批规则"
+
+#: src/widgets/project_rules.py
+msgid "Add Never…"
+msgstr "添加“永不”…"
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "{project} allowed this until now. It is refused there from the next call."
+msgstr "{project} 此前允许此操作。从下一次调用起，在那里会被拒绝。"
+
+#: src/widgets/project_rules.py
+msgid "Allowed Everywhere"
+msgstr "所有位置均允许"
+
+#: src/widgets/project_rules.py
+msgid "A Command"
+msgstr "命令"
+
+#: src/widgets/project_rules.py
+msgid "No rule allows anything everywhere."
+msgstr "没有规则在所有位置允许任何操作。"
+
+#: src/widgets/project_rules.py
+msgid "Add Never"
+msgstr "添加“永不”"
+
+#: src/widgets/project_rules.py
+msgid "First words of a command"
+msgstr "命令开头的词"
+
+#: src/widgets/project_rules.py
+msgid "Refuses each command the agent runs that begins with these words, each a whole word."
+msgstr "拒绝智能体运行的、以这些词（每个都是完整的词）开头的每条命令。"
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "This refuses {program} run as a command. What the {tool} tool does is not a command: it asks as its own settings say."
+msgstr "这会拒绝作为命令运行的 {program}。{tool} 工具所做的不是命令：它按自己的设置询问。"
+
+#: src/preferences.py
+msgid "Allow in this project: runs without asking in the folders below"
+msgstr "在此项目中允许：在下方文件夹中运行时不询问"
+
+#: src/widgets/project_dialogs.py
+msgid "What this does to the commands the project allows changed meanwhile. Nothing was saved yet: read it above, then save again."
+msgstr "这对项目所允许命令的影响在此期间发生了变化。尚未保存任何内容：请阅读上方说明，然后再次保存。"
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "Refused in {project}, in any folder and without asking. Everywhere else nothing changes."
+msgstr "在 {project} 的任何文件夹中都会直接拒绝，不再询问。其他位置没有任何变化。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs go by the approval rules of {project}."
+msgstr "其后续运行将遵循 {project} 的审批规则。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer go by the approval rules of {project}."
+msgstr "其后续运行将不再遵循 {project} 的审批规则。"
+
+#: src/engine/rules.py
+msgid "There is no such rule. It may have been removed meanwhile."
+msgstr "没有这条规则。它可能已被移除。"
+
+#: src/engine/rules.py
+msgid "Only a rule that allows something everywhere can be made a Never of a project."
+msgstr "只有在所有位置允许某项操作的规则才能成为项目的“永不”规则。"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} approval rule: {allow} allow, {never} never"
+msgid_plural "{n} approval rules: {allow} allow, {never} never"
+msgstr[0] "{n} 条审批规则：{allow} 条允许，{never} 条永不"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows stops there."
+msgid_plural "{folder}: {n} commands this project allows stop there."
+msgstr[0] "{folder}：此项目允许的 {n} 条命令在那里不再生效。"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds only in the project’s folders inside it."
+msgid_plural "{folder}: {n} commands this project allows hold only in the project’s folders inside it."
+msgstr[0] "{folder}：此项目允许的 {n} 条命令仅在其中的项目文件夹内生效。"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds there again."
+msgid_plural "{folder}: {n} commands this project allows hold there again."
+msgstr[0] "{folder}：此项目允许的 {n} 条命令在那里重新生效。"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{n} command this project allows holds nowhere until a folder is put back."
+msgid_plural "{n} commands this project allows hold nowhere until a folder is put back."
+msgstr[0] "此项目允许的 {n} 条命令在重新放回文件夹之前，在任何位置都不生效。"
+
 #: src/widgets/session_moves.py
 #, python-brace-format
 msgid "Its next runs are sent the notes of {project}."

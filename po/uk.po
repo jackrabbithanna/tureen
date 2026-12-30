@@ -20481,6 +20481,154 @@ msgid "Its next runs no longer use the collections of {project}."
 msgstr ""
 "Його наступні запуски більше не використовують колекції проєкту {project}."
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Write how one command begins, such as “npm test”: at most {words} words of {characters} characters each, with no line break and no sign that joins commands or stands for other text, such as && or $."
+msgstr "Напишіть, як починається одна команда, наприклад «npm test»: щонайбільше {words} слів по {characters} символів, без розриву рядка та без знака, що з’єднує команди або замінює інший текст, як-от && чи $."
+
+#: src/rule_words.py
+msgid "Holds nowhere: none of its folders is a folder of the project now."
+msgstr "Не діє ніде: жодна з його тек зараз не є текою проєкту."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: No longer a folder of the project"
+msgstr "{folder}: Більше не тека проєкту"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Holds in {folder}"
+msgstr "Діє в {folder}"
+
+#: src/preferences.py
+msgid "No remembered rules for everywhere"
+msgstr "Немає збережених правил для всіх місць"
+
+#: src/preferences.py
+msgid "These hold in this project alone, beside those for everywhere. A Never wins over an Always, whichever of the two is the project’s."
+msgstr "Вони діють лише в цьому проєкті, поряд із правилами для всіх місць. «Ніколи» переважає «Завжди», хоч би яке з них належало проєкту."
+
+#: src/preferences.py
+msgid "No command rule for everywhere: each command asks as the mode above says, but where a project below has a rule"
+msgstr "Немає правил команд для всіх місць: кожна команда питає так, як каже режим вище, окрім випадків, де проєкт нижче має правило"
+
+#: src/widgets/project_page.py
+msgid "No approval rule of its own"
+msgstr "Немає власних правил схвалення"
+
+#: src/widgets/project_page.py
+msgid "Approval Rules"
+msgstr "Правила схвалення"
+
+#: src/widgets/project_rules.py
+msgid "Add Never…"
+msgstr "Додати «Ніколи»…"
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "{project} allowed this until now. It is refused there from the next call."
+msgstr "Проєкт {project} досі дозволяв це. Там це буде відхилено, починаючи з наступного виклику."
+
+#: src/widgets/project_rules.py
+msgid "Allowed Everywhere"
+msgstr "Дозволено всюди"
+
+#: src/widgets/project_rules.py
+msgid "A Command"
+msgstr "Команда"
+
+#: src/widgets/project_rules.py
+msgid "No rule allows anything everywhere."
+msgstr "Жодне правило не дозволяє нічого всюди."
+
+#: src/widgets/project_rules.py
+msgid "Add Never"
+msgstr "Додати «Ніколи»"
+
+#: src/widgets/project_rules.py
+msgid "First words of a command"
+msgstr "Перші слова команди"
+
+#: src/widgets/project_rules.py
+msgid "Refuses each command the agent runs that begins with these words, each a whole word."
+msgstr "Відхиляє кожну команду, яку виконує агент і яка починається з цих слів, кожне як ціле слово."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "This refuses {program} run as a command. What the {tool} tool does is not a command: it asks as its own settings say."
+msgstr "Це відхиляє {program}, запущений як команда. Те, що робить інструмент {tool}, не є командою: він питає так, як кажуть його власні налаштування."
+
+#: src/preferences.py
+msgid "Allow in this project: runs without asking in the folders below"
+msgstr "Дозволити в цьому проєкті: виконується без запитання в теках нижче"
+
+#: src/widgets/project_dialogs.py
+msgid "What this does to the commands the project allows changed meanwhile. Nothing was saved yet: read it above, then save again."
+msgstr "Те, як це вплине на команди, які дозволяє проєкт, тим часом змінилося. Ще нічого не збережено: прочитайте вище, а потім збережіть знову."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "Refused in {project}, in any folder and without asking. Everywhere else nothing changes."
+msgstr "Відхиляється в {project}, у будь-якій теці та без запитання. В інших місцях нічого не змінюється."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs go by the approval rules of {project}."
+msgstr "Його наступні запуски керуються правилами схвалення проєкту {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer go by the approval rules of {project}."
+msgstr "Його наступні запуски більше не керуються правилами схвалення проєкту {project}."
+
+#: src/engine/rules.py
+msgid "There is no such rule. It may have been removed meanwhile."
+msgstr "Такого правила немає. Можливо, його тим часом вилучено."
+
+#: src/engine/rules.py
+msgid "Only a rule that allows something everywhere can be made a Never of a project."
+msgstr "Лише правило, що дозволяє щось усюди, можна зробити правилом «Ніколи» проєкту."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} approval rule: {allow} allow, {never} never"
+msgid_plural "{n} approval rules: {allow} allow, {never} never"
+msgstr[0] "{n} правило схвалення: {allow} дозволяє, {never} ніколи"
+msgstr[1] "{n} правила схвалення: {allow} дозволяє, {never} ніколи"
+msgstr[2] "{n} правил схвалення: {allow} дозволяє, {never} ніколи"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows stops there."
+msgid_plural "{folder}: {n} commands this project allows stop there."
+msgstr[0] "{folder}: {n} команда, яку дозволяє цей проєкт, більше там не діє."
+msgstr[1] "{folder}: {n} команди, які дозволяє цей проєкт, більше там не діють."
+msgstr[2] "{folder}: {n} команд, які дозволяє цей проєкт, більше там не діють."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds only in the project’s folders inside it."
+msgid_plural "{folder}: {n} commands this project allows hold only in the project’s folders inside it."
+msgstr[0] "{folder}: {n} команда, яку дозволяє цей проєкт, діє лише в теках проєкту всередині неї."
+msgstr[1] "{folder}: {n} команди, які дозволяє цей проєкт, діють лише в теках проєкту всередині неї."
+msgstr[2] "{folder}: {n} команд, які дозволяє цей проєкт, діють лише в теках проєкту всередині неї."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds there again."
+msgid_plural "{folder}: {n} commands this project allows hold there again."
+msgstr[0] "{folder}: {n} команда, яку дозволяє цей проєкт, знову там діє."
+msgstr[1] "{folder}: {n} команди, які дозволяє цей проєкт, знову там діють."
+msgstr[2] "{folder}: {n} команд, які дозволяє цей проєкт, знову там діють."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{n} command this project allows holds nowhere until a folder is put back."
+msgid_plural "{n} commands this project allows hold nowhere until a folder is put back."
+msgstr[0] "{n} команда, яку дозволяє цей проєкт, не діє ніде, доки теку не буде повернуто."
+msgstr[1] "{n} команди, які дозволяє цей проєкт, не діють ніде, доки теку не буде повернуто."
+msgstr[2] "{n} команд, які дозволяє цей проєкт, не діють ніде, доки теку не буде повернуто."
+
 #: src/widgets/session_moves.py
 #, python-brace-format
 msgid "Its next runs are sent the notes of {project}."

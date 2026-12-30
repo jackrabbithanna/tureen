@@ -316,7 +316,11 @@ class ProjectCallTests(ProjectCase):
             add_collection(self.db, name)
         full = self.put(name='Full', collectionIds=['Manuals', 'Papers'])['id']
         bare = self.put(name='Bare')['id']
-        two, none = {'id': full, 'name': 'Full', 'collections': 2, 'notes': 0}, {'id': bare, 'name': 'Bare', 'collections': 0, 'notes': 0}
+        self.db.rules.add('tool', 'deny', tool='kit_network', project_id=full)
+        self.db.rules.add('tool', tool='kit_read', project_id=full)  # an allowance and a Never are counted together
+        self.db.rules.add('tool', tool='kit_network')  # one for everywhere counts for none
+        two, none = {'id': full, 'name': 'Full', 'collections': 2, 'notes': 0, 'rules': 2}, {'id': bare, 'name': 'Bare', 'collections': 0, 'notes': 0,
+                                                                                              'rules': 0}
         gate, agent, chat = Gate(), str(uuid.uuid4()), str(uuid.uuid4())
         task = self.begin([[gate, finishing]], full, context_id=agent)['id']
         gate.wait_reached()
@@ -902,17 +906,20 @@ class WhoMayTests(DoorCase):
                              ('projects_from_folders', {'folders': [{'folder': '/nowhere', 'name': 'Mine'}]}),
                              ('update_session', {'contextId': context_id, 'projectId': None}),
                              ('move_effects', {'contextId': context_id, 'projectId': None}),
+                             ('add_never', {'project': self.project, 'from': {'command': ['make']}}),
                              ('update_session', {'contextId': context_id, 'title': 'T', 'projectId': self.project})):
             with self.subTest(call=call, params=params), self.assertRaises(ClientNotPermittedError):
                 getattr(self.command, call)(params)
         self.assertEqual(self.command.get_session({'contextId': context_id}), kept)
         self.assertEqual(self.command.list_projects(), self.window.list_projects())
+        self.assertEqual((self.db.rules.rules(), self.db.rules.of_projects()), ([], []))
 
     def test_an_agent_s_own_command_changes_nothing(self):
         self.marked = True
         marked = self.client('command')
         self.marked = False
         for call, params in (('put_project', {'name': 'Mine'}), ('delete_project', {'id': self.project}), ('used_folders', {}),
+                             ('add_never', {'project': self.project, 'from': {'command': ['make']}}),
                              ('projects_from_folders', {'folders': [{'folder': '/nowhere', 'name': 'Mine'}]}),
                              ('update_session', {'contextId': 'x', 'projectId': None}),
                              ('save_draft', {'draft': {'id': 'd', 'mode': 'agent', 'revision': 1, 'projectId': self.project}})):
@@ -932,7 +939,8 @@ class WhoMayTests(DoorCase):
         self.assertIn('result', ask('initialize', INITIALIZE))
         for method, params in (('projects/list', {}), ('projects/get', {'id': self.project}),
                                ('projects/put', {'name': 'Mine'}), ('projects/delete', {'id': self.project}),
-                               ('projects/usedFolders', {}),
+                               ('projects/usedFolders', {}), ('rules/list', {'ofProjects': True}),
+                               ('rules/addNever', {'project': self.project, 'from': {'command': ['make']}}),
                                ('projects/fromFolders', {'folders': [{'folder': '/nowhere', 'name': 'Mine'}]}),
                                ('sessions/list', {}), ('sessions/overview', {}), ('drafts/list', {}),
                                ('sessions/update', {'contextId': 'x', 'projectId': self.project}),

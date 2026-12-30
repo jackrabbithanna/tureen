@@ -396,7 +396,7 @@ On the **Folders** page of Preferences, under **Commands** and **Files**:
 | **Longest time for a command (seconds)** (`agent.command_seconds_max`) | 3600 | The most time the agent may ask for |
 | **Files that hold secrets** (`agent.guarded_files`) | Empty | Your patterns, added to Tureen's own |
 
-**Command Rules** lists the rules kept with **Always Allow** and **Never Allow** on a command's card. A folder's own settings are listed under [Granting a folder](#granting-a-folder).
+**Command Rules** lists the rules kept with **Always Allow** and **Never Allow** on a command's card, and what **Add Never…** refuses, those for everywhere first, then [each project's](agents.md#approvals-in-a-project) under its name. A folder's own settings are listed under [Granting a folder](#granting-a-folder).
 
 ## Not built yet
 

@@ -16,14 +16,15 @@ import test_decision_view
 import test_image_view
 from provider_fixture import provider_patch
 from src.engine import names
+from src.engine import records as rec
 from src.engine.errors import DraftConflictError
 from src.providers import OllamaProvider
 from src.widgets import other_sessions
 from src.widgets.project_button import ProjectButton
 from src.widgets.project_dialogs import ProjectDialog
 from src.widgets.session_moves import MoveDialog, sentences
-from test_agent_view import AgentCase, strings
-from test_chat_view import answer, find
+from test_agent_view import AgentCase, made, strings
+from test_chat_view import answer, calls, find
 from test_project_store import add_collection
 from test_session_state_views import Held
 from test_ui import pump_until, wait_for_model
@@ -35,6 +36,8 @@ USES = 'Its next runs use the collections of {}.'
 NO_LONGER = 'Its next runs no longer use the collections of {}.'
 SENT = 'Its next runs are sent the notes of {}.'
 NOT_SENT = 'Its next runs are no longer sent the notes of {}.'
+RULES = 'Its next runs go by the approval rules of {}.'
+NO_RULES = 'Its next runs no longer go by the approval rules of {}.'
 GOES_ON = 'The run under way goes on with what it began with.'
 HORIZONTAL = Gtk.Orientation.HORIZONTAL
 
@@ -66,6 +69,17 @@ class SentenceTests(unittest.TestCase):
                 self.assertEqual(sentences({**effects, 'remembers': True}), expected)
                 self.assertEqual(sentences({**effects, 'remembers': False}), [])
                 self.assertEqual(sentences({**effects, 'kind': 'chat', 'remembers': True}), [])
+        # An agent's session, a recipe's too, and a chat are told of each side's approval rules, of whichever has some; no other kind is.
+        ruled, bare = ({'id': name, 'name': name, 'collections': 0, 'notes': 0, 'rules': count} for name, count in (('Ruled', 2), ('Bare', 0)))
+        for old, new, expected in ((None, ruled, [KEEPS, RULES.format('Ruled')]), (ruled, bare, [KEEPS, NO_RULES.format('Ruled')]),
+                                   (ruled, {**ruled, 'name': 'New'}, [KEEPS, RULES.format('New'), NO_RULES.format('Ruled')]),
+                                   (bare, None, []), (None, bare, [])):
+            for kind in ('agent', 'chat', 'decision', 'image'):
+                with self.subTest(old=old, new=new, kind=kind):
+                    effects = {'kind': kind, 'from': old, 'to': new, 'unfinished': False, 'searches': False, 'remembers': False}
+                    # A chat goes by the rules too, and is told of them alone.
+                    self.assertEqual(sentences(effects), {'agent': expected, 'chat': expected[1:]}.get(kind, []))
+                    self.assertEqual(sentences({**effects, 'unfinished': True})[-1:], [GOES_ON] if expected and kind in ('agent', 'chat') else [])
         # A member that is not given says nothing.
         self.assertEqual(sentences({'kind': 'agent', 'from': {'id': 'a', 'name': 'A'}, 'to': {'id': 'b', 'name': 'B'}}), [])
 
@@ -208,6 +222,27 @@ class ProjectWindowCase(Held, AgentCase):
         pump_until(lambda: tab.strategy.chat_id is not None and tab.request is None, timeout=WAIT)
         pump_until(lambda: self.engine.idle and self.context.services.idle, timeout=WAIT)
         return tab.strategy.chat_id
+
+    def turn(self, tab, words, *replies):
+        """The next turn of a chat's tab, the host answering with `replies`, once it ended or waits: (its session, its state, the
+        events of the run as text)."""
+        left = list(replies)
+        self.chat.side_effect = lambda **kwargs: (left.pop(0) if left else answer('Done.'))(**kwargs)
+        before = self.newest_run(tab)[0]
+        self.write(tab, words)
+        self.click(tab.chat_input.send_button)
+        pump_until(lambda: self.newest_run(tab)[0] > before and self.newest_run(tab)[1] in (*rec.TERMINAL, *rec.WAITING)
+                   and self.context.services.idle, timeout=WAIT)
+        session, (ordinal, state) = tab.strategy.chat_id, self.newest_run(tab)
+        with self.storage.db._get_conn() as conn:
+            events = conn.execute('SELECT event FROM run_events WHERE session_id=? AND ordinal=?', (session, ordinal)).fetchall()
+        return session, state, ' '.join(row[0] for row in events)
+
+    def newest_run(self, tab):
+        with self.storage.db._get_conn() as conn:
+            row = conn.execute('SELECT ordinal, state FROM runs WHERE session_id=? ORDER BY ordinal DESC LIMIT 1',
+                               (tab.strategy.chat_id,)).fetchone()
+        return tuple(row) if row else (0, None)
 
     def sessions(self, *kinds, project=None):
         """Ended sessions of these kinds, in the project; their ids."""
@@ -649,6 +684,53 @@ class SessionProjectTests(ProjectWindowCase):
     def click_row(self, row):
         pump_until(lambda: row.get_mapped() and row.get_sensitive(), timeout=WAIT)
         row.activate()
+
+    def test_a_chat_is_asked_about_where_either_project_has_rules_and_its_next_turn_goes_by_them(self):
+        ruled, bare = self.put(MARKUP), self.put('Bare')
+        site = str(self.storage.submit(self.storage.db.rules.add, 'site', tool='fetch_url', site='example.org').result(WAIT))
+        self.engine.add_never({'project': ruled, 'from': {'rule': site}})
+        self.engine.delete_rule({'id': site})  # so that out of the project it is asked about, and nothing is fetched in this test
+        fetch = calls(made('fetch_url', url='https://example.org/'))
+        window, tab = self.opens()
+        chat, _state, _events = self.turn(tab, 'One')
+
+        def moved(project_id, name, said):
+            self.press(tab.project.button, _('Move to Project…'))
+            self.choose(window, project_id)
+            self.assertEqual(self.answer(window, 'move')[1], [said])
+            self.says(tab, name)
+            self.in_project(chat, project_id)
+        moved(ruled, MARKUP, RULES.format(MARKUP))
+        tab.options_panel._tool_switches['fetch_url'].set_active(True)
+        _chat, state, events = self.turn(tab, 'Two', fetch)
+        self.assertEqual(state, rec.COMPLETED)
+        self.assertIn('"refused"', events)
+        moved(bare, 'Bare', NO_RULES.format(MARKUP))
+        self.assertEqual(self.turn(tab, 'Three', fetch)[1], rec.AUTH_REQUIRED)
+
+    def test_a_chat_between_projects_without_rules_is_moved_with_no_question(self):
+        one, two = self.put('One'), self.put('Two')
+        self.engine.add_never({'project': self.put('Ruled'), 'from': {'command': ['make']}})
+        chat, = self.sessions('chat', project=one)
+        window, _tab = self.opens()
+        self.listed(window, chat)
+        self.act(window, 'history_move', chat)
+        self.choose(window, two)
+        self.toast(window, 'Moved to Two')
+        self.in_project(chat, two)
+        self.assertEqual(window.moves.dialogs, [])
+
+    def test_a_decision_and_an_image_are_not_asked_about_for_rules(self):
+        ruled = self.put('Ruled')
+        self.engine.add_never({'project': ruled, 'from': {'command': ['make']}})
+        kept = self.sessions('decision', 'image')
+        window, _tab = self.opens()
+        for session in kept:
+            self.listed(window, session)
+            self.act(window, 'history_move', session)
+            self.choose(window, ruled)
+            self.in_project(session, ruled)
+            self.assertEqual(window.moves.dialogs, [])
 
     def test_a_tab_s_written_agent_is_asked_about_and_an_empty_one_is_not(self):
         full = self.put('Full', ['Manuals'])

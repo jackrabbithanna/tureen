@@ -1,10 +1,11 @@
 """A remembered answer to approvals (`rules/list`'s rule) in the words a person reads, for Preferences' list and for
-`tureen rules list`, and a call's class of risk as a question about it says it, for the terminal's and the window's
+`tureen rules list`, with where a project's holds and what a change to the project's folders does to that, and a call's class of risk as a question about it says it, for the terminal's and the window's
 approval, with what allowing a file change in an Ask Before Writing folder covers, and what says a command names a file of
 a skill whose scripts may run; no widgets."""
 import shlex
+from collections import Counter
 from gettext import gettext as _, ngettext
-from typing import Callable, Optional
+from typing import Callable, Iterable, List, Optional
 
 _CLASSES = {'read': lambda: _('reads, and changes nothing'), 'write': lambda: _('changes files or data'),
             'network': lambda: _('reaches the network'), 'paid': lambda: _('uses a paid host, which may cost money'),
@@ -79,6 +80,71 @@ def rule_words(rule: dict, tool_title: Callable, host_name: Callable, shown: Cal
         # The words as a shell reads them, so that a word holding a space shows as one.
         return words.format(prefix=shown(shlex.join(rule['prefix'])))
     return (_('Always allow {tool}') if allow else _('Never allow {tool}')).format(tool=tool)
+
+
+def folder_lines(rule: dict, shown: Callable = str) -> list:
+    """Of a project's allowance for a command, where it holds now, and each folder it was given for that is the project's no more
+    (`rules/list`'s `holdsIn` and `folders`, which the engine works out as the match does); nothing for any other rule."""
+    if 'folders' not in rule:
+        return []
+    holds = rule['holdsIn']
+    return [*([_('Holds in {folder}').format(folder=shown(folder)) for folder in holds]
+              or [_('Holds nowhere: none of its folders is a folder of the project now.')]),
+            *(_('{folder}: No longer a folder of the project').format(folder=shown(folder))
+              for folder in rule['folders'] if folder not in holds)]
+
+
+def _outer(places: List[str]) -> List[str]:
+    """The places that lie in no other of them."""
+    from .tools.paths import holds_in
+    return [place for place in places if not any(place != other and place in holds_in([place], [other]) for other in places)]
+
+
+def change_words(rules: Iterable[dict], had: List[str], has: List[str], shown: Callable = str) -> str:
+    """What it does to the commands a project allows (its `rules`, as `rules/list` gives them) that its folders, which are `had`, are
+    to be `has`: a line for each folder where some stop, stop but for folders inside it, or hold again, with how many; one for all
+    that hold nowhere once the project has no folder; '' where nothing changes, as for a folder no rule was given for. It goes by
+    `tools.paths.holds_in`, the function the match in a run goes by, and compares no path itself."""
+    from .tools.paths import holds_in
+    nowhere = 0
+    stops: Counter = Counter()
+    narrows: Counter = Counter()
+    again: Counter = Counter()
+    for rule in rules:
+        if 'folders' not in rule:
+            continue  # no allowance for a command: it holds in any folder
+        before, after = holds_in(rule['folders'], had), holds_in(rule['folders'], has)
+        if not has:
+            nowhere += bool(before)
+            continue
+        for place in _outer(before):
+            left = holds_in([place], after)
+            if place not in left:
+                (narrows if left else stops)[place] += 1
+        for place in _outer(after):
+            if place not in holds_in([place], before):
+                again[place] += 1
+    said = []
+    for counted, words in (
+            (stops, lambda n: ngettext('{folder}: {n} command this project allows stops there.',
+                                       '{folder}: {n} commands this project allows stop there.', n)),
+            (narrows, lambda n: ngettext('{folder}: {n} command this project allows holds only in the project’s folders inside it.',
+                                         '{folder}: {n} commands this project allows hold only in the project’s folders inside it.', n)),
+            (again, lambda n: ngettext('{folder}: {n} command this project allows holds there again.',
+                                       '{folder}: {n} commands this project allows hold there again.', n))):
+        said += [words(n).format(folder=shown(folder), n=n) for folder, n in counted.items()]
+    if nowhere:
+        said.append(ngettext('{n} command this project allows holds nowhere until a folder is put back.',
+                             '{n} commands this project allows hold nowhere until a folder is put back.', nowhere).format(n=nowhere))
+    return '\n'.join(said)
+
+
+def one_command_words() -> str:
+    """Why words are not how a command begins (`rules/addNever`), as the engine and the window's dialog say it."""
+    from .tools.commands import NEVER_CHARACTERS, NEVER_WORDS
+    return _('Write how one command begins, such as “npm test”: at most {words} words of {characters} characters each, with no line '
+             'break and no sign that joins commands or stands for other text, such as && or $.').format(
+                 words=NEVER_WORDS, characters=NEVER_CHARACTERS)
 
 
 def skill_file_words(facts: dict, shown: Callable[[str], str]) -> list:

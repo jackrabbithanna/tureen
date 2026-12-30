@@ -77,7 +77,7 @@ SOME = {
     'settings/import': {'artifactId': '00000000-0000-4000-8000-000000000000', 'filename': 'tureen-settings.json'},
     'settings/imports': {}, 'settings/confirmImport': {'importId': 'x', 'accept': []},
     'runs/outline': {'taskId': 'none'},
-    'rules/list': {}, 'rules/delete': {'id': '999'}, 'tools/list': {}, 'diagrams/draw': {'source': 'pie', 'scheme': 'light'},
+    'rules/list': {}, 'rules/delete': {'id': '999'}, 'rules/addNever': {'project': 'x', 'from': {'rule': '999'}}, 'tools/list': {}, 'diagrams/draw': {'source': 'pie', 'scheme': 'light'},
     # For every session, so the window's alone (`test_role_calls` has a session's own).
     'roles/list': {}, 'roles/set': {'name': 'writer', 'hostId': 'x', 'model': 'm'}, 'roles/clear': {'name': 'poet'},
     'allowedModels/list': {}, 'allowedModels/set': {'models': [{'hostId': 'x', 'model': None}]},
@@ -164,7 +164,7 @@ WRITES = {'plans/prepare', 'plans/answer', 'sessions/update', 'sessions/clearPla
 WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage', 'hosts/planUse', 'plans/ending',
                 'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
-                'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'notices/answer', 'storage/retry',
+                'settings/set', 'settings/clear', 'rules/delete', 'rules/addNever', 'documents/fetch', 'notices/get', 'notices/settle', 'notices/answer', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',
                 'servers/log', 'servers/resources', 'servers/readResource', 'servers/prompts',
                 'servers/getPrompt', 'servers/completePrompt', 'servers/signIn', 'servers/giveUpSignIn',

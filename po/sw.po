@@ -20353,6 +20353,149 @@ msgstr "Uendeshaji wake unaofuata unatumia mikusanyiko ya {project}."
 msgid "Its next runs no longer use the collections of {project}."
 msgstr "Uendeshaji wake unaofuata hautumii tena mikusanyiko ya {project}."
 
+#: src/rule_words.py
+#, python-brace-format
+msgid "Write how one command begins, such as “npm test”: at most {words} words of {characters} characters each, with no line break and no sign that joins commands or stands for other text, such as && or $."
+msgstr "Andika jinsi amri moja inavyoanza, kama “npm test”: maneno {words} zaidi, kila moja herufi {characters} zaidi, bila kukata mstari na bila alama inayounganisha amri au kusimamia maandishi mengine, kama && au $."
+
+#: src/rule_words.py
+msgid "Holds nowhere: none of its folders is a folder of the project now."
+msgstr "Haitumiki popote: hakuna folda yake iliyo folda ya mradi sasa."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: No longer a folder of the project"
+msgstr "{folder}: Si folda ya mradi tena"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "Holds in {folder}"
+msgstr "Inatumika katika {folder}"
+
+#: src/preferences.py
+msgid "No remembered rules for everywhere"
+msgstr "Hakuna kanuni zilizohifadhiwa za kila mahali"
+
+#: src/preferences.py
+msgid "These hold in this project alone, beside those for everywhere. A Never wins over an Always, whichever of the two is the project’s."
+msgstr "Hizi zinatumika katika mradi huu pekee, pamoja na zile za kila mahali. “Kamwe” hushinda “Kila wakati”, yoyote kati ya hizo mbili iwe ya mradi."
+
+#: src/preferences.py
+msgid "No command rule for everywhere: each command asks as the mode above says, but where a project below has a rule"
+msgstr "Hakuna kanuni ya amri ya kila mahali: kila amri huuliza kama hali iliyo juu inavyosema, isipokuwa pale mradi ulio hapa chini una kanuni"
+
+#: src/widgets/project_page.py
+msgid "No approval rule of its own"
+msgstr "Hakuna kanuni yake ya idhini"
+
+#: src/widgets/project_page.py
+msgid "Approval Rules"
+msgstr "Kanuni za Idhini"
+
+#: src/widgets/project_rules.py
+msgid "Add Never…"
+msgstr "Ongeza “Kamwe”…"
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "{project} allowed this until now. It is refused there from the next call."
+msgstr "{project} uliruhusu hili hadi sasa. Linakataliwa huko kuanzia mwito unaofuata."
+
+#: src/widgets/project_rules.py
+msgid "Allowed Everywhere"
+msgstr "Inaruhusiwa Kila Mahali"
+
+#: src/widgets/project_rules.py
+msgid "A Command"
+msgstr "Amri"
+
+#: src/widgets/project_rules.py
+msgid "No rule allows anything everywhere."
+msgstr "Hakuna kanuni inayoruhusu chochote kila mahali."
+
+#: src/widgets/project_rules.py
+msgid "Add Never"
+msgstr "Ongeza “Kamwe”"
+
+#: src/widgets/project_rules.py
+msgid "First words of a command"
+msgstr "Maneno ya kwanza ya amri"
+
+#: src/widgets/project_rules.py
+msgid "Refuses each command the agent runs that begins with these words, each a whole word."
+msgstr "Hukataa kila amri inayoendeshwa na wakala inayoanza na maneno haya, kila moja likiwa neno zima."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "This refuses {program} run as a command. What the {tool} tool does is not a command: it asks as its own settings say."
+msgstr "Hii inakataa {program} inapoendeshwa kama amri. Kinachofanywa na zana ya {tool} si amri: huuliza kama mipangilio yake yenyewe inavyosema."
+
+#: src/preferences.py
+msgid "Allow in this project: runs without asking in the folders below"
+msgstr "Ruhusu katika mradi huu: huendeshwa bila kuuliza katika folda zilizo hapa chini"
+
+#: src/widgets/project_dialogs.py
+msgid "What this does to the commands the project allows changed meanwhile. Nothing was saved yet: read it above, then save again."
+msgstr "Athari ya hili kwa amri zinazoruhusiwa na mradi imebadilika wakati huo. Hakuna kilichohifadhiwa bado: isome hapo juu, kisha hifadhi tena."
+
+#: src/widgets/project_rules.py
+#, python-brace-format
+msgid "Refused in {project}, in any folder and without asking. Everywhere else nothing changes."
+msgstr "Inakataliwa katika {project}, katika folda yoyote na bila kuuliza. Kwingineko hakuna kinachobadilika."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs go by the approval rules of {project}."
+msgstr "Uendeshaji wake unaofuata unafuata kanuni za idhini za {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer go by the approval rules of {project}."
+msgstr "Uendeshaji wake unaofuata haufuati tena kanuni za idhini za {project}."
+
+#: src/engine/rules.py
+msgid "There is no such rule. It may have been removed meanwhile."
+msgstr "Hakuna kanuni kama hiyo. Huenda iliondolewa wakati huo."
+
+#: src/engine/rules.py
+msgid "Only a rule that allows something everywhere can be made a Never of a project."
+msgstr "Kanuni inayoruhusu kitu kila mahali pekee ndiyo inaweza kufanywa “Kamwe” ya mradi."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} approval rule: {allow} allow, {never} never"
+msgid_plural "{n} approval rules: {allow} allow, {never} never"
+msgstr[0] "Kanuni {n} ya idhini: {allow} ruhusu, {never} kamwe"
+msgstr[1] "Kanuni {n} za idhini: {allow} ruhusu, {never} kamwe"
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows stops there."
+msgid_plural "{folder}: {n} commands this project allows stop there."
+msgstr[0] "{folder}: Amri {n} inayoruhusiwa na mradi huu haitumiki tena hapo."
+msgstr[1] "{folder}: Amri {n} zinazoruhusiwa na mradi huu hazitumiki tena hapo."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds only in the project’s folders inside it."
+msgid_plural "{folder}: {n} commands this project allows hold only in the project’s folders inside it."
+msgstr[0] "{folder}: Amri {n} inayoruhusiwa na mradi huu inatumika tu katika folda za mradi zilizo ndani yake."
+msgstr[1] "{folder}: Amri {n} zinazoruhusiwa na mradi huu zinatumika tu katika folda za mradi zilizo ndani yake."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{folder}: {n} command this project allows holds there again."
+msgid_plural "{folder}: {n} commands this project allows hold there again."
+msgstr[0] "{folder}: Amri {n} inayoruhusiwa na mradi huu inatumika hapo tena."
+msgstr[1] "{folder}: Amri {n} zinazoruhusiwa na mradi huu zinatumika hapo tena."
+
+#: src/rule_words.py
+#, python-brace-format
+msgid "{n} command this project allows holds nowhere until a folder is put back."
+msgid_plural "{n} commands this project allows hold nowhere until a folder is put back."
+msgstr[0] "Amri {n} inayoruhusiwa na mradi huu haitumiki popote hadi folda irudishwe."
+msgstr[1] "Amri {n} zinazoruhusiwa na mradi huu hazitumiki popote hadi folda irudishwe."
+
 #: src/widgets/session_moves.py
 #, python-brace-format
 msgid "Its next runs are sent the notes of {project}."

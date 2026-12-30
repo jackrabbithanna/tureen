@@ -141,7 +141,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On a model's own settings.
             'get_model_settings', 'set_model_settings',
             # On the remembered answers to approvals.
-            'list_rules', 'delete_rule',
+            'list_rules', 'delete_rule', 'add_never',
             # On roles and allowed models.
             'list_roles', 'set_role', 'clear_role', 'list_allowed_models', 'set_allowed_models',
             # On recipes.
@@ -561,6 +561,9 @@ class EngineClient:
 
     def delete_rule(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('rules/delete', params, timeout)
+
+    def add_never(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('rules/addNever', params, timeout)
 
     # On roles and allowed models (`engine.roles`).
 

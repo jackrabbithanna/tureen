@@ -91,6 +91,7 @@ src/engine/library.py
 src/engine/lock.py
 src/engine/models.py
 src/engine/recipes.py
+src/engine/rules.py
 src/engine/roles.py
 src/engine/servers.py
 src/engine/sessions.py
@@ -288,6 +289,7 @@ src/widgets/note_rows.py
 src/widgets/other_sessions.py
 src/widgets/project_dialogs.py
 src/widgets/project_page.py
+src/widgets/project_rules.py
 src/widgets/projects_view.py
 src/widgets/project_button.py
 src/widgets/project_defaults.py

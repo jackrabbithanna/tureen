@@ -110,7 +110,9 @@ class ProjectsView(Adw.Bin):
 
         self._disconnect = [self.directory.connect('projects', self._projects_read),
                             self.directory.connect('knowledge', self.page.refresh),
-                            self.directory.connect('folders', self.page.refresh)]
+                            self.directory.connect('folders', self.page.refresh),
+                            self.directory.connect('rules', lambda _ids: self.page.refresh()),
+                            self.directory.connect('hosts', self.page.refresh)]  # a host removed takes its rules, with no notice of them
         self.connect('map', lambda *_args: self._read_stale())
         self.connect('destroy', lambda *_args: self.close())
         self._draw()

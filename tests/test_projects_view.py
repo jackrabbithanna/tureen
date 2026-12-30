@@ -35,7 +35,8 @@ def titles(part):
 
 
 @unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
-class ProjectsViewTests(test_chat_view.ViewCase):
+class ProjectsViewCase(test_chat_view.ViewCase):
+    """The Projects section of a real window, in folders the test made."""
     def setUp(self):
         super().setUp()
         temp = tempfile.TemporaryDirectory(prefix='tureen-projects-view-')
@@ -150,6 +151,8 @@ class ProjectsViewTests(test_chat_view.ViewCase):
                          (project_id, updated, pinned, session_id))
             conn.commit()
 
+
+class ProjectsViewTests(ProjectsViewCase):
     # What the section does.
 
     def test_a_project_is_made_edited_archived_and_deleted_and_each_is_seen_by_its_notice(self):
