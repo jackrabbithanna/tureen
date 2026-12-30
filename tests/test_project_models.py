@@ -25,7 +25,7 @@ from src.decision_run import send_params as decision_params
 from src.engine import events as ev
 from src.engine import project_models as models_led
 from src.engine import records as rec
-from src.engine.engine import Holder
+from src.engine.engine import MAX_RUNNING, Holder
 from src.engine.errors import InvalidParamsError, ProjectModelsError, ProjectRefusedError
 from src.image_run import send_params as image_params
 from src.providers import LOCAL_SERVER, OllamaProvider, ProviderError, provider_class
@@ -280,16 +280,19 @@ class ChatTests(Guarded, LoopCase):
         task = self.reach(waiting['id'], *rec.TERMINAL)
         self.assertEqual(task['status']['state'], rec.FAILED)
         self.assertIn('Nothing was sent to it.', str(task['status']))
-        self.assertEqual(self.hosts, [NEAR])  # the first run's own
+        self.assertEqual(self.hosts, [NEAR] * MAX_RUNNING)  # those of the runs that held the workers
         self.refused(self.params(waiting['contextId']), (None, 'a41d', 'one'))
 
     def held_slot(self):
-        """A run without a part that holds its model until `release` is set, so that the next waits."""
-        entered, release = threading.Event(), threading.Event()
+        """Runs without a part that hold every worker of the engine until `release` is set, so that the next waits its turn:
+        one alone would leave three workers free, and the next run would look at its host while the test changes it."""
+        release = threading.Event()
         self.addCleanup(release.set)
-        self.script.append(gated(entered, release, piece('First.'), done()))
-        self.engine.send(self.params(kept=None))
-        self.assertTrue(entered.wait(WAIT))
+        for _each in range(MAX_RUNNING):
+            entered = threading.Event()
+            self.script.append(gated(entered, release, piece('First.'), done()))
+            self.engine.send(self.params(kept=None))
+            self.assertTrue(entered.wait(WAIT))
         return entered, release
 
     def test_a_question_answered_after_the_host_moved_sends_the_result_nowhere(self):
