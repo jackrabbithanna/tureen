@@ -1,6 +1,6 @@
 """Tureen's own calls on projects (step 23, WP-432), in both forms of the engine (`engine_modes`): a project put, listed, read
 and deleted, each change told and none that is refused; its folders checked as paths, kept by their real paths and granted to
-nobody; a session moved, which leaves its earlier runs, and the one at work, where they were; a message that makes its session
+nobody; a session moved, which leaves its earlier runs, and the one at work, where they were, and what a move is between; a message that makes its session
 in a project, and a draft in one; and a project not deleted while a run that began in it is unfinished, also where a message is
 sent as it is deleted. Over the socket only: the window may do all of it, a command may read projects and start a session in one,
 and an outside MCP client is told of none. And projects made of the folders used already: the agents' sessions in no project by
@@ -15,6 +15,8 @@ import unittest
 import uuid
 from unittest.mock import patch
 
+from gi.repository import GLib
+
 import engine_modes
 import test_engine
 from engine_kind import WAIT, Gate, safe_point, until
@@ -24,7 +26,7 @@ from src.engine import events as ev
 from src.engine import own
 from src.engine import records as rec
 from src.engine.errors import (ClientNotPermittedError, FolderRefusedError, InvalidParamsError, KnowledgeNotFoundError,
-                               ProjectBusyError, ProjectNotFoundError, ProjectRefusedError)
+                               ProjectBusyError, ProjectNotFoundError, ProjectRefusedError, SessionNotFoundError)
 from src.engine.projects import MOST_DESCRIPTION, MOST_FOLDERS, MOST_NAME, MOST_USED, name_of
 from src.tools.paths import there
 from test_engine import asking, finishing, user
@@ -301,6 +303,77 @@ class ProjectCallTests(ProjectCase):
                 with self.assertRaises(InvalidParamsError):
                     self.engine.update_session({'contextId': context_id, 'projectId': project})
                 self.assertIsNone(self.move(context_id, None)['projectId'])
+
+    def effects(self, project_id, **named):
+        return self.call('move_effects', {**named, 'projectId': project_id})
+
+    def test_what_a_move_is_between_is_read_with_each_project_s_collections_and_whether_a_run_is_unfinished(self):
+        for name in ('Manuals', 'Papers'):
+            add_collection(self.db, name)
+        full = self.put(name='Full', collectionIds=['Manuals', 'Papers'])['id']
+        bare = self.put(name='Bare')['id']
+        two, none = {'id': full, 'name': 'Full', 'collections': 2}, {'id': bare, 'name': 'Bare', 'collections': 0}
+        gate, agent, chat = Gate(), str(uuid.uuid4()), str(uuid.uuid4())
+        task = self.begin([[gate, finishing]], full, context_id=agent)['id']
+        gate.wait_reached()
+        self.assertEqual(self.effects(bare, contextId=agent), {'kind': 'agent', 'from': two, 'to': none, 'unfinished': True})
+        gate.open()
+        self.reach(task, rec.COMPLETED)
+        before = self.session(agent)
+        self.assertEqual(self.effects(None, contextId=agent), {'kind': 'agent', 'from': two, 'to': None, 'unfinished': False})
+        self.assertEqual(self.session(agent), before)  # nothing is moved by asking
+        self.move(agent, None)
+        self.assertEqual(self.effects(full, contextId=agent), {'kind': 'agent', 'from': None, 'to': two, 'unfinished': False})
+        self.db.runs.create_session(chat, 'chat', 'A chat')
+        self.assertEqual(self.effects(full, contextId=chat), {'kind': 'chat', 'from': None, 'to': two, 'unfinished': False})
+        # A draft in no session by its own id, and a session's by either.
+        self.call('save_draft', {'draft': {'id': 'd', 'mode': 'agent', 'text': 'Words', 'revision': 1, 'projectId': bare}})
+        self.assertEqual(self.effects(full, draftId='d'), {'kind': 'agent', 'from': none, 'to': two, 'unfinished': False})
+        self.move(agent, bare)
+        self.call('save_draft', {'draft': {'id': 'e', 'mode': 'agent', 'text': 'More', 'revision': 1, 'contextId': agent}})
+        self.assertEqual(self.effects(full, draftId='e'), self.effects(full, contextId=agent))
+
+    def test_a_move_that_would_be_refused_is_refused_as_its_effects_are_asked(self):
+        project, chat, outside = self.put(name='One')['id'], str(uuid.uuid4()), str(uuid.uuid4())
+        other = self.put(name='Two')['id']
+        self.db.runs.create_session(chat, 'chat', 'A chat')
+        self.db.runs.create_session(outside, 'chat', 'Another', origin='mcp')
+        self.put(id=project, archived=True)
+        for params, error in (({'contextId': chat, 'projectId': project}, ProjectRefusedError),
+                              ({'contextId': chat, 'projectId': 'gone'}, ProjectNotFoundError),
+                              ({'contextId': 'gone', 'projectId': None}, SessionNotFoundError),
+                              ({'draftId': 'gone', 'projectId': None}, SessionNotFoundError),
+                              ({'contextId': outside, 'projectId': other}, InvalidParamsError),
+                              ({'contextId': chat, 'draftId': 'd', 'projectId': None}, InvalidParamsError),
+                              ({'projectId': None}, InvalidParamsError)):
+            with self.subTest(params=params), self.assertRaises(error):
+                self.engine.move_effects(params)
+        # Out of none, as `sessions/update` takes it.
+        self.assertEqual(self.effects(None, contextId=outside), {'kind': 'chat', 'from': None, 'to': None, 'unfinished': False})
+        # Deleted between the check and the read: refused too, and not said to be no project.
+        with patch.object(self.engine.project_store, 'get', return_value=None), self.assertRaises(ProjectNotFoundError) as raised:
+            self.engine.move_effects({'contextId': chat, 'projectId': other})
+        self.assertEqual(raised.exception.data, {'id': other})
+
+    def test_a_draft_no_tab_has_open_is_moved_as_it_is_and_one_saved_in_a_project_deleted_since_stays_in_none(self):
+        from src.drafts import DraftController, move_draft
+        one, two = self.put(name='One')['id'], self.put(name='Two')['id']
+        self.call('save_draft', {'draft': {'id': 'd', 'mode': 'agent', 'text': 'Words', 'revision': 3, 'projectId': one,
+                                           'settings': {'tools': ['read']}, 'targets': [{'model': 'one'}]}})
+        before = self.call('get_draft', {'id': 'd'})
+        self.assertTrue(move_draft(self.engine, 'd', two))
+        after = self.call('get_draft', {'id': 'd'})
+        self.assertEqual(after, {**before, 'projectId': two, 'revision': 4, 'updatedAt': after['updatedAt']})
+        self.assertFalse(move_draft(self.engine, 'gone', two))
+        tab = DraftController(self.engine, 'chat', lambda: {'text': 'Mine'}, id='t')
+        tab.project_id = two
+        tab._store(tab.snapshot())
+        self.assertEqual(self.call('get_draft', {'id': 't'})['projectId'], two)
+        self.call('delete_project', {'id': two})
+        tab.revision = 1
+        tab._store(tab.snapshot())
+        self.assertEqual(self.call('get_draft', {'id': 't'})['revision'], 1)
+        until(lambda: GLib.MainContext.default().iteration(False) and False or tab.project_id is None, WAIT)  # told on the main loop
 
     def test_a_draft_has_a_project_until_it_becomes_a_session(self):
         project = self.put(name='One')['id']
@@ -682,6 +755,7 @@ class WhoMayTests(DoorCase):
                              ('delete_project', {'id': self.project}), ('used_folders', {}),
                              ('projects_from_folders', {'folders': [{'folder': '/nowhere', 'name': 'Mine'}]}),
                              ('update_session', {'contextId': context_id, 'projectId': None}),
+                             ('move_effects', {'contextId': context_id, 'projectId': None}),
                              ('update_session', {'contextId': context_id, 'title': 'T', 'projectId': self.project})):
             with self.subTest(call=call, params=params), self.assertRaises(ClientNotPermittedError):
                 getattr(self.command, call)(params)

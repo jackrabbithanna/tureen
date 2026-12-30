@@ -50,7 +50,8 @@ ENDING_SECONDS = 2.0
 def tab_session(session, match_uid=None):
     """A listed session's record (`sessions/get`) as its tab opens it, with the message a search found."""
     return dict(id=session['contextId'], kind=session['kind'], title=session['title'],
-                is_pinned=session['isPinned'], settings=session['settings'], match_uid=match_uid)
+                is_pinned=session['isPinned'], settings=session['settings'], match_uid=match_uid,
+                project_id=session['projectId'])
 
 
 def delete_question(title, confirmed):
@@ -96,6 +97,7 @@ class TureenWindow(Adw.ApplicationWindow):
         # number: each is shown by its name, so that one put before the others moves nothing.
         from .widgets.projects_view import ICON as PROJECTS_ICON, ProjectsView
         self.projects_view = ProjectsView(self.context)
+        self.projects_view.page.new_session = self.new_in_project
         self.section_stack.add_titled_with_icon(self.projects_view, 'projects', _('Projects'), PROJECTS_ICON)
         self.narrow.add_setter(self.projects_view.split, 'collapsed', True)
         # Chats, decisions, images and agents each have a section: its own sidebar and tabs.
@@ -167,6 +169,9 @@ class TureenWindow(Adw.ApplicationWindow):
         self.draft_rows = ChainMap(*(section.history.draft_rows for section in self.sections.values()))
         self.history = chats.history
         self.history_search = self.history.search
+        # Moving a session or a draft to a project, from its row's menu and from its tab.
+        from .widgets.session_moves import Moves
+        self.moves = Moves(self)
         self._setup_actions()
         self.connect('close-request', self.on_close_request)
         self.load_css()
@@ -465,6 +470,7 @@ class TureenWindow(Adw.ApplicationWindow):
             section.history.popover.popdown()
             section.set_sensitive(False)
         self.attention.hold()
+        self.moves.close()
         self.recipes.close()
         self.saved_agents.close()
         for view in (self.projects_view, self.knowledge_view):
@@ -743,6 +749,8 @@ class TureenWindow(Adw.ApplicationWindow):
             action.connect('activate', lambda action, param, cb=callback: cb(action, param) if not self._shutting_down else None)
             self.add_action(action)
         for name, callback in [('history_pin', self.pin_chat), ('history_rename', self.rename_chat), ('history_delete', self.delete_chat), ('history_export_json', lambda id: self.export_chat(id, 'json')), ('history_export_md', lambda id: self.export_chat(id, 'markdown')),
+                               ('history_move', lambda id: self.moves.choose(self.moves.of_session(id))),
+                               ('draft_move', lambda id: self.moves.choose(self.moves.of_draft(id))),
                                ('draft_open', self.open_draft), ('draft_discard', self.discard_draft),
                                ('new_agent_from', lambda agent_id: self.new_agent_tab(agent_id)),
                                ('folder_settings', self.show_folder)]:
@@ -910,7 +918,10 @@ class TureenWindow(Adw.ApplicationWindow):
             self.preferences.hosts_changed()
         self.knowledge_view.refresh()
 
-    def _add_tab(self, tab):
+    def _add_tab(self, tab, project_id=None):
+        """Show a tab; a new one in the project `project_id`, which its first message makes its session in."""
+        if project_id is not None:
+            tab.project.put(project_id)
         from .widgets.workspace_section import section_name
         section = self.sections[section_name(getattr(tab, 'mode', 'chat'))]
         self.section_stack.set_visible_child_name(section.name)
@@ -933,34 +944,45 @@ class TureenWindow(Adw.ApplicationWindow):
         section.tab_view.set_selected_page(page)
         return tab
 
-    def new_comparison_tab(self):
+    def new_comparison_tab(self, project_id=None):
         from .widgets.comparison_view import ComparisonTab
-        return self._add_tab(ComparisonTab(self.context, self.context.engine))
+        return self._add_tab(ComparisonTab(self.context, self.context.engine), project_id)
 
-    def new_model_conversation_tab(self):
+    def new_model_conversation_tab(self, project_id=None):
         from .widgets.model_conversation_view import ModelConversationTab
-        return self._add_tab(ModelConversationTab(self.context, self.context.engine))
+        return self._add_tab(ModelConversationTab(self.context, self.context.engine), project_id)
 
-    def new_decision_tab(self):
+    def new_decision_tab(self, project_id=None):
         from .widgets.decision_view import DecisionTab
-        return self._add_tab(DecisionTab(self.context, self.context.engine))
+        return self._add_tab(DecisionTab(self.context, self.context.engine), project_id)
 
-    def new_image_tab(self):
+    def new_image_tab(self, project_id=None):
         from .widgets.image_view import ImageTab
-        return self._add_tab(ImageTab(self.context, self.context.engine))
+        return self._add_tab(ImageTab(self.context, self.context.engine), project_id)
 
-    def new_agent_tab(self, agent_id=None):
+    def new_agent_tab(self, agent_id=None, project_id=None):
         """A new Agents tab; with `agent_id`, the saved agent's settings chosen in it (WP-272)."""
         from .widgets.agent_view import AgentTab
-        return self._add_tab(AgentTab(self.context, self.context.engine, agent=agent_id))
+        return self._add_tab(AgentTab(self.context, self.context.engine, agent=agent_id), project_id)
 
     def new_tab(self):
         from .widgets.chat_view import GenerateTab
         return self._add_tab(GenerateTab(self.context, self.context.engine))
 
-    def new_chat_tab(self):
+    def new_chat_tab(self, project_id=None):
         from .widgets.chat_view import ChatTab
-        return self._add_tab(ChatTab(self.context, self.context.engine))
+        return self._add_tab(ChatTab(self.context, self.context.engine), project_id)
+
+    def new_in_project(self, mode, project_id):
+        """A new tab of this mode in a project: New on its page, and New Session in Project in a tab."""
+        {'chat': self.new_chat_tab, 'comparison': self.new_comparison_tab, 'conversation': self.new_model_conversation_tab,
+         'decision': self.new_decision_tab, 'image': self.new_image_tab, 'agent': self.new_agent_tab}[mode](
+             project_id=project_id)
+
+    def open_project(self, project_id):
+        """The Projects section at a project's page."""
+        self.section_stack.set_visible_child_name('projects')
+        self.projects_view.open_project(project_id)
 
     def open_chat_tab(self, chat_data):
         for tab in self.tabs():
@@ -1003,7 +1025,8 @@ class TureenWindow(Adw.ApplicationWindow):
     def _fill_history_menu(self, menu, item):
         menu.remove_all()
         for label, action in [(_('Unpin Chat') if item.is_pinned else _('Pin Chat'), 'history_pin'),
-                              (_('Rename Chat'), 'history_rename'), (_('Export Markdown'), 'history_export_md'),
+                              (_('Rename Chat'), 'history_rename'), (_('Move to Project…'), 'history_move'),
+                              (_('Export Markdown'), 'history_export_md'),
                               (_('Export JSON'), 'history_export_json'), (_('Delete Chat'), 'history_delete')]:
             entry = Gio.MenuItem.new(label, None)
             entry.set_action_and_target_value('win.' + action, GLib.Variant('s', item.chat_id))
@@ -1018,7 +1041,8 @@ class TureenWindow(Adw.ApplicationWindow):
         elif hasattr(item, 'agent_id'):
             self.saved_agents.menu(item.agent_id, self._sidebar_menu)
         elif hasattr(item, 'draft_id'):
-            for label, action in [(_('Continue'), 'draft_open'), (_('Discard Draft'), 'draft_discard')]:
+            moves = [(_('Move to Project…'), 'draft_move')] if item.mode != 'generate' else []  # whose tab is in no project
+            for label, action in [(_('Continue'), 'draft_open'), *moves, (_('Discard Draft'), 'draft_discard')]:
                 entry = Gio.MenuItem.new(label, None)
                 entry.set_action_and_target_value('win.' + action, GLib.Variant('s', item.draft_id))
                 self._sidebar_menu.append_item(entry)

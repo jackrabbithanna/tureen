@@ -19835,3 +19835,104 @@ msgstr "{project}（已归档）"
 msgid "{n} more is not listed here."
 msgid_plural "{n} more are not listed here."
 msgstr[0] "还有 {n} 个未在此列出。"
+
+#: src/widgets/project_button.py
+msgid "No project"
+msgstr "无项目"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "Project: {project}"
+msgstr "项目：{project}"
+
+#: src/widgets/project_button.py
+msgid "Open Project"
+msgstr "打开项目"
+
+#: src/widgets/project_button.py
+msgid "New Session in Project"
+msgstr "在项目中新建会话"
+
+#: src/widgets/project_button.py src/window.py
+msgid "Move to Project…"
+msgstr "移动到项目…"
+
+#: src/widgets/project_button.py
+msgid "Remove from Project"
+msgstr "从项目中移除"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs use the collections of {project}."
+msgstr "其后续运行将使用 {project} 的集合。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer use the collections of {project}."
+msgstr "其后续运行将不再使用 {project} 的集合。"
+
+#: src/widgets/session_moves.py
+msgid "The run under way goes on with what it began with."
+msgstr "正在进行的运行会继续使用其开始时的内容。"
+
+#: src/widgets/session_moves.py
+msgid "This session keeps its folders, model, tools and instructions."
+msgstr "此会话保留其文件夹、模型、工具和指示。"
+
+#: src/widgets/session_moves.py
+msgid "Move to Project"
+msgstr "移动到项目"
+
+#: src/widgets/session_moves.py
+msgid "New Project…"
+msgstr "新建项目…"
+
+#: src/widgets/session_moves.py
+msgid "It is here now"
+msgstr "目前在此处"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Move to {project}?"
+msgstr "移动到 {project}？"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Remove from {project}?"
+msgstr "从 {project} 中移除？"
+
+#: src/widgets/session_moves.py
+msgid "Move"
+msgstr "移动"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}"
+msgstr "已移动到 {project}"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}"
+msgstr "已从 {project} 中移除"
+
+#: src/widgets/project_page.py
+msgctxt "project"
+msgid "New"
+msgstr "新建"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "“{project}” was deleted. This draft is in no project now."
+msgstr "“{project}”已删除。此草稿现在不属于任何项目。"
+
+#: src/widgets/project_button.py
+msgid "The project was deleted. This draft is in no project now."
+msgstr "项目已删除。此草稿现在不属于任何项目。"
+
+#: src/widgets/session_moves.py
+msgid "The draft changed meanwhile and was not moved."
+msgstr "草稿在此期间已更改，未被移动。"
+
+#: src/widgets/session_moves.py
+msgid "The draft was sent or discarded meanwhile and was not moved."
+msgstr "草稿在此期间已发送或丢弃，未被移动。"

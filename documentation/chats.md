@@ -11,7 +11,7 @@ The **Chats** section is where you talk to models. It holds multi-turn chats and
 
 The composer is under the conversation, in every chat and response, and stays in reach however long the conversation is. From the top it has:
 
-- **The model's row:** **Toggle Bottom Panel**, the server, the model, **Thinking**, [**Speed**](#speed) and [**Reply Detail**](#reply-detail) where the model has them, what the model costs and can do, and **More Actions**, a menu with **Compact…** in a chat and **Discard Draft**. In a narrow window the row wraps.
+- **The model's row:** in a chat, the project it is in, a button with the project's name, or a symbol alone (**No project**), whose menu has **Move to Project…** and, in a project, **Open Project**, **New Session in Project** and **Remove from Project**; **Toggle Bottom Panel**, the server, the model, **Thinking**, [**Speed**](#speed) and [**Reply Detail**](#reply-detail) where the model has them, what the model costs and can do, and **More Actions**, a menu with **Compact…** in a chat and **Discard Draft**. In a narrow window the row wraps.
 - **The message,** with the attach buttons, **Send**, and what is attached.
 - **The lines that need you,** only while there is something to say: that the context is nearly full, that sources are being searched, that you are editing a message.
 - **The pages** of its settings, one at a time under a switcher.
@@ -312,7 +312,7 @@ A symbol at the end of a session's row says how its newest run stands, in every 
 
 A session with no symbol has nothing new. A run you stopped has none either. A run cut off as Tureen's background service ended counts as failed.
 
-Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** it.
+Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** it, or to put it in a project with **Move to Project…**. A draft has **Move to Project…** too, in the menu a right click on it opens, but for a single response's, which is kept in no history and in no project. A move is made at once, with **Undo** for a moment, unless it was out of an archived project, which takes nothing back; where it changes what an agent's next runs use, Tureen says what and asks first.
 
 ![History sidebar](../screenshots/tureen-history.png)
 

@@ -20,6 +20,7 @@ from .chat_input import ChatInput
 from .image_results import ImageRunView
 from .image_settings import ImageSettingsForm
 from .model_target import TargetPicker
+from .project_button import ProjectButton
 from .queued_run import QueuedRun, last_run
 
 # Runs read from the log at a time.
@@ -67,6 +68,11 @@ class ImageTab(Gtk.Box):
         self._references = False
         self.draft = DraftController(engine, self.mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
+        # Which project the tab is in, over everything else, which changes as a run is made and scrolls.
+        self.project = ProjectButton(self, saved)
+        for side in ('start', 'end', 'top'):
+            self.project.set_property('margin-' + side, 12 if side != 'top' else 6)
+        self.prepend(self.project)
         self.draft.restoring = True
         # What the editor holds when it has no draft: a session's last run, or nothing.
         self._saved = (ImageSettings(), '', [])
@@ -269,6 +275,7 @@ class ImageTab(Gtk.Box):
         settings, prompt, references = self.settings(), self.prompt(), self.references()
         self.draft.flush()
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
+        project = self.project.begins()
         request = self.request = SimpleNamespace(task_id=None, follower=None, stop=False)
         self.error = ''
         self._changed()
@@ -283,7 +290,7 @@ class ImageTab(Gtk.Box):
                 sent.attached = attach(self.engine, references, session, draft_id)
                 # The run consumes the draft it was written in, in the transaction that stores it.
                 sent.task = self.engine.send(send_params(settings, prompt, sent.attached, session,
-                                                         draft=(draft_id, revision)))
+                                                         draft=(draft_id, revision), project_id=project))
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
                 host = self.context.engine.get_host({'id': settings.target.host_id}) if settings.target else None
@@ -595,5 +602,6 @@ class ImageTab(Gtk.Box):
             def complete():
                 callback, self._close_callback = self._close_callback, None
                 self._disposed = True
+                self.project.close()
                 callback()
             self.draft.after(complete)  # once the draft's writes asked so far are stored

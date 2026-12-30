@@ -278,11 +278,11 @@ def settings_from_record(record):
     return RequestSettings(target=target_of(record), wire=wire, view=view)
 
 
-def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None, names=None):
+def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None, names=None, project_id=None):
     """The message of a turn: its prompt as text, then each attachment, an artifact's (id, media type), by its
     URL, with its file's name where `names` has one by its id: kept here, and sent to no model's host. A text's is where it
     came from (`attached_text.Served`), which is sent with it, but for its address. `draft` is the
-    (id, revision) of the draft it was written in."""
+    (id, revision) of the draft it was written in, `project_id` the project the session it makes is put in."""
     def named(artifact_id, media_type):
         name = (names or {}).get(artifact_id)
         if isinstance(name, attached_text.Served):
@@ -293,11 +293,11 @@ def request_message(prompt, attachments=(), context_id=None, message_id=None, dr
     parts = [rec.text_part(prompt)] if prompt else []
     parts += [named(artifact_id, media_type) for artifact_id, media_type in attachments]
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, parts, context_id=context_id,
-                       metadata=rec.draft_metadata(*draft) if draft else None)
+                       metadata=rec.start_metadata(draft, project_id=project_id))
 
 
 def send_params(settings, prompt, attachments=(), context_id=None, draft=None, supersedes=None, tool_names=None,
-                quick=False, names=None, ask_search=False, quick_host=None):
+                quick=False, names=None, ask_search=False, quick_host=None, project_id=None):
     """`SendMessage` params that start a turn in the session `context_id`, or in a new one; `tool_names` are the
     tools of Tureen's the turn's model may call, `ask_search` is `request_record`'s, `names` the attachments' files' (`request_message`). With `quick`, the new session is a quick ask's (`quick`), which no
     list shows; a later turn in it needs no mark."""
@@ -308,7 +308,8 @@ def send_params(settings, prompt, attachments=(), context_id=None, draft=None, s
             record['quickProvider'] = quick_host['provider']
             if quick_host['provider'] == 'chatgpt':
                 record['quickGeneration'] = quick_host['session_generation']
-    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft, names=names), record)
+    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft, names=names, project_id=project_id),
+                           record)
 
 
 def _asker(item: dict):

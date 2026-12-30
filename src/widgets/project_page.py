@@ -1,7 +1,8 @@
 """A project's page (step 23, WP-433): its name, description and folders, and under them the parts of what is in it, each a
 `Part`: a title and rows, away while it has none.
 
-    name                                   [Edit…] [menu: Add Collection…, Archive or Unarchive, Delete…]
+    name                                   [New] [Edit…] [menu: Add Collection…, Archive or Unarchive, Delete…]
+                                           (New: Chat, Decision, Image, Agent, each a tab in the project)
     This project is archived. …            [Unarchive]            (an archived one's)
     description
     folder, its state                      [Grant…]
@@ -22,10 +23,10 @@ at most. A row that is as it was is kept, with the keyboard's focus.
 import logging
 import os
 from functools import partial
-from gettext import gettext as _, ngettext
+from gettext import gettext as _, ngettext, pgettext
 from typing import Any, Callable, Dict, List, Optional
 
-from gi.repository import Adw, Gio, Gtk, Pango
+from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 from .. import flatpak
 from ..engine import names, own
@@ -196,13 +197,22 @@ class ProjectPage(Gtk.Box):
         self.name = _label('title-1')
         self.name.set_hexpand(True)
         self.name.set_accessible_role(Gtk.AccessibleRole.HEADING)
+        # The kinds of session started here, each in a tab of its own section (`new_session(mode, project)`, the window's).
+        self.new_session: Callable[[str, str], None] = lambda _mode, _project_id: None
+        new = Gio.Menu()
+        for label, mode in ((_('New Chat'), 'chat'), (_('New Decision'), 'decision'), (_('New Image'), 'image'),
+                            (_('New Agent'), 'agent')):
+            item = Gio.MenuItem.new(label, None)
+            item.set_action_and_target_value('project.new', GLib.Variant('s', mode))
+            new.append_item(item)
+        self.new_button = Gtk.MenuButton(label=pgettext('project', 'New'), menu_model=new, valign=Gtk.Align.CENTER)
         self.edit_button = Gtk.Button(label=_('Edit…'), valign=Gtk.Align.CENTER)
         self.edit_button.connect('clicked', lambda *_args: self.edit())
         self.menu = Gio.Menu()
         self.menu_button = Gtk.MenuButton(icon_name='view-more-symbolic', tooltip_text=_('More Actions'),
                                           menu_model=self.menu, valign=Gtk.Align.CENTER)
         head = Gtk.Box(spacing=6)
-        for part in (self.name, self.edit_button, self.menu_button):
+        for part in (self.name, self.new_button, self.edit_button, self.menu_button):
             head.append(part)
         group = Gio.SimpleActionGroup()
         self.actions = {}
@@ -211,6 +221,10 @@ class ProjectPage(Gtk.Box):
             action = self.actions[name] = Gio.SimpleAction.new(name, None)
             action.connect('activate', lambda _action, _value, act=act: act())
             group.add_action(action)
+        start = self.actions['new'] = Gio.SimpleAction.new('new', GLib.VariantType.new('s'))
+        start.connect('activate', lambda _action, mode: self.new_session(mode.get_string(), self.project_id)
+                      if self.project_id is not None else None)
+        group.add_action(start)
         self.insert_action_group('project', group)
 
         self.archived = Adw.WrapBox(child_spacing=12, line_spacing=6, visible=False)
@@ -330,6 +344,8 @@ class ProjectPage(Gtk.Box):
         self.description.set_text(visible(project['description']))
         self.description.set_visible(bool(project['description']))
         self.archived.set_visible(project['archivedAt'] is not None)
+        self.new_button.set_sensitive(project['archivedAt'] is None)
+        self.actions['new'].set_enabled(project['archivedAt'] is None)
         addable = bool(self._addable())
         self.actions['collection'].set_enabled(addable)
         self.add_button.set_visible(addable)

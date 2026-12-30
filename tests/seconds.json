@@ -158,6 +158,7 @@
  "test_search_reader": 2.2,
  "test_sent_figures": 2.1,
  "test_session_links": 11.7,
+ "test_session_projects": 88.0,
  "test_session_state_views": 15.0,
  "test_session_states": 10.0,
  "test_settings_file": 4.6,

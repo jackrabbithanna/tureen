@@ -230,6 +230,7 @@ class HistorySidebar:
                 item.draft_id = id
                 item.chat_id = row.get('contextId')
                 item.is_pinned = False
+                item.mode = row['mode']
             else:
                 item.chat_id = id
                 item.actions_menu = Gio.Menu()
@@ -251,6 +252,7 @@ class HistorySidebar:
                 state = None
                 self.window.see_session()
             item.words.say(item.mark.show_state(state))
+        item.project_id = row['projectId']
         item.match_uid = row.get('matchId')
         item.set_title((row['title'] or _('Draft')) if key == 'drafts' else display_chat_title(row['title']))
         item.set_subtitle(row.get('snippet') if query.strip() and item.match_uid else None)

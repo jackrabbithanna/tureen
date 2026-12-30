@@ -173,6 +173,8 @@ OWN_ACCESS = {
     'sessions/countTokens': WINDOW,
     # What the person had in view is the window's to say, and what asks for a look, over the whole history, its own to ask.
     'sessions/seen': WINDOW, 'sessions/attention': WINDOW,
+    # What a move to a project would change, asked by the window's question before it.
+    'sessions/moveEffects': WINDOW,
     'sessions/export': WRITE, 'sessions/update': WRITE, 'sessions/deleteAll': WINDOW,
     'drafts/list': READ, 'drafts/get': READ, 'drafts/save': WRITE, 'drafts/delete': WRITE,
     'artifacts/read': READ, 'artifacts/write': WRITE,

@@ -67,6 +67,10 @@ MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': T
 TEXT = {'type': 'string'}
 FLAG = {'type': 'boolean'}
 COUNT = {'type': 'integer', 'minimum': 0}
+# A project a session is moved from or to, null for none (`sessions/moveEffects`): what of it the session's next runs may take.
+MOVED_PROJECT = {'oneOf': [{'type': 'null'}, {
+    'type': 'object', 'properties': {'id': ID, 'name': {'type': 'string'}, 'collections': COUNT},
+    'required': ['id', 'name', 'collections'], 'additionalProperties': False}]}
 TOKENS = dict(COUNT, maximum=rec.TOKENS_MOST)
 # Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
 MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
@@ -174,6 +178,10 @@ DEFS: dict = {
     'sessions/list#result': _list('sessions', 'Session'),
     'sessions/seen#params': _object({'contextId': ID}),
     'sessions/seen#result': _object({'changed': FLAG}),
+    # A session, or a draft in no session, is named by its own id, one of the two.
+    'sessions/moveEffects#params': {**_object({'projectId': NULL_ID}, {'contextId': ID, 'draftId': ID}),
+                                    'minProperties': 2, 'maxProperties': 2},
+    'sessions/moveEffects#result': _object({'kind': ID, 'from': MOVED_PROJECT, 'to': MOVED_PROJECT, 'unfinished': FLAG}),
     'sessions/attention#params': _object({}),
     'sessions/attention#result': _object({'sessions': {'type': 'array', 'items': _object(
         {'contextId': ID, 'title': TEXT, 'kind': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'origin': {'enum': ORIGINS},
@@ -1447,7 +1455,7 @@ DEFS.update({
 CALLS = {
     'sessions/get': 'get_session', 'sessions/overview': 'sessions_overview', 'sessions/list': 'list_sessions',
     'sessions/search': 'search_sessions', 'sessions/update': 'update_session',
-    'sessions/seen': 'session_seen', 'sessions/attention': 'sessions_attention',
+    'sessions/seen': 'session_seen', 'sessions/attention': 'sessions_attention', 'sessions/moveEffects': 'move_effects',
     'sessions/deleteAll': 'delete_all_sessions', 'sessions/export': 'export_session',
     'sessions/context': 'session_context', 'sessions/plan': 'session_plan',
     'sessions/planDocument': 'session_plan_document', 'sessions/diagrams': 'session_diagrams',

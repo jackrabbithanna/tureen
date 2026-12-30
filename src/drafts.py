@@ -17,7 +17,7 @@ from . import attached_text
 from .engine.artifacts import read_whole, write_whole
 from .engine.connection import ConnectionClosed
 from .engine.errors import (ArtifactDamagedError, ArtifactMissingError, ArtifactNotFoundError, DraftConflictError,
-                            InvalidParamsError, SessionNotFoundError)
+                            InvalidParamsError, ProjectNotFoundError, SessionNotFoundError)
 from .image_generation import media_type
 from .records import Draft, has_saved_work
 from .sent_files import PDF, is_pdf, is_pdf_type
@@ -89,6 +89,11 @@ class DraftController:
         self.engine, self.mode, self.read = engine, mode, read
         self.id = id or chat_id or str(uuid.uuid4())
         self.chat_id = chat_id
+        # The project the tab is in, its session's once it has one (`widgets.project_button`): sent with every save of a draft
+        # that has no session, since a save that leaves it out clears it.
+        self.project_id = None
+        self.moved = None  # called when a draft read back brought its project (`ProjectButton.draw`)
+        self.project_gone = None  # told, on the main loop, of the project a save found deleted (`ProjectButton.deleted`)
         self.revision = 0
         self.source = None
         self.restoring = False
@@ -117,11 +122,16 @@ class DraftController:
     def snapshot(self):
         values = self.read()
         return asdict(Draft(id=self.id, mode=self.mode, chat_id=self.chat_id,
-            revision=self.revision, **copy.deepcopy(values)))
+            revision=self.revision, project_id=None if self.chat_id else self.project_id, **copy.deepcopy(values)))
 
     def restored(self, draft):
-        """A draft read back (`read_draft`) is this controller's: its revision, and its images known as stored."""
+        """A draft read back (`read_draft`) is this controller's: its revision, its project where it has no session, and its images
+        known as stored."""
         self.revision = draft.get('revision', 0)
+        if self.chat_id is None and draft.get('project_id') is not None:
+            self.project_id = draft['project_id']
+            if self.moved is not None:
+                self.moved()
         self._written.update(draft.get('written') or {})
 
     def retry(self):
@@ -204,15 +214,28 @@ class DraftController:
                       'attachments': [written[key] for key in keys], 'revision': draft.get('revision', 0)}
             if draft.get('chat_id'):
                 record['contextId'] = draft['chat_id']
+            if draft.get('project_id'):
+                record['projectId'] = draft['project_id']
             self._written = {}  # until it is saved, what was written may not be the draft's
             try:
-                self.engine.save_draft({'draft': record})
+                try:
+                    self.engine.save_draft({'draft': record})
+                except ProjectNotFoundError:  # deleted since: the draft stays, in no project, as a deletion leaves it
+                    self.engine.save_draft({'draft': {**record, 'projectId': None}})
+                    GLib.idle_add(self._project_gone, record['projectId'])
             except InvalidParamsError:
                 if fresh or not images:
                     raise
                 continue  # an artifact it knew is gone or taken: each image is written afresh, once
             self._written = written  # the draft holds these now; those it let go are removed
             return
+
+    def _project_gone(self, project_id):
+        if self.chat_id is None and self.project_id == project_id:
+            if self.project_gone is not None:
+                self.project_gone(project_id)
+            self.project_id = None
+        return False
 
     def delete(self, id=None, revision=None, then=None):
         """Discard a draft (this one without `id`), after every write asked before; `then` on the main loop after.
@@ -312,7 +335,7 @@ def as_held(data, media, served=None):
 
 
 def read_draft(engine, draft_id):
-    """A draft as a tab restores it: its text, settings and targets, `chat_id` its session's, and its images as
+    """A draft as a tab restores it: its text, settings and targets, `chat_id` its session's, `project_id` its project's, and its images as
     base64 (a text as a composer holds it), one whose file is lost left out; `pages`, a PDF's stored count by its base64,
     where the daemon has one;
     `written`, its images' artifacts for `DraftController.restored`; or None."""
@@ -333,5 +356,18 @@ def read_draft(engine, draft_id):
             pages[image] = attachment['pages']
         written[hashlib.sha256(image.encode('utf-8')).hexdigest()] = attachment['artifactId']
     return dict(id=found['id'], mode=found['mode'], chat_id=found.get('contextId'), text=found['text'],
-                settings=settings, targets=found['targets'], revision=found['revision'], images=images,
+                project_id=found.get('projectId'), settings=settings, targets=found['targets'], revision=found['revision'], images=images,
                 pages=pages, written=written)
+
+
+def move_draft(engine, draft_id, project_id):
+    """Put a draft no tab has open, and in no session, in a project, or with None out of its own: kept again as it is, with
+    another project (`drafts/save` has no other way). Whether there was one. Drafts have no notice: another window that has this
+    one open is not told, and puts its own project back at its next save."""
+    found = engine.get_draft({'id': draft_id})
+    if found is None:
+        return False
+    engine.save_draft({'draft': {
+        **{key: found[key] for key in ('id', 'mode', 'text', 'settings', 'targets')}, 'projectId': project_id,
+        'attachments': [each['artifactId'] for each in found['attachments']], 'revision': found['revision'] + 1}})
+    return True

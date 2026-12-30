@@ -20299,3 +20299,105 @@ msgid_plural "{n} more are not listed here."
 msgstr[0] "Ще {n} тут не показано."
 msgstr[1] "Ще {n} тут не показано."
 msgstr[2] "Ще {n} тут не показано."
+
+#: src/widgets/project_button.py
+msgid "No project"
+msgstr "Без проєкту"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "Project: {project}"
+msgstr "Проєкт: {project}"
+
+#: src/widgets/project_button.py
+msgid "Open Project"
+msgstr "Відкрити проєкт"
+
+#: src/widgets/project_button.py
+msgid "New Session in Project"
+msgstr "Новий сеанс у проєкті"
+
+#: src/widgets/project_button.py src/window.py
+msgid "Move to Project…"
+msgstr "Перемістити до проєкту…"
+
+#: src/widgets/project_button.py
+msgid "Remove from Project"
+msgstr "Вилучити з проєкту"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs use the collections of {project}."
+msgstr "Його наступні запуски використовують колекції проєкту {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer use the collections of {project}."
+msgstr ""
+"Його наступні запуски більше не використовують колекції проєкту {project}."
+
+#: src/widgets/session_moves.py
+msgid "The run under way goes on with what it began with."
+msgstr "Поточний запуск продовжується з тим, з чим почався."
+
+#: src/widgets/session_moves.py
+msgid "This session keeps its folders, model, tools and instructions."
+msgstr "Цей сеанс зберігає свої теки, модель, інструменти та інструкції."
+
+#: src/widgets/session_moves.py
+msgid "Move to Project"
+msgstr "Перемістити до проєкту"
+
+#: src/widgets/session_moves.py
+msgid "New Project…"
+msgstr "Новий проєкт…"
+
+#: src/widgets/session_moves.py
+msgid "It is here now"
+msgstr "Зараз він тут"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Move to {project}?"
+msgstr "Перемістити до {project}?"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Remove from {project}?"
+msgstr "Вилучити з {project}?"
+
+#: src/widgets/session_moves.py
+msgid "Move"
+msgstr "Перемістити"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}"
+msgstr "Переміщено до {project}"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}"
+msgstr "Вилучено з {project}"
+
+#: src/widgets/project_page.py
+msgctxt "project"
+msgid "New"
+msgstr "Створити"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "“{project}” was deleted. This draft is in no project now."
+msgstr "«{project}» видалено. Ця чернетка тепер не в жодному проєкті."
+
+#: src/widgets/project_button.py
+msgid "The project was deleted. This draft is in no project now."
+msgstr "Проєкт видалено. Ця чернетка тепер не в жодному проєкті."
+
+#: src/widgets/session_moves.py
+msgid "The draft changed meanwhile and was not moved."
+msgstr "Чернетка тим часом змінилася, і її не переміщено."
+
+#: src/widgets/session_moves.py
+msgid "The draft was sent or discarded meanwhile and was not moved."
+msgstr "Чернетку тим часом надіслано або відкинуто, і її не переміщено."

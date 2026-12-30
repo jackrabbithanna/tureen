@@ -136,8 +136,8 @@ class RecipeList:
         except RuntimeError:
             pass  # the workers were shut down as the application quit
 
-    def run(self, recipe_id: str) -> None:
-        """Open an Agents tab in recipe mode on the recipe: read, and checked for what it would tighten."""
+    def run(self, recipe_id: str, project_id: Optional[str] = None) -> None:
+        """Open an Agents tab in recipe mode on the recipe, in the project where one is given: read, and checked for what it would tighten."""
         engine = self.context.engine
 
         def work():
@@ -152,7 +152,7 @@ class RecipeList:
                 return
             from .agent_view import AgentTab
             found, checked = result
-            self.window._add_tab(AgentTab(self.context, engine, recipe=found, checked=checked))
+            self.window._add_tab(AgentTab(self.context, engine, recipe=found, checked=checked), project_id)
         self._call(work, opened)
 
     def rename(self, recipe_id: str) -> Adw.AlertDialog:

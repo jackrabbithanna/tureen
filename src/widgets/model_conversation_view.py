@@ -14,6 +14,7 @@ import uuid
 from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
 from ..bubbles import format_statistics
+from .project_button import ProjectButton
 from .queued_run import QueuedRun, last_run
 from ..comparison import EngineTargets
 from ..context import describe_context
@@ -62,6 +63,11 @@ class ModelConversationTab(Gtk.Box):
         self.targets = []
         self.draft = DraftController(engine, self.mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
+        # Which project the tab is in, over everything else, which changes as a run is made and scrolls.
+        self.project = ProjectButton(self, saved)
+        for side in ('start', 'end', 'top'):
+            self.project.set_property('margin-' + side, 12 if side != 'top' else 6)
+        self.prepend(self.project)
         self.draft.restoring = True
         # The set-up.
         self.setup = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12,
@@ -250,6 +256,7 @@ class ModelConversationTab(Gtk.Box):
             return
         self.draft.flush()
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
+        project = self.project.begins()
         sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable())
         self.error = ''
         self._changed()
@@ -267,7 +274,7 @@ class ModelConversationTab(Gtk.Box):
                 # The run consumes the draft it was written in, in the transaction that stores it.
                 self.draft.settle()  # the draft's writes asked before are stored first
                 sent.task = self.engine.send(send_params(participants, rounds, prompt, session,
-                                                         draft=(draft_id, revision), editor=editor))
+                                                         draft=(draft_id, revision), project_id=project, editor=editor))
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
             except Exception as exc:
@@ -626,7 +633,7 @@ class ModelConversationTab(Gtk.Box):
                           targets=[dict(host_id=p.target.host_id, model=p.target.model)
                                    for p in participants_of(run['record'])])
         self.get_root()._add_tab(ModelConversationTab(self.context, self.engine, draft=dict(
-            values, id=str(uuid.uuid4()), mode=self.mode, revision=0)))
+            values, id=str(uuid.uuid4()), mode=self.mode, revision=0, project_id=self.project.carried())))
 
     # Hosts, shutdown, and closing.
 
@@ -701,5 +708,6 @@ class ModelConversationTab(Gtk.Box):
             def complete():
                 callback, self._close_callback = self._close_callback, None
                 self._disposed = True
+                self.project.close()
                 callback()
             self.draft.after(complete)  # once the draft's writes asked so far are stored

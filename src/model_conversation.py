@@ -155,16 +155,17 @@ def names_of(record):
             enumerate(record.get('participants') or [])]
 
 
-def request_message(prompt, context_id=None, message_id=None, draft=None):
-    """The message that opens a conversation; `draft` is the (id, revision) of the draft it was written in."""
+def request_message(prompt, context_id=None, message_id=None, draft=None, project_id=None):
+    """The message that opens a conversation; `draft` is the (id, revision) of the draft it was written in,
+    `project_id` the project the session it makes is put in."""
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, [rec.text_part(prompt)], context_id=context_id,
-                       metadata=rec.draft_metadata(*draft) if draft else None)
+                       metadata=rec.start_metadata(draft, project_id=project_id))
 
 
-def send_params(participants, rounds, prompt, context_id=None, draft=None, editor=None):
+def send_params(participants, rounds, prompt, context_id=None, draft=None, editor=None, project_id=None):
     """`SendMessage` params that start a conversation in the session `context_id`, or in a new one; the run
     consumes the draft (id, revision) `draft` names."""
-    return rec.send_params(request_message(prompt, context_id, draft=draft),
+    return rec.send_params(request_message(prompt, context_id, draft=draft, project_id=project_id),
                            request_record(participants, rounds, editor))
 
 

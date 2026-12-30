@@ -197,19 +197,20 @@ def targets_of(record):
     return [dict(host_id=target['hostId'], model=target['model']) for target in record.get('targets') or []]
 
 
-def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None):
+def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None, project_id=None):
     """The message that starts a comparison: its prompt as text, then each attachment, an artifact's
-    (id, media type), by its URL. `draft` is the (id, revision) of the draft it was written in."""
+    (id, media type), by its URL. `draft` is the (id, revision) of the draft it was written in,
+    `project_id` the project the session it makes is put in."""
     parts = [rec.text_part(prompt)] if prompt else []
     parts += [rec.url_part(artifact_url(artifact_id), media_type) for artifact_id, media_type in attachments]
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, parts, context_id=context_id,
-                       metadata=rec.draft_metadata(*draft) if draft else None)
+                       metadata=rec.start_metadata(draft, project_id=project_id))
 
 
-def send_params(settings, targets, prompt, attachments=(), context_id=None, draft=None, editor=None):
+def send_params(settings, targets, prompt, attachments=(), context_id=None, draft=None, editor=None, project_id=None):
     """`SendMessage` params that start a comparison in the session `context_id`, or in a new one; the run
     consumes the draft (id, revision) `draft` names."""
-    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft),
+    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft, project_id=project_id),
                            request_record(settings, targets, editor))
 
 

@@ -73,6 +73,7 @@ from ..tab import ChatEditor
 from ..tool_calling import InvalidTools
 from ..tools import host_search
 from . import chatgpt, feedback
+from .project_button import ProjectButton
 from .queued_run import QueuedRun, last_run
 from . import timeline as tl
 from .answering import Answering, compacting, newest
@@ -787,6 +788,10 @@ class ChatTab(Gtk.Box):
         self.draft = DraftController(engine, mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=self.strategy.chat_id)
         self.editor.draft = self.draft
+        # Which project the chat is in, first in the model's row. A single response is in none, as the history keeps none.
+        self.project = ProjectButton(self, saved)
+        self.project.set_visible(chat)
+        self.editor.row.prepend(self.project)
         self.editor.estimate = self._estimate
         # Attach from a Server (WP-367): a chat's message takes attachments.
         self.from_server = ServerButton(
@@ -1107,6 +1112,7 @@ class ChatTab(Gtk.Box):
         self.draft.flush()
         session, draft_id = self.session_id, self.draft.id
         revision = held.revision if held is not None else self.draft.revision
+        project = self.project.begins()
         # A new session's id is chosen here, so that a send whose answer is lost can be looked for in it.
         context = session or str(uuid.uuid4())
         chat = self.mode == 'chat'
@@ -1150,7 +1156,7 @@ class ChatTab(Gtk.Box):
                     # The run consumes the draft it was written in, in the transaction that stores it.
                     params = chat_run.send_params(settings, prompt, attached, context, draft=(draft_id, revision),
                                                   tool_names=tool_names or None, names=names,
-                                                  ask_search=bool(switched))
+                                                  ask_search=bool(switched), project_id=project)
                 else:
                     params = generate_run.send_params(settings, prompt, attached, context)
                 sent.params = params
@@ -2970,6 +2976,7 @@ class ChatTab(Gtk.Box):
             def complete():
                 callback, self._close_callback = self._close_callback, None
                 self._disposed = True
+                self.project.close()
                 callback()
 
             def written():

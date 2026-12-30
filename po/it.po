@@ -20186,3 +20186,109 @@ msgid "{n} more is not listed here."
 msgid_plural "{n} more are not listed here."
 msgstr[0] "{n} altra non è elencata qui."
 msgstr[1] "{n} altre non sono elencate qui."
+
+#: src/widgets/project_button.py
+msgid "No project"
+msgstr "Nessun progetto"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "Project: {project}"
+msgstr "Progetto: {project}"
+
+#: src/widgets/project_button.py
+msgid "Open Project"
+msgstr "Apri progetto"
+
+#: src/widgets/project_button.py
+msgid "New Session in Project"
+msgstr "Nuova sessione nel progetto"
+
+#: src/widgets/project_button.py src/window.py
+msgid "Move to Project…"
+msgstr "Sposta in un progetto…"
+
+#: src/widgets/project_button.py
+msgid "Remove from Project"
+msgstr "Rimuovi dal progetto"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs use the collections of {project}."
+msgstr "Le sue prossime esecuzioni usano le raccolte di {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer use the collections of {project}."
+msgstr "Le sue prossime esecuzioni non usano più le raccolte di {project}."
+
+#: src/widgets/session_moves.py
+msgid "The run under way goes on with what it began with."
+msgstr "L’esecuzione in corso continua con ciò con cui è iniziata."
+
+#: src/widgets/session_moves.py
+msgid "This session keeps its folders, model, tools and instructions."
+msgstr ""
+"Questa sessione mantiene le sue cartelle, il modello, gli strumenti e le "
+"istruzioni."
+
+#: src/widgets/session_moves.py
+msgid "Move to Project"
+msgstr "Sposta in un progetto"
+
+#: src/widgets/session_moves.py
+msgid "New Project…"
+msgstr "Nuovo progetto…"
+
+#: src/widgets/session_moves.py
+msgid "It is here now"
+msgstr "Ora si trova qui"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Move to {project}?"
+msgstr "Spostare in {project}?"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Remove from {project}?"
+msgstr "Rimuovere da {project}?"
+
+#: src/widgets/session_moves.py
+msgid "Move"
+msgstr "Sposta"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}"
+msgstr "Spostato in {project}"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}"
+msgstr "Rimosso da {project}"
+
+#: src/widgets/project_page.py
+msgctxt "project"
+msgid "New"
+msgstr "Nuovo"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "“{project}” was deleted. This draft is in no project now."
+msgstr ""
+"«{project}» è stato eliminato. Questa bozza ora non è in alcun progetto."
+
+#: src/widgets/project_button.py
+msgid "The project was deleted. This draft is in no project now."
+msgstr ""
+"Il progetto è stato eliminato. Questa bozza ora non è in alcun progetto."
+
+#: src/widgets/session_moves.py
+msgid "The draft changed meanwhile and was not moved."
+msgstr "Nel frattempo la bozza è cambiata e non è stata spostata."
+
+#: src/widgets/session_moves.py
+msgid "The draft was sent or discarded meanwhile and was not moved."
+msgstr ""
+"Nel frattempo la bozza è stata inviata o scartata e non è stata spostata."

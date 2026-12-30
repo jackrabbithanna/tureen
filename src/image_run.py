@@ -83,19 +83,21 @@ def request_record(settings):
                               options=copy.deepcopy(settings.options))
 
 
-def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None):
+def request_message(prompt, attachments=(), context_id=None, message_id=None, draft=None, project_id=None):
     """The message that starts an image: its prompt as text, then each reference, an artifact's (id, media type),
-    by its URL. `draft` is the (id, revision) of the draft it was written in."""
+    by its URL. `draft` is the (id, revision) of the draft it was written in,
+    `project_id` the project the session it makes is put in."""
     parts = [rec.text_part(prompt)] if prompt else []
     parts += [rec.url_part(artifact_url(artifact_id), media_type) for artifact_id, media_type in attachments]
     return rec.message(message_id or str(uuid.uuid4()), rec.ROLE_USER, parts, context_id=context_id,
-                       metadata=rec.draft_metadata(*draft) if draft else None)
+                       metadata=rec.start_metadata(draft, project_id=project_id))
 
 
-def send_params(settings, prompt, attachments=(), context_id=None, draft=None):
+def send_params(settings, prompt, attachments=(), context_id=None, draft=None, project_id=None):
     """`SendMessage` params that start an image in the session `context_id`, or in a new one; the run consumes
     the draft (id, revision) `draft` names."""
-    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft), request_record(settings))
+    return rec.send_params(request_message(prompt, attachments, context_id, draft=draft, project_id=project_id),
+                           request_record(settings))
 
 
 def request_from_generate_image(arguments, target=None, resolve=None, context_id=None):

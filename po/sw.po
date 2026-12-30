@@ -20177,3 +20177,104 @@ msgid "{n} more is not listed here."
 msgid_plural "{n} more are not listed here."
 msgstr[0] "Kingine {n} hakijaorodheshwa hapa."
 msgstr[1] "Vingine {n} havijaorodheshwa hapa."
+
+#: src/widgets/project_button.py
+msgid "No project"
+msgstr "Hakuna mradi"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "Project: {project}"
+msgstr "Mradi: {project}"
+
+#: src/widgets/project_button.py
+msgid "Open Project"
+msgstr "Fungua Mradi"
+
+#: src/widgets/project_button.py
+msgid "New Session in Project"
+msgstr "Kipindi Kipya katika Mradi"
+
+#: src/widgets/project_button.py src/window.py
+msgid "Move to Project…"
+msgstr "Hamishia kwenye Mradi…"
+
+#: src/widgets/project_button.py
+msgid "Remove from Project"
+msgstr "Ondoa kwenye Mradi"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs use the collections of {project}."
+msgstr "Uendeshaji wake unaofuata unatumia mikusanyiko ya {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer use the collections of {project}."
+msgstr "Uendeshaji wake unaofuata hautumii tena mikusanyiko ya {project}."
+
+#: src/widgets/session_moves.py
+msgid "The run under way goes on with what it began with."
+msgstr "Uendeshaji unaoendelea unaendelea na ulichoanza nacho."
+
+#: src/widgets/session_moves.py
+msgid "This session keeps its folders, model, tools and instructions."
+msgstr "Kipindi hiki kinabaki na folda, modeli, zana na maelekezo yake."
+
+#: src/widgets/session_moves.py
+msgid "Move to Project"
+msgstr "Hamishia kwenye Mradi"
+
+#: src/widgets/session_moves.py
+msgid "New Project…"
+msgstr "Mradi Mpya…"
+
+#: src/widgets/session_moves.py
+msgid "It is here now"
+msgstr "Kiko hapa sasa"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Move to {project}?"
+msgstr "Hamishia kwenye {project}?"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Remove from {project}?"
+msgstr "Ondoa kwenye {project}?"
+
+#: src/widgets/session_moves.py
+msgid "Move"
+msgstr "Hamisha"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}"
+msgstr "Imehamishiwa kwenye {project}"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}"
+msgstr "Imeondolewa kwenye {project}"
+
+#: src/widgets/project_page.py
+msgctxt "project"
+msgid "New"
+msgstr "Mpya"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "“{project}” was deleted. This draft is in no project now."
+msgstr "“{project}” umefutwa. Rasimu hii sasa haiko katika mradi wowote."
+
+#: src/widgets/project_button.py
+msgid "The project was deleted. This draft is in no project now."
+msgstr "Mradi umefutwa. Rasimu hii sasa haiko katika mradi wowote."
+
+#: src/widgets/session_moves.py
+msgid "The draft changed meanwhile and was not moved."
+msgstr "Rasimu ilibadilika wakati huo na haikuhamishwa."
+
+#: src/widgets/session_moves.py
+msgid "The draft was sent or discarded meanwhile and was not moved."
+msgstr "Rasimu ilitumwa au kutupwa wakati huo na haikuhamishwa."

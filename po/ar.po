@@ -20608,3 +20608,104 @@ msgstr[2] "اثنتان أخريان ({n}) غير مدرجتين هنا."
 msgstr[3] "{n} أخرى غير مدرجة هنا."
 msgstr[4] "{n} أخرى غير مدرجة هنا."
 msgstr[5] "{n} أخرى غير مدرجة هنا."
+
+#: src/widgets/project_button.py
+msgid "No project"
+msgstr "بلا مشروع"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "Project: {project}"
+msgstr "المشروع: {project}"
+
+#: src/widgets/project_button.py
+msgid "Open Project"
+msgstr "فتح المشروع"
+
+#: src/widgets/project_button.py
+msgid "New Session in Project"
+msgstr "جلسة جديدة في المشروع"
+
+#: src/widgets/project_button.py src/window.py
+msgid "Move to Project…"
+msgstr "نقل إلى مشروع…"
+
+#: src/widgets/project_button.py
+msgid "Remove from Project"
+msgstr "إزالة من المشروع"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs use the collections of {project}."
+msgstr "تستخدم عملياتها التالية مجموعات {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer use the collections of {project}."
+msgstr "لم تعد عملياتها التالية تستخدم مجموعات {project}."
+
+#: src/widgets/session_moves.py
+msgid "The run under way goes on with what it began with."
+msgstr "تستمر العملية الجارية بما بدأت به."
+
+#: src/widgets/session_moves.py
+msgid "This session keeps its folders, model, tools and instructions."
+msgstr "تحتفظ هذه الجلسة بمجلداتها ونموذجها وأدواتها وتعليماتها."
+
+#: src/widgets/session_moves.py
+msgid "Move to Project"
+msgstr "نقل إلى مشروع"
+
+#: src/widgets/session_moves.py
+msgid "New Project…"
+msgstr "مشروع جديد…"
+
+#: src/widgets/session_moves.py
+msgid "It is here now"
+msgstr "هي هنا الآن"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Move to {project}?"
+msgstr "النقل إلى {project}؟"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Remove from {project}?"
+msgstr "الإزالة من {project}؟"
+
+#: src/widgets/session_moves.py
+msgid "Move"
+msgstr "نقل"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}"
+msgstr "نُقلت إلى {project}"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}"
+msgstr "أُزيلت من {project}"
+
+#: src/widgets/project_page.py
+msgctxt "project"
+msgid "New"
+msgstr "جديد"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "“{project}” was deleted. This draft is in no project now."
+msgstr "حُذف «{project}». لم تعد هذه المسودة في أي مشروع."
+
+#: src/widgets/project_button.py
+msgid "The project was deleted. This draft is in no project now."
+msgstr "حُذف المشروع. لم تعد هذه المسودة في أي مشروع."
+
+#: src/widgets/session_moves.py
+msgid "The draft changed meanwhile and was not moved."
+msgstr "تغيّرت المسودة في هذه الأثناء ولم تُنقل."
+
+#: src/widgets/session_moves.py
+msgid "The draft was sent or discarded meanwhile and was not moved."
+msgstr "أُرسلت المسودة أو تُجوهلت في هذه الأثناء ولم تُنقل."

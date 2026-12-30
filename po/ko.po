@@ -19852,3 +19852,104 @@ msgstr "{project}(보관됨)"
 msgid "{n} more is not listed here."
 msgid_plural "{n} more are not listed here."
 msgstr[0] "{n}개가 더 있으며 여기에 표시되지 않습니다."
+
+#: src/widgets/project_button.py
+msgid "No project"
+msgstr "프로젝트 없음"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "Project: {project}"
+msgstr "프로젝트: {project}"
+
+#: src/widgets/project_button.py
+msgid "Open Project"
+msgstr "프로젝트 열기"
+
+#: src/widgets/project_button.py
+msgid "New Session in Project"
+msgstr "프로젝트에서 새 세션"
+
+#: src/widgets/project_button.py src/window.py
+msgid "Move to Project…"
+msgstr "프로젝트로 이동…"
+
+#: src/widgets/project_button.py
+msgid "Remove from Project"
+msgstr "프로젝트에서 제거"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs use the collections of {project}."
+msgstr "다음 실행부터 {project}의 컬렉션을 사용합니다."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer use the collections of {project}."
+msgstr "다음 실행부터 {project}의 컬렉션을 더 이상 사용하지 않습니다."
+
+#: src/widgets/session_moves.py
+msgid "The run under way goes on with what it began with."
+msgstr "진행 중인 실행은 시작할 때의 상태 그대로 계속됩니다."
+
+#: src/widgets/session_moves.py
+msgid "This session keeps its folders, model, tools and instructions."
+msgstr "이 세션은 폴더, 모델, 도구, 지시문을 그대로 유지합니다."
+
+#: src/widgets/session_moves.py
+msgid "Move to Project"
+msgstr "프로젝트로 이동"
+
+#: src/widgets/session_moves.py
+msgid "New Project…"
+msgstr "새 프로젝트…"
+
+#: src/widgets/session_moves.py
+msgid "It is here now"
+msgstr "지금 여기에 있습니다"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Move to {project}?"
+msgstr "{project}(으)로 이동할까요?"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Remove from {project}?"
+msgstr "{project}에서 제거할까요?"
+
+#: src/widgets/session_moves.py
+msgid "Move"
+msgstr "이동"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}"
+msgstr "{project}(으)로 이동했습니다"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}"
+msgstr "{project}에서 제거했습니다"
+
+#: src/widgets/project_page.py
+msgctxt "project"
+msgid "New"
+msgstr "새로 만들기"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "“{project}” was deleted. This draft is in no project now."
+msgstr "“{project}”이(가) 삭제되었습니다. 이 초안은 이제 어떤 프로젝트에도 없습니다."
+
+#: src/widgets/project_button.py
+msgid "The project was deleted. This draft is in no project now."
+msgstr "프로젝트가 삭제되었습니다. 이 초안은 이제 어떤 프로젝트에도 없습니다."
+
+#: src/widgets/session_moves.py
+msgid "The draft changed meanwhile and was not moved."
+msgstr "그사이 초안이 변경되어 이동하지 않았습니다."
+
+#: src/widgets/session_moves.py
+msgid "The draft was sent or discarded meanwhile and was not moved."
+msgstr "그사이 초안이 전송되었거나 삭제되어 이동하지 않았습니다."

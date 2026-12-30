@@ -129,26 +129,33 @@ class WindowLink:
         for tab in self.window.tabs() if changed else ():
             if getattr(tab.strategy, 'chat_id', None) in changed and hasattr(tab, 'session_noticed') and not tab.closing:
                 tab.session_noticed()
+        self._read_again(changed)
+        return False
+
+    def _read_again(self, sessions):
+        """Read the title and the project these sessions have now, for their open tabs."""
         engine = self.context.engine
 
         def read():
             titles = {}
-            for session_id in changed:
+            for session_id in sessions:
                 try:
                     session = engine.get_session({'contextId': session_id})
                 except Exception:
                     continue
                 if session is not None:  # deleted elsewhere: its tab stays as it is
-                    titles[session_id] = session['title']
+                    titles[session_id] = session['title'], session['projectId']
             GLib.idle_add(self._retitle, titles)
-        if changed:
+        if sessions:
             self.context.services.control.submit(read)
-        return False
 
     def _retitle(self, titles):
         if not self.closed:
-            for session_id, title in titles.items():
+            for session_id, (title, project_id) in titles.items():
                 self.window.update_tab_title(session_id, title)
+                for tab in self.window.tabs():
+                    if getattr(tab.strategy, 'chat_id', None) == session_id:
+                        tab.project.follow(project_id)
         return False
 
     # A lost connection.
@@ -284,6 +291,8 @@ class WindowLink:
             for tab in window.tabs():
                 if hasattr(tab, 'rejoin') and not tab.closing:
                     tab.rejoin()
+            # What was renamed or moved meanwhile, which no notice told this connection.
+            self._read_again({tab.strategy.chat_id for tab in window.tabs() if tab.strategy.chat_id is not None})
             if window.activity is not None:
                 window.activity.rejoin()
             imports = getattr(window, 'imports', None)

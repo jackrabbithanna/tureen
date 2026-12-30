@@ -14,7 +14,7 @@ from typing import Any, Callable, Optional
 
 from .. import history, session_states
 from ..export import export_json, export_markdown, session_snapshot
-from ..project_store import APART, ProjectError
+from ..project_store import APART, ProjectError, ProjectGone
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
 from ..settings_registry import KEEP_DAYS, MOST_DAYS
 from . import own
@@ -40,6 +40,10 @@ SWEEP_MOST = 100
 SWEEP_AGAIN_SECONDS = 60.0
 # The moves of origin `sessions/update` makes: a command's session, and a quick ask's, to the history.
 MOVES = (('cli', history.HISTORY), (history.QUICK, history.HISTORY))
+
+
+def _apart() -> Exception:
+    return invalid("projectId: a quick ask's session (quick) and an outside client's (mcp) are in no project", ('projectId',))
 
 
 def _when(text: str) -> float:
@@ -120,6 +124,42 @@ class SessionCalls(own.Part):
         own.params('sessions/attention', self._in(params or {}))
         found = session_states.attention(self.connections)
         return self._out({**found, 'sessions': [own.attention_row(row) for row in found['sessions']]})
+
+    def move_effects(self, params: Any) -> dict:
+        """`sessions/moveEffects` (WP-434), the window's alone: what a move of a session, or of a draft in none (`draftId`), to
+        the project `projectId`, or out of its own with null, would be between: its `kind` (a draft's mode), the project it is
+        in (`from`) and the other (`to`), each null for none, with how many `collections` it has, and whether a run of the
+        session is not finished (`unfinished`), which keeps the project it began in. What a kind's runs take from their
+        project is the reader's to know. Writes nothing; refused as the move would be: a session or a draft that is gone, a
+        project there is none of or an archived one, and any project for a session that is in no project ever."""
+        params = own.params('sessions/moveEffects', self._in(params))
+        context_id, draft = params.get('contextId'), None
+        if context_id is None:
+            draft = self.run_store.get_draft_row(params['draftId'])
+            context_id = draft and draft['session_id']
+        session = self.run_store.get_session(context_id) if context_id is not None else None
+        if session is None and (draft is None or context_id is not None):
+            raise SessionNotFoundError(_('Conversation no longer exists.'),
+                                       {key: params[key] for key in ('contextId', 'draftId') if key in params})
+        if session is not None and session['origin'] in APART and params['projectId'] is not None:
+            raise _apart()
+        try:
+            if params['projectId'] is not None:
+                self.project_store.check_open(params['projectId'])
+        except ProjectError as exc:
+            raise refused(exc) from None
+
+        def side(project_id: Optional[str]) -> Optional[dict]:
+            project = self.project_store.get(project_id) if project_id is not None else None
+            return None if project is None else {'id': project['id'], 'name': project['name'],
+                                                 'collections': len(project['collections'])}
+        found: Any = session if session is not None else draft
+        new = side(params['projectId'])
+        if new is None and params['projectId'] is not None:
+            raise refused(ProjectGone(params['projectId']))  # deleted since it was looked at above
+        return self._out({'kind': found['kind' if session is not None else 'mode'], 'from': side(found['project_id']),
+                          'to': new,
+                          'unfinished': session is not None and self.run_store.has_open_run(context_id)})
 
     def sessions_overview(self, params: Any = None) -> dict:
         """`sessions/overview`: what a sidebar shows, in one read: a section for the drafts, the pinned sessions and
@@ -420,8 +460,7 @@ class SessionCalls(own.Part):
             raise invalid("origin: only a command's session (cli) or a quick ask's (quick) moves, and only to the "
                           'history (window)', ('origin',))
         if found == 'projectId':
-            raise invalid("projectId: a quick ask's session (quick) and an outside client's (mcp) are in no project",
-                          ('projectId',))
+            raise _apart()
         if 'origin' in params:
             self.kept(context_id)  # moved to the history: a session not kept is kept from now on
         self._sessions_changed([context_id])

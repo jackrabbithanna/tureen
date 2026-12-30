@@ -12,7 +12,7 @@ import json
 import uuid
 from dataclasses import replace
 from types import SimpleNamespace
-from gi.repository import Gtk, GObject, GLib, Gio, Pango
+from gi.repository import Adw, Gtk, GObject, GLib, Gio, Pango
 from ..bubbles import AiBubble
 from ..comparison import EngineTargets, check_targets, run_from_tree, send_params, settings_from_record, targets_of
 from ..context import describe_context
@@ -25,6 +25,7 @@ from ..sending import ComposerInput
 from ..structured import InvalidSchema
 from ..tab import ChatEditor
 from .model_target import TargetPicker
+from .project_button import ProjectButton
 from .queued_run import QueuedRun, last_run
 from .run_split import RUN_AREA_LEAST
 from .source_views import SourcesView
@@ -148,6 +149,8 @@ class ComparisonTab(Gtk.Box):
         self.remove_target_button.connect('clicked', self.remove_target)
         for button in (self.add_target_button, self.remove_target_button):
             self.target_controls.append(button)
+        self.project_line = Adw.WrapBox(child_spacing=6, line_spacing=6)
+        self.project_line.append(self.target_controls)
         self.notice = Gtk.Label(wrap=True, xalign=0, selectable=True, visible=False)
         self.older = Gtk.Button(label=_('Load earlier runs'), halign=Gtk.Align.START, visible=False)
         self.older.connect('clicked', self.load_older)
@@ -164,13 +167,17 @@ class ComparisonTab(Gtk.Box):
                                 lambda: self.strategy.chat_id)
         # The targets, or the answers, and under them the editor, whose handle parts them.
         top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        for child in (self.target_box, self.target_controls, self.notice, self.queued, self.older, self.result_selector,
+        for child in (self.target_box, self.project_line, self.notice, self.queued, self.older, self.result_selector,
                       self.result_scroll, self.again_button):
             top.append(child)
         self.editor.fold(saved is not None)
         self.append(self.editor.place_under(top))
         self.draft = DraftController(engine, 'comparison', self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
+        # Which project the tab is in: on the targets' own line under them, which costs no height, and over the answers once
+        # there are any, when the targets are away.
+        self.project = ProjectButton(self, saved)
+        self.project_line.prepend(self.project)
         self.editor.draft = self.draft
         self.chat_input.entry.connect('changed', self.draft.changed)
         self.options_panel.watch_draft(self.draft.changed)
@@ -341,6 +348,7 @@ class ComparisonTab(Gtk.Box):
             return
         self.draft.flush()
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
+        project = self.project.begins()
         request = self.request = SimpleNamespace(task_id=None, follower=None, stop=False, cancel=Gio.Cancellable())
         self.error = ''
         self._changed()
@@ -363,7 +371,7 @@ class ComparisonTab(Gtk.Box):
                 attached = attach(self.engine, images, session, draft_id)
                 # The run consumes the draft it was written in, in the transaction that stores it.
                 sent.task = self.engine.send(send_params(settings, targets, prompt, attached, session,
-                                                         draft=(draft_id, revision), editor=editor))
+                                                         draft=(draft_id, revision), project_id=project, editor=editor))
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
                 sent.hosts = self._read_hosts(target['host_id'] for target in targets)
@@ -662,7 +670,8 @@ class ComparisonTab(Gtk.Box):
             root = self.get_root()
             if root is not None and not self._disposed:
                 root._add_tab(ComparisonTab(self.context, self.engine, draft=dict(
-                    values, images=images, id=str(uuid.uuid4()), mode='comparison', revision=0)))
+                    values, images=images, id=str(uuid.uuid4()), mode='comparison', revision=0,
+                    project_id=self.project.carried())))
             return False
         self.context.services.control.submit(read)
 
@@ -722,5 +731,6 @@ class ComparisonTab(Gtk.Box):
             def complete():
                 callback, self._close_callback = self._close_callback, None
                 self._disposed = True
+                self.project.close()
                 callback()
             self.draft.after(complete)  # once the draft's writes asked so far are stored

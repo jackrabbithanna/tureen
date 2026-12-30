@@ -521,6 +521,71 @@ class WindowDaemonTests(DaemonCase):
         self.assertEqual(self.daemon_pid(window), pid)
         self.quit_now(window)
 
+    def projects(self, window):
+        engine = window.context.engine
+        made = [engine.put_project({'name': name})['project']['id'] for name in ('One', 'Two')]
+        pump_until(lambda: len(window.context.directory.projects) == 2 and not window.context.directory.projects_due, timeout=WAIT)
+        return made
+
+    def test_a_tab_moved_as_the_answer_to_its_first_message_is_lost_is_moved_once_its_session_is_found(self):
+        window = self.window(self.start())
+        one, two = self.projects(window)
+        tab = window.tabs()[0]
+        wait_for_model(tab)
+        tab.project.put(one)
+        sent, go, owed = EngineClient.send, threading.Event(), []
+        self.addCleanup(go.set)
+        found = tab._find_unanswered
+        tab._find_unanswered = lambda: (owed.append(tab.project.project_id), found())
+
+        def answer_lost(client, params, *args, **named):
+            task = sent(client, params, *args, **named)
+            go.wait(WAIT)
+            client.connection._sock.shutdown(socket.SHUT_RDWR)
+            raise ConnectionClosed(f'lost before the answer to {task["id"]}')
+        with patch.object(EngineClient, 'send', answer_lost):
+            tab.chat_input.entry.restore_draft('Question')
+            tab.send()
+            window.moves.move(window.moves.of_tab(tab), two)
+            pump_until(lambda: tab.project.project_id == two, timeout=WAIT)
+            go.set()
+            pump_until(lambda: tab.strategy.chat_id is not None, timeout=WAIT)
+        self.assertEqual(owed[-1:], [two])
+        session = {'contextId': tab.strategy.chat_id}
+        pump_until(lambda: window.context.engine.get_session(session)['projectId'] == two, timeout=WAIT)
+        self.assertEqual(tab.project.label.get_text(), 'Two')
+        Path(self.data, 'open').touch()
+        pump_until(lambda: tab.state == rd.FINISHED_STATE, timeout=WAIT)
+        self.assertEqual(tab.project.project_id, two)
+        self.quit_now(window)
+
+    def test_a_session_moved_while_there_was_no_connection_shows_its_project_once_attached(self):
+        window = self.window(self.start())
+        one, two = self.projects(window)
+        tab = window.tabs()[0]
+        wait_for_model(tab)
+        tab.project.put(one)
+        tab.chat_input.entry.restore_draft('Question')
+        tab.send()
+        pump_until(lambda: tab.strategy.chat_id is not None and tab.state == rd.WORKING, timeout=WAIT)
+        Path(self.data, 'open').touch()
+        pump_until(lambda: tab.state == rd.FINISHED_STATE and window.context.services.idle, timeout=WAIT)
+        reattach, go = window.context.reattach, threading.Event()
+        self.addCleanup(go.set)
+
+        def held():
+            go.wait(WAIT)
+            reattach()
+        window.context.reattach = held
+        self.drop(window)
+        pump_until(lambda: window.link.lost is not None, timeout=WAIT)
+        self.other_client().update_session({'contextId': tab.strategy.chat_id, 'projectId': two, 'title': 'Named meanwhile'})
+        self.assertEqual(tab.project.project_id, one)
+        go.set()
+        pump_until(lambda: tab.project.label.get_text() == 'Two', timeout=WAIT)
+        pump_until(lambda: tab.title == 'Named meanwhile', timeout=WAIT)
+        self.quit_now(window)
+
     def test_attaching_again_to_a_connection_lost_at_once_or_to_another_version_and_quit_anyway(self):
         window = self.window(self.start())
         reattach, made = window.context.reattach, []

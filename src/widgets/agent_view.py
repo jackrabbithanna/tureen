@@ -140,6 +140,7 @@ from .compact_undo import CompactUndo
 from .plan_comment_list import HELD, NEXT, RUN, PlanComments
 from .plan_page import PlanPage
 from .other_sessions import FolderWorkers, SessionNames
+from .project_button import ProjectButton
 from .queued_run import QueuedRun, last_run
 from .server_button import ServerButton
 from .server_prompts import ServerPrompts
@@ -1172,6 +1173,8 @@ class AgentTab(Gtk.Box):
         self._run_waits = False
         self.draft = DraftController(engine, self.mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
+        # Which project the tab is in, first in the agent's row, and in recipe mode in Run's.
+        self.project = ProjectButton(self, saved)
         self.draft.restoring = True
 
         # The session's runs as an agent's are drawn (`AgentRows`), a call that asked a model opened as a tab.
@@ -1343,12 +1346,14 @@ class AgentTab(Gtk.Box):
             chosen.offer_choices()
             chosen.keep_thinking()
         chosen.connect('choice-changed', self._choice_changed)
-        self.agent_row = Gtk.Box(spacing=12)
+        # Close together: at the window's first width the server and the model then keep two lines in a tab in no project. The
+        # name of a project takes from their width, and they stand in more lines.
+        self.agent_row = Gtk.Box(spacing=6)
         # The agent chosen (WP-272): the built-in ones, then each saved agent by name; after it the mark, shown
         # while the tab's settings differ from the agent's as it is now.
         factory = Gtk.SignalListItemFactory()
         factory.connect('setup', lambda _factory, item: item.set_child(
-            Gtk.Label(ellipsize=Pango.EllipsizeMode.END, max_width_chars=24, xalign=0)))
+            Gtk.Label(ellipsize=Pango.EllipsizeMode.END, width_chars=4, max_width_chars=24, xalign=0)))
         factory.connect('bind', lambda _factory, item: item.get_child().set_text(item.get_item().get_string()))
         self.agent_choice = Gtk.DropDown(model=Gtk.StringList.new([_('Agent'), _('Small Model')]), factory=factory,
                                          valign=Gtk.Align.CENTER)
@@ -1504,6 +1509,7 @@ class AgentTab(Gtk.Box):
             self.editor.append(self.folders.note)
             self.editor.append(self.workers)
             self.line = Gtk.Box(spacing=6)
+            self.line.append(self.project)
             self.line.append(self.fold_button)
             self.line.append(self.line_label)
             for button in (self.run_button, self.stop_button):
@@ -1518,6 +1524,7 @@ class AgentTab(Gtk.Box):
         else:
             self.line = self.agent_row
             self.agent_row.prepend(self.fold_button)
+            self.agent_row.prepend(self.project)
             self.agent_row.insert_child_after(self.line_label, self.picker)
             self.editor.append(self.agent_row)
             self.editor.append(self.chat_input)
@@ -2863,6 +2870,7 @@ class AgentTab(Gtk.Box):
         memory = (self._memory or {}) if self.strategy.chat_id is not None else None  # the same
         self.draft.flush()
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
+        project = self.project.begins()
         # A new session's id is chosen here, so that a send whose answer is lost can be looked for in it.
         context = session or str(uuid.uuid4())
         sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), expected=(host, value['model']))
@@ -2887,7 +2895,7 @@ class AgentTab(Gtk.Box):
                     prompts = {row['id'] for row in self.engine.list_recipes()['recipes'] if row.get('kind') == 'prompt'}
                     chosen = [recipe_id for recipe_id in chosen if recipe_id in prompts] or None
                 sent.params = send_params(prompt, target, system=system, thinking=thinking, context_id=context,
-                                          tools=tools, draft=(draft_id, revision),
+                                          tools=tools, draft=(draft_id, revision), project_id=project,
                                           session_settings=carried or None, folder=folder,
                                           allowed_folders=allowed, agent_recipes=chosen, skills=skills, memory=memory,
                                           **choices)
@@ -3652,6 +3660,7 @@ class AgentTab(Gtk.Box):
             chosen = {name: binding for name, binding in bindings.items() if binding}
             if chosen:
                 carried['roles'] = chosen
+        project = self.project.begins()
         sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), expected=self._recipe_target())
         self.error = ''
         self.form.say('')
@@ -3682,7 +3691,8 @@ class AgentTab(Gtk.Box):
                 if sending.cancel.is_cancelled():
                     return
                 sent.params = recipe_params(recipe_id, values=values, files=parts, context_id=context,
-                                            session_settings=carried or None, folder=folder, allowed_folders=allowed)
+                                            session_settings=carried or None, folder=folder, allowed_folders=allowed,
+                                            project_id=project)
                 sent.task = engine.send(sent.params)
                 if session is None:
                     sent.set.update(name for name, binding in bindings.items() if binding)
@@ -3907,7 +3917,7 @@ class AgentTab(Gtk.Box):
         window = self.get_root()
         if window is None or not hasattr(window, '_add_tab'):
             return None
-        draft = dict(values, images=[], id=str(uuid.uuid4()), mode=mode, revision=0)
+        draft = dict(values, images=[], id=str(uuid.uuid4()), mode=mode, revision=0, project_id=self.project.carried())
         if mode == 'chat':
             from .chat_view import ChatTab
             tab = ChatTab(self.context, self.engine, draft=draft)
@@ -4250,5 +4260,6 @@ class AgentTab(Gtk.Box):
             def complete():
                 callback, self._close_callback = self._close_callback, None
                 self._disposed = True
+                self.project.close()
                 callback()
             self.draft.after(complete)  # once the draft's writes asked so far are stored

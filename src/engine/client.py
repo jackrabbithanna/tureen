@@ -124,7 +124,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'delete_session', 'queue_limit', 'stopped',
             # Tureen's own calls on sessions, drafts and artifacts.
             'sessions_overview', 'list_sessions', 'search_sessions', 'update_session', 'delete_all_sessions',
-            'session_seen', 'sessions_attention',
+            'session_seen', 'sessions_attention', 'move_effects',
             'export_session', 'session_context', 'session_plan', 'session_plan_document', 'clear_plan_document',
             'restore_plan_document', 'session_diagrams', 'session_diagram', 'run_outline',
             'compact_session', 'undo_compact', 'count_tokens',
@@ -374,6 +374,9 @@ class EngineClient:
 
     def sessions_attention(self, params: Any = None, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/attention', params or {}, timeout)
+
+    def move_effects(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/moveEffects', params, timeout)
 
     def delete_all_sessions(self, params: Any = None, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/deleteAll', params or {}, timeout)

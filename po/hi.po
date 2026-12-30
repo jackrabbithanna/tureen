@@ -20119,3 +20119,104 @@ msgid "{n} more is not listed here."
 msgid_plural "{n} more are not listed here."
 msgstr[0] "{n} और यहाँ सूची में नहीं है।"
 msgstr[1] "{n} और यहाँ सूची में नहीं हैं।"
+
+#: src/widgets/project_button.py
+msgid "No project"
+msgstr "कोई प्रोजेक्ट नहीं"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "Project: {project}"
+msgstr "प्रोजेक्ट: {project}"
+
+#: src/widgets/project_button.py
+msgid "Open Project"
+msgstr "प्रोजेक्ट खोलें"
+
+#: src/widgets/project_button.py
+msgid "New Session in Project"
+msgstr "प्रोजेक्ट में नया सत्र"
+
+#: src/widgets/project_button.py src/window.py
+msgid "Move to Project…"
+msgstr "प्रोजेक्ट में ले जाएँ…"
+
+#: src/widgets/project_button.py
+msgid "Remove from Project"
+msgstr "प्रोजेक्ट से हटाएँ"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs use the collections of {project}."
+msgstr "इसके अगले रन {project} के संग्रहों का उपयोग करते हैं।"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs no longer use the collections of {project}."
+msgstr "इसके अगले रन अब {project} के संग्रहों का उपयोग नहीं करते।"
+
+#: src/widgets/session_moves.py
+msgid "The run under way goes on with what it began with."
+msgstr "चल रहा रन उसी के साथ जारी रहता है जिससे वह शुरू हुआ था।"
+
+#: src/widgets/session_moves.py
+msgid "This session keeps its folders, model, tools and instructions."
+msgstr "यह सत्र अपने फ़ोल्डर, मॉडल, टूल और निर्देश बनाए रखता है।"
+
+#: src/widgets/session_moves.py
+msgid "Move to Project"
+msgstr "प्रोजेक्ट में ले जाएँ"
+
+#: src/widgets/session_moves.py
+msgid "New Project…"
+msgstr "नया प्रोजेक्ट…"
+
+#: src/widgets/session_moves.py
+msgid "It is here now"
+msgstr "यह अभी यहीं है"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Move to {project}?"
+msgstr "{project} में ले जाएँ?"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Remove from {project}?"
+msgstr "{project} से हटाएँ?"
+
+#: src/widgets/session_moves.py
+msgid "Move"
+msgstr "ले जाएँ"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}"
+msgstr "{project} में ले जाया गया"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}"
+msgstr "{project} से हटाया गया"
+
+#: src/widgets/project_page.py
+msgctxt "project"
+msgid "New"
+msgstr "नया"
+
+#: src/widgets/project_button.py
+#, python-brace-format
+msgid "“{project}” was deleted. This draft is in no project now."
+msgstr "“{project}” हटा दिया गया। यह मसौदा अब किसी प्रोजेक्ट में नहीं है।"
+
+#: src/widgets/project_button.py
+msgid "The project was deleted. This draft is in no project now."
+msgstr "प्रोजेक्ट हटा दिया गया। यह मसौदा अब किसी प्रोजेक्ट में नहीं है।"
+
+#: src/widgets/session_moves.py
+msgid "The draft changed meanwhile and was not moved."
+msgstr "इस बीच मसौदा बदल गया और उसे ले जाया नहीं गया।"
+
+#: src/widgets/session_moves.py
+msgid "The draft was sent or discarded meanwhile and was not moved."
+msgstr "इस बीच मसौदा भेज दिया गया या छोड़ दिया गया और उसे ले जाया नहीं गया।"
