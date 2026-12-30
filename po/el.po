@@ -20073,6 +20073,46 @@ msgid_plural "Its {n} notes are deleted with it."
 msgstr[0] "Η {n} σημείωσή του διαγράφεται μαζί του."
 msgstr[1] "Οι {n} σημειώσεις του διαγράφονται μαζί του."
 
+#: src/tools/executor.py
+msgid "Always Allow in This Project"
+msgstr "Να επιτρέπεται πάντα σε αυτό το έργο"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site in This Project"
+msgstr "Να επιτρέπεται πάντα αυτός ο ιστότοπος σε αυτό το έργο"
+
+#: src/tools/executor.py
+msgid "Never Allow in This Project"
+msgstr "Να μην επιτρέπεται ποτέ σε αυτό το έργο"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "This project: {name}"
+msgstr "Αυτό το έργο: {name}"
+
+#: src/widgets/approval_card.py
+msgid "Always Allow in This Project would hold in these folders alone:"
+msgstr "Το «Να επιτρέπεται πάντα σε αυτό το έργο» θα ίσχυε μόνο σε αυτούς τους φακέλους:"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for this project alone, for every command that starts with {0}."
+msgstr "Γράφει κανόνα μόνο για αυτό το έργο, για κάθε εντολή που αρχίζει με {0}."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{n} approval rule of a project is not in the file."
+msgid_plural "{n} approval rules of projects are not in the file."
+msgstr[0] "{n} κανόνας έγκρισης έργου δεν είναι στο αρχείο."
+msgstr[1] "{n} κανόνες έγκρισης έργων δεν είναι στο αρχείο."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} approval rule is deleted with it."
+msgid_plural "Its {n} approval rules are deleted with it."
+msgstr[0] "Ο {n} κανόνας έγκρισής του διαγράφεται μαζί του."
+msgstr[1] "Οι {n} κανόνες έγκρισής του διαγράφονται μαζί του."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."

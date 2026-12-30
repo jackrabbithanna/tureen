@@ -343,6 +343,9 @@ SESSION_ANSWERS = ('mcp',)
 # the window, is offered these answers alone (a yes covers the one call and makes no rule), and is asked no limit.
 ANSWERED_BY_CLIENT = ('mcp',)
 CLIENT_OPTIONS = (policy.ALLOW_ONCE, policy.REJECT_ONCE)
+# The member of a question's facts that keeps the project an answer in this project is for: its `id`, its `name`, and for a
+# command that may be allowed there the `folders` it had (WP-439).
+IN_PROJECT = 'inProject'
 
 
 def _own_name(tool: Tool) -> str:
@@ -1213,7 +1216,10 @@ def _option_name(option: str, profile: str) -> str:
         return _('Allow for This Session')
     return {policy.ALLOW_ONCE: _('Allow Once'), policy.ALLOW_RUN: _('Allow for This Run'),
             policy.ALLOW_ALWAYS: _('Always Allow'), policy.ALLOW_SITE: _('Always Allow This Site'),
-            policy.REJECT_ONCE: _('No'), policy.REJECT_ALWAYS: _('Never Allow')}[option]
+            policy.ALLOW_PROJECT: _('Always Allow in This Project'),
+            policy.ALLOW_SITE_PROJECT: _('Always Allow This Site in This Project'),
+            policy.REJECT_ONCE: _('No'), policy.REJECT_ALWAYS: _('Never Allow'),
+            policy.REJECT_PROJECT: _('Never Allow in This Project')}[option]
 
 
 def _storer(context, kept: Optional[list] = None):
@@ -1327,6 +1333,14 @@ def _named(context, handle: str) -> Optional[dict]:
 ATTACHMENT = 'attachment'
 
 
+def _working_first(folders: Iterable[str], where) -> list:
+    """A project's `folders`, those that hold the folder a command works in (`where`, a `Risk`'s) first, the innermost of them
+    before the rest, and the others as they were."""
+    def far(folder: str) -> int:
+        return -len(folder) if where is not None and paths.within(where.path, folder) else 0
+    return sorted(folders, key=far)
+
+
 def attachments_named(context) -> bool:
     """Whether `attachment#k` names the run's message's attachments: in a `tool` run, whose one call is the one the
     person (or the program) that started the run wrote (`tureen decide --image`), and in a run whose record the daemon
@@ -1413,14 +1427,28 @@ class Executor:
     handed to each tool, `hosts` (a `HostDatabase`, for a host's name on a question), `connection` (a host
     record's connection, for the host's lists of models as the catalog holds them), `folders` (an
     `AgentFolderDatabase`, for the folders a run may reach) and `skills` (a `SkillDatabase`, for what the person said of
-    the skills of a run's list). Holds no run's state. `clock` gives the present in the
+    the skills of a run's list) and `projects` (a `ProjectDatabase`, for the project a run began in, whose approval rules it
+    goes by: `rules_project`). Holds no run's state. `clock` gives the present in the
     scale of the log's own times (`run_events.at`), for the time a run has worked; a test hands it another."""
 
     def __init__(self, settings, rules, runs, services=None, hosts=None, connection=None, folders=None,
-                 skills=None):
+                 skills=None, projects=None):
         self.settings, self.rules, self.runs, self.services, self.hosts = settings, rules, runs, services, hosts
-        self.connection, self.folders, self.skills = connection, folders, skills
+        self.connection, self.folders, self.skills, self.projects = connection, folders, skills, projects
         self.clock: Callable[[], float] = time.time
+
+    def rules_project(self, context) -> Optional[dict]:
+        """The project whose approval rules a run goes by (`ProjectDatabase.working_run`): the one it began in, wherever its
+        session is by now, for its sub-agents too; None for none, and for every run an outside MCP client is behind, whatever
+        its record says. Read at each call, so that a folder taken out of the project counts at once."""
+        return None if context.profile == 'mcp' else self.projects.working_run(context.task_id)
+
+    def rules_for(self, context, project: Optional[dict]) -> Callable[..., list]:
+        """`RuleDatabase.matching` for the calls of a run, `project` being what `rules_project` gave: the one way the rules are
+        asked for a run. What the user answered "never" to in their own work binds their agent when an outside client starts
+        it too (`own_denies`)."""
+        return partial(self.rules.matching, context.profile, own_denies=client_agent(context.profile, context.request),
+                       project_id=None if project is None else project['id'])
 
     def run_calls(self, context, tools: ToolSet, calls: Iterable[Any], parent: Optional[str] = None,
                   caller: Optional[Caller] = None, answerer: Optional[Callable] = None,
@@ -1567,9 +1595,10 @@ class Executor:
 
     def permit_answer(self, run_id: str, name: str) -> Optional[str]:
         """The option a person chose about the permit of the host's tool `name` in the run `run_id`, or that it went by
-        (`goneBy`); None where it has none, was let or refused without asking, or was left unanswered."""
+        (`goneBy`); None where it has none, was let or refused without asking, or was left unanswered, and for an answer
+        for its project alone, whose rule says it for as long as the chat is there."""
         option = (_permit_result(self.runs.read_events(run_id), name) or {}).get('answer')
-        return option if option in policy.OPTION_KINDS else None
+        return option if option in policy.OPTION_KINDS and option not in policy.IN_PROJECT.values() else None
 
     def call_limit(self, context) -> Optional[int]:
         """The run's Maximum tool calls setting (`limits.max_tool_calls`), as set, nothing raised; None where the run
@@ -2227,9 +2256,8 @@ class Executor:
         if risk.host_id is not None and risk.model is not None:
             allowed = self._allowed(context, session, risk.host_id, risk.model)
         server_id = call.tool.server_id
-        # What the user answered "never" to in their own work binds their agent when an outside client starts it too.
-        matching = partial(self.rules.matching, context.profile,
-                           own_denies=client_agent(context.profile, context.request))
+        project = self.rules_project(context)
+        matching = self.rules_for(context, project)
         if server_id is not None:  # an outside tool: its own rules, by its server and own name, and its trust level
             rules = matching(tool=_own_name(call.tool), server_id=server_id)
             trust = call.tool.trust()
@@ -2245,7 +2273,9 @@ class Executor:
         denies: tuple = ()
         if risk.command is not None:  # a command: the rules for the words of each of its pieces, as well as made out,
             line = commands.parse(risk.command)  # and the deny rules for each command it runs through its wrappers
-            pieces = tuple(tuple(matching(command=list(words))) for words in line.guessed)
+            # Where it works, for what a project allows: nowhere sure for a line that changes its folder as it goes.
+            folder = risk.where.path if risk.where is not None and not commands.moves(line) else None
+            pieces = tuple(tuple(matching(command=list(words), folder=folder)) for words in line.guessed)
             denies = tuple(rule for words in commands.unwrapped(line)
                            for rule in matching(command=list(words))
                            if rule['effect'] == 'deny')
@@ -2256,7 +2286,7 @@ class Executor:
                            typed=typed(context, call.written, found.starts.values()),
                            yes=frozenset(context.request.get('yes') or ()), source=call.source,
                            command_rules=pieces, command_denies=denies, planning=found.planning,
-                           documents=found.documents)
+                           documents=found.documents, project=project)
 
     def _allowed(self, context, session: Optional[dict], host_id: str, model: str) -> bool:
         """Whether the run may use `model` on `host_id`: allowed by the profile's list, the session's and the
@@ -2411,6 +2441,12 @@ class Executor:
             notes += note_list(preview.words)
             message = preview.message or message
             boxes = [dict(box) for box in preview.boxes]
+        if verdict.project is not None and any(option in offered for option in policy.IN_PROJECT.values()):
+            # The project an answer in this project is for, and for a command the folders its allowance is given for
+            # (`_remember`): as they are now, wherever the session is when it is answered, the one the command works in first.
+            facts[IN_PROJECT] = {'id': verdict.project['id'], 'name': clean(verdict.project['name']), **(
+                {'folders': _working_first(verdict.project['folders'], risk.where)}
+                if risk is not None and risk.command is not None and policy.ALLOW_PROJECT in offered else {})}
         if verdict.covers:  # a command under Ask Once per Run: what the one yes covers (`policy`, "Answers")
             facts['covers'] = True
             notes.append({'kind': INFO, 'text': _('If you allow it, this run’s later commands run without asking too, '
@@ -2677,8 +2713,22 @@ class Executor:
         showed (`prefix`), and none for a path or a command offered none. Only for a call that is still the call the
         card showed (`_same`): a rule is never written for facts nobody was asked about. A "never" replaces an allow rule of the same key; an "always" never replaces a deny
         (`RuleDatabase.add(keep_deny=True)`, on the writer, which leaves the deny and logs). A rule that cannot be
-        written is logged; the answer still holds for this call."""
-        option, facts = asked.option, asked.facts
+        written is logged; the answer still holds for this call.
+
+        An answer in this project (WP-439) writes the same rule for the project its question kept (`IN_PROJECT`), never for
+        everywhere and never for where the session is by now, and an allowance for a command with the folders the
+        question named. Where that is not the project the run began in, or it is gone, none is written."""
+        option, facts, of = asked.option, asked.facts, {}
+        if option in policy.IN_PROJECT.values():
+            kept, now = facts.get(IN_PROJECT), self.rules_project(context)
+            if not isinstance(kept, dict) or now is None or kept.get('id') != now['id']:
+                log.info('No rule is written for %s in run %s: the project it was asked in is gone', call.written.name,
+                         context.task_id)
+                return
+            of = {'project_id': now['id']}
+            if option == policy.ALLOW_PROJECT and kept.get('folders') is not None:
+                of['folders'] = kept['folders']
+            option = next(plain for plain, there in policy.IN_PROJECT.items() if there == option)
         if option not in (policy.ALLOW_ALWAYS, policy.ALLOW_SITE, policy.REJECT_ALWAYS):
             return
         if call.risk is None or not self._same(call, facts):
@@ -2714,7 +2764,7 @@ class Executor:
         try:
             context.store(lambda: self.rules.add(effect=effect, profile=profile, added_by='approval',
                                                  added_ref=context.task_id, added_profile=context.profile,
-                                                 keep_deny=True, **named))
+                                                 keep_deny=True, **named, **of))
         except Exception:
             log.warning('The rule answered for %s in run %s could not be written', tool, context.task_id,
                         exc_info=True)

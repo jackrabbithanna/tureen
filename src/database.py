@@ -24,7 +24,7 @@ from .notes_store import MIGRATION as NOTES_MIGRATION, NoteDatabase, PROJECT_MIG
 from .origin_store import MIGRATION as ORIGIN_MIGRATION
 from .project_store import MIGRATION as PROJECT_MIGRATION, ProjectDatabase
 from .recipe_store import RecipeDatabase
-from .rule_store import RuleDatabase
+from .rule_store import PROJECT_MIGRATION as PROJECT_RULES_MIGRATION, RuleDatabase
 from .run_store import RunDatabase
 from .session_states import MIGRATION as SESSION_STATES_MIGRATION
 from .settings_store import SettingsDatabase
@@ -135,8 +135,10 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     # Version 58: when a session's tab was last in view with its run ended: for each there is, now, so that it counts as read
     # (`session_states`).
     SESSION_STATES_MIGRATION,
-    # Version 59: a note may be a project's, and goes with it (`notes_store`). The next is version 60.
+    # Version 59: a note may be a project's, and goes with it (`notes_store`).
     PROJECT_NOTES_MIGRATION,
+    # Version 60: an approval rule may be a project's, and goes with it (`rule_store`). The next is version 61.
+    PROJECT_RULES_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.

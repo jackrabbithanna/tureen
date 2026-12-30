@@ -221,7 +221,7 @@ from ..skills import offered
 from ..tools import contain, finding, memory, paths, starting
 from ..tools import git as git_tool
 from ..tools import target as targets
-from ..tools.executor import can_ask, client_agent, outside_off, released, spent_by
+from ..tools.executor import can_ask, outside_off, released, spent_by
 from ..tools.policy import EDIT_TOOL
 from ..tools.types import (FORGET, NEVER_OUTSIDE, NOTIFY, READ_RESOURCE, READ_RESULT, REMEMBER, ROLE, Caller, ToolContext,
                            how_to_read)
@@ -2012,11 +2012,11 @@ class AgentKind(RunKind):
 
     def plan_denied(self, context, tool: str = plans.NAME) -> bool:
         """Whether a deny rule that binds the run refuses `update_plan`, or the other tool of its switch named
-        (`tools.policy`: a deny rule refuses it whatever the rest says), for every agent of the run."""
-        rules = getattr(self.app.executor, 'rules', None)
+        (`tools.policy`: a deny rule refuses it whatever the rest says), for every agent of the run: one for everywhere, or
+        of the project it began in."""
+        executor = self.app.executor
         try:
-            found = rules.matching(context.profile, tool=tool, own_denies=client_agent(
-                context.profile, context.request)) if rules is not None else []
+            found = executor.rules_for(context, executor.rules_project(context))(tool=tool)
         except ValueError:
             found = []
         return any(rule.get('effect') == 'deny' for rule in found)

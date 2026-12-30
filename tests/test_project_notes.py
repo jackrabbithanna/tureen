@@ -36,7 +36,7 @@ from test_memory import END, Memory, forget, recall, remember
 from test_new_agent import NewAgentCase
 from test_recipe_agent import Case as RecipeAgentCase, for_agent
 from test_skill_calls import SkillCase
-from test_upgrade import UpgradeCase
+from test_upgrade import UpgradeCase, before_rules
 
 MARKUP = '<b>&amp; “all”'
 SOURCES = Path(__file__).resolve().parent.parent / 'src'
@@ -129,6 +129,7 @@ class StoreTests(UpgradeCase):
         db.notes.forget(4, 'Note 3.')  # its number is given to no later one
         kept = db.notes.every()
         with db._get_conn() as conn:
+            before_rules(conn)
             conn.execute('DROP INDEX notes_project')
             conn.execute('ALTER TABLE notes DROP COLUMN project_id')
             conn.execute('PRAGMA user_version=58')
@@ -136,7 +137,7 @@ class StoreTests(UpgradeCase):
         db.close()
         upgraded = self.open()
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (58, SCHEMA_VERSION))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v59-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v60-*.bak'))), 1)
         self.assertEqual(upgraded.notes.every(), kept)
         self.assertEqual([row['project_id'] for row in kept], [None] * 3)
         self.assertEqual([row['id'] for row in upgraded.notes.of(in_folder('/gone'))], [3])
@@ -461,7 +462,7 @@ class MarkedTests(ProjectNotes, test_mcp_agent_runs.Case):
                 with self.subTest(kind=kind, marked=marked):
                     for named in ({'id': project}, {'name': 'Heron'}):
                         counts = asked(kind, marked, 'projects/get', named)['counts']
-                        self.assertEqual(counts, {'sessions': 0, 'drafts': 0, 'collections': 0, **({} if marked else {'notes': 1})})
+                        self.assertEqual(counts, {'sessions': 0, 'drafts': 0, 'collections': 0, 'rules': 0, **({} if marked else {'notes': 1})})
                     if marked:
                         with self.assertRaises(EngineError):
                             asked(kind, marked, 'notes/list', {})

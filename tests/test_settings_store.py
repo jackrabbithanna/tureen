@@ -71,7 +71,12 @@ CREATE TABLE approval_rules(
     added_ref TEXT,
     added_profile TEXT,
     added_at REAL NOT NULL,
-    last_used_at REAL,
+    last_used_at REAL, project_id TEXT REFERENCES projects(id) ON DELETE CASCADE
+    CHECK(project_id IS NULL OR profile = ''),
+    folders TEXT CHECK(CASE
+        WHEN project_id IS NULL OR kind <> 'command' OR effect <> 'allow' THEN folders IS NULL
+        WHEN folders IS NULL OR NOT json_valid(folders) THEN 0
+        ELSE json_type(folders) = 'array' AND json_array_length(folders) > 0 END),
     CHECK((kind = 'tool' AND tool IS NOT NULL AND (host_id IS NULL) = (model IS NULL)
            AND server_id IS NULL AND prefix IS NULL AND site IS NULL)
        OR (kind = 'mcp_tool' AND tool IS NOT NULL AND server_id IS NOT NULL
@@ -82,7 +87,7 @@ CREATE TABLE approval_rules(
            AND host_id IS NULL AND model IS NULL AND server_id IS NULL AND prefix IS NULL)));
 CREATE UNIQUE INDEX approval_rules_key ON approval_rules(
     profile, kind, ifnull(tool, ''), ifnull(host_id, ''), ifnull(model, ''), ifnull(server_id, ''), ifnull(prefix, ''),
-    ifnull(site, ''));
+    ifnull(site, ''), ifnull(project_id, ''));
 CREATE TABLE agent_folders(
     id INTEGER PRIMARY KEY,
     path TEXT NOT NULL UNIQUE,

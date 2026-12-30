@@ -606,13 +606,13 @@ class RuleCallTests(OwnCase):
         self.assertEqual(found, [
             {'id': str(self.tool), 'kind': 'tool', 'effect': 'allow', 'profile': '', 'tool': 'generate_text',
              'hostId': 'a41d', 'model': 'qwen3', 'addedBy': 'approval', 'addedRef': 'run-1', 'addedProfile': 'tab',
-             'addedAt': '1970-01-01T00:16:40.000Z', 'lastUsedAt': '1970-01-01T00:16:43.500Z'},
+             'addedAt': '1970-01-01T00:16:40.000Z', 'lastUsedAt': '1970-01-01T00:16:43.500Z', 'projectId': None},
             {'id': str(self.site), 'kind': 'site', 'effect': 'deny', 'profile': '', 'tool': 'fetch_url',
              'site': 'example.org', 'addedBy': 'approval', 'addedRef': None, 'addedProfile': None,
-             'addedAt': '1970-01-01T00:16:41.000Z', 'lastUsedAt': None},
+             'addedAt': '1970-01-01T00:16:41.000Z', 'lastUsedAt': None, 'projectId': None},
             {'id': str(self.free), 'kind': 'tool', 'effect': 'allow', 'profile': 'mcp', 'tool': 'list_models',
              'hostId': None, 'model': None, 'addedBy': 'import', 'addedRef': 'rules.json', 'addedProfile': None,
-             'addedAt': '1970-01-01T00:16:42.000Z', 'lastUsedAt': None}])
+             'addedAt': '1970-01-01T00:16:42.000Z', 'lastUsedAt': None, 'projectId': None}])
         self.assertEqual(self.call('list_rules'), {'rules': found})
         self.assertEqual(self.call('list_rules', {'kind': 'site'})['rules'], [found[1]])
         self.assertEqual(self.call('list_rules', {'profile': 'mcp'})['rules'], [found[2]])

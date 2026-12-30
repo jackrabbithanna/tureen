@@ -280,15 +280,40 @@ A call the approval settings or rules do not allow by themselves waits for you o
 | **Allow for This Run** | Runs this call and every call like it for the rest of the run, without asking again |
 | **Always Allow** | Runs it and keeps a rule, so calls of this tool are not asked about again |
 | **Always Allow This Site** | In place of Always Allow for a call that reaches an address: keeps a rule for that site |
+| **Always Allow in This Project**, **Always Allow This Site in This Project** | In a session of a project: the same, for that project alone (see [Approvals in a project](#approvals-in-a-project)) |
 | **No** | Refuses this call. The model reads the refusal and carries on |
 | **Never Allow** | Refuses it and keeps a rule that refuses such calls from now on |
+| **Never Allow in This Project** | In a session of a project: the same, for that project alone |
 | **Stop Run** | Ends the run |
 
-A call to an address on this computer or your local network is asked about every time: its card says so and offers only **Allow Once** and **No**. Rules made with **Always Allow** and **Never Allow** are listed and removed in Preferences, on the **Tools** page under **Rules**.
+A call to an address on this computer or your local network is asked about every time: its card says so and offers only **Allow Once** and **No**. Rules made with **Always Allow** and **Never Allow**, for everywhere, are listed and removed in Preferences, on the **Tools** page under **Rules**.
 
 When several calls of one turn wait, each card keeps your choice (**Chosen: …**) until every question of the turn has an answer, and then they are sent together. If another window, or the command that started the run, answered first, the card shows that answer.
 
 A question waits for the setting **Approval wait (seconds)** (`approval.wait_seconds`, 300 unless changed, on the **Tools** page of Preferences). Not answered by then, it is closed as **Not answered**, the call is not run, and the run ends: **Stopped: a question about a tool call was not answered.** One question is an exception: whether the host may [search the web](#web-search-by-the-host). Left unanswered, the run goes on without the search.
+
+### Approvals in a project
+
+In a session of a [project](#in-a-project), a card that offers **Always Allow** or **Never Allow** offers each **in This Project** too, and names the project. Such an answer keeps a rule for that project alone:
+
+- **A Never wins over an Always,** whichever is for the project and whichever for everywhere. A **Never Allow** for everywhere refuses what a project allows, and a **Never Allow in This Project** refuses, in that project, what is allowed everywhere.
+- **It holds in no other project,** and in no session without one. The same rule can stand for two projects and for everywhere, each on its own.
+- **For a command,** **Always Allow in This Project** holds only where the command works in one of the folders the card names, all of them listed, and only while that is a folder of the project. The card does not offer it in a project with no folder, nor where the run works outside the project's folders. A line that goes to another folder first, such as `cd ../other && make check`, is asked about again. The rule goes by the folder the command starts in: it does not stop a command from naming a path in another folder the run may use.
+- **It is for your own work alone.** Neither what the project allows nor what it refuses reaches a [program outside Tureen](mcp-server.md) or an agent one starts. What must bind those too needs a **Never Allow** for everywhere.
+- **A run goes by the project it began in,** and so do its sub-agents, also when you move the session meanwhile. A question answered after that keeps its rule for the project the card names.
+- **Deleting the project** deletes its rules, and the question before says how many. None becomes a rule for everywhere.
+
+What a change does to the commands a project allows:
+
+| Change | What becomes of them |
+| --- | --- |
+| A folder is taken out of the project | They are asked about there again |
+| The last folder is taken out | They hold nowhere. The rules are kept |
+| A folder is added | They do not hold there yet. The next such command there asks, and **Always Allow in This Project** adds the project's folders to the rule |
+| A folder is put back | They hold there again |
+| A session is moved to the project | They hold where its working folder is one the rule names, as for any session |
+
+A **Never Allow in This Project** holds through all of these, in any folder.
 
 ### Which model a role uses
 
@@ -612,7 +637,7 @@ The orchestrator may write its plan as a document, with **Write a Plan** (`write
 - **Asking**: when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands**, **Network access** and **Web search by the host**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**. A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
 - **Limits**: each of the [limits](#limits), for this session's runs, higher or lower than in Preferences. A row shows what the session's runs go by. One you change is the session's own, whatever Preferences says later, until **Reset to Default** on its row gives the session what Preferences says again. The warning under an **Unlimited** row goes by the session's own cost budget and time limit where it has them, and by Preferences' where it does not.
 
-Refusals, **Never Allow** rules, the allowed models and the limits always hold.
+Refusals, **Never Allow** rules, those of the session's project among them, the allowed models and the limits always hold.
 
 ## Saved agents
 

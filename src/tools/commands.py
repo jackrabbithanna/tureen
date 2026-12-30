@@ -606,6 +606,16 @@ def unwrapped(line: Line) -> tuple:
     return tuple(found)
 
 
+# The shell's own that change the folder the commands after them work in.
+MOVES = frozenset(('cd', 'chdir', 'pushd', 'popd'))
+
+
+def moves(line: Line) -> bool:
+    """Whether a line of several commands may change the folder it works in as it goes, so that where it begins does not say
+    where each of them works: `cd ../other && make check`. As well as it is made out, and one run through a wrapper counts."""
+    return len(line.guessed) > 1 and any(command[0] in MOVES for command in unwrapped(line))
+
+
 def words(line: Line) -> Iterator:
     """Every word of the commands a line runs, as well as they are made out (`Line.guessed`), those of a line given to a
     shell's `-c`, `env -S` or `eval` and of `find -exec` among them: (the word, whether it is its command's first,
@@ -912,5 +922,5 @@ def git_refused(line: Line) -> Optional[str]:
 __all__ = ['BARE_TARGETS', 'BLOCKED', 'DEVICE', 'FIND_REFUSED', 'FORK', 'FORK_BOMB', 'Line', 'NESTED', 'NO_PREFIX',
            'NO_PREFIX_SUBCOMMANDS', 'READS', 'REFUSED_LONG', 'Reads', 'SHELLS', 'SUBCOMMANDS', 'WRAPPERS', 'blocked',
            'blocked_text', 'GIT_BRANCH_LISTS', 'GIT_GLOBAL_REFUSED', 'GIT_GREP_REFUSED', 'GIT_READ_REFUSED',
-           'GIT_READS', 'GIT_TAKES', 'GIT_UNOFFERED', 'GIT_UNREAD', 'git_refused', 'parse',
+           'GIT_READS', 'GIT_TAKES', 'GIT_UNOFFERED', 'GIT_UNREAD', 'git_refused', 'moves', 'parse',
            'prefix', 'reads', 'through', 'unasked', 'unwrapped', 'words']

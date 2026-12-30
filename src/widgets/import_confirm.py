@@ -34,7 +34,7 @@ from ..engine.artifacts import read_whole, write_whole
 from ..engine.connection import ConnectionClosed
 from ..engine.errors import ImportNotFoundError
 from ..import_words import (MOST_BYTES, applied_words, details, grouped, kind_title, nothing_words, no_secret_words,
-                            title, too_large_words)
+                            project_rules_words, title, too_large_words)
 from ..settings_registry import default_registry
 from .json_view import json_filter
 from .timeline import plain, visible_line
@@ -254,15 +254,17 @@ class SettingsImports:
                 made = engine.export_settings()
                 data, _media_type = read_whole(engine, made['artifactId'])
                 file.replace_contents(data, None, False, Gio.FileCreateFlags.REPLACE_DESTINATION, None)
-                return file.get_path() or file.get_uri()
+                return file.get_path() or file.get_uri(), made['projectRules']
 
-            def written(path, error):
+            def written(found, error):
                 if self.closed:
                     return
                 if error is not None:
                     said(failure_words(error), True)
                     return
-                said(_('Written: {0}').format(visible_line(path)) + '\n' + no_secret_words(), False)
+                path, left = found
+                said('\n'.join(line for line in (_('Written: {0}').format(visible_line(path)), no_secret_words(),
+                                                 project_rules_words(left)) if line), False)
             self.directory.call(write, written)
         dialog.save(self._window_of(parent), None, chosen)
 

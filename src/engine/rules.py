@@ -12,10 +12,12 @@ class RuleCalls(own.Part):
     """The engine's calls on rules (`Engine` is made of this)."""
 
     def list_rules(self, params: Any = None) -> dict:
-        """`rules/list`: every rule, oldest first; only those of `kind`, and of `profile` ('' or 'mcp'), where
-        given."""
+        """`rules/list`: every rule for everywhere, oldest first, or with `project`, a project's id, every one of that
+        project's alone (none for an id no project has); only those of `kind`, and of `profile` ('' or 'mcp'), where given.
+        So a caller that names no project is never given a project's rule as one for everywhere. Each says its `projectId`,
+        and a project's allowance for a command the `folders` it was given for and those it holds in now (`holdsIn`)."""
         params = own.params('rules/list', self._in(params or {}))
-        rows = self.rule_store.rules(params.get('kind'), params.get('profile'))
+        rows = self.rule_store.rules(params.get('kind'), params.get('profile'), params.get('project'))
         return self._out({'rules': [own.rule(row) for row in rows]})
 
     def delete_rule(self, params: Any) -> dict:

@@ -19977,6 +19977,46 @@ msgid_plural "Its {n} notes are deleted with it."
 msgstr[0] "इसका {n} नोट इसके साथ हट जाता है।"
 msgstr[1] "इसके {n} नोट इसके साथ हट जाते हैं।"
 
+#: src/tools/executor.py
+msgid "Always Allow in This Project"
+msgstr "इस प्रोजेक्ट में हमेशा अनुमति दें"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site in This Project"
+msgstr "इस साइट को इस प्रोजेक्ट में हमेशा अनुमति दें"
+
+#: src/tools/executor.py
+msgid "Never Allow in This Project"
+msgstr "इस प्रोजेक्ट में कभी अनुमति न दें"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "This project: {name}"
+msgstr "यह प्रोजेक्ट: {name}"
+
+#: src/widgets/approval_card.py
+msgid "Always Allow in This Project would hold in these folders alone:"
+msgstr "“इस प्रोजेक्ट में हमेशा अनुमति दें” केवल इन फ़ोल्डरों में लागू होगा:"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for this project alone, for every command that starts with {0}."
+msgstr "केवल इस प्रोजेक्ट के लिए, {0} से शुरू होने वाली हर कमांड का नियम लिखता है।"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{n} approval rule of a project is not in the file."
+msgid_plural "{n} approval rules of projects are not in the file."
+msgstr[0] "प्रोजेक्ट का {n} स्वीकृति नियम फ़ाइल में नहीं है।"
+msgstr[1] "प्रोजेक्टों के {n} स्वीकृति नियम फ़ाइल में नहीं हैं।"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} approval rule is deleted with it."
+msgid_plural "Its {n} approval rules are deleted with it."
+msgstr[0] "इसका {n} स्वीकृति नियम इसके साथ हट जाता है।"
+msgstr[1] "इसके {n} स्वीकृति नियम इसके साथ हट जाते हैं।"
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."

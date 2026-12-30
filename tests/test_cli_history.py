@@ -496,6 +496,13 @@ class SettingsFileTests(HistoryCase):
         self.assertNotIn(b'cli-planted-secret-31d', data)
         self.assertEqual(json.loads(data)['settings'], made['settings'])
 
+    def test_export_says_how_many_rules_of_projects_it_left_out(self):
+        real = type(self.client()).export_settings
+        with patch.object(type(self.client()), 'export_settings', lambda client: {**real(client), 'projectRules': 2}):
+            status, _out, err = self.tureen('settings', 'export', '-o', self.folder)
+        self.assertEqual((status, err.split('\n')[1:]), (statuses.OK, ['tureen: No key or other secret is in the file.',
+                                                                       'tureen: 2 approval rules of projects are not in the file.', '']))
+
     def test_import_says_what_it_set_what_waits_or_that_nothing_changes_and_ends_with_0(self):
         document = dict(self.exported(), settings=[{'key': 'notify.approval', 'profile': '', 'value': False},
                                                    {'key': 'limits.max_turns', 'profile': '', 'value': 7}],

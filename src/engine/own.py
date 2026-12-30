@@ -415,7 +415,9 @@ DEFS.update({
     'settings/clear#result': _object({'changed': FLAG}),
     # The settings file (step 9, WP-227, `settings_file`), stored as an artifact as `sessions/export`'s text is.
     'settings/export#params': _object({}),
-    'settings/export#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0}}),
+    # `projectRules`: how many approval rules are a project's, which the file leaves out.
+    'settings/export#result': _object({'artifactId': ID, 'mediaType': ID, 'size': {'type': 'integer', 'minimum': 0},
+                                       'projectRules': COUNT}),
     # A model's own settings (`model_settings`): its edit format (step 7, WP-181), `tool` unless set apart, and
     # the context size the person gave it (step 14, WP-323), null for none. Its bounds are the engine's to say in words.
     # `fallbacks`: the names of the host's other chat models a gateway may ask in its place, in order (WP-353); that they are
@@ -606,11 +608,14 @@ DEFS.update({
     'Rule': _object({'id': RULE_ID, 'kind': {'enum': list(RULE_KINDS)}, 'effect': {'enum': ['allow', 'deny']},
                      'profile': {'enum': list(RULE_PROFILES)}, 'addedBy': {'enum': list(ADDED_BY)},
                      'addedRef': NULL_TEXT, 'addedProfile': NULL_TEXT, 'addedAt': TIME,
-                     'lastUsedAt': {'oneOf': [{'type': 'null'}, TIME]}},
+                     'lastUsedAt': {'oneOf': [{'type': 'null'}, TIME]}, 'projectId': {'type': ['string', 'null'], 'minLength': 1}},
                     {'tool': NAME, 'hostId': {'type': ['string', 'null'], 'minLength': 1},
                      'model': {'type': ['string', 'null'], 'minLength': 1}, 'serverId': ID,
-                     'prefix': {'type': 'array', 'items': NAME, 'minItems': 1}, 'site': NAME}),
-    'rules/list#params': _object({}, {'kind': {'enum': list(RULE_KINDS)}, 'profile': {'enum': list(RULE_PROFILES)}}),
+                     'prefix': {'type': 'array', 'items': NAME, 'minItems': 1}, 'site': NAME,
+                     # A project's allowance for a command: the folders it was given for, and those it holds in now.
+                     'folders': {'type': 'array', 'items': NAME}, 'holdsIn': {'type': 'array', 'items': NAME}}),
+    'rules/list#params': _object({}, {'kind': {'enum': list(RULE_KINDS)}, 'profile': {'enum': list(RULE_PROFILES)},
+                                      'project': {'type': ['string', 'null'], 'minLength': 1}}),
     'rules/list#result': _object({'rules': {'type': 'array', 'items': _ref('Rule')}}),
     'rules/delete#params': _object({'id': RULE_ID}),
     'rules/delete#result': _object({'deleted': FLAG}),
@@ -737,7 +742,7 @@ DEFS.update({
     'Project': _object({**PROJECT_ROW, 'defaults': {'type': 'object'},
                         'counts': _object({name: {'type': 'integer', 'minimum': 0}
                                            for name in ('sessions', 'drafts', 'collections')},
-                                          {'notes': COUNT})}),
+                                          {'notes': COUNT, 'rules': COUNT})}),
     'projects/list#params': _object({}),
     'projects/list#result': _object({'projects': {'type': 'array', 'items': _ref('ProjectRow')}}),
     'projects/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
@@ -1749,7 +1754,10 @@ def rule(row: dict) -> dict:
     made.update({RULE_FIELDS[name]: row[name] for name in RULE_NAMES[row['kind']]})
     made.update({'addedBy': row['added_by'], 'addedRef': row['added_ref'], 'addedProfile': row['added_profile'],
                  'addedAt': rec.timestamp(row['added_at']),
-                 'lastUsedAt': None if row['last_used_at'] is None else rec.timestamp(row['last_used_at'])})
+                 'lastUsedAt': None if row['last_used_at'] is None else rec.timestamp(row['last_used_at']),
+                 'projectId': row['project_id']})
+    if row['folders'] is not None:
+        made.update({'folders': row['folders'], 'holdsIn': row['holds_in']})
     return made
 
 

@@ -94,11 +94,13 @@ LISTS = {'mcpServers': ('arguments', 'containedFolders'), 'folders': ('binds',),
 
 @dataclass
 class Held:
-    """What the stores hold, as plain data: the stored settings (`settings_store.rows`), the rules' rows, each profile's
+    """What the stores hold, as plain data: the stored settings (`settings_store.rows`), the rows of the rules for everywhere, how
+    many rules each server has, by its id, the projects' among them (`rule_store.of_servers`), each profile's
     allowed models' rows, the roles' rows, the hosts as `hosts/list` gives them, the servers' and the folders' rows, and
     each host type (its `label`, `requires_key`, `key_optional` and `capabilities`) by its name."""
     settings: list
     rules: list
+    server_rules: Mapping[str, int]
     allowed: Mapping[str, list]
     roles: list
     hosts: list
@@ -310,15 +312,12 @@ class _Here:
         self.folders: dict = {}
         for row in held.folders:
             self.folders.setdefault(row['path'], row)
-        # The rules here as the file writes them, by what each names (`_rule_key`); each server's rules, counted.
+        # The rules here as the file writes them, by what each names (`_rule_key`).
         self.rules: dict = {}
-        self.server_rules: dict = {}
         for row in held.rules:
             made = settings_file.rule(row, self.hosts, self.servers)
             if made is not None:
                 self.rules.setdefault(_rule_key(made), made)
-            if row.get('server_id') is not None:
-                self.server_rules[row['server_id']] = self.server_rules.get(row['server_id'], 0) + 1
         self.file_hosts = {(entry['name'], entry['provider']) for entry in document['hosts']}
         self.file_servers = {entry['name'].lower() for entry in document['mcpServers']}
 
@@ -643,7 +642,7 @@ def _server(here: _Here, resets: Callable[[dict, dict], bool], index: int, entry
     if left_out:
         notes.append(_secret_note(left_out))
     if resets(row, given):
-        if here.server_rules.get(row['id']):
+        if here.held.server_rules.get(row['id']):
             notes.append(_('It becomes another program, so what it earned is removed: its approval rules and its '
                            'tools’ settings, and its tools are to be accepted again.'))
         else:

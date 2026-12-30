@@ -94,10 +94,11 @@ class SettingCalls(own.Part):
 
     def export_settings(self, params: Any = None) -> dict:
         """`settings/export`: the settings file of what the stores hold now (`settings_file`), stored as an artifact
-        no run takes; its `artifactId`, `mediaType` and `size`, as `sessions/export` answers. A file that does not
+        no run takes; its `artifactId`, `mediaType` and `size`, as `sessions/export` answers, and `projectRules`, how many
+        approval rules are a project's: the file carries no project, and none of them. A file that does not
         hold to its own schema is the engine's fault: it is not stored, and the call fails."""
         own.params('settings/export', self._in(params or {}))
-        store = self.settings_store
+        store, of_projects = self.settings_store, self.rule_store.in_projects()
         made = settings_file.document(settings_file.members(
             store.registry, store.rows(), self.rule_store.rules(),
             {profile: store.allowed_models(profile) for profile in settings_file.PROFILES}, store.roles(),
@@ -117,7 +118,8 @@ class SettingCalls(own.Part):
         with self._lock:
             self._exports.add(row['id'])
         self.later(EXPORT_SECONDS, lambda: self._drop_export(row['id']))
-        return self._out({'artifactId': row['id'], 'mediaType': settings_file.MEDIA_TYPE, 'size': row['size']})
+        return self._out({'artifactId': row['id'], 'mediaType': settings_file.MEDIA_TYPE, 'size': row['size'],
+                          'projectRules': of_projects})
 
     def get_model_settings(self, params: Any) -> dict:
         """`modelSettings/get`: a model's edit format, with `layer` `model` where it is its own (else null), and the

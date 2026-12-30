@@ -20434,6 +20434,54 @@ msgstr[3] "تُحذف معه ملاحظاته، وعددها {n}."
 msgstr[4] "تُحذف معه ملاحظاته، وعددها {n}."
 msgstr[5] "تُحذف معه ملاحظاته، وعددها {n}."
 
+#: src/tools/executor.py
+msgid "Always Allow in This Project"
+msgstr "السماح دائمًا في هذا المشروع"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site in This Project"
+msgstr "السماح دائمًا لهذا الموقع في هذا المشروع"
+
+#: src/tools/executor.py
+msgid "Never Allow in This Project"
+msgstr "لا تسمح أبدًا في هذا المشروع"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "This project: {name}"
+msgstr "هذا المشروع: {name}"
+
+#: src/widgets/approval_card.py
+msgid "Always Allow in This Project would hold in these folders alone:"
+msgstr "يسري «السماح دائمًا في هذا المشروع» في هذه المجلدات وحدها:"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for this project alone, for every command that starts with {0}."
+msgstr "يكتب قاعدة لهذا المشروع وحده، لكل أمر يبدأ بـ {0}."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{n} approval rule of a project is not in the file."
+msgid_plural "{n} approval rules of projects are not in the file."
+msgstr[0] "لا توجد قواعد موافقة ({n}) لمشاريع خارج الملف."
+msgstr[1] "قاعدة موافقة واحدة ({n}) لمشروع ليست في الملف."
+msgstr[2] "قاعدتا موافقة ({n}) لمشاريع ليستا في الملف."
+msgstr[3] "قواعد موافقة لمشاريع ليست في الملف، وعددها {n}."
+msgstr[4] "قواعد موافقة لمشاريع ليست في الملف، وعددها {n}."
+msgstr[5] "قواعد موافقة لمشاريع ليست في الملف، وعددها {n}."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} approval rule is deleted with it."
+msgid_plural "Its {n} approval rules are deleted with it."
+msgstr[0] "لا تُحذف معه أي قاعدة موافقة ({n})."
+msgstr[1] "تُحذف معه قاعدة موافقته الواحدة ({n})."
+msgstr[2] "تُحذف معه قاعدتا موافقته ({n})."
+msgstr[3] "تُحذف معه قواعد موافقته، وعددها {n}."
+msgstr[4] "تُحذف معه قواعد موافقته، وعددها {n}."
+msgstr[5] "تُحذف معه قواعد موافقته، وعددها {n}."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."

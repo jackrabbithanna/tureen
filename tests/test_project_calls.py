@@ -221,7 +221,7 @@ class ProjectCallTests(ProjectCase):
         with self.assertRaises(InvalidParamsError):
             self.engine.list_sessions({'projectId': project, 'cursor': plain})
         self.call('save_draft', {'draft': {'id': 'd1', 'mode': 'chat', 'revision': 1, 'text': 'Later', 'projectId': project}})
-        self.assertEqual(self.call('get_project', {'id': project})['counts'], {'sessions': 6, 'drafts': 1, 'collections': 1, 'notes': 0})
+        self.assertEqual(self.call('get_project', {'id': project})['counts'], {'sessions': 6, 'drafts': 1, 'collections': 1, 'notes': 0, 'rules': 0})
 
     def test_a_message_makes_its_session_in_the_project_it_names(self):
         project = self.put(name='One')['id']

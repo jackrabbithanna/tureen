@@ -23,7 +23,7 @@ A [ChatGPT](hosts-and-providers.md#chatgpt) host travels as an ordinary host cho
 | Member | What |
 | --- | --- |
 | `settings` | Each setting you set, for every profile or for one: `key`, `profile` (empty for every profile, or `tab`, `cli`, `mcp` or `agent`) and `value`. A limit you left empty has the value `null`: no limit. A setting at its default is not written. Two values hold ids: `mcp_server.agents`, the saved agents outside clients may start, each with its folders and what you allowed it, and `mcp_server.collections`, the collections shared with outside clients |
-| `rules` | The rules kept with **Always Allow** and **Never Allow**, each whole: a tool, an outside server's tool, a command's first words, or a tool's calls to one site |
+| `rules` | The rules kept with **Always Allow** and **Never Allow**, each whole: a tool, an outside server's tool, a command's first words, or a tool's calls to one site. The rules of a [project](agents.md#approvals-in-a-project) are left out, as the file carries no project: the export says how many |
 | `allowedModels` | The models each profile may use, `tab`, `cli`, `mcp` and `agent`, each list whole |
 | `roles` | Each role and the model bound to it for every session; a built-in role only when a model is bound to it |
 | `hosts` | Each host: its name, short name, type, address, whether it is the default, whether it is paid, its two switches for an [Anthropic](hosts-and-providers.md#anthropic) host, its two privacy switches and its region for a [gateway](hosts-and-providers.md#which-providers-a-gateway-may-use), and its [price ceiling](hosts-and-providers.md#a-price-ceiling). A model's own settings, its context size and fallback models, are not in the file |

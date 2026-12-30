@@ -82,10 +82,10 @@ def row(found: dict) -> dict:
 
 
 def whole(found: dict) -> dict:
-    """A project with its defaults, and how much is in it: what a deletion leaves in none, and the `notes` it takes."""
+    """A project with its defaults, and how much is in it: what a deletion leaves in none, and the `notes` and the approval `rules` it takes."""
     return {**row(found), 'defaults': found['defaults'],
             'counts': {'sessions': found['sessions'], 'drafts': found['drafts'], 'collections': len(found['collections']),
-                       'notes': found['notes']}}
+                       'notes': found['notes'], 'rules': found['rules']}}
 
 
 def refused(exc: ProjectError) -> EngineError:
@@ -157,8 +157,8 @@ class ProjectCalls(own.Part):
 
     def get_project(self, params: Any, with_notes: bool = True) -> Optional[dict]:
         """`projects/get`: the project of `id`, or of `name` (case set aside), with its `defaults`, its `collectionIds` and
-        its `counts` (`{sessions, drafts, collections, notes}`: every session, a command's too, the drafts with no session, and the
-        notes kept for the project, left out without `with_notes`: for a caller that may not list them, `calls.own_methods`); null
+        its `counts` (`{sessions, drafts, collections, rules, notes}`: every session, a command's too, the drafts with no session, the
+        project's approval rules, and the notes kept for the project, these left out without `with_notes`: for a caller that may not list them, `calls.own_methods`); null
         where there is none."""
         params = own.params('projects/get', self._in(params))
         found = self.project_store.get(params['id']) if 'id' in params else self.project_store.named(params['name'])
@@ -308,12 +308,14 @@ class ProjectCalls(own.Part):
 
     def delete_project(self, params: Any) -> dict:
         """`projects/delete`: forget a project; whether there was one. Its sessions, drafts and runs are then in none, and its
-        collections stay in the library; the notes kept for it are deleted with it. ProjectBusyError, `data.runs` naming them, while runs that began in it are not
+        collections stay in the library; the notes kept for it and its approval rules are deleted with it. ProjectBusyError, `data.runs` naming them, while runs that began in it are not
         finished. The sessions that were in it are told as changed."""
         project_id = own.params('projects/delete', self._in(params))['id']
-        store = self.project_store
+        store, rules = self.project_store, self.rule_store
         try:  # one job of the one writer, so that no session comes in or goes in between
-            sessions, found, deleted = self.write(lambda: (store.sessions_in(project_id), store.get(project_id), store.delete(project_id)))
+            sessions, found, gone, deleted = self.write(lambda: (
+                store.sessions_in(project_id), store.get(project_id), [str(row['id']) for row in rules.rules(project_id=project_id)],
+                store.delete(project_id)))
         except ProjectError as exc:
             raise refused(exc) from None
         if deleted:
@@ -322,4 +324,6 @@ class ProjectCalls(own.Part):
                 self._sessions_changed(sessions)
             if found is not None and found['notes']:
                 self._changed(own.NOTES_CHANGED, {})
+            if gone:
+                self._changed(own.SETTINGS_CHANGED, {'rules': gone})
         return self._out({'deleted': deleted})

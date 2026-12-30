@@ -20035,6 +20035,46 @@ msgid_plural "Its {n} notes are deleted with it."
 msgstr[0] "Dokezo lake {n} linafutwa pamoja nao."
 msgstr[1] "Madokezo yake {n} yanafutwa pamoja nao."
 
+#: src/tools/executor.py
+msgid "Always Allow in This Project"
+msgstr "Ruhusu kila wakati katika mradi huu"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site in This Project"
+msgstr "Ruhusu tovuti hii kila wakati katika mradi huu"
+
+#: src/tools/executor.py
+msgid "Never Allow in This Project"
+msgstr "Usiruhusu kamwe katika mradi huu"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "This project: {name}"
+msgstr "Mradi huu: {name}"
+
+#: src/widgets/approval_card.py
+msgid "Always Allow in This Project would hold in these folders alone:"
+msgstr "“Ruhusu kila wakati katika mradi huu” ingetumika katika folda hizi pekee:"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for this project alone, for every command that starts with {0}."
+msgstr "Huandika kanuni kwa mradi huu pekee, kwa kila amri inayoanza na {0}."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{n} approval rule of a project is not in the file."
+msgid_plural "{n} approval rules of projects are not in the file."
+msgstr[0] "Kanuni {n} ya idhini ya mradi haimo katika faili."
+msgstr[1] "Kanuni {n} za idhini za miradi hazimo katika faili."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} approval rule is deleted with it."
+msgid_plural "Its {n} approval rules are deleted with it."
+msgstr[0] "Kanuni yake {n} ya idhini inafutwa pamoja nao."
+msgstr[1] "Kanuni zake {n} za idhini zinafutwa pamoja nao."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."

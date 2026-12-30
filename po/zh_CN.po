@@ -19701,6 +19701,44 @@ msgid "Its {n} note is deleted with it."
 msgid_plural "Its {n} notes are deleted with it."
 msgstr[0] "其 {n} 条笔记将随之删除。"
 
+#: src/tools/executor.py
+msgid "Always Allow in This Project"
+msgstr "在此项目中始终允许"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site in This Project"
+msgstr "在此项目中始终允许此网站"
+
+#: src/tools/executor.py
+msgid "Never Allow in This Project"
+msgstr "在此项目中永不允许"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "This project: {name}"
+msgstr "此项目：{name}"
+
+#: src/widgets/approval_card.py
+msgid "Always Allow in This Project would hold in these folders alone:"
+msgstr "“在此项目中始终允许”仅在以下文件夹中有效："
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for this project alone, for every command that starts with {0}."
+msgstr "仅为此项目，为每个以 {0} 开头的命令写入一条规则。"
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{n} approval rule of a project is not in the file."
+msgid_plural "{n} approval rules of projects are not in the file."
+msgstr[0] "项目的 {n} 条审批规则不在文件中。"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} approval rule is deleted with it."
+msgid_plural "Its {n} approval rules are deleted with it."
+msgstr[0] "其 {n} 条审批规则将随之删除。"
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."

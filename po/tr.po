@@ -19996,6 +19996,46 @@ msgid_plural "Its {n} notes are deleted with it."
 msgstr[0] "Projenin {n} notu da onunla birlikte silinir."
 msgstr[1] "Projenin {n} notu da onunla birlikte silinir."
 
+#: src/tools/executor.py
+msgid "Always Allow in This Project"
+msgstr "Bu projede her zaman izin ver"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site in This Project"
+msgstr "Bu siteye bu projede her zaman izin ver"
+
+#: src/tools/executor.py
+msgid "Never Allow in This Project"
+msgstr "Bu projede asla izin verme"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "This project: {name}"
+msgstr "Bu proje: {name}"
+
+#: src/widgets/approval_card.py
+msgid "Always Allow in This Project would hold in these folders alone:"
+msgstr "“Bu projede her zaman izin ver” yalnızca şu klasörlerde geçerli olur:"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for this project alone, for every command that starts with {0}."
+msgstr "Yalnızca bu proje için, {0} ile başlayan her komuta bir kural yazar."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{n} approval rule of a project is not in the file."
+msgid_plural "{n} approval rules of projects are not in the file."
+msgstr[0] "Bir projenin {n} onay kuralı dosyada yok."
+msgstr[1] "Projelerin {n} onay kuralı dosyada yok."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} approval rule is deleted with it."
+msgid_plural "Its {n} approval rules are deleted with it."
+msgstr[0] "Projenin {n} onay kuralı da onunla birlikte silinir."
+msgstr[1] "Projenin {n} onay kuralı da onunla birlikte silinir."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."

@@ -20149,6 +20149,48 @@ msgstr[0] "Його {n} нотатку буде видалено разом із
 msgstr[1] "Його {n} нотатки буде видалено разом із ним."
 msgstr[2] "Його {n} нотаток буде видалено разом із ним."
 
+#: src/tools/executor.py
+msgid "Always Allow in This Project"
+msgstr "Завжди дозволяти в цьому проєкті"
+
+#: src/tools/executor.py
+msgid "Always Allow This Site in This Project"
+msgstr "Завжди дозволяти цей сайт у цьому проєкті"
+
+#: src/tools/executor.py
+msgid "Never Allow in This Project"
+msgstr "Ніколи не дозволяти в цьому проєкті"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "This project: {name}"
+msgstr "Цей проєкт: {name}"
+
+#: src/widgets/approval_card.py
+msgid "Always Allow in This Project would hold in these folders alone:"
+msgstr "«Завжди дозволяти в цьому проєкті» діятиме лише в цих папках:"
+
+#: src/widgets/approval_card.py
+#, python-brace-format
+msgid "Writes a rule for this project alone, for every command that starts with {0}."
+msgstr "Записує правило лише для цього проєкту, для кожної команди, що починається з {0}."
+
+#: src/import_words.py
+#, python-brace-format
+msgid "{n} approval rule of a project is not in the file."
+msgid_plural "{n} approval rules of projects are not in the file."
+msgstr[0] "{n} правила схвалення проєктів немає у файлі."
+msgstr[1] "{n} правил схвалення проєктів немає у файлі."
+msgstr[2] "{n} правил схвалення проєктів немає у файлі."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} approval rule is deleted with it."
+msgid_plural "Its {n} approval rules are deleted with it."
+msgstr[0] "Його {n} правило схвалення буде видалено разом із ним."
+msgstr[1] "Його {n} правила схвалення буде видалено разом із ним."
+msgstr[2] "Його {n} правил схвалення буде видалено разом із ним."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."

@@ -382,7 +382,7 @@ class SettingsFileExampleTests(unittest.TestCase):
     def test_imported_into_an_empty_store_it_applies_one_switch_and_the_rest_waits_as_the_page_says(self):
         registry = default_registry()
         held = settings_changes.Held(
-            settings=[], rules=[], allowed={}, roles=[], hosts=[], servers=[], folders=[],
+            settings=[], rules=[], server_rules={}, allowed={}, roles=[], hosts=[], servers=[], folders=[],
             types=dict(PROVIDERS))
         plan = settings_changes.plan(self.document(), registry, held, lambda path: (path, None))
         self.assertEqual([entry['key'] for entry in plan.apply], ['notify.reply_finished'])
