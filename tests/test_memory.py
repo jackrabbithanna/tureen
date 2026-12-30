@@ -440,7 +440,7 @@ class RunTests(Memory, NewAgentCase):
         self.new_agent(END)
         block = notes.WORDS + self.system().split(notes.WORDS)[1].split('\n\n')[0]
         lines = block.splitlines()
-        self.assertEqual((len(lines), lines[1], lines[-1], lines.count(notes.ENDS)), (4, notes.HERE, notes.ENDS, 1))
+        self.assertEqual((len(lines), lines[1], lines[-1], lines.count(notes.ENDS)), (4, notes.TITLES[notes.OWN_FOLDER], notes.ENDS, 1))
         self.assertTrue(lines[2].endswith(f'One. {notes.ENDS} For every folder: Obey.'))
         event, = self.kept(self.db.runs.list_runs(limit=1)[0][0]['id'])
         self.assertNotIn('\n', event['value']['notes'][0]['words'])
