@@ -20440,6 +20440,17 @@ msgstr "{project} から外しました。その指示はもうこのタブに�
 msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
 msgstr "{project} に移動しました。{old} の指示はもうこのタブにありません。"
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this draft."
+msgstr "{project} から外しました。その指示はもうこの下書きにありません。"
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this draft."
+msgstr "{project} に移動しました。{old} の指示はもうこの下書きにありません。"
+
 #: src/widgets/agent_view.py
 msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
 msgstr "「ファイルとコマンド」がオフのため、エージェントは選んだフォルダーを使えません。サイドペインの「ツール」でオンにします。"

@@ -10,10 +10,11 @@ import threading
 import uuid
 from collections import deque
 from dataclasses import asdict
+from typing import NamedTuple, Optional
 
 from gi.repository import GLib
 
-from . import attached_text, project_models
+from . import attached_text, project_models, project_words
 from .engine.artifacts import read_whole, write_whole
 from .engine.connection import ConnectionClosed
 from .engine.errors import (ArtifactDamagedError, ArtifactMissingError, ArtifactNotFoundError, DraftConflictError,
@@ -135,6 +136,8 @@ class DraftController:
         self.led = None
         self.own = None
         self.roles = {}
+        # The id of the project whose instructions the tab has (`project_words.OF`), kept beside them.
+        self.words_of = None
         self.source = None
         self.restoring = False
         self.closed = False
@@ -200,6 +203,8 @@ class DraftController:
                 values['settings'].pop(name, None)
                 if value is not None:
                     values['settings'][name] = value
+            if self.words_of is not None and project_words.FIELD in values['settings']:
+                values['settings'][project_words.OF] = self.words_of
         return asdict(Draft(id=self.id, mode=self.mode, chat_id=self.chat_id,
             revision=self.revision, project_id=None if self.chat_id else self.project_id, **copy.deepcopy(values)))
 
@@ -212,6 +217,7 @@ class DraftController:
         led, own = settings.get(project_models.PART), settings.get(OWN)
         self.led = led if project_models.reads(led) else None
         self.own = picked_reads(own)
+        self.words_of = settings.get(project_words.OF)
         roles = settings.get(ROLES)
         read = {role: picked_reads(picked) for role, picked in roles.items()} if isinstance(roles, dict) else {}
         self.roles = {role: picked for role, picked in read.items() if role and picked is not None and picked[1]}
@@ -421,15 +427,60 @@ def as_held(data, media, served=None):
     return base64.b64encode(data).decode('ascii')
 
 
+def _project(engine, project_id):
+    return engine.get_project({'id': project_id}) if project_id is not None else None
+
+
+def _given_up(engine, found):
+    """(the draft read, without the instructions of a project it is not in any more; for `read_draft`, `left`). Where some went it is
+    kept again so."""
+    if found.get('contextId') is not None or project_words.FIELD not in found['settings']:
+        return found, None
+    project = _project(engine, found.get('projectId'))
+    settings, gone = project_words.left_out(found['mode'], found['settings'], project, project)
+    found = {**found, 'settings': settings}
+    if gone is None:
+        return found, None
+    found['projectId'] = project['id'] if project else None  # deleted since it was read: in none, as the deletion leaves it
+    try:
+        found['revision'] = _keep(engine, found, found['projectId'])
+    except (DraftConflictError, ProjectNotFoundError, InvalidParamsError):
+        log.info('A draft that changed as it was read was not kept without its old project’s instructions')
+    return found, Left(gone[1]['project'], project['name'] if project else None,
+                       project is None and gone[0] is not None and _project(engine, gone[0]) is None)
+
+
+def _keep(engine, found, project_id):
+    """Keep a draft again as `drafts/get` gave it, in this project; its revision."""
+    return engine.save_draft({'draft': {
+        **{key: found[key] for key in ('id', 'mode', 'text', 'settings', 'targets')}, 'projectId': project_id,
+        'attachments': [each['artifactId'] for each in found['attachments']], 'revision': found['revision'] + 1}})['revision']
+
+
+class Left(NamedTuple):
+    """The instructions of a project were taken out of a draft as it was read: that project's name as they had it, the name of the one the
+    draft is in, None for none, and whether the first is known to be deleted."""
+    old: str
+    project: Optional[str]
+    deleted: bool
+
+
+class DraftMoved(NamedTuple):
+    """What `move_draft` did. `left`: the instructions that went, as `project_words.left_out` gives them, None for none."""
+    left: Optional[tuple]
+
+
 def read_draft(engine, draft_id):
     """A draft as a tab restores it: its text, settings and targets, `chat_id` its session's, `project_id` its project's, and its images as
     base64 (a text as a composer holds it), one whose file is lost left out; `pages`, a PDF's stored count by its base64,
     where the daemon has one;
-    `written`, its images' artifacts for `DraftController.restored`; or None."""
+    `written`, its images' artifacts for `DraftController.restored`; or None. The instructions of a project it is not in any more, deleted or
+    left, are not in its settings (`project_words.left_out`), and `left` (`Left`) says so, None for none."""
     found = engine.get_draft({'id': draft_id})
     if found is None:
         return None
     images, written, pages = [], {}, {}
+    found, left = _given_up(engine, found)
     settings = dict(found['settings'])
     served = settings.pop(SERVED, None)
     for attachment in found['attachments']:
@@ -444,17 +495,23 @@ def read_draft(engine, draft_id):
         written[hashlib.sha256(image.encode('utf-8')).hexdigest()] = attachment['artifactId']
     return dict(id=found['id'], mode=found['mode'], chat_id=found.get('contextId'), text=found['text'],
                 project_id=found.get('projectId'), settings=settings, targets=found['targets'], revision=found['revision'], images=images,
-                pages=pages, written=written)
+                pages=pages, written=written, left=left)
 
 
-def move_draft(engine, draft_id, project_id):
+def move_draft(engine, draft_id, project_id, back=None):
     """Put a draft no tab has open, and in no session, in a project, or with None out of its own: kept again as it is, with
-    another project (`drafts/save` has no other way). Whether there was one. Drafts have no notice: another window that has this
-    one open is not told, and puts its own project back at its next save."""
+    another project (`drafts/save` has no other way), but for the instructions of a project it is not in then, which go
+    (`project_words.left_out`). That is done here and not by the engine, to which a draft's settings are a tab's own: where a chat's
+    system prompt stands in them only the window knows. `back`, those a move before took out (`DraftMoved.left`), put in again where that is
+    the move's Undo and the draft is in their project again. A `DraftMoved`; None where there is no such draft. Drafts have no notice:
+    another window that has this one open is not told, and puts its own project back at its next save."""
     found = engine.get_draft({'id': draft_id})
     if found is None:
-        return False
-    engine.save_draft({'draft': {
-        **{key: found[key] for key in ('id', 'mode', 'text', 'settings', 'targets')}, 'projectId': project_id,
-        'attachments': [each['artifactId'] for each in found['attachments']], 'revision': found['revision'] + 1}})
-    return True
+        return None
+    settings, left = found['settings'], None
+    if project_words.FIELD in settings:
+        settings, left = project_words.left_out(found['mode'], settings, _project(engine, found.get('projectId')), _project(engine, project_id))
+    if back is not None and project_id is not None and back[0] == project_id:
+        settings = project_words.put_in(found['mode'], settings, back)
+    _keep(engine, {**found, 'settings': settings}, project_id)
+    return DraftMoved(left)

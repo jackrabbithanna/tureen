@@ -18,7 +18,7 @@ one it is, is looked up at each step (`Moves._where`): a tab may get its session
 asked for by a question of its own, which follows the one above where that is asked. The toast then says that the settings are in the
 tab, with no Undo, since leaving a project puts none of them back. The instructions of the project it leaves go with that, which the
 toast says, and its Undo puts them back. A closed draft moved from its row takes nothing and asks nothing, also when it is opened
-later.
+later, but it gives back the instructions of the project it leaves as a tab does (`drafts.move_draft`), with the same Undo.
 
 Where another window has the same draft open, that window's next save puts its own project back: a draft has no notice, so it is
 not told of the move."""
@@ -286,7 +286,7 @@ class Moves:
     def _make(self, moved: Moved, project_id: Optional[str], effects: Optional[dict] = None, asked: bool = False,
               back: bool = False, left: Optional[tuple] = None) -> None:
         """The move itself; unless it was `asked`, a toast says it, with Undo, which is a move `back`: a tab takes nothing then but the
-        instructions it gave back (`left`, `Giving.left`)."""
+        instructions it gave back (`left`, `Giving.left`), and a closed draft too."""
         if self.window._shutting_down:
             return
         engine, (session, draft, tab) = self.engine, self._where(moved)
@@ -295,22 +295,25 @@ class Moves:
         else:
             old = self.directory.project(moved.project_id) if moved.project_id is not None else None
 
-        def work() -> Optional[dict]:
-            """The project it is moved to, as its toast names it."""
+        def work() -> tuple:
+            """(the project it is moved to, as its toast names it; the instructions a closed draft gave back)"""
             found = engine.get_project({'id': project_id}) if project_id is not None else None
             if session is not None:
                 engine.update_session({'contextId': session, 'projectId': project_id})
-                return found
+                return found, None
             # A draft may be in an archived project, so the engine does not refuse to put one there: it is refused here.
             if project_id is not None and found is None:
                 raise ValueError(_('There is no such project.'))
             if found is not None and found['archivedAt'] is not None:
                 raise ValueError(_('The project {name} is archived. Make it active again first.').format(name=found['name']))
-            if draft is not None and not move_draft(engine, draft, project_id):
+            if draft is None:
+                return found, None
+            made = move_draft(engine, draft, project_id, left if back else None)
+            if made is None:
                 raise SessionNotFoundError(_('Conversation no longer exists.'), {'draftId': draft})
-            return found
+            return found, made.left
 
-        def done(new: Optional[dict], error: Any) -> None:
+        def done(result: Optional[tuple], error: Any) -> None:
             if self.window._shutting_down:
                 return
             if error is not None:
@@ -327,7 +330,8 @@ class Moves:
                 tab.project.put(project_id)
                 if back:
                     tab.project.giving.back(left)
-            gone = tab.project.giving.left if tab is not None and not back else None
+            new, given_back = result or (None, None)
+            gone = None if back else tab.project.giving.left if tab is not None else given_back
             self._moved(moved, project_id)
             if self._toasted is not None:
                 self._toasted.dismiss()  # its Undo is of a move before this one
@@ -336,7 +340,7 @@ class Moves:
                     new, lambda used: self._toast(moved, old, new, used, gone) if used or gone or not asked else None):
                 return
             if gone or not asked:
-                self._toast(moved, old, new, left=gone)
+                self._toast(moved, old, new, left=gone, closed=draft is not None)
         self.directory.call(work, done)
 
     def _moved(self, moved: Moved, project_id: Optional[str]) -> None:
@@ -351,8 +355,9 @@ class Moves:
             self.window.load_history_sidebar()
 
     def _toast(self, moved: Moved, old: Optional[dict], new: Optional[dict], used: bool = False,
-               left: Optional[tuple] = None) -> None:
-        """`used`: the project's settings are in the tab. `left`: the instructions of the one it was in are not any more."""
+               left: Optional[tuple] = None, closed: bool = False) -> None:
+        """`used`: the project's settings are in the tab. `left`: the instructions of the one it was in are not any more; `closed`, it is a
+        draft no tab has open."""
         if self.window._shutting_down:
             return
         if new is not None and used:
@@ -361,13 +366,16 @@ class Moves:
         if new is not None:
             words = _('Moved to {project}').format(project=visible_line(new['name']))
             if left is not None:
-                words = _('Moved to {project}. The instructions of {old} are no longer in this tab.').format(
-                    project=visible_line(new['name']), old=visible_line(left[1]['project']))
+                words = (_('Moved to {project}. The instructions of {old} are no longer in this draft.') if closed else _(
+                    'Moved to {project}. The instructions of {old} are no longer in this tab.')).format(
+                        project=visible_line(new['name']), old=visible_line(left[1]['project']))
         elif old is not None:
             words = _('Removed from {project}').format(project=visible_line(old['name']))
             if left is not None:
-                words = _('Removed from {project}. Its instructions are no longer in this tab.').format(
-                    project=visible_line(old['name']))
+                # An older draft may have had those of a project before that one.
+                name = old['name'] if left[0] == old['id'] else left[1]['project']
+                words = (_('Removed from {project}. Its instructions are no longer in this draft.') if closed else _(
+                    'Removed from {project}. Its instructions are no longer in this tab.')).format(project=visible_line(name))
         else:
             return
         toast = Adw.Toast(title=words, use_markup=False)

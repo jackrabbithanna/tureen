@@ -15,7 +15,8 @@ one question more. A closed draft moved from its row in the sidebar takes nothin
 **While a message is on its way** nothing is taken and nothing asked: the session it makes has begun with what the tab had.
 
 **A tab that leaves its project before its first run** gives back that project's instructions (`leave`), which were never the
-tab's own; Undo puts them back. The rest it took stays. A session that has run keeps its copy.
+tab's own; Undo puts them back. A closed draft gives them back as it is moved, or as it is opened where its project was
+deleted (`drafts`, `opened`). The rest it took stays. A session that has run keeps its copy.
 
 **Before a model is used that is not what the person knew its host as** (`Says`, `Giving.ask_models`), in a project or in none: what the
 default kept of its models goes with the message that makes the session, and the engine refuses a message whose model is far or paid where
@@ -349,16 +350,26 @@ class Giving(AsksModels):
 
     def say_left(self) -> None:
         """That the instructions of the project it left are gone, where no move's own toast says it."""
-        if self.left is None or not self._there():
-            return
-        old, project = visible_line(self.left[1]['project']), self.button.project
+        if self.left is not None and self._there():
+            project = self.button.project
+            self._say_gone(self.left[1]['project'], project['name'] if project is not None else None)
+
+    def _say_gone(self, old: str, project: Optional[str]) -> None:
+        old = visible_line(old)
         toast(self.tab, _('Removed from {project}. Its instructions are no longer in this tab.').format(project=old)
               if project is None else _('Moved to {project}. The instructions of {old} are no longer in this tab.').format(
-                  project=visible_line(project['name']), old=old))
+                  project=visible_line(project), old=old))
+
+    def opened(self, left: Any) -> None:
+        """The tab was opened with a draft that had instructions of a project it is not in any more (`drafts.Left`)."""
+        if left.deleted:
+            toast(self.tab, _('“{project}” was deleted. This draft is in no project now.').format(project=visible_line(left.old)))
+        self._say_gone(left.old, left.project)
 
     def back(self, left: Optional[tuple]) -> None:
         """Undo of a move out of a project (`left`, as that move had it): the tab is in it again, with its instructions."""
-        if left is not None and self._here(left[0]) and not self._busy():
+        if left is not None and left[0] is not None and self._here(left[0]) and not self._busy():
+            self.tab.draft.words_of = left[0]
             self.tab.put_back(left[1])
             self.tab.draft.changed()
 
@@ -417,6 +428,8 @@ class Giving(AsksModels):
             draft.led = project_models.part(found.project['id'], led.get('target'), led.get('roles'))
             if found.has_agent:
                 draft.roles = {}  # the roles are the project's agent's now
+        if found.instructions is not None:
+            self.tab.draft.words_of = found.project['id']
         if found.anything or new:
             self.tab.take_project(found, untouched)
         if found.agent_gone is not None and not found.has_agent or found.model_gone is not None and self.tab.draft.own is not None:

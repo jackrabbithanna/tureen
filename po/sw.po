@@ -20783,6 +20783,17 @@ msgstr "Imeondolewa kwenye {project}. Maelekezo yake hayapo tena kwenye kichupo 
 msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
 msgstr "Imehamishiwa kwenye {project}. Maelekezo ya {old} hayapo tena kwenye kichupo hiki."
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this draft."
+msgstr "Imeondolewa kwenye {project}. Maelekezo yake hayapo tena kwenye rasimu hii."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this draft."
+msgstr "Imehamishiwa kwenye {project}. Maelekezo ya {old} hayapo tena kwenye rasimu hii."
+
 #: src/widgets/agent_view.py
 msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
 msgstr "Faili na Amri imezimwa, kwa hivyo wakala hawezi kutumia folda iliyochaguliwa. Huwashwa chini ya Zana kwenye kidirisha cha pembeni."

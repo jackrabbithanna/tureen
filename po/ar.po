@@ -21274,6 +21274,17 @@ msgstr "أُزيلت من {project}. لم تعد تعليماته في علام�
 msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
 msgstr "نُقلت إلى {project}. لم تعد تعليمات {old} في علامة التبويب هذه."
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this draft."
+msgstr "أُزيلت من {project}. لم تعد تعليماته في هذه المسودة."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this draft."
+msgstr "نُقلت إلى {project}. لم تعد تعليمات {old} في هذه المسودة."
+
 #: src/widgets/agent_view.py
 msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
 msgstr "«الملفات والأوامر» متوقفة، لذا لا يستطيع الوكيل استخدام المجلد المختار. تُفعَّل ضمن «الأدوات» في اللوحة الجانبية."

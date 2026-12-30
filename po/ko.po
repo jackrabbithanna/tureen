@@ -20443,6 +20443,17 @@ msgstr "{project}에서 제거했습니다. 이제 이 탭에 그 지시문이 �
 msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
 msgstr "{project}(으)로 이동했습니다. 이제 이 탭에 {old}의 지시문이 없습니다."
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this draft."
+msgstr "{project}에서 제거했습니다. 이제 이 초안에 그 지시문이 없습니다."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this draft."
+msgstr "{project}(으)로 이동했습니다. 이제 이 초안에 {old}의 지시문이 없습니다."
+
 #: src/widgets/agent_view.py
 msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
 msgstr "파일 및 명령이 꺼져 있어 에이전트가 선택한 폴더를 사용할 수 없습니다. 사이드 창의 도구에서 켭니다."

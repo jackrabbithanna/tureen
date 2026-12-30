@@ -1202,6 +1202,8 @@ class TureenWindow(Adw.ApplicationWindow):
                     from .widgets.chat_view import ChatTab
                     self._add_tab(ChatTab(self.context, self.context.engine, draft=draft,
                                           mode='generate' if draft['mode'] == 'generate' else 'chat'))
+                if draft.get('left') is not None:
+                    next(tab for tab in self.tabs() if tab.draft.id == draft['id']).project.giving.opened(draft['left'])
             return False
         self.context.services.control.submit(read)
 

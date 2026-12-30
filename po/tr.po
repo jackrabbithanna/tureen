@@ -20746,6 +20746,17 @@ msgstr "{project} projesinden çıkarıldı. Yönergeleri artık bu sekmede değ
 msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
 msgstr "{project} projesine taşındı. {old} yönergeleri artık bu sekmede değil."
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this draft."
+msgstr "{project} projesinden çıkarıldı. Yönergeleri artık bu taslakta değil."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this draft."
+msgstr "{project} projesine taşındı. {old} yönergeleri artık bu taslakta değil."
+
 #: src/widgets/agent_view.py
 msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
 msgstr "Dosyalar ve Komutlar kapalı, bu yüzden ajan seçilen klasörü kullanamaz. Yan bölmede Araçlar altında açılır."

@@ -20825,6 +20825,17 @@ msgstr "Αφαιρέθηκε από το {project}. Οι οδηγίες του �
 msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
 msgstr "Μετακινήθηκε στο {project}. Οι οδηγίες του {old} δεν είναι πλέον σε αυτήν την καρτέλα."
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this draft."
+msgstr "Αφαιρέθηκε από το {project}. Οι οδηγίες του δεν είναι πλέον σε αυτό το πρόχειρο."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this draft."
+msgstr "Μετακινήθηκε στο {project}. Οι οδηγίες του {old} δεν είναι πλέον σε αυτό το πρόχειρο."
+
 #: src/widgets/agent_view.py
 msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
 msgstr "Τα Αρχεία και εντολές είναι ανενεργά, οπότε ο πράκτορας δεν μπορεί να χρησιμοποιήσει τον επιλεγμένο φάκελο. Ενεργοποιούνται στα Εργαλεία του πλευρικού πλαισίου."

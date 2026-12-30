@@ -20833,6 +20833,17 @@ msgstr "Retiré de {project}. Ses instructions ne sont plus dans cet onglet."
 msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
 msgstr "Déplacé vers {project}. Les instructions de {old} ne sont plus dans cet onglet."
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this draft."
+msgstr "Retiré de {project}. Ses instructions ne sont plus dans ce brouillon."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this draft."
+msgstr "Déplacé vers {project}. Les instructions de {old} ne sont plus dans ce brouillon."
+
 #: src/widgets/agent_view.py
 msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
 msgstr "Fichiers et commandes est désactivé, l’agent ne peut donc pas utiliser le dossier choisi. Il s’active sous Outils dans le volet latéral."

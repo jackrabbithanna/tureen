@@ -47,7 +47,7 @@ The list has the project used last first, and says how many of its sessions wait
 **Delete…** says what goes and what stays, with how many of each, before anything is deleted:
 
 - **Deleted with it:** its notes and its approval rules, for good, and its description, defaults and instructions. None of them comes to hold everywhere.
-- **Kept:** its sessions and drafts, which are then in no project; its collections, which stay in the library; and everything in its folders. A session keeps the settings and the instructions it took from the project.
+- **Kept:** its sessions and drafts, which are then in no project; its collections, which stay in the library; and everything in its folders. A session keeps the settings and the instructions it took from the project. A draft not sent yet loses the project's instructions, which its tab says when you open it, and keeps the rest; a chat's **System prompt** that you changed is yours and stays.
 
 A project made later under the same name begins with nothing of the old one.
 
@@ -158,7 +158,7 @@ The project's page lists what is kept under **Defaults**, with **Clear** for eac
 
 A tab moved into a project before its first message or run takes what a new one would, if you changed no setting in it. If you did, Tureen asks **Use the settings of “…”?** and names what would be replaced: **Keep My Settings** or **Use the Project’s**. What you wrote and attached stays either way, and so does the move. **Use the Project’s** leaves the tools' switches as they are where the project names none.
 
-A tab that leaves a project before its first run gives back that project's instructions, which the message at the bottom says; **Undo** puts them back. A chat does so where you did not change them. The other settings stay. A closed draft moved from its row in the sidebar takes nothing from the project, also when you open it later. A session that has had a run keeps its settings and its copy of the project's instructions.
+A tab that leaves a project before its first run gives back that project's instructions, which the message at the bottom says; **Undo** puts them back. A chat does so where you did not change them. The other settings stay. A closed draft moved from its row in the sidebar gives back the instructions of the project it leaves in the same way, with the same message and **Undo**, and takes nothing from the project it is moved to, also when you open it later. A draft from an earlier version that still has the instructions of a project it is not in loses them when you open it, and its tab says so. A session that has had a run keeps its settings and its copy of the project's instructions.
 
 ### A default that is gone or leads elsewhere
 

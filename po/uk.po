@@ -20921,6 +20921,17 @@ msgstr "Вилучено з {project}. Його інструкцій більш�
 msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
 msgstr "Переміщено до {project}. Інструкцій {old} більше немає в цій вкладці."
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this draft."
+msgstr "Вилучено з {project}. Його інструкцій більше немає в цій чернетці."
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this draft."
+msgstr "Переміщено до {project}. Інструкцій {old} більше немає в цій чернетці."
+
 #: src/widgets/agent_view.py
 msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
 msgstr "«Файли й команди» вимкнено, тому агент не може користуватися вибраною текою. Це вмикається в розділі «Інструменти» бічної області."

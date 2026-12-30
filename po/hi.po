@@ -20725,6 +20725,17 @@ msgstr "{project} से हटाया गया। उसके निर्�
 msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
 msgstr "{project} में ले जाया गया। {old} के निर्देश अब इस टैब में नहीं हैं।"
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this draft."
+msgstr "{project} से हटाया गया। उसके निर्देश अब इस मसौदे में नहीं हैं।"
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this draft."
+msgstr "{project} में ले जाया गया। {old} के निर्देश अब इस मसौदे में नहीं हैं।"
+
 #: src/widgets/agent_view.py
 msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
 msgstr "फ़ाइलें और कमांड बंद है, इसलिए एजेंट चुने हुए फ़ोल्डर का उपयोग नहीं कर सकता। इसे साइड पेन में टूल के अंतर्गत चालू किया जाता है।"

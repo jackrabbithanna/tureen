@@ -20426,6 +20426,17 @@ msgstr "已从 {project} 中移除。其指示已不在此标签页中。"
 msgid "Moved to {project}. The instructions of {old} are no longer in this tab."
 msgstr "已移动到 {project}。{old} 的指示已不在此标签页中。"
 
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Removed from {project}. Its instructions are no longer in this draft."
+msgstr "已从 {project} 中移除。其指示已不在此草稿中。"
+
+#. Translators: {old} is the project the tab was in before.
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Moved to {project}. The instructions of {old} are no longer in this draft."
+msgstr "已移动到 {project}。{old} 的指示已不在此草稿中。"
+
 #: src/widgets/agent_view.py
 msgid "Files and Commands is off, so the agent cannot use the folder chosen. It is switched on under Tools in the side pane."
 msgstr "“文件和命令”已关闭，因此智能体无法使用所选文件夹。可在侧边窗格的“工具”下开启。"
