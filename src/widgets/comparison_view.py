@@ -11,6 +11,7 @@ import copy
 import json
 import uuid
 from dataclasses import replace
+from functools import partial
 from types import SimpleNamespace
 from gi.repository import Adw, Gtk, GObject, GLib, Gio, Pango
 from ..bubbles import AiBubble
@@ -18,7 +19,7 @@ from ..comparison import EngineTargets, check_targets, run_from_tree, send_param
 from ..context import describe_context
 from ..drafts import DraftController, attach, read_draft, read_image
 from ..engine import records as rec
-from ..engine.errors import EngineError, TaskNotCancelableError
+from ..engine.errors import EngineError, ProjectModelsError, TaskNotCancelableError
 from ..engine.reader import MESSAGE, Follower, SessionReader, find
 from ..records import ModelTarget, RequestSettings
 from ..sending import ComposerInput
@@ -26,6 +27,7 @@ from ..structured import InvalidSchema
 from ..tab import ChatEditor
 from .model_target import TargetPicker
 from .project_button import ProjectButton
+from .project_defaults import Choices
 from .queued_run import QueuedRun, last_run
 from .run_split import RUN_AREA_LEAST
 from .source_views import SourcesView
@@ -128,6 +130,7 @@ class ComparisonTab(Gtk.Box):
         self._found = None
         self._wide = None
         self.targets = []
+        self.choices = Choices(self)  # the models the person chose for them
         # The targets as last chosen, once every picker has settled on a model; None until then.
         self._chosen = None
         self.editor = ChatEditor(context, 'comparison', discover_models=False)  # no tools; its targets are here
@@ -199,7 +202,7 @@ class ComparisonTab(Gtk.Box):
 
     def read_draft(self):
         value = self.editor.read_draft()
-        value['targets'] = [picker.value() for picker in self.targets]
+        value['targets'] = self.choices.drafted()
         return value
 
     def restore_draft(self, draft):
@@ -237,6 +240,7 @@ class ComparisonTab(Gtk.Box):
         if len(self.targets) >= 4:
             return
         picker = TargetPicker(self.context, self._targets_changed, target)
+        self.choices.watch(picker)
         self.targets.append(picker)
         self.target_box.append(picker)
         self._targets_changed()
@@ -349,13 +353,14 @@ class ComparisonTab(Gtk.Box):
         self.draft.flush()
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
         project = self.project.begins()
-        request = self.request = SimpleNamespace(task_id=None, follower=None, stop=False, cancel=Gio.Cancellable())
+        request = self.request = SimpleNamespace(task_id=None, follower=None, stop=False, cancel=Gio.Cancellable(),
+                                                 says=self.choices.says())
         self.error = ''
         self._changed()
 
         def work():
             # Whatever happens here is handed back, so the tab is never left sending.
-            sent = SimpleNamespace(task=None, error='', title=None, hosts={})
+            sent = SimpleNamespace(task=None, error='', title=None, hosts={}, params=None, asked=None)
             try:
                 if session and self.engine.get_session({'contextId': session}) is None:
                     raise ValueError(_('Conversation no longer exists.'))
@@ -369,13 +374,15 @@ class ComparisonTab(Gtk.Box):
                     return
                 self.draft.settle()  # the draft's writes asked before are stored first
                 attached = attach(self.engine, images, session, draft_id)
+                sent.hosts = self._read_hosts(target['host_id'] for target in targets)
                 # The run consumes the draft it was written in, in the transaction that stores it.
-                sent.task = self.engine.send(send_params(settings, targets, prompt, attached, session,
-                                                         draft=(draft_id, revision), project_id=project, editor=editor))
+                sent.params = send_params(settings, targets, prompt, attached, session, draft=(draft_id, revision),
+                                          project_id=project, editor=editor)
+                sent.task = self.engine.send(request.says.of(sent.params))
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
-                sent.hosts = self._read_hosts(target['host_id'] for target in targets)
             except Exception as exc:
+                sent.asked = exc if isinstance(exc, ProjectModelsError) else None
                 sent.error = str(exc) or _('Error occurred.')
             finally:
                 GLib.idle_add(self._sent, request, sent, draft_id, revision)
@@ -391,6 +398,10 @@ class ComparisonTab(Gtk.Box):
         return hosts
 
     def _sent(self, request, sent, draft_id, revision):
+        if sent.asked is not None and not self._disposed and not request.stop:
+            # Nothing of it is stored: the person is asked first, and the tab stays sending until they have answered.
+            self.project.giving.ask_models(sent, request.says, partial(self._sent, request, sent, draft_id, revision))
+            return False
         task = sent.task
         if task is None:
             self.request = None
@@ -418,8 +429,10 @@ class ComparisonTab(Gtk.Box):
             said = task['status'].get('message') or {}
             self.error = ''.join(part.get('text', '') for part in said.get('parts', [])) or _('Error occurred.')
             self.draft.dirty = True
-        elif not request.stop:
-            self.editor.fold()  # the message is taken
+        else:
+            self.choices.sent()
+            if not request.stop:
+                self.editor.fold()  # the message is taken
         if self.draft.dirty:
             self.draft.flush()
         request.task_id = task['id']

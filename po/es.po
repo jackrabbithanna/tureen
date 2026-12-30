@@ -10789,13 +10789,17 @@ msgstr "Se quita el {date}"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "El proyecto en el que se crea la nueva sesión, por su nombre, como lo da tureen projects list. Una receta no toma ninguno de los valores predeterminados del proyecto: ni modelo, ni carpeta, ni instrucciones"
 
-#: src/cli/service.py
-msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
-msgstr "Esta sesión se inició con el modelo del proyecto. Para seguir, continúela en la ventana de Tureen, donde se le pregunta."
-
 #: src/cli/in_project.py
 msgid "Name a model with --host and --model, or a role with --role, to go on."
 msgstr "Indique un modelo con --host y --model, o un rol con --role, para continuar."
+
+#: src/cli/in_project.py
+msgid "Or continue this session in Tureen’s window, where you are asked."
+msgstr "O continúe esta sesión en la ventana de Tureen, donde se le pregunta."
+
+#: src/cli/in_project.py src/cli/service.py
+msgid "To go on, continue this session in Tureen’s window, where you are asked."
+msgstr "Para seguir, continúe esta sesión en la ventana de Tureen, donde se le pregunta."
 
 #: src/cli/in_project.py
 msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
@@ -20890,6 +20894,16 @@ msgstr "{model} en {host} no es aquello con lo que se guardó el valor predeterm
 msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
 msgstr "{model} en {host} no es aquello con lo que se guardó el valor predeterminado del proyecto, y usted no lo ha aceptado. No se le envió nada. Envíe un mensaje en esta sesión para que se le pregunte."
 
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it is now."
+msgstr "{model} en {host} ya no es como era cuando se envió esto. No se le envió nada. Envíelo de nuevo para usarlo como es ahora."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{model} en {host} ya no es como era cuando se envió este mensaje. No se le envió nada. Envíe un mensaje en esta sesión para que se le pregunte."
+
 #: src/project_models.py
 msgid "Use This Model?"
 msgid_plural "Use These Models?"
@@ -20915,6 +20929,21 @@ msgstr "El modelo de esta sesión: {model} en {host}, en {address}"
 
 #: src/project_models.py
 #, python-brace-format
+msgid "A model of this session: {model} on {host}, at {address}"
+msgstr "Un modelo de esta sesión: {model} en {host}, en {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "Model for Compact: {model} on {host}, at {address}"
+msgstr "Modelo para compactar: {model} en {host}, en {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model the recipe names: {model} on {host}, at {address}"
+msgstr "Un modelo que nombra la receta: {model} en {host}, en {address}"
+
+#: src/project_models.py
+#, python-brace-format
 msgid "The role {role}: {model} on {host}, at {address}"
 msgstr "El rol {role}: {model} en {host}, en {address}"
 
@@ -20928,8 +20957,16 @@ msgid "This is not what it was when you chose it. Nothing has been sent."
 msgstr "Esto ya no es como era cuando lo eligió. No se ha enviado nada."
 
 #: src/project_models.py
+msgid "This is not what it was when the last message was sent. Nothing has been sent."
+msgstr "Esto ya no es como era cuando se envió el último mensaje. No se ha enviado nada."
+
+#: src/project_models.py
 msgid "It was not so when you chose it."
 msgstr "No era así cuando lo eligió."
+
+#: src/project_models.py
+msgid "It was not so when the last message was sent."
+msgstr "No era así cuando se envió el último mensaje."
 
 #: src/engine/project_defaults.py
 #, python-brace-format

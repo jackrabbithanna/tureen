@@ -10547,13 +10547,17 @@ msgstr "{date} に削除されます"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "新しいセッションを作るプロジェクト。tureen projects list が示す名前で指定します。レシピはプロジェクトの既定値を何も使いません。モデルもフォルダーも指示も使いません"
 
-#: src/cli/service.py
-msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
-msgstr "このセッションはプロジェクトのモデルで始まりました。先に進むには Tureen のウィンドウで続けてください。そこで確認が行われます。"
-
 #: src/cli/in_project.py
 msgid "Name a model with --host and --model, or a role with --role, to go on."
 msgstr "続けるには、--host と --model でモデルを、または --role でロールを指定してください。"
+
+#: src/cli/in_project.py
+msgid "Or continue this session in Tureen’s window, where you are asked."
+msgstr "または、Tureen のウィンドウでこのセッションを続けてください。そこで確認が行われます。"
+
+#: src/cli/in_project.py src/cli/service.py
+msgid "To go on, continue this session in Tureen’s window, where you are asked."
+msgstr "先に進むには、Tureen のウィンドウでこのセッションを続けてください。そこで確認が行われます。"
 
 #: src/cli/in_project.py
 msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
@@ -20532,6 +20536,16 @@ msgstr "{host} の {model} は、プロジェクトの既定を保存したと�
 msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
 msgstr "{host} の {model} は、プロジェクトの既定を保存したときのものではなく、使用をまだ承認していません。そこには何も送信されていません。確認を受けるには、このセッションでメッセージを送信してください。"
 
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it is now."
+msgstr "{host} の {model} は、これを送信したときのものではなくなっています。そこには何も送信されていません。現在の状態のまま使用するには、もう一度送信してください。"
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{host} の {model} は、このメッセージを送信したときのものではなくなっています。そこには何も送信されていません。確認を受けるには、このセッションでメッセージを送信してください。"
+
 #: src/project_models.py
 msgid "Use This Model?"
 msgid_plural "Use These Models?"
@@ -20556,6 +20570,21 @@ msgstr "このセッションのモデル: {host} の {model}、アドレス {ad
 
 #: src/project_models.py
 #, python-brace-format
+msgid "A model of this session: {model} on {host}, at {address}"
+msgstr "このセッションで使うモデルの 1 つ: {host} の {model}、アドレス {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "Model for Compact: {model} on {host}, at {address}"
+msgstr "圧縮に使うモデル: {host} の {model}、アドレス {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model the recipe names: {model} on {host}, at {address}"
+msgstr "レシピが指定するモデル: {host} の {model}、アドレス {address}"
+
+#: src/project_models.py
+#, python-brace-format
 msgid "The role {role}: {model} on {host}, at {address}"
 msgstr "ロール {role}: {host} の {model}、アドレス {address}"
 
@@ -20569,8 +20598,16 @@ msgid "This is not what it was when you chose it. Nothing has been sent."
 msgstr "これは選択したときのものではなくなっています。まだ何も送信されていません。"
 
 #: src/project_models.py
+msgid "This is not what it was when the last message was sent. Nothing has been sent."
+msgstr "これは前回のメッセージを送信したときのものではなくなっています。まだ何も送信されていません。"
+
+#: src/project_models.py
 msgid "It was not so when you chose it."
 msgstr "選択したときはそうではありませんでした。"
+
+#: src/project_models.py
+msgid "It was not so when the last message was sent."
+msgstr "前回のメッセージを送信したときはそうではありませんでした。"
 
 #: src/engine/project_defaults.py
 #, python-brace-format

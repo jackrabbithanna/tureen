@@ -964,7 +964,7 @@ def cannot_send(reason: str, model: str, host_name: Optional[str], role: Optiona
     if reason == chat_run.NO_DOCUMENTS:
         return f'{who} cannot read PDF documents, so it cannot be sent them.'
     if reason == chat_run.NOT_AGREED:
-        return (f'{who} is not what the default of this session\'s project was saved with, and the user has not agreed to it, so it '
+        return (f'{who} is on a host that was changed since the user chose it, and the user has not agreed to it, so it '
                 'was not asked. Tell the user, who is asked with the next message.')
     return f'{who} cannot be asked.'
 

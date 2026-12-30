@@ -114,6 +114,7 @@ class GuardPanel(GObject.Object):
         self.roles: Optional[list] = None  # as `roles/list` gave them; None until read
         self.allowed: Optional[list] = None  # the profile's list, as pairs
         self.applies: Optional[list] = None  # what the session's runs may use, as pairs
+        self.role_bound: Callable[[str, Optional[tuple]], None] = lambda _role, _binding: None  # told as the person binds a role
         self.own_roles: dict = {}  # the session's own bindings: name -> {hostId, model}
         self.own_allowed: Optional[list] = None  # the session's narrowing, as pairs; None for none
         self.own_overrides: dict = {}  # the session's own overrides: of `OVERRIDES`, and any other it holds
@@ -467,6 +468,7 @@ class GuardPanel(GObject.Object):
     # A person's choices.
 
     def _bound(self, name: str, binding: Optional[tuple]) -> None:
+        self.role_bound(name, binding)
         if binding is None:
             self.own_roles.pop(name, None)
         else:

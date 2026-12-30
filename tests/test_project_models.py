@@ -116,7 +116,7 @@ class ChatTests(Guarded, LoopCase):
         self.db.hosts.update_host('a41d', 'Renamed', 'http://localhost:9', False)  # another name and another near address
         self.ends(self.params())
         self.host_is()
-        self.ends(self.params(kept=part({**KEPT, 'near': False, 'address': 'https://third.invalid'})))  # far as it was
+        self.ends(self.params(kept=part({**KEPT, 'near': False, 'address': FAR})))  # far as it was, and where it was
         self.ends(self.params(kept=None))  # no project's default at all
         self.assertEqual(self.hosts, [NEAR, 'http://localhost:9', FAR, FAR])
 

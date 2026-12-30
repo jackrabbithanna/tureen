@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from gettext import gettext as _
 from typing import Any, Optional
 
-from . import run_costs
+from . import project_models, run_costs
 from .attached_text import is_text_type, served_of
 from .citations import file_names
 from .engine import events, records
@@ -535,6 +535,22 @@ class RunDatabase(Repository):
             row = conn.execute('SELECT kind FROM runs WHERE session_id=? AND kind<>? ORDER BY ordinal DESC LIMIT 1',
                                (session_id, records.COMPACT)).fetchone()
         return None if row is None else row[0]
+
+    def sent_for(self, session_id, host_id, model):
+        """What the session's newest run that was sent for this model of this host kept of it (`project_models.SENT`), a compact's
+        too; None where none did."""
+        with self._get_conn() as conn:
+            row = conn.execute('''SELECT kept.value FROM runs r, json_each(r.request, ?) kept WHERE r.session_id=?
+                AND json_extract(kept.value, '$.hostId')=? AND json_extract(kept.value, '$.model')=?
+                ORDER BY r.ordinal DESC LIMIT 1''', (f'$.{project_models.SENT}', session_id, host_id, model)).fetchone()
+        return None if row is None else json.loads(row[0])
+
+    def keep_sent_for(self, run_id, entries):
+        """What the run is sent for is `entries` now (`project_models.SENT`)."""
+        with self._get_conn() as conn:
+            conn.execute('UPDATE runs SET request=json_set(request, ?, json(?)) WHERE id=?',
+                         (f'$.{project_models.SENT}', _dump(entries), run_id))
+            conn.commit()
 
     def followed(self, run_id):
         """Whether a run of its session's that is no compact (`records.COMPACT`), whatever came of it, came after a run:

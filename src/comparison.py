@@ -22,6 +22,7 @@ from .engine import records as rec
 from .engine.run import RunKind, Stopped
 from .knowledge import augmented_messages
 from .engine.errors import EngineError
+from .project_models import NotAgreed
 from .providers import ProviderError, RequestCancelled, failure_code, supports, validate_url
 from .records import METRIC_KEYS, ModelTarget, RequestSettings, ViewState, WireOptions
 from .structured import validate_response
@@ -106,9 +107,10 @@ class EngineTargets:
         return found['details']
 
 
-def check_targets(app, targets, wire, images=(), cancellable=None):
+def check_targets(app, targets, wire, images=(), cancellable=None, led=None):
     """Each target as it will be asked, (target, host, connection, sees images), or ValueError (ProviderError for
-    a host's address that is not one, or a host that cannot say) saying what has to change first. `targets` are `{host_id, model}`; `wire` the WireOptions every target shares.
+    a host's address that is not one, or a host that cannot say) saying what has to change first. `targets` are `{host_id, model}`; `wire` the WireOptions every target shares; `led` a run's look at
+    what it was sent for (`RunContext.led`), by the very row the connection is made from, before the host is asked anything (`NotAgreed`).
 
     Asks each host for its models, so it is called off the main loop; RequestCancelled once `cancellable` is."""
     cancellable = cancellable or Gio.Cancellable()
@@ -125,6 +127,9 @@ def check_targets(app, targets, wire, images=(), cancellable=None):
         if host is None or not target['model']:
             raise ValueError(_('Select an available model before sending.'))
         validate_url(host['hostname'])
+        refused = led(host, target['model']) if led is not None else None
+        if refused is not None:
+            raise NotAgreed(refused)
         connection = app.connection(host)
         models = dict(app.services.catalog.models(connection, cancellable))
         if target['model'] not in models:
@@ -350,7 +355,7 @@ class ComparisonKind(RunKind):
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
         try:
-            resolved = check_targets(app, targets_of(record), wire, images, cancel)
+            resolved = check_targets(app, targets_of(record), wire, images, cancel, context.led)
         except RequestCancelled:
             context.check()
             return context.fail(_('Stopped'), 'cancelled')

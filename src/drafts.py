@@ -29,8 +29,33 @@ SERVED = 'served'
 # A draft without it, one from before or one another tab made, has settings somebody chose.
 AS_OPENED = 'asOpened'
 TAKING = ('agent', 'chat', 'decision', 'image')
-# In the settings of a draft of these modes too: the model the person chose themselves (`picked`), and `project_models.PART`.
+# In the settings of a draft of those modes too, and of a tab of single responses: the model the person chose themselves (`picked`), and
+# `project_models.PART`. A comparison and a model conversation keep it with each of their targets (`picked_reads`).
 OWN = 'modelPicked'
+# There too, of an agent's tab: the models the person chose for roles in it, by the role's name, each as `OWN` has one.
+ROLES = 'rolesPicked'
+
+
+def picked_reads(own):
+    """A model the person chose (`DraftController.own`), as a draft kept it; None for what is none."""
+    own = tuple(own) if isinstance(own, list) and len(own) == 3 and isinstance(own[2], dict) else None
+    if own is not None and not project_models.chosen_reads({'hostId': own[0], 'model': own[1] or 'any', **own[2]}):
+        return None
+    return own
+
+
+def choice_of(own, host_id, model):
+    """The model about to be asked as the person chose it (`project_models.CHOSEN`), where `own` is their choice of it; else None."""
+    if own is None or not model or own[0] != host_id or own[1] not in (None, model):
+        return None
+    return {'hostId': host_id, 'model': model, **own[2]}
+
+
+def roles_of(picked):
+    """The models chosen for roles (`DraftController.roles`), as a message says them (`project_models.CHOSEN`)."""
+    return [{'role': role, 'hostId': host_id, 'model': model, **facts} for role, (host_id, model, facts) in picked.items()]
+
+
 _running: set = set()  # the lanes making calls now
 
 
@@ -106,9 +131,10 @@ class DraftController:
         self.chosen = False
         # What its project's default kept of its models, sent with the message that makes its session (`project_models`); and the model the
         # person chose themselves, (its host's id, it or None for whichever that host gives first, what the host was as they chose it), None for
-        # none. Kept with the draft.
+        # none; and those they chose for roles, by name, each as that. Kept with the draft.
         self.led = None
         self.own = None
+        self.roles = {}
         self.source = None
         self.restoring = False
         self.closed = False
@@ -146,11 +172,17 @@ class DraftController:
             self.own = (host_id, model, facts)
             self.changed()
 
+    def role_picked(self, role, binding, facts):
+        """The person chose the model `binding`, (its host's id, it), for a role in the tab, as the host was then; None for both: the role is as the settings bind it."""
+        if self.restoring or self.closed:
+            return
+        self.roles = {name: picked for name, picked in self.roles.items() if name != role}
+        if binding is not None and facts is not None:
+            self.roles[role] = (*binding, facts)
+        self.changed()
+
     def own_choice(self, host_id, model):
-        """The model about to be asked as the person chose it (`project_models.CHOSEN`), where they did; else None."""
-        if self.own is None or not model or self.own[0] != host_id or self.own[1] not in (None, model):
-            return None
-        return {'hostId': host_id, 'model': model, **self.own[2]}
+        return choice_of(self.own, host_id, model)
 
     def took(self):
         """The tab's settings are its project's now: kept again so, and none of them the person's change."""
@@ -159,11 +191,12 @@ class DraftController:
 
     def snapshot(self):
         values = self.read()
-        if self.mode in TAKING and isinstance(values.get('settings'), dict):
+        if self.mode in (*TAKING, 'generate') and isinstance(values.get('settings'), dict):
             values['settings'].pop(AS_OPENED, None)
-            if not self.chosen:
+            if not self.chosen and self.mode in TAKING:
                 values['settings'][AS_OPENED] = True
-            for name, value in ((project_models.PART, self.led), (OWN, list(self.own) if self.own is not None and (self.led or self.chat_id) else None)):
+            for name, value in ((project_models.PART, self.led), (OWN, list(self.own) if self.own is not None else None),
+                                (ROLES, {role: list(picked) for role, picked in self.roles.items()} or None)):
                 values['settings'].pop(name, None)
                 if value is not None:
                     values['settings'][name] = value
@@ -178,10 +211,10 @@ class DraftController:
         self.chosen = settings.get(AS_OPENED) is not True
         led, own = settings.get(project_models.PART), settings.get(OWN)
         self.led = led if project_models.reads(led) else None
-        self.own = tuple(own) if isinstance(own, list) and len(own) == 3 and isinstance(own[2], dict) else None
-        if self.own is not None and not project_models.chosen_reads(
-                {'hostId': self.own[0], 'model': self.own[1] or 'any', **self.own[2]}):
-            self.own = None
+        self.own = picked_reads(own)
+        roles = settings.get(ROLES)
+        read = {role: picked_reads(picked) for role, picked in roles.items()} if isinstance(roles, dict) else {}
+        self.roles = {role: picked for role, picked in read.items() if role and picked is not None and picked[1]}
         if self.chat_id is None and draft.get('project_id') is not None:
             self.project_id = draft['project_id']
             if self.moved is not None:

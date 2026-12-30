@@ -10550,13 +10550,17 @@ msgstr "{date}에 제거됨"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "새 세션을 만들 프로젝트. tureen projects list가 보여 주는 이름으로 지정합니다. 레시피는 프로젝트의 기본값을 하나도 쓰지 않습니다. 모델도 폴더도 지시문도 쓰지 않습니다"
 
-#: src/cli/service.py
-msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
-msgstr "이 세션은 프로젝트의 모델로 시작되었습니다. 계속하려면 Tureen 창에서 이어 가세요. 그곳에서 질문을 받습니다."
-
 #: src/cli/in_project.py
 msgid "Name a model with --host and --model, or a role with --role, to go on."
 msgstr "계속하려면 --host와 --model로 모델을, 또는 --role로 역할을 지정하세요."
+
+#: src/cli/in_project.py
+msgid "Or continue this session in Tureen’s window, where you are asked."
+msgstr "또는 Tureen 창에서 이 세션을 이어 가세요. 그곳에서 질문을 받습니다."
+
+#: src/cli/in_project.py src/cli/service.py
+msgid "To go on, continue this session in Tureen’s window, where you are asked."
+msgstr "계속하려면 Tureen 창에서 이 세션을 이어 가세요. 그곳에서 질문을 받습니다."
 
 #: src/cli/in_project.py
 msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
@@ -20535,6 +20539,16 @@ msgstr "{host}의 {model}은(는) 프로젝트의 기본값을 저장할 때의 
 msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
 msgstr "{host}의 {model}은(는) 프로젝트의 기본값을 저장할 때의 것이 아니며, 사용에 동의하지 않았습니다. 그곳에는 아무것도 보내지 않았습니다. 질문을 받으려면 이 세션에서 메시지를 보내세요."
 
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it is now."
+msgstr "{host}의 {model}은(는) 이것을 보냈을 때와 다릅니다. 그곳에는 아무것도 보내지 않았습니다. 지금 상태 그대로 사용하려면 다시 보내세요."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{host}의 {model}은(는) 이 메시지를 보냈을 때와 다릅니다. 그곳에는 아무것도 보내지 않았습니다. 질문을 받으려면 이 세션에서 메시지를 보내세요."
+
 #: src/project_models.py
 msgid "Use This Model?"
 msgid_plural "Use These Models?"
@@ -20559,6 +20573,21 @@ msgstr "이 세션의 모델: {host}의 {model}, 주소 {address}"
 
 #: src/project_models.py
 #, python-brace-format
+msgid "A model of this session: {model} on {host}, at {address}"
+msgstr "이 세션의 모델 중 하나: {host}의 {model}, 주소 {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "Model for Compact: {model} on {host}, at {address}"
+msgstr "압축에 쓸 모델: {host}의 {model}, 주소 {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model the recipe names: {model} on {host}, at {address}"
+msgstr "레시피가 지정한 모델: {host}의 {model}, 주소 {address}"
+
+#: src/project_models.py
+#, python-brace-format
 msgid "The role {role}: {model} on {host}, at {address}"
 msgstr "역할 {role}: {host}의 {model}, 주소 {address}"
 
@@ -20572,8 +20601,16 @@ msgid "This is not what it was when you chose it. Nothing has been sent."
 msgstr "이것은 선택했을 때와 다릅니다. 아무것도 보내지 않았습니다."
 
 #: src/project_models.py
+msgid "This is not what it was when the last message was sent. Nothing has been sent."
+msgstr "이것은 마지막 메시지를 보냈을 때와 다릅니다. 아무것도 보내지 않았습니다."
+
+#: src/project_models.py
 msgid "It was not so when you chose it."
 msgstr "선택했을 때는 그렇지 않았습니다."
+
+#: src/project_models.py
+msgid "It was not so when the last message was sent."
+msgstr "마지막 메시지를 보냈을 때는 그렇지 않았습니다."
 
 #: src/engine/project_defaults.py
 #, python-brace-format

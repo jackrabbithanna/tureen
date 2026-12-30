@@ -126,6 +126,17 @@ Unsent text, images, and settings are saved after 500 ms and flushed when the ta
 
 While you [edit a message](#run-again-and-edit), the draft that was in the composer is held aside, and that held draft is what is saved, even if the tab or Tureen is closed during the edit. **Cancel**, or sending the edit, puts it back in the composer.
 
+### When a model's host has changed
+
+A host's entry can be changed while a chat waits: its address, its type, or whether it is marked as paid. Before a message leaves, Tureen compares the host with what it was when you chose the model in the tab, or, in a chat that goes on, when the last message was sent. It asks **Use This Model?** and says what changed:
+
+- where the model is no longer on your computer or network, or its host is marked as paid now and was not;
+- where it was far or paid already, and the host has another address or type.
+
+**Cancel** sends nothing and leaves your message as it is. **Yes** sends it, and the next message is not asked about unless the host changes again. A host on your computer or network that is not marked as paid is never asked about, and neither is one that was only renamed. A model Tureen chose for you, such as the first in the list or the default from Preferences, is used as its host is when you send.
+
+It is the same in a single response, a comparison, a model conversation, a decision, an image and an agent's session, with a [project](projects.md#asked-before-anything-is-sent) or without, and for **Compact** and **Count Exactly**. Every model that your settings, the tab or a recipe you saved lead the words to is compared: those of an agent's roles, those a recipe's steps name, and the one **Model for Compact** names, for an agent's run, for a compact and, with **Autocompact in chats** on, for a chat's message. A **Compact** compares the chat's own model as well, which writes where the other cannot. Only a model that an agent picks by itself in a call is not asked about here. A message that waits in the queue while the host changes is not sent: the session says so, and its next message asks. A session last used before Tureen kept this is compared from its next message on. A [quick ask](desktop.md#quick-ask) is not compared.
+
 ## Run Again and Edit
 
 In a chat, any turn can be asked again, as it was or changed:

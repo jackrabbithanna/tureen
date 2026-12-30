@@ -10776,13 +10776,17 @@ msgstr "Kitaondolewa tarehe {date}"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "Mradi ambamo kipindi kipya hutengenezwa, kwa jina lake, kama tureen projects list inavyolitoa. Mapishi hayachukui chaguo-msingi lolote la mradi: si modeli, si folda, si maelekezo"
 
-#: src/cli/service.py
-msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
-msgstr "Kipindi hiki kilianzishwa kwa modeli ya mradi. Ili kusonga mbele, kiendeleze katika dirisha la Tureen, ambapo unaulizwa."
-
 #: src/cli/in_project.py
 msgid "Name a model with --host and --model, or a role with --role, to go on."
 msgstr "Taja modeli kwa --host na --model, au jukumu kwa --role, ili kuendelea."
+
+#: src/cli/in_project.py
+msgid "Or continue this session in Tureen’s window, where you are asked."
+msgstr "Au endeleza kipindi hiki katika dirisha la Tureen, ambapo unaulizwa."
+
+#: src/cli/in_project.py src/cli/service.py
+msgid "To go on, continue this session in Tureen’s window, where you are asked."
+msgstr "Ili kusonga mbele, endeleza kipindi hiki katika dirisha la Tureen, ambapo unaulizwa."
 
 #: src/cli/in_project.py
 msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
@@ -20875,6 +20879,16 @@ msgstr "{model} kwenye {host} si ile ambayo chaguo-msingi la mradi lilihifadhiwa
 msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
 msgstr "{model} kwenye {host} si ile ambayo chaguo-msingi la mradi lilihifadhiwa nayo, na hujaikubali. Hakuna kilichotumwa kwake. Tuma ujumbe katika kipindi hiki ili uulizwe."
 
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it is now."
+msgstr "{model} kwenye {host} si kama ilivyokuwa hii ilipotumwa. Hakuna kilichotumwa kwake. Itume tena ili kutumia modeli kama ilivyo sasa."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{model} kwenye {host} si kama ilivyokuwa ujumbe huu ulipotumwa. Hakuna kilichotumwa kwake. Tuma ujumbe katika kipindi hiki ili uulizwe."
+
 #: src/project_models.py
 msgid "Use This Model?"
 msgid_plural "Use These Models?"
@@ -20900,6 +20914,21 @@ msgstr "Modeli ya kipindi hiki: {model} kwenye {host}, katika {address}"
 
 #: src/project_models.py
 #, python-brace-format
+msgid "A model of this session: {model} on {host}, at {address}"
+msgstr "Modeli mojawapo ya kipindi hiki: {model} kwenye {host}, katika {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "Model for Compact: {model} on {host}, at {address}"
+msgstr "Modeli ya ubanaji: {model} kwenye {host}, katika {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model the recipe names: {model} on {host}, at {address}"
+msgstr "Modeli iliyotajwa na mapishi: {model} kwenye {host}, katika {address}"
+
+#: src/project_models.py
+#, python-brace-format
 msgid "The role {role}: {model} on {host}, at {address}"
 msgstr "Jukumu {role}: {model} kwenye {host}, katika {address}"
 
@@ -20913,8 +20942,16 @@ msgid "This is not what it was when you chose it. Nothing has been sent."
 msgstr "Hii si kama ilivyokuwa ulipoichagua. Hakuna kilichotumwa."
 
 #: src/project_models.py
+msgid "This is not what it was when the last message was sent. Nothing has been sent."
+msgstr "Hii si kama ilivyokuwa ujumbe wa mwisho ulipotumwa. Hakuna kilichotumwa."
+
+#: src/project_models.py
 msgid "It was not so when you chose it."
 msgstr "Haikuwa hivyo ulipoichagua."
+
+#: src/project_models.py
+msgid "It was not so when the last message was sent."
+msgstr "Haikuwa hivyo ujumbe wa mwisho ulipotumwa."
 
 #: src/engine/project_defaults.py
 #, python-brace-format

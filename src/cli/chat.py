@@ -32,7 +32,8 @@ own lookup), which says in its words why there is none (bad arguments). A role i
 settings table alone (not the session's own bindings, with `--continue` too), whether or not its model may be used:
 a model the `cli` profile may not use is refused by the daemon as the run is asked for, with the status for a
 refusal, named by a role or not. With `--continue`, the session's last turn's system prompt unless `--system` gives
-one, and its model unless a model option names one: nothing else of the earlier turn (its tools, its schema, its
+one, and its model unless a model option names one: one named is used as its host is now, whatever it was (`project_models.NAMED`), and
+the session's own is refused where its host is another than the session knew it as. Nothing else of the earlier turn (its tools, its schema, its
 images) is carried over.
 
 **Tools** (`--tool`): Tureen's tools the model may call, each as `tureen tools list` names it, checked before
@@ -344,6 +345,8 @@ def run_chat(arguments, service) -> int:
         system = earlier['system']
     if earlier and earlier.get('target') and (arguments.host, arguments.model, arguments.role) == (None, None, None):
         target = {'hostId': earlier['target']['hostId'], 'model': earlier['target']['model']}
+        if tools or documents:  # its host is asked whether the model takes them, so it is looked at before that
+            in_project.judged_again(service, arguments.session, target)
     elif given is not None and given.model is not None:
         target = {'hostId': given.model.host_id, 'model': given.model.model}
     else:
@@ -379,6 +382,7 @@ def run_chat(arguments, service) -> int:
     except files.Interrupted as stopped:
         return 128 + stopped.number
     return approver.run(service, record, parts, chosen, context_id=arguments.session, project=project,
+                        model_named=arguments.session is not None and in_project.named_model(arguments),
                         after=lambda runner, status: ended(runner, status, schema is not None))
 
 

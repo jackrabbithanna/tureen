@@ -33,8 +33,9 @@ CHOSE = _('This is not what it was when you chose it. Nothing has been sent.')
 GONE = _('The project’s model {model} on {host} is gone. {model2} on {host2} is used.')
 
 
-@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
-class AskingTests(GivingCase):
+class AskingCase(GivingCase):
+    """What a test of the question does; `test_sent_for_window`'s too."""
+
     def setUp(self):
         self.left = left = []
 
@@ -110,6 +111,9 @@ class AskingTests(GivingCase):
     def one(self):
         return ngettext('Use This Model?', 'Use These Models?', 1)
 
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class AskingTests(AskingCase):
     # Gone.
 
     def test_a_model_that_is_gone_is_said_and_the_app_s_own_is_asked_only_where_it_is_worse(self):
@@ -334,8 +338,9 @@ class AskingTests(GivingCase):
         self.assertEqual(self.chosen(tab), 'zeta')
         self.host_is(window, url=FAR)
         self.settles(tab)
-        self.send(tab)
-        self.assertEqual(self.sent(tab), [FAR])  # nothing of the default is in it: as in a tab of no project
+        self.send(tab)  # nothing of the default is in it, and the model is the person's own, chosen while its host was near
+        self.assertEqual(self.asked(tab, 'yes', ('cancel', 'yes'))[1][0], CHOSE)
+        self.assertEqual(self.sent(tab), [FAR])
 
     def test_a_model_chosen_while_near_is_asked_where_its_host_moved_as_the_draft_lay(self):
         window, _tab = self.opens()

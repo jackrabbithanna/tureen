@@ -26,6 +26,7 @@ from typing import Callable, Optional
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
+from .. import project_models
 from ..agent import recipe as recipes
 from ..agent.recipe import form_words, roles_used, run_tools, type_words
 from ..agent.saving import read_number
@@ -258,6 +259,7 @@ class RecipeForm(Gtk.Box):
         self.closed = False
         self.roles: Optional[list] = None  # as `roles/list` gives them, once read
         self.pickers: dict = {}  # a role's name -> its RolePicker
+        self.picked: dict = {}  # a role's name -> the model chosen for it here since the last run, with what its host was then (`drafts.roles_of`)
         name = Gtk.Label(label=plain(recipe.get('name') or self.document.get('name')), xalign=0, wrap=True,
                          wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=['title-3'])
         self.append(name)
@@ -387,11 +389,18 @@ class RecipeForm(Gtk.Box):
                 picker = RolePicker(self.directory, role['kind'], role['name'],
                                     self._binding_words(role.get('applies'), _('Default: {0} on {1}')))
                 picker.set_allowed(allowed)
-                picker.connect('changed', lambda *_args: self._roles_changed())
+                picker.connect('changed', lambda made, name=role['name']: self._picked(name, made.selection()))
                 self.pickers[role['name']] = picker
                 row.add_suffix(picker)
             rows.append(row)
         self.role_rows.set_rows(rows)
+        self._roles_changed()
+
+    def _picked(self, role: str, binding: Optional[tuple]) -> None:
+        self.picked.pop(role, None)
+        facts = project_models.seen(self.directory.host(binding[0])) if binding is not None else None
+        if binding is not None and facts is not None:
+            self.picked[role] = (*binding, facts)
         self._roles_changed()
 
     def _roles_changed(self) -> None:
@@ -420,6 +429,10 @@ class RecipeForm(Gtk.Box):
             chosen = picker.selection()
             made[name] = {'hostId': chosen[0], 'model': chosen[1]} if chosen else None
         return made
+
+    def sent(self, picked: dict) -> None:
+        """A run was taken with these choices for its roles: what it kept is what they are judged by from now on."""
+        self.picked = {role: each for role, each in self.picked.items() if picked.get(role) != each}
 
     # The values.
 

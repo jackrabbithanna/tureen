@@ -489,7 +489,7 @@ class SpawnAgent(_AsksAModel):
         key = (DETAILS, host_id, model)
         if key not in ctx.shared:
             try:
-                found = self.agents.kind.details_of(host_id, model, cancel)
+                found = self.agents.kind.details_of(host_id, model, cancel, ctx.led)
             except (ValueError, ProviderError):
                 found = None
             ctx.shared[key] = found[1] if found is not None else None
@@ -1345,6 +1345,9 @@ class Agents:
             row = prepared.row
             kept = {'recipe': {'id': row['id'], 'name': row['name'], 'updatedAt': rec.timestamp(row['updated_at'])},
                     'document': prepared.document, 'values': prepared.shown}
+            # The models the recipe binds roles to are among what the run is sent for from now on.
+            bound = (recipes.layer(prepared.document).get('roles') or {}).values()
+            self.context.keeps([*bound, {'hostId': host['id'], 'model': model}])
             if prepared.document.get('skills'):
                 said = {'note': SKILLS_NOTE}
         else:

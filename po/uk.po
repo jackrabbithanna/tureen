@@ -10799,13 +10799,17 @@ msgstr "Буде вилучено {date}"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "Проєкт, у якому створюється новий сеанс, за його назвою, як її дає tureen projects list. Рецепт не бере жодного з типових значень проєкту: ні моделі, ні теки, ні інструкцій"
 
-#: src/cli/service.py
-msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
-msgstr "Цей сеанс почато з моделлю проєкту. Щоб іти далі, продовжте його у вікні Tureen, де вас запитають."
-
 #: src/cli/in_project.py
 msgid "Name a model with --host and --model, or a role with --role, to go on."
 msgstr "Щоб продовжити, назвіть модель через --host і --model або роль через --role."
+
+#: src/cli/in_project.py
+msgid "Or continue this session in Tureen’s window, where you are asked."
+msgstr "Або продовжте цей сеанс у вікні Tureen, де вас запитають."
+
+#: src/cli/in_project.py src/cli/service.py
+msgid "To go on, continue this session in Tureen’s window, where you are asked."
+msgstr "Щоб іти далі, продовжте цей сеанс у вікні Tureen, де вас запитають."
 
 #: src/cli/in_project.py
 msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
@@ -21013,6 +21017,16 @@ msgstr "{model} на {host} — не те, з чим зберігали типо
 msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
 msgstr "{model} на {host} — не те, з чим зберігали типове проєкту, і ви не погодилися на це. Туди нічого не надіслано. Надішліть повідомлення в цьому сеансі, щоб вас запитали."
 
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it is now."
+msgstr "{model} на {host} — уже не те, що було, коли це надсилали. Туди нічого не надіслано. Надішліть це ще раз, щоб використати модель такою, якою вона є зараз."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{model} на {host} — уже не те, що було, коли надсилали це повідомлення. Туди нічого не надіслано. Надішліть повідомлення в цьому сеансі, щоб вас запитали."
+
 #: src/project_models.py
 msgid "Use This Model?"
 msgid_plural "Use These Models?"
@@ -21039,6 +21053,21 @@ msgstr "Модель цього сеансу: {model} на {host}, за адре
 
 #: src/project_models.py
 #, python-brace-format
+msgid "A model of this session: {model} on {host}, at {address}"
+msgstr "Одна з моделей цього сеансу: {model} на {host}, за адресою {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "Model for Compact: {model} on {host}, at {address}"
+msgstr "Модель для стиснення: {model} на {host}, за адресою {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model the recipe names: {model} on {host}, at {address}"
+msgstr "Модель, яку називає рецепт: {model} на {host}, за адресою {address}"
+
+#: src/project_models.py
+#, python-brace-format
 msgid "The role {role}: {model} on {host}, at {address}"
 msgstr "Роль {role}: {model} на {host}, за адресою {address}"
 
@@ -21052,8 +21081,16 @@ msgid "This is not what it was when you chose it. Nothing has been sent."
 msgstr "Це вже не те, що було, коли ви це вибрали. Нічого не надіслано."
 
 #: src/project_models.py
+msgid "This is not what it was when the last message was sent. Nothing has been sent."
+msgstr "Це вже не те, що було, коли надсилали останнє повідомлення. Нічого не надіслано."
+
+#: src/project_models.py
 msgid "It was not so when you chose it."
 msgstr "Коли ви це вибирали, було інакше."
+
+#: src/project_models.py
+msgid "It was not so when the last message was sent."
+msgstr "Коли надсилали останнє повідомлення, було інакше."
 
 #: src/engine/project_defaults.py
 #, python-brace-format

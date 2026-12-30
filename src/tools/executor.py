@@ -2622,6 +2622,7 @@ class Executor:
             call.settled = self._ended(call, ev.ENDED_REFUSED, f'{unfit} So {name} was not run.', code=policy.MODEL,
                                        unfitRole=role)
             return
+        context.keeps([{'hostId': host_id, 'model': model}])
         if remember == REMEMBER_SESSION:
             def change(settings):
                 settings['roles'] = dict(settings.get('roles') or {}, **{role: {'hostId': host_id, 'model': model}})

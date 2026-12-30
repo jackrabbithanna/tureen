@@ -170,19 +170,20 @@ A line names what is gone and what is used, until you choose a model yourself or
 
 ### Asked before anything is sent
 
-Where the model to be used is not on your computer or network and the project's was, or its host is marked as paid and was not, Tureen asks **Use This Model?** as you press **Send** or **Run**. It names the model, its host and its address, what it stands in place of, and what changed. For an agent one question names all of them: its own model, and the model of each role, which its tools and sub-agents may use.
+Where the model to be used is not on your computer or network and the project's was, or its host is marked as paid and was not, Tureen asks **Use This Model?** as you press **Send** or **Run**. So it does where the project's model was far or paid already, and its host now has another address or type. A host that was only renamed is not asked about. It names the model, its host and its address, what it stands in place of, and what changed. For an agent one question names all of them: its own model, the model of each role, which its tools and sub-agents may use, and the one **Model for Compact** names, which may write its summary.
 
 - **Cancel** sends nothing. What you wrote and attached stays as it is.
 - **Yes** sends it. This session does not ask again for that model on that host, unless the host gets another type or address, or is marked as paid later.
 - **Use This from Now On** is Yes, and also makes it the project's default, so that its new sessions are not asked about it. A model of the project that the question did not name stays as it was kept, and is asked about when it is used. If the host changes again while the question is open, the default is not changed, and Tureen says so.
 
-**When Tureen looks again.** For an agent, as each stretch of its run begins, such as when its turn in the queue comes or after your answer to a question, and as a tool or a sub-agent uses a model of its own. If a host has changed by then, it is sent nothing, and the run or the call fails and says so. A host changed in the middle of a stretch is noticed when the next one begins: until then the agent goes on at the address it began with. A message that waits its turn is not sent to a host that changed meanwhile either: the session says so, and its next message asks.
+**When Tureen looks again.** At every message, in a session with a project or without: a later one is compared with the host as it was when the last one was sent, and so are **Compact** and **Count Exactly**, which send the session's words too. The question then says that it is not what it was when the last message was sent. For an agent, also as each stretch of its run begins, such as when its turn in the queue comes or after your answer to a question, and as a tool or a sub-agent uses a model of its own. If a host has changed by then, it is sent nothing, and the run or the call fails and says so. A host changed in the middle of a stretch is noticed when the next one begins: until then the agent goes on at the address it began with. A message of any kind that waits its turn, a comparison's and a model conversation's among them, is not sent to a host that changed meanwhile either, also after Tureen was restarted: the session says so, and its next message asks.
 
 **What is not asked about:**
 
-- A model you chose in the tab yourself, as its host was when you chose it, also where that is not near or is paid. If the host has moved away or was marked as paid since, as it may while a draft waits, Tureen asks.
+- A model you chose in the tab yourself, as its host was when you chose it, also where that is not near or is paid. If the host has moved away or was marked as paid since, as it may while a draft waits, Tureen asks. This holds for each model of a comparison and of a model conversation too.
 - A model an agent names itself in a call, and a tab opened from an agent's step with **Open as Chat**, **Open as Decision** or **Open as Image**.
-- A comparison, a model conversation and a recipe, which take no model from a project.
+- A project's default in a comparison, a model conversation or a recipe, which take no model from a project. They are compared with your own choice and with their last message.
+- [Quick ask](desktop.md#quick-ask), which keeps no session to compare with.
 
 What **Paid hosts** in Preferences asks comes after this question and is not changed by it.
 
@@ -255,7 +256,7 @@ What it does not do: it gives neither agent a copy of the folder of its own, and
 
 ## From a terminal
 
-`tureen chat`, `decide`, `image`, `run` and `recipe run` make their session in a project with `--project NAME`, and `tureen projects list` gives the names. What each command takes from the project, and what is refused, is under [Projects](command-line.md#projects) on the page of the command line. Projects are made, changed and deleted in the window alone.
+`tureen chat`, `decide`, `image`, `run` and `recipe run` make their session in a project with `--project NAME`, and `tureen projects list` gives the names. What each command takes from the project, and what is refused, is under [Projects](command-line.md#projects) on the page of the command line. A command cannot be asked **Use This Model?**, so where a window would ask, it is refused, and `tureen chat --continue` goes on once you name the model. Projects are made, changed and deleted in the window alone.
 
 What becomes of such a session:
 

@@ -148,7 +148,7 @@ class Service:
         to another's run (`not_yours_words`) and a change to a session's settings a command may not make
         (`not_commands_words`). A folder refused (`FolderRefusedError`: a folder granted for one run, WP-184) is said in
         the engine's words, with the status for a refusal, but where `asks_about` takes it; so is a skill not switched as
-        asked (`SkillRefusedError`), a turn whose session's project's default leads elsewhere now (`ProjectModelsError`), and a project
+        asked (`SkillRefusedError`), a compact whose model's host is another than the session knew (`ProjectModelsError`), and a project
         that takes no new session (`ProjectRefusedError`). A call
         that could not be written (`ValueError`: a value JSON cannot hold, a message over the wire's limit) fails.
         One not answered in time is said with "try again", which fits a call that changes nothing; a run's start,
@@ -166,14 +166,13 @@ class Service:
             if self.asks_about is None or not self.asks_about(error):
                 self.output.say(str(error))
             return Failed(statuses.REFUSED)
-        if isinstance(error, ProjectModelsError):  # a session begun earlier, for one begun now is said by `in_project.models_refused`
+        if isinstance(error, ProjectModelsError):  # a compact; a message's is said by `in_project.models_refused`
             from ..project_giving import line
             from ..project_models import body
             self.output.say(body(error.data['models'], line))
             # The words stand here and not beside the option's (`in_project`): that module leads to the commands that start a run, and
             # this one is among what the engine's kinds load (`test_checklist`, point 7).
-            self.output.say(_('This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you '
-                              'are asked.'))
+            self.output.say(_('To go on, continue this session in Tureen’s window, where you are asked.'))
             return Failed(statuses.REFUSED)
         if isinstance(error, (SkillRefusedError, ProjectRefusedError)):  # they may name a file, a skill or a project as another wrote it
             self.output.say(visible(str(error)))

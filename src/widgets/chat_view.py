@@ -74,6 +74,7 @@ from ..tab import ChatEditor
 from ..tool_calling import InvalidTools
 from ..tools import host_search
 from . import chatgpt, feedback
+from .. import project_models
 from .project_button import ProjectButton
 from .queued_run import QueuedRun, last_run
 from . import timeline as tl
@@ -1508,8 +1509,9 @@ class ChatTab(Gtk.Box):
             dialog.present(self)
         self._ask_compact(lambda: compact_looked(engine, session), looked)
 
-    def _ask_compact(self, call, then):
-        """A compact call of the engine's, one at a time: `then` with its answer, or why not, said."""
+    def _ask_compact(self, call, then, asked=None):
+        """A compact call of the engine's, one at a time: `then` with its answer, or why not, said; `asked(error)` where the
+        person is asked first about the model that is to write it."""
         self._compact_asking = True
         self._changed()
 
@@ -1521,25 +1523,38 @@ class ChatTab(Gtk.Box):
                 return
             if error is None:
                 then(result)
+            elif asked is not None and isinstance(error, ProjectModelsError):
+                self._compact_asking = True  # until they have answered
+                asked(error)
             else:
                 log.warning('The chat %s was not compacted: %s', self.session_id, error)
                 feedback.toast(self, _('The chat was not compacted: {0}').format(error))
             self._changed()
         self._call(call, answered)
 
-    def _compact_with(self, words, rebuild=False, again=None):
+    def _compact_with(self, words, rebuild=False, again=None, agreed=None):
         """The chat compacted with the person's `words`, or with `rebuild` from its full history, its run followed; `again`,
-        the turn asked again once the summary is written."""
+        the turn asked again once the summary is written; `agreed`, the models they said yes to for it."""
         engine = self.engine
         params = {'contextId': self.session_id, **({'keepWords': words} if words else {}),
-                  **({'rebuild': True} if rebuild else {})}
+                  **({'rebuild': True} if rebuild else {}),
+                  **({project_models.AGREED: project_models.answer(agreed)} if agreed else {})}
+
+        def refused():  # the person said no, or the tab is closing
+            self._compact_asking = False
+            if not self._disposed:
+                self._changed()
+
+        def asked(error):
+            self.project.giving.ask_models(SimpleNamespace(asked=error, error=''), None, refused,
+                                           lambda models: self._compact_with(words, rebuild, again, models))
 
         def done(result):
             if result['state'] != 'started':
                 feedback.toast(self, nothing_words(True))
                 return
             self._follow_compact(result['taskId'], again)
-        self._ask_compact(lambda: engine.compact_session(params), done)
+        self._ask_compact(lambda: engine.compact_session(params), done, asked)
 
     def compact_and_try_again(self, task_id):
         """The notice's button on a turn refused as too long: the chat compacted, and once the summary is written the turn
@@ -2619,6 +2634,8 @@ class ChatTab(Gtk.Box):
         self.editor.show_count()
         self._changed()
 
+        made = SimpleNamespace(params=None)
+
         def call():
             draft.settle()
             attached = attach(engine, images, session, owner, pages) if images else []
@@ -2628,9 +2645,20 @@ class ChatTab(Gtk.Box):
             else:
                 params = chat_run.send_params(settings, prompt, attached, session, draft=(owner, revision),
                                               tool_names=tool_names or None, names=names)
+            made.params = params
             return engine.count_tokens(says.of(params))['tokens']
 
+        def refused():  # the person said no, or the tab is closing: nothing was counted
+            self._counting = False
+            if not self._disposed:
+                self.editor.drop_count()
+                self._changed()
+
         def answered(tokens, error):
+            if isinstance(error, ProjectModelsError) and not self._disposed and not self.closing and self.editor.asked_count:
+                self.project.giving.ask_models(SimpleNamespace(asked=error, error=''), says, refused, lambda models: self._call(
+                    lambda: engine.count_tokens(says.of(made.params, models))['tokens'], answered))
+                return
             self._counting = False
             if self._disposed:
                 return

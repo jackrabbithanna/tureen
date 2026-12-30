@@ -10718,13 +10718,17 @@ msgstr "{date} को हटाया जाएगा"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "वह प्रोजेक्ट जिसमें नया सत्र बनाया जाता है, अपने नाम से, जैसा tureen projects list देता है। रेसिपी प्रोजेक्ट का कोई डिफ़ॉल्ट नहीं लेती: न मॉडल, न फ़ोल्डर, न निर्देश"
 
-#: src/cli/service.py
-msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
-msgstr "यह सत्र प्रोजेक्ट के मॉडल से शुरू हुआ था। आगे बढ़ने के लिए इसे Tureen की विंडो में जारी रखें, जहाँ आपसे पूछा जाता है।"
-
 #: src/cli/in_project.py
 msgid "Name a model with --host and --model, or a role with --role, to go on."
 msgstr "आगे बढ़ने के लिए --host और --model से कोई मॉडल, या --role से कोई भूमिका बताएँ।"
+
+#: src/cli/in_project.py
+msgid "Or continue this session in Tureen’s window, where you are asked."
+msgstr "या इस सत्र को Tureen की विंडो में जारी रखें, जहाँ आपसे पूछा जाता है।"
+
+#: src/cli/in_project.py src/cli/service.py
+msgid "To go on, continue this session in Tureen’s window, where you are asked."
+msgstr "आगे बढ़ने के लिए इस सत्र को Tureen की विंडो में जारी रखें, जहाँ आपसे पूछा जाता है।"
 
 #: src/cli/in_project.py
 msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
@@ -20817,6 +20821,16 @@ msgstr "{host} पर {model} वह नहीं है जिसके सा�
 msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
 msgstr "{host} पर {model} वह नहीं है जिसके साथ प्रोजेक्ट का डिफ़ॉल्ट सहेजा गया था, और आपने इसके लिए हाँ नहीं कहा है। उसे कुछ नहीं भेजा गया। पूछे जाने के लिए इस सत्र में एक संदेश भेजें।"
 
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it is now."
+msgstr "{host} पर {model} वैसा नहीं है जैसा इसे भेजे जाते समय था। उसे कुछ नहीं भेजा गया। मॉडल जैसा अब है वैसा ही इस्तेमाल करने के लिए इसे फिर से भेजें।"
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{host} पर {model} वैसा नहीं है जैसा यह संदेश भेजे जाते समय था। उसे कुछ नहीं भेजा गया। पूछे जाने के लिए इस सत्र में एक संदेश भेजें।"
+
 #: src/project_models.py
 msgid "Use This Model?"
 msgid_plural "Use These Models?"
@@ -20842,6 +20856,21 @@ msgstr "इस सत्र का मॉडल: {host} पर {model}, पत�
 
 #: src/project_models.py
 #, python-brace-format
+msgid "A model of this session: {model} on {host}, at {address}"
+msgstr "इस सत्र का एक मॉडल: {host} पर {model}, पता {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "Model for Compact: {model} on {host}, at {address}"
+msgstr "कॉम्पैक्ट करने का मॉडल: {host} पर {model}, पता {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model the recipe names: {model} on {host}, at {address}"
+msgstr "रेसिपी में नामित एक मॉडल: {host} पर {model}, पता {address}"
+
+#: src/project_models.py
+#, python-brace-format
 msgid "The role {role}: {model} on {host}, at {address}"
 msgstr "भूमिका {role}: {host} पर {model}, पता {address}"
 
@@ -20855,8 +20884,16 @@ msgid "This is not what it was when you chose it. Nothing has been sent."
 msgstr "यह वैसा नहीं है जैसा आपके चुनते समय था। कुछ नहीं भेजा गया है।"
 
 #: src/project_models.py
+msgid "This is not what it was when the last message was sent. Nothing has been sent."
+msgstr "यह वैसा नहीं है जैसा पिछला संदेश भेजे जाते समय था। कुछ नहीं भेजा गया है।"
+
+#: src/project_models.py
 msgid "It was not so when you chose it."
 msgstr "जब आपने इसे चुना था, तब ऐसा नहीं था।"
+
+#: src/project_models.py
+msgid "It was not so when the last message was sent."
+msgstr "जब पिछला संदेश भेजा गया था, तब ऐसा नहीं था।"
 
 #: src/engine/project_defaults.py
 #, python-brace-format

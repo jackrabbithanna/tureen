@@ -108,10 +108,10 @@ class BetweenTests(Other, NowCase):
         return self.reach(answer['taskId'], *rec.TERMINAL, *rec.WAITING)
 
     def test_a_smaller_model_on_another_host_writes_and_the_next_request_is_built_from_it(self):
+        self.db.settings.set_paid(CHEAP, True)  # the setting is the consent: nothing is asked of a host that was paid all along
         session = self.begun()
         self.assertEqual(self.ask(session, dryRun=True)['writer'], WRITER)
         begin = len(self.calls)
-        self.db.settings.set_paid(CHEAP, True)  # the setting is the consent: nothing is asked
         task = self.made(session, summary(last=done(1000, 500)))
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         asked, = self.calls[begin:]

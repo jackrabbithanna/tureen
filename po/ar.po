@@ -10811,13 +10811,17 @@ msgstr "تُزال في {date}"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "المشروع الذي تُنشأ فيه الجلسة الجديدة، باسمه كما يعطيه tureen projects list. لا تأخذ الوصفة أيًا من الإعدادات الافتراضية للمشروع: لا نموذج ولا مجلد ولا تعليمات"
 
-#: src/cli/service.py
-msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
-msgstr "بدأت هذه الجلسة بنموذج المشروع. للمتابعة، أكملها في نافذة Tureen، حيث تُسأل."
-
 #: src/cli/in_project.py
 msgid "Name a model with --host and --model, or a role with --role, to go on."
 msgstr "سمِّ نموذجًا بـ --host و--model، أو دورًا بـ --role، للمتابعة."
+
+#: src/cli/in_project.py
+msgid "Or continue this session in Tureen’s window, where you are asked."
+msgstr "أو أكمل هذه الجلسة في نافذة Tureen، حيث تُسأل."
+
+#: src/cli/in_project.py src/cli/service.py
+msgid "To go on, continue this session in Tureen’s window, where you are asked."
+msgstr "للمتابعة، أكمل هذه الجلسة في نافذة Tureen، حيث تُسأل."
 
 #: src/cli/in_project.py
 msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
@@ -21366,6 +21370,16 @@ msgstr "{model} على {host} ليس ما حُفظ به الإعداد الاف�
 msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
 msgstr "{model} على {host} ليس ما حُفظ به الإعداد الافتراضي للمشروع، ولم توافق عليه. لم يُرسل إليه شيء. أرسل رسالة في هذه الجلسة لكي تُسأل."
 
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it is now."
+msgstr "{model} على {host} ليس ما كان عليه عند إرسال هذا. لم يُرسل إليه شيء. أرسله مرة أخرى لاستخدامه كما هو الآن."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{model} على {host} ليس ما كان عليه عند إرسال هذه الرسالة. لم يُرسل إليه شيء. أرسل رسالة في هذه الجلسة لكي تُسأل."
+
 #: src/project_models.py
 msgid "Use This Model?"
 msgid_plural "Use These Models?"
@@ -21395,6 +21409,21 @@ msgstr "نموذج هذه الجلسة: {model} على {host}، على العن�
 
 #: src/project_models.py
 #, python-brace-format
+msgid "A model of this session: {model} on {host}, at {address}"
+msgstr "أحد نماذج هذه الجلسة: {model} على {host}، على العنوان {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "Model for Compact: {model} on {host}, at {address}"
+msgstr "نموذج الضغط: {model} على {host}، على العنوان {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model the recipe names: {model} on {host}, at {address}"
+msgstr "نموذج تسمّيه الوصفة: {model} على {host}، على العنوان {address}"
+
+#: src/project_models.py
+#, python-brace-format
 msgid "The role {role}: {model} on {host}, at {address}"
 msgstr "الدور {role}: {model} على {host}، على العنوان {address}"
 
@@ -21408,8 +21437,16 @@ msgid "This is not what it was when you chose it. Nothing has been sent."
 msgstr "هذا ليس ما كان عليه عندما اخترته. لم يُرسل شيء."
 
 #: src/project_models.py
+msgid "This is not what it was when the last message was sent. Nothing has been sent."
+msgstr "هذا ليس ما كان عليه عند إرسال الرسالة الأخيرة. لم يُرسل شيء."
+
+#: src/project_models.py
 msgid "It was not so when you chose it."
 msgstr "لم يكن الأمر كذلك عندما اخترته."
+
+#: src/project_models.py
+msgid "It was not so when the last message was sent."
+msgstr "لم يكن الأمر كذلك عند إرسال الرسالة الأخيرة."
 
 #: src/engine/project_defaults.py
 #, python-brace-format

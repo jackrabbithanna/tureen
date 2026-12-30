@@ -277,10 +277,11 @@ class ProjectBusyError(EngineError):
 
 
 class ProjectModelsError(EngineError):
-    """Tureen: nothing sent, since a model the session would use is not what its project's default was saved with, and the person has
-    not said yes to it (step 23, WP-436, `engine.project_models`). The message says all of it, in words. `data.project` is the
-    project's id, and `data.models` each that is asked about: `{role, hostId, model, hostName, hostType, typeName, address, near,
-    paid, was}`, `role` null for the session's own model, `was` what the default kept, or, with `chosen` true, what the person chose."""
+    """Tureen: nothing sent, since a model the session would use is not what the person knew its host as, and they have not said yes to it
+    (step 23, WP-436, WP-445, `engine.project_models`). The message says all of it, in words. `data.project` is the id of the project whose
+    default the session was begun with, null for none, and `data.models` each that is asked about: `{role, hostId, model, hostName, hostType, typeName, address, near,
+    paid, was}`, `role` null for the session's own model, `was` what the default kept, or, with `chosen` true, what the person chose, or, with
+    `sent` true, what an earlier run of the session kept. `among` is true for one of several models of a comparison or a conversation."""
     code, name = -32083, 'ProjectModelsError'
 
 

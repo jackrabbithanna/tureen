@@ -21,9 +21,11 @@ import test_image_run
 import test_project_models
 import test_tool_run
 from engine_kind import WAIT, until
+from pdf_kit import pdf as a_pdf
 from provider_fixture import provider_patch
 from src import project_giving, project_models, project_words
 from src.agent import saved
+from src.agent.compact_run import Look
 from src.chat_run import send_params as chat_params
 from src.cli import approver, folders, in_project, recipe, run, statuses
 from src.notes_store import PERSON, Place
@@ -34,7 +36,7 @@ from src.engine import records as rec
 from src.project_models import PART
 from src.providers import OllamaProvider
 from src.providers.transport import Transport
-from src.settings_registry import KEEP_DAYS, RECORD_COMMANDS
+from src.settings_registry import KEEP_DAYS, RECORD_COMMANDS, SUMMARY_MODEL
 from src.tools import contain
 from src.tools import tureen as tools
 from test_chat_run import call, done, piece
@@ -540,17 +542,33 @@ class ModelTests(Case):
 
 
 class ContinueTests(Case):
-    """A session that carries a project's model, gone on with by `--continue`: judged by the engine alone, and said in a command's words."""
-    LAST = 'tureen: This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked.\n'
+    """A session gone on with by `--continue`, whose host is another than it knew: judged by the engine, and said in a command's words. A
+    model the command names goes on, as its host is now."""
+    LAST = ('tureen: Name a model with --host and --model, or a role with --role, to go on.\n'
+            'tureen: Or continue this session in Tureen’s window, where you are asked.\n')
+    SENT = 'This is not what it was when the last message was sent. Nothing has been sent.'
 
-    def refused_turn(self, session, *argv):
+    def refused_turn(self, session, *argv, first=ASKED):
         err = self.nothing(self.rows(), 'chat', 'And?', '--continue', session, *argv)
-        self.assertIn(ASKED, err)
+        self.assertIn(first, err)
         self.assertTrue(err.endswith(self.LAST), err)
         self.assertNotIn('Send a message', err)
         return err
 
-    def test_a_command_s_own_is_judged_by_the_default_whichever_model_is_named(self):
+    def begun(self, project=None):
+        """A session of a command's, begun near, in a project with a model for chats or in none."""
+        self.answers()
+        status, _out, err = self.tureen('chat', 'Hi.', *(('--project', project) if project else MODEL))
+        self.assertEqual(status, statuses.OK, err)
+        return self.last()['contextId']
+
+    def goes_on(self, session, *argv):
+        self.answers()
+        status, _out, err = self.tureen('chat', 'And?', '--continue', session, *argv)
+        self.assertEqual((status, err), (statuses.OK, ''))
+        return self.db.runs.get_run(self.last()['id'])['request'][project_models.SENT]
+
+    def test_a_command_s_own_model_goes_on_and_the_session_s_is_refused(self):
         self.put(defaults=self.models(chat=ONE))
         self.answers(3)
         self.assertEqual(self.tureen('chat', 'Hi.', '--project', 'Heron')[0], statuses.OK)
@@ -558,10 +576,8 @@ class ContinueTests(Case):
         self.assertEqual(self.tureen('chat', 'And?', '--continue', session, *OTHER)[0], statuses.OK)  # as near as the default's
         self.assertEqual(self.request()['target'], TWO)
         self.assertEqual(self.tureen('chat', 'And?', '--continue', session, *MODEL)[0], statuses.OK)
-        self.host_is(host_id='b52e', name='OpenRouter')
-        self.assertIn('two on OpenRouter', self.refused_turn(session, *OTHER))
         self.host_is()
-        self.assertIn('one on Local', self.refused_turn(session))
+        self.assertIn('one on Local', self.refused_turn(session, first=self.SENT))
 
     def test_a_window_s_ends_with_the_status_of_a_refusal(self):
         params = test_project_models.says(chat_params(self.settings('one'), 'Hello', [], None),
@@ -571,6 +587,99 @@ class ContinueTests(Case):
         self.assertEqual(self.engine.get_session({'contextId': session})['origin'], HISTORY)
         self.host_is()
         self.refused_turn(session)
+
+    def test_with_no_project_and_with_a_tool_too_no_host_is_asked_anything(self):
+        self.put(defaults=self.models(chat=ONE))
+        pdf = os.path.join(self.root, 'one.pdf')
+        with open(pdf, 'wb') as file:
+            file.write(a_pdf('Words.'))
+        for project, first in ((None, self.SENT), ('Heron', ASKED)):
+            with self.subTest(project=project):
+                self.host_is(NEAR)
+                session = self.begun(project)
+                self.host_is()
+                touched = self.touched()
+                for more in ((), ('--tool', 'kit_read'), ('--document', pdf)):
+                    self.refused_turn(session, *more, first=first)
+                self.assertEqual(touched, [])
+
+    def test_a_far_and_paid_model_named_goes_on_and_is_what_the_next_one_goes_by(self):
+        self.put(defaults=self.models(chat=ONE))
+        for project in (None, 'Heron'):
+            with self.subTest(project=project):
+                self.host_is(NEAR)
+                session = self.begun(project)
+                self.host_is(paid=True)
+                self.refused_turn(session, first=self.SENT if project is None else ASKED)
+                now = [{**ONE, **FACTS, 'address': FAR, 'near': False, 'paid': True}]
+                self.assertEqual(self.goes_on(session, *MODEL), now)
+                self.assertEqual(self.goes_on(session), now)
+                self.assertEqual(self.goes_on(session, '--tool', 'kit_read'), now)
+                self.host_is('https://third.invalid/v1', paid=True)
+                self.refused_turn(session, first=self.SENT)
+                self.refused_turn(session, '--tool', 'kit_read', first=self.SENT)
+
+    def test_a_role_named_is_the_person_s_word_for_the_model_it_is_bound_to_now(self):
+        session = self.begun()
+        self.db.settings.bind_role('writer', 'a41d', 'one')
+        self.host_is(paid=True)
+        before, calls = self.rows(), self.asked_hosts()
+        for more in ((), ('--tool', 'kit_read')):
+            status, out, err = self.marked('chat', 'And?', '--continue', session, '--role', 'writer', *more)
+            self.assertEqual((status, out), (statuses.REFUSED, ''), err)
+        self.assertEqual((self.rows(), self.asked_hosts()), (before, calls))
+        self.assertEqual(self.goes_on(session, '--role', 'writer'), [{**ONE, **FACTS, 'address': FAR, 'near': False, 'paid': True}])
+        self.db.settings.bind_role('writer', 'b52e', 'two')  # another model since, whose host changed too
+        self.host_is('https://third.invalid/v1', host_id='b52e', name='OpenRouter')
+        self.assertEqual(self.goes_on(session, '--role', 'writer'), [{**TWO, **FACTS, 'address': 'https://third.invalid/v1', 'near': False}])
+
+    def test_what_an_early_run_kept_is_found_behind_many_later_ones(self):
+        """The engine's look goes over every run of the session, and the command goes by it."""
+        session = self.begun()
+        first = self.last()['id']
+        for _each in range(24):  # runs from before a run kept where it was sent
+            self.answers()
+            self.ends(chat_params(self.settings('one'), 'And?', [], session))
+        with self.db._get_conn() as conn:
+            conn.execute("UPDATE runs SET request=json_remove(request, '$.sentFor') WHERE session_id=? AND id<>?", (session, first))
+            conn.commit()
+        self.host_is()
+        touched = self.touched()
+        for more in ((), ('--tool', 'kit_read')):
+            self.refused_turn(session, *more, first=self.SENT)
+        self.assertEqual(touched, [])
+
+    def test_one_an_agent_started_names_no_model_for_the_person(self):
+        session = self.begun()
+        self.host_is(paid=True)
+        before, calls = self.rows(), self.asked_hosts()
+        for argv in ((), MODEL, ('--tool', 'kit_read', *MODEL)):
+            with self.subTest(argv=argv):
+                status, out, err = self.marked('chat', 'And?', '--continue', session, *argv)
+                self.assertEqual((status, out), (statuses.REFUSED, ''), err)
+        self.assertEqual((self.rows(), self.asked_hosts()), (before, calls))
+        self.refused_turn(session, first=self.SENT)
+
+    def test_a_compact_ends_with_the_status_of_a_refusal(self):
+        session = self.begun()
+        self.host_is()
+        with patch.object(Look, 'worth', property(lambda _look: True)):
+            before, calls = self.rows(), self.asked_hosts()
+            status, _out, err = self.tureen('history', 'compact', session)
+        self.assertEqual((status, self.rows(), self.asked_hosts()), (statuses.REFUSED, before, calls))
+        self.assertIn(self.SENT, err)
+        self.assertTrue(err.endswith('tureen: To go on, continue this session in Tureen’s window, where you are asked.\n'), err)
+
+    def test_so_does_one_a_model_for_compact_is_to_write_where_the_session_s_own_would_in_its_place(self):
+        session = self.begun()
+        self.db.settings.set(SUMMARY_MODEL, TWO)
+        self.host_is()  # the session's own
+        with patch.object(Look, 'worth', property(lambda _look: True)):
+            before, calls = self.rows(), self.asked_hosts()
+            status, _out, err = self.tureen('history', 'compact', session)
+        self.assertEqual((status, self.rows(), self.asked_hosts()), (statuses.REFUSED, before, calls))
+        self.assertIn('The model of this session: one on Local', err)
+        self.assertNotIn('OpenRouter', err)
 
 
 class RecipeTests(Case):

@@ -10785,13 +10785,17 @@ msgstr "Rimossa il {date}"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "Il progetto in cui viene creata la nuova sessione, per nome, come lo dà tureen projects list. Una ricetta non prende nessuno dei valori predefiniti del progetto: né modello, né cartella, né istruzioni"
 
-#: src/cli/service.py
-msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
-msgstr "Questa sessione è iniziata con il modello del progetto. Per andare avanti, continuarla nella finestra di Tureen, dove viene posta la domanda."
-
 #: src/cli/in_project.py
 msgid "Name a model with --host and --model, or a role with --role, to go on."
 msgstr "Indicare un modello con --host e --model, o un ruolo con --role, per continuare."
+
+#: src/cli/in_project.py
+msgid "Or continue this session in Tureen’s window, where you are asked."
+msgstr "Oppure continuare questa sessione nella finestra di Tureen, dove viene posta la domanda."
+
+#: src/cli/in_project.py src/cli/service.py
+msgid "To go on, continue this session in Tureen’s window, where you are asked."
+msgstr "Per andare avanti, continuare questa sessione nella finestra di Tureen, dove viene posta la domanda."
 
 #: src/cli/in_project.py
 msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
@@ -20886,6 +20890,16 @@ msgstr "{model} su {host} non è ciò con cui è stato salvato il predefinito de
 msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
 msgstr "{model} su {host} non è ciò con cui è stato salvato il predefinito del progetto e non hai detto di sì. Non gli è stato inviato nulla. Invia un messaggio in questa sessione perché ti venga chiesto."
 
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it is now."
+msgstr "{model} su {host} non è più com’era quando questo è stato inviato. Non gli è stato inviato nulla. Invialo di nuovo per usare il modello com’è ora."
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{model} su {host} non è più com’era quando questo messaggio è stato inviato. Non gli è stato inviato nulla. Invia un messaggio in questa sessione perché ti venga chiesto."
+
 #: src/project_models.py
 msgid "Use This Model?"
 msgid_plural "Use These Models?"
@@ -20911,6 +20925,21 @@ msgstr "Il modello di questa sessione: {model} su {host}, all’indirizzo {addre
 
 #: src/project_models.py
 #, python-brace-format
+msgid "A model of this session: {model} on {host}, at {address}"
+msgstr "Un modello di questa sessione: {model} su {host}, all’indirizzo {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "Model for Compact: {model} on {host}, at {address}"
+msgstr "Modello per la compattazione: {model} su {host}, all’indirizzo {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model the recipe names: {model} on {host}, at {address}"
+msgstr "Un modello indicato dalla ricetta: {model} su {host}, all’indirizzo {address}"
+
+#: src/project_models.py
+#, python-brace-format
 msgid "The role {role}: {model} on {host}, at {address}"
 msgstr "Il ruolo {role}: {model} su {host}, all’indirizzo {address}"
 
@@ -20924,8 +20953,16 @@ msgid "This is not what it was when you chose it. Nothing has been sent."
 msgstr "Non è più com’era quando l’hai scelto. Non è stato inviato nulla."
 
 #: src/project_models.py
+msgid "This is not what it was when the last message was sent. Nothing has been sent."
+msgstr "Non è più com’era quando è stato inviato l’ultimo messaggio. Non è stato inviato nulla."
+
+#: src/project_models.py
 msgid "It was not so when you chose it."
 msgstr "Non era così quando l’hai scelto."
+
+#: src/project_models.py
+msgid "It was not so when the last message was sent."
+msgstr "Non era così quando è stato inviato l’ultimo messaggio."
 
 #: src/engine/project_defaults.py
 #, python-brace-format

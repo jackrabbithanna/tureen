@@ -5128,12 +5128,16 @@ msgstr ""
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr ""
 
-#: src/cli/service.py
-msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
+#: src/cli/in_project.py
+msgid "Name a model with --host and --model, or a role with --role, to go on."
 msgstr ""
 
 #: src/cli/in_project.py
-msgid "Name a model with --host and --model, or a role with --role, to go on."
+msgid "Or continue this session in Tureen’s window, where you are asked."
+msgstr ""
+
+#: src/cli/in_project.py src/cli/service.py
+msgid "To go on, continue this session in Tureen’s window, where you are asked."
 msgstr ""
 
 #: src/cli/in_project.py
@@ -22367,6 +22371,16 @@ msgstr ""
 msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
 msgstr ""
 
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it is now."
+msgstr ""
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to be asked."
+msgstr ""
+
 #: src/project_models.py
 msgid "Use This Model?"
 msgid_plural "Use These Models?"
@@ -22392,6 +22406,21 @@ msgstr ""
 
 #: src/project_models.py
 #, python-brace-format
+msgid "A model of this session: {model} on {host}, at {address}"
+msgstr ""
+
+#: src/project_models.py
+#, python-brace-format
+msgid "Model for Compact: {model} on {host}, at {address}"
+msgstr ""
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model the recipe names: {model} on {host}, at {address}"
+msgstr ""
+
+#: src/project_models.py
+#, python-brace-format
 msgid "The role {role}: {model} on {host}, at {address}"
 msgstr ""
 
@@ -22405,7 +22434,15 @@ msgid "This is not what it was when you chose it. Nothing has been sent."
 msgstr ""
 
 #: src/project_models.py
+msgid "This is not what it was when the last message was sent. Nothing has been sent."
+msgstr ""
+
+#: src/project_models.py
 msgid "It was not so when you chose it."
+msgstr ""
+
+#: src/project_models.py
+msgid "It was not so when the last message was sent."
 msgstr ""
 
 #: src/engine/project_defaults.py

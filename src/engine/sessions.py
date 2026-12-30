@@ -88,6 +88,8 @@ def quick_refusal(caller) -> Optional[ClientNotPermittedError]:
 
 class SessionCalls(own.Part):
     """The engine's calls on sessions (`Engine` is made of this). Its state: `_session_listeners`."""
+    asking: Any
+    _sent_before: Any
 
     def _init_sessions(self):
         self._session_listeners: dict = {}  # id -> Outbox
@@ -98,7 +100,10 @@ class SessionCalls(own.Part):
     def get_session(self, params: Any) -> Optional[dict]:
         """`sessions/get`: the session's record (`contextId`, `kind`, `title`, `isPinned`, `origin`, `settings`,
         `createdAt`, `updatedAt`, `planApproval`, `projectId`, `state`), or None; for one whose run is queued, how many
-        queued runs begin before it too (`ahead`)."""
+        queued runs begin before it too (`ahead`).
+
+        With `asksOf`, a model, also what a message to it, as the session's own, would be asked about before it is sent, as things are now: `asks`, the `models` a
+        `ProjectModelsError` holds, `[]` for nothing. It is the look the send takes (`project_models`), and no host is asked anything."""
         params = own.params('sessions/get', self._in(params))
         with self.connections.connection() as conn:
             conn.execute('BEGIN')
@@ -107,7 +112,11 @@ class SessionCalls(own.Part):
                 session_states.with_states(conn, [row])
                 if row['state'] == SESSION_QUEUED:
                     row['ahead'] = session_states.ahead_of(conn, row['id'])
-        return self._out(own.session(row))
+        found = own.session(row)
+        if found is not None and 'asksOf' in params:
+            looks = self.asking.looks(found['settings'], {'kind': found['kind'], 'target': params['asksOf']}, (), self._sent_before(found['contextId']))
+            found['asks'] = [look.asked for look in looks if look.role is None and look.asked is not None]
+        return self._out(found)
 
     def session_seen(self, params: Any) -> dict:
         """`sessions/seen` (WP-435), the window's alone: the session's tab is in view, so what came of its newest run is read,

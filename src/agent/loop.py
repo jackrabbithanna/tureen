@@ -212,6 +212,7 @@ from ..engine.run import Ask, Begun, Fail, Paused, RunKind
 from ..providers import (REFUSAL, ProviderError, RequestCancelled, carried_for, sent_speed, sent_verbosity, supports,
                          thinking_values)
 from ..records import MODEL_DEFAULT, WireOptions
+from ..project_models import NotAgreed
 from ..run_instructions import Prompt
 from ..settings_policy import MAX_MINUTES
 from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, DELEGATING_INSTRUCTIONS, LATER_TASK_INSTRUCTIONS,
@@ -1592,18 +1593,22 @@ class AgentKind(RunKind):
         cancel = Gio.Cancellable()
         context.on_cancel(cancel)
         try:
-            found = self.details_of(target['hostId'], target['model'], cancel)
+            found = self.details_of(target['hostId'], target['model'], cancel, getattr(context, 'led', None))
         except (ValueError, ProviderError):
             return True
         return found is None or _calls_tools(*found)
 
-    def details_of(self, host_id, model, cancel) -> Optional[tuple]:
+    def details_of(self, host_id, model, cancel, led=None) -> Optional[tuple]:
         """(connection, details) of a model, its details as the catalog holds them, else asked of its host, as
         `chat_run.check_target` has them: off the main loop, until `cancel` is set. None for a host there is not;
-        ValueError or ProviderError where they cannot be had."""
+        ValueError or ProviderError where they cannot be had, the first also where the run may not ask that host now (`led`, `RunContext.led`):
+        it is asked nothing."""
         host = self.app.storage.get_host(host_id)
         if not host:
             return None
+        refused = led(host, model) if led is not None else None
+        if refused is not None:
+            raise NotAgreed(refused)
         if host.get('provider') == 'chatgpt':
             # Previews run before the tool policy. No catalogue or credential lookup.
             from ..providers.chatgpt import describe

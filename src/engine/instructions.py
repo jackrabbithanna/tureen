@@ -46,6 +46,8 @@ class InstructionCalls(own.Part):
     _check_open: Any
     _check_project: Any
     _check_says: Any
+    _sent_before: Any
+    _leads: Any
     asking: Any
 
     def run_instructions(self, params: Any) -> dict:
@@ -98,7 +100,7 @@ class InstructionCalls(own.Part):
         context_id = sent.message.get('contextId')
         session = self.run_store.get_session(context_id) if context_id else None
         window: Any = SimpleNamespace(kind=names.WINDOW)
-        self._check_says(window, sent.chosen, sent.agreed, ('message', 'metadata', rec.EXT))
+        self._check_says(window, sent.chosen, sent.agreed, ('message', 'metadata', rec.EXT), sent.named)
         try:
             if sent.project_id is not None:
                 self._check_project(sent.project_id, session, False, window)
@@ -114,12 +116,12 @@ class InstructionCalls(own.Part):
         if refusal is not None:
             return self._out({'refused': refusal})
         asks = {}
-        if settings and settings.get(project_models.PART):
-            try:
-                models_led.check(self.asking.looks(settings, record, sent.chosen), sent.agreed,
-                                 settings[project_models.PART]['project'])
-            except ProjectModelsError as exc:
-                asks = {'asks': str(exc)}
+        try:
+            models_led.check(self.asking.looks(settings, record, sent.chosen, self._sent_before(context_id), profile=PROFILE,
+                                                leads=self._leads(record, resolved, PROFILE, settings)), sent.agreed,
+                             ((settings or {}).get(project_models.PART) or {}).get('project'))
+        except ProjectModelsError as exc:
+            asks = {'asks': str(exc)}
         record = rec.with_settings(record, resolved, PROFILE)
         project_id = session['project_id'] if session is not None else sent.project_id
         if project_words.finds_collections(record):

@@ -11,16 +11,19 @@ from gettext import gettext as _
 import copy
 import json
 import uuid
+from functools import partial
 from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
 from ..bubbles import format_statistics
 from .project_button import ProjectButton
+from .project_defaults import Choices, Says
 from .queued_run import QueuedRun, last_run
 from ..comparison import EngineTargets
 from ..context import describe_context
 from ..drafts import DraftController
 from ..engine import events as ev
 from ..engine import records as rec
+from ..engine.errors import ProjectModelsError
 from ..markdown_view import MarkdownView
 from ..model_conversation import (began, check_prompt, continue_params, continues, label, participants_of,
                                   send_params, status_of, steer_params, validate_participants)
@@ -61,6 +64,7 @@ class ModelConversationTab(Gtk.Box):
         self._hosts = dict()
         self._hosts_asked = set()
         self.targets = []
+        self.choices = Choices(self)  # the models the person chose for them
         self.draft = DraftController(engine, self.mode, self.read_draft, id=draft['id'] if draft else None,
                                      chat_id=saved['id'] if saved else None)
         # Which project the tab is in, over everything else, which changes as a run is made and scrolls.
@@ -136,6 +140,7 @@ class ModelConversationTab(Gtk.Box):
         for index in range(2):
             picker = TargetPicker(context, self._draft_changed, values[index] if index < len(values) else None,
                                   participant=True)
+            self.choices.watch(picker)
             picker.panel.settings_title = label(index) + ' · ' + _('Advanced settings…')
             card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, hexpand=True)
             card.append(Gtk.Label(label=label(index), xalign=0, css_classes=['title-3']))
@@ -178,7 +183,7 @@ class ModelConversationTab(Gtk.Box):
 
     def read_draft(self):
         return dict(text=self.chat_input.entry.read_draft(), settings=dict(rounds=self.rounds.get_value_as_int()),
-                    targets=[p.value() for p in self.targets])
+                    targets=self.choices.drafted())
 
     def restore_draft(self, draft):
         # An open editor keeps edits more recent than the saved draft.
@@ -247,7 +252,7 @@ class ModelConversationTab(Gtk.Box):
             # Kept for the view and for Run Again, not sent: whether each participant's figures are shown, and the
             # set-up as its draft holds it, unless that is too much to keep.
             shown = [settings.view.show_stats for settings in participants]
-            editor = dict(self.read_draft(), showStats=shown)
+            editor = dict(self.read_draft(), showStats=shown, targets=[p.value() for p in self.targets])
             if len(json.dumps(editor, ensure_ascii=False).encode('utf-8')) > rec.EDITOR_BYTES:
                 editor = dict(showStats=shown)  # Run Again then reads the run's own settings
         except Exception as exc:
@@ -257,13 +262,13 @@ class ModelConversationTab(Gtk.Box):
         self.draft.flush()
         session, draft_id, revision = self.strategy.chat_id, self.draft.id, self.draft.revision
         project = self.project.begins()
-        sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable())
+        sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), says=self.choices.says())
         self.error = ''
         self._changed()
 
         def work():
             # Whatever happens here is handed back, so the tab is never left sending.
-            sent = SimpleNamespace(task=None, error='', title=None)
+            sent = SimpleNamespace(task=None, error='', title=None, params=None, asked=None)
             try:
                 if session and self.engine.get_session({'contextId': session}) is None:
                     raise ValueError(_('Conversation no longer exists.'))
@@ -273,17 +278,23 @@ class ModelConversationTab(Gtk.Box):
                     return
                 # The run consumes the draft it was written in, in the transaction that stores it.
                 self.draft.settle()  # the draft's writes asked before are stored first
-                sent.task = self.engine.send(send_params(participants, rounds, prompt, session,
-                                                         draft=(draft_id, revision), project_id=project, editor=editor))
+                sent.params = send_params(participants, rounds, prompt, session, draft=(draft_id, revision),
+                                          project_id=project, editor=editor)
+                sent.task = self.engine.send(sending.says.of(sent.params))
                 made = self.engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
             except Exception as exc:
+                sent.asked = exc if isinstance(exc, ProjectModelsError) else None
                 sent.error = str(exc) or _('Error occurred.')
             finally:
                 GLib.idle_add(self._sent, sending, sent, draft_id, revision)
         self.context.services.control.submit(work)
 
     def _sent(self, sending, sent, draft_id, revision):
+        if sent.asked is not None and not self._disposed and not sending.cancel.is_cancelled():
+            # Nothing of it is stored: the person is asked first, and the tab stays sending until they have answered.
+            self.project.giving.ask_models(sent, sending.says, partial(self._sent, sending, sent, draft_id, revision))
+            return False
         if self.sending is sending:
             self.sending = None
         task = sent.task
@@ -315,6 +326,8 @@ class ModelConversationTab(Gtk.Box):
             said = task['status'].get('message') or {}
             self.error = ''.join(part.get('text', '') for part in said.get('parts', [])) or _('Error occurred.')
             self.draft.dirty = True
+        else:
+            self.choices.sent()
         if self.draft.dirty:
             self.draft.flush()
         if not self.closing:
@@ -370,6 +383,7 @@ class ModelConversationTab(Gtk.Box):
         run = self.run
         if run is None or self.closing or self._answering or self.loading:
             return
+        params = None
         if run['status'] == 'paused':
             interrupt_id = interrupt_id or run['interrupt']
             if interrupt_id is None:
@@ -384,16 +398,21 @@ class ModelConversationTab(Gtk.Box):
                                                         if_generation_match=int(task['generation'])))
             call = answer
         elif run['continued']:
-            record, task_id, session = run['record'], run['id'], self.strategy.chat_id
+            params = continue_params(run['record'], run['id'], self.strategy.chat_id, _('Continue'))
 
             def call():
-                return self.engine.send(continue_params(record, task_id, session, _('Continue')))
+                return self.engine.send(params)
         else:
             return
         self._answering = True
         self._changed()
 
         def answered(task, error):
+            if isinstance(error, ProjectModelsError) and not self._disposed and not self.closing:
+                # Nothing of it is stored: the person is asked first, and no control answers until they have.
+                sent = SimpleNamespace(task=None, error='', title=None, params=params, asked=error)
+                self.project.giving.ask_models(sent, Says(None, None, None), lambda: answered(sent.task, sent.asked or sent.error or None))
+                return
             self._answering = False
             if self._disposed:
                 return

@@ -110,7 +110,7 @@ DEFS: dict = {
                         'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
                         'createdAt': TIME, 'updatedAt': TIME,
                         'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}, 'projectId': NULL_ID,
-                        'state': SESSION_STATE}, {'ahead': COUNT, 'removedAt': TIME}),
+                        'state': SESSION_STATE}, {'ahead': COUNT, 'removedAt': TIME, 'asks': {'type': 'array', 'items': {'type': 'object'}}}),
     # A session's approval of its plan (step 12, WP-285): when, in which run, and which version of the plan document
     # (WP-331; not there for steps approved with no document); its text is `sessions/plan`'s.
     'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}},
@@ -167,7 +167,7 @@ DEFS: dict = {
                        {'contextId': ID, 'projectId': NULL_ID, 'text': {'type': 'string'}, 'settings': {'type': 'object'},
                         'targets': {'type': 'array'}, 'attachments': {'type': 'array', 'items': ID}}),
     # Each call's params and result.
-    'sessions/get#params': _object({'contextId': ID}),
+    'sessions/get#params': _object({'contextId': ID}, {'asksOf': _ref('Binding')}),
     'sessions/get#result': {'oneOf': [{'type': 'null'}, _ref('Session')]},
     'sessions/overview#params': _object({}, {'query': {'type': 'string'}, 'kinds': KINDS, 'modes': MODES,
                                              'expanded': {'type': 'array', 'items': {'enum': list(CATEGORIES)},
@@ -236,6 +236,8 @@ DEFS: dict = {
     'sessions/compact#params': _object({'contextId': ID}, {
         'keepWords': {'type': 'string', 'maxLength': rec.KEEP_WORDS}, 'dryRun': FLAG, 'rebuild': FLAG,
         'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT}),
+        # The models the person said yes to where the call was refused to ask them (`ProjectModelsError`); with a `turn`, in it.
+        'modelsAgreed': {'type': 'array', 'items': {'type': 'object'}},
         # The message a chat is to be sent after its Autocompact (WP-339): the model it is for and how that is loaded, the
         # context it has, and the tokens of the message, of what goes with every request and of the reply's room.
         'turn': _object({'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT}), 'tokens': TOKENS,

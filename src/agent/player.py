@@ -93,6 +93,7 @@ from ..chat_run import CHECK_RAN, Spent, chat_title, close
 from ..engine import events as ev
 from ..engine import names
 from ..engine import records as rec
+from ..engine.project_models import named_model
 from ..engine.run import Begun, Finish, RunKind
 from ..settings_policy import MAX_MINUTES
 from ..structured import validate_response
@@ -702,6 +703,9 @@ class _Steps:
         _repaired, error = self.tools.check_arguments(name, arguments)
         if error is not None:
             return self.failed(number, error, names.INVALID)
+        named = named_model(name, arguments, self.app.engine.asking.host_id)
+        if named is not None:
+            self.context.keeps([named])  # one its step names by a result was not known as the run was sent
         written = self.executor.write_calls(self.context, [{'function': {'name': name, 'arguments': arguments}}],
                                             filled=True, tools=self.tools)
         return self.settled(self.executor.settle(self.context, self.tools, written), number)

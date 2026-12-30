@@ -17,9 +17,10 @@ one question more. A closed draft moved from its row in the sidebar takes nothin
 **A tab that leaves its project before its first run** gives back that project's instructions (`leave`), which were never the
 tab's own; Undo puts them back. The rest it took stays. A session that has run keeps its copy.
 
-**Before a model it did not mean is used** (`Says`, `Giving.ask_models`): what the default kept of its models goes with the message that
-makes the session, and the engine refuses a message whose model is far or paid where that was not (`engine.project_models`). The tab
-stays as one that is sending while the person is asked, once for all of it, and its message is sent again with their yes, or not at
+**Before a model is used that is not what the person knew its host as** (`Says`, `Giving.ask_models`), in a project or in none: what the
+default kept of its models goes with the message that makes the session, and the engine refuses a message whose model is far or paid where
+that was not, or where it was not as the last message was sent (`engine.project_models`). A recipe's run, a comparison, a model conversation,
+Compact and Count Exactly are refused and asked about alike. The tab stays as one that is sending while the person is asked, once for all of it, and its message is sent again with their yes, or not at
 all. A model the person chose themselves is judged by what its host was as they chose it, kept with the draft. Whether a model is the person's own choice is known by what they did (`Giving.watch`), never by what a list or a removed host put
 in the drop-down.
 
@@ -36,6 +37,7 @@ from typing import Any, Callable, List, Optional
 from gi.repository import Adw, Gtk
 
 from .. import project_models
+from ..drafts import choice_of, roles_of
 from ..engine.connection import ConnectionClosed
 from ..engine.errors import EngineError, ProjectModelsError
 from ..engine.records import EXT
@@ -80,10 +82,10 @@ def model_words(kind: str, model: dict, host: Optional[dict]) -> str:
 
 class Says:
     """What a message about to be sent says of its models, taken as the person sent it (`Giving.says`); `agreed`, what they said yes to
-    before it, for its compact (`compact`)."""
+    before it, for its compact (`compact`); `roles`, those chosen for roles among what is `chosen`."""
 
-    def __init__(self, led: Optional[dict], own: Optional[tuple], chosen: Optional[dict], agreed: Optional[list] = None) -> None:
-        self.led, self.own, self.chosen, self.agreed = led, own, chosen, agreed
+    def __init__(self, led: Optional[dict], own: Optional[tuple], chosen: Any, agreed: Optional[list] = None, roles: Optional[dict] = None) -> None:
+        self.led, self.own, self.chosen, self.agreed, self.roles = led, own, chosen, agreed, roles or {}
 
     def of(self, params: dict, agreed: Optional[list] = None) -> dict:
         return project_models.with_metadata(params, EXT, self.led, self.chosen, agreed or self.agreed)
@@ -92,6 +94,52 @@ class Says:
         """What the `turn` of `sessions/compact` says of the message."""
         return {**({project_models.CHOSEN: self.chosen} if self.chosen is not None else {}),
                 **({project_models.AGREED: project_models.answer(self.agreed)} if self.agreed else {})}
+
+
+def watch_choices(panel: Any, picker: Any, picked: Callable[[dict, Optional[str]], None]) -> None:
+    """`picked(host, model)` for each choice the person makes in drop-downs of hosts (`panel`) and of models (`picker`), the model None for
+    whichever the host gives first; not for what a list or a removed host puts there."""
+    def host_picked(*_args: Any) -> None:
+        host = panel.get_selected_host()
+        if not panel.listing_hosts and host is not None:
+            picked(host, None)
+
+    def model_picked(*_args: Any) -> None:
+        host, model = panel.get_selected_host(), picker.get_selected_model()
+        if not picker.listing and not panel.listing_hosts and host is not None and model:
+            picked(host, model)
+    panel.host_dropdown.connect('notify::selected', host_picked)
+    picker.model_dropdown.connect('notify::selected', model_picked)
+
+
+class Choices:
+    """The models the person chose in the pickers of a comparison or of a model conversation (`model_target.TargetPicker.picked`), kept
+    with the draft and sent with the message, each judged by itself."""
+
+    def __init__(self, tab: Any) -> None:
+        self.tab = tab
+
+    def watch(self, picker: Any) -> None:
+        def picked(host: dict, model: Optional[str]) -> None:
+            draft, facts = getattr(self.tab, 'draft', None), project_models.seen(host)
+            if draft is not None and not draft.restoring and not draft.closed and facts is not None:
+                picker.picked = (host['id'], model, facts)
+                draft.changed()
+        watch_choices(picker.panel, picker.input, picked)
+
+    def drafted(self) -> List[dict]:
+        """The pickers' values as the draft keeps them."""
+        return [{**picker.value(), **({'picked': list(picker.picked)} if picker.picked is not None else {})} for picker in self.tab.targets]
+
+    def says(self) -> Says:
+        """What a message about to be sent says of them."""
+        found = [choice_of(picker.picked, value['host_id'], value['model']) for picker in self.tab.targets for value in (picker.value(),)]
+        return Says(None, None, [choice for choice in found if choice is not None] or None)
+
+    def sent(self) -> None:
+        """The message was taken: what the run kept is what its models are judged by from now on."""
+        for picker in self.tab.targets:
+            picker.picked = None
 
 
 class Giving:
@@ -233,6 +281,8 @@ class Giving:
                 # The model there stays: what it is judged by does too. It may be the person's own (`own`).
                 led = {**led, 'target': draft.led['target']}
             draft.led = project_models.part(found.project['id'], led.get('target'), led.get('roles'))
+            if found.has_agent:
+                draft.roles = {}  # the roles are the project's agent's now
         if found.anything or new:
             self.tab.take_project(found, untouched)
         if found.agent_gone is not None and not found.has_agent or found.model_gone is not None and self.tab.draft.own is not None:
@@ -288,20 +338,7 @@ class Giving:
     def watch(self, panel: Any, picker: Any) -> None:
         """The tab's drop-downs of hosts (`panel`) and of models (`picker`)."""
         self._panel, self._input = panel, picker
-        if self.kind is None:
-            return
-
-        def host_picked(*_args: Any) -> None:
-            host = panel.get_selected_host()
-            if not panel.listing_hosts and host is not None:
-                self._picked(host, None)
-
-        def model_picked(*_args: Any) -> None:
-            host, model = panel.get_selected_host(), picker.get_selected_model()
-            if not picker.listing and not panel.listing_hosts and host is not None and model:
-                self._picked(host, model)
-        panel.host_dropdown.connect('notify::selected', host_picked)
-        picker.model_dropdown.connect('notify::selected', model_picked)
+        watch_choices(panel, picker, self._picked)
         picker.connect('capabilities-changed', lambda *_args: self._draw_note())
 
     def _picked(self, host: dict, model: Optional[str]) -> None:
@@ -311,9 +348,16 @@ class Giving:
         draft.picked(host['id'], model, project_models.seen(host))
         self.say([])
 
-    def agent_chosen(self, model: Optional[dict]) -> None:
-        """The person chose an agent themselves: the roles are its own now, and so is the session's model where it names one."""
+    def role_chosen(self, role: str, binding: Optional[tuple]) -> None:
+        """The person chose a model for a role in the tab, or, with None, none of its own."""
+        self.tab.draft.role_picked(role, binding, project_models.seen(self.directory.host(binding[0])) if binding is not None else None)
+
+    def agent_chosen(self, model: Optional[dict], roles: Optional[dict] = None) -> None:
+        """The person chose an agent themselves: the `roles` are its own now, and so is the session's model where it names one."""
         draft = self.tab.draft
+        chosen = {role: (binding['hostId'], binding['model'], project_models.seen(self.directory.host(binding['hostId'])))
+                  for role, binding in (roles or {}).items()}
+        draft.roles = {role: picked for role, picked in chosen.items() if picked[2] is not None}
         if draft.led is not None:
             draft.led = project_models.part(draft.led['project'], draft.led.get('target'))
         if model is not None:
@@ -322,17 +366,19 @@ class Giving:
         self.say([])
 
     def says(self, session: Optional[str], host_id: Any, model: Any) -> Says:
-        """What a message about to be sent to this model says of it: what the default kept only where it makes its session."""
+        """What a message about to be sent to this model says of it: that the person chose it, in whatever session; what the default kept
+        only where it makes its session."""
         draft = self.tab.draft
-        if self.kind is None or session is None and draft.led is None:
-            return Says(None, draft.own, None)
-        return Says(draft.led if session is None else None, draft.own, draft.own_choice(host_id, model))
+        own, roles = draft.own_choice(host_id, model), roles_of(draft.roles)
+        return Says(draft.led if session is None else None, draft.own, [*([own] if own is not None else []), *roles] if roles else own,
+                    roles=draft.roles)
 
     def sent(self, says: Says) -> None:
         """The message was taken: what it said is the session's now."""
         draft = self.tab.draft
         if draft.own == says.own:
             draft.own = None
+        draft.roles = {role: picked for role, picked in draft.roles.items() if says.roles.get(role) != picked}
         if self.tab.strategy.chat_id is not None:
             draft.led = None
         self.say([])
@@ -342,7 +388,8 @@ class Giving:
         not. `sent` is then as the worker that sent it would have left it, and `finish` is called; the tab stays sending until then. With
         `resume` nothing was sent yet (a chat's Autocompact was refused): a yes calls that with the models instead."""
         error = sent.asked
-        models, project_id, kind = error.data['models'], error.data['project'], str(self.kind)
+        # In a session begun with no project's default there is none to change from now on, nor for a tab that saves none.
+        models, project_id, kind = error.data['models'], error.data['project'], self.kind
         engine = self.engine
 
         def ended(words: str = '') -> None:
@@ -351,7 +398,7 @@ class Giving:
 
         def look() -> Any:
             project = engine.get_project({'id': project_id})
-            return project_id, renewed(engine, project, kind, models)
+            return project_id, renewed(engine, project, str(kind), models)
 
         def ask_now(found: Any, _error: Any) -> None:
             if not self._there():
@@ -379,6 +426,9 @@ class Giving:
             dialog.connect('response', answered)
             self.question = dialog
             dialog.present(self.tab)
+        if project_id is None or kind is None:
+            ask_now(None, None)
+            return
         try:
             self.directory.call_apart('project-defaults', look, ask_now)
         except RuntimeError:  # the workers were shut down as the application quit

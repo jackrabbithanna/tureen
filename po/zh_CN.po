@@ -10533,13 +10533,17 @@ msgstr "将于 {date} 移除"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "新会话所在的项目，用 tureen projects list 列出的名称指定。配方不采用项目的任何默认设置：没有模型、文件夹或指示"
 
-#: src/cli/service.py
-msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
-msgstr "此会话是用项目的模型开始的。要继续，请在 Tureen 的窗口中继续此会话，届时会向您询问。"
-
 #: src/cli/in_project.py
 msgid "Name a model with --host and --model, or a role with --role, to go on."
 msgstr "要继续，请用 --host 和 --model 指定模型，或用 --role 指定角色。"
+
+#: src/cli/in_project.py
+msgid "Or continue this session in Tureen’s window, where you are asked."
+msgstr "或者在 Tureen 的窗口中继续此会话，届时会向您询问。"
+
+#: src/cli/in_project.py src/cli/service.py
+msgid "To go on, continue this session in Tureen’s window, where you are asked."
+msgstr "要继续，请在 Tureen 的窗口中继续此会话，届时会向您询问。"
 
 #: src/cli/in_project.py
 msgid "Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window."
@@ -20518,6 +20522,16 @@ msgstr "{host} 上的 {model} 不是保存项目默认设置时的模型，而�
 msgid "{model} on {host} is not what the project’s default was saved with, and you have not said yes to it. Nothing was sent to it. Send a message in this session to be asked."
 msgstr "{host} 上的 {model} 不是保存项目默认设置时的模型，而且您尚未同意使用它。没有向它发送任何内容。请在此会话中发送一条消息，以便向您询问。"
 
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this was sent. Nothing was sent to it. Send it again to use it as it is now."
+msgstr "{host} 上的 {model} 与发送此内容时的情况不同。没有向它发送任何内容。要按它现在的样子使用，请重新发送。"
+
+#: src/engine/project_models.py
+#, python-brace-format
+msgid "{model} on {host} is not what it was when this message was sent. Nothing was sent to it. Send a message in this session to be asked."
+msgstr "{host} 上的 {model} 与发送此消息时的情况不同。没有向它发送任何内容。请在此会话中发送一条消息，以便向您询问。"
+
 #: src/project_models.py
 msgid "Use This Model?"
 msgid_plural "Use These Models?"
@@ -20542,6 +20556,21 @@ msgstr "此会话的模型：{host} 上的 {model}，地址 {address}"
 
 #: src/project_models.py
 #, python-brace-format
+msgid "A model of this session: {model} on {host}, at {address}"
+msgstr "此会话的一个模型：{host} 上的 {model}，地址 {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "Model for Compact: {model} on {host}, at {address}"
+msgstr "用于压缩的模型：{host} 上的 {model}，地址 {address}"
+
+#: src/project_models.py
+#, python-brace-format
+msgid "A model the recipe names: {model} on {host}, at {address}"
+msgstr "配方指定的模型：{host} 上的 {model}，地址 {address}"
+
+#: src/project_models.py
+#, python-brace-format
 msgid "The role {role}: {model} on {host}, at {address}"
 msgstr "角色 {role}：{host} 上的 {model}，地址 {address}"
 
@@ -20555,8 +20584,16 @@ msgid "This is not what it was when you chose it. Nothing has been sent."
 msgstr "这与您选择时的情况不同。尚未发送任何内容。"
 
 #: src/project_models.py
+msgid "This is not what it was when the last message was sent. Nothing has been sent."
+msgstr "这与发送上一条消息时的情况不同。尚未发送任何内容。"
+
+#: src/project_models.py
 msgid "It was not so when you chose it."
 msgstr "您选择时并非如此。"
+
+#: src/project_models.py
+msgid "It was not so when the last message was sent."
+msgstr "发送上一条消息时并非如此。"
 
 #: src/engine/project_defaults.py
 #, python-brace-format

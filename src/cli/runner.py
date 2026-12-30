@@ -1056,6 +1056,7 @@ class Runner:
         self.plans: Optional[chatgpt.Questions] = None
         self.unread = False  # the answer `named` names could not be read
         self.in_project = False  # the session it makes is in a project (`run`)
+        self.continued = False  # the session was there already (`run`)
         self.printer = Printer(self.output, options, answer is None and named is None, self._poke, titles,
                                self._titled)
         self.engine: Any = None
@@ -1263,10 +1264,11 @@ class Runner:
     # The run.
 
     def run(self, record: dict, parts: list, context_id: Optional[str] = None,
-            session_settings: Optional[dict] = None, project=None) -> int:
+            session_settings: Optional[dict] = None, project=None, model_named: bool = False) -> int:
         """Send the run and follow it; the exit status. `session_settings`, the settings the message gives the new
         session it makes (`records.start_metadata`); `project`, the project it is made in and what that one's defaults kept of
-        its models (`in_project.Taken`), whose refusal is said in the command's words (`in_project.models_refused`)."""
+        its models (`in_project.Taken`), whose refusal is said in the command's words (`in_project.models_refused`). `model_named`, that
+        the person named the run's model in the command, of a session gone on with: it is used as its host is now."""
         if self._used:
             raise RuntimeError('A Runner runs one run')  # said before the message is made, which a second has none of
         message_id = str(uuid.uuid4())  # known before it is sent: the words of a send given up name it
@@ -1276,9 +1278,8 @@ class Runner:
         if record.get('kind') in ('agent', 'chat', 'recipe'):
             self.plans = chatgpt.Questions(self, record)
         params = rec.send_params(message, record)
-        if project is not None:
-            params = project_models.with_metadata(params, rec.EXT, project.led)
-            self.in_project = True
+        params = project_models.with_metadata(params, rec.EXT, project.led if project is not None else None, named=model_named)
+        self.in_project, self.continued = project is not None, context_id is not None
         return self.follow(lambda engine: engine.send(params)['id'],
                            _('Stopped before Tureen’s background service answered: the run may have '
                              'started all the same, from the message {0}.').format(message_id),
@@ -1326,9 +1327,9 @@ class Runner:
             except (EngineError, ValueError) as error:
                 if context_id is not None:
                     session_refused(self.printer.say, error, context_id)
-                if self.in_project:
+                if self.in_project or self.continued:
                     from .in_project import models_refused
-                    models_refused(self.printer.say, error)
+                    models_refused(self.printer.say, error, self.continued)
                 raise self.service.failure(error) from error
             self._react()  # a signal that came while the request was on its way stops the run now
             if self.task_id is None:

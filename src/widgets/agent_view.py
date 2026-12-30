@@ -111,7 +111,7 @@ from ..agent.request import RECIPE, recipe_params, send_params, steer_params
 from ..agent.saved import SMALL_ID, small_model
 from ..decision import Answer, parse_questions
 from ..decision_run import questions_from_decide
-from ..drafts import DraftController, read_draft, read_image
+from ..drafts import DraftController, read_draft, read_image, roles_of
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
@@ -123,7 +123,7 @@ from ..image_generation import OPTIONS as IMAGE_OPTIONS
 from ..import_words import thinking_line
 from ..model_summary import amount
 from ..records import MODEL_DEFAULT, WireOptions, chosen_thinking
-from .. import named_diagrams, project_words, run_instructions as sent_parts, run_words, skill_choice
+from .. import named_diagrams, project_models, project_words, run_instructions as sent_parts, run_words, skill_choice
 from ..project_giving import bound, differing, meanings, system_of
 from ..run_words import ours as _ours, spending, walk as _walk
 from ..sending import check_target
@@ -144,6 +144,7 @@ from .plan_comment_list import HELD, NEXT, RUN, PlanComments
 from .plan_page import PlanPage
 from .other_sessions import FolderWorkers, SessionNames
 from .project_button import ProjectButton
+from .project_defaults import Says
 from .queued_run import QueuedRun, last_run
 from .server_button import ServerButton
 from .server_prompts import ServerPrompts
@@ -1432,6 +1433,7 @@ class AgentTab(Gtk.Box):
         self.guards = GuardPanel(engine, context.directory, self._call, profile=AGENT_PROFILE)
         self.guards.connect('changed', lambda *args: (self.draft.chose(), self._show_agent()))
         self.folders.asking = lambda: (self.guards.session, self.guards.own_overrides.get(WRITE_ASKING))
+        self.guards.role_bound = lambda role, binding: self.project.giving.role_chosen(role, binding)
         self.guards.connect('shown', lambda *args: self._show_agent())
         self.guards.connect('overridden', lambda _guards, key, words:
                             self.plan_page.say(words) if key == PLAN_FIRST else None)
@@ -2488,7 +2490,8 @@ class AgentTab(Gtk.Box):
                 return
             self._take_agent(*result)
             place = result[2]
-            self.project.giving.agent_chosen(place[1] if place is not None and place[0] == 'target' else None)
+            self.project.giving.agent_chosen(place[1] if place is not None and place[0] == 'target' else None,
+                                             bound((result[0]['document'] or {}).get('roles')))
         self._call(work, read)
 
     def _take_agent(self, found, names=None, place=None, document=None):
@@ -3246,7 +3249,7 @@ class AgentTab(Gtk.Box):
             self._changed()
             return False
         if self.recipe is not None:
-            return self._recipe_sent(SimpleNamespace(cancel=Gio.Cancellable()), SimpleNamespace(task=task, title=title))
+            return self._recipe_sent(SimpleNamespace(cancel=Gio.Cancellable(), says=lost.says), SimpleNamespace(task=task, title=title))
         unchanged = self.chat_input.entry.read_draft() == lost.prompt
         return self._sent(SimpleNamespace(cancel=Gio.Cancellable(), says=lost.says), SimpleNamespace(task=task, title=title),
                           lost.draft_id, self.draft.revision if unchanged else lost.revision)
@@ -3661,9 +3664,9 @@ class AgentTab(Gtk.Box):
             self._changed()
         self._call(lambda: compact_looked(engine, session), looked)
 
-    def _compact_with(self, words, rebuild=False):
+    def _compact_with(self, words, rebuild=False, agreed=None):
         """The session compacted with the person's `words`, or with `rebuild` from its full history: a run of its
-        own followed, or the run at work asked."""
+        own followed, or the run at work asked. `agreed`, the models they said yes to for it."""
         session, engine, reader = self.strategy.chat_id, self.engine, self._newest()
         told = (reader.task_id, self._compacts_told(reader)) if reader is not None else None
         self._compact_asking = True
@@ -3675,7 +3678,11 @@ class AgentTab(Gtk.Box):
                 if error is None and result['state'] == 'started' and not self._discard_on_close:
                     self._cancel(result['taskId'])  # closed while it was asked: stopped, as a run sent then is
                 return
-            if error is not None:
+            if isinstance(error, ProjectModelsError):
+                self._compact_asking = True  # until they have answered
+                self.project.giving.ask_models(SimpleNamespace(asked=error, error=''), None, refused,
+                                               lambda models: self._compact_with(words, rebuild, models))
+            elif error is not None:
                 self._not_compacted(error)
             elif result['state'] == 'started':
                 self.plan_use.follow(result['taskId'])
@@ -3686,8 +3693,14 @@ class AgentTab(Gtk.Box):
             else:
                 feedback.toast(self, _('There is too little earlier work to compact.'))
             self._changed()
+
+        def refused():  # the person said no, or the tab is closing
+            self._compact_asking = False
+            if not self._disposed:
+                self._changed()
         params = {'contextId': session, **({'keepWords': words} if words else {}),
-                  **({'rebuild': True} if rebuild else {})}
+                  **({'rebuild': True} if rebuild else {}),
+                  **({project_models.AGREED: project_models.answer(agreed)} if agreed else {})}
         self._call(lambda: engine.compact_session(params), done)
 
     def _may_undo(self):
@@ -3888,7 +3901,7 @@ class AgentTab(Gtk.Box):
             values, files = self.form.values()
         except RecipeError:
             return  # said on the form
-        bindings = self.form.bindings()
+        bindings, picked = self.form.bindings(), dict(self.form.picked)
         session, engine, recipe_id = self.strategy.chat_id, self.engine, self.recipe['id']
         shown, document = self.recipe.get('updatedAt'), self.recipe.get('document')
         # The folders of a recipe that works in one, as the picker has them now: the run's alone, kept nowhere else.
@@ -3905,7 +3918,9 @@ class AgentTab(Gtk.Box):
             if chosen:
                 carried['roles'] = chosen
         project = self.project.begins()
-        sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), expected=self._recipe_target())
+        says = Says(None, None, roles_of(picked) or None, roles=picked)
+        sending = self.sending = SimpleNamespace(cancel=Gio.Cancellable(), expected=self._recipe_target(), says=says, bound={
+            name for name, binding in bindings.items() if binding} if session is None else set())
         self.error = ''
         self.form.say('')
         self._changed()
@@ -3913,7 +3928,7 @@ class AgentTab(Gtk.Box):
 
         def work():
             sent = SimpleNamespace(task=None, error='', title=None, params=None, unanswered=None, changed=None,
-                                   set=set(), cleared=set())
+                                   set=set(), cleared=set(), asked=None)
             try:
                 found = engine.get_recipe({'id': recipe_id})
                 if found is None or found.get('updatedAt') != shown or found.get('document') != document:
@@ -3937,14 +3952,13 @@ class AgentTab(Gtk.Box):
                 sent.params = recipe_params(recipe_id, values=values, files=parts, context_id=context,
                                             session_settings=carried or None, folder=folder, allowed_folders=allowed,
                                             project_id=project)
-                sent.task = engine.send(sent.params)
-                if session is None:
-                    sent.set.update(name for name, binding in bindings.items() if binding)
+                sent.task = engine.send(says.of(sent.params))
                 made = engine.get_session({'contextId': sent.task['contextId']})
                 sent.title = made['title'] if made else None
             except Exception as exc:
                 if sent.task is None and sent.params is not None and isinstance(exc, (ConnectionClosed, TimeoutError)):
                     sent.unanswered = sent.params
+                sent.asked = exc if isinstance(exc, ProjectModelsError) else None
                 sent.error = str(exc) or _('Error occurred.')
             finally:
                 GLib.idle_add(self._recipe_sent, sending, sent)
@@ -3997,6 +4011,10 @@ class AgentTab(Gtk.Box):
         self._form_tools()
 
     def _recipe_sent(self, sending, sent):
+        if getattr(sent, 'asked', None) is not None and not self._disposed and not sending.cancel.is_cancelled():
+            # Nothing of it is stored: the person is asked first, and the tab stays sending until they have answered.
+            self.project.giving.ask_models(sent, sending.says, partial(self._recipe_sent, sending, sent))
+            return False
         if self.sending is sending:
             self.sending = None
         task = sent.task
@@ -4005,7 +4023,7 @@ class AgentTab(Gtk.Box):
             self._cancel(task['id'])
         if self._disposed:
             return False
-        self._roles_set |= getattr(sent, 'set', set())
+        self._roles_set |= getattr(sent, 'set', set()) | (getattr(sending, 'bound', set()) if task is not None else set())
         self._roles_set -= getattr(sent, 'cleared', set())
         if getattr(sent, 'changed', None) is not None:
             found, checked = sent.changed
@@ -4020,7 +4038,7 @@ class AgentTab(Gtk.Box):
         if task is None:
             self._stopping = False
             if sent.unanswered is not None:
-                self._unanswered = SimpleNamespace(params=sent.unanswered)
+                self._unanswered = SimpleNamespace(params=sent.unanswered, says=sending.says)
                 self.form.say(_('The connection was lost as this was sent. Once Tureen has reconnected, this tab '
                                 'shows whether it was received.'))
                 if not self.engine.stopped:
@@ -4030,6 +4048,8 @@ class AgentTab(Gtk.Box):
             self._changed()
             return False
         session = task['contextId']
+        if self.form is not None:
+            self.form.sent(sending.says.roles)
         if self.strategy.chat_id is None:
             self.strategy.chat_id = session
             if not self.closing:

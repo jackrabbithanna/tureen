@@ -113,10 +113,25 @@ def judged(service, kind: str, led: Optional[dict], hosts: dict, types: dict, ow
     is asked anything."""
     if led is None:
         return
-    from ..engine.errors import ProjectModelsError
-    from ..engine.project_models import Asking, check
-    from ..project_models import PART, seen
+    from ..project_models import PART
     bound = {role['name']: role['binding'] for role in service.call(lambda engine: engine.list_roles())['roles']} if kind == 'agent' else {}
+    looks = _listed(hosts, types, bound.get).looks(
+        {PART: led, 'roles': roles}, {'kind': kind, **({'target': own} if own is not None else {})})
+    _refused(service, looks, led['project'])
+
+
+def judged_again(service, session_id: str, target: dict) -> None:
+    """`service.Failed`, said, where a chat gone on with (`--continue`) would use its last model, `target`, and the engine would ask about it as the
+    message comes (`sessions/get`'s `asks`). No host is asked anything."""
+    session = service.call(lambda engine: engine.get_session({'contextId': session_id, 'asksOf': target})) or {}
+    if session.get('asks'):
+        from ..engine.errors import ProjectModelsError
+        models_refused(service.output.say, ProjectModelsError('', {'project': None, 'models': session['asks']}), True)
+
+
+def _listed(hosts: dict, types: dict, bound) -> Any:
+    from ..engine.project_models import Asking
+    from ..project_models import seen
 
     class Listed(Asking):
         """The engine's look, by what `hosts/list` gives: no provider's module is loaded in a command."""
@@ -126,10 +141,14 @@ def judged(service, kind: str, led: Optional[dict], hosts: dict, types: dict, ow
 
         def type_name(self, provider: Any) -> str:
             return types.get(provider, str(provider))
-    looks = Listed(hosts.get, lambda host_id: hosts[host_id]['paid'], bound.get).looks(
-        {PART: led, 'roles': roles}, {'kind': kind, **({'target': own} if own is not None else {})})
+    return Listed(hosts.get, lambda host_id: hosts[host_id]['paid'], bound)
+
+
+def _refused(service, looks: list, project: Optional[str]) -> None:
+    from ..engine.errors import ProjectModelsError
+    from ..engine.project_models import check
     try:
-        check(looks, [], led['project'])
+        check(looks, [], project)
     except ProjectModelsError as error:
         models_refused(service.output.say, error)
 
@@ -170,9 +189,10 @@ def name_agent_words() -> str:
     return _('Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window.')
 
 
-def models_refused(say, error) -> None:
-    """Where the engine refused the message until the person says yes to a model the project's default did not mean (`error`), say what of
-    it, and what a command can do, and raise `service.Failed` with the status for a refusal: a command says no yes."""
+def models_refused(say, error, continued: bool = False) -> None:
+    """Where the engine refused the message until the person says yes to a model whose host is another now (`error`), say what of
+    it, and what a command can do, and raise `service.Failed` with the status for a refusal: a command says no yes. In a session gone on
+    with (`continued`) a model named in the command goes on, and the window asks."""
     from ..engine.errors import ProjectModelsError
     from ..project_giving import line
     from ..project_models import body
@@ -181,9 +201,18 @@ def models_refused(say, error) -> None:
         return
     models = error.data['models']
     say(body(models, line))
-    if any(item['role'] is None for item in models):
+    # Naming a model takes the place of the run's own alone, not of a role's, nor of one a setting or a recipe leads to.
+    own, others = (any((item['role'] is None and not item.get('leads')) is each for item in models) for each in (True, False))
+    if continued:
+        if own and not others:
+            say(name_model_words())
+            say(_('Or continue this session in Tureen’s window, where you are asked.'))
+        else:
+            say(_('To go on, continue this session in Tureen’s window, where you are asked.'))
+        raise Failed(statuses.REFUSED) from error
+    if own:
         say(name_model_words())
-    if any(item['role'] is not None for item in models):
+    if others:
         say(name_agent_words())
     raise Failed(statuses.REFUSED) from error
 

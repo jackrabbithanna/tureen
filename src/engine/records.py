@@ -374,8 +374,9 @@ class Sent(NamedTuple):
     draft: Optional[tuple] = None
     session_settings: Optional[dict] = None
     project_id: Optional[str] = None
-    chosen: Optional[dict] = None  # the run's model, where that is the person's own choice, as they chose it (`project_models.CHOSEN`)
+    chosen: tuple = ()  # the run's models that are the person's own choice, as they chose each (`project_models.CHOSEN`)
     agreed: tuple = ()  # the models the person said yes to (`project_models.AGREED`)
+    named: bool = False  # the person named the run's model in the command they typed (`project_models.NAMED`)
 
 
 def draft_metadata(draft_id: str, revision: int) -> dict:
@@ -424,18 +425,22 @@ def read_session_project(message: dict) -> Optional[str]:
 
 
 def read_models(message: dict) -> tuple:
-    """(the model a starting message says the person chose, None for none; the models it says they agreed to), of its metadata
-    (`project_models`); refused when malformed."""
+    """(the models a starting message says the person chose; those it says they agreed to; whether it says they named its model in a
+    command), of its metadata (`project_models`); refused when malformed."""
     named = ((message.get('metadata') or {}).get(EXT) or {})
     if not isinstance(named, dict):
-        return None, ()
-    if project_models.CHOSEN in named and not project_models.chosen_reads(named[project_models.CHOSEN]):
-        raise InvalidRequest(f'message/metadata/{EXT}/{project_models.CHOSEN}: a model, with what its host was as it was chosen',
+        return (), (), False
+    chosen = project_models.chosen_all(named.get(project_models.CHOSEN))
+    if chosen is None or project_models.CHOSEN in named and not chosen:
+        raise InvalidRequest(f'message/metadata/{EXT}/{project_models.CHOSEN}: a model, with what its host was as it was chosen, or a list',
                              ('message', 'metadata', EXT, project_models.CHOSEN))
     if project_models.AGREED in named and not project_models.agreed_reads(named[project_models.AGREED]):
         raise InvalidRequest(f'message/metadata/{EXT}/{project_models.AGREED}: a list of what was asked, each with '
                              f'{", ".join(project_models.AGREED_FIELDS)}', ('message', 'metadata', EXT, project_models.AGREED))
-    return named.get(project_models.CHOSEN), tuple(named.get(project_models.AGREED) or ())
+    if project_models.NAMED in named and named[project_models.NAMED] is not True:
+        raise InvalidRequest(f'message/metadata/{EXT}/{project_models.NAMED}: true, or left out',
+                             ('message', 'metadata', EXT, project_models.NAMED))
+    return chosen, tuple(named.get(project_models.AGREED) or ()), project_models.NAMED in named
 
 
 def read_draft(message: dict) -> Optional[tuple]:
@@ -511,7 +516,7 @@ def read_send(params: Any) -> Sent:
     if read_session_project(sent) is not None:
         raise InvalidRequest(f'message/metadata/{EXT}/projectId: only a message that starts a run, and makes its session, '
                              'puts the session in a project', ('message', 'metadata', EXT, 'projectId'))
-    if read_models(sent) != (None, ()):
+    if read_models(sent) != ((), (), False):
         raise InvalidRequest(f'message/metadata/{EXT}: only a message that starts a run says of its models',
                              ('message', 'metadata', EXT))
     if request is not None:
@@ -690,10 +695,13 @@ COMMON: dict = {
     # The collections of the project the run began in (step 23, WP-437, `project_words`), written as the run is stored, where a tool
     # that finds collections is on; left out where the project has none.
     'projectCollections': project_words.reads_collections,
+    # What each model the run is sent for was as it was sent (step 23, WP-445, `project_models`): its host's id, type and address, and
+    # whether it was near and paid. Every stretch, a restart's too, goes by it; left out in a quick ask's and in a run from before.
+    project_models.SENT: project_models.sent_reads,
     'keep': lambda v: v in KEEPS, 'askClient': lambda v: v is True, 'quick': lambda v: v is True,
 }
 # What the daemon writes into a request record, and a client may not send.
-DAEMON_FIELDS = ('settings', 'profile', 'typed', 'cacheHourHosts', 'noPlan', 'projectCollections')
+DAEMON_FIELDS = ('settings', 'profile', 'typed', 'cacheHourHosts', 'noPlan', 'projectCollections', project_models.SENT)
 # What only a client of kind `command` may send (the `cli` profile, `names.CLIENT_KINDS`); from any other the
 # request is refused (`engine`). `runGrants` among them (WP-184): an agent's run's, and that of a recipe that works in
 # a folder (WP-230).
@@ -823,7 +831,7 @@ def request_record(kind: str, **fields) -> dict:
 def check_request(record: Any, from_client: bool = True) -> dict:
     """Refuse a request record that is unknown or malformed; return it if not.
 
-    From a client it may not carry `settings`, `profile`, `typed`, `noPlan`, `cacheHourHosts` or `projectCollections`: the daemon
+    From a client it may not carry `settings`, `profile`, `typed`, `noPlan`, `cacheHourHosts`, `projectCollections` or `sentFor`: the daemon
     writes what the run started with. Whether the client may send `canAnswer`, `askWindow`, `yes` and `keep` depends on its kind, which only the engine knows. A chat's, a comparison's or a
     conversation's `editor` is client state, kept and echoed, which no reader but its client reads; it may hold no more than
     `EDITOR_BYTES`.
