@@ -65,42 +65,21 @@ tureen projects list
 tureen run --project "Garden survey" "Sort the notes of this week."
 ```
 
-`chat`, `decide`, `image`, `run` and `recipe run` take `--project NAME`: the new session is made in that [project](chats.md#a-projects-page), with what the project gives a new session of its kind.
+`chat`, `decide`, `image`, `run` and `recipe run` take `--project NAME`: the new session is made in that [project](projects.md), with what the project gives a new session of its kind.
 
 - **The name** is the same whatever its case, and a project's ID will do too. A name no project has is bad arguments, said with the names near it: **There is no project named Garden. tureen projects list gives the projects.** An archived project is refused (status 3): **The project Garden survey is archived. Make it active again first.** A command Tureen's agent started is refused before anything else is looked at (status 3), as it may start nothing.
 - **What the session takes:**
   - `chat`: the project's model for chats, and its instructions as the system prompt.
   - `decide` and `image`: its model for decisions, or for images.
-  - `run`: its default agent, its instructions, its folders, its collections' names and its notes, as a new tab in the project does (see [In a project](agents.md#in-a-project)).
-  - `recipe run`: no default, no folder, no instructions and no notes, as a recipe started in the window takes none. Its run has the project's [approval rules](agents.md#approvals-in-a-project), and the names of its collections where its tools search them.
+  - `run`: its default agent, its instructions, its folders, its collections' names and its notes, as a new tab in the project does (see [What a project gives a new session](projects.md#what-a-project-gives-a-new-session)).
+  - `recipe run`: no default, no folder, no instructions and no notes, as a recipe started in the window takes none. Its run has the project's [approval rules](projects.md#approval-rules-of-a-project), and the names of its collections where its tools search them.
 - **What the command names itself wins:** a model over the default one, `--agent` over the default agent, `--folder` over the main folder (the further ones stay), `--system` over a chat's or the agent's instructions, and `--tools` over the default agent's tools. A run is sent the project's own instructions besides, whichever agent it has. A default never has a command ask you less than your settings for commands say; what is left out for that is said on standard error.
 - **Its folders** are asked about on the terminal as [`--folder`](#run)'s is, where no granted folder holds them. A main folder that is not there any more is bad arguments, and a further one is left out; both are said.
 - **A model that is gone,** or whose host now leads away from your computer and network, or is marked as paid, and was not when the default was saved, is refused (status 3). The command names the model and its host, and nothing is sent. That a host leads elsewhere now, or is paid, is found out before any host is asked anything. It never takes another model by itself: name one with `--host` and `--model`, or a role with `--role`, and it goes on. Where a role of the default agent has such a model, name another agent with `--agent`, or change the project's defaults in the window.
 - **With `--continue`,** a session keeps its project, and `--project` is refused beside it. A session is moved to another project in the window. A session begun with the project's model keeps being judged by it: where the model of the new turn, the session's own or one you name with `--host` and `--model`, is not on your computer or network and the project's was, or its host is marked as paid and was not, the turn is refused (status 3). Naming another such model does not get past this. Continue the session in the window, where you are asked.
 - **A name that begins with a dash** is given with an equals sign: `--project=-x`. The shell completes no such name.
 
-What becomes of such a session:
-
-| | A command's session in a project |
-| --- | --- |
-| On the project's page | Yes, marked **From a command** and with the day it is removed on |
-| In the sidebars | No, until it is saved |
-| In [what waits and what works](chats.md#what-waits-and-what-works), in the header | While it waits for the window (`--ask-window`) |
-| In the project's spending | Yes, while it is kept |
-| **Keep activity for (days)** | Removes it, and its cost |
-| `--save` | Keeps it in the history: in the project's group in the sidebar, with no day |
-
-- **One of `decide` or `image`, saved,** is kept, and is on the project's page, marked **From a command** and with no day. It is in no sidebar, as one saved without a project is not.
-- **While it works,** a command's session is not among what works in the header, with a project or without.
-
-Where you choose that a command keeps nothing:
-
-| | `chat`, `decide`, `image` | `run`, `recipe run` |
-| --- | --- | --- |
-| `--no-log` | Nothing is kept once it has ended | Refused, with or without `--project` |
-| **Record commands** off, no `--save` | Nothing is kept once it has ended | Nothing is kept once it has ended |
-
-What is not kept is on no project's page and in no spending once it has ended, and what a run's model was sent goes with it. While it works, it is on the page.
+**What becomes of such a session,** where it is seen, how long it is kept, and what is left of one with `--no-log` or with **Record commands** off, is under [From a terminal](projects.md#from-a-terminal) on the page of projects.
 
 `tureen projects list` prints each project's name, main folder, number of sessions and ID, the active ones first and then the archived, marked **(archived)**. In a pipe each is one line, parted by tabs. `--json` prints `{"projects": [{"id", "name", "archived", "folder", "folders", "sessions"}]}`. Neither prints a project's description, and a command Tureen's agent started is not given one by the background service either.
 
@@ -595,7 +574,7 @@ tureen: Set the model’s context size with: tureen settings model --host local 
 
 With `--json` neither is printed. The exit status is the same as without them.
 
-`tureen rules list` prints the answers to approvals made with **Always Allow** or **Never Allow** in the window, and what was refused in a project with **Add Never…**: what each allows or refuses, whom it applies to, and when it was last used. Those for everywhere come first, marked **Everywhere**; those of a [project](agents.md#approvals-in-a-project) follow, marked **Project:** and its name, and one that allows a command says the folders it holds in. In a pipe each rule is one line, parted by tabs: last use, whom it applies to, everywhere or the project, the rule. With `--json`, `rules` has those for everywhere alone, and where a project has any, `projects` has each such project with its own `rules`. Rules are removed in the window, in Preferences.
+`tureen rules list` prints the answers to approvals made with **Always Allow** or **Never Allow** in the window, and what was refused in a project with **Add Never…**: what each allows or refuses, whom it applies to, and when it was last used. Those for everywhere come first, marked **Everywhere**; those of a [project](projects.md#approval-rules-of-a-project) follow, marked **Project:** and its name, and one that allows a command says the folders it holds in. In a pipe each rule is one line, parted by tabs: last use, whom it applies to, everywhere or the project, the rule. With `--json`, `rules` has those for everywhere alone, and where a project has any, `projects` has each such project with its own `rules`. Rules are removed in the window, in Preferences.
 
 ### memory
 

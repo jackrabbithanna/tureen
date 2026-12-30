@@ -90,6 +90,12 @@ Generate images from a prompt on OpenAI, OpenRouter, the Vercel AI Gateway, and 
 
 [Structured output →](documentation/structured-output.md) · [Tool calling →](documentation/tool-calling.md)
 
+### Projects
+
+Keep the sessions, folders, knowledge collections, notes and approval rules of one piece of work together. A project's page says what waits for you, what works, which plans are unfinished and what the work has cost, and a new session begins with the project's folders, agent, models and instructions. A project grants nothing by itself: folders and approvals are asked about as anywhere.
+
+[Read more →](documentation/projects.md)
+
 ### Agents
 
 Give a model a task, and it works on it in turns, calling tools and reading their results until it answers:

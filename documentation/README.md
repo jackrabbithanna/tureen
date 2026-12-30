@@ -9,6 +9,7 @@ User documentation for Tureen, one page per area of the app.
 ## Using Tureen
 
 - [Chats and responses](chats.md): the composer and its pages, writing prompts, image attachments, PDFs sent as the file or as its text, drafts, Run Again and Edit, earlier versions of a turn, Chat Settings, reading responses, a declined request, the host's web search, history, search, and export
+- [Projects](projects.md): keeping the sessions, folders, collections, notes and approval rules of one piece of work together: a project's page, what a new session of it begins with, moving a session, rules for one project alone, how several runs behave, `--project` for commands, what is sent to a model and what is not, and what an upgrade does
 - [Comparisons](comparisons.md): one prompt, 2–4 models side by side
 - [Model-to-model conversations](model-conversations.md): two models talking to each other
 - [Decisions](decisions.md): yes/no, choice, score, and box questions for decision models

@@ -75,7 +75,7 @@ From the top it holds:
 | Entry | What it is for |
 | --- | --- |
 | **Save as Agent…**, **Save Changes to “…”** | Keeping the tab's settings as a [saved agent](#saved-agents), or in the one it took them from |
-| **Save as Project Defaults** | Having every new agent of the tab's project begin with this agent and these settings: see [In a project](#in-a-project). It is there only while the tab is in a project that is not archived |
+| **Save as Project Defaults** | Having every new agent of the tab's project begin with this agent and these settings: see [Setting the defaults](projects.md#setting-the-defaults). It is there only while the tab is in a project that is not archived |
 | **Discard Draft** | Removing the task you wrote and what is kept of it unsent |
 | **Compact…** | Shortening what the model is sent of the session: see [Compact](#compact) |
 | **Save Run as Recipe…**, **Save Task as Recipe…** | Making a [recipe](recipes.md#making-a-recipe-in-the-window) |
@@ -137,26 +137,7 @@ Clicking **Run** again in the same tab, once a run has ended, adds another run t
 
 ### In a project
 
-A new agent made in a project, with **New** on its page, **New Session in Project** or the **+** of its group in the sidebar, begins with what the project gives:
-
-- **Its folders:** the main one as the working folder, the others as further folders. Choosing them grants nothing. One that is not granted is chosen all the same, **Run** stays off, and the line under the task says so, with **Grant…**, which asks you as **Choose Folder…** does. One that is not there any more is said to be gone.
-- **No folder in the project:** **Files and Commands** is off, so that **Run** works at once. If you choose a folder later, the switches stay as they are, and the line under the task says where to switch them on.
-- **Its agent,** a built-in or a saved one, with the settings that were different when it was kept: the model, the tools, the skills, the limits and the rest.
-- **Its instructions,** shown under **Project Instructions** in the **Instructions** panel, with the project's name. The agent and its sub-agents are sent them after [Your instructions](#your-instructions) and before the notes. The agent's own instructions are unchanged.
-- **The names of its collections,** where **Search Collection** is on. The agent and its sub-agents are sent them after the notes, so that they know where to look first; the other collections can be searched as well. The names take at most 1 KiB: of more, the agent is told how many there are, and **List Models**, where it is on, lists them all. This follows the project: each run is told the collections of the project its session is in as the run begins, and keeps them to its end. A recipe's run in the project is told them too, where it has the tool. An agent an outside MCP client starts is told nothing of them.
-- **Its notes,** where **Memory** is on: those agents or you kept for the project. They follow the project too, as [Memory](#memory) says.
-
-What a session took is its own: a change of the project reaches new sessions alone. Where the project's agent was deleted, the tab has the built-in one, with what the project keeps beside it where that still fits; where a model or its host is not there any more, the tab has the model any new one would. A line names what is gone and what is used. A tab you moved into the project with an agent or a model of your own choice keeps it, and the line says so. The model of a role that is not there is left out, and the role has the one set in Preferences. Tureen asks the hosts for up to 4 seconds whether they have the models, while **Run** waits; a host that has not answered by then is taken to have them. A step opened in a tab of its own takes what the step gives it, not the project's defaults.
-
-**Asked before anything is sent.** Where a model the run would use is not on your computer or network and the project's was, or its host is marked as paid and was not, Tureen asks as you press **Run**. One question names all of them: the agent's own model, and the model of each role, which its tools and sub-agents may use. **Cancel** sends nothing, **Yes** holds for this session, and **Use This from Now On** also makes them the project's defaults (see [What a project gives a new session](chats.md#what-a-project-gives-a-new-session)). Tureen looks again as each stretch of the run begins, such as when its turn in the queue comes or after your answer to a question, and as a tool or a sub-agent uses a model of its own. If a host has changed by then, it is sent nothing and the run or the call fails and says so. A host changed in the middle of a stretch is noticed when the next one begins: until then the agent goes on at the address it began with. A model an agent names itself in a call, and a tab opened from a step, are not asked about. A recipe takes no project's defaults, so it is not asked about.
-
-**A project's agent never has a new session ask you less than your own settings do.** Of what it says about asking first, **Plan first** and when each kind of tool asks, a stricter value is taken and a looser one is left out, and so is another model for **Compact** than your own. A line in the tab names what was left out. The saved agent itself is not changed, and chosen by hand in a tab it gives all its settings, as anywhere.
-
-**To set the agent,** set up a tab in the project as you want it and choose **Save as Project Defaults** under **More Actions**. It keeps the agent with its settings, not the folders, the task or the instructions of the project, and nothing about what is asked first. Where **Files and Commands** is off only because the project has no folder, the file tools are kept as switched on. Where the project has an agent already, Tureen names it and asks first. The project's page lists what is kept under **Defaults**, with **Clear** for each, and **Edit…** for the instructions, 8 KiB at most.
-
-**A tab moved into a project before its first run** takes the same where you changed no setting in it. Where you did, Tureen asks **Use the settings of “…”?** and names what would be replaced: **Keep My Settings** or **Use the Project’s**. The task and what you attached stay either way, and so does the move. **Use the Project’s** leaves the tools' switches as they are where the project names none. A session that has had a run keeps its settings and its copy of the project's instructions.
-
-**A tab that leaves its project before its first run** gives back that project's instructions, which the message at the bottom says; **Undo** puts them back. Its other settings stay. A closed draft moved from its row in the sidebar takes nothing from the project, also when you open it later.
+A new agent made in a [project](projects.md) begins with what the project gives: its folders, its agent with the settings kept for it, and its instructions, which the **Instructions** panel shows under **Project Instructions**. Its runs are also sent the project's [notes](#memory) and the names of its collections. What it takes, and what happens where a default is gone, is under [What a project gives a new session](projects.md#what-a-project-gives-a-new-session). Where a model of the project would now be reached away from your computer and network, or at a paid host, and was not before, Tureen [asks before anything is sent](projects.md#asked-before-anything-is-sent).
 
 ### The instructions
 
@@ -202,7 +183,7 @@ Each part says where it comes from and about how many tokens it takes. Open one 
 - **What is kept, and until when.** Tureen keeps the instructions each run sent in its database, once for every time they differ from those before or go to another model: a run that plans first keeps two, one for planning and one for the work. They go when the run goes, as with its session. They hold your own instructions, your notes and the words of `AGENTS.md`, so they are shown in Tureen's window alone: no command, no agent and no [program outside Tureen](mcp-server.md) can read them, and neither an exported conversation nor an exported settings file holds them.
 - **What a sub-agent is sent** is kept with the run and not shown there: the parts are the orchestrator's.
 - **The model's details.** The list of skills is fitted to the size of the model's context, and is left out for a model that calls no tools. The preview goes by what Tureen has read of the model since it started, however long ago. Where it has read nothing, it says **Made without asking the host for the model’s details. Refresh asks it.**, and the list may differ from what a run sends. **Refresh** asks the host for its models and this one's details, as a run does before its first request, and sends no request to the model. A model on a ChatGPT plan is never asked about.
-- **What a run asks about first.** Where a run would ask before it reads `AGENTS.md`, the preview says so and does not open the file. Where it would ask before it offers the skills of the folder's project, the **Skills** part says so, and they are not in the preview. Where it would ask before it uses the models of a [project's defaults](chats.md#a-projects-page), the question stands over the parts. Where no run would begin at all, as in an archived project, the preview says why.
+- **What a run asks about first.** Where a run would ask before it reads `AGENTS.md`, the preview says so and does not open the file. Where it would ask before it offers the skills of the folder's project, the **Skills** part says so, and they are not in the preview. Where it would ask before it uses the models of a [project's defaults](projects.md#asked-before-anything-is-sent), the question stands over the parts. Where no run would begin at all, as in an archived project, the preview says why.
 - **A skill you name at the head of the task** changes none of the instructions: its words go with the conversation.
 - **A run whose instructions were not kept** says so, as every run from before Tureen kept them does. A later run of the session has them.
 
@@ -310,32 +291,7 @@ A question waits for the setting **Approval wait (seconds)** (`approval.wait_sec
 
 ### Approvals in a project
 
-In a session of a [project](#in-a-project), a card that offers **Always Allow** or **Never Allow** offers each **in This Project** too, and names the project. Such an answer keeps a rule for that project alone:
-
-- **A Never wins over an Always,** whichever is for the project and whichever for everywhere. A **Never Allow** for everywhere refuses what a project allows, and a **Never Allow in This Project** refuses, in that project, what is allowed everywhere.
-- **It holds in no other project,** and in no session without one. The same rule can stand for two projects and for everywhere, each on its own.
-- **For a command,** **Always Allow in This Project** holds only where the command works in one of the folders the card names, all of them listed, and only while that is a folder of the project. The card does not offer it in a project with no folder, nor where the run works outside the project's folders. A line that goes to another folder first, such as `cd ../other && make check`, is asked about again. The rule goes by the folder the command starts in: it does not stop a command from naming a path in another folder the run may use.
-- **It is for your own work alone.** Neither what the project allows nor what it refuses reaches a [program outside Tureen](mcp-server.md) or an agent one starts. What must bind those too needs a **Never Allow** for everywhere.
-- **A run goes by the project it began in,** and so do its sub-agents, also when you move the session meanwhile. A question answered after that keeps its rule for the project the card names.
-- **Deleting the project** deletes its rules, and the question before says how many. None becomes a rule for everywhere.
-
-**Where the rules of a project are listed.** In Preferences, after the rules for everywhere, each project that has rules of its own has a group under its name, an archived one too, since its rules hold in its sessions: every kind on the **Tools** page under **Rules**, those for commands also on the **Folders** page. A rule that allows a command says each folder it **Holds in**, and names each folder it was given for that is **No longer a folder of the project**. One that holds in none of them says **Holds nowhere: none of its folders is a folder of the project now.** The button at a rule's end removes it. A rule taken back counts from the next call, also in a run that is at work. The project's page counts its rules under **Approval Rules**, and the line there leads to them.
-
-**Refusing something without waiting for a card.** What is allowed everywhere is not asked about, so no card offers to refuse it in one project. Click **Add Never…** on the project's page under **Approval Rules**, or beside the project's name in Preferences. Then choose a rule that allows something everywhere, or write the first words of a command, such as `npm test` (at most 16 words of 200 characters each), and click **Add**. The project refuses it from the next call, in any folder. Words of a command refuse what the agent runs as a command, through a wrapper or a shell's `-c` too, and nothing else: with `git push` written there, git run as a command is refused, but what the **Git** tool does is not a command, and asks as its own settings say. The dialog says so where Tureen has a tool of that name. A card of the Git tool that offers **Never Allow in This Project**, such as a commit's, refuses the whole tool in that project. If the project allowed the same thing, that rule becomes the Never. Nothing changes for other projects or for everywhere. An archived project takes no new rule here. Nothing in Preferences or on the project's page adds a rule that allows: only an answer on a card does, or a settings file you import, and that for everywhere alone.
-
-What a change does to the commands a project allows:
-
-| Change | What becomes of them |
-| --- | --- |
-| A folder is taken out of the project | They are asked about there again |
-| The last folder is taken out | They hold nowhere. The rules are kept |
-| A folder is added | They do not hold there yet. The next such command there asks, and **Always Allow in This Project** adds the project's folders to the rule |
-| A folder is put back | They hold there again |
-| A session is moved to the project | They hold where its working folder is one the rule names, as for any session. Moving a chat or an agent's session into or out of a project with rules asks first and says so |
-
-When you edit a project's folders, the dialog says under them, before you save, how many commands stop, or hold again, in which folder.
-
-A **Never Allow in This Project** holds through all of these, in any folder.
+In a session of a [project](projects.md), a card that offers **Always Allow** or **Never Allow** offers each **in This Project** too. Such an answer keeps a rule for that project alone, and a rule that allows a command holds in the project's folders alone. A Never wins over an Always, whichever is for the project and whichever for everywhere. How these rules hold, where they are listed, **Add Never…** and what a change of the project's folders does to them is under [Approval rules of a project](projects.md#approval-rules-of-a-project).
 
 ### Which model a role uses
 

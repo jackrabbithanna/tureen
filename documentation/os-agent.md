@@ -181,7 +181,7 @@ Where this computer's kernel can narrow it (Landlock), **Ports commands may conn
 **Ask by Rule:** commands run on this computer, not contained. Such a command can do whatever you can, can read every file you can, files that may hold secrets among them, and, if it is stopped, programs it started may keep running. So a command asks before it runs, but:
 
 - a single plain command that only reads, such as `ls`, `cat` or `wc`, whose every operand lies in the run's folders, runs unasked;
-- a command line every piece of which a **Command Rule** allows runs unasked. **Always Allow** on a command's card keeps such a rule for the words the card shows (**A rule would cover every command that starts with:**); none is offered for a shell, an interpreter, or a program that deletes, moves, signals or downloads. In a session of a project, a rule can be [for that project alone](agents.md#approvals-in-a-project), in the folders its card names;
+- a command line every piece of which a **Command Rule** allows runs unasked. **Always Allow** on a command's card keeps such a rule for the words the card shows (**A rule would cover every command that starts with:**); none is offered for a shell, an interpreter, or a program that deletes, moves, signals or downloads. In a session of a project, a rule can be [for that project alone](projects.md#approval-rules-of-a-project), in the folders its card names;
 - a command that names a path outside the run's folders, in `.git` or Tureen's own folders, or a file that may hold secrets, asks every time, offered **Allow Once** and **No**;
 - in a **Read Only** folder, a command not on the list of plain reading commands asks every time.
 
@@ -396,7 +396,7 @@ On the **Folders** page of Preferences, under **Commands** and **Files**:
 | **Longest time for a command (seconds)** (`agent.command_seconds_max`) | 3600 | The most time the agent may ask for |
 | **Files that hold secrets** (`agent.guarded_files`) | Empty | Your patterns, added to Tureen's own |
 
-**Command Rules** lists the rules kept with **Always Allow** and **Never Allow** on a command's card, and what **Add Never…** refuses, those for everywhere first, then [each project's](agents.md#approvals-in-a-project) under its name. A folder's own settings are listed under [Granting a folder](#granting-a-folder).
+**Command Rules** lists the rules kept with **Always Allow** and **Never Allow** on a command's card, and what **Add Never…** refuses, those for everywhere first, then [each project's](projects.md#approval-rules-of-a-project) under its name. A folder's own settings are listed under [Granting a folder](#granting-a-folder).
 
 ## Not built yet
 

@@ -33,7 +33,7 @@ The library holds every imported document. Collections are named groups of libra
 - **Add Existing Documents…** adds library documents to a collection.
 - **All Documents** and **Ungrouped Documents** are available in the Library selector.
 - Collection names and membership can change at any time.
-- A collection can be in several projects. Its row and its page say which, such as **In Tureen and Garden house**; past three, how many more. Being in a project hides it from no chat or agent: see [What a project gives a new session](chats.md#what-a-project-gives-a-new-session).
+- A collection can be in several projects. Its row and its page say which, such as **In Tureen and Garden house**; past three, how many more. Being in a project hides it from no chat or agent: see [Instructions, notes and collections](projects.md#instructions-notes-and-collections).
 - Programs that reach Tureen over MCP find only the collections you share with them, none to start with: see [Sharing with MCP clients](#sharing-with-mcp-clients).
 - Removing a document from a collection, or deleting a collection, keeps the library documents and their embeddings.
 - Deleting an individual embedding index leaves its collections needing a rebuild.

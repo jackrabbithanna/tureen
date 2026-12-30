@@ -11,7 +11,7 @@ The **Chats** section is where you talk to models. It holds multi-turn chats and
 
 The composer is under the conversation, in every chat and response, and stays in reach however long the conversation is. From the top it has:
 
-- **The model's row:** in a chat, the project it is in, a button with the project's name, or a symbol alone (**No project**), whose menu has **Move to Project…** and, in a project, **Open Project**, **New Session in Project** and **Remove from Project**; **Toggle Bottom Panel**, the server, the model, **Thinking**, [**Speed**](#speed) and [**Reply Detail**](#reply-detail) where the model has them, what the model costs and can do, and **More Actions**, a menu with **Compact…** in a chat, **Save as Project Defaults** in a chat of a project (see [What a project gives a new session](#what-a-project-gives-a-new-session)) and **Discard Draft**. In a narrow window the row wraps.
+- **The model's row:** in a chat, the [project](projects.md) it is in, a button with the project's name, or a symbol alone (**No project**), whose menu has **Move to Project…** and, in a project, **Open Project**, **New Session in Project** and **Remove from Project**; **Toggle Bottom Panel**, the server, the model, **Thinking**, [**Speed**](#speed) and [**Reply Detail**](#reply-detail) where the model has them, what the model costs and can do, and **More Actions**, a menu with **Compact…** in a chat, **Save as Project Defaults** in a chat of a project (see [Setting the defaults](projects.md#setting-the-defaults)) and **Discard Draft**. In a narrow window the row wraps.
 - **The message,** with the attach buttons, **Send**, and what is attached.
 - **The lines that need you,** only while there is something to say: that the context is nearly full, that sources are being searched, that you are editing a message.
 - **The pages** of its settings, one at a time under a switcher.
@@ -302,13 +302,7 @@ Every chat, comparison, and model conversation is saved automatically, together 
 
 The Chats sidebar separates **Recent chats**, **Recent comparisons**, and **Recent model conversations**; pinned items share **Pinned**, and unsent editors appear under **Drafts**. Each category shows its five most recently updated entries, each with its own icon. **Show more** expands a category to its full list; **Show less** returns to five. Categories with five or fewer entries need no expansion control. Library lists load in pages of 100.
 
-Under **Drafts** and **Pinned**, each project has a group of its own, headed by its name, in the sidebars of Chats, Decisions, Images and Agents alike. The categories below them then hold the sessions that are in no project.
-
-- **Which projects:** the five used last in that section, pinned sessions aside, the one used last first, and every other one with a session there that waits for you. The others are under **Projects** in the header, and so is an archived project, which has no group.
-- **Its heading** folds the group when you click it, or press Enter on it, and opens it again. Tureen keeps what you folded, for each section by itself, also when you close it. Folded, the heading says how many of its sessions wait for you; open, it does so while one of them is not among the rows under it.
-- **+** on the heading starts a new session of that section in the project; in Chats, a new chat.
-- **Show more** lists up to 50 of its sessions, and 50 more each time, until all are there; **Show less** then returns to five.
-- **A pinned session** stays in **Pinned**, with its project's name under its title.
+Under **Drafts** and **Pinned**, each [project](projects.md#in-the-sidebars) with sessions in the section has a group of its own, headed by its name. The categories below them then hold the sessions that are in no project.
 
 A symbol at the end of a session's row says how its newest run stands, in every section's sidebar. Its tooltip has the words:
 
@@ -320,45 +314,17 @@ A symbol at the end of a session's row says how its newest run stands, in every 
 
 A session with no symbol has nothing new. A run you stopped has none either. A run cut off as Tureen's background service ended counts as failed.
 
-Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** it, or to put it in a project with **Move to Project…**. A draft has **Move to Project…** too, in the menu a right click on it opens, but for a single response's, which is kept in no history and in no project. A move is made at once, with **Undo** for a moment, unless it was out of an archived project, which takes nothing back; where it changes what an agent's next runs use, or which project's [approval rules](agents.md#approvals-in-a-project) a chat's or an agent's next runs go by, Tureen says what and asks first.
+Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** it, or to put it in a project with **Move to Project…**. A draft has **Move to Project…** too, in the menu a right click on it opens, but for a single response's, which is kept in no history and in no project. What a move changes, and when Tureen asks first, is under [Moving a session](projects.md#moving-a-session).
 
 ![History sidebar](../screenshots/tureen-history.png)
 
 ### A project's page
 
-**Projects** in the header lists your projects, and beside them the page of the one you choose: its folders, what a new session of it takes, its sessions, collections and [approval rules](agents.md#approvals-in-a-project). Three parts say where the work stands. Each is left out while it has nothing to say.
-
-A session that a [command](command-line.md#projects) made in the project is among its sessions. It is in no sidebar until it is saved, and one of `tureen decide` or `tureen image` is in none then either. Its row says **From a command** and, where it is to be removed, **Removed on** and the day. The day follows from when the session was last used and **Keep activity for (days)** in Preferences. Open it, and it is shown in the **Activity** window. Once it is shown there, one that failed no longer needs attention.
-
-- **Repository**, under the folders, is there when the main folder is a git repository. It says which branch it is on and how many files are not committed; open the row for their names, at most 50. Tureen looks as you open the page, when the main folder changes and after you grant a folder on the page, not on its own while you stay. **Refresh** looks again. It looks with the agents' git tool, so it refuses what that tool refuses, such as a folder that is not granted, and says why. If you leave the page while it looks, it stops looking.
-- **Unfinished Plans** lists the sessions whose agent has a step of its plan not done, with how many are done. It looks at the project's 20 agent sessions last active. Click one to open the session at its plan.
-- **Spending**, at the end, says what the project's runs cost in the last 30 days and in all, in US dollars, as their hosts reported it.
-
-**What Spending counts.** Each run counts for the project it began in, also after its session is moved to another project. What an agent's sub-agents and tools cost counts in its run. A run counts once it has ended.
-
-- **A cost that is not known** is said beside the sum, never counted as nothing. That is every chat, comparison and model conversation, whose cost Tureen does not keep, every run on a host that reports no cost, one on your own computer among them, and a run that was cut off before its host said what it cost.
-- **A run on a ChatGPT plan** has no price, and is counted on a line of its own.
-- **A session you delete** takes its cost with it, and so does one removed from the [activity](command-line.md#the-activity).
+**Projects** in the header lists your projects, and beside them the page of the one you choose: its folders and repository, what a new session of it takes, its sessions and unfinished plans, its collections and approval rules, and what it cost. See [The project's page](projects.md#the-projects-page) and [What Spending counts](projects.md#what-spending-counts).
 
 ### What a project gives a new session
 
-A new chat, decision or image made in a project begins with the model the project has for that kind, and a new chat has the project's instructions as its **System prompt**, yours to change from there. [Agents](agents.md#in-a-project) take more. A comparison and a model conversation take none of it. What a session took is its own: a change of the project reaches new sessions alone.
-
-**The project's collections** come first when you choose sources: in a chat or a comparison of a project that has some, **Choose sources…** lists them under **Project Collections**, and the rest of the library under **Other Collections**. The project switches none of them on: **Use Knowledge** is off until you switch it on, and any collection can be chosen. The lists follow when the chat is moved or the project's collections change, and what you chose stays chosen. **Use in Chat**, on a collection's row on the project's page, starts a new chat of the project that answers from that collection alone.
-
-**A model that is gone, or whose host leads elsewhere.** Where the project's model or its host is not there any more, the tab has the model any new one would, and a line names both. Where the host has another type or address than when the default was saved, a line says what it was and what it is. The lines stand until you choose a model yourself or send the first message. A host that was only renamed is nothing new.
-
-**Asked before anything is sent.** Where the model to be used is not on your computer or network and the project's was, or its host is marked as paid and was not, Tureen asks as you send, in a chat, a decision or an image. It names the model, its host and its address, what it stands in place of, and what changed:
-
-- **Cancel** sends nothing. Your message and what you attached stay as they are.
-- **Yes** sends it. This session does not ask again for that model on that host, unless the host gets another type or address, or is marked as paid later.
-- **Use This from Now On** is Yes, and also makes it the project's default, so that its new sessions are not asked about it. A model of the project that the question did not name stays as it was kept, and is asked about when it is used. If the host changes again while the question is open, the default is not changed, and Tureen says so.
-
-A model you chose in the tab yourself is not asked about as it was when you chose it, also where that is not near or is paid. If its host has moved away or was marked as paid since, as it may while a draft waits, Tureen asks. A tab opened from an agent's step with **Open as Chat**, **Open as Decision** or **Open as Image** is not asked about. Nor is a comparison or a model conversation, which take nothing from a project. What **Paid hosts** in Preferences asks comes after this question and is not changed by it. Where the host changes while a message waits its turn, the message is not sent there: the session says so, and its next message asks.
-
-**Save as Project Defaults** keeps the tab's model for its kind: under **More Actions** in a chat, and in the menu of the project's button in a decision or an image. Where the project has one already, Tureen names it and asks first. The project's page lists them under **Defaults**, with **Clear** for each and **Edit…** for the instructions.
-
-Moved into a project before its first message, a tab takes the same where you changed no setting in it; where you did, Tureen asks first and names what would be replaced. Your message and what you attached stay as they are. Moved out again before its first message, a chat gives back the project's instructions where you did not change them.
+A new chat, decision or image made in a project begins with the model the project has for that kind, and a new chat has the project's instructions as its **System prompt**. A chat's sources list the project's collections first. A comparison and a model conversation take no model and no instructions. [Projects](projects.md#what-a-project-gives-a-new-session) says all of it, and when Tureen [asks before anything is sent](projects.md#asked-before-anything-is-sent).
 
 ### Search
 
