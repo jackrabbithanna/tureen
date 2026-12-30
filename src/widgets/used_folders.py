@@ -11,7 +11,7 @@ from gettext import gettext as _
 from gettext import ngettext
 from typing import Any, Callable, List, Optional
 
-from gi.repository import Adw, Gtk, Pango
+from gi.repository import Adw, GLib, Gtk, Pango
 
 from ..agent.recipe import MOST_NAME
 from ..engine import own
@@ -99,8 +99,8 @@ class UsedFoldersDialog(Adw.Dialog):
                        margin_end=12)
         for part in (self.about, self.list, self.more, self.notice):
             body.append(part)
-        view_box = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=body, propagate_natural_height=True,
-                                                              hscrollbar_policy=Gtk.PolicyType.NEVER))
+        self.scrolled = Gtk.ScrolledWindow(child=body, propagate_natural_height=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        view_box = Adw.ToolbarView(content=self.scrolled)
         view_box.add_top_bar(header)
         self.set_child(view_box)
         self.set_default_widget(self.make_button)
@@ -199,7 +199,24 @@ class UsedFoldersDialog(Adw.Dialog):
         elif self._homes:
             self._ask_home()
         elif refused:
-            refused[0].entry.grab_focus()  # which brings it into view
+            self._into_view(refused[0])
+
+    def _into_view(self, line: UsedFolder) -> None:
+        """Give a line's name the keyboard's focus and bring it into view. The focus scrolls to it too, by an animation
+        of GTK's; the place is set here as well, at once, so that it does not hang on that animation running to its end."""
+        line.entry.grab_focus()
+
+        def scroll() -> bool:
+            if not self._over() and line in self.lines:
+                known, bounds = line.entry.compute_bounds(self.scrolled)  # the name alone: a line can be higher than the list
+                adjustment = self.scrolled.get_vadjustment()
+                top, bottom = bounds.get_y(), bounds.get_y() + bounds.get_height()
+                if known and top < 0:
+                    adjustment.set_value(adjustment.get_value() + top)
+                elif known and bottom > self.scrolled.get_height():
+                    adjustment.set_value(adjustment.get_value() + bottom - self.scrolled.get_height())
+            return GLib.SOURCE_REMOVE
+        GLib.idle_add(scroll)
 
     def _read_again(self, found: Optional[dict], words: str) -> None:
         """After a call that failed, for the reason `words`: a line whose folder is not in the list as it is now was made, and
