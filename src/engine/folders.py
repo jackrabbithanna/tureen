@@ -41,7 +41,16 @@ is on (`tools.contain.local_services`, with the Landlock rules a command there w
 `tools.contain.network_rules` from the kernel's ABI the daemon found, the global `agent.network_ports` and an
 interpreter outside the folder, the home folder and Tureen's own). `folders/add` takes `shown`, the folder resolved as the person was shown it,
 and refuses (`moved`) a path that resolves elsewhere now; a `home` refusal gives the folder it names in `data.path`,
-for the second confirmation to send as it is. The contained mode's `sentence` is made here, as each list is read,
+for the second confirmation to send as it is.
+
+**The level a new folder is granted at** (step 21, WP-410): `folders/list` gives it as `newTrust`, `trusted` where Writing
+files (`approval.write`) resolves to Allow Without Asking for an agent of the window (profile `agent`), else `ask`, for
+the window to say in its question. `folders/add` takes the level the person was shown (`trust`) and is not believed about
+`trusted`: the setting is resolved again, with the settings of the session it names (`contextId`), and where that does not
+allow without asking, or the folder needed the second confirmation (`homeConfirmed`), the folder is granted at `ask`. A
+call that names no level grants at `ask`. The folders granted before keep their level, and `folders/update` takes any.
+
+The contained mode's `sentence` is made here, as each list is read,
 from `agent.hide_home` as an agent's runs get it (profile `agent`).
 
 **Files that may hold secrets** (WP-191): `showSecrets`, given to `folders/add` and `folders/update` and shown in a
@@ -90,6 +99,7 @@ from typing import Any, Optional
 from .. import flatpak
 from ..agent_folders import SECRET, UNFIT, FolderNotFound, FolderRefused, check, check_path, secret_names
 from ..credentials import CredentialError
+from ..settings_policy import WRITE_ASKING
 from ..settings_registry import HIDE_HOME, NETWORK_PORTS
 from ..tools import contain, portal, workspace
 from ..tools import git as git_tool
@@ -175,6 +185,7 @@ class FolderCalls(own.Part):
 
     _changed: Any
     settings_store: Any
+    run_store: Any
 
     def _folders_changed(self) -> None:
         self._changed(own.FOLDERS_CHANGED, {})
@@ -187,6 +198,18 @@ class FolderCalls(own.Part):
         except Exception:
             return True
         return contain.hides_home({HIDE_HOME: value})
+
+    def _new_trust(self, context_id: Optional[str] = None) -> str:
+        """The level a folder is granted at now, for an agent of the window, in the session `context_id` where one is
+        given (see the module); `ask` where the setting cannot be read."""
+        try:
+            session = self.run_store.get_session(context_id) if context_id else None
+            asking = self.settings_store.resolve(WRITE_ASKING, 'agent',
+                                                 session=session['settings'] if session else None).value
+        except Exception:
+            log.warning('When to ask before writing could not be read', exc_info=True)
+            return 'ask'
+        return 'trusted' if asking == 'never' else 'ask'
 
     def _network_rules(self, folders) -> contain.Rules:
         """The Landlock rules a contained command with the network on would have in `folders` (see the module): none
@@ -209,11 +232,12 @@ class FolderCalls(own.Part):
         """`folders/list`: every granted folder, by path; and, once the daemon has decided it, the mode commands are in
         (`containment`: `mode`, `cause`, the `sentence` a person reads, the kernel's `landlock` ABI, and `network`, the
         Landlock rules a contained command with the network on has in any of the granted folders: `scoped`, `ports`
-        and `why`, `tools.contain.Rules.record`)."""
+        and `why`, `tools.contain.Rules.record`). `newTrust` is the level a folder is granted at now (see the module)."""
         own.params('folders/list', self._in(params or {}))
         rows = self.folder_store.folders()
         looked = git_tool.looked_again(git_tool.changed_configs(rows), self._unsafe())
-        found: dict = {'folders': [self._folder_record(row, looked) for row in rows]}
+        found: dict = {'folders': [self._folder_record(row, looked) for row in rows],
+                       'newTrust': self._new_trust()}
         place = self.folder_store.workspace()
         if place is not None:
             found['workspace'] = place
@@ -232,8 +256,14 @@ class FolderCalls(own.Part):
 
     def add_folder(self, params: Any) -> dict:
         """`folders/add`: grant a folder, resolved; the folder. Refused, in words, where it may not be granted;
-        the home folder, or one that holds it, only with `homeConfirmed`."""
-        return self._add_folder(own.params('folders/add', self._in(params)))
+        the home folder, or one that holds it, only with `homeConfirmed`. The level `trusted` only where Writing files
+        allows it (see the module)."""
+        given = dict(own.params('folders/add', self._in(params)))
+        context_id = given.pop('contextId', None)
+        if given.get('trust') == 'trusted' and (given.get('homeConfirmed') is True
+                                                or self._new_trust(context_id) != 'trusted'):
+            given['trust'] = 'ask'
+        return self._add_folder(given)
 
     def _add_folder(self, params: dict, added_by: str = 'preferences', added_ref: Optional[str] = None) -> dict:
         """`folders/add` of checked params, recorded as added by `added_by` with `added_ref` (an import of the

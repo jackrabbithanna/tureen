@@ -1,5 +1,5 @@
 """The rows and dialogs of the notes agents keep between sessions, which the Memory page of Preferences (`memory_page`) and the
-section Memory of an agent tab's Folders page (`folder_notes`) share (step 18, WP-382): a group of notes under the folder
+Memory panel of an agent tab's side pane (`folder_notes`) share (step 18, WP-382): a group of notes under the folder
 they are for with Forget All (`NoteList`), a note's row, `NoteDialog`, which writes a note or corrects one, and the question
 before one is forgotten (`ask_forget`). Each write names the words shown (`engine.notes`), so that a note changed meanwhile
 is left as it is. A note's words are plain text, never markup."""
@@ -10,6 +10,7 @@ from gi.repository import Adw, Gio, GLib, Gtk, Pango
 
 from ..run_words import note_origin_words
 from .mcp_clients import PageRead, _boxed, _label
+from .role_picker import cut_paths
 from .timeline import plain, visible_line
 
 # The most characters of a note (`notes_store.CHARACTERS`, written out: the window's process loads no store; a test holds
@@ -44,11 +45,12 @@ def ask_forget(parent: Optional[Gtk.Widget], words: str, chosen: Callable[[], An
 class NoteDialog(Adw.Dialog):
     """A note to write (`note` None) or to correct: its words, how many characters they have of those they may, and where it
     belongs, one of the `folders` granted or everywhere, a new one `here` to begin with; a note whose folder is granted no more
-    may stay there. Save makes the call by `call(work, then)` and closes once it is done; a refusal is said here, the words left as typed."""
+    may stay there. A folder's path too long for its room is cut at its front, its last parts whole. Save makes
+    the call by `call(work, then)` and closes once it is done; a refusal is said here, the words left as typed."""
 
     def __init__(self, engine, call: Callable, folders: list, note: Optional[dict] = None,
                  here: Optional[str] = None) -> None:
-        super().__init__(title=_('Edit Note') if note else _('Add Note'), content_width=460)
+        super().__init__(title=_('Edit Note') if note else _('Add Note'), content_width=600)
         self.engine, self.call, self.note = engine, call, note
         here = note['folder'] if note else here if here in folders else None
         self.places: list = [None, *folders, *([here] if here is not None and here not in folders else [])]
@@ -67,6 +69,7 @@ class NoteDialog(Adw.Dialog):
         self.count = Gtk.Label(xalign=0)
         self.place = Adw.ComboRow(title=_('Belongs To'), use_markup=False, model=Gtk.StringList.new(
             [_('Everywhere') if path is None else visible_line(path) for path in self.places]))
+        cut_paths(self.place)
         self.place.set_selected(self.places.index(here))
         belongs = _boxed(_('Belongs To'))
         belongs.append(self.place)

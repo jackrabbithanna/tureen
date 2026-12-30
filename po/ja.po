@@ -2191,16 +2191,16 @@ msgid "Maximum tool calls"
 msgstr "ツール呼び出しの上限"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "実行が停止して確認するまでに呼び出せるツールの数。0はツールの呼び出しを許可しません。空欄は制限なしを意味します。"
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "実行が停止して確認するまでに呼び出せるツールの数。0はツールの呼び出しを許可しません。空欄は制限なしを意味します。実行は引き続き、その回答、設定した費用の予算や実行の時間制限、抜け出せなくなった実行の規則、「停止」によって終わります。"
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "ターンの上限"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "オーケストレーターが停止して確認するまでに進められるターン数。空欄は制限なしを意味します。"
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "オーケストレーターが停止して確認するまでに進められるターン数。空欄は制限なしを意味します。実行は引き続き、その回答、設定した費用の予算や実行の時間制限、抜け出せなくなった実行の規則、「停止」によって終わります。"
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2294,9 +2294,13 @@ msgstr "ツールがコレクション、モデル、画像などを読み取る
 msgid "Writing files"
 msgstr "ファイルの書き込み"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "ツールがファイルに書き込む前にいつ確認するか。"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "ツールがファイルに書き込む前にいつ確認するか。これから許可するフォルダーの信頼レベルは、ここが「確認せずに許可」なら「確認せずに書き込む」、それ以外なら「書き込む前に確認」になります。以前に許可したフォルダーのレベルは変わりません。"
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2313,6 +2317,10 @@ msgstr "ネットワークへのアクセス"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "ツールがネットワークにアクセスする前にいつ確認するか。"
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "モデルのホストが自らウェブを検索する前にいつ確認するか（実行につき一度）。検索は、すでに会話を受け取っているホストに送られます。エージェントが自分で取得するページは「ネットワークへのアクセス」に従い、端末でのこの検索と外部クライアントのこの検索も同様です。"
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -2419,7 +2427,7 @@ msgstr "Tureen で続ける"
 msgid "Default model ({0})"
 msgstr "既定のモデル ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "設定を開く"
 
@@ -2474,6 +2482,38 @@ msgstr "Tureen が与える規則の後に、エージェントに伝える作�
 #: src/settings_registry.py
 msgid "Your instructions for every agent"
 msgstr "すべてのエージェントへのあなたの指示"
+
+#: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "計画の指示"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "「先に計画」がオンで、まだ承認された計画がない間にエージェントに伝える内容です。何が書かれていても、計画を承認するまで何も変更されません。空のままにすると、Tureen の指示が送られます。"
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "委任の指示"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "サブエージェントを開始できるエージェントに、いつ開始するかを伝える内容です。空のままにすると、Tureen の指示が送られます。"
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "後のタスクへの指示"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "計画書のあるセッションで新しい実行が始まるときに、その計画書をどう扱うかをエージェントに伝える内容です。空のままにすると、Tureen の指示が送られます。"
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "要約の指示"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "エージェントのセッションを圧縮するときに、要約を書くモデルに伝える内容です。チャットの要約には使われません。空のままにすると、Tureen の指示が送られます。"
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -3103,6 +3143,10 @@ msgstr[0] "フォルダー内の秘密を含むかもしれないファイル {c
 msgid "It would run in a sandbox with the network on."
 msgstr "ネットワークがオンのサンドボックスで実行されます。"
 
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "許可すると、この実行の以降のコマンドも、サンドボックスの内外やネットワークの有無にかかわらず、確認せずに実行されます。"
+
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
 msgstr "隔離されずにこのコンピューター上で実行されます。あなたができることは何でもでき、停止しても、それが起動したプログラムは動き続けることがあります。"
@@ -3432,6 +3476,15 @@ msgstr "前のタブ"
 msgctxt "shortcut window"
 msgid "Toggle Sidebar"
 msgstr "サイドバーの表示切替"
+
+#: src/shortcuts-dialog.ui:80
+msgctxt "shortcut window"
+msgid "Toggle Side Pane"
+msgstr "サイドペインの表示切替"
+
+#: src/widgets/side_pane.py:70
+msgid "Side Pane Width"
+msgstr "サイドペインの幅"
 
 #: src/startup.py:16 src/startup.py:54
 msgid "Opening Tureen"
@@ -4225,16 +4278,40 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "まだエージェントに許可されたフォルダーがないため、フォルダーで作業するこのレシピは実行できません。"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "まだエージェントに許可されたフォルダーがありません。「フォルダー」ページの「フォルダーを選択…」で許可するか、「ツール」ページで「ファイルとコマンド」をオフにしてください。"
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "まだエージェントに許可されたフォルダーがありません。タスクの下の「フォルダーを選択…」で許可するか、サイドペインの「ツール」で「ファイルとコマンド」をオフにしてください。"
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "作業フォルダーを選んでください。このレシピは、許可されたフォルダーのいずれかで作業します。"
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "ファイルのツールがオンになっているため、実行には作業フォルダーが必要です。「フォルダー」ページで選ぶか、「ツール」ページで「ファイルとコマンド」をオフにしてください。"
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "ファイルのツールがオンになっているため、実行には作業フォルダーが必要です。タスクの下で選ぶか、サイドペインの「ツール」で「ファイルとコマンド」をオフにしてください。"
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "ツールを表示"
+
+#: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "モデルを表示"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "確認を表示"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "上限を表示"
+
+#: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "指示を表示"
+
+#: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "計画を表示"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5801,9 +5878,17 @@ msgstr "スキルと指示の上限"
 msgid "Compact Limits"
 msgstr "圧縮の上限"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "あなたの指示"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "エージェントへの指示"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "Tureen が必要なときにエージェント、またはその要約を書くモデルに送る文章です。セッションごとに独自の文章を持てます。"
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -7327,8 +7412,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "{0} とその中のフォルダーでの実行は、これらの選択で始まります。"
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "選択は、許可されたフォルダーに保存されます。まず「フォルダー」ページで作業フォルダーを選んでください。"
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "選択は、許可されたフォルダーに保存されます。まずタスクの下で作業フォルダーを選んでください。"
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."
@@ -7360,7 +7445,7 @@ msgstr "ほか {0} 件。名前で探してください。"
 msgid "and {0} more"
 msgstr "ほか {0} 件"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "ツール: {on}/{total}"
@@ -7532,6 +7617,14 @@ msgstr "サーバーがモデル一覧を返しませんでした。"
 msgid "Connected\nAvailable models: {0}"
 msgstr "接続しました\n利用可能なモデル: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "サーバーが接続を閉じました。"
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "サーバーは Tureen が一度に受け取れる量を超えて送信しました。"
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "http:// または https:// で始まる有効なサーバー URL を入力してください。"
@@ -7655,6 +7748,26 @@ msgstr "プランの上限が適用されます。OpenAI がクレジットを�
 #: src/widgets/chatgpt.py
 msgid "Let this run use the plan after I close the window"
 msgstr "ウィンドウを閉じた後も今回の実行でプランの使用を許可する"
+
+#: src/widgets/chatgpt.py
+msgid "Ask before each use"
+msgstr "使用するたびに確認する"
+
+#: src/widgets/chatgpt.py
+msgid "When off, your chats, agents and Quick Ask use the plan without a question, and so do their roles, tools and sub-agents. Commands in a terminal always ask."
+msgstr "オフの場合、チャット、エージェント、クイック質問と、それらのロール、ツール、サブエージェントは確認なしでプランを使用します。端末のコマンドは常に確認します。"
+
+#: src/widgets/chatgpt.py
+msgid "Let runs use the plan after I close the window"
+msgstr "ウィンドウを閉じた後も実行でプランの使用を許可する"
+
+#: src/widgets/chatgpt.py
+msgid "Counts where Tureen does not ask. Where it asks, the check box in each question decides."
+msgstr "Tureen が確認しない場合に適用されます。確認する場合は、各確認のチェックボックスで決まります。"
+
+#: src/widgets/chatgpt.py
+msgid "Once plan use is allowed, Tureen uses it for what you start in its window without asking each time, unless “{0}” is on. You find that switch here in Manage Hosts."
+msgstr "プランの使用を許可すると、「{0}」がオンでない限り、Tureen はこのウィンドウで開始した処理に毎回確認せずプランを使用します。このスイッチは、ここ「ホストを管理」にあります。"
 
 #: src/widgets/chatgpt.py
 msgid "I reviewed usage. Allow new requests."
@@ -8429,6 +8542,14 @@ msgstr "実行中の処理がある状態で終了しますか？"
 #: src/window_link.py
 msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
 msgstr "実行中の処理は Tureen を閉じた後も続き、完了した結果は次に開いたときのために保存されます。代わりに停止すると、これまでの結果だけが保存されます。"
+
+#: src/window_link.py
+msgid "Runs that may use a ChatGPT plan only while the window is open end when Tureen closes. What they have done so far is kept."
+msgstr "ウィンドウが開いている間だけ ChatGPT プランを使用できる実行は、Tureen を閉じると終了します。これまでの結果は保存されます。"
+
+#: src/window_link.py
+msgid "Other runs that are working carry on, and what they finish is kept for when you open Tureen again. Stop them instead to keep only what they have done so far."
+msgstr "ほかの実行中の処理は続き、完了した結果は次に Tureen を開いたときのために保存されます。代わりに停止すると、これまでの結果だけが保存されます。"
 
 #: src/window_link.py
 msgid "Stop and Quit"
@@ -12867,7 +12988,7 @@ msgstr "変更を「{name}」に保存"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "このタブの設定は保存済みのエージェントの設定と異なります。"
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "既定から始める"
 
@@ -14635,6 +14756,17 @@ msgstr "{path} (未許可)"
 msgid "{path} ({trust})"
 msgstr "{path} ({trust})"
 
+#. Translators: a button beside a folder an agent works in; it opens that folder's own settings.
+#: src/widgets/agent_folders.py
+msgid "Folder Settings…"
+msgstr "フォルダーの設定…"
+
+#. Translators: what the button "Folder Settings…" is called where the folder has to be named, as by a screen reader.
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Folder Settings: {path}"
+msgstr "フォルダーの設定: {path}"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "未許可"
@@ -14764,8 +14896,8 @@ msgid "Clear"
 msgstr "消去"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "何も選択されていません。タブの「スキル」ページで、フォルダーの選択を保存できます。"
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "何も選択されていません。タブのサイドペインの「スキル」で、フォルダーの選択を保存できます。"
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -14946,10 +15078,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "作業フォルダー {path} は許可されなくなりました。別のフォルダーを選ぶか、「フォルダーを選択…」または設定の「フォルダー」で再び許可してください。"
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "エージェントはその中のすべてのファイルを確認せずに一覧、検索、読み取りでき、各実行で一度確認した後はそこでファイルを変更できます。コマンドは、上の「コマンド」の先頭に示されたとおりにそこで実行できます。"
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "信頼レベル「{level}」で許可されます。{meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "エージェントはその中のすべてのファイルを確認せずに一覧、検索、読み取りできます。コマンドは、上の「コマンド」の先頭に示されたとおりにそこで実行できます。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "エージェントはその中のすべてのファイルを確認せずに一覧、検索、読み取りできます。コマンドは、設定の「フォルダー」の「コマンド」の先頭に示されたとおりにそこで実行できます。"
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "エージェントはその中のすべてのファイルを確認せずに一覧、検索、読み取りでき、各実行で一度確認した後はそこでファイルを変更できます。コマンドは、設定の「フォルダー」の「コマンド」の先頭に示されたとおりにそこで実行できます。"
 
@@ -16301,12 +16441,6 @@ msgstr "計画ツール"
 msgid "The agent can keep a list of steps and marks them as it works."
 msgstr "エージェントは手順の一覧を管理でき、作業しながら印を付けます。"
 
-#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
-#: src/widgets/plan_page.py
-#, python-brace-format
-msgid "Plan {done}/{count}"
-msgstr "計画 {done}/{count}"
-
 #: src/widgets/plan_page.py
 msgid "No plan yet. The agent writes one for work of several steps."
 msgstr "まだ計画はありません。複数の手順がある作業では、エージェントが計画を書きます。"
@@ -16452,10 +16586,62 @@ msgstr "残す内容 (任意)"
 msgid "{0} of {1} characters"
 msgstr "{1} 文字中 {0} 文字"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "{1} バイト中 {0} バイトを使用"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "計画"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "「先に計画」がオンで、承認された計画がない間に送られます"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "委任"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "サブエージェントを開始できるエージェントに送られます"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "後のタスク"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "後の実行が始まるときに計画書と一緒に送られます"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "要約"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "圧縮の要約を書くモデルに送られます"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "空のままにすると、Tureen の文章が使われます。"
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "空のままにすると、設定ですべてのエージェント向けに決めた文章が使われます。"
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "このセッション独自"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "なし。"
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "あなた独自"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
@@ -16740,13 +16926,35 @@ msgstr "バージョン {n} ({words})"
 msgid "Version {n} has been written."
 msgstr "バージョン {n} が書かれました。"
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "このバージョンはもう保存されていません。"
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "計画はここで消去されました。"
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "このバージョンを復元"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "このセッションの実行が作業中か、回答を待っています。先に停止するか回答してから、バージョンを復元してください。"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "バージョンは復元されませんでした: {0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "このバージョンで計画が消去されたため、復元するテキストがありません。"
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "この計画を書いたターンはその後置き換えられたため、どのバージョンも復元できません。"
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -16979,6 +17187,24 @@ msgstr "承認済み: バージョン {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "承認後に変更されました (バージョン {n} を承認済み)"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "エージェントが {date} に計画書を消去しました。"
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "あなたが {date} に計画書を消去しました。"
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "以前のバージョンが {n} 件保存されています。"
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"
@@ -18546,7 +18772,7 @@ msgstr "エージェントがメッセージを送る"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "エージェントが作業の途中で、デスクトップ通知で何かを知らせることを許可します。"
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "メモリー"
 
@@ -18750,8 +18976,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "メモリーはすべてのエージェントでオフになっています。これらのメモはどのエージェントにも送信されません。設定の「メモリー」ページの上部にあるスイッチでオンにしてください。"
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "メモリーはこのエージェントでオフになっています。これらのメモは送信されません。「ツール」ページの「メモリー」スイッチでオンにしてください。"
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "メモリーはこのエージェントでオフになっています。これらのメモは送信されません。上の「メモリー」スイッチでオンにしてください。"
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."
@@ -18872,7 +19098,7 @@ msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "すでに読んだセッションの記録には残ります。"
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "変更を表示"
 
@@ -18906,11 +19132,11 @@ msgstr "このセッションに実行 {0} はありません。"
 msgid "Run {run}, started {when}"
 msgstr "実行 {run}、開始 {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "このセッションにファイルの変更はありません。"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "この実行にファイルの変更はありません。"
 
@@ -19106,19 +19332,27 @@ msgstr "削除: {line}"
 msgid "Unchanged: {line}"
 msgstr "変更なし: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "変更された行なし"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "この実行"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "セッション全体"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "変更を開く"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "セッション全体を表示"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "変更の対象"
 
@@ -19130,7 +19364,7 @@ msgstr "前の変更 (Alt+↑)"
 msgid "Next Change (Alt+Down)"
 msgstr "次の変更 (Alt+↓)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "変更を読み取れませんでした: {0}"
@@ -19184,7 +19418,7 @@ msgstr "{0} はこのセッションが変更する前の状態に戻ります�
 msgid "Revert This File?"
 msgstr "このファイルを元に戻しますか?"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "変更"

@@ -2284,16 +2284,16 @@ msgid "Maximum tool calls"
 msgstr "Найбільше викликів інструментів"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "Скільки інструментів може викликати запуск, перш ніж зупинитися й запитати. 0 не дозволяє жодного виклику інструментів. Порожнє поле означає без ліміту."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Скільки інструментів може викликати запуск, перш ніж зупинитися й запитати. 0 не дозволяє жодного виклику інструментів. Порожнє поле означає без ліміту. Запуск і далі завершується своєю відповіддю, заданим вами бюджетом витрат або лімітом часу запуску, правилами для застряглих запусків або кнопкою «Зупинити»."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Найбільше ходів"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "Скільки ходів може зробити оркестратор, перш ніж зупинитися й запитати. Порожнє поле означає без ліміту."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Скільки ходів може зробити оркестратор, перш ніж зупинитися й запитати. Порожнє поле означає без ліміту. Запуск і далі завершується своєю відповіддю, заданим вами бюджетом витрат або лімітом часу запуску, правилами для застряглих запусків або кнопкою «Зупинити»."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2387,9 +2387,13 @@ msgstr "Коли питати, перш ніж інструмент прочит
 msgid "Writing files"
 msgstr "Запис файлів"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "Коли питати, перш ніж інструмент запише файли."
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "Коли питати, перш ніж інструмент запише файли. Тека, до якої ви надасте доступ відтепер, отримує рівень довіри «Записувати без запитання», якщо тут вибрано «Дозволяти без запитання», інакше «Питати перед записом». Теки, надані раніше, зберігають свій рівень."
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2406,6 +2410,10 @@ msgstr "Доступ до мережі"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "Коли питати, перш ніж інструмент звернеться до мережі."
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "Коли питати, перш ніж хост моделі сам шукатиме у вебі, один раз за запуск. Пошук іде до хоста, який уже має розмову. Для сторінок, які агент отримує сам, діє «Доступ до мережі», як і для цього пошуку в терміналі та для зовнішніх клієнтів."
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -2512,7 +2520,7 @@ msgstr "Продовжити в Tureen"
 msgid "Default model ({0})"
 msgstr "Типова модель ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "Відкрити параметри"
 
@@ -2567,6 +2575,38 @@ msgstr "Що агентові кажуть про його роботу, піс�
 #: src/settings_registry.py
 msgid "Your instructions for every agent"
 msgstr "Ваші інструкції для кожного агента"
+
+#: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "Інструкції для планування"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "Що кажуть агентові, поки «Спершу план» увімкнено й жодного плану ще не схвалено. Хоч би що в них було, нічого не змінюється, доки ви не схвалите план. Якщо залишити порожніми, надсилаються інструкції Tureen."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "Інструкції для делегування"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "Що кажуть агентові, який може запускати субагентів, про те, коли запускати субагента. Якщо залишити порожніми, надсилаються інструкції Tureen."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "Інструкції для наступного завдання"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "Що агентові кажуть робити з документом плану сеансу, коли в сеансі з таким документом починається новий запуск. Якщо залишити порожніми, надсилаються інструкції Tureen."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "Інструкції для підсумку"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "Що кажуть моделі, яка пише підсумок, коли стискається сеанс агента. Підсумок чату їх не використовує. Якщо залишити порожніми, надсилаються інструкції Tureen."
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -3206,6 +3246,10 @@ msgstr[2] "{count} файлів у її теках, що можуть місти
 msgid "It would run in a sandbox with the network on."
 msgstr "Вона виконувалася б у пісочниці з увімкненою мережею."
 
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "Якщо ви дозволите, подальші команди цього запуску теж виконуватимуться без запитання, у пісочниці чи ні та з мережею чи без неї."
+
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
 msgstr "Вона виконувалася б на цьому комп’ютері, без ізоляції: вона може робити все, що можете ви, а якщо її зупинити, запущені нею програми можуть працювати далі."
@@ -3541,6 +3585,15 @@ msgstr "Попередня вкладка"
 msgctxt "shortcut window"
 msgid "Toggle Sidebar"
 msgstr "Показати або сховати бічну панель"
+
+#: src/shortcuts-dialog.ui:80
+msgctxt "shortcut window"
+msgid "Toggle Side Pane"
+msgstr "Показати або сховати бічну область"
+
+#: src/widgets/side_pane.py:70
+msgid "Side Pane Width"
+msgstr "Ширина бічної області"
 
 #: src/startup.py:16 src/startup.py:54
 msgid "Opening Tureen"
@@ -4364,16 +4417,40 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Агентові ще не надано жодної теки, тому цей рецепт, що працює в теці, не може запуститися."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Агентові ще не надано жодної теки. Надайте її за допомогою «Вибрати теку…» на сторінці «Теки» або вимкніть «Файли й команди» на сторінці «Інструменти»."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Агентові ще не надано жодної теки. Надайте її за допомогою «Вибрати теку…» під завданням або вимкніть «Файли й команди» у розділі «Інструменти» бічної області."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Виберіть робочу теку: цей рецепт працює в одній із наданих тек."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Увімкнено інструмент для файлів, тому запуску потрібна робоча тека. Виберіть її на сторінці «Теки» або вимкніть «Файли й команди» на сторінці «Інструменти»."
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Увімкнено інструмент для файлів, тому запуску потрібна робоча тека. Виберіть її під завданням або вимкніть «Файли й команди» у розділі «Інструменти» бічної області."
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "Показати інструменти"
+
+#: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "Показати моделі"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "Показати запити"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "Показати обмеження"
+
+#: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "Показати інструкції"
+
+#: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "Показати план"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5999,9 +6076,17 @@ msgstr "Обмеження навичок та інструкцій"
 msgid "Compact Limits"
 msgstr "Обмеження стиснення"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "Ваші інструкції"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "Інструкції для агентів"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "Тексти, які Tureen за потреби надсилає агентові або моделі, що пише його підсумок. Сеанс може мати власні."
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -7555,8 +7640,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "Запуски у {0} та теках у ній починаються з цього вибору."
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "Вибір зберігається для наданої теки. Спершу виберіть робочу теку на сторінці «Теки»."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "Вибір зберігається для наданої теки. Спершу виберіть робочу теку під завданням."
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."
@@ -7588,7 +7673,7 @@ msgstr "Ще {0}. Знайдіть навичку за назвою."
 msgid "and {0} more"
 msgstr "і ще {0}"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "Інструменти: {on}/{total}"
@@ -7762,6 +7847,14 @@ msgstr "Сервер не повернув список моделей."
 msgid "Connected\nAvailable models: {0}"
 msgstr "З’єднано\nДоступні моделі: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "Сервер закрив з’єднання."
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "Сервер надіслав більше, ніж Tureen приймає за один раз."
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "Введіть коректну адресу сервера, що починається з http:// або https://."
@@ -7885,6 +7978,26 @@ msgstr "Діють обмеження тарифу. OpenAI може списув
 #: src/widgets/chatgpt.py
 msgid "Let this run use the plan after I close the window"
 msgstr "Дозволити цьому запуску використовувати тариф після закриття вікна"
+
+#: src/widgets/chatgpt.py
+msgid "Ask before each use"
+msgstr "Запитувати перед кожним використанням"
+
+#: src/widgets/chatgpt.py
+msgid "When off, your chats, agents and Quick Ask use the plan without a question, and so do their roles, tools and sub-agents. Commands in a terminal always ask."
+msgstr "Якщо вимкнено, ваші чати, агенти й швидке питання використовують тариф без запиту, як і їхні ролі, інструменти та субагенти. Команди в терміналі запитують завжди."
+
+#: src/widgets/chatgpt.py
+msgid "Let runs use the plan after I close the window"
+msgstr "Дозволити запускам використовувати тариф після закриття вікна"
+
+#: src/widgets/chatgpt.py
+msgid "Counts where Tureen does not ask. Where it asks, the check box in each question decides."
+msgstr "Діє там, де Tureen не запитує. Де запитує, вирішує прапорець у кожному запиті."
+
+#: src/widgets/chatgpt.py
+msgid "Once plan use is allowed, Tureen uses it for what you start in its window without asking each time, unless “{0}” is on. You find that switch here in Manage Hosts."
+msgstr "Щойно використання тарифу дозволено, Tureen використовує його для всього, що ви запускаєте в його вікні, не запитуючи щоразу, якщо не ввімкнено «{0}». Цей перемикач тут, у розділі «Керування серверами»."
 
 #: src/widgets/chatgpt.py
 msgid "I reviewed usage. Allow new requests."
@@ -8659,6 +8772,14 @@ msgstr "Вийти, поки виконуються запуски?"
 #: src/window_link.py
 msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
 msgstr "Запуски, що виконуються, продовжаться після закриття Tureen, а те, що вони завершать, буде збережено до наступного відкриття. Натомість зупиніть їх, щоб зберегти лише зроблене досі."
+
+#: src/window_link.py
+msgid "Runs that may use a ChatGPT plan only while the window is open end when Tureen closes. What they have done so far is kept."
+msgstr "Запуски, яким дозволено використовувати тариф ChatGPT лише поки вікно відкрите, завершаться після закриття Tureen. Зроблене досі буде збережено."
+
+#: src/window_link.py
+msgid "Other runs that are working carry on, and what they finish is kept for when you open Tureen again. Stop them instead to keep only what they have done so far."
+msgstr "Інші запуски, що виконуються, продовжаться, а те, що вони завершать, буде збережено до наступного відкриття Tureen. Натомість зупиніть їх, щоб зберегти лише зроблене досі."
 
 #: src/window_link.py
 msgid "Stop and Quit"
@@ -13129,7 +13250,7 @@ msgstr "Зберегти зміни в «{name}»"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "Налаштування цієї вкладки відрізняються від налаштувань збереженого агента."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "Почати з типових"
 
@@ -14949,6 +15070,17 @@ msgstr "{path} (не надано)"
 msgid "{path} ({trust})"
 msgstr "{path} ({trust})"
 
+#. Translators: a button beside a folder an agent works in; it opens that folder's own settings.
+#: src/widgets/agent_folders.py
+msgid "Folder Settings…"
+msgstr "Налаштування теки…"
+
+#. Translators: what the button "Folder Settings…" is called where the folder has to be named, as by a screen reader.
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Folder Settings: {path}"
+msgstr "Налаштування теки: {path}"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "Не надано"
@@ -15078,8 +15210,8 @@ msgid "Clear"
 msgstr "Очистити"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "Нічого не вибрано. Сторінка «Навички» вкладки зберігає вибір для теки."
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "Нічого не вибрано. Вибір для теки зберігається в розділі «Навички» бічної області вкладки."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -15260,10 +15392,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "Робочу теку {path} більше не надано. Виберіть іншу або надайте її знову кнопкою «Вибрати теку…» чи в Параметрах, у розділі «Теки»."
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "Тоді агент зможе без запитання перелічувати, шукати й читати кожен файл у ній і змінювати там файли, запитавши один раз за кожен запуск. Його команди зможуть виконуватися там так, як каже початок «Команд» вище."
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "Доступ надається з рівнем довіри «{level}». {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "Тоді агент зможе без запитання перелічувати, шукати й читати кожен файл у ній. Його команди зможуть виконуватися там так, як каже початок «Команд» вище."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "Тоді агент зможе без запитання перелічувати, шукати й читати кожен файл у ній. Його команди зможуть виконуватися там так, як кажуть Параметри в розділі «Теки», на початку «Команд»."
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "Тоді агент зможе без запитання перелічувати, шукати й читати кожен файл у ній і змінювати там файли, запитавши один раз за кожен запуск. Його команди зможуть виконуватися там так, як кажуть Параметри в розділі «Теки», на початку «Команд»."
 
@@ -16643,12 +16783,6 @@ msgstr "Інструмент плану"
 msgid "The agent can keep a list of steps and marks them as it works."
 msgstr "Агент може вести список кроків і позначати їх під час роботи."
 
-#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
-#: src/widgets/plan_page.py
-#, python-brace-format
-msgid "Plan {done}/{count}"
-msgstr "План {done}/{count}"
-
 #: src/widgets/plan_page.py
 msgid "No plan yet. The agent writes one for work of several steps."
 msgstr "Плану ще немає. Агент пише його для роботи з кількох кроків."
@@ -16798,10 +16932,62 @@ msgstr "Що зберегти (необов’язково)"
 msgid "{0} of {1} characters"
 msgstr "{0} з {1} символів"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "Використано {0} з {1} байтів"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "Планування"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "Надсилається, поки «Спершу план» увімкнено й жодного плану не схвалено"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "Делегування"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "Надсилається агентові, який може запускати субагентів"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "Наступне завдання"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "Надсилається з документом плану, коли починається наступний запуск"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "Підсумовування"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "Надсилається моделі, яка пише підсумок під час стискання"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "Якщо залишити порожнім, використовується текст Tureen."
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "Якщо залишити порожнім, використовується текст, заданий у Параметрах для кожного агента."
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "Власний текст цього сеансу"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "Немає."
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "Ваш власний текст"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
@@ -17088,13 +17274,35 @@ msgstr "Версія {n} ({words})"
 msgid "Version {n} has been written."
 msgstr "Записано версію {n}."
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "Ця версія більше не зберігається."
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "Тут план очищено."
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "Відновити цю версію"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "Запуск цього сеансу працює або чекає на відповідь. Спершу зупиніть його або дайте відповідь, а потім відновіть версію."
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "Версію не відновлено: {0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "У цій версії план очищено, тож у ній немає тексту для відновлення."
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "Ходи, у яких написано цей план, відтоді замінено, тож жодну його версію не можна відновити."
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -17337,6 +17545,26 @@ msgstr "Схвалено: версія {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "Змінено після вашого схвалення (схвалено версію {n})"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "Агент очистив документ плану {date}."
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "Ви очистили документ плану {date}."
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "Збережено {n} попередню версію."
+msgstr[1] "Збережено {n} попередні версії."
+msgstr[2] "Збережено {n} попередніх версій."
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"
@@ -18934,7 +19162,7 @@ msgstr "Агент надсилає повідомлення"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Дозволити агенту повідомити вам щось посеред роботи за допомогою сповіщення на робочому столі."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "Пам’ять"
 
@@ -19140,8 +19368,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "Пам’ять вимкнено для всіх агентів: ці нотатки не надсилаються жодному. Увімкніть її перемикачем угорі сторінки «Пам’ять» у Параметрах."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "Пам’ять вимкнено для цього агента: ці нотатки йому не надсилаються. Увімкніть її перемикачем «Пам’ять» на сторінці «Інструменти»."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "Пам’ять вимкнено для цього агента: ці нотатки йому не надсилаються. Увімкніть її перемикачем «Пам’ять» вище."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."
@@ -19272,7 +19500,7 @@ msgstr[0] "Сеанси, які вже її прочитали, зберігаю
 msgstr[1] "Сеанси, які вже їх прочитали, зберігають їх у своєму записі."
 msgstr[2] "Сеанси, які вже їх прочитали, зберігають їх у своєму записі."
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "Показати зміни"
 
@@ -19306,11 +19534,11 @@ msgstr "У цьому сеансі немає запуску {0}."
 msgid "Run {run}, started {when}"
 msgstr "Запуск {run}, розпочато {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "У цьому сеансі немає змін файлів."
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "У цьому запуску немає змін файлів."
 
@@ -19518,19 +19746,27 @@ msgstr "Вилучено: {line}"
 msgid "Unchanged: {line}"
 msgstr "Без змін: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "Жодного рядка не змінено"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "Цей запуск"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "Увесь сеанс"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "Відкрити зміни"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "Показати весь сеанс"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "Чиї зміни"
 
@@ -19542,7 +19778,7 @@ msgstr "Попередня зміна (Alt+Вгору)"
 msgid "Next Change (Alt+Down)"
 msgstr "Наступна зміна (Alt+Вниз)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "Не вдалося прочитати зміни: {0}"
@@ -19598,7 +19834,7 @@ msgstr "{0} повертається до стану перед тим, як й�
 msgid "Revert This File?"
 msgstr "Скасувати зміни цього файлу?"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "Зміни"

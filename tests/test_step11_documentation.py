@@ -1,10 +1,10 @@
-"""The pages for users that step 11 changed (WP-274), read against the source: the Agents tab's pages, its fold, its
-instructions, one kind of agent and saved agents in `documentation/agents.md`; a run in a folder in `os-agent.md`; a
-recipe that works in a folder in `recipes.md`; `tureen agents` and `tureen run --agent` in `command-line.md`; and what
-the other pages said of the New Agent as a kind. And what step 12 added to `agents.md` (WP-281): `list_models`'s
+"""The pages for users that step 11 changed (WP-274), read against the source: the Agents tab, its side pane's panels in
+their order (step 22, WP-416), its fold, its instructions, one kind of agent and saved agents in
+`documentation/agents.md`; a run in a folder in `os-agent.md`; a recipe that works in a folder in `recipes.md`;
+`tureen agents` and `tureen run --agent` in `command-line.md`; and what the other pages said of the New Agent as a kind. And what step 12 added to `agents.md` (WP-281): `list_models`'s
 parameters and Read Stored Result in its tools, the two settings of what a model reads of a tool's result in its
 limits, with each limit's label and default, and its table of that figure by context, held to the source's names,
-schema and function. The Plan page's words, which WP-283 put here, moved with the plan to `planning.md` (WP-288) and are
+schema and function. The Plan panel's words, which WP-283 put here, moved with the plan to `planning.md` (WP-288) and are
 held by `test_planning_documentation`.
 
 What the pages quote in bold for what step 11 built is a msgid of the template, or an instance of one
@@ -13,18 +13,23 @@ text, since it loads GTK). Every `tureen agents` and `tureen run --agent` the pa
 and the name's length the saved agents' section gives are the source's; the desktop's actions the pages list are the
 desktop file's; and the index links the saved agents' section.
 
-Headless: no `gi`. Nothing is started and nothing is written."""
+What the pages say of the connection a run on a ChatGPT plan keeps open (WP-408) has the figures, the log's line and the
+link of `src/chatgpt_lines.py` and `src/providers/sockets.py`.
+
+Headless: no GTK. Nothing is started and nothing is written."""
 import re
 import shlex
 import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
 
-from src import export
+from src import chatgpt_lines, chatgpt_reasons, export
 from src.agent import context as contexts
 from src.agent import recipe, saved
 from src.cli import main as cli
 from src.cli import run as cli_run
 from src.import_words import thinking_labels
-from src.providers import openai_platform
+from src.providers import openai_platform, sockets
 from src.settings_policy import CHAT_TOOL_ROUNDS, MAX_TOOL_CALLS, MAX_TURNS
 from src.settings_registry import (CHAT_AUTOCOMPACT, DEFAULT_ASSUMED_CONTEXT, LIMIT_KEYS, MAX_RESULT, RESULT_SHARE,
                                    default_registry)
@@ -40,15 +45,15 @@ QUOTED = {
         'This compact was undone: the model is sent the earlier work again.', 'New Agent', 'Agent', 'Toggle Bottom Panel', 'Server', 'Model', 'Thinking', 'More Actions', 'Save as Agent…',
         'Discard Draft', 'Save Run as Recipe…', 'Save Task as Recipe…', 'Revert All…',
         'Describe the task for the orchestrator.', 'Run', 'Stop',
-        'Folders', 'Tools', 'Sub-agents', 'Skills', 'Model Chooses', 'Always Loaded', 'Search skills', 'Models', 'Asking', 'Instructions',
+        'Tools', 'Sub-agents', 'Skills', 'Model Chooses', 'Always Loaded', 'Search skills', 'Models', 'Asking', 'Instructions',
         'Working Folder', 'No folder chosen', 'Choose Folder…', 'Further Folders', 'Add Folder…', 'Workspace Files',
-        'Search tools', 'Files and Commands', 'Tools: 16/18', 'Plan', 'Recipes sub-agents may run',
+        'Search tools', 'Files and Commands', 'Plan', 'Recipes sub-agents may run',
         'Roles', 'Allowed Models', 'Only These Models', 'This session may use only the models chosen here.',
         'Add Model', 'Every model', 'Maximum reply length (tokens)',
-        'A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files '
-        'and Commands on the Tools page.',
-        'No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off '
-        'Files and Commands on the Tools page.',
+        'A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files '
+        'and Commands under Tools in the side pane.',
+        'No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off '
+        'Files and Commands under Tools in the side pane.', 'Show Tools', 'Show Plan', 'Show Models', 'Show Asking', 'Show Limits',
         'Left empty, Tureen’s default instructions for an agent are used.', 'Start from the Default',
         'Name', 'Description', 'Agent saved',
         'The agent’s model, …, is not here, so the model chosen stays.',
@@ -63,7 +68,7 @@ QUOTED = {
         'Read Stored Result', 'Tool result share of the context (%)', 'Maximum tool result (tokens)',
         'The call named the model “…”, which … lists as ….',
         'The call named the model “…”. … is the only model of … this run may use with that in its name.',
-        'Plan 2/5'),
+        'Plan tool', 'Plan first'),
     'os-agent.md': (
         'Files and Commands', 'Folders',
         'No folder is granted to the agent yet, so this recipe, which works in a folder, cannot run.',
@@ -277,6 +282,26 @@ class SourceTests(unittest.TestCase):
                          [each for each, _name in actions if each != 'quick-ask'])
 
 
+class SidePaneTests(unittest.TestCase):
+    """The side pane of an agent's tab (step 22), by `agent_view.py` and `main.py`, read as text, as they load GTK."""
+
+    def test_the_table_has_the_panels_of_the_source_in_their_order_and_the_key_is_the_application_s(self):
+        source = (ROOT / 'src' / 'widgets' / 'agent_view.py').read_text(encoding='utf-8')
+        found = re.search(r'\n( +)self\.side = SidePane\(.*?\n\1self\.append\(self\.side\)', source, re.S)
+        assert found is not None
+        # Each panel's title where it is added, and those of the session's own, added in a loop.
+        titles = re.findall(r"(?:add_panel\('\w+', |\('\w+', )(?:_\(|pgettext\('window', )'([^']+)'\)", found.group(0))
+        self.assertEqual(len(titles), 10)
+        said = section('agents.md', 'The side pane')
+        rows = tables(said)[0]
+        self.assertEqual([row[0] for row in rows], [f'**{title}**' for title in titles])
+        for row in rows:
+            with self.subTest(panel=row[0]):
+                self.assertRegex(row[2], r'\]\([^)]+\)')
+        self.assertIn(f'**{key_words("win.toggle_side_pane")}** closes it too', said)
+        self.assertIn(f'**{key_words("win.toggle_side_pane")}** toggles the pane', section('chats.md', 'Navigation'))
+
+
 class ResultTests(unittest.TestCase):
     """What step 12 added to `agents.md`, by the source's own names (WP-281)."""
 
@@ -321,18 +346,21 @@ class ResultTests(unittest.TestCase):
     def test_the_other_pages_give_the_defaults_of_the_limits(self):
         """WP-327: a chat's rounds, a command's turns, and what an upgrade changes of a limit never set."""
         registry = default_registry()
-        turns, calls, at_once, rounds = (registry.get(key).default for key in (
-            MAX_TURNS, MAX_TOOL_CALLS, 'limits.parallel_tool_calls', CHAT_TOOL_ROUNDS))
+        at_once, rounds = (registry.get(key).default for key in ('limits.parallel_tool_calls', CHAT_TOOL_ROUNDS))
+        # The window has no limit of these two (WP-410): the numbers are a terminal's.
+        self.assertEqual([registry.get(key).default for key in (MAX_TURNS, MAX_TOOL_CALLS)], [None, None])
+        turns, calls = (registry.get(key).profile_defaults['cli'] for key in (MAX_TURNS, MAX_TOOL_CALLS))
         self.assertEqual(rounds, 20)
         said = section('tool-calling.md', 'Rounds of Tureen\'s tools in a chat')
         self.assertIn('tools twenty times in one turn', said)
         self.assertIn(f'**Stopped after {rounds} rounds of tool calls.**', said)
-        self.assertIn(f'at its own count, {calls} unless changed', said)
-        self.assertIn(f'`limits.max_turns` ({turns} unless changed)', page('command-line.md'))
+        self.assertIn(f'`limits.max_turns`, which is {turns} for a command unless changed', page('command-line.md'))
         self.assertIn(f'its limit of turns: {turns}. Allow {turns} more?', section('agents.md', 'Limits'))
         said = section('data-and-upgrades.md', 'Database upgrades')
-        for key, now, before in ((MAX_TURNS, turns, 12), (MAX_TOOL_CALLS, calls, 20),
-                                 ('limits.parallel_tool_calls', at_once, 2), (CHAT_TOOL_ROUNDS, rounds, 8)):
+        for key, now, before in ((MAX_TURNS, turns, 12), (MAX_TOOL_CALLS, calls, 20)):
+            self.assertRegex(said, rf'\*\*{registry.get(key).label()}:\*\* no limit in the window, was {before}\. '
+                                   rf'From a terminal .*\b{now}\b')
+        for key, now, before in (('limits.parallel_tool_calls', at_once, 2), (CHAT_TOOL_ROUNDS, rounds, 8)):
             self.assertIn(f'**{registry.get(key).label()}:** {now}, was {before}.', said)
         self.assertIn(f'still {registry.get(MAX_TOOL_CALLS).profile_defaults["mcp"]}.', said)
 
@@ -372,6 +400,34 @@ class ResultTests(unittest.TestCase):
         self.assertEqual(openai_platform.LIMITS['gpt-6.2-sol'], (1050000, 128000))
         self.assertEqual(openai_platform.LIMITS['gpt-5.4-mini'], (400000, 128000))
         self.assertIn('openai', anchors(DOCS / 'hosts-and-providers.md'))
+
+    def test_the_connection_a_plan_s_run_keeps_has_the_source_s_figures(self):
+        """WP-408: how long it rests and lasts, how many rest, its signal and its line in the log."""
+        within, after, age = (seconds // 60 for seconds in (
+            chatgpt_lines.RUN_REST_SECONDS, chatgpt_lines.KEPT_REST_SECONDS, chatgpt_lines.RENEW_SECONDS))
+        numbers = {8: 'eight'}
+        said = section('hosts-and-providers.md', 'The connection a run keeps open')
+        for words in (f'up to {within} minutes', f'{after} minutes more', f'{age} minutes old',
+                      f'At most {numbers[chatgpt_lines.RESTING]} stay open',
+                      f'up to {chatgpt_lines.OPEN_SECONDS} seconds'):
+            with self.subTest(words=words):
+                self.assertIn(words, said)
+        line = SimpleNamespace(task='…', key=SimpleNamespace(agent=None), cancel=Mock(),
+                               socket=SimpleNamespace(age=chatgpt_lines.RUN_REST_SECONDS, sent=6))
+        with self.assertLogs(chatgpt_lines.log, 'INFO') as told:
+            chatgpt_lines.Lines()._close(line, chatgpt_reasons.RESTED)
+        self.assertIn(f'`{told.records[0].getMessage()}`', said)
+        notice = section('hosts-and-providers.md', 'ChatGPT privacy notice')
+        for words in (f'up to {within} minutes at a time', f'up to {after} minutes after',
+                      f'every {sockets.KEEPALIVE_SECONDS} seconds', '(#the-connection-a-run-keeps-open)'):
+            with self.subTest(notice=words):
+                self.assertIn(words, notice)
+        cost = section('agents.md', 'Cost and context')
+        for words in (f'more than {within} minutes within a run', f'more than {after} minutes between two runs',
+                      f'within {after} minutes', '(hosts-and-providers.md#the-connection-a-run-keeps-open)',
+                      '(hosts-and-providers.md#when-tureen-asks-before-using-the-plan)', '**Ask before each use**'):
+            with self.subTest(cost=words):
+                self.assertIn(words, cost)
 
 
 class LinkTests(unittest.TestCase):

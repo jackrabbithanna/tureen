@@ -853,6 +853,12 @@ class RecipeViewTests(AgentCase):
         record = self.storage.db.runs.get_run(task['id'])['request']
         self.assertEqual(('preset' in record, record['folder']), (False, work))
         self.assertIn('edit', self.offered())
+        # What it changed is in the side pane, whose one button that is (WP-414).
+        self.assertEqual(list(tab.side.buttons), ['changes'])
+        pump_until(lambda: tab.side.counts['changes'].get_text() == '1', timeout=WAIT)
+        self.click(tab.side.buttons['changes'])
+        pump_until(lambda: [row.words.name.get_text() for row in tab.changes_panel.entries.values()] == ['notes.txt'],
+                   timeout=WAIT)
         # The folder is the run's: the recipe is as it was.
         self.assertNotIn('folder', json.dumps(self.document(self.stored()[0]['id'])))
 
@@ -1014,7 +1020,7 @@ class RecipeViewTests(AgentCase):
         # Nor is the host's search, on by the agent's default alone (WP-379).
         self.assertIn(presets.SEARCH, tab._offered())
         self.assertEqual(shown, ', '.join(titles[name] for name in tab._offered()
-                                          if name not in (*presets.OWN_TOOLS, *presets.MEMORY_TOOLS, presets.SEARCH)))
+                                          if name not in (*presets.LOOP_TOOLS, presets.SEARCH)))
         self.assertNotIn(titles[presets.PLAN], shown)
         self.assertIn('Read File', shown)
         self.click(dialog.action_button)
@@ -1231,12 +1237,12 @@ class RecipeViewTests(AgentCase):
                    and self.scrolls(tab) and self.in_view(tab.run_button, window), timeout=WAIT)
         self.assertEqual(tab.split.get_position(), moved)
 
-    def test_the_new_agent_s_own_tab_is_split_evenly_and_a_recipe_s_is_not(self):
-        """A session's tab has the same handle, placed at half (`share`); a recipe's places its form by its height."""
+    def test_the_new_agent_s_own_tab_begins_at_two_fifths_and_a_recipe_s_by_its_form(self):
+        """A session's tab has the same handle, placed at two fifths (`share`); a recipe's places its form by its height."""
         window, _first = self.window()
         tab = self.opened(window.new_agent_tab())
         self.assertIsInstance(tab.split, RunSplit)
-        self.assertEqual(tab.split.share, 1 / 2)
+        self.assertEqual(tab.split.share, 2 / 5)
         self.assertIs(tab.editor.get_parent(), tab.split)
         self.recipe('Short', 1)
         recipe_tab = self.run_recipe(window, 'Short')

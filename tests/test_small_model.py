@@ -257,7 +257,6 @@ class PageTests(unittest.TestCase):
         self.assertEqual(values, {key: 'Off' if value is False else f'{value:,}'
                                   for key, value in SETTINGS.items()})
         self.assertIn(f'The usual {registry.get("agent.instructions_kib").default} could fill', self.text)
-        self.assertIn(f'the usual {registry.get("limits.max_turns").default} lets', self.text)
         self.assertIn(f'{registry.get("agent.assumed_context").default:,} unless you change it, and 8,192 with',
                       self.text)
         self.assertEqual(len(saved.SMALL['system'].splitlines()), 6)
@@ -292,14 +291,14 @@ class CostTests(NewAgentCase):
         # Commands and git, which the measured build did not offer, are not in the table, nor are `read_document` and the
         # two that keep something in the library and the one that sends a notification, which came after it (WP-362,
         # WP-370, WP-372) and have a table of their own, with the three of an agent's notes (WP-374) and the one that draws
-        # a diagram into a file (WP-399).
+        # a diagram into a file (WP-399) and the one that writes a skill (WP-422).
         registry = self.runtime.context.tools
         self.assertEqual({*registry.names('tureen'), *registry.names('os'), *presets.OWN_TOOLS}
                          - {'shell', 'command', 'git', 'read_document', EXPORT_DIAGRAM}, named)
         self.assertIn('**Read Document** (`read_document`)', text)
         for later in ('**Create Collection** (`create_collection`)', '**Add to Collection** (`add_to_collection`)',
                       '**Send Notification** (`notify`)', '**Save Note** (`remember`)', '**Find Notes** (`recall`)',
-                      '**Forget Note** (`forget`)', '**Export Diagram** (`export_diagram`)', '**Read Resource** (`read_resource`)'):
+                      '**Forget Note** (`forget`)', '**Create a Skill** (`create_skill`)', '**Export Diagram** (`export_diagram`)', '**Read Resource** (`read_resource`)'):
             self.assertIn(later, text)
         for title, name in re.findall(r'\*\*([^*|]+)\*\* \(`(\w+)`\)', text):
             if name in listed and name != 'shell':
@@ -310,7 +309,8 @@ class CostTests(NewAgentCase):
         text = PAGE.read_text(encoding='utf-8')
         rows = re.findall(r'^\| \*\*[^*|]+\*\* \(`(\w+)`\)[^|]*\| ([\d,]+) \| ([\d,]+) \|$', text, re.M)
         self.assertEqual([name for name, *_figures in rows], [READ_DOCUMENT, CREATE_COLLECTION, ADD_TO_COLLECTION, NOTIFY,
-                                                              REMEMBER, RECALL, FORGET, EXPORT_DIAGRAM, READ_RESOURCE])
+                                                              REMEMBER, RECALL, FORGET, presets.CREATE_SKILL, EXPORT_DIAGRAM,
+                                                              READ_RESOURCE])
         for name, size, tokens in rows:
             wire, = self.runtime.context.tools.tool_set([name]).wire_tools()
             said = json.dumps(wire, ensure_ascii=False)
@@ -323,7 +323,7 @@ class CostTests(NewAgentCase):
             for folder, said in zip((True, False), found.groups()):  # type: ignore[union-attr]
                 names = presets.default_tools(presets.PRESETS['agent'], registry, folder=folder)
                 names = [name for name in names if name != READ_RESOURCE and not name.startswith('kit_')]
-                names = presets.with_document([*names, *registry.names('memory'), *presets.OWN_TOOLS])
+                names = presets.with_document([*names, *registry.names('memory'), *presets.OWN_TOOLS, presets.CREATE_SKILL])
                 taken = estimate_tokens(json.dumps(registry.tool_set(names).wire_tools(), ensure_ascii=False))
                 # What was measured has the two that load and read a skill too, which a run is given by its skills.
                 with self.subTest(folder=folder, taken=taken):

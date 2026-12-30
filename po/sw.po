@@ -2283,16 +2283,16 @@ msgid "Maximum tool calls"
 msgstr "Idadi ya juu ya miito ya zana"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "Idadi ya zana ambazo uendeshaji unaweza kuita kabla ya kusimama na kuuliza. 0 hairuhusu mwito wowote wa zana. Tupu inamaanisha hakuna kikomo."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Idadi ya zana ambazo uendeshaji unaweza kuita kabla ya kusimama na kuuliza. 0 hairuhusu mwito wowote wa zana. Tupu inamaanisha hakuna kikomo. Uendeshaji bado huisha kwa jibu lake, bajeti ya gharama au kikomo cha muda cha uendeshaji unachoweka, kanuni za uendeshaji uliokwama au Simamisha."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Idadi ya juu ya zamu"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "Idadi ya zamu ambazo mratibu anaweza kuchukua kabla ya kusimama na kuuliza. Tupu inamaanisha hakuna kikomo."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Idadi ya zamu ambazo mratibu anaweza kuchukua kabla ya kusimama na kuuliza. Tupu inamaanisha hakuna kikomo. Uendeshaji bado huisha kwa jibu lake, bajeti ya gharama au kikomo cha muda cha uendeshaji unachoweka, kanuni za uendeshaji uliokwama au Simamisha."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2386,9 +2386,13 @@ msgstr "Wakati wa kuuliza kabla zana haijasoma kitu, kama mkusanyiko, miundo au 
 msgid "Writing files"
 msgstr "Kuandika faili"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "Wakati wa kuuliza kabla zana haijaandika faili."
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "Wakati wa kuuliza kabla zana haijaandika faili. Folda unayoruhusu kuanzia sasa hupata kiwango cha uaminifu “Andika Bila Kuuliza” ikiwa hapa ni “Ruhusu bila kuuliza”, vinginevyo “Uliza Kabla ya Kuandika”. Folda zilizoruhusiwa awali hubaki na kiwango chao."
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2405,6 +2409,10 @@ msgstr "Ufikiaji wa mtandao"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "Wakati wa kuuliza kabla zana haijafikia mtandao."
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "Wakati wa kuuliza kabla seva ya modeli haijatafuta yenyewe kwenye wavuti, mara moja kwa uendeshaji. Utafutaji huenda kwa seva ambayo tayari ina mazungumzo. Kurasa anazoleta wakala mwenyewe hufuata “Ufikiaji wa mtandao”, na pia utafutaji huu kwenye terminali na kwa wateja wa nje."
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -2511,7 +2519,7 @@ msgstr "Endelea katika Tureen"
 msgid "Default model ({0})"
 msgstr "Modeli chaguo-msingi ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "Fungua Mapendeleo"
 
@@ -2566,6 +2574,38 @@ msgstr "Kile wakala anaambiwa kuhusu kazi yake, baada ya kanuni anazopewa na Tur
 #: src/settings_registry.py
 msgid "Your instructions for every agent"
 msgstr "Maelekezo yako kwa kila wakala"
+
+#: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "Maelekezo ya kupanga"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "Kile wakala anaambiwa wakati Panga kwanza imewashwa na hakuna mpango ulioidhinishwa bado. Hata yakisema nini, hakuna kinachobadilishwa hadi uidhinishe mpango. Yakiachwa tupu, maelekezo ya Tureen hutumwa."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "Maelekezo ya kukabidhi kazi"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "Kile wakala anayeweza kuanzisha mawakala wasaidizi anaambiwa kuhusu wakati wa kuanzisha mmoja. Yakiachwa tupu, maelekezo ya Tureen hutumwa."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "Maelekezo ya kazi ya baadaye"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "Kile wakala anaambiwa afanye na hati ya mpango ya kipindi uendeshaji mpya unapoanza katika kipindi chenye hati hiyo. Yakiachwa tupu, maelekezo ya Tureen hutumwa."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "Maelekezo ya muhtasari"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "Kile modeli inayoandika muhtasari inaambiwa kipindi cha wakala kinapobanwa. Muhtasari wa gumzo hauyatumii. Yakiachwa tupu, maelekezo ya Tureen hutumwa."
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -3201,6 +3241,10 @@ msgstr[1] "Faili {count} katika folda zake zinazoweza kuhifadhi siri zimefichwa 
 msgid "It would run in a sandbox with the network on."
 msgstr "Ingeendeshwa katika sandbox yenye mtandao umewashwa."
 
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "Ukiiruhusu, amri za baadaye za uendeshaji huu pia huendeshwa bila kuuliza, ndani ya sandbox au la na zikiwa na mtandao au la."
+
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
 msgstr "Ingeendeshwa kwenye kompyuta hii, bila kutengwa: inaweza kufanya lolote unaloweza kufanya, na ikisimamishwa, programu ilizoanzisha zinaweza kuendelea kufanya kazi."
@@ -3536,6 +3580,15 @@ msgstr "Kichupo kilichotangulia"
 msgctxt "shortcut window"
 msgid "Toggle Sidebar"
 msgstr "Onyesha au ficha utepe wa pembeni"
+
+#: src/shortcuts-dialog.ui:80
+msgctxt "shortcut window"
+msgid "Toggle Side Pane"
+msgstr "Onyesha au ficha kidirisha cha pembeni"
+
+#: src/widgets/side_pane.py:70
+msgid "Side Pane Width"
+msgstr "Upana wa kidirisha cha pembeni"
 
 #: src/startup.py:16 src/startup.py:54
 msgid "Opening Tureen"
@@ -4355,16 +4408,40 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Bado hakuna folda iliyotolewa kwa wakala, kwa hivyo mapishi haya, yanayofanya kazi katika folda, hayawezi kuendeshwa."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Bado hakuna folda iliyotolewa kwa wakala. Toa moja kwa Chagua Folda… kwenye ukurasa wa Folda, au zima Faili na Amri kwenye ukurasa wa Zana."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Bado hakuna folda iliyotolewa kwa wakala. Toa moja kwa Chagua Folda… chini ya maelezo ya kazi, au zima Faili na Amri chini ya Zana kwenye kidirisha cha pembeni."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Chagua folda ya kazi: mapishi haya hufanya kazi katika mojawapo ya folda zilizotolewa."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Zana ya faili imewashwa, kwa hivyo uendeshaji unahitaji folda ya kazi. Chagua moja kwenye ukurasa wa Folda, au zima Faili na Amri kwenye ukurasa wa Zana."
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Zana ya faili imewashwa, kwa hivyo uendeshaji unahitaji folda ya kazi. Chagua moja chini ya maelezo ya kazi, au zima Faili na Amri chini ya Zana kwenye kidirisha cha pembeni."
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "Onyesha Zana"
+
+#: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "Onyesha Modeli"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "Onyesha Kuuliza"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "Onyesha Mipaka"
+
+#: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "Onyesha Maelekezo"
+
+#: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "Onyesha Mpango"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5987,9 +6064,17 @@ msgstr "Mipaka ya ujuzi na maelekezo"
 msgid "Compact Limits"
 msgstr "Mipaka ya ubanaji"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "Maelekezo Yako"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "Maelekezo kwa Mawakala"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "Maandishi ambayo Tureen humtumia wakala, au modeli inayoandika muhtasari wake, yanapohitajika. Kipindi kinaweza kuwa na yake."
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -7528,8 +7613,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "Uendeshaji katika {0} na folda zilizo ndani yake huanza na chaguo hizi."
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "Chaguo huhifadhiwa kwa folda iliyotolewa. Kwanza chagua folda ya kazi kwenye ukurasa wa Folda."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "Chaguo huhifadhiwa kwa folda iliyotolewa. Kwanza chagua folda ya kazi chini ya maelezo ya kazi."
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."
@@ -7561,7 +7646,7 @@ msgstr "{0} zaidi. Tafuta mmoja kwa jina lake."
 msgid "and {0} more"
 msgstr "na {0} zaidi"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "Zana: {on}/{total}"
@@ -7734,6 +7819,14 @@ msgstr "Seva haikurudisha orodha ya modeli."
 msgid "Connected\nAvailable models: {0}"
 msgstr "Imeunganishwa\nModeli zinazopatikana: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "Seva ilifunga muunganisho."
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "Seva ilituma zaidi ya kile ambacho Tureen inapokea kwa mara moja."
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "Weka URL sahihi ya seva inayoanza na http:// au https://."
@@ -7857,6 +7950,26 @@ msgstr "Vikomo vya mpango vinatumika. OpenAI inaweza kutumia salio. Bajeti ya do
 #: src/widgets/chatgpt.py
 msgid "Let this run use the plan after I close the window"
 msgstr "Ruhusu kazi hii itumie mpango baada ya kufunga dirisha"
+
+#: src/widgets/chatgpt.py
+msgid "Ask before each use"
+msgstr "Uliza kabla ya kila matumizi"
+
+#: src/widgets/chatgpt.py
+msgid "When off, your chats, agents and Quick Ask use the plan without a question, and so do their roles, tools and sub-agents. Commands in a terminal always ask."
+msgstr "Ikizimwa, mazungumzo yako, mawakala na Swali la Haraka hutumia mpango bila kuuliza, pamoja na majukumu, zana na mawakala wasaidizi wao. Amri katika terminali huuliza kila mara."
+
+#: src/widgets/chatgpt.py
+msgid "Let runs use the plan after I close the window"
+msgstr "Ruhusu kazi zitumie mpango baada ya kufunga dirisha"
+
+#: src/widgets/chatgpt.py
+msgid "Counts where Tureen does not ask. Where it asks, the check box in each question decides."
+msgstr "Hutumika pale Tureen isipouliza. Pale inapouliza, kisanduku cha kuteua katika kila swali huamua."
+
+#: src/widgets/chatgpt.py
+msgid "Once plan use is allowed, Tureen uses it for what you start in its window without asking each time, unless “{0}” is on. You find that switch here in Manage Hosts."
+msgstr "Ukisharuhusu matumizi ya mpango, Tureen huutumia kwa unachoanzisha katika dirisha lake bila kuuliza kila mara, isipokuwa “{0}” imewashwa. Swichi hiyo iko hapa katika Dhibiti seva."
 
 #: src/widgets/chatgpt.py
 msgid "I reviewed usage. Allow new requests."
@@ -8631,6 +8744,14 @@ msgstr "Ungependa kuondoka huku kazi zikiendelea?"
 #: src/window_link.py
 msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
 msgstr "Kazi zinazoendelea huendelea baada ya Tureen kufungwa, na kile zinachokamilisha huhifadhiwa hadi utakapoifungua tena. Badala yake, zisimamishe ili kuhifadhi tu kile ambacho zimefanya hadi sasa."
+
+#: src/window_link.py
+msgid "Runs that may use a ChatGPT plan only while the window is open end when Tureen closes. What they have done so far is kept."
+msgstr "Kazi zinazoweza kutumia mpango wa ChatGPT wakati dirisha limefunguliwa tu huisha Tureen inapofungwa. Zilichofanya hadi sasa huhifadhiwa."
+
+#: src/window_link.py
+msgid "Other runs that are working carry on, and what they finish is kept for when you open Tureen again. Stop them instead to keep only what they have done so far."
+msgstr "Kazi nyingine zinazoendelea huendelea, na kile zinachokamilisha huhifadhiwa hadi utakapofungua Tureen tena. Badala yake, zisimamishe ili kuhifadhi tu kile ambacho zimefanya hadi sasa."
 
 #: src/window_link.py
 msgid "Stop and Quit"
@@ -13101,7 +13222,7 @@ msgstr "Hifadhi mabadiliko kwenye “{name}”"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "Mipangilio ya kichupo hiki inatofautiana na ya wakala aliyehifadhiwa."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "Anza kutoka Chaguomsingi"
 
@@ -14895,6 +15016,17 @@ msgstr "{path} (haijaruhusiwa)"
 msgid "{path} ({trust})"
 msgstr "{path} ({trust})"
 
+#. Translators: a button beside a folder an agent works in; it opens that folder's own settings.
+#: src/widgets/agent_folders.py
+msgid "Folder Settings…"
+msgstr "Mipangilio ya Folda…"
+
+#. Translators: what the button "Folder Settings…" is called where the folder has to be named, as by a screen reader.
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Folder Settings: {path}"
+msgstr "Mipangilio ya Folda: {path}"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "Haijaruhusiwa"
@@ -15024,8 +15156,8 @@ msgid "Clear"
 msgstr "Futa"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "Hakuna kilichochaguliwa. Ukurasa wa Ujuzi wa kichupo huhifadhi chaguo kwa folda."
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "Hakuna kilichochaguliwa. Chaguo kwa folda huhifadhiwa chini ya Ujuzi kwenye kidirisha cha pembeni cha kichupo."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -15206,10 +15338,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "Folda ya kazi {path} haijaruhusiwa tena. Chagua nyingine, au iruhusu tena kwa Chagua Folda… au katika Mapendeleo, chini ya Folda."
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "Kisha wakala anaweza kuorodhesha, kutafuta na kusoma kila faili ndani yake bila kuuliza, na kubadilisha faili humo baada ya kuuliza mara moja katika kila uendeshaji. Amri zake zinaweza kuendeshwa humo kama mwanzo wa Amri hapo juu unavyosema."
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "Inaruhusiwa kwa kiwango cha uaminifu “{level}”. {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "Kisha wakala anaweza kuorodhesha, kutafuta na kusoma kila faili ndani yake bila kuuliza. Amri zake zinaweza kuendeshwa humo kama mwanzo wa Amri hapo juu unavyosema."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "Kisha wakala anaweza kuorodhesha, kutafuta na kusoma kila faili ndani yake bila kuuliza. Amri zake zinaweza kuendeshwa humo kama Mapendeleo yanavyosema chini ya Folda, mwanzoni mwa Amri."
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "Kisha wakala anaweza kuorodhesha, kutafuta na kusoma kila faili ndani yake bila kuuliza, na kubadilisha faili humo baada ya kuuliza mara moja katika kila uendeshaji. Amri zake zinaweza kuendeshwa humo kama Mapendeleo yanavyosema chini ya Folda, mwanzoni mwa Amri."
 
@@ -16575,12 +16715,6 @@ msgstr "Zana ya mpango"
 msgid "The agent can keep a list of steps and marks them as it works."
 msgstr "Wakala anaweza kuweka orodha ya hatua na kuziwekea alama anapofanya kazi."
 
-#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
-#: src/widgets/plan_page.py
-#, python-brace-format
-msgid "Plan {done}/{count}"
-msgstr "Mpango {done}/{count}"
-
 #: src/widgets/plan_page.py
 msgid "No plan yet. The agent writes one for work of several steps."
 msgstr "Bado hakuna mpango. Wakala huandika mmoja kwa kazi ya hatua kadhaa."
@@ -16728,10 +16862,62 @@ msgstr "Cha kubakiza (hiari)"
 msgid "{0} of {1} characters"
 msgstr "Herufi {0} kati ya {1}"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "Baiti {0} kati ya {1} zimetumika"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "Kupanga"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "Hutumwa wakati Panga kwanza imewashwa na hakuna mpango ulioidhinishwa"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "Kukabidhi Kazi"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "Hutumwa kwa wakala anayeweza kuanzisha mawakala wasaidizi"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "Kazi ya Baadaye"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "Hutumwa pamoja na hati ya mpango uendeshaji wa baadaye unapoanza"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "Kufupisha"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "Hutumwa kwa modeli inayoandika muhtasari wa kubana"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "Ikiachwa tupu, maandishi ya Tureen hutumika."
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "Ikiachwa tupu, maandishi yaliyowekwa kwa kila wakala katika Mapendeleo hutumika."
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "Ya kipindi hiki chenyewe"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "Hakuna."
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "Yako mwenyewe"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
@@ -17017,13 +17203,35 @@ msgstr "Toleo la {n} ({words})"
 msgid "Version {n} has been written."
 msgstr "Toleo la {n} limeandikwa."
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "Toleo hili halihifadhiwi tena."
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "Mpango ulifutwa hapa."
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "Rejesha Toleo Hili"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "Uendeshaji wa kipindi hiki unafanya kazi au unasubiri jibu. Usimamishe au ujibu kwanza, kisha urejeshe toleo."
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "Toleo halikurejeshwa: {0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "Mpango ulifutwa katika toleo hili, kwa hiyo halina maandishi ya kurejesha."
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "Zamu zilizoandika mpango huu zimebadilishwa tangu hapo, kwa hiyo hakuna toleo lake linaloweza kurejeshwa."
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -17261,6 +17469,25 @@ msgstr "Uliidhinishwa: toleo la {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "Umebadilishwa tangu ulipouidhinisha (toleo la {n} liliidhinishwa)"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "Wakala alifuta hati ya mpango {date}."
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "Ulifuta hati ya mpango {date}."
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "Toleo {n} la awali limehifadhiwa."
+msgstr[1] "Matoleo {n} ya awali yamehifadhiwa."
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"
@@ -18843,7 +19070,7 @@ msgstr "Wakala anatuma ujumbe"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Ruhusu wakala akuambie jambo katikati ya kazi yake, kwa arifa ya eneokazi."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "Kumbukumbu"
 
@@ -19048,8 +19275,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "Kumbukumbu imezimwa kwa kila wakala: madokezo haya hayatumwi kwa yeyote. Iwashe kwa swichi iliyo juu ya ukurasa wa Kumbukumbu katika Mapendeleo."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "Kumbukumbu imezimwa kwa wakala huyu: madokezo haya hayatumwi kwake. Iwashe kwa swichi ya Kumbukumbu kwenye ukurasa wa Zana."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "Kumbukumbu imezimwa kwa wakala huyu: madokezo haya hayatumwi kwake. Iwashe kwa swichi ya Kumbukumbu hapo juu."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."
@@ -19175,7 +19402,7 @@ msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Vipindi ambavyo tayari vimelisoma hulihifadhi katika rekodi yao."
 msgstr[1] "Vipindi ambavyo tayari vimeyasoma huyahifadhi katika rekodi yao."
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "Onyesha Mabadiliko"
 
@@ -19209,11 +19436,11 @@ msgstr "Kipindi hiki hakina uendeshaji {0}."
 msgid "Run {run}, started {when}"
 msgstr "Uendeshaji {run}, ulianza {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "Kipindi hiki hakina mabadiliko ya faili."
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "Uendeshaji huu hauna mabadiliko ya faili."
 
@@ -19415,19 +19642,27 @@ msgstr "Umeondolewa: {line}"
 msgid "Unchanged: {line}"
 msgstr "Haujabadilika: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "Hakuna mstari uliobadilika"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "Uendeshaji Huu"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "Kipindi Chote"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "Fungua Mabadiliko"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "Onyesha Kipindi Chote"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "Mabadiliko ya"
 
@@ -19439,7 +19674,7 @@ msgstr "Badiliko Lililotangulia (Alt+Juu)"
 msgid "Next Change (Alt+Down)"
 msgstr "Badiliko Linalofuata (Alt+Chini)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "Mabadiliko hayakuweza kusomwa: {0}"
@@ -19494,7 +19729,7 @@ msgstr "{0} inarejeshwa kama ilivyokuwa kabla ya kipindi hiki kuibadilisha."
 msgid "Revert This File?"
 msgstr "Rejesha Faili Hii?"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "Mabadiliko"

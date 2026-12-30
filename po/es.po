@@ -2294,16 +2294,16 @@ msgid "Maximum tool calls"
 msgstr "Máximo de llamadas a herramientas"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "Cuántas herramientas puede llamar una ejecución antes de detenerse y preguntar. 0 no permite ninguna llamada a herramientas. Vacío significa sin límite."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Cuántas herramientas puede llamar una ejecución antes de detenerse y preguntar. 0 no permite ninguna llamada a herramientas. Vacío significa sin límite. Una ejecución sigue terminando por su respuesta, un presupuesto de coste o un límite de tiempo de la ejecución que usted fije, las reglas para ejecuciones atascadas o Detener."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Máximo de turnos"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "Cuántos turnos puede tomar el orquestador antes de detenerse y preguntar. Vacío significa sin límite."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Cuántos turnos puede tomar el orquestador antes de detenerse y preguntar. Vacío significa sin límite. Una ejecución sigue terminando por su respuesta, un presupuesto de coste o un límite de tiempo de la ejecución que usted fije, las reglas para ejecuciones atascadas o Detener."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2397,9 +2397,13 @@ msgstr "Cuándo preguntar antes de que una herramienta lea algo, como una colecc
 msgid "Writing files"
 msgstr "Escritura de archivos"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "Cuándo preguntar antes de que una herramienta escriba archivos."
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "Cuándo preguntar antes de que una herramienta escriba archivos. Una carpeta que conceda a partir de ahora recibe el nivel de confianza «Escribir sin preguntar» si aquí está «Permitir sin preguntar»; si no, «Preguntar antes de escribir». Las carpetas concedidas antes conservan su nivel."
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2416,6 +2420,10 @@ msgstr "Acceso a la red"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "Cuándo preguntar antes de que una herramienta acceda a la red."
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "Cuándo preguntar antes de que el servidor de un modelo busque él mismo en la web, una vez por ejecución. La búsqueda va al servidor que ya tiene la conversación. Las páginas que obtiene el propio agente siguen «Acceso a la red», y también esta búsqueda en una terminal y para clientes externos."
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -2522,7 +2530,7 @@ msgstr "Continuar en Tureen"
 msgid "Default model ({0})"
 msgstr "Modelo predeterminado ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "Abrir Preferencias"
 
@@ -2577,6 +2585,38 @@ msgstr "Lo que se le dice a un agente sobre su trabajo, después de las reglas q
 #: src/settings_registry.py
 msgid "Your instructions for every agent"
 msgstr "Sus instrucciones para cada agente"
+
+#: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "Instrucciones para planificar"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "Lo que se le dice a un agente mientras Planificar primero está activado y aún no se ha aprobado ningún plan. Digan lo que digan, no se cambia nada hasta que usted apruebe el plan. Si se dejan vacías, se envían las de Tureen."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "Instrucciones para delegar"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "Lo que se le dice a un agente que puede iniciar subagentes sobre cuándo iniciar uno. Si se dejan vacías, se envían las de Tureen."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "Instrucciones para una tarea posterior"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "Lo que se le dice a un agente que haga con el documento del plan de la sesión cuando empieza una nueva ejecución en una sesión que tiene uno. Si se dejan vacías, se envían las de Tureen."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "Instrucciones para el resumen"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "Lo que se le dice al modelo que escribe el resumen cuando se compacta la sesión de un agente. El resumen de un chat no las usa. Si se dejan vacías, se envían las de Tureen."
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -3212,6 +3252,10 @@ msgstr[1] "{count} archivos de sus carpetas que pueden guardar secretos están o
 msgid "It would run in a sandbox with the network on."
 msgstr "Se ejecutaría en un entorno aislado con la red activada."
 
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "Si lo permite, los comandos posteriores de esta ejecución también se ejecutan sin preguntar, en el entorno aislado o no y con la red o no."
+
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
 msgstr "Se ejecutaría en este equipo, sin aislar: puede hacer todo lo que tú puedes hacer y, si se detiene, los programas que inició pueden seguir ejecutándose."
@@ -3547,6 +3591,15 @@ msgstr "Pestaña anterior"
 msgctxt "shortcut window"
 msgid "Toggle Sidebar"
 msgstr "Mostrar u ocultar barra lateral"
+
+#: src/shortcuts-dialog.ui:80
+msgctxt "shortcut window"
+msgid "Toggle Side Pane"
+msgstr "Mostrar u ocultar panel lateral"
+
+#: src/widgets/side_pane.py:70
+msgid "Side Pane Width"
+msgstr "Anchura del panel lateral"
 
 #: src/startup.py:16 src/startup.py:54
 msgid "Opening Tureen"
@@ -4366,16 +4419,40 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Todavía no se ha concedido ninguna carpeta al agente, así que esta receta, que trabaja en una carpeta, no puede ejecutarse."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Todavía no se ha concedido ninguna carpeta al agente. Conceda una con Elegir carpeta… en la página Carpetas o desactive Archivos y comandos en la página Herramientas."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Todavía no se ha concedido ninguna carpeta al agente. Conceda una con Elegir carpeta… debajo de la tarea o desactive Archivos y comandos en Herramientas, en el panel lateral."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Elija una carpeta de trabajo: esta receta trabaja en una de las carpetas concedidas."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Hay una herramienta de archivos activada, así que la ejecución necesita una carpeta de trabajo. Elija una en la página Carpetas o desactive Archivos y comandos en la página Herramientas."
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Hay una herramienta de archivos activada, así que la ejecución necesita una carpeta de trabajo. Elija una debajo de la tarea o desactive Archivos y comandos en Herramientas, en el panel lateral."
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "Mostrar herramientas"
+
+#: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "Mostrar modelos"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "Mostrar preguntas"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "Mostrar límites"
+
+#: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "Mostrar instrucciones"
+
+#: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "Mostrar plan"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -6003,9 +6080,17 @@ msgstr "Límites de habilidades e instrucciones"
 msgid "Compact Limits"
 msgstr "Límites de la compactación"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "Sus instrucciones"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "Instrucciones para agentes"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "Textos que Tureen envía a un agente, o al modelo que escribe su resumen, cuando hacen falta. Una sesión puede tener los suyos."
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -7544,8 +7629,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "Las ejecuciones en {0} y en las carpetas que contiene empiezan con estas elecciones."
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "Las elecciones se guardan para una carpeta concedida. Elija primero una carpeta de trabajo en la página Carpetas."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "Las elecciones se guardan para una carpeta concedida. Elija primero una carpeta de trabajo debajo de la tarea."
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."
@@ -7577,7 +7662,7 @@ msgstr "{0} más. Busque una por su nombre."
 msgid "and {0} more"
 msgstr "y {0} más"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "Herramientas: {on}/{total}"
@@ -7750,6 +7835,14 @@ msgstr "El servidor no devolvió una lista de modelos."
 msgid "Connected\nAvailable models: {0}"
 msgstr "Conectado\nModelos disponibles: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "El servidor cerró la conexión."
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "El servidor envió más de lo que Tureen acepta de una vez."
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "Introduzca una URL de servidor válida que empiece por http:// o https://."
@@ -7873,6 +7966,26 @@ msgstr "Se aplican los límites del plan. OpenAI puede consumir créditos. El pr
 #: src/widgets/chatgpt.py
 msgid "Let this run use the plan after I close the window"
 msgstr "Permitir que esta ejecución use el plan tras cerrar la ventana"
+
+#: src/widgets/chatgpt.py
+msgid "Ask before each use"
+msgstr "Preguntar antes de cada uso"
+
+#: src/widgets/chatgpt.py
+msgid "When off, your chats, agents and Quick Ask use the plan without a question, and so do their roles, tools and sub-agents. Commands in a terminal always ask."
+msgstr "Si está desactivado, sus chats, agentes y la pregunta rápida usan el plan sin preguntar, igual que sus roles, herramientas y subagentes. Las órdenes en una terminal siempre preguntan."
+
+#: src/widgets/chatgpt.py
+msgid "Let runs use the plan after I close the window"
+msgstr "Permitir que las ejecuciones usen el plan tras cerrar la ventana"
+
+#: src/widgets/chatgpt.py
+msgid "Counts where Tureen does not ask. Where it asks, the check box in each question decides."
+msgstr "Se aplica cuando Tureen no pregunta. Cuando pregunta, decide la casilla de cada pregunta."
+
+#: src/widgets/chatgpt.py
+msgid "Once plan use is allowed, Tureen uses it for what you start in its window without asking each time, unless “{0}” is on. You find that switch here in Manage Hosts."
+msgstr "Una vez permitido el uso del plan, Tureen lo usa para lo que usted inicie en su ventana sin preguntar cada vez, salvo que «{0}» esté activado. Encontrará ese interruptor aquí, en Administrar servidores."
 
 #: src/widgets/chatgpt.py
 msgid "I reviewed usage. Allow new requests."
@@ -8647,6 +8760,14 @@ msgstr "¿Salir mientras hay ejecuciones en curso?"
 #: src/window_link.py
 msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
 msgstr "Las ejecuciones en curso continúan después de cerrar Tureen, y lo que terminen se conserva para cuando vuelva a abrirlo. Deténgalas en su lugar para conservar solo lo que han hecho hasta ahora."
+
+#: src/window_link.py
+msgid "Runs that may use a ChatGPT plan only while the window is open end when Tureen closes. What they have done so far is kept."
+msgstr "Las ejecuciones que solo pueden usar un plan de ChatGPT con la ventana abierta terminan al cerrar Tureen. Se conserva lo que han hecho hasta ahora."
+
+#: src/window_link.py
+msgid "Other runs that are working carry on, and what they finish is kept for when you open Tureen again. Stop them instead to keep only what they have done so far."
+msgstr "Las demás ejecuciones en curso continúan, y lo que terminen se conserva para cuando vuelva a abrir Tureen. Deténgalas en su lugar para conservar solo lo que han hecho hasta ahora."
 
 #: src/window_link.py
 msgid "Stop and Quit"
@@ -13114,7 +13235,7 @@ msgstr "Guardar los cambios en «{name}»"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "Los ajustes de esta pestaña difieren de los del agente guardado."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "Partir del predeterminado"
 
@@ -14908,6 +15029,17 @@ msgstr "{path} (no concedida)"
 msgid "{path} ({trust})"
 msgstr "{path} ({trust})"
 
+#. Translators: a button beside a folder an agent works in; it opens that folder's own settings.
+#: src/widgets/agent_folders.py
+msgid "Folder Settings…"
+msgstr "Ajustes de la carpeta…"
+
+#. Translators: what the button "Folder Settings…" is called where the folder has to be named, as by a screen reader.
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Folder Settings: {path}"
+msgstr "Ajustes de la carpeta: {path}"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "No concedida"
@@ -15037,8 +15169,8 @@ msgid "Clear"
 msgstr "Borrar"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "Nada elegido. La página Habilidades de una pestaña guarda una elección para una carpeta."
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "Nada elegido. Una elección para una carpeta se guarda en Habilidades, en el panel lateral de una pestaña."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -15219,10 +15351,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "La carpeta de trabajo {path} ya no está concedida. Elija otra, o vuelva a concederla con Elegir carpeta… o en Preferencias, en Carpetas."
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "El agente podrá entonces listar, buscar y leer cada archivo que contiene sin preguntar, y cambiar archivos allí tras preguntar una vez en cada ejecución. Sus comandos podrán ejecutarse allí según diga el principio de Comandos, arriba."
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "Se concede con el nivel de confianza «{level}». {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "El agente podrá entonces listar, buscar y leer cada archivo que contiene sin preguntar. Sus comandos podrán ejecutarse allí según diga el principio de Comandos, arriba."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "El agente podrá entonces listar, buscar y leer cada archivo que contiene sin preguntar. Sus comandos podrán ejecutarse allí según digan las Preferencias en Carpetas, al principio de Comandos."
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "El agente podrá entonces listar, buscar y leer cada archivo que contiene sin preguntar, y cambiar archivos allí tras preguntar una vez en cada ejecución. Sus comandos podrán ejecutarse allí según digan las Preferencias en Carpetas, al principio de Comandos."
 
@@ -16588,12 +16728,6 @@ msgstr "Herramienta de plan"
 msgid "The agent can keep a list of steps and marks them as it works."
 msgstr "El agente puede llevar una lista de pasos y marcarlos a medida que trabaja."
 
-#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
-#: src/widgets/plan_page.py
-#, python-brace-format
-msgid "Plan {done}/{count}"
-msgstr "Plan {done}/{count}"
-
 #: src/widgets/plan_page.py
 msgid "No plan yet. The agent writes one for work of several steps."
 msgstr "Aún no hay plan. El agente escribe uno para un trabajo de varios pasos."
@@ -16741,10 +16875,62 @@ msgstr "Qué conservar (opcional)"
 msgid "{0} of {1} characters"
 msgstr "{0} de {1} caracteres"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "{0} de {1} bytes usados"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "Planificar"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "Se envía mientras Planificar primero está activado y no hay ningún plan aprobado"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "Delegar"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "Se envía a un agente que puede iniciar subagentes"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "Una tarea posterior"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "Se envía con el documento del plan cuando empieza una ejecución posterior"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "Resumir"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "Se envía al modelo que escribe el resumen al compactar"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "Si se deja vacío, se usa el texto de Tureen."
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "Si se deja vacío, se usa el texto fijado para todos los agentes en Preferencias."
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "Propio de esta sesión"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "Ninguna."
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "Texto suyo"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
@@ -17030,13 +17216,35 @@ msgstr "Versión {n} ({words})"
 msgid "Version {n} has been written."
 msgstr "Se ha escrito la versión {n}."
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "Esta versión ya no se conserva."
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "El plan se borró aquí."
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "Restaurar esta versión"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "Una ejecución de esta sesión está trabajando o espera una respuesta. Deténgala o respóndala primero y después restaure la versión."
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "No se restauró la versión: {0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "El plan se borró en esta versión, así que no tiene texto que restaurar."
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "Los turnos que escribieron este plan se han sustituido desde entonces, así que no se puede restaurar ninguna versión."
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -17274,6 +17482,25 @@ msgstr "Aprobado: versión {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "Cambiado desde que lo aprobó (versión {n} aprobada)"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "El agente borró el documento del plan el {date}."
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "Usted borró el documento del plan el {date}."
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "Se conserva {n} versión anterior."
+msgstr[1] "Se conservan {n} versiones anteriores."
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"
@@ -18856,7 +19083,7 @@ msgstr "Un agente envía un mensaje"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Permitir que un agente le diga algo en medio de su trabajo, con una notificación de escritorio."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "Memoria"
 
@@ -19061,8 +19288,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "La memoria está desactivada para todos los agentes: estas notas no se envían a ninguno. Actívela con el interruptor de la parte superior de la página Memoria de Preferencias."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "La memoria está desactivada para este agente: estas notas no se le envían. Actívela con el interruptor Memoria de la página Herramientas."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "La memoria está desactivada para este agente: estas notas no se le envían. Actívela con el interruptor Memoria de arriba."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."
@@ -19188,7 +19415,7 @@ msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Las sesiones que ya la leyeron la conservan en su registro."
 msgstr[1] "Las sesiones que ya las leyeron las conservan en su registro."
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "Mostrar cambios"
 
@@ -19222,11 +19449,11 @@ msgstr "Esta sesión no tiene ninguna ejecución {0}."
 msgid "Run {run}, started {when}"
 msgstr "Ejecución {run}, iniciada {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "Esta sesión no tiene cambios de archivos."
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "Esta ejecución no tiene cambios de archivos."
 
@@ -19428,19 +19655,27 @@ msgstr "Eliminada: {line}"
 msgid "Unchanged: {line}"
 msgstr "Sin cambios: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "No cambió ninguna línea"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "Esta ejecución"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "Toda la sesión"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "Abrir cambios"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "Mostrar toda la sesión"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "Cambios de"
 
@@ -19452,7 +19687,7 @@ msgstr "Cambio anterior (Alt+Arriba)"
 msgid "Next Change (Alt+Down)"
 msgstr "Cambio siguiente (Alt+Abajo)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "No se pudieron leer los cambios: {0}"
@@ -19507,7 +19742,7 @@ msgstr "{0} vuelve a estar como antes de que lo cambiara esta sesión."
 msgid "Revert This File?"
 msgstr "¿Revertir este archivo?"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "Cambios"

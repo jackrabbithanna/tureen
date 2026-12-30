@@ -323,7 +323,7 @@ class SessionsTests(unittest.TestCase):
         self.assertEqual(self.token(), 'access-' + CLIENT + 'one')
         # An earlier build reads 64 bytes and knows four words. What it writes says nothing of the grant.
         whole = marker.read_bytes()
-        self.assertEqual((len(whole[:64].split()), whole[64:]), (4, b'plan'))
+        self.assertEqual((len(whole[:64].split()), whole[64:]), (4, b'plan unasked'))
         marker.write_bytes(whole[:64])
         self.restart()
         self.assertEqual(self.sessions.snapshot('one').status, 'unchecked')
@@ -337,6 +337,50 @@ class SessionsTests(unittest.TestCase):
         self.assertNotIn(b'plan', marker.read_bytes())
         self.restart()
         self.assertEqual((self.sessions.snapshot('one').status, self.sessions.snapshot('one').plan), ('out', False))
+
+    def test_the_choice_of_plan_use_stays_with_the_sign_in(self):
+        def choice(host='one'):
+            state = self.sessions.snapshot(host)
+            return state.plan, state.ask, state.after_close
+        self.connect()
+        marker = next(self.folder.glob('chatgpt-session-*'))
+        self.assertEqual(choice(), (True, False, False))
+        head = marker.read_bytes()[:64]
+        # As a build before this one wrote it, then each choice as it is written and read back, then words not known.
+        for words, found in ((b'plan', (True, True, False)), (b'plan unasked', (True, False, False)),
+                             (b'plan unasked after', (True, False, True)), (b'plan ask after', (True, True, True)),
+                             (b'plan perhaps', (False, True, False)), (b'planned', (False, True, False))):
+            with self.subTest(words=words):
+                marker.write_bytes(head + words)
+                self.restart()
+                self.assertEqual(choice(), found)
+                self.assertEqual(self.sessions.snapshot('one').status, 'signedIn' if found[0] else 'unchecked')
+                if found[0]:
+                    self.sessions.choose('one', 0, found[1], found[2])
+                    self.assertEqual(marker.read_bytes(), head + words)
+        self.assertTrue(self.sessions.state('one').plan)  # a grant found by a check, with no choice known: asked about
+        self.assertEqual(choice(), (True, True, False))
+        self.sessions.choose('one', self.sessions.generation('one'), False, True)
+        self.now += 101
+        self.token()
+        self.assertEqual((len(self.refresh), choice()), (1, (True, False, True)))
+        self.now += 101
+        self.status, self.error = 400, 'invalid_grant'
+        with self.assertRaisesRegex(oauth.Failed, 'invalidGrant'):
+            self.token()
+        self.restart()
+        self.assertEqual(self.sessions.snapshot('one').status, 'reconnect')
+        self.assertFalse(self.sessions.snapshot('one').plan)
+        self.status, self.error = 200, None
+        self.connect()
+        self.assertEqual(choice(), (True, False, True))
+        self.grant = 'openid'  # signed in again without plan use: the choice ends with the grant
+        self.browser(consent=True).finish()
+        self.assertFalse(self.sessions.snapshot('one').plan)
+        self.restart()
+        self.grant = oauth.SCOPES
+        self.browser(consent=True).finish()
+        self.assertEqual(choice(), (True, False, False))
 
     def test_a_remembered_grant_that_the_tokens_lack_is_forgotten(self):
         self.connect()

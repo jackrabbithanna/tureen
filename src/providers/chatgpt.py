@@ -1,4 +1,7 @@
-"""The two requests a local ChatGPT session can make. Permission belongs to the caller of this connection."""
+"""The two requests a local ChatGPT session can make. Permission belongs to the caller of this connection.
+
+A reply's request goes over HTTP, or, for a run that has a seat (`chatgpt_lines`), over the WebSocket kept for the run: the
+same body as an event, answered by the same events. Every check of an HTTP request is made for each request there too."""
 import hashlib
 import json
 import logging
@@ -12,13 +15,15 @@ from typing import Any
 
 from gi.repository import Gio
 
+from .. import chatgpt_reasons as reasons
 from ..chatgpt_oauth import Failed
 from ..structured import parse_json
 from . import chatgpt_tools as functions
 from . import openai_platform as platform
 from .base import OPTION_LABELS, SEARCHES_LEFT, WEB_SEARCH, Capabilities, Provider, function_tools, host_search, supports
 from .openai import find, table, text
-from .transport import ANSWER, STATUS, ProviderError, RequestCancelled, Soup
+from .sockets import MESSAGE_BYTES
+from .transport import ANSWER, CONNECTION, STATUS, TIMEOUT, ProviderError, RequestCancelled, Soup
 
 log = logging.getLogger(__name__)
 
@@ -29,6 +34,9 @@ IDENTITY = ('chatpass_v2_invalid_authorization_context', 'subscription_sharing_i
 TEMPORARY = ('subscription_sharing_usage_unavailable', 'subscription_sharing_user_unavailable')
 UNSUPPORTED = ('subscription_sharing_unsupported_capability', 'subscription_sharing_route_not_supported')
 CACHE_KEY = 'prompt_cache_key'
+REPLIES = '/v1/responses'
+SOCKET = 'wss' + platform.URL.removeprefix('https') + REPLIES
+PAST_AGE = 'websocket_connection_limit_reached'  # a connection's 60 minutes are over: the request was not taken
 OFFERED_SECONDS = 60  # as long as `services.ModelCatalog` keeps a list
 
 
@@ -152,14 +160,25 @@ class _Request:
         self.secret = ''
         self.pending = ''
         self.search_index = None
+        # Of a WebSocket's reply: how many events came, and whether the one that came was a refusal, which ends it.
+        self.came = 0
+        self.refused = False
 
-    def prepare(self, message, cancel):
+    def authorize(self, cancel):
+        """Every check of a request before it is sent, and its token, which Sign Out can cancel to the reply's end."""
         connection = self.connection
         connection.guard(self.model, cancel)
         self.secret = self.stack.enter_context(connection.sessions.authorization(
             connection.host_id, cancel, connection.generation, lambda: connection.guard(self.model, cancel)))
         connection.guard(self.model, cancel)
+        return self.secret
+
+    def prepare(self, message, cancel):
+        self.authorize(cancel)
         self.message = message
+        return self.head(message)
+
+    def head(self, message, *_args):
         message.add_flags(Soup.MessageFlags.NO_REDIRECT)
         message.get_request_headers().replace('Authorization', 'Bearer ' + self.secret)
         return self.secret
@@ -208,7 +227,6 @@ class _Request:
         return found
 
     def failure(self, status, decoded, check=None):
-        assert self.message is not None  # prepare ran before the send
         raw = table(decoded)
         response = table(raw.get('response'))
         source = response if response.get('error') or response.get('detail') else raw
@@ -226,7 +244,9 @@ class _Request:
         param = self._field(get('param'))
         if param is None and CACHE_KEY in text(raw.get('detail')):
             param = CACHE_KEY  # refused before the Responses API, which names no field apart from its words
-        request = self._field(self.message.get_response_headers().get_one('x-request-id') or
+        # Over a WebSocket there is no message of this request's own: the handshake's id is not its id.
+        headers = self.message.get_response_headers() if self.message is not None else None
+        request = self._field(headers and headers.get_one('x-request-id') or
                               get('request_id') or response.get('request_id'))
         kind = STATUS if status else ANSWER
         status = status or next((value for row in fields for value in (row.get('status_code'), row.get('status'))
@@ -246,7 +266,7 @@ class _Request:
             words = str(functions.search_refused())
         elif code in UNSUPPORTED:
             info.update(recovery='unsupported')
-            words = str(_refused(param or self.message.get_uri().get_path()))
+            words = str(_refused(param or (self.message.get_uri().get_path() if self.message is not None else REPLIES)))
         elif code in RESTRICTED or 'policy' in (code or '') or 'scope' in (code or ''):
             info.update(recovery='restricted')
             words = _restricted()
@@ -276,7 +296,20 @@ class _Request:
                 raise ProviderError(_('Invalid JSON received from the server'))
 
     def decode(self, line):
-        event = platform.read_event(line, parse_json)
+        return self._checked(platform.read_event(line, parse_json))
+
+    def received(self, raw):
+        """`decode` for a message of a WebSocket. A request refused there is answered by one event with the status HTTP
+        would have had, and the connection stays open; an error after other events is the reply's, as in a stream."""
+        self.came += 1
+        event = platform.read_event(b'data:' + raw, parse_json)
+        status = event.get('status')
+        if (self.came == 1 and event.get('type') == 'error' and type(status) is int and 100 <= status <= 599):
+            self.refused = True
+            raise self.failure(status, event)
+        return self._checked(event)
+
+    def _checked(self, event):
         if event is not None:
             response = table(event.get('response'))
             if (event.get('type') in ('error', 'response.failed', 'response.incomplete', 'response.cancelled')
@@ -314,6 +347,7 @@ class ChatGPTProvider(Provider):
     sessions: Any = field(default=None, repr=False, compare=False)
     generation: int | None = None
     allows: Any = field(default=None, repr=False, compare=False)
+    seat: Any = field(default=None, repr=False, compare=False)  # the `chatgpt_lines.Seat` of a run with a WebSocket
 
     @property
     def registration(self):
@@ -433,14 +467,88 @@ class ChatGPTProvider(Provider):
             learned.cache_key = False
             del body[CACHE_KEY]
 
+    def _events(self, request, body, timeout, cancel):
+        seat = self.seat
+        if (seat is not None and not seat.lines.over_http(seat)
+                and (yield from self._over_socket(request, body, timeout, cancel))):
+            return
+        yield from self.transport.stream_lines(platform.URL + REPLIES, body, timeout, cancel, decode=request.decode,
+                                               prepare=request.prepare, failure=request.failure)
+
+    def _over_socket(self, request, body, timeout, cancel):
+        """The reply's events over the run's own WebSocket, and True; False, with none yielded, where the request is to go
+        over HTTP: it is too large, or the run has no WebSocket.
+
+        A request goes again, once and on a new connection, only where it cannot have been taken: nothing of it was
+        sent, or its one answer was that the connection is too old. Whatever else breaks once it was sent ends the reply
+        and the connection. The connection is given back as soon as the reply's last event has come."""
+        sent = {'type': 'response.create', **{name: value for name, value in body.items() if name != 'stream'}}
+        if len(json.dumps(sent)) > MESSAGE_BYTES:
+            return False
+        secret = request.authorize(cancel)
+        lines, again = self.seat.lines, None
+        while True:
+            line = lines.take(self.seat, secret, SOCKET, request.head, cancel, again)
+            if line is None:
+                return False
+            held = True
+            why: str | None = reasons.UNREAD
+            try:
+                self.guard(request.model, cancel)
+                try:
+                    line.socket.send(sent)
+                except RequestCancelled:
+                    raise
+                except ProviderError:
+                    why = None
+                    if again:
+                        raise
+                    again = reasons.FOUND_CLOSED
+                    continue
+                events = line.socket.events(timeout, cancel, request.received)
+                try:
+                    for event in events:
+                        if event.get('type') == 'response.completed':
+                            events.close()
+                            held = False
+                            lines.rest(line)
+                            yield event
+                            return True
+                        yield event
+                finally:
+                    events.close()
+            except RequestCancelled:
+                raise
+            except ProviderError as error:
+                if request.refused and error.code == PAST_AGE:
+                    why = reasons.REFUSED_AGE
+                    if again:
+                        raise
+                    again, request.came, request.refused = why, 0, False
+                    continue
+                if request.refused:
+                    held = False
+                    lines.rest(line)
+                elif error.kind == TIMEOUT:
+                    why = reasons.SILENT
+                elif error.kind == CONNECTION:
+                    why, code = None, line.socket.close_code
+                    if not request.came and code == Soup.WebsocketCloseCode.TOO_BIG:
+                        return False
+                    if code is not None:  # the server's own end of it, which over HTTP is a body that ends early
+                        raise ProviderError(_('Response ended before completion.')) from None
+                raise
+            finally:
+                if held:
+                    lines.end(line, self.seat.why() if cancel.is_cancelled() else why)
+
     def _reply(self, model, body, timeout, cancel):
         round_ = functions.Round(body)
         unfit = None
         with self._request(model) as request:
             if round_.search:
                 request.search_index = len(body['tools']) - 1
-            lines = self.transport.stream_lines(platform.URL + '/v1/responses', body, timeout, cancel,
-                                                decode=request.decode, prepare=request.prepare, failure=request.failure)
+            lines = self._events(request, body, timeout, cancel)
             try:
                 for event in lines:
                     self.guard(model, cancel)

@@ -534,7 +534,10 @@ class AgentsTests(FolderCase):
         gone, own = ours_of[-3], ours_of[-2]
         self.assertEqual(gone, ('error', running.GONE.format(handle='c2')))  # ended with its agent
         self.assertIn('c1 is still running', own[1])
-        self.assertTrue(ended(self.number('child.pid')))
+        # Asked to end and not waited for (`end_agent`): it ends a moment later, on its own watching thread, well before
+        # its loop's eight seconds are over. Looked at once, it now and then had not yet (CI, 2026-12-28).
+        child = self.number('child.pid')
+        until(lambda: ended(child), 3, 'The command of the agent that ended was not ended')
 
 
 class PortalKeptTests(PortalCase):

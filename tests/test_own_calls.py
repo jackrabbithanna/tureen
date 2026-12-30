@@ -48,10 +48,12 @@ SOME = {
     'hosts/status': {'id': 'x'}, 'hosts/signIn': {'id': 'x', 'generation': 0, 'consent': False},
     'hosts/giveUpSignIn': {'id': 'x', 'attemptId': 'a'}, 'hosts/finishSignIn': {'id': 'x', 'attemptId': 'a'},
     'hosts/signOut': {'id': 'x', 'generation': 0}, 'hosts/reviewUsage': {'id': 'x', 'generation': 0},
+    'hosts/planUse': {'id': 'x', 'generation': 0, 'ask': False}, 'plans/ending': {},
     'plans/prepare': {'hostId': 'x', 'action': 'list'}, 'plans/answer': {'operationId': 'x', 'decision': 'decline'},
     'sessions/get': {'contextId': 'x'}, 'sessions/overview': {}, 'sessions/list': {}, 'sessions/search': {'query': 'a'},
     'sessions/context': {'contextId': 'x'}, 'sessions/plan': {'contextId': 'x'},
     'sessions/planDocument': {'contextId': 'x'}, 'sessions/clearPlanDocument': {'contextId': 'x'},
+    'sessions/restorePlanDocument': {'contextId': 'x', 'version': 1},
     'sessions/diagrams': {'contextId': 'x'}, 'sessions/diagram': {'contextId': 'x', 'name': 'flow'},
     'sessions/compact': {'contextId': 'x'},
     'sessions/undoCompact': {'contextId': 'x'}, 'sessions/countTokens': {'message': {}, 'metadata': {}},
@@ -145,7 +147,7 @@ SOME = {
     'storage/retry': {}}
 
 # The classes of the calls: these write (export too: it stores its text), and this one is the window's alone.
-WRITES = {'plans/prepare', 'plans/answer', 'sessions/update', 'sessions/clearPlanDocument', 'sessions/compact',
+WRITES = {'plans/prepare', 'plans/answer', 'sessions/update', 'sessions/clearPlanDocument', 'sessions/restorePlanDocument', 'sessions/compact',
           'sessions/undoCompact', 'sessions/export', 'drafts/save', 'drafts/delete', 'artifacts/write', 'models/unload',
           'models/load', 'models/pull', 'jobs/cancel', 'collections/create', 'collections/update', 'collections/build',
           'collections/remove', 'collections/delete', 'documents/update', 'documents/delete', 'documents/extract',
@@ -156,7 +158,7 @@ WRITES = {'plans/prepare', 'plans/answer', 'sessions/update', 'sessions/clearPla
           'changes/revert',  # the window's and the person's terminal's (`tureen revert`, WP-377)
           'notes/list'}  # the list writes nothing, and is the person's: no command an agent runs is given it
 WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
-                'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage',
+                'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage', 'hosts/planUse', 'plans/ending',
                 'sessions/deleteAll', 'sessions/countTokens', 'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/delete',
                 'settings/set', 'settings/clear', 'rules/delete', 'documents/fetch', 'notices/get', 'notices/settle', 'notices/answer', 'storage/retry',
                 'servers/add', 'servers/update', 'servers/remove', 'servers/test', 'servers/accept', 'servers/setTool',

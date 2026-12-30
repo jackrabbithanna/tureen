@@ -213,8 +213,8 @@ class Words:
             self._titles = {tool.get('name'): tool.get('title') or tool.get('name') for tool in listed}
             from ..agent.presets import CREATE_SKILL, DRAW_DIAGRAM, WRITE_PLAN
             from ..run_words import create_skill_title, draw_diagram_title, write_plan_title
-            self._titles[CREATE_SKILL] = create_skill_title()  # in no list: a saved agent may name it
-            self._titles[WRITE_PLAN] = write_plan_title()  # nor this: it is under `update_plan`'s switch
+            self._titles[CREATE_SKILL] = create_skill_title()  # in the default's list alone: a saved agent may name it
+            self._titles[WRITE_PLAN] = write_plan_title()  # in no list: it is under `update_plan`'s switch
             self._titles[DRAW_DIAGRAM] = draw_diagram_title()  # the same
         return self._titles
 

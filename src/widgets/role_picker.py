@@ -11,13 +11,18 @@ other than what is stored.
 The hosts are the window's (`Directory.hosts`), followed as they change; a host's models are its list of the kind
 (`models/list`), asked in its server's lane and shared with other askers, as a chat's picker asks it."""
 from gettext import gettext as _
-from typing import Callable, List, Optional
+from typing import Callable, List, Optional, Union
 
-from gi.repository import Gio, GLib, GObject, Gtk
+from gi.repository import Adw, Gio, GLib, GObject, Gtk, Pango
 
 from ..providers import RequestCancelled
 from .timeline import plain
 from . import chatgpt
+
+# The least a narrow picker's drop-down shows of longer words, in characters.
+CUT_CHARS = 18
+# The most characters' width a row of an open list of folders takes: about the width of `note_rows.NoteDialog`.
+PATH_CHARS = 60
 
 
 def allows(entries: Optional[list], host_id: str, model: Optional[str] = None) -> bool:
@@ -37,6 +42,52 @@ def entries_of(listed: Optional[list]) -> Optional[list]:
     if listed is None:
         return None
     return [(entry.get('hostId'), entry.get('model')) for entry in listed if isinstance(entry, dict)]
+
+
+def ticked_rows(dropdown: Union[Gtk.DropDown, Adw.ComboRow], **shape) -> Gtk.SignalListItemFactory:
+    """The rows of `dropdown`'s open list, for one whose own `factory` cuts its words: each choice's words, whole or as
+    `shape` (properties of their label) has them, and a tick at the one chosen, as GTK's own rows have."""
+    chosen = [dropdown.get_selected()]
+    ticks: dict = {}  # each row in use -> its tick
+
+    def setup(_factory, item) -> None:
+        row = Gtk.Box(spacing=6)
+        row.append(Gtk.Label(xalign=0, hexpand=True, **shape))
+        row.append(Gtk.Image(icon_name='object-select-symbolic', accessible_role=Gtk.AccessibleRole.PRESENTATION))
+        item.set_child(row)
+
+    def bind(_factory, item) -> None:
+        row = item.get_child()
+        row.get_first_child().set_text(item.get_item().get_string())
+        ticks[item] = row.get_last_child()
+        ticks[item].set_opacity(item.get_position() == chosen[0])
+
+    def selected(changed, _spec) -> None:
+        chosen[0] = changed.get_selected()
+        for item, tick in ticks.items():
+            tick.set_opacity(item.get_position() == chosen[0])
+    factory = Gtk.SignalListItemFactory()
+    factory.connect('setup', setup)
+    factory.connect('bind', bind)
+    factory.connect('unbind', lambda _factory, item: ticks.pop(item, None))
+    dropdown.connect('notify::selected', selected)
+    return factory
+
+
+def cut_paths(dropdown: Union[Gtk.DropDown, Adw.ComboRow], least: int = -1) -> None:
+    """Have `dropdown`, whose choices are folders' paths, cut one too long for its room at its front, its last parts whole:
+    in the closed row, and in the open list, to `PATH_CHARS`. `least`, for a drop-down that may be narrow: the fewest
+    characters its closed row shows; its open list is then as wide as its choices need, up to that many."""
+    closed = Gtk.SignalListItemFactory()
+    closed.connect('setup', lambda _factory, item: item.set_child(
+        Gtk.Label(ellipsize=Pango.EllipsizeMode.START, xalign=0, width_chars=least)))
+    closed.connect('bind', lambda _factory, item: item.get_child().set_text(item.get_item().get_string()))
+    dropdown.set_factory(closed)
+    opened = ticked_rows(dropdown, ellipsize=Pango.EllipsizeMode.START, max_width_chars=PATH_CHARS)
+    if least > 0:
+        opened.connect('bind', lambda _factory, item: item.get_child().get_first_child().set_width_chars(
+            min(len(item.get_item().get_string()), PATH_CHARS)))
+    dropdown.set_list_factory(opened)
 
 
 class Pickers:
@@ -77,13 +128,15 @@ def session_picker(directory, engine, call: Callable, kind: str, role: str, sess
 
 class RolePicker(Gtk.Box):
     """See the module. `directory` is the window's; `kind` the role's (chat, decision, image, embedding); `name` the
-    role's, for the drop-downs' accessible names."""
+    role's, for the drop-downs' accessible names. `narrow`, for a page that may be narrow: one drop-down over the other,
+    each with its words cut where they do not fit; its open list has them whole."""
 
     __gsignals__ = {'changed': (GObject.SignalFlags.RUN_FIRST, None, ())}
 
     def __init__(self, directory, kind: str, name: str = '', default: Optional[str] = None,
-                 *, plans: bool = True, explicit: bool = False) -> None:
-        super().__init__(spacing=6, hexpand=True)
+                 *, plans: bool = True, explicit: bool = False, narrow: bool = False) -> None:
+        super().__init__(spacing=6, hexpand=True, orientation=Gtk.Orientation.VERTICAL if narrow
+                         else Gtk.Orientation.HORIZONTAL)
         self.directory, self.kind, self.default = directory, kind, default
         self.plans, self.explicit = plans, explicit
         self.allowed: Optional[list] = None
@@ -92,6 +145,13 @@ class RolePicker(Gtk.Box):
         for dropdown, words in ((self.hosts, _('Host for {0}')), (self.models, _('Model for {0}'))):
             dropdown.update_property([Gtk.AccessibleProperty.LABEL], [words.format(plain(name))])
             dropdown.set_valign(Gtk.Align.CENTER)
+            if narrow:
+                factory = Gtk.SignalListItemFactory()
+                factory.connect('setup', lambda _factory, item: item.set_child(
+                    Gtk.Label(ellipsize=Pango.EllipsizeMode.END, xalign=0)))
+                factory.connect('bind', self._bind_cut)
+                dropdown.set_factory(factory)
+                dropdown.set_list_factory(ticked_rows(dropdown))
             self.append(dropdown)
         self.list_plan = Gtk.Button(icon_name='view-refresh-symbolic', visible=False,
                                     tooltip_text=_('Refresh models list'))
@@ -109,6 +169,13 @@ class RolePicker(Gtk.Box):
         self._disconnect: Callable[[], None] = directory.connect('hosts', self._fill_hosts)
         self.connect('destroy', lambda *_args: self.dispose_picker())
         self._fill_hosts()
+
+    @staticmethod
+    def _bind_cut(_factory, item) -> None:
+        """A drop-down's words, cut to no less than `CUT_CHARS` whatever stands beside it."""
+        words = item.get_item().get_string()
+        item.get_child().set_text(words)
+        item.get_child().set_width_chars(min(len(words), CUT_CHARS))
 
     def dispose_picker(self) -> None:
         """Stop following the hosts and asking for models: once, however often it is called."""

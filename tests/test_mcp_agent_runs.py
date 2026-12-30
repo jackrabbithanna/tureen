@@ -10,12 +10,14 @@ import tempfile
 import threading
 import time
 import unittest
+from dataclasses import replace
 from unittest.mock import patch
 
 import test_engine
 from engine_kind import WAIT, until
 from mcp_client import FIRST, SECOND, HttpMcpClient, McpClient
 from provider_fixture import provider_patch
+from src.agent import presets
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.calls import EngineService
@@ -30,7 +32,7 @@ from test_agent_loop import TARGET, AgentCase
 from test_chat_run import answering, bare, call, done, piece, waiting
 from test_tool_run import calls_profile
 from test_tureen_tools import TAG, add_collection
-from tool_kit import Roled
+from tool_kit import LIMITS, Roled
 
 TOKEN = 'a-token-of-the-tests'
 CALLS, MINUTES = 'limits.max_tool_calls', 'limits.max_minutes'
@@ -52,6 +54,8 @@ class Case(Places, AgentCase):
     def setUp(self):
         self.marked = False
         super().setUp()
+        for key in LIMITS:  # an outside client's own
+            self.db.settings.clear(key)
         self.make_places()
         self.db.folders.environ = self.environ
         self.granted = self.db.folders.add(self.work)
@@ -579,6 +583,31 @@ class LineTests(Shared, QuestionTests, Case):
         self.assertEqual((record['tools'], record['system'], record['thinking'], record['target']['model']),
                          (['read', 'kit_read'], 'Be exact.', True, 'one'))
         self.refused(self.run_it(client, agent='Dear'), 'This model is not allowed')
+
+    def test_the_tool_that_writes_a_skill_is_in_no_client_s_run_by_default_or_named_and_stays_in_the_person_s(self):
+        """WP-422: in the one default, and an agent allowed before it was is still offered."""
+        own = replace(presets.PRESETS[presets.AGENT], own=presets.OWN_TOOLS)
+        with patch.dict(presets.PRESETS, {presets.AGENT: own}):
+            plain = self.agent()
+            entry = self.entry(plain)
+        named = self.agent('Writer', tools=['kit_read', presets.CREATE_SKILL])
+        self.enterContext(patch.dict(presets.PRESETS, {presets.AGENT: replace(own, own=(*presets.OWN_TOOLS, presets.CREATE_SKILL))}))
+        kept = self.entry(named)
+        kept['allowed'] = {**kept['allowed'], 'tools': sorted(['kit_read', presets.CREATE_SKILL])}  # as one kept before
+        self.engine.set_setting({'key': MCP_AGENTS, 'value': [entry, kept]})
+        self.assertEqual([each['state'] for each in self.engine.agents_for_clients()['entries']], ['offered', 'offered'])
+        client = self.client()
+        for name in ('Reviewer', 'Writer'):
+            with self.subTest(agent=name):
+                self.script.append(answers('Done.'))
+                run_id = self.run_it(client, agent=name)['structuredContent']['runId']
+                tools = self.db.runs.get_run(run_id)['request']['tools']
+                self.assertIn('kit_read', tools)
+                self.assertNotIn(presets.CREATE_SKILL, tools)
+                self.assertNotIn(presets.CREATE_SKILL, [tool['function']['name'] for tool in self.calls[-1]['tools']])
+        # The same agent's tools in a run of the person's own.
+        self.run_agent([piece('Done.'), done()], tools=['kit_read', presets.CREATE_SKILL])
+        self.assertIn(presets.CREATE_SKILL, [tool['function']['name'] for tool in self.calls[-1]['tools']])
 
     def test_the_agent_s_level_of_thinking_reaches_the_host(self):
         self.allow(self.agent(thinking='high'), self.agent('Plain'))

@@ -21,7 +21,7 @@ So the description must be enough to choose by, and the body enough to begin wit
 
 ## How to put it in the library
 
-If you have `create_skill`, use it: give the name, the description, the body and the other files, and expect the person to be shown all of it and asked. If you do not have it, say that the person can switch it on in the Tools page of the agent's tab, under **Create skills**.
+If you have `create_skill`, use it: give the name, the description, the body and the other files, and expect the person to be shown all of it and asked. If you do not have it, say that the person can switch it on with **Create skills**, under **Tools** in the side pane of the agent's tab. It is on by default, and a run that a program outside Tureen started never has it.
 
 ## Before you write
 

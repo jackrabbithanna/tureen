@@ -35,7 +35,7 @@ from .connection import CALL_SECONDS, Connection, ConnectionClosed, hello
 from .errors import EngineError
 from .feed import ERROR, LOST, SLOW, STOPPED, UNSUBSCRIBED, Outbox
 # The names alone: the engine's calls bring the records' schemas, the knowledge library and the providers.
-from .names import PLAN_ASK, CHANGES, CLIENT_KINDS, DELETE_ALL_SECONDS, LIST_CHANGED, SESSIONS_CHANGED
+from .names import PLAN_ASK, PLAN_USE, CHANGES, CLIENT_KINDS, DELETE_ALL_SECONDS, LIST_CHANGED, SESSIONS_CHANGED
 
 log = logging.getLogger(__name__)
 
@@ -125,14 +125,14 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # Tureen's own calls on sessions, drafts and artifacts.
             'sessions_overview', 'list_sessions', 'search_sessions', 'update_session', 'delete_all_sessions',
             'export_session', 'session_context', 'session_plan', 'session_plan_document', 'clear_plan_document',
-            'session_diagrams', 'session_diagram', 'run_outline',
+            'restore_plan_document', 'session_diagrams', 'session_diagram', 'run_outline',
             'compact_session', 'undo_compact', 'count_tokens',
             'listen_sessions', 'list_drafts', 'get_draft', 'save_draft', 'delete_draft', 'read_artifact', 'write_artifact',
             # On hosts, models, jobs and settings, and their notices.
             'list_hosts', 'get_host', 'host_address', 'test_host', 'host_account', 'add_host', 'update_host', 'delete_host',
             'host_status', 'sign_in_host', 'finish_host_sign_in',
-            'give_up_host_sign_in', 'sign_out_host', 'review_host_usage',
-            'list_models', 'prepare_plan', 'answer_plan',
+            'give_up_host_sign_in', 'sign_out_host', 'review_host_usage', 'set_plan_use',
+            'list_models', 'prepare_plan', 'answer_plan', 'ending_plans',
             'get_model', 'resolve_model', 'running_models', 'load_model', 'unload_model', 'pull_model', 'delete_model', 'list_jobs', 'get_job',
             'cancel_job', 'get_settings', 'set_setting', 'clear_setting', 'export_settings', 'listen_changes',
             # On importing the settings file.
@@ -252,6 +252,8 @@ NOT_TAKEN = {
     ('give_up_host_sign_in', 'holder'): "The window that owns this attempt.",
     ('prepare_plan', 'holder'): "The connection that asked for discovery.",
     ('answer_plan', 'holder'): "The connection answering its own pending operation.",
+    ('ending_plans', 'holder'): "The window whose runs are asked about.",
+    ('set_plan_use', 'holder'): "The window whose person chooses.",
     ('send', 'holder'): "The server's, for the connection that sends (`Engine.holder`); a client's connection is "
                         "its own.",
     ('send', 'title'): "The daemon's MCP server's, in process, for the session it makes; no client sends a title.",
@@ -297,7 +299,7 @@ class EngineClient:
         connection.on(EXITING, self._exiting)
         connection.on(LIST_CHANGED, self._notice)
         connection.on(SESSIONS_CHANGED, self._session_notice)
-        for method in (*CHANGES, PLAN_ASK, HTTP_CHANGED):
+        for method in (*CHANGES, PLAN_ASK, PLAN_USE, HTTP_CHANGED):
             connection.on(method, functools.partial(self._change_notice, method))
         connection.on_close(self._lost)
 
@@ -390,6 +392,9 @@ class EngineClient:
     def clear_plan_document(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/clearPlanDocument', params, timeout)
 
+    def restore_plan_document(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('sessions/restorePlanDocument', params, timeout)
+
     def compact_session(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('sessions/compact', params, timeout)
 
@@ -446,6 +451,12 @@ class EngineClient:
 
     def review_host_usage(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('hosts/reviewUsage', params, timeout)
+
+    def set_plan_use(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('hosts/planUse', params, timeout)
+
+    def ending_plans(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('plans/ending', params or {}, timeout)
 
     def prepare_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('plans/prepare', params, timeout)

@@ -59,11 +59,11 @@ NOT_CALLS = {'register', 'kind', 'start', 'stop', 'idle', 'stopped', 'write', 's
              'reachable', 'held_by_questions', 'artifact_held', 'window_reachable', 'answer_as_client',
              'server_moved', 'keep_server_tools', 'look_at_made', 'install_made', 'compact', 'tell_person'}
 WRITES = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
-                'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage',
+                'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage', 'hosts/planUse', 'plans/ending',
                 'plans/prepare', 'plans/answer',
           'SendMessage', 'CancelTask', 'runs/pause', 'runs/stopSubagent', 'sessions/delete', 'SendStreamingMessage',
           'CreateTaskPushNotificationConfig', 'DeleteTaskPushNotificationConfig', 'sessions/update',
-          'sessions/clearPlanDocument', 'sessions/compact', 'sessions/undoCompact',
+          'sessions/clearPlanDocument', 'sessions/restorePlanDocument', 'sessions/compact', 'sessions/undoCompact',
           'sessions/countTokens', 'sessions/deleteAll', 'drafts/save', 'drafts/delete', 'artifacts/write', 'sessions/export',
           'hosts/address', 'hosts/add', 'hosts/update', 'hosts/delete', 'models/unload', 'models/load', 'models/pull', 'models/delete',
           'jobs/cancel', 'settings/set', 'settings/clear', 'rules/delete', 'collections/create', 'collections/update',
@@ -149,7 +149,7 @@ class Checker:
                 rec.check('StreamResponse', params['update'])
             elif method == LIST_CHANGED:
                 assert set(params) == {'contextId', 'taskId'} and all(isinstance(v, str) for v in params.values())
-            elif method in (own.SESSIONS_CHANGED, own.PLAN_ASK) or method in own.CHANGES:
+            elif method in (own.SESSIONS_CHANGED, own.PLAN_ASK, own.PLAN_USE) or method in own.CHANGES:
                 assert own.violation(method, params) is None, own.violation(method, params)
             elif method == 'notifications/cancelled':
                 assert set(params) == {'requestId'}

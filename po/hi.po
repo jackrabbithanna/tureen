@@ -2252,16 +2252,16 @@ msgid "Maximum tool calls"
 msgstr "अधिकतम टूल कॉल"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "रुककर पूछने से पहले एक रन कितने टूल कॉल कर सकता है। 0 किसी टूल कॉल की अनुमति नहीं देता। खाली का अर्थ है कोई सीमा नहीं।"
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "रुककर पूछने से पहले एक रन कितने टूल कॉल कर सकता है। 0 किसी टूल कॉल की अनुमति नहीं देता। खाली का अर्थ है कोई सीमा नहीं। रन फिर भी अपने उत्तर, आपके तय किए लागत बजट या रन की समय सीमा, फँसे हुए रन के नियमों या “रोकें” से समाप्त होता है।"
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "अधिकतम बारी"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "रुककर पूछने से पहले ऑर्केस्ट्रेटर कितनी बारी ले सकता है। खाली का अर्थ है कोई सीमा नहीं।"
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "रुककर पूछने से पहले ऑर्केस्ट्रेटर कितनी बारी ले सकता है। खाली का अर्थ है कोई सीमा नहीं। रन फिर भी अपने उत्तर, आपके तय किए लागत बजट या रन की समय सीमा, फँसे हुए रन के नियमों या “रोकें” से समाप्त होता है।"
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2355,9 +2355,13 @@ msgstr "किसी टूल के कुछ पढ़ने से पहल
 msgid "Writing files"
 msgstr "फ़ाइलें लिखना"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "किसी टूल के फ़ाइलें लिखने से पहले कब पूछना है।"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "किसी टूल के फ़ाइलें लिखने से पहले कब पूछना है। अब से जिस फ़ोल्डर की अनुमति आप देंगे, यहाँ “बिना पूछे अनुमति दें” होने पर उसे भरोसे का स्तर “बिना पूछे लिखें” मिलता है, नहीं तो “लिखने से पहले पूछें”। पहले दिए गए फ़ोल्डर अपना स्तर रखते हैं।"
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2374,6 +2378,10 @@ msgstr "नेटवर्क पहुँच"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "किसी टूल के नेटवर्क तक पहुँचने से पहले कब पूछना है।"
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "किसी मॉडल का होस्ट स्वयं वेब खोजे, उससे पहले कब पूछना है, रन के लिए एक बार। खोज उसी होस्ट को जाती है जिसके पास बातचीत पहले से है। एजेंट जो पेज स्वयं लाता है उन पर “नेटवर्क पहुँच” लागू होती है, और टर्मिनल में तथा बाहरी क्लाइंट के लिए इस खोज पर भी।"
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -2480,7 +2488,7 @@ msgstr "Tureen में जारी रखें"
 msgid "Default model ({0})"
 msgstr "डिफ़ॉल्ट मॉडल ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "वरीयताएँ खोलें"
 
@@ -2535,6 +2543,38 @@ msgstr "किसी एजेंट को उसके काम के बा
 #: src/settings_registry.py
 msgid "Your instructions for every agent"
 msgstr "हर एजेंट के लिए आपके निर्देश"
+
+#: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "योजना बनाने के निर्देश"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "जब तक “पहले योजना” चालू है और कोई योजना स्वीकृत नहीं हुई है, तब एजेंट को क्या बताया जाता है। इनमें कुछ भी लिखा हो, आपके योजना स्वीकृत करने तक कुछ नहीं बदला जाता। खाली छोड़ने पर Tureen के अपने निर्देश भेजे जाते हैं।"
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "काम सौंपने के निर्देश"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "उप-एजेंट शुरू कर सकने वाले एजेंट को यह बताया जाता है कि उप-एजेंट कब शुरू करना है। खाली छोड़ने पर Tureen के अपने निर्देश भेजे जाते हैं।"
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "बाद के कार्य के लिए निर्देश"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "जिस सत्र में योजना दस्तावेज़ है, उसमें नया रन शुरू होने पर एजेंट को बताया जाता है कि उस दस्तावेज़ का क्या करना है। खाली छोड़ने पर Tureen के अपने निर्देश भेजे जाते हैं।"
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "सारांश के निर्देश"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "किसी एजेंट का सत्र कॉम्पैक्ट करते समय सारांश लिखने वाले मॉडल को क्या बताया जाता है। चैट का सारांश इनका उपयोग नहीं करता। खाली छोड़ने पर Tureen के अपने निर्देश भेजे जाते हैं।"
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -3171,6 +3211,10 @@ msgstr[1] "इसके फ़ोल्डरों में रहस्य �
 msgid "It would run in a sandbox with the network on."
 msgstr "यह नेटवर्क चालू वाले सैंडबॉक्स में चलेगा।"
 
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "यदि आप इसकी अनुमति देते हैं, तो इस रन की बाद की कमांड भी बिना पूछे चलेंगी, सैंडबॉक्स में हों या नहीं और नेटवर्क के साथ हों या नहीं।"
+
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
 msgstr "यह इस कंप्यूटर पर चलेगा, सैंडबॉक्स के बिना: यह वह सब कर सकता है जो आप कर सकते हैं, और रोके जाने पर इसके शुरू किए गए प्रोग्राम चलते रह सकते हैं।"
@@ -3505,6 +3549,15 @@ msgstr "पिछला टैब"
 msgctxt "shortcut window"
 msgid "Toggle Sidebar"
 msgstr "साइडबार दिखाएँ/छिपाएँ"
+
+#: src/shortcuts-dialog.ui:80
+msgctxt "shortcut window"
+msgid "Toggle Side Pane"
+msgstr "साइड पेन दिखाएँ/छिपाएँ"
+
+#: src/widgets/side_pane.py:70
+msgid "Side Pane Width"
+msgstr "साइड पेन की चौड़ाई"
 
 #: src/startup.py:16 src/startup.py:54
 msgid "Opening Tureen"
@@ -4314,16 +4367,40 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "एजेंट को अभी तक कोई फ़ोल्डर नहीं दिया गया है, इसलिए यह रेसिपी, जो एक फ़ोल्डर में काम करती है, नहीं चल सकती।"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "एजेंट को अभी तक कोई फ़ोल्डर नहीं दिया गया है। फ़ोल्डर पेज पर फ़ोल्डर चुनें… से एक दें, या टूल पेज पर फ़ाइलें और कमांड बंद करें।"
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "एजेंट को अभी तक कोई फ़ोल्डर नहीं दिया गया है। कार्य के नीचे फ़ोल्डर चुनें… से एक दें, या साइड पेन में टूल के अंतर्गत फ़ाइलें और कमांड बंद करें।"
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "एक कार्य फ़ोल्डर चुनें: यह रेसिपी दिए गए फ़ोल्डरों में से किसी एक में काम करती है।"
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "एक फ़ाइल टूल चालू है, इसलिए रन को एक कार्य फ़ोल्डर चाहिए। फ़ोल्डर पेज पर एक चुनें, या टूल पेज पर फ़ाइलें और कमांड बंद करें।"
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "एक फ़ाइल टूल चालू है, इसलिए रन को एक कार्य फ़ोल्डर चाहिए। कार्य के नीचे एक चुनें, या साइड पेन में टूल के अंतर्गत फ़ाइलें और कमांड बंद करें।"
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "टूल दिखाएँ"
+
+#: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "मॉडल दिखाएँ"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "पूछना दिखाएँ"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "सीमाएँ दिखाएँ"
+
+#: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "निर्देश दिखाएँ"
+
+#: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "योजना दिखाएँ"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5934,9 +6011,17 @@ msgstr "स्किल और निर्देशों की सीमा�
 msgid "Compact Limits"
 msgstr "कॉम्पैक्ट करने की सीमाएँ"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "आपके निर्देश"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "एजेंटों के लिए निर्देश"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "वे पाठ जो Tureen ज़रूरत पड़ने पर एजेंट को, या उसका सारांश लिखने वाले मॉडल को भेजता है। सत्र के अपने पाठ हो सकते हैं।"
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -7475,8 +7560,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "{0} और उसके भीतर के फ़ोल्डरों में रन इन चुनावों से शुरू होते हैं।"
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "चुनाव दिए गए फ़ोल्डर के लिए रखे जाते हैं। पहले फ़ोल्डर पेज पर एक कार्य फ़ोल्डर चुनें।"
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "चुनाव दिए गए फ़ोल्डर के लिए रखे जाते हैं। पहले कार्य के नीचे एक कार्य फ़ोल्डर चुनें।"
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."
@@ -7508,7 +7593,7 @@ msgstr "{0} और। किसी को उसके नाम से खो�
 msgid "and {0} more"
 msgstr "और {0} अन्य"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "टूल: {on}/{total}"
@@ -7681,6 +7766,14 @@ msgstr "सर्वर ने मॉडल सूची नहीं लौट�
 msgid "Connected\nAvailable models: {0}"
 msgstr "कनेक्ट हो गया\nउपलब्ध मॉडल: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "सर्वर ने कनेक्शन बंद कर दिया।"
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "सर्वर ने उससे अधिक भेजा जितना Tureen एक बार में स्वीकार करता है।"
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "http:// या https:// से शुरू होने वाला मान्य सर्वर URL दर्ज करें।"
@@ -7804,6 +7897,26 @@ msgstr "प्लान की सीमाएँ लागू हैं। Open
 #: src/widgets/chatgpt.py
 msgid "Let this run use the plan after I close the window"
 msgstr "विंडो बंद करने के बाद भी इस कार्य को प्लान इस्तेमाल करने दें"
+
+#: src/widgets/chatgpt.py
+msgid "Ask before each use"
+msgstr "हर उपयोग से पहले पूछें"
+
+#: src/widgets/chatgpt.py
+msgid "When off, your chats, agents and Quick Ask use the plan without a question, and so do their roles, tools and sub-agents. Commands in a terminal always ask."
+msgstr "बंद होने पर आपकी चैट, एजेंट और त्वरित प्रश्न बिना पूछे प्लान इस्तेमाल करते हैं, और उनकी भूमिकाएँ, टूल और उप-एजेंट भी। टर्मिनल के कमांड हमेशा पूछते हैं।"
+
+#: src/widgets/chatgpt.py
+msgid "Let runs use the plan after I close the window"
+msgstr "विंडो बंद करने के बाद भी रन को प्लान इस्तेमाल करने दें"
+
+#: src/widgets/chatgpt.py
+msgid "Counts where Tureen does not ask. Where it asks, the check box in each question decides."
+msgstr "यह वहाँ लागू होता है जहाँ Tureen नहीं पूछता। जहाँ वह पूछता है, वहाँ हर प्रश्न का चेक बॉक्स तय करता है।"
+
+#: src/widgets/chatgpt.py
+msgid "Once plan use is allowed, Tureen uses it for what you start in its window without asking each time, unless “{0}” is on. You find that switch here in Manage Hosts."
+msgstr "प्लान के उपयोग की अनुमति मिलने के बाद, आप Tureen की विंडो में जो भी शुरू करते हैं उसके लिए वह हर बार पूछे बिना प्लान इस्तेमाल करता है, जब तक “{0}” चालू न हो। यह स्विच यहीं “होस्ट प्रबंधित करें” में मिलेगा।"
 
 #: src/widgets/chatgpt.py
 msgid "I reviewed usage. Allow new requests."
@@ -8578,6 +8691,14 @@ msgstr "रन चलते समय बाहर निकलें?"
 #: src/window_link.py
 msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
 msgstr "चल रहे रन Tureen बंद होने के बाद भी जारी रहते हैं, और जो वे पूरा करते हैं वह अगली बार खोलने के लिए रखा जाता है। इसके बजाय उन्हें रोकें ताकि अब तक किया गया काम ही रखा जाए।"
+
+#: src/window_link.py
+msgid "Runs that may use a ChatGPT plan only while the window is open end when Tureen closes. What they have done so far is kept."
+msgstr "जो रन केवल विंडो खुली रहने तक ChatGPT प्लान इस्तेमाल कर सकते हैं, वे Tureen बंद होने पर समाप्त हो जाते हैं। अब तक किया गया उनका काम रखा जाता है।"
+
+#: src/window_link.py
+msgid "Other runs that are working carry on, and what they finish is kept for when you open Tureen again. Stop them instead to keep only what they have done so far."
+msgstr "चल रहे अन्य रन जारी रहते हैं, और जो वे पूरा करते हैं वह Tureen को अगली बार खोलने के लिए रखा जाता है। इसके बजाय उन्हें रोकें ताकि अब तक किया गया काम ही रखा जाए।"
 
 #: src/window_link.py
 msgid "Stop and Quit"
@@ -13043,7 +13164,7 @@ msgstr "“{name}” में बदलाव सहेजें"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "इस टैब की सेटिंग्स सहेजे गए एजेंट की सेटिंग्स से अलग हैं।"
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "डिफ़ॉल्ट से शुरू करें"
 
@@ -14837,6 +14958,17 @@ msgstr "{path} (नहीं दिया गया)"
 msgid "{path} ({trust})"
 msgstr "{path} ({trust})"
 
+#. Translators: a button beside a folder an agent works in; it opens that folder's own settings.
+#: src/widgets/agent_folders.py
+msgid "Folder Settings…"
+msgstr "फ़ोल्डर सेटिंग्स…"
+
+#. Translators: what the button "Folder Settings…" is called where the folder has to be named, as by a screen reader.
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Folder Settings: {path}"
+msgstr "फ़ोल्डर सेटिंग्स: {path}"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "नहीं दिया गया"
@@ -14966,8 +15098,8 @@ msgid "Clear"
 msgstr "साफ़ करें"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "कुछ नहीं चुना गया। टैब का स्किल पेज किसी फ़ोल्डर के लिए चुनाव रखता है।"
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "कुछ नहीं चुना गया। किसी फ़ोल्डर के लिए चुनाव टैब के साइड पेन में स्किल के अंतर्गत रखा जाता है।"
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -15148,10 +15280,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "कार्य फ़ोल्डर {path} अब दिया हुआ नहीं है। कोई दूसरा चुनें, या फ़ोल्डर चुनें… से या वरीयताओं में फ़ोल्डर के अंतर्गत इसे फिर से दें।"
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "तब एजेंट इसकी हर फ़ाइल को बिना पूछे सूचीबद्ध कर, खोज और पढ़ सकता है, और हर रन में एक बार पूछने के बाद वहाँ फ़ाइलें बदल सकता है। उसकी कमांड वहाँ वैसे चल सकती हैं जैसा ऊपर कमांड के शीर्ष पर लिखा है।"
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "इसे भरोसे के स्तर “{level}” पर अनुमति दी जाती है। {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "तब एजेंट इसकी हर फ़ाइल को बिना पूछे सूचीबद्ध कर, खोज और पढ़ सकता है। उसकी कमांड वहाँ वैसे चल सकती हैं जैसा ऊपर कमांड के शीर्ष पर लिखा है।"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "तब एजेंट इसकी हर फ़ाइल को बिना पूछे सूचीबद्ध कर, खोज और पढ़ सकता है। उसकी कमांड वहाँ वैसे चल सकती हैं जैसा वरीयताओं में फ़ोल्डर के अंतर्गत, कमांड के शीर्ष पर लिखा है।"
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "तब एजेंट इसकी हर फ़ाइल को बिना पूछे सूचीबद्ध कर, खोज और पढ़ सकता है, और हर रन में एक बार पूछने के बाद वहाँ फ़ाइलें बदल सकता है। उसकी कमांड वहाँ वैसे चल सकती हैं जैसा वरीयताओं में फ़ोल्डर के अंतर्गत, कमांड के शीर्ष पर लिखा है।"
 
@@ -16517,12 +16657,6 @@ msgstr "योजना टूल"
 msgid "The agent can keep a list of steps and marks them as it works."
 msgstr "एजेंट चरणों की एक सूची रख सकता है और काम करते हुए उन पर निशान लगाता है।"
 
-#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
-#: src/widgets/plan_page.py
-#, python-brace-format
-msgid "Plan {done}/{count}"
-msgstr "योजना {done}/{count}"
-
 #: src/widgets/plan_page.py
 msgid "No plan yet. The agent writes one for work of several steps."
 msgstr "अभी कोई योजना नहीं। कई चरणों वाले काम के लिए एजेंट एक योजना लिखता है।"
@@ -16670,10 +16804,62 @@ msgstr "क्या रखना है (वैकल्पिक)"
 msgid "{0} of {1} characters"
 msgstr "{1} में से {0} वर्ण"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "{1} में से {0} बाइट उपयोग में"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "योजना बनाना"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "जब तक “पहले योजना” चालू है और कोई योजना स्वीकृत नहीं है, तब भेजा जाता है"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "काम सौंपना"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "उप-एजेंट शुरू कर सकने वाले एजेंट को भेजा जाता है"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "बाद का कार्य"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "बाद का रन शुरू होने पर योजना दस्तावेज़ के साथ भेजा जाता है"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "सारांश बनाना"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "कॉम्पैक्ट का सारांश लिखने वाले मॉडल को भेजा जाता है"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "खाली छोड़ने पर Tureen का अपना पाठ उपयोग किया जाता है।"
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "खाली छोड़ने पर वरीयताओं में हर एजेंट के लिए तय किया गया पाठ उपयोग किया जाता है।"
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "इस सत्र का अपना"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "कोई नहीं।"
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "आपका अपना"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
@@ -16959,13 +17145,35 @@ msgstr "संस्करण {n} ({words})"
 msgid "Version {n} has been written."
 msgstr "संस्करण {n} लिखा गया है।"
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "यह संस्करण अब रखा नहीं गया है।"
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "योजना यहाँ साफ़ की गई।"
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "यह संस्करण पुनर्स्थापित करें"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "इस सत्र का एक रन काम कर रहा है या उत्तर की प्रतीक्षा में है। पहले उसे रोकें या उसका उत्तर दें, फिर संस्करण पुनर्स्थापित करें।"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "संस्करण पुनर्स्थापित नहीं किया गया: {0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "इस संस्करण में योजना साफ़ की गई थी, इसलिए इसमें पुनर्स्थापित करने के लिए कोई पाठ नहीं है।"
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "जिन बारियों ने यह योजना लिखी थी, वे तब से बदली जा चुकी हैं, इसलिए इसका कोई संस्करण पुनर्स्थापित नहीं किया जा सकता।"
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -17203,6 +17411,25 @@ msgstr "स्वीकृत: संस्करण {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "आपकी स्वीकृति के बाद बदली गई (संस्करण {n} स्वीकृत)"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "एजेंट ने {date} को योजना दस्तावेज़ साफ़ किया।"
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "आपने {date} को योजना दस्तावेज़ साफ़ किया।"
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "{n} पिछला संस्करण रखा गया है।"
+msgstr[1] "{n} पिछले संस्करण रखे गए हैं।"
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"
@@ -18785,7 +19012,7 @@ msgstr "कोई एजेंट संदेश भेजता है"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "किसी एजेंट को अपने काम के बीच में डेस्कटॉप सूचना से आपको कुछ बताने दें।"
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "स्मृति"
 
@@ -18990,8 +19217,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "स्मृति हर एजेंट के लिए बंद है: ये नोट किसी को नहीं भेजे जाते। इसे वरीयताएँ के स्मृति पृष्ठ के शीर्ष पर दिए स्विच से चालू करें।"
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "स्मृति इस एजेंट के लिए बंद है: ये नोट इसे नहीं भेजे जाते। इसे टूल पृष्ठ के स्मृति स्विच से चालू करें।"
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "स्मृति इस एजेंट के लिए बंद है: ये नोट इसे नहीं भेजे जाते। इसे ऊपर दिए गए स्मृति स्विच से चालू करें।"
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."
@@ -19117,7 +19344,7 @@ msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "जो सत्र इसे पढ़ चुके हैं, वे इसे अपने रिकॉर्ड में रखते हैं।"
 msgstr[1] "जो सत्र इन्हें पढ़ चुके हैं, वे इन्हें अपने रिकॉर्ड में रखते हैं।"
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "बदलाव दिखाएँ"
 
@@ -19151,11 +19378,11 @@ msgstr "इस सत्र में {0} नाम का कोई रन न�
 msgid "Run {run}, started {when}"
 msgstr "रन {run}, शुरू {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "इस सत्र में फ़ाइलों का कोई बदलाव नहीं है।"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "इस रन में फ़ाइलों का कोई बदलाव नहीं है।"
 
@@ -19357,19 +19584,27 @@ msgstr "हटाई गई: {line}"
 msgid "Unchanged: {line}"
 msgstr "अपरिवर्तित: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "कोई पंक्ति नहीं बदली"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "यह रन"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "पूरा सत्र"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "बदलाव खोलें"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "पूरा सत्र दिखाएँ"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "किसके बदलाव"
 
@@ -19381,7 +19616,7 @@ msgstr "पिछला बदलाव (Alt+ऊपर)"
 msgid "Next Change (Alt+Down)"
 msgstr "अगला बदलाव (Alt+नीचे)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "बदलाव पढ़े नहीं जा सके: {0}"
@@ -19436,7 +19671,7 @@ msgstr "{0} को इस सत्र के बदलने से पहल�
 msgid "Revert This File?"
 msgstr "यह फ़ाइल वापस लाएँ?"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "बदलाव"

@@ -155,8 +155,8 @@ KEYS = {
     'default_model': (None, {}, False, False),
     'quick_ask.model': (None, {}, False, False),
     'quick_ask.shortcut': (False, {}, False, False),
-    'limits.max_tool_calls': (100, {'mcp': 50}, True, True),
-    'limits.max_turns': (50, {}, True, True),
+    'limits.max_tool_calls': (None, {'cli': 100, 'mcp': 50}, True, True),
+    'limits.max_turns': (None, {'cli': 50, 'mcp': 50}, True, True),
     'limits.parallel_tool_calls': (4, {}, True, True),
     'limits.agents_at_once': (3, {}, True, True),
     'limits.cost_budget': (None, {}, True, True),
@@ -164,11 +164,12 @@ KEYS = {
     'limits.chat_tool_rounds': (20, {}, True, True),
     'limits.host_searches': (5, {}, True, True),
     'limits.running_commands': (4, {}, True, True),
-    'approval.paid': ('always', {}, True, True),
+    'approval.paid': ('never', {'cli': 'always', 'mcp': 'always'}, True, True),
     'approval.read': ('never', {}, True, True),
-    'approval.write': ('once_per_run', {}, True, True),
-    'approval.execute': ('always', {}, True, True),
+    'approval.write': ('never', {'cli': 'once_per_run', 'mcp': 'once_per_run'}, True, True),
+    'approval.execute': ('once_per_run', {'cli': 'always', 'mcp': 'always'}, True, True),
     'approval.network': ('always', {}, True, True),
+    'approval.host_search': ('never', {'cli': 'always', 'mcp': 'always'}, True, True),
     'approval.wait_seconds': (300, {}, False, False),
     'approval.plan_first': (False, {}, True, True),
     'notify.approval': (True, {}, False, False),
@@ -211,6 +212,10 @@ KEYS = {
     'agent.network_ports': ([22, 53, 80, 443], {}, False, False),
     'agent.system_prompt': (settings_registry.DEFAULT_AGENT_PROMPT, {}, False, False),
     'agent.own_instructions': ('', {}, False, False),
+    'agent.planning_instructions': (settings_registry.DEFAULT_PLANNING, {}, False, True),
+    'agent.delegating_instructions': (settings_registry.DEFAULT_DELEGATING, {}, False, True),
+    'agent.later_task_instructions': (settings_registry.DEFAULT_LATER_TASK, {}, False, True),
+    'agent.summary_instructions': (settings_registry.DEFAULT_SUMMARY, {}, False, True),
     'agent.memory': (True, {}, False, False),
 }
 # What an import of the settings file does with each setting's value (step 9, WP-228): sets it at once, or lets it wait
@@ -221,8 +226,8 @@ IMPORTS = {
     'limits.agents_at_once': 'confirm', 'limits.cost_budget': 'confirm', 'limits.max_minutes': 'confirm',
     'limits.chat_tool_rounds': 'confirm', 'limits.host_searches': 'confirm', 'limits.running_commands': 'confirm',
     'approval.paid': 'confirm', 'approval.read': 'confirm', 'approval.write': 'confirm',
-    'approval.execute': 'confirm', 'approval.network': 'confirm', 'approval.wait_seconds': 'confirm',
-    'approval.plan_first': 'confirm',
+    'approval.execute': 'confirm', 'approval.network': 'confirm', 'approval.host_search': 'confirm',
+    'approval.wait_seconds': 'confirm', 'approval.plan_first': 'confirm',
     'notify.approval': 'apply', 'notify.run_finished': 'apply', 'notify.reply_finished': 'apply',
     'notify.agent_message': 'apply',
     'search.enabled': 'confirm', 'search.message_text': 'confirm',
@@ -240,6 +245,8 @@ IMPORTS = {
     'agent.guarded_files': 'confirm', 'agent.command_seconds': 'confirm', 'agent.command_seconds_max': 'confirm',
     'agent.contain': 'confirm', 'agent.hide_home': 'confirm', 'agent.network_ports': 'confirm',
     'agent.system_prompt': 'confirm', 'agent.own_instructions': 'confirm', 'agent.memory': 'confirm', 'skills.folders': 'confirm',
+    'agent.planning_instructions': 'confirm', 'agent.delegating_instructions': 'confirm',
+    'agent.later_task_instructions': 'confirm', 'agent.summary_instructions': 'confirm',
 }
 PAID = {'ollama': False, 'lmstudio': False, 'openai': False, 'inference_manager': False,
         'ollama_cloud': True, 'openrouter': True, 'vercel': True, 'openai_official': True,
@@ -454,7 +461,7 @@ class DescriptorTests(unittest.TestCase):
                                   'limits.max_minutes', 'limits.chat_tool_rounds', 'limits.host_searches',
                                   'limits.running_commands', 'approval.paid',
                                   'approval.read', 'approval.write', 'approval.execute', 'approval.network',
-                                  'approval.plan_first'})
+                                  'approval.host_search', 'approval.plan_first'})
         self.assertEqual(registry.get('approval.write').choices, ('never', 'once_per_run', 'always'))
         self.assertEqual(registry.get('limits.parallel_tool_calls').maximum, 4)
 
@@ -534,7 +541,7 @@ class DescriptorTests(unittest.TestCase):
                           'limits.agents_at_once', 'limits.cost_budget', 'limits.max_minutes',
                           'limits.chat_tool_rounds', 'limits.host_searches', 'limits.running_commands',
                           'approval.paid', 'approval.read', 'approval.write', 'approval.execute', 'approval.network',
-                          'approval.wait_seconds', 'approval.plan_first', 'notify.approval', 'notify.run_finished',
+                          'approval.host_search', 'approval.wait_seconds', 'approval.plan_first', 'notify.approval', 'notify.run_finished',
                           'notify.reply_finished', 'notify.agent_message', 'search.enabled', 'search.message_text',
                           'activity.record_commands', 'activity.keep_days',
                           'agent.max_output_tokens', 'agent.result_share', 'agent.max_result_tokens',
@@ -659,7 +666,7 @@ class SingleValueTests(Fixture):
                          "('approval.remember', '', '\"run\"', 'preferences', 1.0)")
             conn.commit()
         self.assertNotIn('approval.remember', self.settings.resolve_all('tab'))
-        self.assertEqual(self.settings.resolve('approval.paid', 'tab').value, 'always')
+        self.assertEqual(self.settings.resolve('approval.paid', 'cli').value, 'always')
         self.settings.set('limits.max_turns', 10)
         self.assertEqual(self.settings.resolve_all('cli')['limits.max_turns']['value'], 10)
         # `settings/clear` still removes it, once.
@@ -694,7 +701,7 @@ class SingleValueTests(Fixture):
 
     def test_each_layer_can_supply_the_value_and_clearing_falls_to_the_one_below(self):
         resolve = self.settings.resolve
-        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(100, 'default'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(None, 'default'))
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(50, 'profile_default'))
         self.settings.set('limits.max_tool_calls', 30)
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(30, 'global'))
@@ -711,15 +718,15 @@ class SingleValueTests(Fixture):
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(30, 'global'))
         self.settings.clear('limits.max_tool_calls')
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(50, 'profile_default'))
-        self.assertEqual(resolve('limits.max_tool_calls', 'cli'), Resolved(100, 'default'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'cli'), Resolved(100, 'profile_default'))
         self.assertEqual(LAYERS, ('default', 'profile_default', 'global', 'profile', 'session', 'recipe', 'request'))
 
     def test_preferences_reads_the_layers_up_to_the_value_for_every_profile(self):
         resolve = self.settings.resolve_global
-        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(100, 'default'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(None, 'default'))
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(50, 'profile_default'))
         self.settings.set('limits.max_tool_calls', 40, profile='tab')
-        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(100, 'default'))
+        self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(None, 'default'))
         self.settings.set('limits.max_tool_calls', 30)
         self.assertEqual(resolve('limits.max_tool_calls', 'tab'), Resolved(30, 'global'))
         self.assertEqual(resolve('limits.max_tool_calls', 'mcp'), Resolved(30, 'global'))
@@ -738,7 +745,7 @@ class SingleValueTests(Fixture):
             conn.commit()
         self.assertEqual(self.settings.resolve('approval.wait_seconds', 'mcp'), Resolved(120, 'global'))
         # A stored value its descriptor refuses is passed over.
-        self.assertEqual(self.settings.resolve('limits.max_turns', 'tab'), Resolved(50, 'default'))
+        self.assertEqual(self.settings.resolve('limits.max_turns', 'cli'), Resolved(50, 'profile_default'))
 
     def test_a_setting_that_is_not_policy_is_replaced_by_the_nearest_layer(self):
         self.settings.set('limits.parallel_tool_calls', 1)
@@ -795,7 +802,7 @@ class RuleTests(Fixture):
                 given = overrides(**{key.replace('.', '__'): value})
                 with self.subTest(key=key, value=value, layer=layer):
                     with self.assertRaises(LooserValue) as caught:
-                        resolve(key, 'tab', recipe=given if layer == 'recipe' else recipe,
+                        resolve(key, 'cli', recipe=given if layer == 'recipe' else recipe,
                                 request=given if layer == 'request' else None)
                     self.assertEqual((caught.exception.key, caught.exception.layer), (key, layer))
                     self.assertIn(key, str(caught.exception))
@@ -806,9 +813,9 @@ class RuleTests(Fixture):
         for key, value in accepted:
             for layer in ('recipe', 'request'):
                 with self.subTest(key=key, value=value, layer=layer):
-                    self.assertEqual(resolve(key, 'tab', **{layer: overrides(**{key.replace('.', '__'): value})}), Resolved(value, layer))
+                    self.assertEqual(resolve(key, 'cli', **{layer: overrides(**{key.replace('.', '__'): value})}), Resolved(value, layer))
         self.settings.clear('limits.cost_budget')
-        self.assertEqual(resolve('limits.cost_budget', 'tab', recipe=overrides(limits__cost_budget=100)), Resolved(100, 'recipe'))
+        self.assertEqual(resolve('limits.cost_budget', 'cli', recipe=overrides(limits__cost_budget=100)), Resolved(100, 'recipe'))
 
     def test_plan_first_may_be_switched_on_above_the_session_and_not_off(self):
         # WP-285: a recipe's layer and a request may switch it on, and not off; a person's session sets it either way.
@@ -845,7 +852,7 @@ class RuleTests(Fixture):
                 self.assertEqual(self.settings.resolve(f'approval.{name}', 'cli', yes={name}), Resolved('never', 'request'))
                 self.assertEqual(self.settings.resolve(f'approval.{name}', 'cli', request=overrides(**{f'approval__{name}': 'always'}),
                                                        yes={name}), Resolved('never', 'request'))
-        self.assertEqual(self.settings.resolve('approval.write', 'cli', yes={'paid'}), Resolved('once_per_run', 'default'))
+        self.assertEqual(self.settings.resolve('approval.write', 'cli', yes={'paid'}), Resolved('once_per_run', 'profile_default'))
         with self.assertRaises(SkipRefused) as caught:
             self.settings.resolve('approval.write', 'cli', yes={'write', 'execute'})
         self.assertEqual(caught.exception.key, 'approval.execute')

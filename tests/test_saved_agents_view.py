@@ -1,5 +1,5 @@
 """Saved agents in the window (step 11, WP-272): the tab's drop-down, Save as Agent… and Save Changes, the mark, the
-line over the pages, the Instructions page, the sidebar's Agents section and the new-tab ways; and (WP-273) an agent
+line over the folders, the Instructions panel, the sidebar's Agents section and the new-tab ways; and (WP-273) an agent
 exported to a file and imported from one, with the sidebar header's Import… menu. A real window over a real engine,
 the host's chat scripted. Needs a display."""
 from gettext import gettext as _, ngettext
@@ -121,22 +121,22 @@ class SavedAgentsTests(AgentCase):
         thinking.set_selected(strings(thinking).index(_('On')))
         tab.instructions.get_buffer().set_text('Answer in one line.')
         self.use(tab, 'kit_decide')
-        self.show_page(tab, 'agents')
+        self.show_panel(tab, 'agents')
         pump_until(lambda: self.recipe['id'] in tab.agent_switches.recipe_switches
                    and tab.agent_switches.recipe_switches[self.recipe['id']].get_sensitive(), timeout=WAIT)
         tab.agent_switches.recipe_switches[self.recipe['id']].set_active(True)
-        self.show_page(tab, 'models')
+        self.show_panel(tab, 'models')
         pump_until(lambda: 'writer' in tab.guards.pickers, timeout=WAIT)
         pick(tab.guards.pickers['writer'], self.host['name'], 'test')
         tab.guards.limited.set_active(True)
         pump_until(lambda: tab.guards.whole.get(host) is not None and tab.guards.whole[host].get_mapped()
                    and tab.guards.whole[host].get_sensitive(), timeout=WAIT)
         tab.guards.whole[host].activate()
-        self.show_page(tab, 'asking')
+        self.show_panel(tab, 'asking')
         read, longest = tab.guards.asking['approval.read'], tab.guards.limits[MAX_OUTPUT]
         pump_until(lambda: read.loaded and longest.loaded, timeout=WAIT)
         read.row.set_selected(read.descriptor.choices.index('always'))
-        self.show_page(tab, 'limits')
+        self.show_panel(tab, 'limits')
         longest.row.set_text('2048')
         longest.row.emit('apply')
         guards = {'roles': {'writer': {'hostId': host, 'model': 'test'}},
@@ -189,7 +189,7 @@ class SavedAgentsTests(AgentCase):
         section.sidebar.emit('activated', item.get_index())
         pump_until(lambda: len(section.tabs()) == len(before) + 1, timeout=WAIT)
         again = self.taken(next(each for each in section.tabs() if each not in before), 'Writer')
-        self.show_page(again, 'agents')
+        self.show_panel(again, 'agents')
         pump_until(lambda: again.picker.value() == {'host_id': host, 'model': 'zeta'}
                    and again.picker.input.thinking is True and again.agent_switches.recipe_ids() == [self.recipe['id']]
                    and again.guards.values() == guards, timeout=WAIT)
@@ -204,7 +204,7 @@ class SavedAgentsTests(AgentCase):
         """WP-328: the limits new on the tab, an empty one among them."""
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
-        self.show_page(tab, 'limits')
+        self.show_panel(tab, 'limits')
         limits = tab.guards.limits
         pump_until(lambda: all(row.loaded for row in limits.values()), timeout=WAIT)
         limits[MAX_TURNS].row.set_text('')
@@ -221,7 +221,7 @@ class SavedAgentsTests(AgentCase):
         self.assertEqual(self.agent('Limited')['document']['settings'], chosen)
         # In another tab, whose rows show the profile's until it is chosen.
         again = self.ready(self.opened(window.new_agent_tab()))
-        self.show_page(again, 'limits')
+        self.show_panel(again, 'limits')
         limits = again.guards.limits
         pump_until(lambda: all(row.loaded for row in limits.values()) and 'Limited' in strings(again.agent_choice),
                    timeout=WAIT)
@@ -250,7 +250,7 @@ class SavedAgentsTests(AgentCase):
         self.put({'name': 'Brief', 'target': {'hostId': self.host['id'], 'model': 'test'}})
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
-        self.show_page(tab, 'limits')
+        self.show_panel(tab, 'limits')
         limits = tab.guards.limits
         pump_until(lambda: strings(tab.agent_choice) == [*BUILT_IN, 'Brief'] and tab.agent_choice.get_sensitive()
                    and all(row.loaded for row in limits.values()), timeout=WAIT)
@@ -405,16 +405,15 @@ class SavedAgentsTests(AgentCase):
         pump_until(lambda: again.agent_words.get_text() == gone and self.instructions(again) == 'Be thorough.',
                    timeout=WAIT)
 
-    # Done when 4: the Instructions page.
+    # Done when 4: the instructions, a panel of the side pane since WP-429.
 
     def test_instructions_are_kept_in_the_draft_and_the_session_sent_with_the_first_run_and_none_sends_none(self):
         window, _first = self.window()
         tab = self.ready(self.opened(window.new_agent_tab()))
-        self.assertIn('instructions', tab.page_scrollers)
-        self.assertFalse(tab.instructions_line.get_visible())
-        self.show_page(tab, 'instructions')
+        self.assertEqual(list(tab.side.buttons)[-1], 'instructions')
+        self.assertFalse(tab.instructions_line.get_mapped())
+        self.show_panel(tab, 'instructions')
         pump_until(lambda: tab.instructions_line.get_mapped() and tab.from_default.get_mapped(), timeout=WAIT)
-        self.assertIs(tab.page_scrollers['instructions'].get_child(), tab.instructions)
         self.assertTrue(Gtk.test_accessible_has_property(tab.instructions, Gtk.AccessibleProperty.LABEL))
         # Start from the Default: the setting's text, to be edited.
         self.click(tab.from_default)
@@ -463,14 +462,14 @@ class SavedAgentsTests(AgentCase):
         self.reach(again, rec.COMPLETED)
         self.settled(again)
         self.assertNotIn('system', self.sent(again))
-        # A recipe's tab has no Instructions page and no saved agents.
+        # A recipe's tab has no Instructions panel and no saved agents.
         window.recipes.run(self.recipe['id'])
         pump_until(lambda: any(t.recipe is not None for t in section.tabs()), timeout=WAIT)
         recipe_tab = next(t for t in section.tabs() if t.recipe is not None)
         self.agents.append(recipe_tab)
-        self.assertNotIn('instructions', recipe_tab.page_scrollers)
-        self.assertNotIn('plan', recipe_tab.page_scrollers)  # nor a Plan page (WP-283)
-        self.assertIsNone(recipe_tab.plan_tab)
+        # Nor a Plan button, so that its pane has Changes alone (WP-414), nor the plan's switches (WP-413).
+        self.assertEqual(list(recipe_tab.side.buttons), ['changes'])
+        self.assertFalse(recipe_tab.plan_page.list.get_visible())
         self.assertFalse(recipe_tab.save_agent_button.get_visible())
         self.assertIsNone(recipe_tab._agents)
 
@@ -544,14 +543,14 @@ class SavedAgentsTests(AgentCase):
         window, _first = self.window()
         tab = self.opened_from_agent(window, reader['id'], 'Reader')
         self.assertIsNone(tab._folder)
-        self.show_page(tab, 'agents')
+        self.show_panel(tab, 'agents')
         switches = tab.agent_switches.recipe_switches
         pump_until(lambda: files['id'] in switches and self.recipe['id'] in switches
                    and not switches[files['id']].get_sensitive() and switches[self.recipe['id']].get_active(),
                    timeout=WAIT)
         self.assertEqual(tab._agent_recipes, [files['id'], self.recipe['id']])
         self.assertFalse(tab.agent_mark.get_visible())
-        # An edit on the Plan page, saved: the recipe that cannot run without a folder is kept.
+        # The plan switched off on the Plan panel, saved: the recipe that cannot run without a folder is kept.
         tab.plan_page.switch.set_active(False)
         pump_until(lambda: tab.agent_mark.get_visible() and tab.save_changes_button.get_visible(), timeout=WAIT)
         self.assertEqual(tab._agent_recipes, [files['id'], self.recipe['id']])
@@ -571,7 +570,7 @@ class SavedAgentsTests(AgentCase):
         self.assertEqual(self.agent('Lone')['document']['agentRecipes'], ['Sum'])
 
     def test_what_an_agent_chooses_of_skills_is_carried_compared_and_kept_by_save_changes(self):
-        """The member `skills` (WP-303), untouched on the Skills page: taken with the agent, kept through an edit, Save
+        """The member `skills` (WP-303), untouched on the Skills panel: taken with the agent, kept through an edit, Save
         Changes, a run and its session, another client's change of it said, and gone with the agent."""
         self.storage.db.folders.add(self.work, trust='ask')
         chosen = {'choices': {'sums': 'off', 'tidy': 'always'}}

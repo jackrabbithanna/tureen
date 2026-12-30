@@ -45,7 +45,7 @@ from src.providers.openai import wire_messages
 from src.tools import ToolResult
 from pdf_kit import BROKEN, encoded, locked, pdf
 from provider_fixture import DOCUMENT_LEAKS, READING, provider_patch
-from tool_kit import KitTool, _object, handle_tools, kit_tools
+from tool_kit import KitTool, _object, asks, handle_tools, kit_tools
 import store_reads
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,7 +161,8 @@ def comparable(events):
 class ChatCase(test_engine.EngineCase):
     """A runtime with the application's chat kind and the scripted kinds under every other name, its hosts'
     model lists answered, and their chat replaced: each call takes the next of `script`, a function of the
-    call's keywords yielding its chunks, or answers `answer N`."""
+    call's keywords yielding its chunks, or answers `answer N`. Asked as a terminal's
+    runs are (`tool_kit.asks`)."""
     leave_out = ('chat',)
 
     def setUp(self):
@@ -171,6 +172,7 @@ class ChatCase(test_engine.EngineCase):
         self.chat = patcher.start()
         self.addCleanup(patcher.stop)
         super().setUp()
+        asks(self.db.settings)
         self.addCleanup(lambda: until(lambda: self.context.services.models.active == {},
                                       message=f'Models still held: {self.context.services.models.active}'))
 

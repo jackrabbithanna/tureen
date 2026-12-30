@@ -545,6 +545,11 @@ class ModelManagerDialog(Adw.Dialog):
         group.add(form.row)
         group.add(size.row)
         group.add(words)
+
+        def close(*_args):
+            for row in (form, size):  # a size typed and not applied is written
+                row.close()
+        view.connect('closed', close)
         self.directory.submit_for(host, read)
         return group
 

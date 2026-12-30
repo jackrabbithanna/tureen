@@ -32,86 +32,137 @@ An agent's run can use Tureen's own tools:
 
 - **List Models** takes the kind, chat unless the call names decision, image or collections; `host`, one host's models, by its name; `query`, words each of which must be in a model's name, whatever their case; and `limit`, the first so many, at most 500. Its answer is grouped by host, with how many of each host's models met the call, and each model with the roles bound to it and what it takes, for a chat model also the levels of [Thinking](#thinking) it offers, where Tureen holds what its host says of it. Where they are too many to fit what the model reads of one result (see [Limits](#limits)), it lists as many as fit where the call gives `limit`; where it gives none, each host's count and the models bound to roles instead. Either way it says how to narrow it: give `host`, or `query` with a word of the name. Collections are listed the same way, by `query` and `limit`, with no host.
 - **Read Document** does not ask, as **Search Collection** does not, unless you set reading to ask. A passage a search found names its document and its place in it, so the agent can open the document there and read on. It reads documents that are in a collection, any of yours. A saved agent, or a session, that keeps a list of tools from before Tureen had it does not gain it by itself: switch it on there.
-- **Read Resource** is offered to a run only while a server has **Resources and Prompts** on, though the **Tools** page always lists it. It asks as a read-only tool of that server would: at **Ask Every Time** about every list and every reading, at the other two trust levels about none. See [Resources and prompts](mcp-client.md#resources-and-prompts).
+- **Read Resource** is offered to a run only while a server has **Resources and Prompts** on, though **Tools** in the tab's [side pane](#the-side-pane) always lists it. It asks as a read-only tool of that server would: at **Ask Every Time** about every list and every reading, at the other two trust levels about none. See [Resources and prompts](mcp-client.md#resources-and-prompts).
 - **Create Collection** and **Add to Collection** ask you every time, whatever **Writing files** in Preferences or a rule says, because a text saved once is found by later searches in other sessions, long after the run. **Allow for This Run** covers more texts into the same collection; a new collection, and a file outside the run's folders or one that may hold secrets, are asked about one at a time. If preparing a text for searching fails, or you stop the run, the text is taken out again; nothing already in the library is ever replaced, renamed or removed. A saved document's page in the Knowledge Library says where the text came from, and **Open Session** opens the session it was saved in.
 - **Send Notification** is for “Tell me when the tests pass, then carry on.” It does not ask, and it counts toward **Maximum tool calls**. Its title is the agent's name and the agent's own words for it, or **Message from** and the name; a tab with no saved agent goes by its session's title. **Open** shows the session, and the message stays in the session too, in the call's card. At most one is sent in 30 seconds and ten in a run, and none while you have the session in view; the agent is told which, and goes on. It learns whether the notification was sent, never whether you read it. Only the agent you started has it: no sub-agent, no chat, and no agent an outside client started. Switch it off for every agent with **An agent sends a message** (see [Notifications](#notifications)).
 - **Save Note** and **Forget Note** ask you every time; **Find Notes** does not. See [Memory](#memory).
-- **Read Stored Result** reads what a tool kept under a handle: a page at a time from a character, or one part of a kept JSON by a path such as `hits[3]`. A result too large for the model to read whole is kept so, and its note tells the model how to read on. An image is looked at with **View Image**. It is on in a new session, and a sub-agent has it where the orchestrator does. A session that kept its own list of tools, or a saved agent whose tools differ from a new tab's, from before Tureen had it, does not gain it by itself: it is off there until you switch it on, on the **Tools** page. While it is off, a note tells the model to put a kept result into a later call's text, as `{{text#1}}`.
+- **Read Stored Result** reads what a tool kept under a handle: a page at a time from a character, or one part of a kept JSON by a path such as `hits[3]`. A result too large for the model to read whole is kept so, and its note tells the model how to read on. An image is looked at with **View Image**. It is on in a new session, and a sub-agent has it where the orchestrator does. A session that kept its own list of tools, or a saved agent whose tools differ from a new tab's, from before Tureen had it, does not gain it by itself: it is off there until you switch it on, under **Tools** in the tab's side pane. While it is off, a note tells the model to put a kept result into a later call's text, as `{{text#1}}`.
 
 It can also use the tools of outside MCP servers you added in Preferences, chosen for each session: see [Outside MCP servers](mcp-client.md). Their calls are asked about by each server's trust level. A run with a working folder also has the tools that list, search, read, write and edit files, run commands and use git, in the folders you grant it: see [Files, commands and git](os-agent.md). What a tool makes, such as a text or an image, is kept under a handle like `text#1` or `image#2`, which later calls can use.
 
-An agent's run also has tools of its own, which work on the run itself rather than on anything outside it: **Keep a Plan** (`update_plan`), with which the orchestrator keeps a list of its steps (see [The plan](planning.md#the-plan)), **Write a Plan** (`write_plan`), with which it writes the plan you read and approve, as a document (see [The plan document](planning.md#the-plan-document)), **Draw a Diagram** (`draw_diagram`), with which it draws a diagram under a name and revises it, each version kept (see [Named diagrams](diagrams.md#named-diagrams)), **Ask a Question** (`ask_user`), with which the orchestrator asks you to choose (see [Questions with options](planning.md#questions-with-options)), **Create a Skill** (`create_skill`), with which the orchestrator writes a skill for Tureen's library once you have read it and said yes (see [A skill the agent writes](skills.md#a-skill-the-agent-writes)), and five tools that start other agents of the run and work with them (see [Sub-agents](#sub-agents)). They are switches of their own, the plan's on the tab's **Plan** page, for these three tools, the question's on its **Asking** page, the skill's on its **Tools** page (**Create skills**, off until you switch it on) and the five on its **Sub-agents** page, and are never offered in a chat, to a recipe's run, or to a program that uses [Tureen's MCP server](mcp-server.md). A run that is offered skills also has the tools that load and read them, which are on no page: see [How a run uses a skill](skills.md#how-a-run-uses-a-skill).
+An agent's run also has tools of its own, which work on the run itself rather than on anything outside it: **Keep a Plan** (`update_plan`), with which the orchestrator keeps a list of its steps (see [The plan](planning.md#the-plan)), **Write a Plan** (`write_plan`), with which it writes the plan you read and approve, as a document (see [The plan document](planning.md#the-plan-document)), **Draw a Diagram** (`draw_diagram`), with which it draws a diagram under a name and revises it, each version kept (see [Named diagrams](diagrams.md#named-diagrams)), **Ask a Question** (`ask_user`), with which the orchestrator asks you to choose (see [Questions with options](planning.md#questions-with-options)), **Create a Skill** (`create_skill`), with which the orchestrator writes a skill for Tureen's library once you have read it and said yes (see [A skill the agent writes](skills.md#a-skill-the-agent-writes)), and five tools that start other agents of the run and work with them (see [Sub-agents](#sub-agents)). They are switches of their own, the plan's, for these three tools, and the question's under **Plan** in the tab's side pane, the skill's (**Create skills**) under **Tools** there and the five under **Sub-agents**, and are never offered in a chat, to a recipe's run, or to a program that uses [Tureen's MCP server](mcp-server.md). A run that is offered skills also has the tools that load and read them, which have no switch: see [How a run uses a skill](skills.md#how-a-run-uses-a-skill).
 
 ### Web search by the host
 
-**Web search by the host** lets the orchestrator’s host run searches as the model answers. Eligible models on ChatGPT, OpenAI, Anthropic and Google Gemini can search (on OpenAI, every chat model but `gpt-4.1-nano`). It is on in a new session, and for a [saved agent](#saved-agents) that names no tools; **Small Model** does not have it. Its switch is on the tab's **Tools** page. With a host that cannot search, nothing of it is sent and nothing is asked. A [recipe](recipes.md) has it only where it names it, `web_search`, like any tool, and it is used only where the session has it on.
+**Web search by the host** lets the orchestrator’s host run searches as the model answers. Eligible models on ChatGPT, OpenAI, Anthropic and Google Gemini can search (on OpenAI, every chat model but `gpt-4.1-nano`). It is on in a new session, and for a [saved agent](#saved-agents) that names no tools; **Small Model** does not have it. Its switch is under **Tools** in the tab's side pane. With a host that cannot search, nothing of it is sent and nothing is asked. A [recipe](recipes.md) has it only where it names it, `web_search`, like any tool, and it is used only where the session has it on.
 
-On a [ChatGPT plan](hosts-and-providers.md#chatgpt), search requires a recognized model on the account’s list and depends on workspace policy. OpenAI may use details from the task and tool results to form queries. Allowing plan use leaves **Network access** rules in force. Tureen keeps the queries, results and clickable citations in the timeline.
+On a [ChatGPT plan](hosts-and-providers.md#chatgpt), search requires a recognized model on the account’s list and depends on workspace policy. OpenAI may use details from the task and tool results to form queries. Allowing plan use leaves the setting **Web search by the host** and your rules in force. Tureen keeps the queries, results and clickable citations in the timeline.
 
-- **Asked once for the run,** before the first request that offers it, as **Network access** says, since no one search can be stopped to ask. Nothing is searched without your yes, unless you set **Network access** or a rule otherwise.
-- **Not answered,** the run goes on without the search: its requests do not offer it, and it is not asked again in that run. So a run you left alone still ends with its answer.
+- **Not asked about,** in the window, unless you change **Web search by the host** (`approval.host_search`) on the **Tools** page of Preferences or under **Asking** in the tab's side pane. The search goes to the host that already has the conversation. With **Ask Once per Run** or **Ask Every Time**, the run asks once, before the first request that offers the search, since no one search can be stopped to ask. A **Never Allow** rule for it always holds. **Network access** is about the pages the agent fetches itself. In a run from a terminal, and in one an outside program starts, **Network access** decides about the search too, and it is asked about once in the run unless you change that.
+- **Asked and not answered,** the run goes on without the search: its requests do not offer it, and it is not asked again in that run. So a run you left alone still ends with its answer.
 - **Counted.** Each search the host made is written to the run after the reply, as a call with its query and what it found, and counts against **Maximum tool calls**. A page an OpenAI model opened is not a search: it is not counted, and is listed with what the search before it found. On the OpenAI API-key host, one request may make at most five searches, the default of **Host web searches in one request** (`limits.host_searches`), or as many as **Maximum tool calls** where it is lower. ChatGPT accepts no per-request limit. Every search reported in a completed reply counts, including failures and searches beyond the remaining count. Later requests omit search while that count is exhausted.
 - **Not counted:** a reply stopped, or one that failed before its end, has its searches neither counted nor written to the run, though the host may still charge for them; a request tried again may search again.
 - **Never** for an outside client's own calls to [Tureen's MCP server](mcp-server.md), nor from `tureen chat --tool`.
 - **What it costs.** ChatGPT searches use the plan. The API-key hosts charge about $10 to $14 per 1,000 searches, beside the tokens: see [What each company keeps and sees](hosts-and-providers.md#what-each-company-keeps-and-sees) for Anthropic's and Google's prices and where the words of a search go, and [OpenAI](hosts-and-providers.md#openai) for OpenAI's.
 - **On OpenAI, the search costs tokens too:** offering it adds about 4,400 tokens to every request to a model that reasons, searched or not (see [OpenAI](hosts-and-providers.md#openai)). Switch it off for a run that needs no web. And a model that calls one of Tureen's tools after a search in the same reply is likely to search again in the next request, which is charged and counted as any search is.
 
-## Starting a run
+## An agent's tab
 
 **New Agent** (Ctrl+Shift+A, the main menu, or the **+** button in the Agents section's sidebar or tab bar) opens an Agents tab. With no tab open, the section shows a **New Agent** button with two lines on what an agent does, and under it the [saved agents](#saved-agents), each of which opens a tab with that agent chosen.
 
-The tab is split in two by a handle you can drag: the run above, and below it what the run is given, each with half of the height to begin with. The lower half holds, from the top:
+The tab has the run above, [the lower part](#the-lower-part) under it, with the task and the folders, and at the right [the side pane](#the-side-pane), with the plan, what the run changed, and what the session's runs are given and may do. A handle you can drag parts the run from the lower part, which begins with two fifths of the height, or with the least it needs where that is more.
 
-1. **The agent's row:** the button that folds the lower half, **Toggle Bottom Panel** (see [Folding the lower half](#folding-the-lower-half)); the agent the tab took its settings from, **Agent** unless you chose **Small Model** or a [saved agent](#saved-agents); the orchestrator's **Server** and **Model**, which must be a model that can call tools, unless every tool is switched off; **Thinking**, at their right, for a model that offers a choice of it, at **Model default** unless you choose otherwise (see [Thinking](#thinking)); **Speed**, after it, for a model that has a fast one (see [Speed](#speed)); **Reply Detail**, after that, for a model that takes it (see [Reply detail](#reply-detail)); the model's prices and context; and **More Actions**, a menu of **Save as Agent…**, **Discard Draft**, **Compact…** (see [Compact](#compact)), **Save Run as Recipe…**, **Save Task as Recipe…**, **Show Changes**, while a run works that has changed files (see [What a run changed](os-agent.md#what-a-run-changed)), and, while the newest run has changes of files to put back, **Revert All…**.
-2. **The task,** **Describe the task for the orchestrator.**, with **Run** at its right. Click **Run**, or press Enter in the task. While a run is sent or works, **Stop** is in its place. While **Run** is off, a line under the task says why and how to go on.
-3. **The pages** of what the run is given, under a switcher. Each fills what is left of the lower half and scrolls alone, and nothing on them opens or closes.
+### The lower part
 
-| Page | What it holds |
+From the top it holds:
+
+1. **The agent's row:** the button that folds the lower part, **Toggle Bottom Panel** (see [Folding the lower part](#folding-the-lower-part)); the agent the tab took its settings from, **Agent** unless you chose **Small Model** or a [saved agent](#saved-agents); the orchestrator's **Server** and **Model**, which must be a model that can call tools, unless every tool is switched off; **Thinking**, at their right, for a model that offers a choice of it, at **Model default** unless you choose otherwise (see [Thinking](#thinking)); **Speed**, after it, for a model that has a fast one (see [Speed](#speed)); **Reply Detail**, after that, for a model that takes it (see [Reply detail](#reply-detail)); the model's prices and context; and the menu **More Actions**.
+2. **The task,** **Describe the task for the orchestrator.**, with **Run** at its right. While a run is sent or works, **Stop** is in its place. While **Run** is off, a line under the task says why and how to go on. Where a change of a session's setting could not be kept, a line there says why, and **Show Models**, **Show Asking**, **Show Limits**, **Show Instructions** or, for **Plan first**, **Show Plan**, at its end, opens the side pane where the setting is.
+3. **The folders:** **Working Folder**, **No folder chosen** to begin with, with **Choose Folder…**, a path too long for its place cut at its front and whole when you point at it; **Further Folders**, a line for each one chosen, with **Add Folder…**; for each of these that is granted, its trust level and **Folder Settings…**, which opens that folder's settings in Preferences; and, where the working folder is the Flatpak's workspace, **Workspace Files**. They fill what is left of the lower part and scroll there, while the task stays in view. See [Granting a folder](os-agent.md#granting-a-folder).
+
+**More Actions** offers what can be done with the tab as it stands:
+
+| Entry | What it is for |
 | --- | --- |
-| **Folders** | **Working Folder**, **No folder chosen** to begin with, with **Choose Folder…**; **Further Folders**, a line for each one chosen, with **Add Folder…**; **Memory**, the notes agents keep of those folders (see [The notes on the Folders page](#the-notes-on-the-folders-page)); and, where the working folder is the Flatpak's workspace, **Workspace Files**. See [Granting a folder](os-agent.md#granting-a-folder) |
-| **Tools** | **Search tools**, then a switch for each of Tureen's tools, **Create skills** among them; **Files and Commands**, the tools that work on files, under one switch that turns them all on or off; and each outside server's tools under its name (see [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session)). Once the tools are read, its title says how many are on, such as **Tools: 16/18** |
-| **Sub-agents** | **Sub-agents** (see [Sub-agents](#sub-agents)); and while that is on, **Recipes sub-agents may run** |
-| **Skills** | **Skills**, a switch for all of them; **Search skills**, by name or description; then each skill a run would be offered, by the place it is kept in, the working folder's project first, with a choice for this session: **Off**, **Model Chooses** or **Always Loaded**. Click a skill to read it |
-| **Models** | **Roles** and **Allowed Models**, for this session (see [Session settings](#session-settings)) |
-| **Asking** | **Ask a Question**, and when to ask for each class of call, for this session (see [Session settings](#session-settings)) |
-| **Limits** | The [limits](#limits) in their five groups, **Run Limits**, **Reply Limits**, **Tool Result Limits**, **Skill and Instruction Limits** and **Compact Limits**, for this session (see [Session settings](#session-settings)) |
-| **Instructions** | The orchestrator's instructions for this tab (see [The instructions](#the-instructions)) |
-| **Plan** | **Plan tool**, the plan's switch, and **Plan first**; the session's plan as it stands, its document and its steps, with **Open Plan** for [the plan window](planning.md#the-plan-window), the session's [named diagrams](diagrams.md#named-diagrams), and each sub-agent's steps (see [The Plan page](planning.md#the-plan-page)). While steps are left, its title says how many are done, such as **Plan 2/5** |
+| **Save as Agent…**, **Save Changes to “…”** | Keeping the tab's settings as a [saved agent](#saved-agents), or in the one it took them from |
+| **Discard Draft** | Removing the task you wrote and what is kept of it unsent |
+| **Compact…** | Shortening what the model is sent of the session: see [Compact](#compact) |
+| **Save Run as Recipe…**, **Save Task as Recipe…** | Making a [recipe](recipes.md#making-a-recipe-in-the-window) |
+| **Show as Diagram**, **Show Agent as Diagram** | A picture of the newest run, once it has ended, or of the agent chosen: see [A diagram of an agent or a run](diagrams.md#a-diagram-of-an-agent-or-a-run) |
+| **Revert All…** | Putting back the newest run's changes of files, while it has some: see [Revert](os-agent.md#revert) |
 
-**A skill by its name.** A task that begins with `/` and a skill's name loads that skill for the run. The names are offered as you type: Up and Down move, Enter or Tab takes one, Escape closes the list. A skill set to **Off** on the Skills page can be named so too, but not while **Skills** is off. See [Skills](skills.md). The prompts of an MCP server whose **Resources and Prompts** is on stand in the same list, after the skills: see [Prompts](mcp-client.md#prompts).
+In a [recipe](recipes.md#running-a-recipe)'s tab, the recipe's form is in the lower part in place of the agent's row and the task. The lower part begins there as high as the form needs, and leaves at least half of the height to the run.
 
-**In a new tab** every tool is on but the outside servers' tools, **Web search by the host** among them, **Plan tool** and **Sub-agents** are on, and no folder is chosen. **A file tool needs a working folder:** while one of **Files and Commands** is on and no folder is chosen, **Run** is off, and the line under the task says **A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page.**, or, with no folder granted yet, **No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page.** A run with no file tool on needs no folder, and has none. A run with a working folder is described in [Files, commands and git](os-agent.md#a-run-in-a-folder).
+### Folding the lower part
 
-The run's turns appear above the lower half as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, the reply was cut off as the model reasoned and the model was told, or the request failed.
+**Toggle Bottom Panel** folds the lower part to the agent's row, which then says what the tab will run: the agent, the model, the last part of the working folder's path or **No folder chosen**, and how many tools are on, with **Run** or **Stop** at its end. **More Actions** and the lines under the task are out of sight with the rest. Clicked again, it opens to the height it had.
+
+- **Run folds it** once the run is sent. Nothing opens it again but you, not even the end of the run.
+- **The handle** folds it too, dragged to its lowest; a folded handle dragged up opens it.
+- **Each tab keeps its own** fold and height while it is open; nothing of them is kept when it closes, and a new tab begins opened, at its first height.
+
+In a recipe's tab, the button is in the row of **Run**, with the menu, and the recipe's form and its folders scroll above it.
+
+### The side pane
+
+The side pane is at the right of the tab, as high as the tab, and shows one panel at a time. The strip of buttons at the tab's right edge says which, and stays in view with the pane closed and with the lower part folded. In a language written from right to left both are at the left.
+
+| Button | What its panel holds | More on it |
+| --- | --- | --- |
+| **Plan** | The session's steps and its plan document, its named diagrams, and each sub-agent's steps; under these the switches **Plan tool**, **Plan first** and **Ask a Question**. While steps are left, the number under the button says how many are done, such as **2/5** | [The Plan panel](planning.md#the-plan-panel) |
+| **Changes** | The files the newest run changed, or every run of the session, each with its diff. The number says how many files the newest run changed | [The files it changed](#the-files-it-changed) |
+| **Memory** | The switch **Memory**, and the notes agents keep for the folders chosen | [The notes in the side pane](#the-notes-in-the-side-pane) |
+| **Tools** | **Search tools**; a switch for each of Tureen's tools, **Create skills** among them; **Files and Commands**, the tools that work on files, under one switch that turns them all on or off; and each outside server's tools under its name. The number says how many are on, such as **16/18** | [Tools](#tools), [Choosing tools in a session](mcp-client.md#choosing-tools-in-a-session) |
+| **Skills** | **Skills**, a switch for all of them; **Search skills**, by name or description; and each skill a run would be offered, by the place it is kept in, the working folder's project first, with a choice for this session: **Off**, **Model Chooses** or **Always Loaded**. Click a skill to read it | [Choosing](skills.md#choosing) |
+| **Sub-agents** | The switch **Sub-agents**; and while that is on, **Recipes sub-agents may run** | [Switching them on](#switching-them-on) |
+| **Models** | **Roles** and **Allowed Models**, for this session | [Session settings](#session-settings) |
+| **Asking** | When to ask for each class of call, for this session | [Session settings](#session-settings) |
+| **Limits** | The limits in five groups, **Compact Limits**, **Run Limits**, **Reply Limits**, **Tool Result Limits** and **Skill and Instruction Limits**, for this session | [Limits](#limits), [Session settings](#session-settings) |
+| **Instructions** | The orchestrator's instructions for this tab; under them **Planning**, **Delegating**, **A Later Task** and **Summarising**; and **Your Instructions**, to read | [The instructions](#the-instructions), [Four more instructions](#four-more-instructions), [Your instructions](#your-instructions) |
+
+A recipe's tab has **Changes** alone.
+
+- **Opening and closing it.** A button opens the pane at its panel. With the pane open, another button changes the panel, and the button of the panel shown closes the pane. **Shift+F9** closes it too, and opens it at the panel you chose last in that tab, **Plan** to begin with.
+- **It opens by itself** in one case, when a session's first plan is written: see [The Plan panel](planning.md#the-plan-panel).
+- **The window grows** by the pane's width as the pane opens, as far as the screen has room, and gives back as it closes what it took. It does not grow while it is maximized, tiled or in full screen, or so narrow that the sidebar at its left is folded away: the pane then takes its room from the run.
+- **Its width.** Drag the handle at the pane's inner edge, or move it with the left and right arrow keys while it has the focus. The window stays as wide as it is, so what the pane gains the run gives. Where there is not room for both, the pane lies over the run.
+- **What is remembered.** Whether the pane is open, and how wide it is, are the same for every Agents tab of the window, and are kept for the next start of Tureen. Which panel it shows is each tab's own, while the tab is open.
+
+## Starting a run
+
+Choose the orchestrator's model, describe the task, and click **Run** or press Enter in the task.
+
+**In a new tab** every tool is on but the outside servers' tools, **Web search by the host** and **Create skills** among them, **Plan tool** and **Sub-agents** are on, and no folder is chosen. **A file tool needs a working folder:** while one of **Files and Commands** is on and no folder is chosen, **Run** is off, and the line under the task says **A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane.**, or, with no folder granted yet, **No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane.** **Show Tools**, at the end of that line, opens the pane there. A run with no file tool on needs no folder, and has none. A run with a working folder is described in [Files, commands and git](os-agent.md#a-run-in-a-folder).
+
+**A skill by its name.** A task that begins with `/` and a skill's name loads that skill for the run. The names are offered as you type: Up and Down move, Enter or Tab takes one, Escape closes the list. A skill set to **Off** under **Skills** in the side pane can be named so too, but not while **Skills** is off. See [Skills](skills.md). The prompts of an MCP server whose **Resources and Prompts** is on stand in the same list, after the skills: see [Prompts](mcp-client.md#prompts).
+
+The run's turns appear above the lower part as they happen. Each turn is a heading, **Turn 1**, **Turn 2** and so on, with the orchestrator's text and a card for each tool call: its title, the role, host and model it used, its arguments (collapsed), and its result drawn as the tool's own result, such as a decision's answers, an image, a list of passages or text. A turn that showed nothing says under its heading what happened instead: the reply held only reasoning and the model was asked again, the reply was empty and the model was nudged, the reply was cut off as the model reasoned and the model was told, or the request failed.
 
 A call to **Generate Text**, **Decide** or **Generate Image** has a button to open what it asked in a tab of its own: **Open as Chat**, **Open as Decision** or **Open as Image**. The new tab holds a draft with the prompt (or the text and questions) and the model; nothing is sent. A stored result the call named by its handle, such as `{{text#1}}`, is put in as its text. One that cannot be put in is left as the agent wrote it, and the window says so. Images are not carried.
 
 Clicking **Run** again in the same tab, once a run has ended, adds another run to the same session. The model is sent the earlier tasks, with their calls and results, as a chat's earlier turns are sent.
 
-### Folding the lower half
-
-**Toggle Bottom Panel** folds the lower half to the agent's row, which then says what the tab will run: the agent, the model, the last part of the working folder's path or **No folder chosen**, and how many tools are on, with **Run** or **Stop** at its end. Clicked again, it opens to the height it had.
-
-- **Run folds it** once the run is sent. Nothing opens it again but you, not even the end of the run.
-- **The handle** folds it too, dragged to its lowest; a folded handle dragged up opens it.
-- **Each tab keeps its own** fold and height while it is open; nothing of them is kept when it closes, and a new tab begins opened, at half.
-
-In a recipe's tab, the button is in the row of **Run**, with the menu, and the recipe's form and its folders scroll above it.
-
 ### The instructions
 
-The orchestrator is told a fixed set of rules about tools and handles, the roles and the models it may name, and then its instructions. The **Instructions** page holds this tab's own, kept with the draft and in the session as the other pages' choices are. Left empty, as it is in a new tab, the line under it says **Left empty, Tureen’s default instructions for an agent are used.**: the text of the setting `agent.system_prompt`, which is not shown in Preferences. While the page is empty, **Start from the Default** beside those words copies that text in, to be edited as this tab's own. `tureen run --system` and a prompt recipe's system prompt take the place of the instructions for one run.
+The orchestrator is told a fixed set of rules about tools and handles, the roles and the models it may name, and then its instructions. Under **Instructions** in the [side pane](#the-side-pane), a field holds this tab's own, kept with the draft and in the session as the tab's other choices are. Left empty, as it is in a new tab, the line under it says **Left empty, Tureen’s default instructions for an agent are used.**: the text of the setting `agent.system_prompt`, which is not shown in Preferences. While the field is empty, **Start from the Default** by those words copies that text in, to be edited as this tab's own. `tureen run --system` and a prompt recipe's system prompt take the place of the instructions for one run.
 
 The default also tells the agent two things of a model you name (see [A model the agent names](#a-model-the-agent-names)): to find its exact name with `list_models`, by its host and a word of the name, where it does not know it; and where a model you named cannot be used, to use the likeliest other without asking, and to say in its answer which model it used and why. And it says when to choose for a [sub-agent](#sub-agents): "a cheaper model or less thinking for a simple search, a stronger model or more thinking for hard reasoning", and neither where nothing speaks for a choice. A session that keeps no instructions of its own is sent the default as it is now. Instructions a tab, a session or a saved agent keeps as its own, those copied in with **Start from the Default** among them, keep the words they have.
 
 ### Your instructions
 
-What you want of every agent, such as "Answer in British English." or "Never commit for me.", you write once: in Preferences, on the **Tools** page, under **Your Instructions**, and press **Apply**. It is the setting `agent.own_instructions`, empty to begin with, 8 KiB of text at most; how much is used is said under the field. A text with a character you would not see in it, such as one that changes the direction of the words round it, is refused.
+What you want of every agent, such as "Answer in British English." or "Never commit for me.", you write once: in Preferences, on the **Tools** page, under **Your Instructions**, and press **Apply**. It is the setting `agent.own_instructions`, empty to begin with, 8 KiB of text at most; how much is used is said under the field. A text with a character you would not see in it, such as one that changes the direction of the words round it, is refused. **Instructions** in a tab's side pane shows the text too, at its end, with **Open Preferences** to change it.
 
 - **Where it goes:** into the rules an agent is told, after a project's `AGENTS.md` and before the agent's own instructions, in every request of the run. A run takes it once, as it begins, and keeps it in its record, so a change reaches the next run.
 - **How it differs from an agent's Instructions:** those belong to one tab or one saved agent, and take the place of the default. Yours are added to all of them.
 - **Who is sent it:** every agent you start, in a tab or with `tureen run`, **Small Model**, saved agents and prompt recipes among them, and their [sub-agents](#sub-agents). Nothing in the timeline says that a run was sent them. Not a chat, and not an agent that [a program outside Tureen](mcp-server.md#starting-an-agent) starts.
 - **Words change no permission.** An agent may still ask for what you wrote it should not do. What stops an action is a rule, a folder's trust level or your answer (see [Approvals](#approvals)).
+
+### Four more instructions
+
+Four more of the texts Tureen sends are settings, each with Tureen's own words as its default:
+
+| Setting | What it is | When it is sent |
+| --- | --- | --- |
+| **Planning instructions** (`agent.planning_instructions`) | What to read and what to write while a run plans | To the orchestrator, while **Plan first** is on and no plan is approved (see [While the run plans](planning.md#while-the-run-plans)) |
+| **Delegating instructions** (`agent.delegating_instructions`) | When to start a [sub-agent](#sub-agents) | To an orchestrator that has **Start a Sub-agent**, between Tureen's fixed words on what the tools of sub-agents do |
+| **Instructions for a later task** (`agent.later_task_instructions`) | What to do with the session's plan document | At the end of the note a later run of the session is given with the document (see [A plan across a session's runs](planning.md#a-plan-across-a-sessions-runs)) |
+| **Summary instructions** (`agent.summary_instructions`) | What a summary must hold | To the model that writes the summary when an agent's session or a sub-agent's work is [compacted](#compact). A chat's summary has fixed words |
+
+- **For every agent:** in Preferences, on the **Tools** page, under **Instructions for Agents**. Open **Planning**, **Delegating**, **A Later Task** or **Summarising**, write, and press **Apply**.
+- **For one session:** in the tab's side pane, under **Instructions**, in the four sections of the same names. A text there is kept when you leave its field, and as the pane, the tab or Tureen closes. A section that has one says **This session’s own**.
+- **An empty field** means there is no text of its own there. The line under it says whose is used: Tureen's, or, in a session, the one set for every agent in Preferences. **Start from the Default** by that line copies the text used into the field, to be changed. Empty a field, and in Preferences press **Apply**, to go back.
+
+Each has one value for every agent. A session may have its own in its place, and a [saved agent](#saved-agents) may hold one, which it gives its session; a recipe or an agent imported from a file may not bring one. An empty text, or one of spaces alone, means Tureen's own. Each is 8 KiB of text at most and holds no character you would not see, as your instructions above. A run goes by the texts it began with, so a change reaches the next run; **Compact…** between two runs goes by the text as it is then. Words change no permission: while a run plans, a change is refused whatever its planning instructions say.
 
 ### Memory
 
@@ -126,7 +177,7 @@ A *note* is a sentence or two an agent keeps for later sessions, such as "The te
 - **What an agent may change:** it saves a note for its working folder or for every folder, and changes or deletes those alone. A further folder's notes it reads, and **Find Notes** says which folder each is of; one it wants to change or delete is refused without asking you, since only you can. Where two of a run's folders lie in one granted folder, that folder's notes are sent once.
 - **Words change no permission.** The agent is told that a note was true when it was written and may not be now, and that it permits nothing.
 - **Limits:** 500 characters a note, on one line, and 200 notes for each folder and 200 for every folder. One more is refused until one is forgotten.
-- **To turn it off** for one agent, switch **Memory** off on the tab's **Tools** page; a [saved agent](#saved-agents) keeps that, and **Small Model** has it off. For every agent, it is the switch **Memory** at the top of the **Memory** page of Preferences, on to begin with: the setting `agent.memory`. Off, a run is sent no note and has none of the three tools. The notes there are stay.
+- **To turn it off** for one agent, switch **Memory** off under **Memory** in the tab's side pane; a [saved agent](#saved-agents) keeps that, and **Small Model** has it off. For every agent, it is the switch **Memory** at the top of the **Memory** page of Preferences, on to begin with: the setting `agent.memory`. Off, a run is sent no note and has none of the three tools. The notes there are stay.
 
 **The Memory page** of Preferences is yours alone: no agent, no command an agent runs and no [program outside Tureen](mcp-server.md) can use what it offers. An agent has only its three tools, for the notes of its own folders and those for every folder. The page shows every note: under the path of the folder it is for, or under **Everywhere**, the newest first, with who wrote it, **By you** or by which agent, and the day. The search shows the notes that hold every word you type, as `recall` finds them.
 
@@ -141,15 +192,15 @@ A *note* is a sentence or two an agent keeps for later sessions, such as "The te
 
 From a terminal, [`tureen memory list`](command-line.md#memory) prints the notes. Deleting a session, or taking a folder's grant away, deletes no note.
 
-#### The notes on the Folders page
+#### The notes in the side pane
 
-An Agents tab's **Folders** page has the section **Memory** under the further folders: the notes of the folders chosen there, to read and to manage as on the **Memory** page. A note of any other folder is not on it. A recipe's tab has no such section.
+**Memory** in the [side pane](#the-side-pane) has the switch **Memory** for this agent and, under it, the notes of the folders chosen under the tab's task, to read and to manage as on the **Memory** page of Preferences. A note of any other folder is not there.
 
 - **The groups:** the working folder's, each further folder's, then **Everywhere**. Each is headed by the path of the granted folder that holds the folder you chose, with how many notes it has, and folds away when you click it; **Everywhere** is folded to begin with. Two folders in one granted folder share a group. With no folder chosen, there is **Everywhere** alone. Further folders chosen with no working folder have their notes listed, but a run with no working folder is sent only those for every folder.
 - **The five newest** of each group are shown, and **Show All** shows the rest.
-- **Each note** has **Open Session**, **Edit…** and **Forget…**, and each group **Forget All…**, as on the **Memory** page.
+- **Each note** has **Open Session**, **Edit…** and **Forget…**, and each group **Forget All…**, as on the **Memory** page of Preferences.
 - **Add Note** begins with the working folder's granted folder under **Belongs To**, or with **Everywhere** where no folder is chosen. **Open Memory** opens the **Memory** page of Preferences, which has the search and the notes of every folder.
-- **With memory off,** for this agent or for every agent, the notes are listed all the same and can be changed. A line says that they are not sent, and where to turn memory on.
+- **With memory off,** for this agent or for every agent, the notes are listed all the same and can be changed. A line says that they are not sent, and which switch turns memory on.
 - **While a run is under way** the folders are locked, but the notes are not. The run has the notes it began with, and a line says that a change reaches the next run.
 
 ## While it works
@@ -162,8 +213,6 @@ The status under the timeline says **Working…**, **Waiting for an answer**, **
 - **Pause** stops the run at the end of its current turn (**Pausing after this turn…**). **Continue** carries it on from where it was, also after Tureen or its background service restarts. A pause does not expire.
 - **Stop** ends the run. What was already said is kept.
 
-Once a run that changed files has ended, a line under it says how many, with **Show Changes** (see [The files it changed](#the-files-it-changed)).
-
 Once a run has ended, **Show as Diagram**, in the tab's **More Actions**, draws its agents, the tools each used and how each ended: see [A diagram of an agent or a run](diagrams.md#a-diagram-of-an-agent-or-a-run).
 
 Closing the tab stops a working run. A run that waits for an answer keeps waiting, and the question can be answered when the session is opened again.
@@ -172,11 +221,29 @@ On an Anthropic host, a request the model declines ends the run at once, failed,
 
 ### The files it changed
 
-**Show Changes** opens the **Changes** window beside the main one: each file once, whether the run made or changed it, the agents where more than one changed it, and one diff of all its changes. **This Run** shows one run's files, and **The Whole Session** those of all its runs. What a command or git changed is named there, without a diff, where the working folder is a git repository.
+**Changes** in the [side pane](#the-side-pane) shows what the newest run changed, also while the run works.
 
-**Revert…** puts back one file, and **Revert All…** all of them, each once you confirm. Neither puts back what a command or git changed. [What a run changed](os-agent.md#what-a-run-changed) has the whole of it.
+- **This Run** shows that run's files, and **The Whole Session** those of all its runs. Where the newest run changed nothing and an earlier one did, **Show the Whole Session** leads there.
+- **Each file** is listed once, with whether it was made or changed and its lines added and removed. Click it to read its diff under it, one diff of all its changes.
+- **Changed by a command, by git or by something else** names, without a diff, the other files that changed while the run worked, where the working folder is a git repository.
+- **Open Changes** opens the **Changes** window at what the panel shows.
+
+**The Changes window** opens beside the main one. It has the same files with more room for the diff, the agents where more than one changed a file, and the buttons that put changes back: **Revert…** for one file and **Revert All…** for all of them, each once you confirm. Neither puts back what a command or git changed. Once a run that changed files has ended, a line under it in the timeline says how many, with **Show Changes**, which opens this window too. [What a run changed](os-agent.md#what-a-run-changed) has the whole of it.
 
 ## Approvals
+
+**In the window few calls ask.** Until you change **When to Ask** on the **Tools** page of Preferences:
+
+| Setting | In the window | From a terminal and for outside programs |
+| --- | --- | --- |
+| **Paid hosts** (`approval.paid`) | Allow Without Asking | Ask Every Time |
+| **Reading** (`approval.read`) | Allow Without Asking | Allow Without Asking |
+| **Writing files** (`approval.write`) | Allow Without Asking | Ask Once per Run |
+| **Running commands** (`approval.execute`) | [Ask Once per Run](os-agent.md#asked-once-in-a-run) | Ask Every Time |
+| **Network access** (`approval.network`) | Ask Every Time | Ask Every Time |
+| **Web search by the host** (`approval.host_search`) | Allow Without Asking | As **Network access** says |
+
+So an agent may spend money on a paid host without a question: set a **Cost budget** to bound it, where the host gives a price (see [Cost and context](#cost-and-context)). A value you set in Preferences is for every kind of run, a terminal's too. In a granted folder a change is asked about by the folder's own [trust level](os-agent.md#granting-a-folder), whatever **Writing files** says; **Folder Settings…**, by the folder under the tab's task, leads to it.
 
 A call the approval settings or rules do not allow by themselves waits for you on a large card in the timeline, **Approval needed**. The card shows the tool, the question (for example **Allow Fetch Web Page to reach example.com?**), the class of the call in words (such as *reaches the network* or *uses a paid host, which may cost money*), the address, model and host where the call has them, the arguments as JSON, which cannot be edited, and the time it must be answered by (**Answer by …**). In a run with a working folder, the cards for a file's change, a command and a git operation show no arguments: they show the file and its diff, or the command whole with its folder, its time limit and where it would run (see [Files, commands and git](os-agent.md#the-tools)).
 
@@ -218,8 +285,8 @@ When a call needs a role that has no model, the run asks on a **Model needed** c
 
 | Setting | Default | What it limits |
 | --- | --- | --- |
-| **Maximum turns** (`limits.max_turns`) | 50 | Requests to the orchestrator in one run. A retry after a failed request, the re-ask after a reply of reasoning alone, the nudge after an empty reply and the note after a reply cut off as the model reasoned each count as a turn |
-| **Maximum tool calls** (`limits.max_tool_calls`) | 100 | Tool calls in one run |
+| **Maximum turns** (`limits.max_turns`) | Unlimited | Requests to the orchestrator in one run. From a terminal and for outside programs the default is 50. A retry after a failed request, the re-ask after a reply of reasoning alone, the nudge after an empty reply and the note after a reply cut off as the model reasoned each count as a turn |
+| **Maximum tool calls** (`limits.max_tool_calls`) | Unlimited | Tool calls in one run. The default is 100 from a terminal, and 50 for outside programs |
 | **Tool calls at once** (`limits.parallel_tool_calls`) | 4 | Approved calls of one turn that run at the same time |
 | **Agents at once** (`limits.agents_at_once`) | 3 | [Sub-agents](#sub-agents) of one run that work at the same time, from 1 to 8 |
 | **Cost budget** (`limits.cost_budget`) | None | What a run may spend on paid hosts, in US dollars, of the replies whose cost is known |
@@ -240,7 +307,7 @@ When a call needs a role that has no model, the run asks on a **Model needed** c
 | **Model for Compact** (`agent.summary_model`) | The session’s own | The model that writes the summary of a [compact](#the-model-that-writes-the-summary), in chats too. The conversation is sent to its host |
 | **Recent work kept word for word (%)** (`agent.summary_kept_share`) | 50 | What the most recent work may fill of the room a [compact](#compact) works with, from 10 to 80 |
 
-They are on the **Tools** page of Preferences, for every session, and on the tab's **Limits** page, for this one (see [Session settings](#session-settings)), in the same five groups, in the order of the table: **Run Limits**, from **Maximum turns** to **Commands left running in a run**; **Reply Limits**, to **Nearly full at this share of the context (%)**; **Tool Result Limits**, to **Reading tools’ result (times a tool result)**; **Skill and Instruction Limits**, to **Project instructions at most (KiB)**; and **Compact Limits**. Each row says its default, in its own words or, where you type the value, when you point at it. **Reset to Default** is shown on a row that holds a value of its own: in Preferences it brings the default back, and on the tab what Preferences says. **Run Limits** in Preferences also has **Rounds of tool calls in a chat** (`limits.chat_tool_rounds`), which is a chat's (see [Tool calling playground](tool-calling.md#rounds-of-tureens-tools-in-a-chat)), and **Compact Limits** has **Autocompact in chats** (`chat.autocompact`), a chat's too (see [Compact](chats.md#compact)): an agent's run never reads them, so the tab has no row for them. A [recipe](recipes.md) may lower them for its own runs, but may not bring **Model for Compact**.
+They are on the **Tools** page of Preferences, for every session, and under **Limits** in the tab's side pane, for this one (see [Session settings](#session-settings)), in the same five groups: **Run Limits**, from **Maximum turns** to **Commands left running in a run**; **Reply Limits**, to **Nearly full at this share of the context (%)**; **Tool Result Limits**, to **Reading tools’ result (times a tool result)**; **Skill and Instruction Limits**, to **Project instructions at most (KiB)**; and **Compact Limits**. In Preferences they stand in this order, that of the table; on the tab **Compact Limits** comes first. Each row says its default, in its own words or, where you type the value, when you point at it. A field you type in is written when you press Enter, press the tick at its end, or leave it, and also when another panel is chosen, or the pane, the tab or the page of Preferences closes; a value the row refuses is not written. **Reset to Default** is shown on a row that holds a value of its own: in Preferences it brings the default back, and on the tab what Preferences says. **Run Limits** in Preferences also has **Rounds of tool calls in a chat** (`limits.chat_tool_rounds`), which is a chat's (see [Tool calling playground](tool-calling.md#rounds-of-tureens-tools-in-a-chat)), and **Compact Limits** has **Autocompact in chats** (`chat.autocompact`), a chat's too (see [Compact](chats.md#compact)): an agent's run never reads them, so the tab has no row for them. A [recipe](recipes.md) may lower them for its own runs, but may not bring **Model for Compact**.
 
 **Maximum reply length** has three meanings:
 
@@ -267,7 +334,7 @@ A host or model that takes no cap is sent none, whatever the setting. The cap co
 
 **A small model has little room.** On a model of about 8,000 tokens, Tureen's instructions and the definitions of the tools a new tab has on take so much of the context that the first request may not be sent: choose the built-in **Small Model** agent, which has few tools (see [Small models on your own computer](small-models.md)). Two results at the limit in one reply still fill much of what is left, so such a run is [compacted](#compact) often, whatever the limit. A result already in the run stays as it was given, also when a setting changes later.
 
-**No limit.** Empty **Maximum turns** or **Maximum tool calls** and the row says **Unlimited**: the run is never asked about that count. **0** tool calls is not empty: it allows none. What still ends such a run is:
+**No limit.** In the window, **Maximum turns** and **Maximum tool calls** are empty until you set them, and the row says **Unlimited**: the run is never asked about that count. **0** tool calls is not empty: it allows none. What still ends such a run is:
 
 - its answer;
 - the rules for [stuck runs](#stuck-runs), which hold whatever the limits;
@@ -275,9 +342,9 @@ A host or model that takes no cap is sent none, whatever the setting. The cap co
 - a **Cost budget** or a **Run time limit**, where one is set;
 - **Stop**.
 
-Where neither is set, a warning under the row, in Preferences and on the tab, says: **Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price.** Such hosts are OpenAI, Anthropic and Google Gemini: set a run time limit there. A sub-agent of a run with unlimited turns still ends with its run. A recipe, and an agent imported from elsewhere, may only lower a limit, so neither can bring **Unlimited** where your setting is a number.
+Set a **Cost budget** or a **Run time limit** to have one of them end a run you leave alone. Where you empty a limit yourself and neither is set, a warning under the row, in Preferences and on the tab, says: **Neither a cost budget nor a run time limit is set. With no limit here, a run ends only by its answer, another limit, the rules for stuck runs or Stop. A cost budget counts nothing on a host that gives no price.** Such hosts are OpenAI, Anthropic and Google Gemini: set a run time limit there. A sub-agent of a run with unlimited turns still ends with its run. A recipe, and an agent imported from elsewhere, may only lower a limit, so neither can bring **Unlimited** where your setting is a number.
 
-At the turn or call limit, or when the budget is spent, the run asks on a **Limit reached** card, for example **This run has reached its limit of turns: 50. Allow 50 more?** **Allow More** grants as many again, or for the budget as much again; **Finish Here** ends the run, completed, with the last reply that said something as its answer. Not answered in time, the run ends at the limit the same way.
+At a turn or call limit you set, or when the budget is spent, the run asks on a **Limit reached** card, for example, with **Maximum turns** at 50, **This run has reached its limit of turns: 50. Allow 50 more?** **Allow More** grants as many again, or for the budget as much again; **Finish Here** ends the run, completed, with the last reply that said something as its answer. Not answered in time, the run ends at the limit the same way.
 
 ### Run time limit
 
@@ -299,13 +366,21 @@ After a reply that is only reasoning, cut off at its length limit before the mod
 
 On a [ChatGPT plan](hosts-and-providers.md#chatgpt), **Cost budget** cannot measure or cap usage or credits. Set a run time limit and a turn limit. The context estimate is local. Neither automatic reply caps nor a positive explicit reply cap can be sent. Leave the reply cap on **Automatic** or use zero. Reported token counts are usage figures, never a dollar balance.
 
-Confirm the plan for each run, including a saved agent or prompt recipe. Its follow-up turns on the same registration are covered. A planner, sub-agent, summary or tool adding plan use can ask separately. Tool approvals, folder grants and limits still apply. Continued use after closing a window needs a separate choice for that run. **Stop** and **Sign Out** override it. A waiting run needs a fresh decision after restart.
+Tureen asks before a run uses the plan only where **Ask before each use** is on for that host (see [When Tureen asks before using the plan](hosts-and-providers.md#when-tureen-asks-before-using-the-plan)). A command in a terminal asks every time. Where Tureen asks, your answer covers the run's follow-up turns on the same registration. A planner, sub-agent, summary or tool adding plan use can ask separately, and a run you continue after a restart asks again. Tool approvals, folder grants and limits apply either way. A working run that uses the plan ends when you close the window, unless you allowed it to go on, for the host or in the question. **Stop** and **Sign Out** override that.
 
 The status shows what the run has spent, **Spent so far: $…**, with the budget when one is set. A reply's cost is what the host reports, or its tokens at the prices the model's details list. OpenRouter and the Vercel AI Gateway give one; elsewhere the cost is not known, which the status says, and an unknown cost never stops a run.
 
 **Cost budget does not count a host that gives no cost and lists no prices.** OpenAI, Anthropic and Google Gemini hosts are such hosts: they report no cost with a reply, and their model lists give no prices, so a run on them is never stopped by the budget, whatever it spends. Nor does the budget count a host's web searches, on which Tureen puts no price.
 
 On a host that caches (see [Prompt caching](hosts-and-providers.md#prompt-caching)), each request of a run after the first reads from the cache what the one before it sent, and each reply's figures say how much: **Cached: … tokens**, and **Written to cache: … tokens**. The run's tools, system prompt and earlier messages are sent the same way in each request, so that they can be read from the cache. On an **Anthropic** host, a run that waits more than five minutes loses its cache, unless the host's switch **Keep an Agent Run’s Cache for an Hour** is on: writing then costs 2 times the input's price and not 1.25 (see [A cache kept for an hour](hosts-and-providers.md#a-cache-kept-for-an-hour)).
+
+On a ChatGPT plan, a run keeps [one connection to OpenAI open](hosts-and-providers.md#the-connection-a-run-keeps-open), and each sub-agent one of its own. While it is open, most of each reply's input after the first can be read from the cache. The session's next run from the same window, begun within 10 minutes, takes the connection, so its first reply can gain too. Expect one reply with much less read from the cache after:
+
+- a wait of more than 15 minutes within a run, or more than 10 minutes between two runs;
+- **Stop**, which closes the connection;
+- a [compact](#compact) or trimmed tool results, and in a chat **Run Again** or an edited message, since the conversation sent then differs from an earlier point on;
+- a change of model;
+- a run from another window, or a restart of Tureen.
 
 Before each request the run estimates its size from its characters and compares it with the model's context:
 
@@ -330,7 +405,7 @@ To compact is to replace the older part of a session, in what the model is sent,
 
 - **Kept word for word:** the most recent work, and in a run at work its task. A tool call is never parted from its result: both are kept, or both are in the summary.
 - **Given again after the summary:** the [plan](planning.md#the-plan) as the agent last wrote it, and [the plan document](planning.md#the-plan-document), whole or, where it is too long for that, as a stored result the agent can read. So are the [skills](skills.md) the agent had loaded, as many as there is room for; the others are named, and the agent can load them again.
-- **Lost to the model** is whatever the summary leaves out of the rest. The model that writes is told to copy names, numbers and paths exactly, but it may drop one. Say under **What to keep (optional)** what must not be.
+- **Lost to the model** is whatever the summary leaves out of the rest. By default, the model that writes is told to copy names, numbers and paths exactly, but it may drop one. What it is told of an agent's session is the setting `agent.summary_instructions`, which you can change (see [Four more instructions](#four-more-instructions)). Say under **What to keep (optional)** what must not be.
 
 #### What a compact costs
 
@@ -340,7 +415,7 @@ A compact is one request to the host of the model that writes, at that host's pr
 
 **By itself, before the context is full: Autocompact.** Before a request that would reach **Nearly full at this share of the context (%)**, 80% by default with the room for the reply counted in, the older part is compacted, and the request is built from the summary. What is kept word for word is a quarter of what the request holds, or less where **Recent work kept word for word (%)** is under 25. With 128,000 tokens assumed a request then comes down from about 70,000 tokens to between 30,000 and 40,000. A sub-agent's run is compacted so too, by the context of its own model.
 
-- **To switch it off,** for every run: **Autocompact in agents’ runs** on the **Tools** page of Preferences; for one session: on the tab's **Limits** page. A [recipe](recipes.md) may set it for its runs. Switched off, a run is only warned of, and compacted when a request does not fit, as below.
+- **To switch it off,** for every run: **Autocompact in agents’ runs** on the **Tools** page of Preferences; for one session: under **Limits** in the tab's side pane. A [recipe](recipes.md) may set it for its runs. Switched off, a run is only warned of, and compacted when a request does not fit, as below.
 - **Its request** goes to the same model, or to the one **Model for Compact** names, and counts toward the run's budget.
 - **It does not go round and round.** After a compact the request must first grow by at least twice what a summary may hold. One that could not be made is said in the timeline, **The run went on without the compact.**, and not tried again before as much was added. Where there is too little earlier work to win anything, nothing is asked and the warning stays.
 - **Where the context is not known,** as on Ollama before a run's first request, nothing is compacted early.
@@ -376,7 +451,7 @@ Each compact summarises the summary before it, so what one left out is gone from
 
 #### The model that writes the summary
 
-The session's own model writes every summary, unless **Model for Compact** names another: a cheaper one, or one on this computer. Set it for every session under **Compact Limits** on the **Tools** page of Preferences, or for one session on the tab's **Limits** page, where **The session’s own** goes back to that. It holds for every compact: the ones above, those of sub-agents, and those of [chats](chats.md#compact), which go by Preferences.
+The session's own model writes every summary, unless **Model for Compact** names another: a cheaper one, or one on this computer. Set it for every session under **Compact Limits** on the **Tools** page of Preferences, or for one session under **Limits** in the tab's side pane, where **The session’s own** goes back to that. It holds for every compact: the ones above, those of sub-agents, and those of [chats](chats.md#compact), which go by Preferences.
 
 - **The conversation is sent to that model's host.** Choosing the model is your consent: nothing asks again, also where the host is paid. The dialog of **Compact…** names the model. Only you can set it: a recipe, or an [imported agent](#export-and-import), that brings it is refused. An agent you save yourself carries it.
 - **A model with a smaller context** is sent no more than it holds: long messages are shortened to their beginning and end, and if that is not enough, messages in the middle are left out. The timeline then says **The older part was shortened to fit that model’s context.** The summary is never longer than the session's own model can hold.
@@ -465,11 +540,11 @@ A *sub-agent* is another agent of the same run, which the orchestrator starts it
 
 ### Switching them on
 
-The five tools are one switch, **Sub-agents** (**The agent may start other agents and give them work.**), on the tab's **Sub-agents** page. It is on in a new session. `tureen run` without `--tools` has them, as a new session does. While the switch is on, the recipes the session's sub-agents may run are listed under it, under **Recipes sub-agents may run** (see [A recipe as a sub-agent](recipes.md#a-recipe-as-a-sub-agent)).
+The five tools are one switch, **Sub-agents** (**The agent may start other agents and give them work.**), under **Sub-agents** in the tab's side pane. It is on in a new session. `tureen run` without `--tools` has them, as a new session does. While the switch is on, the recipes the session's sub-agents may run are listed under it, under **Recipes sub-agents may run** (see [A recipe as a sub-agent](recipes.md#a-recipe-as-a-sub-agent)).
 
 **A session from an earlier version** keeps the tools it had. A session of the kind that was called Conductor, or an unsent draft of one, that named no tools of its own still has what it had then: Tureen's own tools and the plan, with no file tool and no sub-agents, until you switch them on. Tureen marked such sessions and drafts as it upgraded its database to version 37 (see [Schema history](data-and-upgrades.md#schema-history)). A session that named its tools keeps them, as any does.
 
-**Agents at once** (`limits.agents_at_once`, 3), on the **Tools** page of Preferences and the tab's **Limits** page under **Run Limits**, is how many sub-agents of a run may work at the same time, from 1 to 8. One more is refused, in words that tell the orchestrator to wait for one to end.
+**Agents at once** (`limits.agents_at_once`, 3), on the **Tools** page of Preferences and under **Limits** in the tab's side pane, among the **Run Limits**, is how many sub-agents of a run may work at the same time, from 1 to 8. One more is refused, in words that tell the orchestrator to wait for one to end.
 
 ### In the timeline
 
@@ -499,15 +574,15 @@ The agents of a run with a working folder share its folders: their changes of fi
 
 ## The plan
 
-The orchestrator may write its plan as a document, with **Write a Plan** (`write_plan`), which you read in a window of its own and comment on, and keep a short list of the steps of its task, with **Keep a Plan** (`update_plan`), which it marks as it goes. Both are on the tab's **Plan** page, and a later run of the session carries them on. With **Plan first** (`approval.plan_first`) on, a run reads and plans before it changes anything, and goes on once you approve the plan; the role `planner` may name a model of its own for that part. The orchestrator may also ask you a question with options to pick from, with **Ask a Question** (`ask_user`). All of it, sub-agents' plans and the command line among it, is on its own page: [Planning](planning.md).
+The orchestrator may write its plan as a document, with **Write a Plan** (`write_plan`), which you read in a window of its own and comment on, and keep a short list of the steps of its task, with **Keep a Plan** (`update_plan`), which it marks as it goes. Both are under **Plan** in the tab's [side pane](#the-side-pane), and a later run of the session carries them on. With **Plan first** (`approval.plan_first`) on, a run reads and plans before it changes anything, and goes on once you approve the plan; the role `planner` may name a model of its own for that part. The orchestrator may also ask you a question with options to pick from, with **Ask a Question** (`ask_user`). All of it, sub-agents' plans and the command line among it, is on its own page: [Planning](planning.md).
 
 ## Session settings
 
-The **Models**, **Asking** and **Limits** pages set what this session's runs may do. Before the first run, what they hold is kept with the draft and sent with it.
+**Models**, **Asking** and **Limits**, in the tab's [side pane](#the-side-pane), set what this session's runs may do. Before the first run, what they hold is kept with the draft and sent with it.
 
 - **Roles**, on **Models**: a host and model for each role, for this session only. **Default** keeps the binding from Preferences, which the row names.
 - **Allowed Models**, on **Models**: **Only These Models** (**This session may use only the models chosen here.**) limits the session to the hosts and models you add with **Add Model** (**Every model** of a host, or one model). The list can only narrow the models Tureen allows; by default every model of every host is allowed.
-- **Asking**: **Ask a Question** (see [Questions with options](planning.md#questions-with-options)), and when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands** and **Network access**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**. A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
+- **Asking**: when to ask for this session's calls, by class: **Paid hosts**, **Reading**, **Writing files**, **Running commands**, **Network access** and **Web search by the host**, each **Allow Without Asking**, **Ask Once per Run** or **Ask Every Time**. A session may set these looser or stricter than Preferences. In a run with a working folder, a change to a file in a granted folder is asked about by the folder's trust level instead of **Writing files** (see [Granting a folder](os-agent.md#granting-a-folder)).
 - **Limits**: each of the [limits](#limits), for this session's runs, higher or lower than in Preferences. A row shows what the session's runs go by. One you change is the session's own, whatever Preferences says later, until **Reset to Default** on its row gives the session what Preferences says again. The warning under an **Unlimited** row goes by the session's own cost budget and time limit where it has them, and by Preferences' where it does not.
 
 Refusals, **Never Allow** rules, the allowed models and the limits always hold.
@@ -520,10 +595,10 @@ A *saved agent* is a name, a few words of description, and what a tab is set to,
 - **Thinking**, where it is not **Model default**, **Speed**, where it is **Fast**, and **Reply Detail**, where it is not **Automatic**;
 - the **Instructions**, where the tab has its own;
 - **Memory**, where it is switched off (see [Memory](#memory));
-- the tools on the **Tools** page, and **Plan tool** and **Sub-agents**, where they differ from a new tab's;
+- the tools switched on under **Tools** in the tab's side pane, and **Plan tool**, **Ask a Question** and **Sub-agents**, where they differ from a new tab's;
 - the recipes sub-agents may run, by their names;
-- what the **Skills** page says of [skills](skills.md#choosing), by their names;
-- the session's **Roles** and **Allowed Models**, and its own settings, those of the **Asking** and **Limits** pages among them.
+- what **Skills** in the tab's side pane says of [skills](skills.md#choosing), by their names;
+- the session's **Roles** and **Allowed Models**, and its own settings, those under **Asking** and **Limits** and its [four more instructions](#four-more-instructions) among them.
 
 **It holds no folder and no task.** The working folder and the further folders are chosen in the tab each time, and a task kept with its settings is a [recipe](recipes.md).
 
@@ -535,7 +610,7 @@ A *saved agent* is a name, a few words of description, and what a tab is set to,
 
 ### Choosing one
 
-The drop-down at the start of the agent's row offers the two built-in agents first, **Agent** and **Small Model**, then each saved agent by name. **Small Model** is for a small model on your own computer: five file tools, short instructions, no skills and lower limits, as [its page](small-models.md#the-small-model-agent) says. **Choosing one copies its settings into the tab** and asks nothing: its model, Thinking, instructions and tools, the recipes its sub-agents may run, and the session's roles, allowed models and settings. The folders and the task are never touched. An agent that names no model gives the tab the model bound to the role `orchestrator`, its own binding first. Choosing **Agent** puts back a new tab's settings, and with either built-in agent the model chosen stays. What a choice could not copy is said in a line over the pages:
+The drop-down at the start of the agent's row offers the two built-in agents first, **Agent** and **Small Model**, then each saved agent by name. **Small Model** is for a small model on your own computer: five file tools, short instructions, no skills and lower limits, as [its page](small-models.md#the-small-model-agent) says. **Choosing one copies its settings into the tab** and asks nothing: its model, Thinking, instructions and tools, the recipes its sub-agents may run, and the session's roles, allowed models and settings. The folders and the task are never touched. An agent that names no model gives the tab the model bound to the role `orchestrator`, its own binding first. Choosing **Agent** puts back a new tab's settings, and with either built-in agent the model chosen stays. What a choice could not copy is said in a line over the folders:
 
 - **The agent’s model, …, is not here, so the model chosen stays.**, where its host does not list that model;
 - **Left out, as no saved prompt recipe has its name: ….**, where a recipe it names was renamed or deleted since it was kept.
@@ -545,10 +620,10 @@ The drop-down is off while a run is sent, while the tab loads, and while the ses
 **It is a copy.** The session keeps which agent it took its settings from, and when that agent was last changed, but a later change to the agent never reaches it by itself:
 
 - **A mark,** • after the drop-down (**This tab’s settings differ from the saved agent’s.**), shows while the tab's settings differ from the agent's as it is now. **More Actions** then offers **Save Changes to “…”**, which keeps the tab's settings in that agent; **Save as Agent…** keeps them as another. **Agent** and **Small Model** have no mark, and cannot be changed, renamed or deleted.
-- **Changed since:** a line over the pages says **“…” has changed since this tab took its settings.**, with **Use Its New Settings**, which copies the agent in again as it is now. A rename, or new words of description alone, is taken quietly, with no line.
+- **Changed since:** a line over the folders says **“…” has changed since this tab took its settings.**, with **Use Its New Settings**, which copies the agent in again as it is now. A rename, or new words of description alone, is taken quietly, with no line.
 - **Deleted:** the line says **“…” was deleted. This tab keeps the settings it took from it.**
 
-**Its settings become the session's own,** as those of the **Asking** and **Limits** pages are, so they may be looser than Preferences, as a session's may. An agent saved in the window holds what you set; one imported is checked against Preferences as it is imported, and not again: a setting made stricter in Preferences later does not change the agent, and choosing it gives the session the agent's value.
+**Its settings become the session's own,** as those under **Asking** and **Limits** are, so they may be looser than Preferences, as a session's may. An agent saved in the window holds what you set; one imported is checked against Preferences as it is imported, and not again: a setting made stricter in Preferences later does not change the agent, and choosing it gives the session the agent's value.
 
 ### In the sidebar
 
@@ -604,7 +679,7 @@ In the Flatpak on GNOME 50, a reply that finished with nobody attached and a run
 
 ### With the window closed
 
-Quitting with runs working asks first: **Quit** leaves them working in Tureen's background service after the window closes, and **Stop and Quit** stops them; closing a tab stops its working run, as above. A run working when the background service is ended, as at a logout or a shutdown, is closed as interrupted, and says so. In the Flatpak, `flatpak kill` ends it with no chance to close its runs: a run it cut off shows as failed, interrupted, at the next start. An install alone leaves the background service and its runs going. Starting Tureen after an update, or after another build of the same version was installed, takes the background service over: a run working then is closed as interrupted, and says by which, while one waiting for an answer stays as it waits. A command of a later version, or of another build, asks it to make way only when nothing is using it ([Another version running](command-line.md#another-version-running)). In the Flatpak, GNOME's Background Apps list did not show Tureen while its background service worked with the window closed (GNOME 50 with xdg-desktop-portal 1.21.1).
+Quitting with runs working asks first: **Quit** leaves them working in Tureen's background service after the window closes, and **Stop and Quit** stops them; closing a tab stops its working run, as above. One that uses a ChatGPT plan ends with the window even at **Quit**, unless you [let it go on](hosts-and-providers.md#when-tureen-asks-before-using-the-plan). A run working when the background service is ended, as at a logout or a shutdown, is closed as interrupted, and says so. In the Flatpak, `flatpak kill` ends it with no chance to close its runs: a run it cut off shows as failed, interrupted, at the next start. An install alone leaves the background service and its runs going. Starting Tureen after an update, or after another build of the same version was installed, takes the background service over: a run working then is closed as interrupted, and says by which, while one waiting for an answer stays as it waits. A command of a later version, or of another build, asks it to make way only when nothing is using it ([Another version running](command-line.md#another-version-running)). In the Flatpak, GNOME's Background Apps list did not show Tureen while its background service worked with the window closed (GNOME 50 with xdg-desktop-portal 1.21.1).
 
 ## Who may answer
 

@@ -1,5 +1,5 @@
-"""The agent tab's Skills page (step 13, WP-304): the skills a run in this tab would be offered and what the session chooses
-of each, with one switch at its head for skills as a whole.
+"""The Skills panel of the agent tab's side pane (step 13, WP-304; in the pane since step 22, WP-420): the skills a run in
+this tab would be offered and what the session chooses of each, with one switch at its head for skills as a whole.
 
 **What it lists** is `skills/list` with the tab's working folder, read on a worker (`read`): once the page is shown, again
 each time it is shown and on the engine's notices of skills and of folders (`again`), on another working folder
@@ -74,7 +74,7 @@ class SkillRow(Adw.ActionRow):
         self.choice: Optional[Gtk.DropDown] = None
         self.setting = False
         self.source = Gtk.Label(label=_('This folder'), visible=False, valign=Gtk.Align.CENTER,
-                                css_classes=['dim-label', 'caption'])
+                                ellipsize=Pango.EllipsizeMode.END, css_classes=['dim-label', 'caption'])
         if hidden:
             self.set_sensitive(False)
             return
@@ -115,7 +115,7 @@ class SkillsPage(Gtk.Box):
 
     def __init__(self, engine: Any, call: Callable, changed: Callable[[], Any], listed: Callable[[], Any],
                  present: Callable[[Adw.Dialog], Any]) -> None:
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_start=12, margin_end=12)
         self.engine, self.call = engine, call
         self.changed, self.listed, self.present = changed, listed, present
         self.closed = False
@@ -299,7 +299,7 @@ class SkillsPage(Gtk.Box):
             # Translators: {0} is a folder; “these choices” are those of the page, of each skill.
             said = _('Runs in {0} and the folders in it start with these choices.').format(visible_line(grant['path']))
         elif self.folder is None:
-            said = _('Choices are kept for a granted folder. Choose a working folder on the Folders page first.')
+            said = _('Choices are kept for a granted folder. Choose a working folder under the task first.')
         else:
             said = self.unread or _('No granted folder holds the working folder, so no choice can be kept for it.')
         self.keep_row.set_subtitle(said)

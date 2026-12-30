@@ -120,7 +120,7 @@ class SaveDialog(RecipeDialog):
     """See the module. Made with `steps` (`saving.Call`s) or with `prompt` (`{prompt, system, tools, settings,
     allowed, roles, skills}`, `skills` the names its run is offered: tools that name a tool for files and commands save
     a recipe that works in a folder, which says so under Changes); `leaves`, that the run has a tool no recipe has
-    (`presets.ASKED_FOR`), said there too; `saved(recipe)` once one is stored."""
+    (`presets.CREATE_SKILL`), said there too; `saved(recipe)` once one is stored."""
 
     def __init__(self, engine, directory, call: Callable, saved: Callable, name: str = '',
                  steps: Optional[list] = None, prompt: Optional[dict] = None, leaves: bool = False) -> None:

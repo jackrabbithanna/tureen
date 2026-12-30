@@ -36,15 +36,16 @@ from src.settings_store import BUILTIN_ROLES
 from src.runtime import Runtime
 from src import search_reader, settings_policy, settings_registry
 from src.settings_descriptors import Descriptor, Group, Page, Registry
-from src.settings_registry import MCP_COLLECTIONS, MCP_TOOLS, OWN_INSTRUCTIONS, OWN_INSTRUCTIONS_BYTES
+from src.settings_registry import (DELEGATING_INSTRUCTIONS, LATER_TASK_INSTRUCTIONS, MCP_COLLECTIONS, MCP_TOOLS,
+                                   OWN_INSTRUCTIONS, OWN_INSTRUCTIONS_BYTES, PLANNING_INSTRUCTIONS, SUMMARY_INSTRUCTIONS)
 from src.tools import RISKS
 from src.widgets import setting_rows
 from src.widgets import mcp_clients
 from src.tools.diagram import client_tools
 from src.tools.registry import CLIENTS
 from src.widgets.mcp_clients import McpCollections, McpHttp, McpModels, McpTools
-from src.widgets.own_instructions import OwnInstructions
-from src.widgets.session_guards import ASKING
+from src.widgets.own_instructions import AgentWords, OwnInstructions
+from src.widgets.session_guards import RISK_ASKING
 from src.widgets.setting_rows import SettingRow
 from src.window import TureenWindow
 from provider_fixture import provider_patch
@@ -522,9 +523,9 @@ class PreferencesWindowTests(unittest.TestCase):
         self.assertEqual(self.window.get_dialogs().get_n_items(), 1)
         self.assertIs(self.window.preferences, dialog)
         # The dialog's, the two models' rows (WP-209), quick ask's key's (WP-211), the MCP clients page's tool
-        # switches', the instructions for every agent (WP-373), collections' (WP-361), agents' (WP-360) and HTTP's, and the Folders page's mode and folder list (which reads the folders again when
+        # switches', the instructions for every agent (WP-373), the texts an agent is given (WP-431), collections' (WP-361), agents' (WP-360) and HTTP's, and the Folders page's mode and folder list (which reads the folders again when
         # `agent.network_ports` changes, WP-192).
-        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 11)
+        self.assertEqual(len(self.context.directory._listeners['settings']), subscribers + 12)
         # What the app reads: the General page with the default host and the models, and the Tools page with the
         # built-in roles' models and the policy.
         roles = next(row for row in dialog.column_rows if isinstance(row, RolesList))
@@ -544,10 +545,14 @@ class PreferencesWindowTests(unittest.TestCase):
                                           # The settings file (WP-229): its export, its import, and the imports
                                           # that wait, a row hidden while none does.
                                           'Export Settings', 'Import Settings', '0 imports wait for confirmation',
-                                          *[name for name, _kind in BUILTIN_ROLES], *asking,
+                                          *[name for name, _kind in BUILTIN_ROLES],
+                                          # The texts an agent is given (WP-431): each a row that unfolds, whose title is
+                                          # also that of the row it is headed by.
+                                          *(title for title in ('Planning', 'Delegating', 'A Later Task', 'Summarising')
+                                            for _row in range(2)), *asking,
                                           # A limit that may be unlimited has its warning's row under it, with
                                           # no title (WP-325).
-                                          'Approval wait (seconds)', 'Plan first',
+                                          'Web search by the host', 'Approval wait (seconds)', 'Plan first',
                                           # The limits, in their five groups (WP-328).
                                           'Maximum turns', '', 'Maximum tool calls', '', 'Tool calls at once',
                                           'Agents at once', 'Rounds of tool calls in a chat', '', 'Cost budget',
@@ -694,7 +699,7 @@ class PreferencesWindowTests(unittest.TestCase):
 WHEN = r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}'
 # The groups of the General and Tools pages and the Memory page (WP-375; its own tests are `test_memory_page`), then the MCP clients page's.
 TOOLS_GROUPS = ['Hosts', 'Models', 'Notifications', 'Desktop Search', 'Command Line', 'Settings File',
-                'Roles', 'Your Instructions', 'When to Ask', 'Run Limits', 'Reply Limits', 'Tool Result Limits',
+                'Roles', 'Your Instructions', 'Instructions for Agents', 'When to Ask', 'Run Limits', 'Reply Limits', 'Tool Result Limits',
                 'Skill and Instruction Limits', 'Compact Limits', 'Rules', 'Notes']
 MCP_GROUPS = ['Tools', 'Models', 'Collections', 'Agents', 'When to Ask', 'Limits', 'Rules', 'HTTP']
 # The MCP servers page's (WP-156; its own tests are `test_mcp_servers_page`).
@@ -812,7 +817,7 @@ class ToolsPageTests(PageCase):
     def test_the_limits_stand_in_five_groups_each_row_with_its_default_and_a_way_back_to_it(self):
         # WP-328: each row's title with the default it says: its help's own figure, or the words after its help.
         table = {
-            'Run Limits': [('Maximum turns', '50'), ('Maximum tool calls', '100'), ('Tool calls at once', '4'),
+            'Run Limits': [('Maximum turns', 'Unlimited'), ('Maximum tool calls', 'Unlimited'), ('Tool calls at once', '4'),
                            ('Agents at once', '3'), ('Rounds of tool calls in a chat', '20'), ('Cost budget', 'None'),
                            ('Run time limit', 'None'), ('Host web searches in one request', 'The default is 5;'),
                            ('Commands left running in a run', 'The default is 4;')],
@@ -881,7 +886,7 @@ class ToolsPageTests(PageCase):
         self.enterContext(provider_patch('list_models', return_value=['test', 'other']))
         roles = self.roles()
         self.assertEqual(list(roles.pickers), [name for name, _kind in BUILTIN_ROLES])
-        # The planner's row says what the change of model at a plan's approval costs (WP-289), as the Models page's.
+        # The planner's row says what the change of model at a plan's approval costs (WP-289), as the Models panel's.
         said = {}
         row = roles.list.get_first_child()
         while row is not None:
@@ -1135,15 +1140,18 @@ class ToolsPageTests(PageCase):
 
     def test_a_limit_that_may_be_unlimited_keeps_its_bounds_and_empty_is_no_limit(self):
         # WP-325: a number within its bounds, 0 tool calls among them; empty says Unlimited, and reset is the default.
-        cases = {'limits.max_tool_calls': ('100', '0', '-1'), 'limits.max_turns': ('50', '1', '0'),
+        cases = {'limits.max_tool_calls': ('', '0', '-1'), 'limits.max_turns': ('', '1', '0'),
                  'limits.chat_tool_rounds': ('20', '50', '51')}
         for key, (default, good, bad) in cases.items():
             with self.subTest(key=key):
                 setting = self.row(key)
                 row = setting.row
-                pump_until(lambda: setting.loaded and row.get_text() == default and not setting.empty.get_visible())
+                pump_until(lambda: setting.loaded and row.get_text() == default
+                           and setting.empty.get_visible() == (not default))
                 self.assertEqual(setting.empty.get_label(), 'Unlimited')
-                self.assertTrue(row.get_tooltip_text().endswith(f'Empty means no limit. Default: {default}.'))
+                said = row.get_tooltip_text()
+                self.assertTrue(said.startswith(setting.descriptor.help()) and said.endswith(
+                    f' Default: {default or "Unlimited"}.'), said)
                 self.enter(row, bad)
                 pump_until(lambda: setting.error is not None)
                 self.assertEqual(self.stored(key), {})
@@ -1157,7 +1165,7 @@ class ToolsPageTests(PageCase):
                 self.assertIsNone(self.settings.resolve(key, 'tab').value)
                 setting.reset.emit('clicked')
                 pump_until(lambda: self.stored(key) == {} and row.get_text() == default
-                           and not setting.empty.get_visible())
+                           and setting.empty.get_visible() == (not default) and not setting.reset.get_visible())
 
     def test_an_unlimited_limit_warns_until_a_budget_or_a_time_limit_is_set(self):
         self.dialog.set_visible_page_name('tools')
@@ -1169,6 +1177,10 @@ class ToolsPageTests(PageCase):
                 # Under its own row.
                 self.assertIs(self.row(key).row.get_next_sibling(), note)
                 self.assertEqual(label_texts(note), [settings_policy.unstopped_words(key)])
+                # Empty by Tureen's own default, no warning (WP-410): a person sets a number, then empties it.
+                self.enter(self.row(key).row, '6')
+                pump_until(lambda: self.stored(key) == {'': 6} and self.row(key).row.get_text() == '6')
+                self.assertFalse(note.get_visible())
                 self.enter(self.row(key).row, '')
                 pump_until(lambda: note.get_visible())
                 self.assertEqual([other for other in notes if notes[other].get_visible()], [key])
@@ -1652,12 +1664,12 @@ class McpClientsPageTests(PageCase):
 
     def test_the_page_has_its_groups_and_the_mcp_profile_s_own_rows(self):
         self.assertEqual(groups(self.dialog), [*TOOLS_GROUPS, *MCP_GROUPS, *SERVERS_GROUPS, *FOLDERS_GROUPS])
-        self.assertEqual(list(self.dialog.profile_rows), [*ASKING, 'limits.max_tool_calls', 'limits.cost_budget'])
+        self.assertEqual(list(self.dialog.profile_rows), [*RISK_ASKING, 'limits.max_tool_calls', 'limits.cost_budget'])
         page = next(page for page in self.dialog._pages.values() if page.get_name() == 'mcp')
         self.assertEqual(page.get_title(), 'MCP Clients')
         # No row for calls at once: a client's calls run one at a time.
         self.assertNotIn('Tool calls at once', titles(page))
-        for key in ASKING:
+        for key in RISK_ASKING:
             self.assertEqual(self.mcp_row(key).profile, 'mcp')
         calls = self.mcp_row('limits.max_tool_calls')
         self.assertEqual((calls.row.get_text(), calls.reset.get_visible()), ('50', False))
@@ -1668,7 +1680,7 @@ class McpClientsPageTests(PageCase):
                          'The most one outside client may spend on paid hosts. Empty means no budget. Default: None.')
 
     def test_each_row_writes_the_mcp_profile_s_value_and_no_other(self):
-        for key in ASKING:
+        for key in RISK_ASKING:
             with self.subTest(key=key):
                 before = self.settings.resolve(key, 'tab').value
                 row = self.mcp_row(key)
@@ -1685,7 +1697,7 @@ class McpClientsPageTests(PageCase):
         calls.row.set_text('7')
         calls.row.get_delegate().emit('activate')
         pump_until(lambda: self.stored('limits.max_tool_calls') == {'mcp': 7})
-        self.assertEqual(self.settings.resolve('limits.max_tool_calls', 'tab').value, 100)
+        self.assertEqual(self.settings.resolve('limits.max_tool_calls', 'tab'), (None, 'default'))
         budget = self.mcp_row('limits.cost_budget').row
         budget.grab_focus()
         budget.set_text('2.5')
@@ -1693,7 +1705,7 @@ class McpClientsPageTests(PageCase):
         pump_until(lambda: self.stored('limits.cost_budget') == {'mcp': 2.5})
         self.assertIsNone(self.settings.resolve('limits.cost_budget', 'tab').value)
         # The rows for every profile are not touched.
-        self.assertEqual(self.row('limits.max_tool_calls').row.get_text(), '100')
+        self.assertEqual(self.row('limits.max_tool_calls').row.get_text(), '')
 
     def test_an_outside_client_s_calls_may_be_unlimited_with_the_warning_by_its_profile_s_values(self):
         # WP-325: a time limit, which is not checked for these calls, does not hide it.
@@ -1711,7 +1723,7 @@ class McpClientsPageTests(PageCase):
         pump_until(lambda: self.stored('limits.max_tool_calls') == {'mcp': None} and note.get_visible()
                    and calls.empty.get_visible())
         self.assertIs(calls.row.get_next_sibling(), note)
-        self.assertEqual(self.settings.resolve('limits.max_tool_calls', 'tab').value, 100)
+        self.assertEqual(self.settings.resolve('limits.max_tool_calls', 'tab'), (None, 'default'))
         self.assertFalse(any(other.get_visible() for other in self.dialog.unstopped.notes.values()))
         enter(budget.row, '3')
         pump_until(lambda: not note.get_visible())
@@ -1876,6 +1888,68 @@ class OwnInstructionsTests(PageCase):
                 own.apply.emit('clicked')
                 pump_until(lambda: own.notice.get_visible() and own.notice.get_text() == why)
                 self.assertEqual((own.text(), own.apply.get_sensitive(), self.stored(OWN_INSTRUCTIONS)), (text, True, {}))
+
+
+class AgentWordsTests(PageCase):
+    """The group Instructions for Agents of the Tools page (step 22, WP-431): the four texts for every agent."""
+
+    @property
+    def four(self):
+        found = next(row for row in self.dialog.column_rows if type(row) is AgentWords)
+        pump_until(lambda: found.loaded)
+        return found
+
+    def test_each_of_the_four_is_started_from_tureen_s_applied_shown_again_and_cleared(self):
+        four = self.four
+        self.assertEqual(list(four.rows), [PLANNING_INSTRUCTIONS, DELEGATING_INSTRUCTIONS, LATER_TASK_INSTRUCTIONS,
+                                           SUMMARY_INSTRUCTIONS])
+        self.assertFalse(any(words.row.get_expanded() for words in four.rows.values()))
+        self.dialog.set_visible_page_name('tools')
+        for key, words in four.rows.items():
+            with self.subTest(key=key):
+                default = self.settings.registry.get(key).default
+                apply, folded = four.apply[key], words.row.get_subtitle()
+                words.row.set_expanded(True)
+                pump_until(lambda: words.field.get_mapped() and words.from_default.get_mapped())
+                self.assertEqual((words.text(), words.count.get_text(), words.whose.get_text(), apply.get_sensitive()),
+                                 ('', '0 of 8,192 bytes used', 'Left empty, Tureen’s own text is used.', False))
+                words.from_default.emit('clicked')
+                self.assertEqual((words.text(), words.line.get_visible(), apply.get_sensitive(), self.stored(key)),
+                                 (default, False, True, {}))
+                words.field.get_buffer().set_text(f'Mine for {key}.')
+                apply.emit('clicked')
+                pump_until(lambda: self.stored(key) == {'': f'Mine for {key}.'} and not apply.get_sensitive())
+                self.assertEqual(words.row.get_subtitle(), f'{folded} · Your own')
+        self.dialog.force_close()
+        self.settle()
+        self.open()
+        four = self.four
+        for key, words in four.rows.items():
+            with self.subTest(key=key, again=True):
+                self.assertEqual(words.text(), f'Mine for {key}.')
+                words.field.get_buffer().set_text(' \n ')
+                self.assertTrue(words.line.get_visible())
+                four.apply[key].emit('clicked')
+                pump_until(lambda: self.stored(key) == {} and words.stored == '')
+                self.assertEqual((words.text(), four.apply[key].get_sensitive()), ('', False))
+
+    def test_a_text_refused_stays_in_its_field_with_why_and_a_change_made_elsewhere_leaves_an_edit(self):
+        four = self.four
+        words, other = four.rows[PLANNING_INSTRUCTIONS], four.rows[SUMMARY_INSTRUCTIONS]
+        other.field.get_buffer().set_text('Not applied.')
+        for text, why in (('x' * (OWN_INSTRUCTIONS_BYTES + 1),
+                           'agent.planning_instructions must be at most 8192 bytes of text; this is 8193.'),
+                          ('a\u202eb', 'agent.planning_instructions: holds a hidden character, U+202E. Remove it.')):
+            with self.subTest(why=why):
+                words.field.get_buffer().set_text(text)
+                self.assertEqual(words.count.has_css_class('error'), len(text) > OWN_INSTRUCTIONS_BYTES)
+                four.apply[PLANNING_INSTRUCTIONS].emit('clicked')
+                pump_until(lambda: words.notice.get_visible() and words.notice.get_text() == why)
+                self.assertEqual((words.text(), self.stored(PLANNING_INSTRUCTIONS), other.notice.get_visible()),
+                                 (text, {}, False))
+        self.context.engine.set_setting({'key': SUMMARY_INSTRUCTIONS, 'value': 'From elsewhere.'})
+        pump_until(lambda: other.stored == 'From elsewhere.')
+        self.assertEqual((other.text(), four.apply[SUMMARY_INSTRUCTIONS].get_sensitive()), ('Not applied.', True))
 
 
 class McpCollectionsPageTests(PageCase):

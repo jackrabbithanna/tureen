@@ -309,7 +309,7 @@ from ..model_summary import amount as _amount
 from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, NAMED, NETWORK, NEVER_OUTSIDE, READ, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
+from .types import (ARTIFACT_KINDS, INFO, NAMED, NETWORK, NEVER_OUTSIDE, READ, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
                     SENT, WRITE, Asking,
                     Caller, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted, how_to_read,
                     only_waited, result_bytes, uncounted)
@@ -362,8 +362,8 @@ def outside_of(tools: Optional[ToolSet], name: str) -> Optional[dict]:
 def outside_off(tool_context: ToolContext, name: str) -> bool:
     """Whether a run of an outside client (the `mcp` profile) calls a tool the user switched off for outside
     clients (`mcp_server.tools`, as the run started with it): the policy refuses it as switched off, whatever path
-    started the run, as the MCP server neither lists nor takes it. `read_resource` and the tools
-    that keep something in the library are never theirs (`NEVER_OUTSIDE`)."""
+    started the run, as the MCP server neither lists nor takes it. `read_resource`, the tools
+    that keep something in the library and the one that writes a skill are never theirs (`NEVER_OUTSIDE`)."""
     if tool_context.profile != 'mcp':
         return False
     if name in NEVER_OUTSIDE:
@@ -1134,7 +1134,8 @@ def _answer_of(option: str, facts: dict) -> policy.Answer:
     return policy.Answer(option, facts.get('tool', ''), facts.get('risk', ''), facts.get('hostId'), facts.get('model'),
                          facts.get('site'), facts.get('source'), facts.get('path'), facts.get('folder'),
                          facts.get('command'), facts.get('contained'), facts.get('network'),
-                         bool(facts.get('reaches')), _reads_kept(facts)[0], _keeps_kept(facts)[0])
+                         bool(facts.get('reaches')), _reads_kept(facts)[0], _keeps_kept(facts)[0],
+                         facts.get('covers') is True)
 
 
 def _work(risk: Risk) -> dict:
@@ -2418,6 +2419,10 @@ class Executor:
             notes += note_list(preview.words)
             message = preview.message or message
             boxes = [dict(box) for box in preview.boxes]
+        if verdict.covers:  # a command under Ask Once per Run: what the one yes covers (`policy`, "Answers")
+            facts['covers'] = True
+            notes.append({'kind': INFO, 'text': _('If you allow it, this run’s later commands run without asking too, '
+                                                  'in the sandbox or not and with the network or not.')})
         if boxes:
             facts['boxes'] = boxes
         if notes:

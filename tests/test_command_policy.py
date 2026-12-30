@@ -17,6 +17,7 @@ from src.tools.paths import Folders, Grant, Where
 from src.tools.policy import (ALLOW_ALWAYS, ALLOW_ONCE, ALLOW_RUN, BLOCKED, BY_ANSWER, BY_CONTAINED, BY_RULE,
                               BY_SETTING, BY_TYPED, BY_UNASKED, CHAT, DENY, NOBODY, REJECT_ALWAYS, REJECT_ONCE,
                               TERMINAL_OPTIONS, Allow, Answer, Ask, Call, Limit, Refuse, check)
+from src.tools.types import Script
 from test_tool_executor import ExecutorCase, call, ours
 from tool_kit import Execute, shell_call
 
@@ -360,9 +361,9 @@ def denies(line, rules):
 
 
 def command_call(line, contained=False, network=False, rules=(), tool_rules=(), kind='agent', profile='tab',
-                 can_ask=True, values=None, ask_every=False, where=None, **facts):
+                 can_ask=True, values=None, ask_every=False, where=None, script=None, **facts):
     return Call(EXECUTE_TOOL, Risk(EXECUTE, where=where, command=line, contained=contained, network=network,
-                                   ask_every=ask_every), {}, kind, profile,
+                                   ask_every=ask_every, script=script), {}, kind, profile,
                 settings() if values is None else values, can_ask=can_ask, source='os', rules=tool_rules,
                 command_rules=matching(line, rules), command_denies=denies(line, rules), **facts)
 
@@ -381,6 +382,8 @@ def seen(verdict):
 TYPED = {'kind': 'tool', 'profile': 'cli', 'typed': True}
 READ_ONLY_FOLDER = Where('/w/locked', Grant('/w/locked', 'read_only', 2))
 NPM = rule(1, ('npm', 'test'))
+KINDS = (('inside with the network', {'contained': True, 'network': True}),
+         ('outside', {'contained': False, 'network': False}))
 
 
 def check_rows():
@@ -509,12 +512,30 @@ def check_rows():
         ('yes execute never covers a command', command_call('npm publish', profile='cli',
                                                             yes=frozenset({EXECUTE})),
          ('ask', TERMINAL_OPTIONS, None)),
-        # Answers: once per run by source and containment; for this run by the same line.
+        # Answers: once per run by source, for each later command where the question said so (WP-410), else by
+        # containment and network too; for this run by the same line.
         ('once_per_run after a yes to another command of the source', command_call(
             'make', values=settings(execute=ONCE_PER_RUN),
             answers=(Answer(ALLOW_ONCE, 'kit_execute', EXECUTE, source='os', command='npm test', contained=False,
                             network=False),)), ('allow', BY_ANSWER, ())),
-        ('once_per_run not after a yes inside the sandbox', command_call(
+        *((f'once_per_run after a yes that covers later ones: {first}, then {then}', command_call(
+            'make', values=settings(execute=ONCE_PER_RUN), **later,
+            answers=(Answer(ALLOW_ONCE, 'kit_execute', EXECUTE, source='os', command='npm test', covers=True, **asked),)),
+           ('allow', BY_ANSWER, ()))
+          for first, asked in KINDS for then, later in KINDS if first != then),
+        ('once_per_run not for a skill\'s command after a yes that covers later ones', command_call(
+            'make', values=settings(execute=ONCE_PER_RUN), script=Script('pdf', 'run.sh', None, True),
+            answers=(Answer(ALLOW_ONCE, 'kit_execute', EXECUTE, source='os', command='npm test', contained=True,
+                            network=True, covers=True),)), ('ask', BARE, None)),
+        ('once_per_run not after a yes of another source that covers later ones', command_call(
+            'make', values=settings(execute=ONCE_PER_RUN),
+            answers=(Answer(ALLOW_ONCE, 'kit_execute', EXECUTE, source='kit', command='make', contained=False,
+                            network=False, covers=True),)), ('ask', PREFIXED, ('make',))),
+        ('once_per_run not after a no that would have covered later ones', command_call(
+            'make', values=settings(execute=ONCE_PER_RUN),
+            answers=(Answer(REJECT_ONCE, 'kit_execute', EXECUTE, source='os', command='npm test', contained=False,
+                            network=False, covers=True),)), ('ask', PREFIXED, ('make',))),
+        ('once_per_run not after a yes inside the sandbox whose question did not say so', command_call(
             'make', values=settings(execute=ONCE_PER_RUN),
             answers=(Answer(ALLOW_ONCE, 'kit_execute', EXECUTE, source='os', command='make', contained=True,
                             network=True),)), ('ask', PREFIXED, ('make',))),

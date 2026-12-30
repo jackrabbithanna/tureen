@@ -7,8 +7,9 @@ arguments are its own text (`Tool.as_written`): the card shows them as the log h
 
 **Who has it.** It is registered as a placeholder under the source `agents` (`tools.registry.AGENTS`), which a typed call
 (`tureen tools call create_skill`) reaches and which refuses in words; the loop puts the live one in its place for the run's
-first agent, where the run is offered skills and its model calls tools (`agent.loop`). It is on in no default
-(`presets.ASKED_FOR`): the person switches it on. Never a sub-agent's, a recipe's, a chat's or an outside client's.
+first agent, where the run is offered skills and its model calls tools (`agent.loop`). It is in the one default (`presets.AGENT`),
+and the person may switch it off. Never a sub-agent's, a recipe's, a chat's or an outside client's, nor in a run of an agent such
+a client started, whatever the agent names (`tools.types.NEVER_OUTSIDE`).
 
 **Before the question** (`before_check`) the arguments are checked (`skills.making`) and the skill is unpacked, read and checked
 by the engine (`engine.skill_making`), which lets go of it at once. What cannot be installed ends the call as an error in words,
@@ -167,7 +168,7 @@ def create_tools() -> list:
 
 
 def listing() -> dict:
-    """The tool as an agent's view lists it for a switch of its own, off until the person turns it on."""
+    """The tool as an agent's view lists it for a switch of its own."""
     return {'name': NAME, 'title': _('Create skills'),
             'description': _('The agent may write a new skill for your library. You are asked about each one.')}
 

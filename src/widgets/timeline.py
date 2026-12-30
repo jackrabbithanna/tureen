@@ -1382,7 +1382,7 @@ _PLAN_MARKS = {run_words.COMPLETED: '✓', run_words.IN_PROGRESS: '▶', run_wor
 
 
 class PlanDrawing(Gtk.Box):
-    """An agent's plan as it stands, the one drawing of the timeline's row (`PlanRow`) and the agent tab's Plan page
+    """An agent's plan as it stands, the one drawing of the timeline's row (`PlanRow`) and the agent tab's Plan panel
     (`plan_page`): a heading (`Plan`, or a sub-agent's name) with how many steps are done; a note under it where one
     is set (a sub-agent's state); the explanation where there is one; then each step on a line, its mark for its
     status (said to a reader of the screen in words, `run_words.plan_status_words`) and its text, cleaned as text
@@ -1393,6 +1393,7 @@ class PlanDrawing(Gtk.Box):
         self.top = Gtk.Box(spacing=12, accessible_role=Gtk.AccessibleRole.GROUP)
         self.heading = _caption('', 'caption-heading')
         self.heading.set_hexpand(True)
+        self.heading.set_width_chars(8)  # beside the count in the side pane at its narrowest
         self.count = _caption('', 'dim-label')
         self.top.append(self.heading)
         self.top.append(self.count)
@@ -2025,7 +2026,7 @@ class Timeline(Gtk.Overlay):
         self._nodes[item_id] = node
         row_kind = _message_kind(fields) if kind == rd.MESSAGE else _ROW_OF.get(kind)
         if kind == rd.ACTIVITY and fields.get('activityType') in (run_words.PLAN_DOCUMENT, run_words.NAMED_DIAGRAM):
-            self._plans_touched[task_id or ''] = None  # the Plan page draws it (WP-331)
+            self._plans_touched[task_id or ''] = None  # the Plan panel draws it (WP-331)
         if kind == rd.ACTIVITY and reply_so_far(fields) is not None:
             row_kind = None  # drawn in its call's card
             self._reply_told(node)

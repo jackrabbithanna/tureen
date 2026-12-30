@@ -10,8 +10,9 @@ source (`registry.NAMED_ONLY`): an agent's run's sources name it (`agent.presets
 recipe's, whose default has not; a new chat starts with it on (`widgets.options_panel`, WP-379).
 
 Asked once for a run: before the first request that would offer it, Tureen writes one call of it of its own (a
-permit, `Executor.permit`), which the policy checks as any call of the network class and asks about as Network
-access says; the permit's result says whether the run's requests offer the search. Left unanswered, it is refused so and
+permit, `Executor.permit`), which the policy checks as any call of the network class and asks about as Web search by the
+host says in the window (`approval.host_search`, never by default, WP-410) and as Network access says in a terminal and
+for an outside client; the permit's result says whether the run's requests offer the search. Left unanswered, it is refused so and
 the run goes on without the search (WP-379). In a chat, a turn that would ask goes by what a person answered in the turn
 before it on the same host, a yes or a no (`chat_run.ChatKind`). No one search can be stopped to ask. Each search the host made is written after the fact, as a call with its result (`Executor.host_calls`): the
 query its argument, what it found its result, marked as text from outside, counted against Maximum tool calls; when

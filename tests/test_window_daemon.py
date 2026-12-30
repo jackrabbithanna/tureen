@@ -704,6 +704,13 @@ class Pieces(unittest.TestCase):
         self.assertFalse(dialog.has_response('stop'))
         self.assertTrue(dialog.has_response('quit'))
 
+    @unittest.skipUnless(Gdk.Display.get_default(), 'GTK smoke tests require a display')
+    def test_a_quit_says_which_runs_end_with_the_window(self):
+        for working, ending, ends, others in ((2, 0, False, True), (2, 1, True, True), (2, 2, True, False)):
+            with self.subTest(ending=ending), patch('src.window_link.Adw.AlertDialog.present', lambda dialog, parent: None):
+                body = window_link.ask_about_runs(None, lambda stop: None, working, ending=ending).get_body()
+                self.assertEqual(('ChatGPT plan' in body, 'carry on' in body), (ends, others))
+
 
 class Unique(unittest.TestCase):
     def test_the_application_is_one_process_with_one_window(self):

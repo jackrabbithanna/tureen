@@ -206,8 +206,9 @@ from ..providers import (REFUSAL, ProviderError, RequestCancelled, carried_for, 
                          thinking_values)
 from ..records import MODEL_DEFAULT, WireOptions
 from ..settings_policy import MAX_MINUTES
-from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, LIST_SHARE, MAX_OUTPUT, MAX_RESULT, NOTIFY_AGENT_MESSAGE,
-                                 RESULT_SHARE, switched)
+from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, DELEGATING_INSTRUCTIONS, LATER_TASK_INSTRUCTIONS,
+                                 LIST_SHARE, MAX_OUTPUT, MAX_RESULT, NOTIFY_AGENT_MESSAGE, PLANNING_INSTRUCTIONS,
+                                 RESULT_SHARE, SUMMARY_INSTRUCTIONS, switched, words_of)
 from ..settings_store import ORCHESTRATOR, PLANNER
 from ..skills import offered
 from ..tools import contain, finding, paths, starting
@@ -700,6 +701,12 @@ def _counted(context, owner=None) -> tuple:
     return previous, 1.0 if previous is not None else contexts.ratio(contexts.before(earlier))
 
 
+def _over_http(connection):
+    """A stretch's `connection` for a request that is no reply of the run's own conversation (a summary, an answer to a
+    server's question): on a ChatGPT plan it goes over HTTP, and not on the run's own WebSocket (`chatgpt_lines`)."""
+    return replace(connection, seat=None) if connection.kind == 'chatgpt' else connection
+
+
 def _loaded(connection, model: str, cancel) -> Optional[int]:
     """The context the host says `model` is loaded with now (Ollama's running models, `/api/ps`); None where it
     lists no such model or no size, or cannot be asked. Asking loads nothing."""
@@ -1073,7 +1080,7 @@ class AgentKind(RunKind):
         """The run's tools, system prompt, thinking, speed, Reply Detail, folders, the recipes its sub-agents may run
         (`agentRecipes`), what is chosen of skills (`skills`) and whether it has notes (`memory`), fixed as it starts: the request's; else, in an agent's
         session, the session's settings' (`presets.requested`); else the default (`presets.default_tools`, with the
-        loop's own tools it has on: the plan and the tools of sub-agents) of the preset the request or the session names
+        loop's own tools it has on: the plan, the tools of sub-agents and the one that writes a skill) of the preset the request or the session names
         (old data, `presets.stored`), or the one default; the system prompt then left out (its setting is read from the
         run's settings), thinking at the model's default, Standard speed, Automatic detail, no folder, no recipe and nothing chosen of
         skills. The folders are taken together: a request that names one names the run's. Where the run has no working
@@ -1215,7 +1222,7 @@ class AgentKind(RunKind):
         `draw_diagram` with it (`presets.with_document`, WP-330, WP-401). `read_resource` is left out, neither offered nor known, in a run with no server
         whose resources are switched on, so that such a run pays nothing for it, and `notify` while its switch is off
         (WP-372), and those of the notes kept between sessions while the run has none (`offers_memory`, WP-374); and all of
-        these and the tools that keep something in the library (`NEVER_OUTSIDE`) in one of an outside client's (`profile`),
+        these, the tools that keep something in the library and the one that writes a skill (`NEVER_OUTSIDE`) in one of an outside client's (`profile`),
         whatever its record names (WP-366, WP-370)."""
         registry = self.app.tools
         mode = self._mode()
@@ -1395,7 +1402,8 @@ class AgentKind(RunKind):
         child = owners.of(context) is not None
         # Each decided from the record's tools switched on (`ToolSet.names`, held back or not), which no stretch of a
         # run changes: the same bytes in every request of it.
-        part = subagents.words(child, presets.works_in_folders(record), plans.NAME in tools.names()) \
+        part = subagents.words(child, presets.works_in_folders(record), plans.NAME in tools.names(),
+                               words_of(context.settings, DELEGATING_INSTRUCTIONS)) \
             if child or subagents.SPAWN in tools.names() else None
         agents = getattr(context, 'agents', None)
         if part is not None and not child and isinstance(agents, subagents.Agents):
@@ -1404,7 +1412,8 @@ class AgentKind(RunKind):
         # While the run plans first and its plan is not approved (WP-285): its instructions, gone once it is, the
         # one change of the system prompt within a run.
         planning = (plan_first.CHILD if child else plan_first.instructions(
-            asks.NAME in tools.names(), self.writes_document(context, tools))) \
+            asks.NAME in tools.names(), self.writes_document(context, tools),
+            words_of(context.settings, PLANNING_INSTRUCTIONS))) \
             if self.planning(context) else None
         system = system_prompt(editable if isinstance(editable, str) else '',
                                self._roles(context) if asks_models(tools) else None,
@@ -1618,7 +1627,7 @@ class AgentKind(RunKind):
         if owner is not None:
             # No children of children, no question of a sub-agent's (WP-290), no skill it writes (WP-312), no
             # notification it sends (WP-372) and no note it keeps or forgets (WP-374), whatever its record names.
-            tools = tools.without((*subagents.NAMES, asks.NAME, *presets.ASKED_FOR, NOTIFY, REMEMBER, FORGET))
+            tools = tools.without((*subagents.NAMES, asks.NAME, create_skill.NAME, NOTIFY, REMEMBER, FORGET))
         else:
             # The skill it writes (WP-312), where the run has it on, is offered skills and asks a model that calls tools.
             if create_skill.NAME in tools and not tools.is_off(create_skill.NAME) and not (
@@ -1866,12 +1875,13 @@ class AgentKind(RunKind):
         stretch's window cannot differ."""
         not_asked = ev.tureen_metadata(asked=False) if fresh else None
         try:
-            action = 'subagent' if owners.of(context) is not None else None
+            agent = owners.of(context)
+            action = 'subagent' if agent is not None else None
             if action is None and self.planning(context) and isinstance(self._planner(context), dict):
                 action = 'planner'
             host, connection, sees, details = check_target(
                 self.app, target, wire, images, cancel, documents, getattr(context, 'plan_access', None),
-                action)
+                action, agent)
             wire, sizes = with_sizes(self.app, connection, target['model'], details, wire, context.settings, cancel)
             if connection.kind == 'chatgpt' and context.settings.get(MAX_OUTPUT):
                 connection.capabilities.require(WireOptions(options={'num_predict': context.settings[MAX_OUTPUT]}), host)
@@ -1993,7 +2003,8 @@ class AgentKind(RunKind):
                 document['run_id'] != found.task_id and context.began_after(document['run_id'], found.task_id))
             text, held = self._held_text(context, stretch, document['text'], finished)
             value = plan_document.given(value, document, text, context.plan_approval(), finished,
-                                        not self.plan_denied(context, plan_document.NAME))
+                                        not self.plan_denied(context, plan_document.NAME),
+                                        words_of(context.settings, LATER_TASK_INSTRUCTIONS))
         if self.draws(context, stretch.tools):
             value = draw_diagram.noted(value, [row for row in context.named_diagrams() if row['run_id'] != context.task_id])
         self._emit_given(context, value, held)
@@ -2378,14 +2389,15 @@ class AgentKind(RunKind):
         """Summarise the older part of what `request` would send, for a context of `limit` tokens
         (`agent.summary.make`): None once the summary is written; `helpless()` where there is too little to win;
         `ended(words)` where it could not be made; or the run's stop. One made early (`agent.summary.EARLY`) is worked
-        out for less (`early_limit`); the outline of one asked for has the person's `words`. The stretch's own model
+        out for less (`early_limit`); its outline is the run's (`agent.summary_instructions`), and one asked for has the
+        person's `words` after it. The stretch's own model
         writes it, or the one the run's settings name (`agent.summary.chosen`), counted in use while it does. `trimmed`:
         the tokens trimming took out of that part just before (`agent.summary.Whole`)."""
         owner = owners.of(context)
         details, found = self._details(context, state(context, owner=owner)[2])
-        way = summaries.Way(summaries.outline_with(summaries.OUTLINE, words), summaries.ASK,
+        way = summaries.Way(summaries.outline_with(words_of(context.settings, SUMMARY_INSTRUCTIONS), words), summaries.ASK,
                             summaries.share_kept(reason, context.settings), reason)
-        by = summaries.Writer(stretch.connection, stretch.model, stretch.details, stretch.wire,
+        by = summaries.Writer(_over_http(stretch.connection), stretch.model, stretch.details, stretch.wire,
                               sent_thinking(False, stretch.details), stretch.spent, limit, stretch.asked_at)
         choice = summaries.chosen(context.settings, stretch.target, lambda *model: self.app.executor.allows(context, *model))
         claims: list = []
@@ -2615,7 +2627,7 @@ class AgentKind(RunKind):
         made = app.executor.run_calls(context, stretch.tools, reply.calls, parent=reply.message.id,
                                       caller=stretch.caller,
                                       answerer=questions.answerer(app, stretch.target, stretch.wire, cancel,
-                                                                  (stretch.connection, stretch.details)),
+                                                                  (_over_http(stretch.connection), stretch.details)),
                                       blocks=[(block.number, block.call(), block.words()) for block in found],
                                       documents=lambda: self.writes_document(context, stretch.tools))
         return self._after(context, made, stretch.spent, lambda _context: reply.text)

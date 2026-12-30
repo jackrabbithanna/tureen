@@ -82,9 +82,9 @@ With quick ask already open, each of these brings the same window forward.
 
 **Using a ChatGPT plan.** Connect your account in [Manage Hosts](hosts-and-providers.md#chatgpt). Opening Quick Ask leaves the plan idle. Choose the host and **Refresh models list** to see its models. Check the host, the local label for your account and workspace, and the model beside your question. This also works with **Default model**. If the selection changes, check it before sending again.
 
-Choose **Allow Once** for each question, follow-up or **Retry**. Quick Ask sends text and the earlier turns, without tools, web search, Knowledge or files. At a limit, open **Manage usage** and review usage before trying again. If the model is unavailable, choose another in the picker. Sign in again only through **Manage Hosts**.
+Quick Ask uses the plan without a question while **Ask before each use** is off for that host in [Manage Hosts](hosts-and-providers.md#when-tureen-asks-before-using-the-plan). When it is on, choose **Allow Once** for each question, follow-up or **Retry**. The line **Using ChatGPT plan** shows either way. Quick Ask sends text and the earlier turns, without tools, web search, Knowledge or files. At a limit, open **Manage usage** and review usage before trying again. If the model is unavailable, choose another in the picker. Sign in again only through **Manage Hosts**.
 
-Closing cancels plan use and removes Tureen’s temporary copy. A question already sent can still count against your plan. After the answer finishes or you stop it, **Continue in Tureen** keeps the exchange without sending it again. The next turn needs its own permission.
+Closing cancels plan use and removes Tureen’s temporary copy. A question already sent can still count against your plan. After the answer finishes or you stop it, **Continue in Tureen** keeps the exchange without sending it again. The next turn is a chat's: Tureen asks about it if **Ask before each use** is on.
 
 **Asking:**
 

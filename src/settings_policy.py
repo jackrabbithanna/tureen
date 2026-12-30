@@ -7,9 +7,13 @@ so no setting says it.
 
 **No limit** (step 14, WP-325). The limits of `UNLIMITED` may be empty, as the budget and the time may: None, set
 by a person, is no limit, and never what a missing value or 0 means (0 tool calls allows none). None is the loosest value
-(`Descriptor.looser`), so a recipe or a request never brings it where the setting is a number. Where one of `UNLIMITED`
-is empty and nothing that would stop what it counts is set (`stops`), a warning says so beside it (`unstopped`,
-`unstopped_words`).
+(`Descriptor.looser`), so a recipe or a request never brings it where the setting is a number. Where a person emptied one
+of `UNLIMITED` and nothing that would stop what it counts is set (`stops`), a warning says so beside it (`unstopped`,
+`unstopped_words`); where the empty value is Tureen's own default, the row's help says what still ends a run.
+
+**The window's defaults** (step 21, WP-410) are the descriptors' own: no limit of turns or tool calls, and few questions,
+for the profiles `tab` and `agent`. A terminal's commands (`cli`) and outside clients (`mcp`) have theirs in
+`profile_defaults`, each written out, so that a change of the window's does not move them.
 """
 from gettext import gettext as _
 from typing import Any, Mapping, Optional
@@ -17,6 +21,15 @@ from typing import Any, Mapping, Optional
 from .settings_descriptors import APPROVALS, RUN_LIMITS, Descriptor
 
 ASKING = ('never', 'once_per_run', 'always')
+# When to ask before a model's host searches the web itself (WP-410, `tools.host_search`): read for the window's profiles
+# alone (`WINDOW_PROFILES`). For a terminal's commands and outside clients `approval.network` decides that, as it does
+# every other reach of the network, and this is not read.
+HOST_SEARCH_ASKING = 'approval.host_search'
+WINDOW_PROFILES = ('tab', 'agent')
+# When to ask before a tool writes files; it also says at which trust level a new folder is granted (`engine.folders`).
+WRITE_ASKING = 'approval.write'
+# The layers that hold what Tureen itself gives; every other layer's value is one somebody wrote.
+BUILT_IN = ('default', 'profile_default')
 # How many rounds of Tureen's tool calls a chat's model may make in one turn (`chat_run`).
 CHAT_TOOL_ROUNDS = 'limits.chat_tool_rounds'
 # How many sub-agents of an agent's run may work at once (`agent.subagents`).
@@ -40,7 +53,7 @@ COST_BUDGET = 'limits.cost_budget'
 UNLIMITED = (MAX_TOOL_CALLS, MAX_TURNS, CHAT_TOOL_ROUNDS)
 # Whether an agent's run plans first, its calls that change anything refused until the person approves its plan (step
 # 12, WP-285, `tools.policy`, `agent.loop`): a session's setting, which a recipe, a request or an imported agent may
-# switch on and not off. Its switch is on the agent tab's Plan page.
+# switch on and not off. Its switch is on the agent tab's Plan panel.
 PLAN_FIRST = 'approval.plan_first'
 # The risk classes `--yes` may stop the asking for, for one invocation. Never `execute`, never the `mcp` profile.
 SKIPPABLE = ('paid', 'read', 'write', 'network')
@@ -52,10 +65,12 @@ def stops(key: str, profile: Optional[str] = None) -> tuple:
     return (COST_BUDGET,) if key == CHAT_TOOL_ROUNDS or profile == 'mcp' else (COST_BUDGET, MAX_MINUTES)
 
 
-def unstopped(key: str, values: Mapping[str, Any], profile: Optional[str] = None) -> bool:
-    """Whether the limit `key` is empty with none of its `stops` set, as one place (a profile, a session) resolves them
-    in `values`; False while one of them is not known there. `profile` is the place's, where it is one's own."""
-    return key in UNLIMITED and all(name in values and values[name] is None for name in (key, *stops(key, profile)))
+def unstopped(key: str, found: Mapping[str, Mapping[str, Any]], profile: Optional[str] = None) -> bool:
+    """Whether somebody emptied the limit `key` with none of its `stops` set, as one place (a profile, a session) resolves
+    them in `found`, each `{'value', 'layer'}` as `settings/get` gives it: False where the empty value is Tureen's own
+    default (`BUILT_IN`), and while one of them is not known there. `profile` is the place's, where it is one's own."""
+    return (key in UNLIMITED and key in found and found[key]['layer'] not in BUILT_IN
+            and all(name in found and found[name]['value'] is None for name in (key, *stops(key, profile))))
 
 
 def unstopped_words(key: str, profile: Optional[str] = None) -> str:
@@ -82,22 +97,24 @@ def _asking_labels():
     return (_('Allow Without Asking'), _('Ask Once per Run'), _('Ask Every Time'))
 
 
-def _approval(name, default, label, help):
-    return Descriptor(f'approval.{name}', 'choice', default, choices=ASKING, label=label, help=help,
+def _approval(name, default, label, help, **profile_defaults):
+    return Descriptor(f'approval.{name}', 'choice', default, profile_defaults, choices=ASKING, label=label, help=help,
                       per_profile=True, session=True, tighter='later', choice_labels=_asking_labels,
                       group=APPROVALS, shown=True, imports='confirm')
 
 
 DESCRIPTORS = (
-    Descriptor(MAX_TOOL_CALLS, 'number', 100, {'mcp': 50}, integer=True, minimum=0, nullable=True, empty=_unlimited,
+    Descriptor(MAX_TOOL_CALLS, 'number', None, {'cli': 100, 'mcp': 50}, integer=True, minimum=0, nullable=True, empty=_unlimited,
                label=lambda: _('Maximum tool calls'),
                help=lambda: _('How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means '
-                              'no limit.'),
+                              'no limit. A run still ends by its answer, a cost budget or run time limit you set, the '
+                              'rules for stuck runs or Stop.'),
                per_profile=True, session=True, tighter='smaller', group=RUN_LIMITS, shown=True, imports='confirm'),
-    Descriptor(MAX_TURNS, 'number', 50, integer=True, minimum=1, nullable=True, empty=_unlimited,
+    Descriptor(MAX_TURNS, 'number', None, {'cli': 50, 'mcp': 50}, integer=True, minimum=1, nullable=True, empty=_unlimited,
                label=lambda: _('Maximum turns'),
                help=lambda: _('How many turns the orchestrator may take before it stops and asks. Empty means no '
-                              'limit.'),
+                              'limit. A run still ends by its answer, a cost budget or run time limit you set, the '
+                              'rules for stuck runs or Stop.'),
                per_profile=True, session=True, tighter='smaller', group=RUN_LIMITS, shown=True, imports='confirm'),
     Descriptor(PARALLEL_CALLS, 'number', 4, integer=True, minimum=1, maximum=4,
                label=lambda: _('Tool calls at once'),
@@ -135,16 +152,23 @@ DESCRIPTORS = (
                help=lambda: _('How many commands of one run may go on at once past their time limit. The default is 4; '
                               'with a smaller value, more commands are stopped at their time limit.'),
                per_profile=True, session=True, tighter='smaller', group=RUN_LIMITS, shown=True, imports='confirm'),
-    _approval('paid', 'always', lambda: _('Paid hosts'),
-              lambda: _('When to ask before a run uses a paid host.')),
+    _approval('paid', 'never', lambda: _('Paid hosts'),
+              lambda: _('When to ask before a run uses a paid host.'), cli='always', mcp='always'),
     _approval('read', 'never', lambda: _('Reading'),
               lambda: _('When to ask before a tool reads something, such as a collection, the models or an image.')),
-    _approval('write', 'once_per_run', lambda: _('Writing files'),
-              lambda: _('When to ask before a tool writes files.')),
-    _approval('execute', 'always', lambda: _('Running commands'),
-              lambda: _('When to ask before a tool runs a command.')),
+    _approval('write', 'never', lambda: _('Writing files'),
+              lambda: _('When to ask before a tool writes files. A folder you grant from now on gets the trust level '
+                        'Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted '
+                        'before keep their level.'), cli='once_per_run', mcp='once_per_run'),
+    _approval('execute', 'once_per_run', lambda: _('Running commands'),
+              lambda: _('When to ask before a tool runs a command.'), cli='always', mcp='always'),
     _approval('network', 'always', lambda: _('Network access'),
               lambda: _('When to ask before a tool reaches the network.')),
+    _approval('host_search', 'never', lambda: _('Web search by the host'),
+              lambda: _('When to ask before a model’s host searches the web itself, once for the run. The search goes to '
+                        'the host that already has the conversation. Pages the agent fetches itself go by Network '
+                        'access, and so does this search in a terminal and for outside clients.'),
+              cli='always', mcp='always'),
     Descriptor('approval.wait_seconds', 'number', 300, integer=True, minimum=1,
                label=lambda: _('Approval wait (seconds)'),
                help=lambda: _('How long a question waits for an answer before the run is interrupted.'),

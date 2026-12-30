@@ -213,7 +213,7 @@ class BoxTests(unittest.TestCase):
 
 @unittest.skipUnless(DISPLAY, 'GTK tests require a display')
 class TabTests(AgentCase):
-    """In an agent's tab: the switch, off until the person turns it on; the card, answered there; and what a recipe leaves out."""
+    """In an agent's tab: the switch, on until the person turns it off; the card, answered there; and what a recipe leaves out."""
 
     def setUp(self):
         super().setUp()
@@ -225,17 +225,52 @@ class TabTests(AgentCase):
     def writing(self):
         return calls({'function': {'name': NAME, 'arguments': {**ARGUMENTS, 'description': 'Tidies notes.'}}})
 
-    def test_the_switch_is_an_own_row_off_in_a_new_tab_and_what_it_turns_on_is_sent(self):
+    def test_the_switch_is_an_own_row_on_in_a_new_tab_and_switched_off_stays_off_in_the_draft_and_the_session(self):
         window, _first = self.window()
         tab = self.opened(window.new_agent_tab())
         row = tab.switches.switches[NAME]
         self.assertEqual((row.get_title(), row.get_tooltip_text(), row.get_active()), (
-            _('Create skills'), _('The agent may write a new skill for your library. You are asked about each one.'), False))
-        self.assertNotIn(NAME, tab._offered())
+            _('Create skills'), _('The agent may write a new skill for your library. You are asked about each one.'), True))
+        self.assertEqual((tab._offered().count(NAME), tab.tool_names()), (1, None))  # nothing named: the default
         self.assertNotIn(NAME, tab.file_tools())
-        self.use(tab, NAME)
-        self.assertIn(NAME, tab._offered())
         self.assertLessEqual(set(presets.OWN_TOOLS), set(tab._offered()))
+        self.assertEqual(tab.side.counts['tools'].get_text(), f'{len(tab.switches.on())}/{len(tab.switches.switches)}')
+        # Off is a choice, named; on again it is named once, and with nothing else chosen that is the default again.
+        row.set_active(False)
+        self.assertNotIn(NAME, tab.tool_names())
+        self.assertEqual(tab.read_draft()['settings']['tools'], tab.tool_names())
+        row.set_active(True)
+        tab.ask_switch.set_active(False)
+        self.assertEqual(tab.tool_names().count(NAME), 1)
+        tab.ask_switch.set_active(True)
+        self.assertIsNone(tab.tool_names())
+        row.set_active(False)
+        tab.switches.files_switch.set_active(False)  # no folder needed
+        named = tab.tool_names()
+        self.begin(tab, 'Look around.', answer('Looked.'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        session = tab.strategy.chat_id
+        self.assertEqual(tab._newest().root.fields['request']['tools'], named)
+        self.assertEqual(self.runtime.engine.get_session({'contextId': session})['settings']['request']['tools'], named)
+        self.close_agent(tab)
+        again = self.reopen(window, session)
+        pump_until(lambda: not again.tools_unread() and again._tools == named, timeout=WAIT)
+        self.assertFalse(again.switches.switches[NAME].get_active())
+
+    def test_a_task_saved_from_a_tab_that_names_no_tools_says_nothing_of_it(self):
+        window, _first = self.window()
+        tab = self.opened(window.new_agent_tab())
+        tab.chat_input.entry.restore_draft('Tidy the notes.')
+        tab.draft.changed()
+        self.assertIn(NAME, tab._offered())
+        self.click(tab.save_task_button)
+        pump_until(lambda: tab.save_dialog is not None and tab.save_dialog.get_mapped(), timeout=WAIT)
+        dialog = tab.save_dialog
+        self.assertFalse(dialog.leaves)
+        self.assertNotIn(NAME, dialog.prompt['tools'])
+        dialog.close()
+        pump_until(lambda: dialog.closed, timeout=WAIT)
 
     def test_the_card_in_the_tab_installs_what_it_shows_and_a_recipe_says_it_leaves_the_tool_out(self):
         window, _first = self.window()

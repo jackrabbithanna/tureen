@@ -2295,16 +2295,16 @@ msgid "Maximum tool calls"
 msgstr "Μέγιστες κλήσεις εργαλείων"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "Πόσα εργαλεία μπορεί να καλέσει μια εκτέλεση πριν σταματήσει και ρωτήσει. Το 0 δεν επιτρέπει καμία κλήση εργαλείου. Κενό σημαίνει χωρίς όριο."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Πόσα εργαλεία μπορεί να καλέσει μια εκτέλεση πριν σταματήσει και ρωτήσει. Το 0 δεν επιτρέπει καμία κλήση εργαλείου. Κενό σημαίνει χωρίς όριο. Μια εκτέλεση εξακολουθεί να τελειώνει με την απάντησή της, με προϋπολογισμό κόστους ή χρονικό όριο εκτέλεσης που ορίζετε, με τους κανόνες για κολλημένες εκτελέσεις ή με τη Διακοπή."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "Μέγιστοι γύροι"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "Πόσους γύρους μπορεί να κάνει ο ενορχηστρωτής πριν σταματήσει και ρωτήσει. Κενό σημαίνει χωρίς όριο."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "Πόσους γύρους μπορεί να κάνει ο ενορχηστρωτής πριν σταματήσει και ρωτήσει. Κενό σημαίνει χωρίς όριο. Μια εκτέλεση εξακολουθεί να τελειώνει με την απάντησή της, με προϋπολογισμό κόστους ή χρονικό όριο εκτέλεσης που ορίζετε, με τους κανόνες για κολλημένες εκτελέσεις ή με τη Διακοπή."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2398,9 +2398,13 @@ msgstr "Πότε να ρωτάει πριν ένα εργαλείο διαβάσ
 msgid "Writing files"
 msgstr "Εγγραφή αρχείων"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "Πότε να ρωτάει πριν ένα εργαλείο γράψει αρχεία."
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "Πότε να ρωτάει πριν ένα εργαλείο γράψει αρχεία. Ένας φάκελος που παραχωρείτε από εδώ και πέρα παίρνει το επίπεδο εμπιστοσύνης «Εγγραφή χωρίς ερώτηση» όταν εδώ είναι «Να επιτρέπεται χωρίς ερώτηση», αλλιώς «Ερώτηση πριν από την εγγραφή». Οι φάκελοι που παραχωρήθηκαν πριν κρατούν το επίπεδό τους."
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2417,6 +2421,10 @@ msgstr "Πρόσβαση στο δίκτυο"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "Πότε να ρωτάει πριν ένα εργαλείο αποκτήσει πρόσβαση στο δίκτυο."
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "Πότε να ρωτάει πριν ο διακομιστής ενός μοντέλου αναζητήσει ο ίδιος στο διαδίκτυο, μία φορά για την εκτέλεση. Η αναζήτηση πηγαίνει στον διακομιστή που έχει ήδη τη συνομιλία. Για τις σελίδες που ανακτά ο ίδιος ο πράκτορας ισχύει η «Πρόσβαση στο δίκτυο», όπως και για αυτή την αναζήτηση σε τερματικό και για εξωτερικούς πελάτες."
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -2523,7 +2531,7 @@ msgstr "Συνέχεια στο Tureen"
 msgid "Default model ({0})"
 msgstr "Προεπιλεγμένο μοντέλο ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "Άνοιγμα προτιμήσεων"
 
@@ -2578,6 +2586,38 @@ msgstr "Τι λέγεται σε έναν πράκτορα για τη δουλ�
 #: src/settings_registry.py
 msgid "Your instructions for every agent"
 msgstr "Οι οδηγίες σας για κάθε πράκτορα"
+
+#: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "Οδηγίες σχεδιασμού"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "Τι λέγεται σε έναν πράκτορα όσο το «Πρώτα σχέδιο» είναι ενεργό και κανένα σχέδιο δεν έχει εγκριθεί ακόμη. Ό,τι κι αν λένε, τίποτα δεν αλλάζει μέχρι να εγκρίνετε το σχέδιο. Αν μείνουν κενές, στέλνονται οι οδηγίες του Tureen."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "Οδηγίες ανάθεσης"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "Τι λέγεται σε έναν πράκτορα που μπορεί να ξεκινά υποπράκτορες για το πότε να ξεκινήσει έναν. Αν μείνουν κενές, στέλνονται οι οδηγίες του Tureen."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "Οδηγίες για μεταγενέστερη εργασία"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "Τι λέγεται σε έναν πράκτορα να κάνει με το έγγραφο σχεδίου της συνεδρίας όταν αρχίζει νέα εκτέλεση σε συνεδρία που έχει τέτοιο έγγραφο. Αν μείνουν κενές, στέλνονται οι οδηγίες του Tureen."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "Οδηγίες σύνοψης"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "Τι λέγεται στο μοντέλο που γράφει τη σύνοψη όταν συμπυκνώνεται η συνεδρία ενός πράκτορα. Η σύνοψη μιας συνομιλίας δεν τις χρησιμοποιεί. Αν μείνουν κενές, στέλνονται οι οδηγίες του Tureen."
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -3213,6 +3253,10 @@ msgstr[1] "{count} αρχεία στους φακέλους της που μπο
 msgid "It would run in a sandbox with the network on."
 msgstr "Θα εκτελούνταν σε απομονωμένο περιβάλλον με το δίκτυο ενεργό."
 
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "Αν την επιτρέψετε, και οι επόμενες εντολές αυτής της εκτέλεσης εκτελούνται χωρίς ερώτηση, μέσα στο απομονωμένο περιβάλλον ή όχι και με δίκτυο ή χωρίς."
+
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
 msgstr "Θα εκτελούνταν σε αυτόν τον υπολογιστή, χωρίς απομόνωση: μπορεί να κάνει ό,τι μπορείτε κι εσείς, και αν σταματήσει, προγράμματα που ξεκίνησε μπορεί να συνεχίσουν να εκτελούνται."
@@ -3549,6 +3593,15 @@ msgstr "Προηγούμενη καρτέλα"
 msgctxt "shortcut window"
 msgid "Toggle Sidebar"
 msgstr "Εναλλαγή πλευρικής στήλης"
+
+#: src/shortcuts-dialog.ui:80
+msgctxt "shortcut window"
+msgid "Toggle Side Pane"
+msgstr "Εναλλαγή πλευρικού πλαισίου"
+
+#: src/widgets/side_pane.py:70
+msgid "Side Pane Width"
+msgstr "Πλάτος πλευρικού πλαισίου"
 
 #: src/startup.py:16 src/startup.py:54
 msgid "Opening Tureen"
@@ -4372,16 +4425,40 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα, οπότε αυτή η συνταγή, που δουλεύει σε φάκελο, δεν μπορεί να εκτελεστεί."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα. Παραχωρήστε έναν με την Επιλογή φακέλου… στη σελίδα Φάκελοι ή απενεργοποιήστε τα Αρχεία και εντολές στη σελίδα Εργαλεία."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Δεν έχει παραχωρηθεί ακόμη κανένας φάκελος στον πράκτορα. Παραχωρήστε έναν με την Επιλογή φακέλου… κάτω από την εργασία ή απενεργοποιήστε τα Αρχεία και εντολές στα Εργαλεία του πλευρικού πλαισίου."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "Επιλέξτε φάκελο εργασίας: αυτή η συνταγή δουλεύει σε έναν από τους παραχωρημένους φακέλους."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "Ένα εργαλείο αρχείων είναι ενεργό, οπότε η εκτέλεση χρειάζεται φάκελο εργασίας. Επιλέξτε έναν στη σελίδα Φάκελοι ή απενεργοποιήστε τα Αρχεία και εντολές στη σελίδα Εργαλεία."
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "Ένα εργαλείο αρχείων είναι ενεργό, οπότε η εκτέλεση χρειάζεται φάκελο εργασίας. Επιλέξτε έναν κάτω από την εργασία ή απενεργοποιήστε τα Αρχεία και εντολές στα Εργαλεία του πλευρικού πλαισίου."
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "Εμφάνιση εργαλείων"
+
+#: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "Εμφάνιση μοντέλων"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "Εμφάνιση ερωτήσεων"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "Εμφάνιση ορίων"
+
+#: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "Εμφάνιση οδηγιών"
+
+#: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "Εμφάνιση σχεδίου"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -6013,9 +6090,17 @@ msgstr "Όρια δεξιοτήτων και οδηγιών"
 msgid "Compact Limits"
 msgstr "Όρια συμπύκνωσης"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "Οι οδηγίες σας"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "Οδηγίες για πράκτορες"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "Κείμενα που στέλνει το Tureen σε έναν πράκτορα, ή στο μοντέλο που γράφει τη σύνοψή του, όταν χρειάζονται. Μια συνεδρία μπορεί να έχει δικά της."
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -7554,8 +7639,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "Οι εκτελέσεις στο {0} και στους φακέλους μέσα του ξεκινούν με αυτές τις επιλογές."
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "Οι επιλογές φυλάσσονται για έναν παραχωρημένο φάκελο. Επιλέξτε πρώτα φάκελο εργασίας στη σελίδα Φάκελοι."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "Οι επιλογές φυλάσσονται για έναν παραχωρημένο φάκελο. Επιλέξτε πρώτα φάκελο εργασίας κάτω από την εργασία."
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."
@@ -7587,7 +7672,7 @@ msgstr "{0} ακόμη. Βρείτε μια δεξιότητα με το όνο�
 msgid "and {0} more"
 msgstr "και {0} ακόμη"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "Εργαλεία: {on}/{total}"
@@ -7760,6 +7845,14 @@ msgstr "Ο διακομιστής δεν επέστρεψε λίστα μοντ�
 msgid "Connected\nAvailable models: {0}"
 msgstr "Συνδέθηκε\nΔιαθέσιμα μοντέλα: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "Ο διακομιστής έκλεισε τη σύνδεση."
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "Ο διακομιστής έστειλε περισσότερα από όσα δέχεται το Tureen μονομιάς."
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "Εισαγάγετε ένα έγκυρο URL διακομιστή που αρχίζει με http:// ή https://."
@@ -7883,6 +7976,26 @@ msgstr "Ισχύουν τα όρια της συνδρομής. Η OpenAI μπο
 #: src/widgets/chatgpt.py
 msgid "Let this run use the plan after I close the window"
 msgstr "Να επιτρέπεται η χρήση της συνδρομής σε αυτή την εκτέλεση αφού κλείσω το παράθυρο"
+
+#: src/widgets/chatgpt.py
+msgid "Ask before each use"
+msgstr "Ερώτηση πριν από κάθε χρήση"
+
+#: src/widgets/chatgpt.py
+msgid "When off, your chats, agents and Quick Ask use the plan without a question, and so do their roles, tools and sub-agents. Commands in a terminal always ask."
+msgstr "Όταν είναι ανενεργό, οι συνομιλίες, οι πράκτορες και η Γρήγορη ερώτηση χρησιμοποιούν τη συνδρομή χωρίς ερώτηση, όπως και οι ρόλοι, τα εργαλεία και οι υποπράκτορές τους. Οι εντολές σε τερματικό ρωτούν πάντα."
+
+#: src/widgets/chatgpt.py
+msgid "Let runs use the plan after I close the window"
+msgstr "Να επιτρέπεται η χρήση της συνδρομής στις εκτελέσεις αφού κλείσω το παράθυρο"
+
+#: src/widgets/chatgpt.py
+msgid "Counts where Tureen does not ask. Where it asks, the check box in each question decides."
+msgstr "Ισχύει όπου το Tureen δεν ρωτά. Όπου ρωτά, αποφασίζει το πλαίσιο ελέγχου κάθε ερώτησης."
+
+#: src/widgets/chatgpt.py
+msgid "Once plan use is allowed, Tureen uses it for what you start in its window without asking each time, unless “{0}” is on. You find that switch here in Manage Hosts."
+msgstr "Μόλις επιτραπεί η χρήση της συνδρομής, το Tureen τη χρησιμοποιεί για ό,τι ξεκινάτε στο παράθυρό του χωρίς να ρωτά κάθε φορά, εκτός αν είναι ενεργό το «{0}». Θα βρείτε αυτόν τον διακόπτη εδώ, στη Διαχείριση διακομιστών."
 
 #: src/widgets/chatgpt.py
 msgid "I reviewed usage. Allow new requests."
@@ -8657,6 +8770,14 @@ msgstr "Έξοδος ενώ εκτελούνται εργασίες;"
 #: src/window_link.py
 msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
 msgstr "Οι εργασίες που εκτελούνται συνεχίζουν αφού κλείσει το Tureen, και ό,τι ολοκληρώσουν διατηρείται για την επόμενη φορά που θα το ανοίξετε. Σταματήστε τις αντί γι’ αυτό για να κρατήσετε μόνο ό,τι έχουν κάνει μέχρι τώρα."
+
+#: src/window_link.py
+msgid "Runs that may use a ChatGPT plan only while the window is open end when Tureen closes. What they have done so far is kept."
+msgstr "Οι εκτελέσεις που μπορούν να χρησιμοποιούν συνδρομή ChatGPT μόνο όσο είναι ανοιχτό το παράθυρο τερματίζονται όταν κλείσει το Tureen. Ό,τι έχουν κάνει μέχρι τώρα διατηρείται."
+
+#: src/window_link.py
+msgid "Other runs that are working carry on, and what they finish is kept for when you open Tureen again. Stop them instead to keep only what they have done so far."
+msgstr "Οι άλλες εργασίες που εκτελούνται συνεχίζουν, και ό,τι ολοκληρώσουν διατηρείται για την επόμενη φορά που θα ανοίξετε το Tureen. Σταματήστε τις αντί γι’ αυτό για να κρατήσετε μόνο ό,τι έχουν κάνει μέχρι τώρα."
 
 #: src/window_link.py
 msgid "Stop and Quit"
@@ -13139,7 +13260,7 @@ msgstr "Αποθήκευση αλλαγών στον «{name}»"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "Οι ρυθμίσεις αυτής της καρτέλας διαφέρουν από εκείνες του αποθηκευμένου πράκτορα."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "Έναρξη από την προεπιλογή"
 
@@ -14933,6 +15054,17 @@ msgstr "{path} (δεν έχει παραχωρηθεί)"
 msgid "{path} ({trust})"
 msgstr "{path} ({trust})"
 
+#. Translators: a button beside a folder an agent works in; it opens that folder's own settings.
+#: src/widgets/agent_folders.py
+msgid "Folder Settings…"
+msgstr "Ρυθμίσεις φακέλου…"
+
+#. Translators: what the button "Folder Settings…" is called where the folder has to be named, as by a screen reader.
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Folder Settings: {path}"
+msgstr "Ρυθμίσεις φακέλου: {path}"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "Δεν έχει παραχωρηθεί"
@@ -15062,8 +15194,8 @@ msgid "Clear"
 msgstr "Εκκαθάριση"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "Δεν έχει επιλεγεί τίποτα. Η σελίδα Δεξιότητες μιας καρτέλας φυλάσσει μια επιλογή για έναν φάκελο."
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "Δεν έχει επιλεγεί τίποτα. Μια επιλογή για έναν φάκελο φυλάσσεται στις Δεξιότητες του πλευρικού πλαισίου μιας καρτέλας."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -15244,10 +15376,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "Ο φάκελος εργασίας {path} δεν είναι πλέον παραχωρημένος. Επιλέξτε άλλον, ή παραχωρήστε τον ξανά με την «Επιλογή φακέλου…» ή στις Προτιμήσεις, στους Φακέλους."
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "Ο πράκτορας θα μπορεί τότε να απαριθμεί, να αναζητά και να διαβάζει κάθε αρχείο του χωρίς ερώτηση, και να αλλάζει αρχεία εκεί αφού ρωτήσει μία φορά σε κάθε εκτέλεση. Οι εντολές του θα μπορούν να εκτελούνται εκεί όπως λέει η αρχή των Εντολών παραπάνω."
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "Παραχωρείται με το επίπεδο εμπιστοσύνης «{level}». {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "Ο πράκτορας θα μπορεί τότε να απαριθμεί, να αναζητά και να διαβάζει κάθε αρχείο του χωρίς ερώτηση. Οι εντολές του θα μπορούν να εκτελούνται εκεί όπως λέει η αρχή των Εντολών παραπάνω."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "Ο πράκτορας θα μπορεί τότε να απαριθμεί, να αναζητά και να διαβάζει κάθε αρχείο του χωρίς ερώτηση. Οι εντολές του θα μπορούν να εκτελούνται εκεί όπως λένε οι Προτιμήσεις στους Φακέλους, στην αρχή των Εντολών."
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "Ο πράκτορας θα μπορεί τότε να απαριθμεί, να αναζητά και να διαβάζει κάθε αρχείο του χωρίς ερώτηση, και να αλλάζει αρχεία εκεί αφού ρωτήσει μία φορά σε κάθε εκτέλεση. Οι εντολές του θα μπορούν να εκτελούνται εκεί όπως λένε οι Προτιμήσεις στους Φακέλους, στην αρχή των Εντολών."
 
@@ -16613,12 +16753,6 @@ msgstr "Εργαλείο σχεδίου"
 msgid "The agent can keep a list of steps and marks them as it works."
 msgstr "Ο πράκτορας μπορεί να τηρεί μια λίστα βημάτων και να τα σημειώνει καθώς εργάζεται."
 
-#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
-#: src/widgets/plan_page.py
-#, python-brace-format
-msgid "Plan {done}/{count}"
-msgstr "Σχέδιο {done}/{count}"
-
 #: src/widgets/plan_page.py
 msgid "No plan yet. The agent writes one for work of several steps."
 msgstr "Δεν υπάρχει ακόμη σχέδιο. Ο πράκτορας γράφει ένα για εργασία πολλών βημάτων."
@@ -16766,10 +16900,62 @@ msgstr "Τι να διατηρηθεί (προαιρετικό)"
 msgid "{0} of {1} characters"
 msgstr "{0} από {1} χαρακτήρες"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "Χρησιμοποιούνται {0} από {1} byte"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "Σχεδιασμός"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "Στέλνεται όσο το «Πρώτα σχέδιο» είναι ενεργό και κανένα σχέδιο δεν έχει εγκριθεί"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "Ανάθεση"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "Στέλνεται σε πράκτορα που μπορεί να ξεκινά υποπράκτορες"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "Μεταγενέστερη εργασία"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "Στέλνεται με το έγγραφο σχεδίου όταν αρχίζει μεταγενέστερη εκτέλεση"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "Σύνοψη"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "Στέλνεται στο μοντέλο που γράφει τη σύνοψη μιας συμπύκνωσης"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "Αν μείνει κενό, χρησιμοποιείται το κείμενο του Tureen."
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "Αν μείνει κενό, χρησιμοποιείται το κείμενο που ορίστηκε για κάθε πράκτορα στις Προτιμήσεις."
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "Δικό της κείμενο αυτής της συνεδρίας"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "Καμία."
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "Δικό σας κείμενο"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
@@ -17055,13 +17241,35 @@ msgstr "Έκδοση {n} ({words})"
 msgid "Version {n} has been written."
 msgstr "Γράφτηκε η έκδοση {n}."
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "Αυτή η έκδοση δεν διατηρείται πλέον."
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "Το σχέδιο εκκαθαρίστηκε εδώ."
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "Επαναφορά αυτής της έκδοσης"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "Μια εκτέλεση αυτής της συνεδρίας εργάζεται ή περιμένει απάντηση. Διακόψτε την ή απαντήστε της πρώτα και μετά επαναφέρετε την έκδοση."
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "Η έκδοση δεν επαναφέρθηκε: {0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "Το σχέδιο εκκαθαρίστηκε σε αυτή την έκδοση, οπότε δεν έχει κείμενο για επαναφορά."
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "Οι γύροι που έγραψαν αυτό το σχέδιο έχουν αντικατασταθεί από τότε, οπότε καμία έκδοσή του δεν μπορεί να επαναφερθεί."
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -17299,6 +17507,25 @@ msgstr "Εγκρίθηκε: έκδοση {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "Άλλαξε αφότου το εγκρίνατε (εγκρίθηκε η έκδοση {n})"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "Ο πράκτορας εκκαθάρισε το έγγραφο σχεδίου στις {date}."
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "Εκκαθαρίσατε το έγγραφο σχεδίου στις {date}."
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "Διατηρείται {n} προηγούμενη έκδοση."
+msgstr[1] "Διατηρούνται {n} προηγούμενες εκδόσεις."
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"
@@ -18881,7 +19108,7 @@ msgstr "Ένας πράκτορας στέλνει μήνυμα"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "Να μπορεί ένας πράκτορας να σας λέει κάτι στη μέση της εργασίας του, με μια ειδοποίηση στην επιφάνεια εργασίας."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "Μνήμη"
 
@@ -19086,8 +19313,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "Η μνήμη είναι ανενεργή για κάθε πράκτορα: αυτές οι σημειώσεις δεν αποστέλλονται σε κανέναν. Ενεργοποιήστε την με τον διακόπτη στην κορυφή της σελίδας «Μνήμη» στις Προτιμήσεις."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "Η μνήμη είναι ανενεργή για αυτόν τον πράκτορα: αυτές οι σημειώσεις δεν του αποστέλλονται. Ενεργοποιήστε την με τον διακόπτη «Μνήμη» στη σελίδα «Εργαλεία»."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "Η μνήμη είναι ανενεργή για αυτόν τον πράκτορα: αυτές οι σημειώσεις δεν του αποστέλλονται. Ενεργοποιήστε την με τον διακόπτη «Μνήμη» παραπάνω."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."
@@ -19213,7 +19440,7 @@ msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "Οι συνεδρίες που την έχουν ήδη διαβάσει την κρατούν στην εγγραφή τους."
 msgstr[1] "Οι συνεδρίες που τις έχουν ήδη διαβάσει τις κρατούν στην εγγραφή τους."
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "Εμφάνιση αλλαγών"
 
@@ -19247,11 +19474,11 @@ msgstr "Αυτή η συνεδρία δεν έχει εκτέλεση {0}."
 msgid "Run {run}, started {when}"
 msgstr "Εκτέλεση {run}, άρχισε {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "Αυτή η συνεδρία δεν έχει αλλαγές αρχείων."
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "Αυτή η εκτέλεση δεν έχει αλλαγές αρχείων."
 
@@ -19453,19 +19680,27 @@ msgstr "Αφαιρέθηκε: {line}"
 msgid "Unchanged: {line}"
 msgstr "Αμετάβλητη: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "Δεν άλλαξε καμία γραμμή"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "Αυτή η εκτέλεση"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "Όλη η συνεδρία"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "Άνοιγμα αλλαγών"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "Εμφάνιση όλης της συνεδρίας"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "Αλλαγές από"
 
@@ -19477,7 +19712,7 @@ msgstr "Προηγούμενη αλλαγή (Alt+Πάνω)"
 msgid "Next Change (Alt+Down)"
 msgstr "Επόμενη αλλαγή (Alt+Κάτω)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "Οι αλλαγές δεν ήταν δυνατό να διαβαστούν: {0}"
@@ -19532,7 +19767,7 @@ msgstr "Το {0} επανέρχεται όπως ήταν πριν το αλλά
 msgid "Revert This File?"
 msgstr "Επαναφορά αυτού του αρχείου;"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "Αλλαγές"

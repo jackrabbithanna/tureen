@@ -433,7 +433,7 @@ class SettingsTests(HistoryCase):
         self.assertEqual(set(rows), {descriptor.key for descriptor in default_registry()})
         self.assertEqual(rows[KEEP_DAYS], ['30', 'Built in', 'Keep activity for (days)'])
         self.assertEqual(rows['activity.record_commands'], ['On', 'Built in', 'Record commands'])
-        self.assertEqual(rows['approval.paid'], ['Ask Every Time', 'Built in', 'Paid hosts'])
+        self.assertEqual(rows['approval.paid'], ['Ask Every Time', 'Built in for this profile', 'Paid hosts'])
         self.assertEqual(rows['default_model'], ['Not set', 'Built in', 'Default model'])
         self.client().set_setting({'key': KEEP_DAYS, 'value': 7})
         status, out, err = self.tureen('settings', 'get', KEEP_DAYS)
@@ -496,8 +496,6 @@ class SettingsFileTests(HistoryCase):
         self.assertEqual(json.loads(data)['settings'], made['settings'])
 
     def test_import_says_what_it_set_what_waits_or_that_nothing_changes_and_ends_with_0(self):
-        registry = default_registry()
-        turns = registry.get('limits.max_turns')
         document = dict(self.exported(), settings=[{'key': 'notify.approval', 'profile': '', 'value': False},
                                                    {'key': 'limits.max_turns', 'profile': '', 'value': 7}],
                         rules=[{'kind': 'tool', 'effect': 'allow', 'profile': '', 'tool': 'kit_read', 'host': None,
@@ -508,7 +506,7 @@ class SettingsFileTests(HistoryCase):
                               '  A run waits for an answer (notify.approval): Off\n'
                               '2 changes wait for confirmation in Tureen’s window\n'
                               'Set Maximum turns (limits.max_turns)\n'
-                              f'  7, was {turns.default}\n'
+                              '  7, was Unlimited\n'
                               'Add a rule: Always allow Look\n')
         listed = self.client().waiting_imports()['imports']
         self.assertEqual([(found['filename'], len(found['waiting'])) for found in listed], [('carried.json', 2)])

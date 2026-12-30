@@ -607,7 +607,7 @@ class FolderSecretTests(test_engine.EngineCase):
             with self.subTest(name=name), self.assertRaises(InvalidParamsError) as raised:
                 self.engine.add_folder({'path': self.work(), 'environment': {name: '/x'}})
             self.assertIn('changes which program a command runs', raised.exception.message)
-        self.assertEqual(self.engine.list_folders(), {'folders': []})
+        self.assertEqual(self.engine.list_folders()['folders'], [])
         made = self.engine.add_folder({'path': self.work(), 'environment': {'PATH': '/usr/bin'}})
         with self.assertRaises(InvalidParamsError):
             self.engine.update_folder({'id': made['id'], 'environment': {'NODE_OPTIONS': {'secret': 'x-123'}}})
@@ -619,7 +619,7 @@ class FolderSecretTests(test_engine.EngineCase):
                 self.engine.add_folder({'path': self.work(), 'environment': {'TOKEN': {'secret': value}}})
             self.assertEqual(raised.exception.message,
                              'The secret value of TOKEN is at least 4 bytes long, on one line.')
-        self.assertEqual((self.engine.list_folders(), self.keys.folder_secrets), ({'folders': []}, {}))
+        self.assertEqual((self.engine.list_folders()['folders'], self.keys.folder_secrets), ([], {}))
         made = self.engine.add_folder({'path': self.work(), 'environment': {'MODE': 'x'}})
         with self.assertRaises(InvalidParamsError):
             self.engine.update_folder({'id': made['id'], 'environment': {'TOKEN': {'secret': 'abc'}}})
@@ -640,7 +640,7 @@ class FolderSecretTests(test_engine.EngineCase):
         self.keys.unavailable = True
         with self.assertRaises(CredentialRefusedError):
             self.engine.add_folder({'path': self.work(), 'environment': {'TOKEN': {'secret': TOKEN}}})
-        self.assertEqual(self.engine.list_folders(), {'folders': []})
+        self.assertEqual(self.engine.list_folders()['folders'], [])
         made = self.engine.add_folder({'path': self.work(), 'environment': {'MODE': 'x'}})
         with self.assertRaises(CredentialRefusedError):
             self.engine.update_folder({'id': made['id'], 'environment': {'TOKEN': {'secret': TOKEN}}})

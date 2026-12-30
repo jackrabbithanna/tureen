@@ -92,22 +92,25 @@ class PageRead:
             self._show(found)
         return False
 
-    def _write(self, job) -> None:
-        """Make `job()` after the calls asked before it; a refusal is said, and what is stored read again."""
+    def _write(self, job, say=None) -> None:
+        """Make `job()` after the calls asked before it; a refusal is said, by `say` where it has a place of its own, and
+        what is stored read again."""
+        say = say or self._say
+
         def work():
             error = None
             try:
                 job()
             except Exception as exc:  # refused, the connection lost, or anything else: shown, never silent
                 error = str(exc) or _('Error occurred.')
-            GLib.idle_add(self._written, error)
-        self._say('')
+            GLib.idle_add(self._written, error, say)
+        say('')
         self._writes += 1
         self.lane.submit(work)
 
-    def _written(self, error) -> bool:
+    def _written(self, error, say) -> bool:
         if not self.closed:
-            self._say(error or '')
+            say(error or '')
             self.refresh()
         return False
 

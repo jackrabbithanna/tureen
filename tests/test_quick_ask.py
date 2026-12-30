@@ -31,6 +31,7 @@ from src import flatpak
 from src import notifications as notes
 from src import window_notices
 from src import chat_run
+from src.engine import plans
 from src.engine import reader as rd
 from src.engine import records as rec
 from src.main import TureenApplication
@@ -223,6 +224,8 @@ class QuickCase(unittest.TestCase):
         self.sessions = self.context.chatgpt
         self.sessions._keys = self.keys
         self.transport = self.context.providers.transport = Script(self)
+        # Every reply over HTTP, which `Script` answers; the WebSockets are `test_chatgpt_lines`'.
+        self.enterContext(patch.object(plans.Access, '_seat', return_value=None))
         self.sent = self.stack.enter_context(patch.object(self.transport, 'response', wraps=self.transport.response))
         self.stack.enter_context(patch.object(oauth, 'fetch', side_effect=AssertionError('unscripted OAuth')))
         self.stack.enter_context(patch.object(oauth, 'revoke', return_value=True))
@@ -253,7 +256,9 @@ class QuickCase(unittest.TestCase):
         if answer == 'allow':
             self.assertIn(self.sessions.snapshot(HOST).label, dialog.get_body())
             self.assertIsInstance(dialog.get_extra_child().get_first_child(), Gtk.LinkButton)
-        dialog.emit('response', answer)
+        # One answer, as a press of the button gives. A response emitted by hand and then a close gave two, the close's
+        # 'cancel' after it on another worker, and now and then that one reached the engine first (CI, 2026-12-28).
+        dialog.set_close_response(answer)
         dialog.force_close()
         pump_until(lambda: quick.get_visible_dialog() is not dialog, timeout=WAIT)
 
@@ -335,6 +340,22 @@ class QuickAskTests(QuickCase):
         self.assertEqual(self.listed(), [session])
         self.assertEqual(len(self.tasks(session)), 2)
         self.assertEqual(len(self.transport.posts), 2)
+
+    def test_plan_with_asking_off_goes_through_with_its_line_and_no_question(self):
+        self.plan()
+        self.assertTrue(self.sessions.state(HOST).plan)
+        self.runtime.engine.client.set_plan_use(dict(id=HOST, generation=0, ask=False))
+        quick = self.opened()
+        bar = quick.plan_use.using
+        self.transport.replies = [[DELTA, FINISH], [DELTA, FINISH]]
+        for question in ('First plan turn', 'Next turn'):
+            exchange = self.ask(quick, question)
+            pump_until(lambda: exchange.state == rd.FINISHED_STATE and exchange.answer._text == 'hello'
+                       and bar.get_mapped() and 'Using ChatGPT plan' in bar.words.get_text(), timeout=WAIT)
+            self.assertIsNone(quick.get_visible_dialog())
+        self.assertEqual(len(self.transport.posts), 2)
+        quick.close()
+        self.gone(quick)
 
     def test_plan_picker_preferences_and_limit_retry(self):
         self.plan()

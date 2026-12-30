@@ -10,7 +10,8 @@ from gi.repository import Gio
 
 from . import chatgpt_oauth as oauth
 from .chatgpt_oauth import Failed, Tokens
-from .chatgpt_records import Records, Registration
+from .chatgpt_reasons import ENDING, HOST_DELETED, SIGNED_IN, SIGNED_OUT
+from .chatgpt_records import ASKING, UNASKED, Records, Registration
 from .chatgpt_sign_in import Attempt, SignIns
 from .mcp.oauth_http import Stop
 
@@ -21,6 +22,8 @@ class State:
     status: str
     plan: bool
     generation: int
+    ask: bool = True  # whether the person is asked before each use, where plan use is granted
+    after_close: bool = False  # whether a run not asked about may go on using it after its window closes
 
 
 @dataclass
@@ -37,6 +40,8 @@ class Sessions:
     def __init__(self, folder: Path, keys, host_of: Callable):
         self._folder, self._keys, self._host_of = folder, keys, host_of
         self.changed: Callable = lambda host: None
+        # Told, with the reason, as a sign-in ends or becomes another: what was opened with it is closed (`chatgpt_lines`).
+        self.ended: Callable = lambda host, why: None
         self._signs = SignIns(folder)
         self._lock = threading.Lock()
         self._closed = False
@@ -50,7 +55,7 @@ class Sessions:
             if not row or row['provider'] != 'chatgpt':
                 raise Failed('host')
             if host not in self._entries:
-                self._entries[host] = _Entry(Records(self._folder, self._keys, host))
+                self._entries[host] = _Entry(Records(self._folder, self._keys, host), lambda why: self.ended(host, why))
             return self._entries[host]
 
     def start(self, host: str, consent: bool = False, generation: int | None = None) -> 'SignIn':
@@ -101,14 +106,24 @@ class Sessions:
                 status = 'cleanup'
             if status == 'signedIn' and entry.plan is None:
                 status = 'unchecked'
-            return State(entry.records.label, status, status == 'signedIn' and bool(entry.plan), entry.generation)
+            return entry.shown(status)
 
     def connected(self, host: str, generation: int) -> bool:
         """Preflight without looking up a token. The grant itself is checked at send time."""
         entry = self._entry(host)
         with entry.lock:
             entry.check(generation=generation)
-            return bool(entry.plan) and (entry.records.state == 'signedIn' or entry.renewing)
+            return entry.granted()
+
+    def choose(self, host: str, generation: int, ask: bool | None = None, after_close: bool | None = None) -> None:
+        """What the person chose of the plan's use in Manage Hosts, kept with this sign-in. Asks no keyring."""
+        entry = self._entry(host)
+        with entry.lock:
+            entry.check(generation=generation)
+            if not entry.granted():
+                raise Failed('planOff')
+            before = entry.records.choice or ASKING
+            entry.records.choose((before[0] if ask is None else ask, before[1] if after_close is None else after_close))
 
     def history_tag(self, host: str, generation: int) -> str:
         """Local to this sign-in, stable across a restart and ordinary token rotation. Grants no access."""
@@ -165,6 +180,7 @@ class Sessions:
                 tokens = entry.current(saved, saved.tokens)
             finally:
                 if generation != entry.generation:
+                    self.ended(host, SIGNED_IN)
                     self.changed(host)
             with entry.lock:
                 entry.check(cancellable, generation)
@@ -260,6 +276,7 @@ class SignIn:
                         with entry.lock:
                             entry.disable()
                     raise
+                entry.over(SIGNED_IN)
                 for request in active:
                     request.cancel()
                 try:
@@ -269,7 +286,7 @@ class SignIn:
                             return entry.state('cleanup')
                         self.welcome = verified.tokens.plan and not records.welcomed
                         records.welcomed |= self.welcome
-                        records.plan = verified.tokens.plan
+                        records.grant(verified.tokens.plan, UNASKED)
                         records.mark('signedIn')
                         return entry.state('signedIn', verified.tokens)
                 except Failed:
@@ -283,8 +300,9 @@ class SignIn:
 class _Entry:
     """The lane serializes keyring changes and renewal. The short lock lets sign-out disable use during either."""
 
-    def __init__(self, records: Records):
+    def __init__(self, records: Records, over: Callable):
         self.records = records
+        self.over = over  # `Sessions.ended` of this host, called with the reason and without `lock`
         self.lock = threading.Lock()
         self.lane = threading.Lock()
         self.stop = Stop()
@@ -304,13 +322,22 @@ class _Entry:
     def state(self, status: str, tokens: Tokens | None = None) -> State:
         if status == 'signedIn':
             self.remember(bool(tokens and tokens.plan))
-        return State(self.records.label, status, status == 'signedIn' and bool(self.plan), self.generation)
+        return self.shown(status)
+
+    def shown(self, status: str) -> State:
+        return State(self.records.label, status, status == 'signedIn' and bool(self.plan), self.generation,
+                     *(self.records.choice or ASKING))
+
+    def granted(self) -> bool:
+        return bool(self.plan) and (self.records.state == 'signedIn' or self.renewing)
 
     def remember(self, plan: bool) -> None:
-        """What the tokens say of plan use, for the window after a restart too. It permits nothing by itself."""
+        """What the tokens say of plan use, for the window after a restart too. It permits nothing by itself. A grant found
+        here is no new sign-in: with no choice kept, Tureen asks."""
         self.plan = plan
-        if self.records.plan != plan:
-            self.records.plan = plan
+        before = self.records.plan, self.records.choice
+        self.records.grant(plan)
+        if (self.records.plan, self.records.choice) != before:
             try:
                 self.records.mark(self.records.state)
             except Failed:
@@ -378,7 +405,7 @@ class _Entry:
             self.records.save(self.records.slot, Registration(saved.issuer, saved.subject, saved.client_id, fresh))
             with self.lock:
                 self.check()
-                self.records.plan = fresh.plan
+                self.records.grant(fresh.plan)
                 self.records.mark('signedIn', new_history=fresh.scopes != old.scopes)
                 self.plan = fresh.plan
                 if fresh.scopes != old.scopes:
@@ -389,11 +416,12 @@ class _Entry:
                 self.generation += 1
             raise Failed('reconnect') from None
 
-    def _cancel(self) -> None:
+    def _cancel(self, why: str) -> None:
         with self.lock:
             pending, active = self.pending, list(self.active)
         if pending:
             pending.cancel()
+        self.over(why)  # first, so that a connection in use knows why its reply is cancelled
         for request in active:
             request.cancel()
 
@@ -401,7 +429,7 @@ class _Entry:
         with self.lock:
             self.closed = True
         self.stop.set()
-        self._cancel()
+        self._cancel(ENDING)
 
     def disable(self) -> None:
         self.records.state = 'cleanup'
@@ -419,9 +447,10 @@ class _Entry:
         try:
             try:
                 with self.lock:
+                    records.choice = None
                     self.disable()
             finally:
-                self._cancel()
+                self._cancel(HOST_DELETED if delete else SIGNED_OUT)
             if not self.lane.acquire(timeout=30):
                 raise Failed('cleanup')
             try:

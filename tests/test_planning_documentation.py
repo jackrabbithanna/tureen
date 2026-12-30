@@ -210,13 +210,14 @@ class LinkTests(unittest.TestCase):
 
 
 class AgentsPageTests(unittest.TestCase):
-    """`agents.md` after the move: a paragraph and a link where the sections were."""
+    """`agents.md`, which says where the plan is and leaves the rest to the page."""
 
-    def test_the_tab_s_pages_table_links_the_plan_page(self):
-        row = next(line for line in section('agents.md', 'Starting a run').splitlines()
-                   if line.startswith('| **Plan** |'))
-        self.assertIn('(planning.md#the-plan-page)', row)
-        self.assertIn('the-plan-page', anchors(DOCS / NAME))
+    def test_the_side_pane_s_table_sends_the_plan_s_row_to_the_panel_s_section(self):
+        row = next(row for row in tables(section('agents.md', 'The side pane'))[0] if row[0] == '**Plan**')
+        for words in ('**Plan tool**', '**Plan first**', '**Ask a Question**'):
+            self.assertIn(words, row[1])
+        self.assertIn('(planning.md#the-plan-panel)', row[2])
+        self.assertIn('the-plan-panel', anchors(DOCS / NAME))
 
 
 if __name__ == '__main__':

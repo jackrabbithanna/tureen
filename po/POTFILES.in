@@ -27,6 +27,7 @@ src/ai_bubble.ui
 src/attach_failure.py
 src/bubbles.py
 src/chat_run.py
+src/chatgpt_lines.py
 src/citations.py
 src/cli/agents.py
 src/cli/approver.py
@@ -146,6 +147,7 @@ src/providers/lmstudio.py
 src/providers/imaging.py
 src/providers/openrouter.py
 src/providers/vercel.py
+src/providers/sockets.py
 src/providers/systemone.py
 src/providers/transport.py
 src/preferences.py
@@ -239,6 +241,8 @@ src/widgets/skills_page.py
 src/widgets/plan_comment_list.py
 src/widgets/plan_question.py
 src/widgets/plan_window.py
+src/widgets/changes_panel.py
+src/widgets/changes_reading.py
 src/widgets/changes_window.py
 src/widgets/diagram_list.py
 src/widgets/diagram_versions.py
@@ -269,8 +273,10 @@ src/widgets/server_resources.py
 src/widgets/earlier_versions.py
 src/widgets/import_confirm.py
 src/widgets/session_guards.py
+src/widgets/side_pane.py
 src/widgets/mcp_agents.py
 src/widgets/own_instructions.py
+src/widgets/given_words.py
 src/widgets/mcp_clients.py
 src/widgets/memory_page.py
 src/widgets/note_rows.py

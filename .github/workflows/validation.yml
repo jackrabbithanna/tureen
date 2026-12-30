@@ -16,6 +16,9 @@ jobs:
       matrix:
         part: [1, 2, 3]
     runs-on: ubuntu-26.04
+    # A part takes 20 to 24 minutes. A test that hangs would hold the job for GitHub's six hours without this
+    # (2026-12-28: test_model_conversation_run, 70 minutes before it was cancelled by hand).
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -42,7 +45,7 @@ jobs:
         if: matrix.part == 1
       - run: mypy
         if: matrix.part == 1
-      - run: TUREEN_TEST_PART=${{ matrix.part }}/3 python tests/run_core.py
+      - run: TUREEN_TEST_PART=${{ matrix.part }}/3 TUREEN_TEST_HANG_MINUTES=40 python tests/run_core.py
   conformance:
     # The protocol's conformance suite, pinned in tools/conformance, against the MCP listener of a test daemon, at
     # both revisions Tureen serves; tools/conformance/expected-failures.json says what may fail and why (WP-141).
@@ -106,6 +109,8 @@ jobs:
         runner: ${{ fromJSON(needs.runners.outputs.flatpak) }}
         part: [1, 2, 3, 4, 5]
     runs-on: ${{ matrix.runner }}
+    # A part takes 22 to 32 minutes with the build; see `core` for why there is a limit.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Install build tools

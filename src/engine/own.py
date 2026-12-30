@@ -25,8 +25,8 @@ from ..providers import Capabilities
 from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
-from .names import (CHANGES, CHANGES_REVERTED, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, NOTES_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
+from .names import (CHANGES, CHANGES_REVERTED, CLEARED_BY_AGENT, CLEARED_BY_PERSON, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
+                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, PLAN_USE, NOTES_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
                     SETTINGS_CHANGED, SKILLS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
@@ -188,7 +188,8 @@ DEFS: dict = {
                                      'approval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}}),
     'sessions/planDocument#params': _object({'contextId': ID}, {'version': {'type': 'integer', 'minimum': 1}}),
     'sessions/planDocument#result': _object({'document': {'oneOf': [{'type': 'null'}, _ref('PlanDocument')]},
-                                             'versions': {'type': 'array', 'items': _ref('PlanVersion')}}),
+                                             'versions': {'type': 'array', 'items': _ref('PlanVersion')}},
+                                            {'clearedBy': {'enum': [CLEARED_BY_AGENT, CLEARED_BY_PERSON]}}),
     'sessions/diagrams#params': _object({'contextId': ID}),
     'sessions/diagrams#result': _object({'diagrams': {'type': 'array', 'items': _ref('NamedDiagram')}}),
     'sessions/diagram#params': _object({'contextId': ID, 'name': ID}, {'version': {'type': 'integer', 'minimum': 1}}),
@@ -196,6 +197,8 @@ DEFS: dict = {
                                         'versions': {'type': 'array', 'items': _ref('DiagramVersion')}}),
     'sessions/clearPlanDocument#params': _object({'contextId': ID}),
     'sessions/clearPlanDocument#result': _object({'cleared': FLAG}),
+    'sessions/restorePlanDocument#params': _object({'contextId': ID, 'version': {'type': 'integer', 'minimum': 1}}),
+    'sessions/restorePlanDocument#result': _object({'version': {'type': 'integer', 'minimum': 1}}),
     'sessions/compact#params': _object({'contextId': ID}, {
         'keepWords': {'type': 'string', 'maxLength': rec.KEEP_WORDS}, 'dryRun': FLAG, 'rebuild': FLAG,
         'target': _object({'hostId': ID, 'model': ID}, {'hostName': TEXT}),
@@ -268,7 +271,9 @@ HOST_RECORD = {'id': ID, 'name': TEXT, 'shortName': {'type': ['string', 'null']}
                'maxInputPrice': PRICE, 'maxOutputPrice': PRICE, 'hasKey': FLAG, 'keyForSessionOnly': FLAG}
 SESSION_FIELDS = {'sessionGeneration': COUNT}
 SIGNING = _object({'id': ID, 'attemptId': ID})
-PLAN_STATE = {'label': ID, 'generation': COUNT, 'status': ID, 'plan': FLAG, 'limited': FLAG}
+PLAN_ACTION = {'enum': ['chat', 'quick', 'agent', 'recipe', 'compact', 'tool', 'summary', 'subagent', 'planner']}
+PLAN_STATE = {'label': ID, 'generation': COUNT, 'status': ID, 'plan': FLAG, 'limited': FLAG, 'ask': FLAG,
+              'afterClose': FLAG}
 DEFS.update({
     # Records.
     'Capabilities': _capabilities_schema(),
@@ -302,6 +307,9 @@ DEFS.update({
     'hosts/signOut#result': _object({'revoked': FLAG}),
     'hosts/reviewUsage#params': _object({'id': ID, 'generation': COUNT}),
     'hosts/reviewUsage#result': _object({}),
+    'hosts/planUse#params': {**_object({'id': ID, 'generation': COUNT}, {'ask': FLAG, 'afterClose': FLAG}),
+                             'minProperties': 3},
+    'hosts/planUse#result': _object(PLAN_STATE),
     'hosts/address#params': _object({'id': ID}),
     'hosts/address#result': _object({'url': TEXT}),
     'hosts/test#params': {'oneOf': [_object({'id': ID}),
@@ -1074,13 +1082,16 @@ DEFS.update({
                                                                     'maximum': 65535}},
                                                 'why': NULL_TEXT})},
                            {'kind': {'enum': ['bubblewrap', 'flatpak', 'host']}}),
-    # `workspace`: in the Flatpak, its workspace (WP-185), granted on first use by `folders/add`.
-    'folders/list#result': _object({'folders': {'type': 'array', 'items': _ref('Folder')}},
+    # `workspace`: in the Flatpak, its workspace (WP-185), granted on first use by `folders/add`. `newTrust`: the level a
+    # folder is granted at now, as Writing files says for the window's agents (WP-410).
+    'folders/list#result': _object({'folders': {'type': 'array', 'items': _ref('Folder')},
+                                    'newTrust': {'enum': ['ask', 'trusted']}},
                                    {'containment': _ref('Containment'), 'workspace': FOLDER_PATH}),
     # `homeConfirmed`: the user confirmed a second time that the home folder, or one that holds it, is granted.
     # `shown`: the folder resolved as the person was shown it; refused (`moved`) where `path` resolves elsewhere now.
+    # `trust` `trusted` is taken only where Writing files allows it, for the session `contextId` where given; else `ask`.
     'folders/add#params': _object({'path': FOLDER_PATH}, {**FOLDER_GIVEN, 'homeConfirmed': FLAG,
-                                                          'shown': FOLDER_PATH}),
+                                                          'shown': FOLDER_PATH, 'contextId': ID}),
     'folders/add#result': _ref('Folder'),
     'folders/update#params': {**_object({'id': ID}, {**FOLDER_GIVEN, 'repositories': {'enum': ['rescan']},
                                                        'instructions': {'enum': list(FOLDER_INSTRUCTIONS)},
@@ -1270,6 +1281,8 @@ DEFS.update({
     'notices/settle#result': _object({}),
     'storage/retry#params': _object({}),
     'storage/retry#result': _object({'retried': FLAG, 'written': FLAG}, {'message': TEXT}),
+    'plans/ending#params': _object({}),
+    'plans/ending#result': _object({'taskIds': {'type': 'array', 'items': ID}}),
     'plans/prepare#params': {'oneOf': [
         _object({'action': {'const': 'listen'}}),
         _object({'action': {'const': 'list'}, 'hostId': ID}, {'refresh': FLAG, 'generation': COUNT}),
@@ -1278,8 +1291,9 @@ DEFS.update({
     'plans/prepare#result': {'oneOf': [_object({}), _object({'operationId': ID, 'hostId': ID, 'generation': COUNT,
                                      'action': {'enum': ['list', 'get', 'test']}}, {'model': ID})]},
     PLAN_ASK: _object({'operationId': ID, 'hostId': ID, 'generation': COUNT, 'taskId': ID, 'model': ID,
-                       'action': {'enum': ['chat', 'quick', 'agent', 'recipe', 'compact', 'tool', 'summary', 'subagent', 'planner']}},
+                       'action': PLAN_ACTION},
                       {'command': FLAG, 'hostName': TEXT}),
+    PLAN_USE: _object({'taskId': ID, 'hostId': ID, 'generation': COUNT, 'model': ID, 'action': PLAN_ACTION}),
     'plans/answer#params': _object({'operationId': ID, 'decision': {'enum': ['allow', 'decline']}},
                                     {'afterClose': FLAG}),
     'plans/answer#result': {'oneOf': [_object({}), DEFS['models/list#result'], DEFS['models/get#result'],
@@ -1367,7 +1381,8 @@ CALLS = {
     'sessions/context': 'session_context', 'sessions/plan': 'session_plan',
     'sessions/planDocument': 'session_plan_document', 'sessions/diagrams': 'session_diagrams',
     'sessions/diagram': 'session_diagram', 'runs/outline': 'run_outline',
-    'sessions/clearPlanDocument': 'clear_plan_document', 'sessions/compact': 'compact_session',
+    'sessions/clearPlanDocument': 'clear_plan_document', 'sessions/restorePlanDocument': 'restore_plan_document',
+    'sessions/compact': 'compact_session',
     'sessions/undoCompact': 'undo_compact', 'sessions/countTokens': 'count_tokens', 'drafts/list': 'list_drafts', 'drafts/get': 'get_draft',
     'drafts/save': 'save_draft', 'drafts/delete': 'delete_draft', 'artifacts/read': 'read_artifact',
     'artifacts/write': 'write_artifact',
@@ -1376,8 +1391,8 @@ CALLS = {
     'hosts/finishSignIn': 'finish_host_sign_in',
     'hosts/giveUpSignIn': 'give_up_host_sign_in',
     'hosts/signOut': 'sign_out_host',
-    'hosts/reviewUsage': 'review_host_usage',
-    'plans/prepare': 'prepare_plan', 'plans/answer': 'answer_plan',
+    'hosts/reviewUsage': 'review_host_usage', 'hosts/planUse': 'set_plan_use',
+    'plans/prepare': 'prepare_plan', 'plans/answer': 'answer_plan', 'plans/ending': 'ending_plans',
     'hosts/list': 'list_hosts', 'hosts/get': 'get_host', 'hosts/address': 'host_address', 'hosts/test': 'test_host',
     'hosts/account': 'host_account', 'hosts/add': 'add_host',
     'hosts/update': 'update_host', 'hosts/delete': 'delete_host',
@@ -1433,7 +1448,7 @@ CALLS = {
 # The calls that carry a key or a secret value inwards, and those of a sign-in: a refusal of their params never quotes what
 # was sent.
 SECRET = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
-          'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage',
+          'hosts/giveUpSignIn', 'hosts/signOut', 'hosts/reviewUsage', 'hosts/planUse',
           'plans/prepare', 'plans/answer', 'hosts/test', 'hosts/add', 'hosts/update', 'servers/add', 'servers/update', 'servers/test', 'servers/signIn',
           'servers/giveUpSignIn', 'servers/signOut', 'folders/add', 'folders/update', 'skillsmp/setToken'}
 

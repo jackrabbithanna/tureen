@@ -1,5 +1,5 @@
 """The model that writes a summary (step 15, WP-340), as a person sets and sees it, in a real window over a real engine:
-the row of **Model for Compact** in Preferences and on the agent tab's Limits page, a draft's and a session's, and the
+the row of **Model for Compact** in Preferences and in the agent tab's Limits panel, a draft's and a session's, and the
 line of the compact's dialog that names another model than the session's own. Needs a display."""
 from gettext import gettext as _
 import unittest

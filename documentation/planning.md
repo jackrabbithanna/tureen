@@ -13,7 +13,7 @@ A session's plan has two parts, each written by the orchestrator with a tool of 
 
 What holds for both:
 
-- **The switch** is **Plan tool** (**The agent can keep a list of steps and marks them as it works.**), at the head of the tab's **Plan** page: one switch for the two tools, and for **Draw a Diagram** (`draw_diagram`), which keeps [named diagrams](diagrams.md#named-diagrams). It is on in a new session, and a [saved agent](agents.md#saved-agents) holds it with its tools. A recipe's run never has the plan, and a recipe cannot name it.
+- **The switch** is **Plan tool** (**The agent can keep a list of steps and marks them as it works.**), under **Plan** in the tab's side pane: one switch for the two tools, and for **Draw a Diagram** (`draw_diagram`), which keeps [named diagrams](diagrams.md#named-diagrams). It is on in a new session, and a [saved agent](agents.md#saved-agents) holds it with its tools. A recipe's run never has the plan, and a recipe cannot name it.
 - **Never asked about, and not counted.** No setting makes these tools ask, they do not count toward **Maximum tool calls**, and they run while a limit is asked about. A **Never Allow** rule on one of them, and the switch, still refuse it. The same plan written again and again is a loop for [Stuck runs](agents.md#stuck-runs), like any call.
 - **You do not edit the plan.** You say what to change: with [comments](#comments) on the document, with **Send Message** while the agent works, or in the next task.
 
@@ -26,8 +26,9 @@ The orchestrator writes the document in Markdown with **Write a Plan** (`write_p
 - **Named diagrams.** The document can also show a diagram the agent keeps under a name, with a block whose language is `diagram` and whose one line is the name. It is drawn at its newest version, and in the version of the plan you approved, as it was when you approved it: see [A named diagram in a plan](diagrams.md#a-named-diagram-in-a-plan).
 - **In the timeline** it is one line, with the version's number and the document's title, such as **Plan written, version 2: Tidy the notes**, and **Open**, which opens [the plan window](#the-plan-window) at that version.
 - **A turn made again.** A version written in a turn that was replaced since is kept, but is no longer the session's document: that is the newest version of the turns that stand.
-- **Cleared by the orchestrator** when a new task is not part of it, as each later run is told to do: the session then has no document until another is written, the timeline says **Plan document cleared**, and the versions before are kept. A model may leave this undone.
-- **Cleared by you,** with **Clear Plan…** on the **Plan** page, when an old plan is in the way. It asks first. Later runs of the session are then given no document until another is written, as after the orchestrator's own clearing; the steps stay, and so does every version, which **Open** on the timeline's line of a version still shows. The timeline has no line for your clearing: the plan window's list of versions has it, as **cleared**. The button is there while the session has a document and none of its runs is at work or waits for an answer: stop the run, or answer it, first.
+- **Cleared by the orchestrator** where you ask it to: the session then has no document until another is written, the timeline says **Plan document cleared**, and the versions before are kept: the **Plan** panel says so, and [opens them](#the-plan-panel). By default, a later run is told not to clear it otherwise, and what to do with a new task instead: see [A plan across a session's runs](#a-plan-across-a-sessions-runs).
+- **Cleared by you,** with **Clear Plan…** in the **Plan** panel, when an old plan is in the way. It asks first. Later runs of the session are then given no document until another is written, as after the orchestrator's own clearing; the steps stay, and so does every version, which **Open Plan** in the panel and **Open** on the timeline's line of a version still show. The timeline has no line for your clearing: the panel says when you cleared it, and the plan window's list of versions has it, as **cleared**. The button is there while the session has a document and none of its runs is at work or waits for an answer: stop the run, or answer it, first.
+- **Brought back,** after a clearing or in place of a later version, with **Restore This Version** in [the plan window](#versions).
 
 ### The steps
 
@@ -37,24 +38,29 @@ The agent is told to keep them for work of several steps, to mark them as it goe
 
 **In the timeline** they are one row, **Plan**, after your message: how many steps are done, such as **2 of 5 done**, the explanation, and a line for each step with its mark, said to a screen reader as **Done**, **In progress** or **Pending**. The row is drawn again in place as the steps change. A cleared list has no row.
 
-## The Plan page
+## The Plan panel
 
-The **Plan** page is the last of the tab's pages, after **Instructions**. A recipe's tab has none. From the top it holds:
+The session's plan is under **Plan**, the first button of an Agents tab's [side pane](agents.md#the-side-pane), beside the run it belongs to. While steps are left, the number under the button says how many are done, such as **2/5**.
 
-1. **The switches:** **Plan tool**, and under it **Plan first** (see [Plan first](#plan-first)).
+From the top the panel holds:
+
+1. **An error,** where a change of **Plan first**, or **Plan Again**, was refused, with why. For **Plan first**, a line under the tab's task says it too, and **Show Plan** at its end opens the panel.
 2. **The approval,** where Plan first is on and this session's plan was approved: **This session’s plan was approved.**, with **Plan Again** (see [Plan Again](#plan-again)).
 3. **A line where there is nothing to show:** **No plan yet. The agent writes one for work of several steps.**, or, with the switch off, **The plan is switched off for this session.** A plan that stands is still shown under that line.
-4. **The document:** its newest version, with which version was approved over it (see [After the approval](#after-the-approval)).
-5. **The steps,** drawn as the timeline's row draws them, with **From an earlier run.** over them where the session's newest run did not write them. Under the count, a dim line where the newest run ended with steps left, such as **Ended with 2 of 5 steps done.**, gone again while a run is under way.
-6. **The buttons:** **Copy Plan** puts the document as it is shown and then the steps on the clipboard, in Markdown, one list item a step with its mark, and says **Copied**; it does not copy the explanation of the steps. **Open Plan**, where there is a document, opens [the plan window](#the-plan-window). **Clear Plan…**, where there is a document and no run is under way, clears it (see [The plan document](#the-plan-document)).
+4. **The steps,** drawn as the timeline's row draws them, with **From an earlier run.** over them where the session's newest run did not write them. Under the count, a dim line where the newest run ended with steps left, such as **Ended with 2 of 5 steps done.**, gone again while a run is under way.
+5. **The buttons:** **Copy Plan** puts the document as it is shown and then the steps on the clipboard, in Markdown, one list item a step with its mark, and says **Copied**; it does not copy the explanation of the steps. **Open Plan**, where there is a document, opens [the plan window](#the-plan-window); where the document was cleared, it opens it at the newest version that has a text. **Clear Plan…**, where there is a document and no run is under way, clears it (see [The plan document](#the-plan-document)).
+6. **The document:** its newest version, with which version was approved directly over it (see [After the approval](#after-the-approval)). Where the document was cleared, a line in its place says who cleared it, when, and how many versions with a text are kept, such as **You cleared the plan document on 2026-12-28 18:40. 2 earlier versions are kept.**
 7. **Diagrams,** the session's [named diagrams](diagrams.md#named-diagrams), each with its newest version and **Open**. The list is there while the session has one, whether or not there is a plan.
 8. **Each sub-agent's steps,** of the session's newest run, under its name and its state, **Working**, **Waiting for an answer**, **Waiting**, **Ended**, **Failed** or **Stopped**, in the order they were started. A sub-agent with none is not listed.
+9. **The switches:** **Plan tool** and under it **Plan first** (see [Plan first](#plan-first)), then **Ask a Question** (see [Questions with options](#questions-with-options)). Before a first plan they stand right under the line that says there is none.
 
-While steps are left, the page's title says how many are done, such as **Plan 2/5**.
+You approve a plan, or send it back, on [the card in the timeline](#approving-the-plan) or in [the plan window](#answering-from-the-window), and comment on it in that window.
+
+**The pane opens by itself** at this panel when a session's first plan is written, its document or its steps, in the tab you have in view. It does not where the pane is open already, at whichever panel, where you have closed it in that tab before, where it would lie over the run, or for a plan that was there when you opened the session.
 
 ## The plan window
 
-The plan window shows the document at full size, beside the main window, so that you can read it next to the run's timeline. Open it with **Open Plan** on the **Plan** page or on the card that asks for the plan's approval, or with **Open** on the timeline's line of a version. A tab has one: opened again, the same window comes forward, at the version you opened. It closes with its tab. A session shown in the [Activity window](agents.md#the-activity-window) has a plan window too, which takes no comments.
+The plan window shows the document at full size, beside the main window, so that you can read it next to the run's timeline. Open it with **Open Plan** in the **Plan** panel or on the card that asks for the plan's approval, or with **Open** on the timeline's line of a version. A tab has one: opened again, the same window comes forward, at the version you opened. It closes with its tab. A session shown in the [Activity window](agents.md#the-activity-window) has a plan window too, which takes no comments.
 
 - **Beside the document** is a column: **Contents**, the document's headings, each of which brings its part into view; **Steps**, the session's checklist; and your [comments](#comments). In a narrow window the column folds away, and **Toggle Sidebar** shows it.
 - **Copy** puts the version shown on the clipboard, in Markdown. **Save as Markdown…** asks where to save it, and writes it exactly as it was written, but for a diagram that the plan shows by its name, which is written in it as Mermaid text. Where the version has a diagram that can be drawn, the button is a menu: **As Written** does that, and **With SVG Images** and **With PNG Images** ask for a folder and write the document there, with each diagram as a picture in a file beside it.
@@ -65,6 +71,8 @@ The plan window shows the document at full size, beside the main window, so that
 **Version** lists every version kept, each with what it is, such as **Version 3 (newest, approved)**: **newest**, **approved**, **from the answer** (Tureen kept it from the agent's answer, see [Approving the plan](#approving-the-plan)), **from a replaced turn**, or **cleared**, which shows **The plan was cleared here.** in place of a text.
 
 **Compare with** names another version. The document is then drawn block by block, a block being a heading, a paragraph, a whole list, a table or a block of code, and each that differs is marked in words, **Added**, **Removed** or **Changed**, with a bar at its side. **Before**, under a changed block, unfolds what it was. A diagram is a block too: one that was changed is shown as it is now, and **Before** has the picture of what it was. A line counts them, such as **Compared with version 1: 2 added, 1 changed**, or says **No differences**, and **Previous Change** and **Next Change** go from one to the next. **None** ends the comparing.
+
+**Restore This Version** makes an older version the session's document again. It is there at a version that has a text and is not the document as it stands, also after a clearing. It asks nothing, since nothing is lost: the text is written as a new version, which the window then shows, and the others are kept as [any are](#what-is-kept). The **Plan** panel shows it, and the session's next run is given it. While a run of the session is at work or waits for an answer the button is off, and its tooltip says so. A version from a replaced turn can be restored too, unless every version kept is from one.
 
 ### Answering from the window
 
@@ -96,7 +104,7 @@ While a run is starting, stopping or waiting for another answer, the button is o
 
 It is off unless you switch it on:
 
-- **for this session,** under **Plan tool** on the tab's **Plan** page;
+- **for this session,** under **Plan tool**, under **Plan** in the tab's side pane;
 - **as a default,** in Preferences, on the **Tools** page under **When to Ask**, or with the key `approval.plan_first` in [the settings file](settings-file.md);
 - **in a [saved agent](agents.md#saved-agents),** which holds it among its settings;
 - **for one run,** with [`tureen run --plan-first`](command-line.md#run).
@@ -109,7 +117,7 @@ An imported agent, or the request a command sends, may switch it on and never of
 
 ### While the run plans
 
-The orchestrator is told, in its instructions while it plans: to read what it needs, files, searches, the web and commands; to change nothing; to write the plan as a document with **Write a Plan**, saying the goal, what it found, the approach and why, what will change, how it will be checked, the risks and what is still open; to track the steps with **Keep a Plan** where that helps; and then to answer that the plan is ready. With a **Never Allow** rule on **Write a Plan**, it is told to write the steps and answer with the plan. Where the run has **Ask a Question**, it is also told to ask only what reading cannot answer. A sub-agent started while the run plans is told to read and change nothing.
+By default, the orchestrator is told, in its instructions while it plans: to read what it needs, files, searches, the web and commands; to change nothing; to write the plan as a document with **Write a Plan**, saying the goal, what it found, the approach and why, what will change, how it will be checked, the risks and what is still open; to track the steps with **Keep a Plan** where that helps; and then to answer that the plan is ready. With a **Never Allow** rule on **Write a Plan**, it is told to write the steps and answer with the plan. You can change these words with the setting `agent.planning_instructions` (see [Four more instructions](agents.md#four-more-instructions)); yours are then sent with such a rule too, and what a planning run may do stays the same. Where the run has **Ask a Question**, it is also told to ask only what reading cannot answer. A sub-agent started while the run plans is told to read and change nothing.
 
 Every agent of the run, the orchestrator and each sub-agent, is held the same way:
 
@@ -185,17 +193,17 @@ The session's plan was not approved, so its next run plans first again.
 
 The approval is kept with the session, with its date and the version you approved.
 
-- **The agent may revise the document,** and nothing is asked. The **Plan** page then shows the newest version under **Changed since you approved it (version 2 approved)**, and **Show the Approved Version** puts the approved one in its place, **Show the Newest Version** the newest again. To see what changed, [compare the two](#versions) in the plan window.
-- **Unchanged,** the document stands under **Approved: version 2**. Over the approved text the page says when: **Approved on …**, with the date and time.
+- **The agent may revise the document,** and nothing is asked. The **Plan** panel then shows the newest version under **Changed since you approved it (version 2 approved)**, and **Show the Approved Version** puts the approved one in its place, **Show the Newest Version** the newest again. To see what changed, [compare the two](#versions) in the plan window.
+- **Unchanged,** the document stands under **Approved: version 2**. Over the approved text the panel says when: **Approved on …**, with the date and time.
 - **Later runs are told of it:** the note that gives them the document says whether you approved that version, or which one in its place.
 - **Approved again,** after **Plan Again** or with **Plan first** on after a clearing, the new approval takes the place of the one before.
-- **Once the document is cleared,** its approval no longer stands: the page shows neither, and with **Plan first** on the next run plans first again.
+- **Once the document is cleared,** its approval no longer stands: the panel shows neither, and with **Plan first** on the next run plans first again. Once you [restore a version](#versions), the approval stands again, for the version you gave it to: the restored one has a number of its own, so the panel says **Changed since you approved it**, even where the text is the one you approved.
 
 ### Plan Again
 
 **The approval is the session's.** Once its plan is approved, the run goes on, and the session's later runs do not plan first: the plan may be changed, or a new one written, with nothing asked. The setting is left as it was, so Plan first stays on, and a session does not come to differ from its saved agent by an approval. No setting, settings file, recipe or imported agent can mark a session approved.
 
-Where Plan first is on and this session's plan was approved, the **Plan** page says **This session’s plan was approved.**, with **Plan Again**. Pressed, the line goes, and the session's next run begins by planning.
+Where Plan first is on and this session's plan was approved, the **Plan** panel says **This session’s plan was approved.**, with **Plan Again**. Pressed, the line goes, and the session's next run begins by planning.
 
 ## A plan across a session's runs
 
@@ -204,9 +212,14 @@ The plan is the session's, not one run's: **Run** again in the same tab carries 
 - **The steps,** where some are not completed: as they last stood, word for word, and how many are left.
 - **The document,** its newest version, approved or not and with steps or without: whole where it fits what the model reads of one result (see [Limits](agents.md#limits)), else by a handle it can read it with.
 - **One line,** with the document's title and its handle, where the steps are all completed, since the work it planned is then done. A document written in a run after the one that completed them is given in full.
-- **What to do with it:** clear the document, or write a new one, where your task is not part of it.
+- **What to do with the document,** by your task. The words are the default of the setting `agent.later_task_instructions`, which you can change (see [Four more instructions](agents.md#four-more-instructions)). By default it is told to clear the document only where you ask for that, and:
+  - **Part of the plan:** carry on with it.
+  - **An addition to what the plan describes:** do the work, keeping steps where it has three or more, and once it is done add a short section on it to the document. The **Plan** panel then shows a new version, under **Changed since you approved it** where you had approved one.
+  - **A change to what the plan decided, or large work of another kind:** write a new plan document. The versions before are kept.
 
-The note stays the same for the whole run, so a host that caches reads it from the cache. Steps that are all completed, or were cleared, are not given, but are still shown on the page until others are written. Until the later run writes its own, the page shows the earlier steps under **From an earlier run.**
+A model may leave some of this undone. Ask for it in your next message, such as to add the work to the plan.
+
+The note stays the same for the whole run, so a host that caches reads it from the cache. Steps that are all completed, or were cleared, are not given, but are still shown in the panel until others are written. Until the later run writes its own, the panel shows the earlier steps under **From an earlier run.**
 
 **A compact keeps the plan.** When earlier work is [compacted](agents.md#compact), the newest steps are kept word for word after the summary, and the newest document whole or by its handle, whichever run wrote them. A document cleared since, by the orchestrator or by you, is no longer sent with the summary.
 
@@ -214,7 +227,7 @@ A sub-agent's steps are its run's: a sub-agent does not outlive the run that sta
 
 ## Sub-agents' plans
 
-A [sub-agent](agents.md#sub-agents) keeps steps of its own, with **Keep a Plan**, whenever the run has the plan on. They are shown inside its group in the timeline, after its task, and on the **Plan** page under its name. It never writes the document: a change it wants, it says in its answer. It can draw [named diagrams](diagrams.md#named-diagrams), which are the session's.
+A [sub-agent](agents.md#sub-agents) keeps steps of its own, with **Keep a Plan**, whenever the run has the plan on. They are shown inside its group in the timeline, after its task, and in the **Plan** panel under its name. It never writes the document: a change it wants, it says in its answer. It can draw [named diagrams](diagrams.md#named-diagrams), which are the session's.
 
 - **The session's document.** The orchestrator may hand a sub-agent [the plan document](#the-plan-document) as **Start a Sub-agent** (`spawn_agent`) starts it (`plan_document`). The sub-agent reads it with its task, as it stood then, and cannot change it.
 - **Steps given as it starts.** The same call may give it its first steps: `plan`, their texts in order, every one pending, held to the same bounds as **Keep a Plan**. From then on they are the sub-agent's: it marks them and changes them as its work needs. The orchestrator is told to give them where a sub-agent's work has several steps.
@@ -227,7 +240,7 @@ A [sub-agent](agents.md#sub-agents) keeps steps of its own, with **Keep a Plan**
 The role `planner` names a model that plans in place of the orchestrator's. While a run plans first, the orchestrator's requests go to the model bound to `planner`; from the approval on, the orchestrator's own model goes on, with the same history. So one model can plan and another do the work.
 
 - **Unbound,** as it is to begin with, the orchestrator's model plans, and nothing changes. A run that does not plan first never asks the planner's model.
-- **Bound** like any role: in Preferences, on the **Tools** page under **Roles**; for a session, on the tab's **Models** page; in a saved agent, among its roles; and in the settings file. Its row in both places says what the change costs: **Used while a run plans first. At the approval the orchestrator’s model takes over, and the prompt cache and the planner’s reasoning are not carried over.**
+- **Bound** like any role: in Preferences, on the **Tools** page under **Roles**; for a session, under **Models** in the tab's side pane; in a saved agent, among its roles; and in the settings file. Its row in both places says what the change costs: **Used while a run plans first. At the approval the orchestrator’s model takes over, and the prompt cache and the planner’s reasoning are not carried over.**
 - **Held as the orchestrator's model is:** it must be one of the allowed models, and its replies count in the run's cost and toward **Cost budget**. It is not asked about as a paid model, as the orchestrator's own model never is.
 - **The orchestrator's model must be there too.** It is checked as the run starts, though the planner's plans: it must be a model the run may use at that point.
 - **A sub-agent started while the run plans,** with no model named, runs on the planner's model, and keeps it after the approval.
@@ -251,14 +264,14 @@ When a choice is yours to make and reading cannot answer it, the orchestrator ma
 
 **Who has it.** The orchestrator alone, in an agent's run. A sub-agent never has it: it says what it needs in its answer, and the orchestrator may ask you. A recipe's run, a chat and a program that uses [Tureen's MCP server](mcp-server.md) never have it, and `tureen tools call ask_user` ends in words. An agent such a program started has it as in your own runs, and asks you.
 
-**The switch** is **Ask a Question** (**The agent may ask you a question with options to pick from, when a choice is yours to make.**), at the head of the tab's **Asking** page. It is on in a new session, and a saved agent holds it with its tools. A session or a saved agent that kept its own list of tools from before Tureen had it does not gain it: switch it on there.
+**The switch** is **Ask a Question** (**The agent may ask you a question with options to pick from, when a choice is yours to make.**), under **Plan** in the tab's side pane, after **Plan tool** and **Plan first**. It is on in a new session, and a saved agent holds it with its tools. A session or a saved agent that kept its own list of tools from before Tureen had it does not gain it: switch it on there.
 
 ## A run that ends with steps left
 
 Nothing asks a run to go on when its plan has steps not completed: the run ends as it would, and says so. The same sentence, such as **Ended with 2 of 5 steps done.**, is said in four places:
 
 - **In the timeline,** in the note under the last reply of a run that completed, after any other note there; for a run stopped or failed, on its closing row, after how it ended.
-- **On the Plan page,** under the plan's count, while the newest run ended so.
+- **In the Plan panel,** under the plan's count, while the newest run ended so.
 - **In `tureen run`'s last lines,** on standard error, after why the run ended; nothing with `--json`.
 - **In `tureen history show`,** as the run's last line.
 

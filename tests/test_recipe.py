@@ -15,7 +15,7 @@ from src.recipe_store import NameTaken
 from src.settings_descriptors import InvalidValue, LooserValue, validate
 from src.settings_registry import KEEP_DAYS
 from src.search_reader import SCHEMA_VERSION
-from tool_kit import KitTool, Look, Take, _object, kit_registry
+from tool_kit import KitTool, Look, Take, _object, asks, kit_registry
 
 
 class Draw(KitTool):
@@ -290,6 +290,7 @@ class CheckTests(Fixture):
                          'settings.agent.summary_model', 'yours alone to set')
 
     def test_a_looser_setting_is_refused_naming_it(self):
+        asks(self.settings)
         self.settings.set('limits.max_turns', 8, 'agent')
         self.refused(changed(STEPS, settings={'limits.max_turns': 9}), 'settings.limits.max_turns',
                      'can only be made stricter')
@@ -456,6 +457,7 @@ class PresetTests(Fixture):
     def test_it_may_not_loosen_what_an_agent_s_run_alone_would_ask_about(self):
         """Its settings tighten only: running commands or writing files unasked is refused, and so is a setting of
         the agent's own (containment, the home folder hidden), which only Preferences sets."""
+        asks(self.settings)
         for key, value in (('approval.execute', 'never'), ('approval.write', 'never'),
                            ('approval.network', 'never'), ('approval.execute', 'once_per_run'),
                            ('agent.contain', False), ('agent.hide_home', False)):
@@ -660,6 +662,7 @@ class LayerTests(Fixture):
         self.assertEqual(self.settings.resolve_role('judge', 'agent', recipe=layer), (None, None))
 
     def test_what_it_would_change_is_told_before_it_is_kept(self):
+        asks(self.settings)
         self.settings.set('limits.max_turns', 10, 'agent')
         document = changed(PROMPT, settings={'limits.max_turns': 5, 'approval.paid': 'always'})
         self.assertEqual(recipe.tightening(document, self.settings, 'agent'), {
@@ -703,7 +706,10 @@ class SoundnessTests(Fixture):
         document = changed(STEPS)
         document['variables'][1]['default'] = huge
         self.assertEqual(self.found(document), [])
-        self.refused(changed(STEPS, settings={'limits.max_turns': huge}), 'settings.limits.max_turns', 'stricter')
+        # A terminal's 50 turns are the bound to compare with; the window's own default is no limit (WP-410).
+        self.refused(changed(STEPS, settings={'limits.max_turns': huge}), 'settings.limits.max_turns', 'stricter',
+                     profile='cli')
+        self.assertEqual(self.found(changed(STEPS, settings={'limits.max_turns': huge})), [])
         self.assertEqual(recipe.values(STEPS, {'topic': 't', 'age': huge})['age'], huge)
         # The descriptors' own check takes it as a number, and refuses it past a maximum, in words.
         self.assertEqual(validate(self.settings.registry.get('limits.max_turns'), huge), huge)

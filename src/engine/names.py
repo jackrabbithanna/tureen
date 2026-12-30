@@ -88,6 +88,9 @@ IMPORT_WAITING = 'notifications/settings/import_waiting'
 MESSAGE = 'notifications/agents/message'
 # Private to the initiating connection. Never put this in the broadcast list.
 PLAN_ASK = 'notifications/plans/ask'
+# Private as well: a run begins to use a plan its person allowed in Manage Hosts, with no question
+# (`{taskId, hostId, generation, model, action}`, step 21, WP-409). The window shows it by the run.
+PLAN_USE = 'notifications/plans/use'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
 CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
            RECIPES_CHANGED, AGENTS_CHANGED, SERVERS_CHANGED, TOOLS_CHANGED, STORAGE_FAILED, FOLDERS_CHANGED,
@@ -122,6 +125,8 @@ NOT_YOURS = 'notYours'
 # Why an answer to a plan's question was refused (`data.reason` of its TaskGenerationMismatchError): it names an older
 # version of the plan document than the one the run now asks about (WP-331). The question stays open.
 PLAN_VERSION = 'planVersion'
+# Who cleared a session's plan document (`sessions/planDocument`'s `clearedBy`, WP-418).
+CLEARED_BY_AGENT, CLEARED_BY_PERSON = 'agent', 'person'
 # Why a change of a session's own settings was refused (`data.reason` of its ClientNotPermittedError): a window
 # changes any session's, a command only those of a session a command made (origin `cli`), any other client none
 # (step 5's decision 8). A command says so in its own words (`cli.service`).

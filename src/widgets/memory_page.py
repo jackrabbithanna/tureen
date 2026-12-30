@@ -6,7 +6,7 @@ Each may be corrected or moved (`NoteDialog`, which writes a new one too), forgo
 it was written in opened while there is one. Forget All is for a folder, for everywhere, and at the page's end for
 everything, asked first with the count. A change and a forgetting name the words shown, so that a note changed meanwhile is
 left as it is: the dialog then says how it reads now, and Forget All leaves what came since. A folder whose grant was taken away
-says so: its notes are kept and sent to no agent. The rows and the dialogs are `note_rows`', which an agent tab's Folders page
+says so: its notes are kept and sent to no agent. The rows and the dialogs are `note_rows`', which an agent tab's Memory panel
 has too (`folder_notes`).
 
 The search is the engine's (`notes/list`'s `query`), as an agent's `recall` finds them; the counts are of every note there is.

@@ -45,7 +45,7 @@ besides: a `trusted` folder lets it through only as `approval.network` would, `-
 (`by` `contained`); then a single plain command on the unasked list runs (`unasked`); then the prefix rules: a line
 runs when each of its pieces is covered by an `allow` rule of its words or by the unasked list, one rule at least
 covers one, and no piece a rule covers is fed by a pipe (`echo x | make check -f -` asks; `make check | tail` does
-not) (`by` `rule`); then `approval.execute` and the run's answers; else it asks, offering "always" and "never"
+not) (`by` `rule`); then `approval.execute` and the run's answers (below); else it asks, offering "always" and "never"
 only where the line has a prefix to remember (`commands.prefix`, in `Ask.prefix`), and never where it names a file of a
 skill (`Risk.script`, WP-301), offered once or no: the rule would outlive the check of whose scripts may run. A `tool` rule's allow is not read
 for a command: no rule allows every command. Not contained, it is the same from the unasked list on, but in a folder
@@ -55,9 +55,16 @@ folder read-only (WP-176), and nothing changes. A deny `command` rule is matched
 through its wrappers, its program by name (`Call.command_denies`); an allow rule only against a piece as typed.
 
 **Answers** cover by source (`Call.source`, `Answer.source`): under `once_per_run` an earlier yes covers a call only
-of the same source and class, the same folder for a path (none for a call that names none), and the same containment
-and network for a command; "for this run" covers the same tool with the same host, model and site, and the same
-folder and command line.
+of the same source and class, and the same folder for a path (none for a call that names none). For a command, a yes to
+a question asked under `once_per_run` covers the run's later commands of that source, contained or not and with the
+network or not (`Ask.covers`, kept with the answer, `Answer.covers`; step 21, WP-410), and the card says so. A question
+asked every time (a `read_only` folder, a run that plans first) or about a file of a skill does not say so: a yes to it
+covers later commands only of the same containment and network. A command that names a file of a skill is itself covered
+only by a yes of the same containment and network. "For this run" covers the same tool with the same host, model and site, and the same folder and command line.
+
+**The search a model's host runs** (`Tool.by_host`, `tools.host_search`) is a network call that goes by a setting of its
+own, `approval.host_search`, in the window's profiles (`WINDOW_PROFILES`), and by `approval.network` in the others, where
+`--yes network` lets it through too.
 
 An outside tool's trust level stands where `approval.<class>` stands, and `approval.*` is not read for it: `ask`
 asks every call; `ask_writes` asks a call of a tool its server does not mark read-only (class `write`, decision 2);
@@ -85,8 +92,8 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping, Optional, Sequence, Union
 
 from ..settings_descriptors import PROFILES, finite_number
-from ..settings_policy import (ASKING, COST_BUDGET, DESCRIPTORS, MAX_MINUTES, MAX_TOOL_CALLS, MAX_TURNS,
-                               SKIPPABLE)
+from ..settings_policy import (ASKING, COST_BUDGET, DESCRIPTORS, HOST_SEARCH_ASKING, MAX_MINUTES, MAX_TOOL_CALLS,
+                               MAX_TURNS, SKIPPABLE, WINDOW_PROFILES)
 from . import commands
 from .types import EXECUTE, NETWORK, PAID, WRITE, Risk, Tool, as_risk
 
@@ -185,6 +192,7 @@ class Answer:
     reaches: bool = False  # the call was a write that also reaches the network (`Risk.reaches`)
     server_id: Optional[str] = None  # the outside server a call of `read_resource` asked (`Risk.reads`)
     into: Optional[str] = None  # where a call that keeps something for later kept it (`Risk.keeps`)
+    covers: bool = False  # the question said that a yes covers the run's later commands (`Ask.covers`)
 
 
 @dataclass(frozen=True)
@@ -253,7 +261,7 @@ class Allow:
 class Ask:
     """A person is asked. `options` are the option ids to offer, in order; the rest is what the card is worded
     from: for an OS tool's call, the `risk` with where it works and what it runs, and for a command the `prefix` an
-    "always" would remember (None where none is offered)."""
+    "always" would remember (None where none is offered) and whether a yes `covers` the run's later commands."""
     risk_class: str
     options: tuple
     tool: Tool
@@ -264,6 +272,7 @@ class Ask:
     always_ask: bool = False
     risk: Optional[Risk] = field(default=None, compare=False)
     prefix: Optional[tuple] = None
+    covers: bool = False
 
 
 @dataclass(frozen=True)
@@ -341,9 +350,13 @@ def _answer_scope(answer: Answer) -> tuple:
 
 def _once(answer: Answer, call: Call, risk: Risk) -> bool:
     """Whether an earlier allowing answer meets `once_per_run` (or a folder's `ask`) for the call: the same source,
-    class and scope (`_scope`), whatever the tool."""
-    return (answer.option_id in ALLOWING and answer.risk_class == risk.risk_class and answer.source == call.source
-            and _answer_scope(answer) == _scope(risk))
+    class and scope (`_scope`), whatever the tool; or, for a command that names no file of a skill, a question that said
+    its yes covers the later ones."""
+    if (answer.option_id not in ALLOWING or answer.risk_class != risk.risk_class or answer.source != call.source):
+        return False
+    if answer.covers and risk.command is not None and risk.script is None:
+        return True
+    return _answer_scope(answer) == _scope(risk)
 
 
 def _covers(answer: Answer, call: Call, risk: Risk) -> bool:
@@ -414,11 +427,13 @@ def edit_limit(failures: Mapping[str, int], raised: Mapping[str, float]) -> Opti
     return None
 
 
-def _ask(call: Call, risk: Risk, every: bool = False, line: Optional[commands.Line] = None) -> Verdict:
+def _ask(call: Call, risk: Risk, every: bool = False, line: Optional[commands.Line] = None,
+         covers: bool = False) -> Verdict:
     """Ask, or refuse with nobody to ask. `every`: the call is asked every time, as an always-ask call is, offered
     once or no (a path outside the folders, or `Risk.ask_every`). `line`: the command the call runs, offered "always"
     and "never" for its prefix alone, and not at all without one; one that names a file of a skill (`Risk.script`) is
-    offered once or no, as whether that skill's scripts may run is asked again at each command."""
+    offered once or no, as whether that skill's scripts may run is asked again at each command. `covers`: a yes covers
+    the run's later commands."""
     name = call.tool.name
     if not call.can_ask:
         return Refuse(NOBODY, f'The call to {name} needs approval, and nobody is there to approve it.')
@@ -435,7 +450,7 @@ def _ask(call: Call, risk: Risk, every: bool = False, line: Optional[commands.Li
     else:
         options = (ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE if risk.site else ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)
     return Ask(risk.risk_class, options, call.tool, call.arguments, call.host_id, call.model, risk.site,
-               risk.always_ask, risk, found if ALLOW_ALWAYS in options else None)
+               risk.always_ask, risk, found if ALLOW_ALWAYS in options else None, covers)
 
 
 def _fixed(call: Call, risk: Risk, line: Optional[commands.Line]) -> Optional[Refuse]:
@@ -554,7 +569,9 @@ def check(call: Call) -> Verdict:
         allowed = _command(call, line, risk)
         if allowed is not None:
             return allowed
-    key = f'approval.{risk.risk_class}'
+    key = (HOST_SEARCH_ASKING if getattr(call.tool, 'by_host', False) and call.profile in WINDOW_PROFILES
+           else f'approval.{risk.risk_class}')
+    covers = False
     if (risk.risk_class in call.yes and risk.risk_class in SKIPPABLE and call.profile == 'cli'
             and (not risk.reaches or NETWORK in call.yes)):
         return Allow(BY_YES, key=key)
@@ -584,6 +601,7 @@ def check(call: Call) -> Verdict:
             for answer in call.answers:
                 if _once(answer, call, risk):
                     return Allow(BY_ANSWER, key=key, answer=answer)
+            covers = line is not None and risk.script is None
     # 6. An allow rule, honoured even where the setting says `always`; then an answer for this run. A command's are
     # its pieces' (above): its tool's allow is not read, nor for a call that names a path, which its folder decides.
     allowing = tuple(rule['id'] for rule in call.rules
@@ -594,4 +612,4 @@ def check(call: Call) -> Verdict:
         if _covers(answer, call, risk):
             return Allow(BY_ANSWER, answer=answer)
     # 7. Ask, or refuse with nobody to ask.
-    return _ask(call, risk, line=line)
+    return _ask(call, risk, line=line, covers=covers)

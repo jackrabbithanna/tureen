@@ -22,7 +22,7 @@ Tureen draws such a block wherever it shows a model's Markdown:
 
 - in a reply: in [chats](chats.md), comparisons, model-to-model conversations, single responses and [quick ask](desktop.md#quick-ask);
 - in the timeline of an [agent's run](agents.md);
-- in a [plan document](planning.md#the-plan-document): on the **Plan** page, in the plan window, and on the card that asks for the plan's approval;
+- in a [plan document](planning.md#the-plan-document): in the **Plan** panel, in the plan window, and on the card that asks for the plan's approval;
 - in **Preview Markdown**, under a block of Markdown in a reply.
 
 An agent can also keep a diagram under a name and revise it: see [Named diagrams](#named-diagrams). And Tureen can draw [an agent or a run](#a-diagram-of-an-agent-or-a-run) by itself.
@@ -113,7 +113,7 @@ Most diagrams are drawn once, as a `mermaid` block in a reply or a plan. A diagr
 
 The agent decides which of the two fits. You can also ask for one in your own words, such as "Keep a diagram of how a report is made, and revise it as the design changes."
 
-- **Which agents can draw one.** Any whose **Plan tool** is on, the switch at the head of the tab's **Plan** page. It turns on the tool **Draw a Diagram** (`draw_diagram`) with the plan's own. **Small Model** starts with the switch off. A chat and a recipe's run do not have the tool.
+- **Which agents can draw one.** Any whose **Plan tool** is on, a switch under **Plan** in the tab's side pane. It turns on the tool **Draw a Diagram** (`draw_diagram`) with the plan's own. **Small Model** starts with the switch off. A chat and a recipe's run do not have the tool.
 - **Sub-agents.** A [sub-agent](agents.md#sub-agents) can draw one too, for the whole session, unless it runs a recipe.
 - **No question is asked.** Drawing one changes no file, so it needs no approval, and an agent can do it while it [plans first](planning.md#plan-first).
 - **A faulty one is kept too.** The agent is told what is wrong and can mend it in the next version. Until then the diagram window says what is wrong in the picture's place.
@@ -122,7 +122,7 @@ A named diagram belongs to its session, and is deleted with it.
 
 ### Where you see them
 
-- **On the Plan page,** under the plan, the list **Diagrams** has them all, the one drawn last first. Each has its title, its name and the number of its newest version, such as **report-calls · version 2**, and the sub-agent that drew that version, if one did. **Open** shows it.
+- **In the Plan panel,** under the plan, the list **Diagrams** has them all, the one drawn last first. Each has its title, its name and the number of its newest version, such as **report-calls · version 2**, and the sub-agent that drew that version, if one did. **Open** shows it.
 - **In the timeline,** a line says **Diagram drawn, version 2: How a report is made**, with **Open**. A diagram drawn several times in one run has one line there, for its newest version in that run. A session in the [Activity window](agents.md#the-activity-window) has these lines too.
 - **In a plan,** where the plan names it: see [A named diagram in a plan](#a-named-diagram-in-a-plan).
 
@@ -147,7 +147,7 @@ report-calls
 ```
 ````
 
-On the **Plan** page and in [the plan window](planning.md#the-plan-window) you see the picture in its place. **Open** under it shows the diagram with its versions.
+In the **Plan** panel and in [the plan window](planning.md#the-plan-window) you see the picture in its place. **Open** under it shows the diagram with its versions.
 
 - **The newest version is shown,** also after the plan was written, so the plan need not be changed when the diagram is.
 - **In an approved plan,** you see each diagram as it was when you approved the plan. Where there is a newer one, a line under it says so: **As approved: version 2. Version 3 is newer.**
@@ -157,7 +157,7 @@ On the **Plan** page and in [the plan window](planning.md#the-plan-window) you s
 
 ### Removing one
 
-There is no button to remove a named diagram: ask the agent. The timeline then says **Diagram removed: How a report is made**, and the diagram leaves the list on the **Plan** page. An approved plan that shows it still does.
+There is no button to remove a named diagram: ask the agent. The timeline then says **Diagram removed: How a report is made**, and the diagram leaves the list in the **Plan** panel. An approved plan that shows it still does.
 
 Its versions are kept. To see them, press **Open** on its line in an earlier run. A diagram drawn and removed in one run has no such line. If the agent draws a diagram under the same name again, the numbers go on from there.
 

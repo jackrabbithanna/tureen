@@ -31,10 +31,19 @@ The current release uses database schema version 56.
 
 **What a model's context changes with this version.** A host that does not say what context a model has, as many OpenAI-compatible servers do not, is now assumed to give it 128,000 tokens. An agent's run there is compacted by that size, its replies may be longer, and the tool results it reads are larger. A chat now warns at 80% of the context its host reports, or of the one assumed. For a model with less, give it its **Context Size (tokens)** in **Manage Models** (see [Limits](agents.md#limits)).
 
+**Runs in the window ask less with this version.** A setting you never set takes its new default:
+
+- **Paid hosts:** not asked about, was asked every time. Set a **Cost budget** to bound what a run spends. A host that gives no price is not counted.
+- **Writing files:** not asked about, was asked once in each run. A folder you grant from now on is at **Write Without Asking**. Folders you granted before keep their level.
+- **Running commands:** asked once in each run, was asked every time. One yes covers the run's later commands.
+- **Web search by the host:** a setting of its own, not asked about. It went by **Network access** before, which still asks about each page the agent fetches itself.
+
+Commands in a terminal and outside programs ask as before. To be asked as before in the window too, choose **Ask Every Time** or **Ask Once per Run** under **When to Ask** on the **Tools** page of Preferences.
+
 **Limits you never set are higher with this version.** Such a limit takes its new default, so a run may go on longer, and spend more, before it asks or ends:
 
-- **Maximum turns:** 50, was 12.
-- **Maximum tool calls:** 100, was 20. For outside programs it is still 50.
+- **Maximum turns:** no limit in the window, was 12. From a terminal and for outside programs it is 50.
+- **Maximum tool calls:** no limit in the window, was 20. From a terminal it is 100, and for outside programs still 50.
 - **Tool calls at once:** 4, was 2.
 - **Rounds of tool calls in a chat:** 20, was 8.
 

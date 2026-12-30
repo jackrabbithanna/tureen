@@ -16,6 +16,19 @@ from src.tools import (ARTIFACT_KINDS, EXECUTE, NETWORK, PAID, READ, WRITE, Risk
                        ToolResult)
 from src.tools.paths import Folders
 
+# The questions and limits a terminal's run has by default, which many tests were written for: the window's own defaults
+# (step 21, WP-410) ask about next to nothing and stop at no count, and `test_fewer_questions` holds those.
+ASKS = {'approval.paid': 'always', 'approval.write': 'once_per_run', 'approval.execute': 'always'}
+LIMITS = {'limits.max_turns': 50, 'limits.max_tool_calls': 100}
+
+
+def asks(settings, limits=True):
+    """Set `ASKS` for every profile, as a person who wants to be asked would, and `LIMITS` unless told not to (an outside
+    client's default is 50 calls); a test's own `set` replaces one."""
+    for key, value in {**ASKS, **(LIMITS if limits else {})}.items():
+        settings.set(key, value)
+
+
 WAIT = 10.0  # a waiting tool gives up after this, rather than hang a test
 
 

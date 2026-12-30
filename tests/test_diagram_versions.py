@@ -49,7 +49,7 @@ class NamedCase(PlanWindowCase):
 
     def listed(self, tab, *subtitles):
         """The Plan page's list, once it says these."""
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         found = tab.plan_page.diagrams
         pump_until(lambda: [row.get_subtitle() for row in found.rows] == list(subtitles)
                    and (found.get_mapped() or not subtitles), timeout=WAIT)
@@ -323,7 +323,7 @@ class PlanTests(NamedCase):
         self.settled(tab)
         words = _('As approved: version {0}. Version {1} is newer.').format(1, 2)
         pump_until(lambda: self.block(plan.view, FLOW).said.get_text() == words, timeout=WAIT)
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         pump_until(lambda: self.block(tab.plan_page.document_text, FLOW).said.get_text() == words, timeout=WAIT)
         self.assertEqual(self.runtime.engine.session_plan({'contextId': tab.strategy.chat_id})['approval']['diagrams'],
                          {'flow': 1})

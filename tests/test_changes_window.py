@@ -66,7 +66,7 @@ class Shown:
 
     @staticmethod
     def still(window):
-        return not window._reading and not window._later
+        return window.reading.still()
 
     def files(self, window):
         return [(row.name.get_text(), row.state.get_text(), row.counts.get_text(), row.since.get_text())
@@ -116,8 +116,8 @@ class ChangesWindowTests(Shown, FolderCase):
         at = rows.index((tl.CHANGES, busy))
         self.assertEqual(rows[at - 1][1], busy)
         self.assertNotIn(busy, [task_id for _kind, task_id in rows[at + 1:]])
-        # Opened again, the session has the same line.
-        self.assertFalse(tab.show_changes_button.get_visible())
+        # The side pane's Changes button counts the newest run's files, and that one changed none.
+        self.assertFalse(tab.side.counts['changes'].get_visible())
 
     def test_the_window_shows_a_run_s_files_or_the_session_s_and_is_raised_at_another_run(self):
         window, _first = self.window()
@@ -128,7 +128,7 @@ class ChangesWindowTests(Shown, FolderCase):
         self.assertEqual(shown.choice.listed[1][0], first)
         self.assertEqual([run_id for run_id, _words in shown.choice.listed], [second, first])
         self.assertIn('Tidy the notes.', shown.choice.listed[1][1])
-        self.assertIn(shown.started[first], shown.choice.listed[1][1])
+        self.assertIn(shown.reading.started[first], shown.choice.listed[1][1])
         self.assertEqual(shown.name.get_text(), 'notes.txt')
         lines = shown.diff.text()
         self.assertEqual(lines[2:], ['@@ -1,3 +1,3 @@', ' one', '-two', '+TWO', ' three'])
@@ -161,7 +161,7 @@ class ChangesWindowTests(Shown, FolderCase):
         dialog = self.question()
         self.assertEqual(dialog.get_heading(), _('Revert All Changes of This Run?'))
         body = self.sentences(dialog)
-        self.assertEqual(body[0], _('The run “{0}”, started {1}.').format('Tidy the notes.', shown.started[first]))
+        self.assertEqual(body[0], _('The run “{0}”, started {1}.').format('Tidy the notes.', shown.reading.started[first]))
         self.assertEqual(body[-1], change_words.revert_words())
         self.assertEqual(self.read('notes.txt'), 'one\nTWO\nthree\n')
         dialog.emit('response', 'revert')
@@ -240,8 +240,8 @@ class ChangesWindowTests(Shown, FolderCase):
                     entry.pop('diff', None)
                     entry['notCompared'] = reason
                 return found
-            with self.subTest(reason=reason), patch.object(shown.engine.current, 'diff_changes', told):
-                shown.put_back()
+            with self.subTest(reason=reason), patch.object(shown.reading.engine.current, 'diff_changes', told):
+                shown.reading.put_back()
                 pump_until(lambda: self.still(shown) and shown.nothing.get_text() == _(words), timeout=WAIT)
                 self.assertFalse(shown.scrolled.get_visible())
                 self.assertEqual(shown.diff.text(), [])
@@ -253,9 +253,12 @@ class ChangesWindowTests(Shown, FolderCase):
                          answer('Done.'))
         # The run waits for an answer about the second file: its first change is there to see, and no line yet.
         self.reach(tab, rec.AUTH_REQUIRED)
-        pump_until(tab.show_changes_button.get_visible, timeout=WAIT)
+        pump_until(lambda: tab.side.counts['changes'].get_text() == '1', timeout=WAIT)
         self.assertEqual(self.lines(tab.timeline), [])
-        self.click(tab.show_changes_button)
+        # Its button in the side pane (WP-414) opens the panel, and that the window.
+        self.click(tab.side.buttons['changes'])
+        pump_until(tab.changes_panel.open_button.get_sensitive, timeout=WAIT)
+        self.click(tab.changes_panel.open_button)
         shown = self.shown(tab.rows)
         self.until_files(shown, [('notes.txt', _('Changed'), '+1 −1', '')])
         for button in (shown.revert, shown.revert_all):
@@ -266,7 +269,7 @@ class ChangesWindowTests(Shown, FolderCase):
         pump_until(lambda: self.still(shown) and len(shown.rows_shown()) == 3, timeout=WAIT)
         self.assertEqual(shown.files.get_selected_row().name.get_text(), 'notes.txt')
         pump_until(shown.revert_all.get_sensitive, timeout=WAIT)
-        pump_until(lambda: not tab.show_changes_button.get_visible(), timeout=WAIT)
+        pump_until(lambda: tab.side.counts['changes'].get_text() == '3', timeout=WAIT)
         # The file that may hold secrets shows its name and no line of it.
         names = [row.name.get_text() for row in shown.rows_shown()]
         self.pick(shown, names.index('.env'))
@@ -339,8 +342,8 @@ class OutsideShownTests(Shown, FolderCase):
                 ({'unread': True}, True, [_('The git repository could not be read, or not in time: what commands or git '
                                             'changed there is not known.')], '1 file changed, 1 line added, 1 removed')):
             with self.subTest(outside=outside), patch.object(
-                    shown.engine.current, 'diff_changes', lambda params, outside=outside: {**real(params), 'outside': outside}):
-                shown.put_back()
+                    shown.reading.engine.current, 'diff_changes', lambda params, outside=outside: {**real(params), 'outside': outside}):
+                shown.reading.put_back()
                 pump_until(lambda: self.still(shown) and shown.outside_shown() == said, timeout=WAIT)
                 self.assertEqual(shown.totals.get_text(), total)
 

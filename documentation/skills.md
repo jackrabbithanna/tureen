@@ -54,7 +54,7 @@ The first time a run finds some, it asks, with their names:
 
 As a run begins, its agent is told the name and description of each skill it may load, never the text. The timeline says how many: **Offered 3 skills.** The list takes at most a share of the model's context, 2 % unless you change **Skill list share of the context (%)**. Where the descriptions do not fit, they are cut to 200 characters; then the list gives names alone; then it says only how many skills there are. A model that Tureen knows calls no tool is given neither the list nor the tools.
 
-The agent then has these tools, which are on no **Tools** page and are never asked about:
+The agent then has these tools, which have no switch under **Tools** and are never asked about:
 
 | Tool | Name | Arguments | What it does |
 | --- | --- | --- | --- |
@@ -73,11 +73,11 @@ There are other ways a skill gets into a run:
 - Always loaded: a skill the tab has at **Always Loaded** is loaded as each run begins, for up to 8 skills.
 - In a [sub-agent](agents.md#sub-agents): each has the run's list and the tools, and loads for itself. The orchestrator can name up to 8 skills a sub-agent begins with.
 - In a [recipe](recipes.md#the-file-format-1): a recipe with a prompt may name up to 64 skills in `skills`. Its run is offered those that are on here, and no other. A recipe that names none is offered none, and neither is one run as a sub-agent.
-- In a [saved agent](agents.md#saved-agents): it keeps what the tab's Skills page was set to. One you import switches nothing on: it says which skills it names that are not on here.
+- In a [saved agent](agents.md#saved-agents): it keeps what was set under **Skills** in the tab's side pane. One you import switches nothing on: it says which skills it names that are not on here.
 
 ## Choosing
 
-The **Skill Manager** says which skills are on for all of Tureen. The **Skills** page of an Agents tab narrows that for the session:
+The **Skill Manager** says which skills are on for all of Tureen. **Skills** in an Agents tab's side pane narrows that for the session:
 
 - **Skills**, the first switch, is for all of them: **Off, a run is offered no skills and loads none.**
 - Under it is each skill a run would be offered, with a choice:
@@ -307,7 +307,7 @@ The check asks GitHub one question a skill: which commit last changed the skill'
 
 ## A skill the agent writes
 
-With **Create skills** on, on the **Tools** page of an Agents tab, the orchestrator can write a skill for your library with the tool **Create a Skill** (`create_skill`). It is off until you switch it on. A sub-agent, a recipe and a chat never have it.
+With **Create skills** on, under **Tools** in an Agents tab's side pane, the orchestrator can write a skill for your library with the tool **Create a Skill** (`create_skill`). It is on in a new tab, and in a command's run that names no tools. A session or a saved agent that kept its own list of tools keeps it as it is: switch **Create skills** on there. A sub-agent, a recipe and a chat never have it, and neither has a program that uses [Tureen's MCP server](mcp-server.md) nor an agent such a program [started](mcp-server.md#starting-an-agent), even where it is among the agent's own tools.
 
 | Argument | Needed | What it is |
 | --- | --- | --- |

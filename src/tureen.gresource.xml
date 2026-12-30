@@ -25,5 +25,15 @@
     <file>icons/scalable/actions/tureen-decision-symbolic.svg</file>
     <file>icons/scalable/actions/tureen-image-symbolic.svg</file>
     <file>icons/scalable/actions/tureen-conductor-symbolic.svg</file>
+    <file>icons/scalable/actions/tureen-plan-symbolic.svg</file>
+    <file>icons/scalable/actions/tureen-tools-symbolic.svg</file>
+    <file>icons/scalable/actions/tureen-skills-symbolic.svg</file>
+    <file>icons/scalable/actions/tureen-subagents-symbolic.svg</file>
+    <file>icons/scalable/actions/tureen-models-symbolic.svg</file>
+    <file>icons/scalable/actions/tureen-asking-symbolic.svg</file>
+    <file>icons/scalable/actions/tureen-limits-symbolic.svg</file>
+    <file>icons/scalable/actions/tureen-instructions-symbolic.svg</file>
+    <file>icons/scalable/actions/tureen-changes-symbolic.svg</file>
+    <file>icons/scalable/actions/tureen-memory-symbolic.svg</file>
   </gresource>
 </gresources>

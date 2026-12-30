@@ -474,12 +474,13 @@ class CannotSend(ValueError):
         self.reason = reason
 
 
-def check_target(app, target, wire, images=False, cancellable=None, documents=False, access=None, action=None):
+def check_target(app, target, wire, images=False, cancellable=None, documents=False, access=None, action=None, agent=None):
     """(host, connection, sees images, the model's details or None) for the record's target, or ValueError
     (`CannotSend` for what has to change first, as the tab says it; ProviderError for an address that is not one, or
     a host that cannot say). `images` says whether this turn attaches any, `documents` whether it attaches a PDF.
     Asks the host for its models, and for the model's details when the catalog holds none, so it is called off the
-    main loop. A chat says no `documents`: a model that reads no PDF is sent its text (`prepare`)."""
+    main loop. A chat says no `documents`: a model that reads no PDF is sent its text (`prepare`). `access` is the run's
+    use of a ChatGPT plan (`engine.plans.Access`), `action` what asks for it and `agent` the sub-agent that does, by its id."""
     cancellable = cancellable or Gio.Cancellable()
     host = app.storage.get_host(target['hostId']) if target.get('hostId') else None
     if not host:
@@ -495,7 +496,7 @@ def check_target(app, target, wire, images=False, cancellable=None, documents=Fa
     if model_key(host, model) in app.services.models.reserved:
         raise CannotSend(UNLOADING, _('Wait for this model to finish unloading before sending.'))
     if access is not None and (host.get('provider') == 'chatgpt' or host['id'] in access.hosts):
-        connection = access.connection(host, model, action, cancellable)
+        connection = access.connection(host, model, action, cancellable, agent)
     else:
         connection = app.connection(host)
     models = dict(app.services.catalog.models(connection, cancellable))
@@ -1930,7 +1931,8 @@ def search_offered(app, context, connection, details, tools, caller, earlier=lam
     """(the entry of the host's search among the next request's tools or None, the outcome that ends the stretch to
     ask or None). Offered where the run's tools have it on (`ToolSet.hosted`), the model says its host can search,
     calls are left under `limits.max_tool_calls`, and the run's permit let it: asked for once, before the first
-    request that would offer it (`Executor.permit`), as Network access says; `earlier` gives what a person answered
+    request that would offer it (`Executor.permit`), as Web search by the host says in the window and Network access in a
+    terminal and for an outside client (`policy`); `earlier` gives what a person answered
     before the run that stands in for the question, a chat's alone (`ChatKind._answered_before`). A permit nobody answered
     lets nothing. Its `max_uses` is one number for the run (`host_search.entry`), what is left beside it, never sent."""
     if host_search.NAME not in tools.hosted() or not connection.model_capabilities(details).web_search:

@@ -2266,16 +2266,16 @@ msgid "Maximum tool calls"
 msgstr "الحد الأقصى لاستدعاءات الأدوات"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "عدد الأدوات التي يمكن للتشغيل استدعاؤها قبل أن يتوقف ويسأل. الرقم 0 لا يسمح بأي استدعاء للأدوات. الفراغ يعني بلا حد."
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "عدد الأدوات التي يمكن للتشغيل استدعاؤها قبل أن يتوقف ويسأل. الرقم 0 لا يسمح بأي استدعاء للأدوات. الفراغ يعني بلا حد. يظل التشغيل ينتهي بإجابته أو بميزانية تكلفة أو حد زمني للتشغيل تحدده أو بقواعد التشغيلات العالقة أو بزر «إيقاف»."
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "الحد الأقصى للأدوار"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "عدد الأدوار التي يمكن للمنسّق أخذها قبل أن يتوقف ويسأل. الفراغ يعني بلا حد."
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "عدد الأدوار التي يمكن للمنسّق أخذها قبل أن يتوقف ويسأل. الفراغ يعني بلا حد. يظل التشغيل ينتهي بإجابته أو بميزانية تكلفة أو حد زمني للتشغيل تحدده أو بقواعد التشغيلات العالقة أو بزر «إيقاف»."
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2369,9 +2369,13 @@ msgstr "متى يُسأل قبل أن تقرأ أداة شيئًا، مثل مج
 msgid "Writing files"
 msgstr "كتابة الملفات"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "متى يُسأل قبل أن تكتب أداة ملفات."
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "متى يُسأل قبل أن تكتب أداة ملفات. المجلد الذي تمنحه من الآن فصاعدًا يأخذ مستوى الثقة «الكتابة دون سؤال» مع «السماح دون سؤال» هنا، وإلا «السؤال قبل الكتابة». والمجلدات الممنوحة من قبل تحتفظ بمستواها."
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2388,6 +2392,10 @@ msgstr "الوصول إلى الشبكة"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "متى يُسأل قبل أن تصل أداة إلى الشبكة."
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "متى يُسأل قبل أن يبحث مضيف النموذج في الويب بنفسه، مرة واحدة للتشغيل. يذهب البحث إلى المضيف الذي لديه المحادثة أصلًا. أما الصفحات التي يجلبها الوكيل بنفسه فيحكمها «الوصول إلى الشبكة»، وكذلك هذا البحث في الطرفية وللعملاء الخارجيين."
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -2494,7 +2502,7 @@ msgstr "المتابعة في Tureen"
 msgid "Default model ({0})"
 msgstr "النموذج الافتراضي ({0})"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "فتح التفضيلات"
 
@@ -2549,6 +2557,38 @@ msgstr "ما يُقال للوكيل عن عمله، بعد القواعد ال�
 #: src/settings_registry.py
 msgid "Your instructions for every agent"
 msgstr "تعليماتك لكل وكيل"
+
+#: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "تعليمات التخطيط"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "ما يُقال للوكيل ما دام «التخطيط أولاً» مفعّلًا ولم تتم الموافقة على أي خطة بعد. مهما قالت، لا يتغيّر شيء حتى توافق على الخطة. إذا تُركت فارغة، تُرسل تعليمات Tureen."
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "تعليمات التفويض"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "ما يُقال للوكيل الذي يمكنه بدء وكلاء فرعيين عن متى يبدأ واحدًا. إذا تُركت فارغة، تُرسل تعليمات Tureen."
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "تعليمات لمهمة لاحقة"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "ما يُقال للوكيل أن يفعله بوثيقة خطة الجلسة عندما تبدأ عملية جديدة في جلسة لها وثيقة خطة. إذا تُركت فارغة، تُرسل تعليمات Tureen."
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "تعليمات الملخص"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "ما يُقال للنموذج الذي يكتب الملخص عند ضغط جلسة وكيل. لا يستخدمها ملخص المحادثة. إذا تُركت فارغة، تُرسل تعليمات Tureen."
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -3200,6 +3240,10 @@ msgstr[5] "عدد الملفات المخفية عنه في مجلداته وا�
 msgid "It would run in a sandbox with the network on."
 msgstr "سيعمل في صندوق عزل مع تشغيل الشبكة."
 
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "إذا سمحت به، تعمل أوامر هذا التشغيل اللاحقة أيضًا دون سؤال، داخل البيئة المعزولة أو خارجها، ومع الشبكة أو دونها."
+
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
 msgstr "سيعمل على هذا الحاسوب، دون عزل: يمكنه فعل كل ما يمكنك فعله، وإذا أُوقف فقد تبقى البرامج التي بدأها قيد التشغيل."
@@ -3538,6 +3582,15 @@ msgstr "اللسان السابق"
 msgctxt "shortcut window"
 msgid "Toggle Sidebar"
 msgstr "تبديل الشريط الجانبي"
+
+#: src/shortcuts-dialog.ui:80
+msgctxt "shortcut window"
+msgid "Toggle Side Pane"
+msgstr "تبديل اللوحة الجانبية"
+
+#: src/widgets/side_pane.py:70
+msgid "Side Pane Width"
+msgstr "عرض اللوحة الجانبية"
 
 #: src/startup.py:16 src/startup.py:54
 msgid "Opening Tureen"
@@ -4351,16 +4404,40 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "لم يُمنح أي مجلد للوكيل بعد، لذا لا يمكن تشغيل هذه الوصفة، فهي تعمل في مجلد."
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "لم يُمنح أي مجلد للوكيل بعد. امنح واحدًا باستخدام «اختيار مجلد…» في صفحة «المجلدات»، أو أوقف «الملفات والأوامر» في صفحة «الأدوات»."
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "لم يُمنح أي مجلد للوكيل بعد. امنح واحدًا باستخدام «اختيار مجلد…» أسفل المهمة، أو أوقف «الملفات والأوامر» ضمن «الأدوات» في اللوحة الجانبية."
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "اختر مجلد عمل: تعمل هذه الوصفة في أحد المجلدات الممنوحة."
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "أداة ملفات مفعّلة، لذا يحتاج التشغيل إلى مجلد عمل. اختر واحدًا في صفحة «المجلدات»، أو أوقف «الملفات والأوامر» في صفحة «الأدوات»."
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "أداة ملفات مفعّلة، لذا يحتاج التشغيل إلى مجلد عمل. اختر واحدًا أسفل المهمة، أو أوقف «الملفات والأوامر» ضمن «الأدوات» في اللوحة الجانبية."
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "إظهار الأدوات"
+
+#: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "إظهار النماذج"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "إظهار السؤال"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "إظهار الحدود"
+
+#: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "إظهار التعليمات"
+
+#: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "إظهار الخطة"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5959,9 +6036,17 @@ msgstr "حدود المهارات والتعليمات"
 msgid "Compact Limits"
 msgstr "حدود الضغط"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "تعليماتك"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "تعليمات للوكلاء"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "نصوص يرسلها Tureen إلى الوكيل، أو إلى النموذج الذي يكتب ملخصه، عند الحاجة إليها. قد يكون للجلسة نصوصها الخاصة."
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -7560,8 +7645,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "تبدأ عمليات التشغيل في {0} والمجلدات التي بداخله بهذه الاختيارات."
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "تُحفظ الاختيارات لمجلد ممنوح. اختر أولًا مجلد عمل في صفحة المجلدات."
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "تُحفظ الاختيارات لمجلد ممنوح. اختر أولًا مجلد عمل أسفل المهمة."
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."
@@ -7593,7 +7678,7 @@ msgstr "{0} أخرى. ابحث عن مهارة باسمها."
 msgid "and {0} more"
 msgstr "و{0} أخرى"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "الأدوات: {on}/{total}"
@@ -7770,6 +7855,14 @@ msgstr "لم يُرجع الخادم قائمة نماذج."
 msgid "Connected\nAvailable models: {0}"
 msgstr "تم الاتصال\nالنماذج المتاحة: {0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "أغلق الخادم الاتصال."
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "أرسل الخادم أكثر مما يقبله Tureen دفعة واحدة."
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "أدخل عنوان URL صالحًا للخادم يبدأ بـ http:// أو https://."
@@ -7893,6 +7986,26 @@ msgstr "تسري حدود الخطة. قد تخصم OpenAI من الرصيد. ل
 #: src/widgets/chatgpt.py
 msgid "Let this run use the plan after I close the window"
 msgstr "السماح لهذا التشغيل باستخدام الخطة بعد إغلاق النافذة"
+
+#: src/widgets/chatgpt.py
+msgid "Ask before each use"
+msgstr "السؤال قبل كل استخدام"
+
+#: src/widgets/chatgpt.py
+msgid "When off, your chats, agents and Quick Ask use the plan without a question, and so do their roles, tools and sub-agents. Commands in a terminal always ask."
+msgstr "عند إيقاف هذا الخيار تستخدم محادثاتك ووكلاؤك والسؤال السريع الخطة دون سؤال، وكذلك أدوارهم وأدواتهم ووكلاؤهم الفرعيون. أما الأوامر في الطرفية فتسأل دائمًا."
+
+#: src/widgets/chatgpt.py
+msgid "Let runs use the plan after I close the window"
+msgstr "السماح لعمليات التشغيل باستخدام الخطة بعد إغلاق النافذة"
+
+#: src/widgets/chatgpt.py
+msgid "Counts where Tureen does not ask. Where it asks, the check box in each question decides."
+msgstr "يسري حيث لا يسأل Tureen. وحيث يسأل، يحدد ذلك مربع الاختيار في كل سؤال."
+
+#: src/widgets/chatgpt.py
+msgid "Once plan use is allowed, Tureen uses it for what you start in its window without asking each time, unless “{0}” is on. You find that switch here in Manage Hosts."
+msgstr "بعد السماح باستخدام الخطة يستخدمها Tureen لما تبدؤه في نافذته دون سؤال في كل مرة، ما لم يكن «{0}» مفعّلًا. تجد هذا المفتاح هنا في إدارة المضيفين."
 
 #: src/widgets/chatgpt.py
 msgid "I reviewed usage. Allow new requests."
@@ -8667,6 +8780,14 @@ msgstr "هل تريد الخروج بينما توجد عمليات قيد ال�
 #: src/window_link.py
 msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
 msgstr "تستمر العمليات قيد التشغيل بعد إغلاق Tureen، ويُحتفظ بما تنجزه إلى أن تفتحه مرة أخرى. أوقفها بدلًا من ذلك للاحتفاظ بما أنجزته حتى الآن فقط."
+
+#: src/window_link.py
+msgid "Runs that may use a ChatGPT plan only while the window is open end when Tureen closes. What they have done so far is kept."
+msgstr "عمليات التشغيل التي لا يجوز لها استخدام خطة ChatGPT إلا والنافذة مفتوحة تنتهي عند إغلاق Tureen. ويُحتفظ بما أنجزته حتى الآن."
+
+#: src/window_link.py
+msgid "Other runs that are working carry on, and what they finish is kept for when you open Tureen again. Stop them instead to keep only what they have done so far."
+msgstr "تستمر العمليات الأخرى قيد التشغيل، ويُحتفظ بما تنجزه إلى أن تفتح Tureen مرة أخرى. أوقفها بدلًا من ذلك للاحتفاظ بما أنجزته حتى الآن فقط."
 
 #: src/window_link.py
 msgid "Stop and Quit"
@@ -13156,7 +13277,7 @@ msgstr "حفظ التغييرات في “{name}”"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "تختلف إعدادات هذا اللسان عن إعدادات الوكيل المحفوظ."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "البدء من الافتراضي"
 
@@ -15054,6 +15175,17 @@ msgstr "{path} (غير ممنوح)"
 msgid "{path} ({trust})"
 msgstr "{path} ({trust})"
 
+#. Translators: a button beside a folder an agent works in; it opens that folder's own settings.
+#: src/widgets/agent_folders.py
+msgid "Folder Settings…"
+msgstr "إعدادات المجلد…"
+
+#. Translators: what the button "Folder Settings…" is called where the folder has to be named, as by a screen reader.
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Folder Settings: {path}"
+msgstr "إعدادات المجلد: {path}"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "غير ممنوح"
@@ -15183,8 +15315,8 @@ msgid "Clear"
 msgstr "مسح"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "لم يُختر شيء. تحفظ صفحة المهارات في اللسان اختيارًا للمجلد."
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "لم يُختر شيء. يُحفظ اختيار للمجلد ضمن «المهارات» في اللوحة الجانبية للسان."
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -15365,10 +15497,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "مجلد العمل {path} لم يعد ممنوحًا. اختر غيره، أو امنحه مجددًا عبر اختيار مجلد… أو من التفضيلات، تحت المجلدات."
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "يمكن للوكيل حينها أن يسرد كل ملف فيه ويبحث فيه ويقرأه دون سؤال، وأن يغيّر الملفات هناك بعد السؤال مرة واحدة في كل تشغيل. ويمكن أن تعمل أوامره هناك كما يقول أعلى الأوامر أعلاه."
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "يُمنح بمستوى الثقة «{level}». {meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "يمكن للوكيل حينها أن يسرد كل ملف فيه ويبحث فيه ويقرأه دون سؤال. ويمكن أن تعمل أوامره هناك كما يقول أعلى الأوامر أعلاه."
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "يمكن للوكيل حينها أن يسرد كل ملف فيه ويبحث فيه ويقرأه دون سؤال. ويمكن أن تعمل أوامره هناك كما تقول التفضيلات تحت المجلدات، في أعلى الأوامر."
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "يمكن للوكيل حينها أن يسرد كل ملف فيه ويبحث فيه ويقرأه دون سؤال، وأن يغيّر الملفات هناك بعد السؤال مرة واحدة في كل تشغيل. ويمكن أن تعمل أوامره هناك كما تقول التفضيلات تحت المجلدات، في أعلى الأوامر."
 
@@ -16790,12 +16930,6 @@ msgstr "أداة الخطة"
 msgid "The agent can keep a list of steps and marks them as it works."
 msgstr "يمكن للوكيل أن يحتفظ بقائمة من الخطوات ويعلّم عليها وهو يعمل."
 
-#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
-#: src/widgets/plan_page.py
-#, python-brace-format
-msgid "Plan {done}/{count}"
-msgstr "الخطة {done}/{count}"
-
 #: src/widgets/plan_page.py
 msgid "No plan yet. The agent writes one for work of several steps."
 msgstr "لا توجد خطة بعد. يكتب الوكيل خطة للأعمال المكوّنة من عدة خطوات."
@@ -16951,10 +17085,62 @@ msgstr "ما يجب الاحتفاظ به (اختياري)"
 msgid "{0} of {1} characters"
 msgstr "{0} من {1} حرفًا"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "استُخدم {0} من {1} بايت"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "التخطيط"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "يُرسل ما دام «التخطيط أولاً» مفعّلًا ولم تتم الموافقة على أي خطة"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "التفويض"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "يُرسل إلى وكيل يمكنه بدء وكلاء فرعيين"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "مهمة لاحقة"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "يُرسل مع وثيقة الخطة عند بدء عملية لاحقة"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "التلخيص"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "يُرسل إلى النموذج الذي يكتب ملخص الضغط"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "إذا تُرك فارغًا، يُستخدم نص Tureen."
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "إذا تُرك فارغًا، يُستخدم النص المحدد لكل الوكلاء في التفضيلات."
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "خاص بهذه الجلسة"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "لا شيء."
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "نصك الخاص"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
@@ -17244,13 +17430,35 @@ msgstr "الإصدار {n} ({words})"
 msgid "Version {n} has been written."
 msgstr "كُتب الإصدار {n}."
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "لم يعد هذا الإصدار محفوظًا."
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "مُسحت الخطة هنا."
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "استعادة هذا الإصدار"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "هناك تشغيل في هذه الجلسة يعمل أو ينتظر إجابة. أوقفه أو أجب عنه أولًا، ثم استعد الإصدار."
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "لم يُستعد الإصدار: {0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "مُسحت الخطة في هذا الإصدار، لذا لا يوجد فيه نص لاستعادته."
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "استُبدلت منذ ذلك الحين الأدوار التي كتبت هذه الخطة، لذا لا يمكن استعادة أي إصدار منها."
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -17508,6 +17716,29 @@ msgstr "تمت الموافقة: الإصدار {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "تغيّرت منذ موافقتك عليها (تمت الموافقة على الإصدار {n})"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "مسح الوكيل وثيقة الخطة في {date}."
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "مسحتَ وثيقة الخطة في {date}."
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "لا إصدارات سابقة محفوظة ({n})."
+msgstr[1] "يُحتفظ بإصدار سابق واحد ({n})."
+msgstr[2] "يُحتفظ بإصدارين سابقين ({n})."
+msgstr[3] "يُحتفظ بـ {n} إصدارات سابقة."
+msgstr[4] "يُحتفظ بـ {n} إصدارًا سابقًا."
+msgstr[5] "يُحتفظ بـ {n} إصدار سابق."
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"
@@ -19150,7 +19381,7 @@ msgstr "وكيل يرسل رسالة"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "السماح لوكيل بأن يخبرك بشيء أثناء عمله، بإشعار على سطح المكتب."
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "الذاكرة"
 
@@ -19359,8 +19590,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "الذاكرة متوقفة لكل الوكلاء: لا تُرسل هذه الملاحظات إلى أي منهم. شغّلها بالمفتاح في أعلى صفحة الذاكرة في التفضيلات."
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "الذاكرة متوقفة لهذا الوكيل: لا تُرسل هذه الملاحظات إليه. شغّلها بمفتاح الذاكرة في صفحة الأدوات."
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "الذاكرة متوقفة لهذا الوكيل: لا تُرسل هذه الملاحظات إليه. شغّلها بمفتاح «الذاكرة» أعلاه."
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."
@@ -19506,7 +19737,7 @@ msgstr[3] "الجلسات التي قرأتها بالفعل تحتفظ بها �
 msgstr[4] "الجلسات التي قرأتها بالفعل تحتفظ بها في سجلها."
 msgstr[5] "الجلسات التي قرأتها بالفعل تحتفظ بها في سجلها."
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "إظهار التغييرات"
 
@@ -19540,11 +19771,11 @@ msgstr "لا يوجد في هذه الجلسة تشغيل {0}."
 msgid "Run {run}, started {when}"
 msgstr "التشغيل {run}، بدأ {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "لا توجد في هذه الجلسة تغييرات في الملفات."
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "لا توجد في هذا التشغيل تغييرات في الملفات."
 
@@ -19770,19 +20001,27 @@ msgstr "أُزيل: {line}"
 msgid "Unchanged: {line}"
 msgstr "لم يتغيّر: {line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "لم يتغيّر أي سطر"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "هذا التشغيل"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "الجلسة كلها"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "فتح التغييرات"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "إظهار الجلسة كلها"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "تغييرات"
 
@@ -19794,7 +20033,7 @@ msgstr "التغيير السابق (Alt+أعلى)"
 msgid "Next Change (Alt+Down)"
 msgstr "التغيير التالي (Alt+أسفل)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "تعذّرت قراءة التغييرات: {0}"
@@ -19853,7 +20092,7 @@ msgstr "يُعاد {0} كما كان قبل أن تغيّره هذه الجلس�
 msgid "Revert This File?"
 msgstr "التراجع عن هذا الملف؟"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "التغييرات"

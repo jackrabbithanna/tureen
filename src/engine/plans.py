@@ -1,4 +1,5 @@
-"""One-shot consent for a ChatGPT operation, held only in the daemon (WP-389).
+"""One-shot consent for a ChatGPT operation, held only in the daemon (WP-389). Where the person switched asking off for a
+registration in Manage Hosts (WP-409), the daemon makes the permission of a window's run itself, with the same checks.
 
 The socket authenticates a local user. It cannot distinguish another unmarked program
 of that user completing the whole exchange from the window. A claimed kind alone,
@@ -13,7 +14,7 @@ from typing import Any
 
 from gi.repository import Gio
 
-from .. import quick_model
+from .. import chatgpt_lines, chatgpt_reasons as reasons, quick_model
 from ..chatgpt_oauth import Failed
 from ..providers import ProviderError
 from ..providers.chatgpt import USAGE
@@ -46,6 +47,19 @@ def permitted(record, holder, profile):
     return ((interactive or window(holder) and profile in ('tab', 'agent')) and not record.get('noPlan')
             and (record['kind'] in ('chat', 'agent', 'compact') or
                  record['kind'] == 'recipe' and 'prompt' in record.get('document', {})))
+
+
+def ending(run, otherwise=reasons.RUN_ENDED):
+    """Why a connection of `run` closes now, for the log alone (`chatgpt_lines`): what stops the run, else `otherwise`."""
+    access = run.plan_access
+    if run.engine.stopped:
+        return reasons.ENDING
+    if run.engine.deleted(run.context_id):
+        return reasons.SESSION_DELETED
+    if not run.stop.is_set():
+        return otherwise
+    gone = access is not None and access.holder is not None and access.holder.gone and not access.goes_on
+    return reasons.LEFT if gone else reasons.STOP
 
 
 class Pending:
@@ -143,15 +157,30 @@ class Pending:
             with holder.lock:
                 holder.pending.pop(self.id, None)
 
+    def permit(self, after_close=False):
+        """The permission itself, as an answer makes it or, for a registration that is not asked about, `Access`."""
+        holder = self.responder
+        with holder.lock:
+            if not self.present() or self.until <= time.monotonic():
+                raise refused()
+            self.after_close = after_close
+            self.allowed = True
+            if self.access is None:
+                self.cancel = Gio.Cancellable()
+                holder.discovery.add(self.cancel)
+            else:
+                self.access.background = self.access.background and after_close
+                self.access.used = True
+
     def allows(self, host, generation, model):
         return (self.allowed and host == self.row['id'] and generation == self.generation and
                 (model is None or self.access is not None and model == self.model) and self.live())
 
-    def connection(self):
+    def connection(self, seat=None):
         connection = self.app.connection(self.row)
         if connection.kind != 'chatgpt':
             raise refused()
-        return replace(connection, sessions=self.app.chatgpt, generation=self.generation, allows=self.allows)
+        return replace(connection, sessions=self.app.chatgpt, generation=self.generation, allows=self.allows, seat=seat)
 
 
 class Access:
@@ -168,16 +197,25 @@ class Access:
         self.used = False
         self.background = not run.request.get('quick')
         self.hosts: dict = {}
+        # Each registration's two switches as this run began or was run on: a change reaches no run under way.
+        self.choices: dict = {}
         if self.app is not None and getattr(self.app, 'chatgpt', None) is not None:
             for row in self.app.storage.get_all_hosts():
                 if row.get('provider') == 'chatgpt':
                     try:
-                        generation = self.app.chatgpt.generation(row['id'])
+                        state = self.app.chatgpt.snapshot(row['id'])
+                        generation, choice = state.generation, (state.ask, state.after_close)
                     except Failed:
-                        generation = None
+                        generation, choice = None, (True, False)
                     self.hosts[row['id']] = row, generation
+                    self.choices[row['id']] = choice
 
         self.bound = (run.request.get('target') or {}).get('hostId') in self.hosts
+
+    @property
+    def goes_on(self):
+        """Whether the run may go on using the plan once its window or command has gone."""
+        return self.used and self.background
 
     def eligible(self):
         record = self.run.request
@@ -202,6 +240,8 @@ class Access:
         if previous is None or previous.holder is not self.holder:
             return
         self.responder = previous.responder
+        self.choices.update((host, choice) for host, choice in previous.choices.items()
+                            if self.hosts.get(host) == previous.hosts[host])
         if previous.selected is None:
             return
         prior = previous.selected
@@ -230,12 +270,45 @@ class Access:
             raise refused()
         self.bound = True
         item = Pending(self.app, self.holder, row, generation, action, model, self, cancel)
-        item.ask()
+        ask, after_close = self.choices[row['id']]
+        if ask or not window(self.holder):
+            item.ask()
+        else:
+            item.check()
+            item.permit(after_close and not self.run.request.get('quick'))
+            self._tell(item)
         if action == self.run.kind_name and self.selected is None:
             self.selected = item
         return item
 
-    def connection(self, row, model, action, cancel):
+    def _tell(self, item):
+        notify = self.responder.notify
+        if notify is not None:
+            action = 'quick' if self.run.request.get('quick') else item.action
+            notify(names.PLAN_USE, dict(taskId=self.run.task_id, hostId=item.row['id'], generation=item.generation,
+                                        model=item.model, action=action))
+
+    def _seat(self, row, generation, action, agent):
+        """The place of the run's own WebSocket for these requests, kept by the daemon and found again by every stretch
+        (`chatgpt_lines`); None where they go over HTTP: Quick Ask's, a summary's, a compact's and a tool's. `agent` is the
+        sub-agent that asks, which has one of its own. A planner's requests are the first agent's own turns while the run
+        plans, never beside another of them, so they go on the run's. A window's run leaves its own to that window's next
+        run in the session."""
+        lines = getattr(self.app, 'lines', None)
+        if (lines is None or self.run.request.get('quick') or self.run.kind_name == 'compact'
+                or action not in (None, 'subagent', 'planner')):
+            return None
+        key = chatgpt_lines.Key(row['id'], generation, self.run.context_id, self.run.task_id, agent)
+        return chatgpt_lines.Seat(lines, key, row, self.active, lambda: ending(self.run, reasons.CANCELLED),
+                                  self.holder if window(self.holder) else None)
+
+    def agent_ended(self, agent):
+        """The sub-agent `agent` has ended: its connection closes."""
+        lines = getattr(self.app, 'lines', None)
+        if lines is not None:
+            lines.agent_ended(self.run.task_id, agent)
+
+    def connection(self, row, model, action, cancel, agent=None):
         """Bind only the model actually resolved, including one reached through a tool."""
         try:
             item = self.selected
@@ -249,7 +322,7 @@ class Access:
                 bound = Pending(self.app, self.holder, row, item.generation, action, model, self, cancel)
                 bound.allowed, bound.after_close = True, item.after_close
                 item = bound
-            return item.connection()
+            return item.connection(self._seat(row, item.generation, action, agent))
         except ClientNotPermittedError as exc:
             raise ProviderError(exc.message, diagnostics=exc.data) from None
 
@@ -260,6 +333,15 @@ class PlanCalls(own.Part):
     _list_models: Any
     _get_model: Any
     _test_host: Any
+    _ending_with: Any
+
+    def ending_plans(self, params: Any = None, holder=None) -> dict:
+        """`plans/ending`: the runs of this window that use a plan and end when it closes, for its question at Quit."""
+        own.params('plans/ending', self._in(params or {}))
+        if not window(holder):
+            raise refused()
+        with self._lock:
+            return self._out({'taskIds': [run.task_id for run in self._ending_with(holder)]})
 
     def prepare_plan(self, params: Any, holder=None) -> dict:
         given = own.params('plans/prepare', self._in(params))
@@ -306,17 +388,9 @@ class PlanCalls(own.Part):
                 except Failed:
                     raise refused() from None
             item.check()
-            with holder.lock:
-                if not item.present() or item.until <= time.monotonic():
-                    raise refused()
-                item.after_close = given.get('afterClose', False)
-                item.allowed = True
-                if item.access is not None:
-                    item.access.background = item.access.background and item.after_close
-                    item.access.used = True
-                    return {}
-                item.cancel = Gio.Cancellable()
-                holder.discovery.add(item.cancel)
+            item.permit(given.get('afterClose', False))
+            if item.access is not None:
+                return {}
             connection = item.connection()
             if item.action == 'test':
                 return self._test_host({'id': item.row['id']}, connection, item.cancel)

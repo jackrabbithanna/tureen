@@ -2186,16 +2186,16 @@ msgid "Maximum tool calls"
 msgstr "最大工具调用次数"
 
 #: src/settings_policy.py
-msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit."
-msgstr "一次运行在停下询问之前可调用的工具次数。0 表示不允许任何工具调用。留空表示没有上限。"
+msgid "How many tools a run may call before it stops and asks. 0 allows no tool call. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "一次运行在停下询问之前可调用的工具次数。0 表示不允许任何工具调用。留空表示没有上限。运行仍会因其回答、您设置的费用预算或运行时间上限、针对陷入循环的运行的规则或“停止”而结束。"
 
 #: src/settings_policy.py
 msgid "Maximum turns"
 msgstr "最大轮次"
 
 #: src/settings_policy.py
-msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit."
-msgstr "编排器在停下询问之前可进行的轮次。留空表示没有上限。"
+msgid "How many turns the orchestrator may take before it stops and asks. Empty means no limit. A run still ends by its answer, a cost budget or run time limit you set, the rules for stuck runs or Stop."
+msgstr "编排器在停下询问之前可进行的轮次。留空表示没有上限。运行仍会因其回答、您设置的费用预算或运行时间上限、针对陷入循环的运行的规则或“停止”而结束。"
 
 #: src/settings_policy.py
 msgid "Tool calls at once"
@@ -2289,9 +2289,13 @@ msgstr "工具读取集合、模型或图像等内容之前何时询问。"
 msgid "Writing files"
 msgstr "写入文件"
 
-#: src/settings_policy.py
+#: src/preferences.py
 msgid "When to ask before a tool writes files."
 msgstr "工具写入文件之前何时询问。"
+
+#: src/settings_policy.py
+msgid "When to ask before a tool writes files. A folder you grant from now on gets the trust level Write Without Asking with Allow Without Asking here, else Ask Before Writing. Folders granted before keep their level."
+msgstr "工具写入文件之前何时询问。此处为“无需询问即允许”时，您今后授权的文件夹获得信任级别“无需询问即写入”，否则为“写入前询问”。之前授权的文件夹保持其级别。"
 
 #: src/settings_policy.py
 msgid "Running commands"
@@ -2308,6 +2312,10 @@ msgstr "网络访问"
 #: src/settings_policy.py
 msgid "When to ask before a tool reaches the network."
 msgstr "工具访问网络之前何时询问。"
+
+#: src/settings_policy.py
+msgid "When to ask before a model’s host searches the web itself, once for the run. The search goes to the host that already has the conversation. Pages the agent fetches itself go by Network access, and so does this search in a terminal and for outside clients."
+msgstr "模型的主机自行搜索网页之前何时询问，每次运行一次。搜索会发送到已经拥有该对话的主机。智能体自己获取的页面遵循“网络访问”，在终端中和对外部客户端而言，此搜索也遵循该设置。"
 
 #: src/settings_policy.py
 msgid "Approval wait (seconds)"
@@ -2414,7 +2422,7 @@ msgstr "在 Tureen 中继续"
 msgid "Default model ({0})"
 msgstr "默认模型（{0}）"
 
-#: src/quick_ask.py
+#: src/quick_ask.py src/widgets/given_words.py
 msgid "Open Preferences"
 msgstr "打开首选项"
 
@@ -2469,6 +2477,38 @@ msgstr "在 Tureen 给出的规则之后，告诉智能体的关于其工作的�
 #: src/settings_registry.py
 msgid "Your instructions for every agent"
 msgstr "您给每个智能体的指示"
+
+#: src/settings_registry.py
+msgid "Planning instructions"
+msgstr "计划指示"
+
+#: src/settings_registry.py
+msgid "What an agent is told while Plan first is on and no plan is approved yet. Whatever they say, nothing is changed until you approve the plan. Left empty, Tureen’s own are sent."
+msgstr "在“先做计划”已开启且尚无计划获得批准时，告诉智能体的内容。无论其中写了什么，在您批准计划之前都不会做任何更改。留空时，发送 Tureen 自己的指示。"
+
+#: src/settings_registry.py
+msgid "Delegating instructions"
+msgstr "委派指示"
+
+#: src/settings_registry.py
+msgid "What an agent that may start sub-agents is told about when to start one. Left empty, Tureen’s own are sent."
+msgstr "告诉可以启动子代理的智能体何时启动子代理的内容。留空时，发送 Tureen 自己的指示。"
+
+#: src/settings_registry.py
+msgid "Instructions for a later task"
+msgstr "后续任务的指示"
+
+#: src/settings_registry.py
+msgid "What an agent is told to do with the session’s plan document when a new run begins in a session that has one. Left empty, Tureen’s own are sent."
+msgstr "在已有计划文档的会话中开始新的运行时，告诉智能体如何处理该文档的内容。留空时，发送 Tureen 自己的指示。"
+
+#: src/settings_registry.py
+msgid "Summary instructions"
+msgstr "总结指示"
+
+#: src/settings_registry.py
+msgid "What the model that writes the summary is told when an agent’s session is compacted. A chat’s summary does not use them. Left empty, Tureen’s own are sent."
+msgstr "压缩智能体的会话时，告诉撰写总结的模型的内容。聊天的总结不使用它们。留空时，发送 Tureen 自己的指示。"
 
 #: src/settings_registry.py
 msgid "Files that hold secrets"
@@ -3098,6 +3138,10 @@ msgstr[0] "其文件夹中有 {count} 个可能存放机密的文件对它隐藏
 msgid "It would run in a sandbox with the network on."
 msgstr "它将在开启网络的沙盒中运行。"
 
+#: src/tools/executor.py
+msgid "If you allow it, this run’s later commands run without asking too, in the sandbox or not and with the network or not."
+msgstr "如果您允许，本次运行之后的命令也会无需询问地运行，无论是否在沙盒中、是否有网络。"
+
 #: src/tools/os_shell.py
 msgid "It would run on this computer, not contained: it can do whatever you can, and if it is stopped, programs it started may keep running."
 msgstr "它将在这台电脑上运行，不受隔离：它能做你能做的任何事，即使被停止，它启动的程序也可能继续运行。"
@@ -3427,6 +3471,15 @@ msgstr "上一个标签页"
 msgctxt "shortcut window"
 msgid "Toggle Sidebar"
 msgstr "切换侧边栏"
+
+#: src/shortcuts-dialog.ui:80
+msgctxt "shortcut window"
+msgid "Toggle Side Pane"
+msgstr "切换侧边窗格"
+
+#: src/widgets/side_pane.py:70
+msgid "Side Pane Width"
+msgstr "侧边窗格宽度"
 
 #: src/startup.py:16 src/startup.py:54
 msgid "Opening Tureen"
@@ -4220,16 +4273,40 @@ msgid "No folder is granted to the agent yet, so this recipe, which works in a f
 msgstr "还没有向智能体授予任何文件夹，因此这个在文件夹中工作的配方无法运行。"
 
 #: src/widgets/agent_view.py
-msgid "No folder is granted to the agent yet. Grant one with Choose Folder… on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "还没有向智能体授予任何文件夹。请在“文件夹”页面用“选择文件夹…”授予一个，或在“工具”页面关闭“文件和命令”。"
+msgid "No folder is granted to the agent yet. Grant one with Choose Folder… under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "还没有向智能体授予任何文件夹。请在任务下方用“选择文件夹…”授予一个，或在侧边窗格的“工具”下关闭“文件和命令”。"
 
 #: src/widgets/agent_view.py
 msgid "Choose a working folder: this recipe works in one of the granted folders."
 msgstr "请选择一个工作文件夹：此配方在已授予的文件夹之一中工作。"
 
 #: src/widgets/agent_view.py
-msgid "A file tool is on, so the run needs a working folder. Choose one on the Folders page, or switch off Files and Commands on the Tools page."
-msgstr "已开启文件工具，因此运行需要一个工作文件夹。请在“文件夹”页面选择一个，或在“工具”页面关闭“文件和命令”。"
+msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
+msgstr "已开启文件工具，因此运行需要一个工作文件夹。请在任务下方选择一个，或在侧边窗格的“工具”下关闭“文件和命令”。"
+
+#: src/widgets/agent_view.py
+msgid "Show Tools"
+msgstr "显示工具"
+
+#: src/widgets/agent_view.py
+msgid "Show Models"
+msgstr "显示模型"
+
+#: src/widgets/agent_view.py
+msgid "Show Asking"
+msgstr "显示询问"
+
+#: src/widgets/agent_view.py
+msgid "Show Limits"
+msgstr "显示限制"
+
+#: src/widgets/agent_view.py
+msgid "Show Instructions"
+msgstr "显示指示"
+
+#: src/widgets/agent_view.py
+msgid "Show Plan"
+msgstr "显示计划"
 
 #: src/widgets/agent_view.py
 msgid "The granted folders could not be read."
@@ -5794,9 +5871,17 @@ msgstr "技能和说明限制"
 msgid "Compact Limits"
 msgstr "压缩限制"
 
-#: src/settings_descriptors.py src/widgets/own_instructions.py
+#: src/settings_descriptors.py src/widgets/own_instructions.py src/widgets/given_words.py
 msgid "Your Instructions"
 msgstr "您的指示"
+
+#: src/preferences.py
+msgid "Instructions for Agents"
+msgstr "给智能体的指示"
+
+#: src/preferences.py
+msgid "Texts Tureen sends an agent, or the model that writes its summary, when they are needed. A session may have its own."
+msgstr "Tureen 在需要时发送给智能体或撰写其总结的模型的文字。会话可以有自己的文字。"
 
 #: src/settings_descriptors.py src/settings_registry.py
 msgid "Sent to every agent, before the agent’s own. Words change no permission: a rule or a folder’s trust is what stops an action."
@@ -7320,8 +7405,8 @@ msgid "Runs in {0} and the folders in it start with these choices."
 msgstr "在 {0} 及其中文件夹内的运行以这些选择开始。"
 
 #: src/widgets/skills_page.py
-msgid "Choices are kept for a granted folder. Choose a working folder on the Folders page first."
-msgstr "选择会为已授予的文件夹保存。请先在“文件夹”页面中选择一个工作文件夹。"
+msgid "Choices are kept for a granted folder. Choose a working folder under the task first."
+msgstr "选择会为已授予的文件夹保存。请先在任务下方选择一个工作文件夹。"
 
 #: src/widgets/skills_page.py
 msgid "No granted folder holds the working folder, so no choice can be kept for it."
@@ -7353,7 +7438,7 @@ msgstr "还有 {0} 项。请按名称查找。"
 msgid "and {0} more"
 msgstr "及另外 {0} 项"
 
-#: src/widgets/agent_view.py
+#: src/tab.py
 #, python-brace-format
 msgid "Tools: {on}/{total}"
 msgstr "工具：{on}/{total}"
@@ -7525,6 +7610,14 @@ msgstr "服务器未返回模型列表。"
 msgid "Connected\nAvailable models: {0}"
 msgstr "已连接\n可用模型：{0}"
 
+#: src/providers/sockets.py
+msgid "The server closed the connection."
+msgstr "服务器关闭了连接。"
+
+#: src/providers/sockets.py
+msgid "The server sent more than Tureen takes at once."
+msgstr "服务器发送的内容超过了 Tureen 一次能接收的量。"
+
 #: src/providers/transport.py
 msgid "Enter a valid http:// or https:// server URL."
 msgstr "请输入以 http:// 或 https:// 开头的有效服务器 URL。"
@@ -7648,6 +7741,26 @@ msgstr "受套餐限额约束。OpenAI 可能会扣除点数。Tureen 的美元�
 #: src/widgets/chatgpt.py
 msgid "Let this run use the plan after I close the window"
 msgstr "关闭窗口后允许本次运行继续使用套餐"
+
+#: src/widgets/chatgpt.py
+msgid "Ask before each use"
+msgstr "每次使用前询问"
+
+#: src/widgets/chatgpt.py
+msgid "When off, your chats, agents and Quick Ask use the plan without a question, and so do their roles, tools and sub-agents. Commands in a terminal always ask."
+msgstr "关闭后，您的对话、代理和快速提问会直接使用套餐而不询问，其角色、工具和子代理也是如此。终端中的命令始终会询问。"
+
+#: src/widgets/chatgpt.py
+msgid "Let runs use the plan after I close the window"
+msgstr "关闭窗口后允许运行继续使用套餐"
+
+#: src/widgets/chatgpt.py
+msgid "Counts where Tureen does not ask. Where it asks, the check box in each question decides."
+msgstr "适用于 Tureen 不询问的情况。如果会询问，则由每次询问中的复选框决定。"
+
+#: src/widgets/chatgpt.py
+msgid "Once plan use is allowed, Tureen uses it for what you start in its window without asking each time, unless “{0}” is on. You find that switch here in Manage Hosts."
+msgstr "允许使用套餐后，除非“{0}”已开启，否则 Tureen 会对您在其窗口中启动的内容直接使用套餐，不再每次询问。该开关就在“管理主机”中。"
 
 #: src/widgets/chatgpt.py
 msgid "I reviewed usage. Allow new requests."
@@ -8422,6 +8535,14 @@ msgstr "要在运行仍在进行时退出吗？"
 #: src/window_link.py
 msgid "Runs that are working carry on after Tureen closes, and what they finish is kept for when you open it again. Stop them instead to keep only what they have done so far."
 msgstr "正在进行的运行会在 Tureen 关闭后继续，完成的结果会保留到您再次打开它时。若改为停止它们，则只保留它们目前已完成的内容。"
+
+#: src/window_link.py
+msgid "Runs that may use a ChatGPT plan only while the window is open end when Tureen closes. What they have done so far is kept."
+msgstr "只能在窗口打开时使用 ChatGPT 套餐的运行会在 Tureen 关闭时结束。它们目前已完成的内容会保留。"
+
+#: src/window_link.py
+msgid "Other runs that are working carry on, and what they finish is kept for when you open Tureen again. Stop them instead to keep only what they have done so far."
+msgstr "其他正在进行的运行会继续，完成的结果会保留到您再次打开 Tureen 时。若改为停止它们，则只保留它们目前已完成的内容。"
 
 #: src/window_link.py
 msgid "Stop and Quit"
@@ -12853,7 +12974,7 @@ msgstr "将更改保存到“{name}”"
 msgid "This tab’s settings differ from the saved agent’s."
 msgstr "此标签页的设置与已保存智能体的设置不同。"
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/given_words.py
 msgid "Start from the Default"
 msgstr "从默认值开始"
 
@@ -14621,6 +14742,17 @@ msgstr "{path}（未授予）"
 msgid "{path} ({trust})"
 msgstr "{path}（{trust}）"
 
+#. Translators: a button beside a folder an agent works in; it opens that folder's own settings.
+#: src/widgets/agent_folders.py
+msgid "Folder Settings…"
+msgstr "文件夹设置…"
+
+#. Translators: what the button "Folder Settings…" is called where the folder has to be named, as by a screen reader.
+#: src/widgets/agent_folders.py
+#, python-brace-format
+msgid "Folder Settings: {path}"
+msgstr "文件夹设置：{path}"
+
 #: src/widgets/agent_folders.py
 msgid "Not granted"
 msgstr "未授予"
@@ -14750,8 +14882,8 @@ msgid "Clear"
 msgstr "清除"
 
 #: src/widgets/agent_folders.py
-msgid "Nothing chosen. A tab’s Skills page keeps a choice for a folder."
-msgstr "未选择任何技能。标签页的“技能”页面可为文件夹保存选择。"
+msgid "Nothing chosen. A choice is kept for a folder under Skills in a tab’s side pane."
+msgstr "未选择任何技能。可在标签页侧边窗格的“技能”下为文件夹保存选择。"
 
 #: src/widgets/agent_folders.py
 msgid "Ask"
@@ -14932,10 +15064,18 @@ msgid "The working folder {path} is no longer granted. Choose another, or grant 
 msgstr "工作文件夹 {path} 已不再被授予。请选择另一个，或通过“选择文件夹…”或在首选项的“文件夹”中重新授予。"
 
 #: src/widgets/agent_folders.py
-msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as the head of Commands above says."
-msgstr "智能体随后可以无需询问地列出、搜索和读取其中的每个文件，并在每次运行中询问一次后更改那里的文件。它的命令可以按上方“命令”开头所示在那里运行。"
+msgid "It is granted at the trust level “{level}”. {meaning}"
+msgstr "以信任级别“{level}”授权。{meaning}"
 
 #: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as the head of Commands above says."
+msgstr "智能体随后可以无需询问地列出、搜索和读取其中的每个文件。它的命令可以按上方“命令”开头所示在那里运行。"
+
+#: src/widgets/agent_folders.py
+msgid "The agent may then list, search and read every file in it without asking. Its commands may run there as Preferences says under Folders, at the head of Commands."
+msgstr "智能体随后可以无需询问地列出、搜索和读取其中的每个文件。它的命令可以按首选项“文件夹”中“命令”开头所示在那里运行。"
+
+#: src/cli/folders.py
 msgid "The agent may then list, search and read every file in it without asking, and change files there after asking once in each run. Its commands may run there as Preferences says under Folders, at the head of Commands."
 msgstr "智能体随后可以无需询问地列出、搜索和读取其中的每个文件，并在每次运行中询问一次后更改那里的文件。它的命令可以按首选项“文件夹”中“命令”开头所示在那里运行。"
 
@@ -16287,12 +16427,6 @@ msgstr "计划工具"
 msgid "The agent can keep a list of steps and marks them as it works."
 msgstr "代理可以维护一个步骤列表，并在工作时逐项标记。"
 
-#. Translators: the Plan page's title while steps of the agent's plan are left: how many are done, of how many.
-#: src/widgets/plan_page.py
-#, python-brace-format
-msgid "Plan {done}/{count}"
-msgstr "计划 {done}/{count}"
-
 #: src/widgets/plan_page.py
 msgid "No plan yet. The agent writes one for work of several steps."
 msgstr "还没有计划。对于包含多个步骤的工作，代理会写一个计划。"
@@ -16438,10 +16572,62 @@ msgstr "要保留的内容（可选）"
 msgid "{0} of {1} characters"
 msgstr "{0} / {1} 个字符"
 
-#: src/widgets/own_instructions.py
+#: src/widgets/own_instructions.py src/widgets/given_words.py
 #, python-brace-format
 msgid "{0} of {1} bytes used"
 msgstr "已使用 {0} / {1} 字节"
+
+#: src/widgets/given_words.py
+msgid "Planning"
+msgstr "计划"
+
+#: src/widgets/given_words.py
+msgid "Sent while Plan first is on and no plan is approved"
+msgstr "在“先做计划”已开启且没有计划获得批准时发送"
+
+#: src/widgets/given_words.py
+msgid "Delegating"
+msgstr "委派"
+
+#: src/widgets/given_words.py
+msgid "Sent to an agent that may start sub-agents"
+msgstr "发送给可以启动子代理的智能体"
+
+#: src/widgets/given_words.py
+msgid "A Later Task"
+msgstr "后续任务"
+
+#: src/widgets/given_words.py
+msgid "Sent with the plan document as a later run begins"
+msgstr "在后续运行开始时随计划文档一起发送"
+
+#: src/widgets/given_words.py
+msgid "Summarising"
+msgstr "总结"
+
+#: src/widgets/given_words.py
+msgid "Sent to the model that writes a compact’s summary"
+msgstr "发送给撰写压缩总结的模型"
+
+#: src/widgets/given_words.py
+msgid "Left empty, Tureen’s own text is used."
+msgstr "留空时，使用 Tureen 自己的文字。"
+
+#: src/widgets/given_words.py
+msgid "Left empty, the text set for every agent in Preferences is used."
+msgstr "留空时，使用在首选项中为所有智能体设置的文字。"
+
+#: src/widgets/given_words.py
+msgid "This session’s own"
+msgstr "此会话自己的"
+
+#: src/widgets/given_words.py
+msgid "None."
+msgstr "无。"
+
+#: src/widgets/own_instructions.py
+msgid "Your own"
+msgstr "您自己的"
 
 #: src/run_words.py src/widgets/agent_view.py
 msgid "There is too little earlier work to compact."
@@ -16726,13 +16912,35 @@ msgstr "版本 {n}（{words}）"
 msgid "Version {n} has been written."
 msgstr "已写入版本 {n}。"
 
-#: src/widgets/plan_window.py
+#: src/engine/sessions.py src/widgets/plan_window.py
 msgid "This version is no longer kept."
 msgstr "此版本已不再保留。"
 
 #: src/widgets/plan_window.py
 msgid "The plan was cleared here."
 msgstr "计划已在此清除。"
+
+#. Translators: a button that makes the older version of a plan document that is shown the newest one again.
+#: src/widgets/plan_window.py
+msgid "Restore This Version"
+msgstr "恢复此版本"
+
+#: src/engine/sessions.py src/widgets/plan_window.py
+msgid "A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version."
+msgstr "此会话有一个运行正在工作或等待回答。请先停止它或作出回答，然后再恢复该版本。"
+
+#: src/widgets/plan_window.py
+#, python-brace-format
+msgid "The version was not restored: {0}"
+msgstr "版本未恢复：{0}"
+
+#: src/engine/sessions.py
+msgid "The plan was cleared in this version, so it has no text to restore."
+msgstr "计划在此版本中已清除，因此没有可恢复的文本。"
+
+#: src/engine/sessions.py
+msgid "The turns that wrote this plan were replaced since, so no version of it can be restored."
+msgstr "编写此计划的轮次此后已被替换，因此无法恢复它的任何版本。"
 
 #: src/run_words.py
 msgid "Draw a Diagram"
@@ -16965,6 +17173,24 @@ msgstr "已批准：版本 {n}"
 #, python-brace-format
 msgid "Changed since you approved it (version {n} approved)"
 msgstr "在您批准后已更改（已批准版本 {n}）"
+
+#. Translators: on the agent tab's Plan page, in place of the plan document; {date} is a date and time.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "The agent cleared the plan document on {date}."
+msgstr "智能体已于 {date} 清除计划文档。"
+
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "You cleared the plan document on {date}."
+msgstr "您已于 {date} 清除计划文档。"
+
+#. Translators: follows "You cleared the plan document on …": how many versions of it from before are kept.
+#: src/widgets/plan_page.py
+#, python-brace-format
+msgid "{n} earlier version is kept."
+msgid_plural "{n} earlier versions are kept."
+msgstr[0] "保留了 {n} 个较早的版本。"
 
 #: src/widgets/plan_page.py
 msgid "Show the Approved Version"
@@ -18532,7 +18758,7 @@ msgstr "智能体发送消息"
 msgid "Let an agent tell you something in the middle of its work, with a desktop notification."
 msgstr "允许智能体在工作途中通过桌面通知告诉您一些事情。"
 
-#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py src/widgets/folder_notes.py
+#: src/cli/agents.py src/settings_registry.py src/widgets/agent_list.py src/widgets/agent_view.py
 msgid "Memory"
 msgstr "记忆"
 
@@ -18736,8 +18962,8 @@ msgid "Memory is off for every agent: these notes are sent to none. Turn it on w
 msgstr "记忆已对所有智能体关闭：这些笔记不会发送给任何智能体。请使用首选项中“记忆”页面顶部的开关将其打开。"
 
 #: src/widgets/folder_notes.py
-msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory on the Tools page."
-msgstr "记忆已对此智能体关闭：这些笔记不会发送给它。请使用“工具”页面上的“记忆”开关将其打开。"
+msgid "Memory is off for this agent: these notes are not sent to it. Turn it on with the switch Memory above."
+msgstr "记忆已对此智能体关闭：这些笔记不会发送给它。请使用上方的“记忆”开关将其打开。"
 
 #: src/widgets/folder_notes.py
 msgid "A run is under way, with the notes it began with. A change here reaches the next run."
@@ -18858,7 +19084,7 @@ msgid "Sessions that already read it keep it in their record."
 msgid_plural "Sessions that already read them keep them in their record."
 msgstr[0] "已读取过的会话会在其记录中保留。"
 
-#: src/activity_window.py src/widgets/agent_view.py src/widgets/timeline.py
+#: src/activity_window.py src/widgets/timeline.py
 msgid "Show Changes"
 msgstr "显示更改"
 
@@ -18892,11 +19118,11 @@ msgstr "此会话没有运行 {0}。"
 msgid "Run {run}, started {when}"
 msgstr "运行 {run}，开始于 {when}"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This session has no changes of files."
 msgstr "此会话没有文件更改。"
 
-#: src/cli/changes.py src/widgets/changes_window.py
+#: src/cli/changes.py src/widgets/changes_reading.py
 msgid "This run has no changes of files."
 msgstr "此运行没有文件更改。"
 
@@ -19092,19 +19318,27 @@ msgstr "删除：{line}"
 msgid "Unchanged: {line}"
 msgstr "未更改：{line}"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "No lines changed"
 msgstr "没有行被更改"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "This Run"
 msgstr "此运行"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 msgid "The Whole Session"
 msgstr "整个会话"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_panel.py
+msgid "Open Changes"
+msgstr "打开更改"
+
+#: src/widgets/changes_panel.py
+msgid "Show the Whole Session"
+msgstr "显示整个会话"
+
+#: src/widgets/changes_reading.py
 msgid "Changes of"
 msgstr "更改来源"
 
@@ -19116,7 +19350,7 @@ msgstr "上一处更改 (Alt+↑)"
 msgid "Next Change (Alt+Down)"
 msgstr "下一处更改 (Alt+↓)"
 
-#: src/widgets/changes_window.py
+#: src/widgets/changes_reading.py
 #, python-brace-format
 msgid "The changes could not be read: {0}"
 msgstr "无法读取更改：{0}"
@@ -19170,7 +19404,7 @@ msgstr "{0} 将恢复为此会话更改之前的样子。"
 msgid "Revert This File?"
 msgstr "还原此文件？"
 
-#: src/widgets/changes_window.py
+#: src/widgets/agent_view.py src/widgets/changes_window.py
 msgctxt "window"
 msgid "Changes"
 msgstr "更改"

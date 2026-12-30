@@ -1,6 +1,6 @@
-"""The agent tab's Skills page, the view of one skill, and `/NAME` completed as it is typed in the task (step 13, WP-304).
-A real window over a real engine, the host's chat scripted; every skill is under a temporary home folder or a temporary
-project of the test's own. Needs a display."""
+"""The Skills panel of the agent tab's side pane, the view of one skill, and `/NAME` completed as it is typed in the task (step
+13, WP-304; in the side pane since WP-420). A real window over a real engine, the host's chat scripted; every skill is under a
+temporary home folder or a temporary project of the test's own. Needs a display."""
 from gettext import gettext as _
 import json
 import os
@@ -15,6 +15,7 @@ from skill_kit import built_in, write_skill
 from src.engine import records as rec
 from src.widgets import skills_page
 from src.widgets.skill_view import SkillDialog
+from src.window_state import PANE_LEAST
 from test_agent_view import WAIT, AgentCase, strings
 from test_chat_view import answer, script
 from test_ui import pump_until
@@ -67,7 +68,7 @@ class SkillsCase(AgentCase):
 
     def listed(self, tab):
         """The page once it has read what there is and draws it."""
-        self.show_page(tab, 'skills')
+        self.show_panel(tab, 'skills')
         page = tab.skills_page
         pump_until(lambda: page.found is not None and not page.reading, timeout=WAIT)
         return page
@@ -224,7 +225,7 @@ class PageTests(SkillsCase):
         tab = self.tab()
         page, engine = tab.skills_page, tab.engine
         with patch.object(page, 'engine', Mock(list_skills=Mock(side_effect=OSError('not now')))):
-            self.show_page(tab, 'skills')
+            self.show_panel(tab, 'skills')
             pump_until(lambda: page.failed.get_visible(), timeout=WAIT)
         self.assertEqual(page.failed_words.get_text(), 'not now')
         self.assertFalse(page.loading.get_visible())
@@ -237,15 +238,37 @@ class PageTests(SkillsCase):
         # Shown again, it is read again, but not within a second; what did not change is not drawn again.
         asked = Mock(side_effect=engine.list_skills)
         with patch.object(page, 'engine', Mock(list_skills=asked)):
-            self.show_page(tab, 'tools')
+            self.show_panel(tab, 'plan')
             page.read_at = time.monotonic()
-            self.show_page(tab, 'skills')
+            self.show_panel(tab, 'skills')
             self.assertEqual(asked.call_count, 0)
-            self.show_page(tab, 'tools')
+            self.show_panel(tab, 'plan')
             page.read_at -= 2 * skills_page.SECONDS
-            self.show_page(tab, 'skills')
+            self.show_panel(tab, 'skills')
             pump_until(lambda: asked.call_count == 1 and not page.reading, timeout=WAIT)
         self.assertIs(self.row(page, 'sums'), row)
+
+    def test_the_skills_are_the_fifth_panel_used_with_the_lower_half_folded_and_not_while_the_tab_is_read(self):
+        self.skill(self.agents_place, 'sums', description='Adds up ' + 'a great many figures ' * 20)
+        self.switched('agents', 'sums')
+        tab = self.tab()
+        tab.fold()
+        self.click(tab.side.buttons['skills'])
+        page = tab.skills_page
+        pump_until(lambda: page.get_mapped() and page.found is not None and not page.reading and page.rows, timeout=WAIT)
+        self.assertEqual((tab.folded, list(tab.side.buttons)[:5]), (True, ['plan', 'changes', 'memory', 'tools', 'skills']))
+        self.assertEqual((tab.side.buttons['skills'].get_tooltip_text(), tab.side.counts['skills'].get_visible()),
+                         (_('Skills'), False))
+        self.choose(page, 'sums', OFF)
+        self.assertEqual(tab._skill_choice, {'choices': {'sums': 'off'}})
+        # As narrow as the pane may be, with a long description and the longest choice.
+        self.choose(page, 'sums', ALWAYS)
+        self.assertLessEqual(tab.side.pane.measure(Gtk.Orientation.HORIZONTAL, -1).minimum, PANE_LEAST)
+        self.assertTrue(page.switch.is_sensitive())
+        for loading in (True, False):
+            tab.loading = loading
+            tab._changed()
+            self.assertEqual((page.switch.is_sensitive(), page.search.is_sensitive()), (not loading, not loading))
 
     def test_the_last_asked_is_what_is_drawn_and_nothing_once_the_tab_is_closed(self):
         self.skill(os.path.join(self.work, '.agents', 'skills'), 'lint')
@@ -275,7 +298,7 @@ class PageTests(SkillsCase):
         pump_until(lambda: any(getattr(tab, 'recipe', None) for tab in window.tabs()), timeout=WAIT)
         tab = next(tab for tab in window.tabs() if getattr(tab, 'recipe', None))
         self.agents.append(tab)
-        self.assertNotIn('skills', tab.page_scrollers)
+        self.assertNotIn('skills', tab.side.buttons)
         self.assertIsNone(tab.completion)
         self.assertIsNone(tab.chat_input.entry.keys_first)
 
@@ -304,7 +327,7 @@ class ChoiceTests(SkillsCase):
         self.assertIn('The words of poems.', said)
         self.assertEqual(self.record(tab)['skills'], {'choices': {'sums': 'off', 'poems': 'always'}})
         # Model Chooses is no entry, and the session keeps what is left.
-        self.show_page(tab, 'skills')
+        self.show_panel(tab, 'skills')
         self.choose(page, 'sums', CHOOSE)
         self.choose(page, 'poems', CHOOSE)
         self.assertIsNone(tab._skill_choice)
@@ -312,7 +335,7 @@ class ChoiceTests(SkillsCase):
         said = self.ran(tab, 'Go on.')
         self.assertIn('- sums: What sums does.', said)
         # The switch off: the rows shown and not to be used, and a run with no list; the choices are kept.
-        self.show_page(tab, 'skills')
+        self.show_panel(tab, 'skills')
         self.choose(page, 'lint', OFF)
         page.switch.set_active(False)
         self.assertEqual(tab._skill_choice, {'on': False, 'choices': {'lint': 'off'}})
@@ -321,7 +344,7 @@ class ChoiceTests(SkillsCase):
         pump_until(lambda: self.request(tab).get('skills') == tab._skill_choice, timeout=WAIT)
         said = self.ran(tab, 'And on.')
         self.assertNotIn('What sums does.', said)
-        self.show_page(tab, 'skills')
+        self.show_panel(tab, 'skills')
         page.switch.set_active(True)
         self.assertEqual(tab._skill_choice, {'choices': {'lint': 'off'}})
         self.assertTrue(page.groups.get_sensitive())
@@ -333,7 +356,7 @@ class ChoiceTests(SkillsCase):
         self.choose(page, 'sums', OFF)
         self.ran(tab, 'Begin.')
         with patch.object(tab.guards, 'change_parts'):  # the write never made
-            self.show_page(tab, 'skills')
+            self.show_panel(tab, 'skills')
             self.choose(page, 'sums', CHOOSE)
             self.assertIn('- sums: What sums does.', self.ran(tab, 'Go on.'))
         self.assertEqual(self.request(tab)['skills'], {'choices': {'sums': 'off'}})
@@ -480,13 +503,13 @@ class FolderTests(SkillsCase):
         self.assertNotIn('- poems:', said)
         self.assertNotIn('skills', self.record(second))
         # The session's change wins, and leaves the folder's as it was.
-        self.show_page(second, 'skills')
+        self.show_panel(second, 'skills')
         self.choose(other, 'poems', CHOOSE)
         self.assertIn('- poems: What poems does.', self.ran(second, 'Go on.'))
         self.assertEqual(self.record(second)['skills'], {'choices': {'poems': 'choose'}})
         self.assertEqual(self.kept(), {'sums': 'always', 'poems': 'off'})
         # Kept again from this tab: Model Chooses is no entry, and the first tab's page is told, its own entries standing.
-        self.show_page(second, 'skills')
+        self.show_panel(second, 'skills')
         pump_until(lambda: other.keep_button.get_sensitive(), timeout=WAIT)
         self.click(other.keep_button)
         pump_until(lambda: self.kept() == {'sums': 'always'} and page.kept() == {'sums': 'always'}
@@ -509,7 +532,7 @@ class FolderTests(SkillsCase):
         tab = self.tab()
         page = self.listed(tab)
         self.assertEqual((page.keep_row.get_sensitive(), page.keep_row.get_subtitle()), (False, _(
-            'Choices are kept for a granted folder. Choose a working folder on the Folders page first.')))
+            'Choices are kept for a granted folder. Choose a working folder under the task first.')))
         self.choose(page, 'sums', OFF)
         self.assertFalse(page.keep_button.get_sensitive())
         # A folder inside the granted one: the granted one is named, and keeps it.

@@ -1,4 +1,5 @@
 """The application's services, created together and shut down in order."""
+from .chatgpt_lines import Lines
 from .credentials import CredentialStore
 from .knowledge_service import KnowledgeService
 from .providers import ProviderRegistry, Transport
@@ -19,6 +20,8 @@ class AppContext:
         self.chatgpt = self.storage.chatgpt
         self.services = Services()
         self.transport = Transport()
+        self.lines = Lines()  # the connections kept for runs on a ChatGPT plan, each closed with its sign-in
+        self.chatgpt.ended = self.lines.sign_in_ended
         self.providers = ProviderRegistry(self.transport, self.credentials)
         self.storage.hosts_changed = lambda host_id=None: self.services.catalog.invalidate()
         self.knowledge = KnowledgeService(self.storage.library, self.services, self.providers)
@@ -71,6 +74,7 @@ class AppContext:
         """Stop active work and keep queued work from starting."""
         self.knowledge.cancel_all()
         self.chatgpt.close()
+        self.lines.close()
         self.transport.cancel_all()
 
     def shutdown(self, wait=False):
@@ -78,6 +82,7 @@ class AppContext:
         if self._directory is not None:
             self._directory.stop()
         self.knowledge.cancel_all()
+        self.lines.shut_down()
         if not self.storage.writer.closed:
             self.storage.writer.shutdown()
         self.knowledge.shutdown()

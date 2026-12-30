@@ -15,6 +15,7 @@ from src.chatgpt_oauth import PLAN, Tokens
 from src.chatgpt_records import Records, Registration
 from src.chatgpt_sessions import Sessions
 from src.engine import events as ev
+from src.engine import plans
 from src.engine import records as rec
 from src.providers import PROVIDERS, ProviderError, RequestCancelled, Transport, carried_for
 from src.providers import chatgpt, openai_platform
@@ -114,6 +115,8 @@ class ToolsTests(AgentCase):
         self.context.chatgpt = sessions
         self.assertTrue(sessions.state(HOST).plan)
         self.context.providers.transport = self.transport
+        # Every reply over HTTP, which `Script` answers; the WebSockets are `test_chatgpt_lines`'.
+        self.enterContext(patch.object(plans.Access, '_seat', return_value=None))
         holder = self.engine.holder('window')
         self.addCleanup(self.engine.let_go, holder)
         self.questions = []
@@ -248,6 +251,7 @@ class ToolsTests(AgentCase):
 
     def test_chat_defaults_and_compaction(self):
         self.transport.replies = [events(PHASE, REASON) for _i in range(4)] + [[DELTA, FINISH], [DELTA, FINISH]]
+        self.db.settings.set('approval.host_search', 'always')
         session = None
         for i in range(4):
             task = self.made(str(i) + ' hello' * 1200, session, self.plan, tool_names=['fetch_url', 'web_search'])
@@ -271,6 +275,7 @@ class ToolsTests(AgentCase):
 
     def test_subagent_and_default_tools(self):
         self.enterContext(patch.dict(presets.PRESETS, {presets.AGENT: DEFAULT}))
+        self.db.settings.set('approval.host_search', 'always')
         self.transport.replies = [events(call(subagents.SPAWN, 's', dict(task='Child.', name='a'))),
                                   events(call(subagents.WAIT, 'w', dict(agents=['a'], seconds=5))), [DELTA, FINISH]]
         self.transport.child = [[dict(DELTA, delta='Child answer.'), FINISH]]
@@ -306,6 +311,7 @@ class ToolsTests(AgentCase):
     def test_plan_search_counts_once_and_exhausts_run(self):
         self.db.settings.set('limits.max_tool_calls', 1)
         self.db.settings.set('limits.host_searches', 1)
+        self.db.settings.set('approval.host_search', 'always')
         opened = dict(SEARCH, id='opened', action=dict(type='open_page', url='https://example.org/more'))
         failed = dict(SEARCH, id='failed', status='failed', action=dict(type='search', query='other'),
                       error=dict(code=SECRET))
@@ -417,6 +423,7 @@ class ToolsTests(AgentCase):
         self.assertEqual(end['providerError']['check']['item'], dict(item, name='kit_read'))
 
     def test_plan_search_needs_a_separate_answer(self):
+        self.db.settings.set('approval.host_search', 'always')
         self.transport.replies = [[DELTA, FINISH], [DELTA, FINISH]]
         self.completed(self.made('Off', None, self.plan))
         task = self.made('No answer', None, self.plan, tool_names=['web_search'])

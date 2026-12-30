@@ -57,6 +57,8 @@ def answer(item, decision='allow', **fields):
 class Fixture:
     def setUp(self):
         self.enterContext(patch.dict(PROVIDERS, chatgpt=ChatGPTProvider))
+        # Every reply over HTTP, which `Script` answers; the WebSockets are `test_chatgpt_lines`'.
+        self.enterContext(patch.object(plans.Access, '_seat', return_value=None))
         super().setUp()
         self.keys = MemoryKeys()
         self.db.hosts.add_host(HOST, 'Personal', URL, False, 'chatgpt')

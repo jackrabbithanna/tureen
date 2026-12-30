@@ -1,6 +1,6 @@
 """The plan's window (step 14, WP-332): a session's plan document at full size, opened from the approval card, the
 timeline's line of a version and the Plan page; its headings and steps beside it, its versions, two of them compared, a
-version written while it is read, Copy and Save as Markdown…, the plan's question answered from it, and when it closes. A
+version written while it is read, Copy and Save as Markdown…, the plan's question answered from it, an older version restored (WP-418), and when it closes. A
 real window over a real engine, the host's chat scripted; the file chooser is stood in for. Needs a display."""
 from gettext import gettext as _, ngettext
 import os
@@ -64,7 +64,7 @@ class PlanWindowCase(AgentCase):
         return tab, self.open_from_page(tab, len(versions))
 
     def open_from_page(self, tab, version):
-        self.show_page(tab, 'plan')
+        self.show_panel(tab, 'plan')
         page = tab.plan_page
         pump_until(lambda: page.document is not None and page.document['version'] == version, timeout=WAIT)
         self.click(page.open)
@@ -480,11 +480,13 @@ class PlanWindowTests(PlanWindowCase):
         self.choose(plan.compared, 1)
         self.shows(tab, 2, 1)
         self.assertEqual({change.entry.mark for change in plan.changes}, {plan_compare.REMOVED})
-        # No Open on the timeline's line of a document cleared, and no Open Plan on the page.
+        # No Open on the timeline's line of a document cleared; Open Plan on the page opens the last text (WP-418).
         line = next(row for row in self.rows(tab, tl.NOTE) if row.fields.get('activityType') == 'planDocument')
         note = self.widget(tab, line)
         pump_until(lambda: note.title.get_text() == _('Plan document cleared') and not note.open.get_visible(), timeout=WAIT)
-        self.assertFalse(tab.plan_page.open.is_visible())
+        self.show_panel(tab, 'plan')
+        self.click(tab.plan_page.open)
+        self.shows(tab, 1)
         # What the engine says of a version whose turn was made again.
         self.assertEqual(plan.version_words({'version': 4, 'size': 9, 'superseded': True}, 3, set()),
                          _('Version {n} ({words})').format(n=4, words=_('from a replaced turn')))
@@ -502,7 +504,63 @@ class PlanWindowTests(PlanWindowCase):
         self.choose(plan.choice, 1)
         self.shows(tab, 1)
         self.assertIn('three places', words(plan.view))
-        pump_until(lambda: not tab.plan_page.open.get_visible(), timeout=WAIT)
+        pump_until(lambda: tab.plan_page.version_line.get_visible() and tab.plan_page.open.get_visible(), timeout=WAIT)
+
+    def test_a_version_restored_is_the_newest_in_the_window_and_on_the_page(self):
+        tab, plan = self.written(FIRST, SECOND)
+        session = {'contextId': tab.strategy.chat_id}
+        engine = self.runtime.engine
+        self.assertFalse(plan.restore.get_visible())  # it is the session's document
+        engine.clear_plan_document(session)
+        pump_until(lambda: plan.choice.listed[0][0] == 3 and plan.restore.get_visible(), timeout=WAIT)
+        self.choose(plan.choice, 3)
+        self.shows(tab, 3)
+        self.assertFalse(plan.restore.get_visible())  # no text
+        self.choose(plan.choice, 1)
+        self.shows(tab, 1)
+        self.assertEqual((plan.restore.get_label(), plan.restore.get_sensitive(), plan.restore.get_tooltip_text()),
+                         (_('Restore This Version'), True, None))
+        with patch.object(engine, 'restore_plan_document', wraps=engine.restore_plan_document) as asked:
+            self.click(plan.restore)
+            self.shows(tab, 4)
+            asked.assert_called_once_with({**session, 'version': 1})
+        newest = _('Version {n} ({words})').format(n=4, words=_('newest'))
+        pump_until(lambda: plan.choice.listed[0] == (4, newest), timeout=WAIT)
+        self.assertEqual([number for number, _words in plan.choice.listed], [4, 3, 2, 1])
+        self.assertIn('three places', words(plan.view))
+        self.assertFalse(plan.restore.get_visible() or plan.banner.get_revealed())
+        page = tab.plan_page
+        pump_until(lambda: page.document is not None and page.document['version'] == 4
+                   and 'three places' in words(page.document_text) and page.clear.get_visible(), timeout=WAIT)
+        self.assertFalse(page.version_line.get_visible())
+
+    def test_no_version_is_restored_while_a_run_works_and_a_refusal_is_said(self):
+        tab, plan = self.written(FIRST, SECOND)
+        self.choose(plan.choice, 1)
+        self.shows(tab, 1)
+        pump_until(lambda: plan.restore.get_visible() and plan.restore.get_sensitive(), timeout=WAIT)
+        busy = _('A run of this session is at work or waits for an answer. Stop it or answer it first, then restore the version.')
+        go = threading.Event()
+        self.addCleanup(go.set)
+
+        def chat(**kwargs):
+            go.wait(WAIT * 4)
+            return answer('Fine.')(**kwargs)
+        self.chat.side_effect = chat
+        self.begin(tab, 'Go on.')
+        pump_until(lambda: not plan.restore.get_sensitive(), timeout=WAIT)
+        self.assertEqual((plan.restore.get_visible(), plan.restore.get_tooltip_text()), (True, busy))
+        # Pressed as the run began, before the window knew of it.
+        said: list = []
+        with patch.object(plan.toast_overlay, 'add_toast', side_effect=said.append):
+            plan._restore()
+            pump_until(lambda: bool(said), timeout=WAIT)
+        self.assertEqual([toast.get_title() for toast in said], [_('The version was not restored: {0}').format(busy)])
+        self.assertEqual(plan.drawn, (1, None))
+        go.set()
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        pump_until(lambda: plan.restore.get_sensitive() and plan.restore.get_tooltip_text() is None, timeout=WAIT)
 
     def test_it_closes_once_the_session_is_removed(self):
         tab, plan = self.written(FIRST)

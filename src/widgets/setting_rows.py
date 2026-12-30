@@ -10,11 +10,13 @@ layer's value through them instead (`layer`: a session's own, which the session'
 has its reset button while that layer holds one. It writes the value for every profile with
 `settings/set` and `settings/clear` on its dialog's one ordered worker (`submit`), so they are stored in the order
 made: a switch or a choice at once, a text, a list of names or of whole numbers (separated by commas, a list of
-numbers written sorted) or a nullable number when applied (one that need not be whole written with a dot or a comma
-before its decimals, and shown with a dot, a whole one without its `.0`), a
-number in a spin row once its edit has settled. A value the descriptor or the store refuses, or a write that fails, is shown on the row, and the
+numbers written sorted) or a nullable number when applied, or when the row is left with an edit that was not (one that
+need not be whole written with a dot or a comma before its decimals, and shown with a dot, a whole one without its `.0`),
+a number in a spin row once its edit has settled. Left is the keyboard focus gone elsewhere in the window or with the
+row's page, not the window put behind another; `close`, by the row's owner, writes a waiting edit too, and drops one the
+descriptor refuses. A value the descriptor or the store refuses, or a write that fails, is shown on the row, and the
 stored value stays as it was. Until its value has come the row cannot be changed; if it cannot be read, the row
-says so and can be. A value told while a spin row's edit has not settled leaves the edit as it is.
+says so and can be. A value told while an edit waits to be written leaves the edit as it is.
 
 A limit's row (`settings_registry.LIMIT_KEYS`) says the setting's default with its help (`default_words`, step 14,
 WP-328): the default of the profile it is for, or the descriptor's word for an empty one. A recipe's row does not: with
@@ -25,20 +27,21 @@ or None: the row then shows its stored value and cannot be changed until the que
 answered; the value is written only on that answer (the Folders page turning `agent.contain` or `agent.hide_home` off).
 
 A nullable setting whose descriptor names its empty state (`Descriptor.empty`: "Automatic" for the agent's reply
-length) shows that word, dim, at the row's end while the field is empty: emptied and applied, or reset, it is back.
+length) shows that word, dim, at the row's end while the field is empty and so is the value stored: emptied, it is
+back once that is written and told.
 
 Given `check`, a value is checked by it in place of the descriptor (`settings_descriptors.validate`): it raises
 `SettingRefused` in words of its own (a model's context size, `agent.context.check_size`).
 
 `offer(value)` types a value into a row that is applied, once its own has come, for the person to apply or change; the
-row writes nothing of itself (the context size a host named as it refused a request).
+row writes nothing of itself, nor as it is left (the context size a host named as it refused a request).
 
 A row may also be made unavailable from outside (`set_available`): it cannot be changed then, and keeps its value
 (Preferences' `FOLLOWS`: `search.message_text` while `search.enabled` is off).
 
 `UnstoppedNotes` are the warnings of one place's rows for the limits that may be unlimited (step 14, WP-325): a row of
-words to put under each, shown while its limit is empty and nothing that would stop what it counts is set there
-(`settings_policy.stops`).
+words to put under each, shown while somebody emptied its limit and nothing that would stop what it counts is set there
+(`settings_policy.unstopped`).
 """
 import re
 from gettext import gettext as _
@@ -55,6 +58,8 @@ from .role_picker import RolePicker
 SETTLE_MS = 500
 # The range of a spin row whose descriptor gives no bound.
 UNBOUNDED = 10 ** 9
+# No value, where None is one.
+NOTHING = object()
 
 
 def default_words(descriptor, profile=None) -> str:
@@ -67,6 +72,43 @@ def default_words(descriptor, profile=None) -> str:
         return _('Default: {value}.').format(value=_('On') if value else _('Off'))
     figures = re.findall(r'\d+', re.sub(r'(?<=\d)[.,\s](?=\d{3}(?!\d))', '', descriptor.help()))
     return '' if str(value) in figures else _('Default: {value}.').format(value=value)
+
+
+class FocusLeft:
+    """Calls `left()` as the keyboard's focus leaves `widget` (`inside`, whether it is there), until `stop`. The focus
+    followed is that of the window the widget is in, rather than a controller's of its own: that one also tells of the window
+    put behind another, in the middle of an edit."""
+
+    def __init__(self, widget, left):
+        self.inside = False
+        self._widget, self._left = widget, left
+        self._watched = None  # the window whose focus is followed, and the handler
+        self._stopped = False
+        widget.connect('notify::root', self._rooted)
+
+    def _rooted(self, *args):
+        self._unwatch()
+        root = self._widget.get_root()
+        if isinstance(root, Gtk.Window) and not self._stopped:
+            self._watched = root, root.connect('notify::focus-widget', self._focused)
+        self._focused()
+
+    def _unwatch(self):
+        if self._watched is not None:
+            window, handler = self._watched
+            window.disconnect(handler)
+            self._watched = None
+
+    def _focused(self, *args):
+        focus = self._watched[0].get_focus() if self._watched is not None else None
+        inside = focus is not None and (focus is self._widget or focus.is_ancestor(self._widget))
+        left, self.inside = self.inside and not inside, inside
+        if left:
+            self._left()
+
+    def stop(self):
+        self._stopped = True
+        self._unwatch()
 
 
 class SettingRow:
@@ -85,6 +127,9 @@ class SettingRow:
         self._check = check or (lambda value: validate(descriptor, value, self.layer))
         self.question = None  # the question shown now, for tests
         self._stored = None  # the value last told
+        # Of a row whose field is written when applied or left: the value last shown in it, the one last asked to be
+        # written and not told since, and one offered and not changed since.
+        self._shown = self._sent = self._offer = NOTHING
         self._settle = 0
         self._offering = False  # to be focused once its value has come, `_offered` typed into it (`offer`)
         self._offered = None
@@ -107,7 +152,10 @@ class SettingRow:
             self.empty = Gtk.Label(label=descriptor.empty(), valign=Gtk.Align.CENTER, visible=False)
             self.empty.add_css_class('dim-label')
             self.row.add_suffix(self.empty)
-            self.row.connect('changed', self._emptied)
+        if isinstance(self.row, Adw.EntryRow):
+            self._shown = self._entered()
+            self.row.connect('changed', self._typed)
+            self._focus = FocusLeft(self.row, self._left)
         self.row.add_suffix(self.warning)
         self.row.add_suffix(self.reset)
         self._sensitive(False)
@@ -133,16 +181,32 @@ class SettingRow:
             row.set_digits(0 if descriptor.integer else 2)
             self._handler = row.connect('notify::value', self._spun)
         else:
-            # Text, names, numbers, and a number that may be emptied: written when applied, never as it is typed.
+            # Text, names, numbers, and a number that may be emptied: written when applied or left, never as it is typed.
             row = Adw.EntryRow(show_apply_button=True)
             if descriptor.kind == 'number':
                 row.set_input_purpose(Gtk.InputPurpose.NUMBER)
             self._handler = row.connect('apply', lambda *args: self._write(self._entered()))
         return row
 
-    def _emptied(self, *args):
+    def _emptied(self):
         if self.empty is not None:
-            self.empty.set_visible(self.loaded and not self.warning.get_visible() and not self.row.get_text())
+            self.empty.set_visible(self.loaded and not self.warning.get_visible() and not self.row.get_text()
+                                   and self._stored in (None, '', []))
+
+    def _typed(self, *args):
+        self._offer = NOTHING
+        self._emptied()
+
+    def _left(self):
+        if self._waiting():
+            self._write(self._entered())
+
+    def _waiting(self):
+        """Whether the field holds an edit neither applied nor written."""
+        if self._closed or not isinstance(self.row, Adw.EntryRow):
+            return False
+        value = self._entered()
+        return value != (self._shown if self._sent is NOTHING else self._sent) and value != self._offer
 
     def _chosen(self, value):
         """A switch or a choice changed: written at once, or after its question (see the module)."""
@@ -186,8 +250,9 @@ class SettingRow:
         choices = self.descriptor.choices
         return choices[index] if index < len(choices) else None
 
-    def _entered(self):
-        text = self.row.get_text()
+    def _entered(self, text=None):
+        """The value of the field's text, or of `text`."""
+        text = self.row.get_text() if text is None else text
         descriptor = self.descriptor
         if descriptor.kind == 'text':
             return None if descriptor.nullable and not text else text
@@ -223,24 +288,36 @@ class SettingRow:
         self._write(int(round(value)) if self.descriptor.integer else value)
         return False
 
-    def flush(self):
-        """Write a spin row's edit that has not settled yet."""
+    def flush(self, quiet=False):
+        """Write a spin row's edit that has not settled yet, or a field's not applied; `quiet`, with no word of one
+        refused."""
         if self._settle:
             GLib.source_remove(self._settle)
             self._settled()
+        elif self._waiting():
+            self._write(self._entered(), quiet)
 
-    def close(self):
-        self.flush()
+    def close(self, discard=False):
+        """The row is done with: an edit that waits is written, or dropped with `discard`."""
+        if discard and self._settle:
+            GLib.source_remove(self._settle)
+            self._settle = 0
+        elif not discard:
+            self.flush(quiet=True)
         self._closed = True
+        if isinstance(self.row, Adw.EntryRow):
+            self._focus.stop()
         if self.question is not None:
             self.question.force_close()
 
-    def _write(self, value):
+    def _write(self, value, quiet=False):
         try:
             self._check(value)
         except SettingRefused as exc:
-            self._refused(exc)
+            if not quiet:
+                self._refused(exc)
             return
+        self._sent = value
         self._show_help()
         if self._write_value is not None:
             self._write_value(value)
@@ -273,6 +350,8 @@ class SettingRow:
         return False
 
     def _reset(self, *args):
+        if isinstance(self.row, Adw.EntryRow):
+            self._sent = self._entered()  # what was typed gives way to the value told next
         self._show_help()
         if self._clear_value is not None:
             self._clear_value()
@@ -319,13 +398,22 @@ class SettingRow:
         """Show the stored value, as `settings/get` gave it: after a write, here or anywhere else."""
         if self._closed:
             return
+        # An edit refused, and left so, gives way to another value; any other that waits is the user's latest word.
+        waiting = self._waiting() and (self._focus.inside or self.error is None or value == self._stored)
         self.loaded = True
         self._stored = value
+        self._sent = NOTHING
         self._sensitive(self.question is None)
         if self._settle:
             # An edit not yet written is the user's latest word: it is written as it settles, then told back.
             self.reset.set_visible(layer == self.layer)
             return
+        if waiting:
+            self._shown = self._entered(self._text(value))
+            if self._waiting():
+                self._emptied()
+                self.reset.set_visible(layer == self.layer)
+                return
         self._show_value(value)
         self._show_help()
         self.reset.set_visible(layer == self.layer)
@@ -355,6 +443,7 @@ class SettingRow:
         if value is not None:
             self.row.set_text(str(value))
             self.row.set_position(-1)
+            self._offer = self._entered()
         return False
 
     def _show_value(self, value):
@@ -367,14 +456,22 @@ class SettingRow:
                 row.set_selected(self.descriptor.choices.index(value))
             elif isinstance(row, Adw.SpinRow):
                 row.set_value(value)
-            elif self.descriptor.kind in ('names', 'numbers'):
-                row.set_text(', '.join(str(item) for item in value or ()))
-            elif isinstance(value, float) and value.is_integer() and abs(value) < 2 ** 53:
-                row.set_text(str(int(value)))  # a whole number written as a float, shown as written: 12, not 12.0
             else:
-                row.set_text('' if value is None else str(value))
+                row.set_text(self._text(value))
+                self._shown = self._entered()
+                # Written as the row was left, the button to apply it is still there: it goes as it is made anew.
+                row.set_show_apply_button(False)
+                row.set_show_apply_button(True)
         finally:
             row.handler_unblock(self._handler)
+
+    def _text(self, value):
+        """`value` as the field shows it."""
+        if self.descriptor.kind in ('names', 'numbers'):
+            return ', '.join(str(item) for item in value or ())
+        if isinstance(value, float) and value.is_integer() and abs(value) < 2 ** 53:
+            return str(int(value))  # a whole number written as a float, shown as written: 12, not 12.0
+        return '' if value is None else str(value)
 
 
 class ModelSettingRow(SettingRow):
@@ -390,9 +487,9 @@ class ModelSettingRow(SettingRow):
     def _build(self):
         row = Adw.ActionRow(use_markup=False)
         label = self.descriptor.label()
-        self.picker = RolePicker(self.directory, 'chat', label, self.descriptor.empty() if self.descriptor.empty else _('None'))
         # One above the other: side by side, with the word for an empty value, they ask for more than a narrow page has.
-        self.picker.set_orientation(Gtk.Orientation.VERTICAL)
+        self.picker = RolePicker(self.directory, 'chat', label,
+                                 self.descriptor.empty() if self.descriptor.empty else _('None'), narrow=True)
         self.picker.set_valign(Gtk.Align.CENTER)
         self.picker.connect('changed', lambda picker: self._picked(picker.selection()))
         row.add_suffix(self.picker)
@@ -411,14 +508,14 @@ class ModelSettingRow(SettingRow):
     def _show_value(self, value):
         self.picker.select((value['hostId'], value['model']) if isinstance(value, dict) else None)
 
-    def close(self):
-        super().close()
+    def close(self, discard=False):
+        super().close(discard)
         self.picker.dispose_picker()
 
 
 class UnstoppedNotes:
     """See the module. `note(key)` makes a limit's warning, for its owner to place under the limit's row; `told(values)`
-    gives the values now stored, by key, whichever were read. `profile` is the place's, where it is one's own."""
+    gives what is now stored, `{'value', 'layer'}` by key, whichever were read. `profile` is the place's, where it is one's own."""
 
     def __init__(self, profile=None):
         self.profile = profile
