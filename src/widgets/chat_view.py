@@ -73,6 +73,7 @@ from ..tab import ChatEditor
 from ..tool_calling import InvalidTools
 from ..tools import host_search
 from . import chatgpt, feedback
+from .queued_run import QueuedRun, last_run
 from . import timeline as tl
 from .answering import Answering, compacting, newest
 from .approval_card import ApprovalCard, CompactToolRow, chosen, executors, owners_picker, role_chosen, role_question
@@ -774,10 +775,12 @@ class ChatTab(Gtk.Box):
         # The conversation, and under it the editor, whose handle parts them; a chat reopened begins with the editor's
         # pages folded away, a new one or a draft with them open.
         self.plan_use = chatgpt.Questions(self, context.directory)
+        self.queued = QueuedRun(engine, context.services.control.submit, lambda: last_run(self.timeline.session),
+                                lambda: self.session_id, margin_start=12, margin_end=12)
         self.editor.lines.append(self.editing_bar)
         self.timeline.set_size_request(-1, RUN_AREA_LEAST)
         top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        for child in (self.empty, self.timeline, self.notice, self.plan_use.using):
+        for child in (self.empty, self.timeline, self.notice, self.queued, self.plan_use.using):
             top.append(child)
         self.editor.fold(saved is not None)
         self.append(self.editor.place_under(top))
@@ -2695,6 +2698,7 @@ class ChatTab(Gtk.Box):
     def _changed(self):
         if self._disposed:
             return
+        self.queued.look()
         self.plan_use.check()
         sending = self.sending is not None
         working = self.request is not None and not self.closing

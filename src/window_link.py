@@ -1,11 +1,12 @@
 """The window's link to its engine beyond its own calls: what other clients change, a connection lost and made
 again, and the runs that carry on after the window.
 
-Notices followed: `notifications/sessions/list_changed` reloads the sidebars and the Activity window's list and gives an open tab the
+Notices followed: `notifications/sessions/list_changed` reloads the sidebar in view, each other as its section is shown, and the Activity window's list and gives an open tab the
 title its session now has, and an agent's tab reads its session's plan document again (`session_noticed`);
-`notifications/tasks/list_changed` reloads them too, the sidebars ordering sessions by their
+`notifications/tasks/list_changed` reloads these too, the sidebars ordering sessions by their
 last run, and is handed to the window's notifications (`window_notices`); an agent's tab in view then looks who else has an
-unfinished run in its folder (`runs_moved`, WP-440).
+unfinished run in its folder (`runs_moved`, WP-440), and a tab whose own run is queued, how many begin before it
+(`queued_run.QueuedRun`, WP-435). A run of the session in view that moves has that session marked as read (`see_session`).
 Both are gathered for `NOTICE_MS`, since one change of the window's own brings several. A session deleted
 elsewhere leaves its open tab open, showing what it showed, and a run another client starts in a session open here
 is not followed into its tab, which is only told of it, for the Undo of a compact it takes away (`run_noticed`): the
@@ -90,6 +91,8 @@ class WindowLink:
         self._noticed([])
         self.window.notices.noticed(item)
         if not self.closed and not self.window._shutting_down:
+            if item.get('contextId') == self.window.session_in_view():
+                self.window.see_session()
             for tab in self.window.tabs():
                 if hasattr(tab, 'run_noticed') and getattr(tab.strategy, 'chat_id', None) == item.get('contextId'):
                     tab.run_noticed(item.get('taskId'))
@@ -107,7 +110,7 @@ class WindowLink:
         self._reload_source = 0
         if self.closed or self.window._shutting_down or getattr(self.context.services.control, 'closed', False):
             return False  # nor at the window's teardown, its workers already shut down
-        self.window.load_history_sidebar()
+        self.window.sidebars_moved()
         recipes = getattr(self.window, 'recipes', None)
         if recipes is not None:
             recipes.reload()
@@ -117,6 +120,9 @@ class WindowLink:
         for tab in self.window.tabs():
             if hasattr(tab, 'runs_moved') and not tab.closing:
                 tab.runs_moved()
+            queued = getattr(tab, 'queued', None)
+            if queued is not None and not tab.closing:
+                queued.moved()
         shown = {getattr(tab.strategy, 'chat_id', None) for tab in self.window.tabs()}
         changed, self._sessions = self._sessions & shown, set()
         for tab in self.window.tabs() if changed else ():
@@ -261,6 +267,7 @@ class WindowLink:
         self._listen()
         window = self.window
         window.load_history_sidebar()
+        window.see_session()
         # What could not be written meanwhile is written now: the drafts, then the history's calls.
         for draft in list(window._failed_drafts):
             draft.retry()

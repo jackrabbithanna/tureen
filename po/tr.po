@@ -1319,7 +1319,7 @@ msgid "The embedding host was removed. Choose a configured host before continuin
 msgstr "Gömme sunucusu kaldırıldı. Devam etmeden önce yapılandırılmış bir sunucu seçin."
 
 #: src/knowledge.py:264 src/widgets/knowledge_import.py:146 src/widgets/url_import.py:100
-#: src/widgets/url_import.py:113
+#: src/widgets/url_import.py:113 src/run_words.py
 msgid "Queued"
 msgstr "Kuyrukta"
 
@@ -5769,7 +5769,7 @@ msgstr "Çıkarılıyor…"
 msgid "Ready to review"
 msgstr "İncelemeye hazır"
 
-#: src/widgets/url_import.py:114
+#: src/widgets/url_import.py:114 src/widgets/project_page.py
 msgid "Needs attention"
 msgstr "İlgilenilmesi gerekiyor"
 
@@ -6372,7 +6372,7 @@ msgstr "Sistem istemi yok"
 msgid "Retry turn"
 msgstr "Sırayı yeniden dene"
 
-#: src/widgets/model_conversation_view.py:227
+#: src/widgets/model_conversation_view.py:227 src/run_words.py
 msgid "Paused"
 msgstr "Duraklatıldı"
 
@@ -17530,7 +17530,7 @@ msgstr "Sözler: {0}"
 msgid "{0} of {1} done"
 msgstr "{1} adımdan {0} tanesi bitti"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/project_page.py
 msgid "In progress"
 msgstr "Sürüyor"
 
@@ -20011,3 +20011,44 @@ msgstr "İşaretli klasörlerden ikisinin adı aynı."
 #, python-brace-format
 msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
 msgstr "{folder} artık başka bir klasöre gidiyor, bu yüzden ondan proje oluşturulmadı. Listeyi yeniden açın."
+
+#: src/run_words.py
+msgid "Waiting for you"
+msgstr "Sizi bekliyor"
+
+#: src/run_words.py
+msgid "Finished"
+msgstr "Bitti"
+
+#: src/run_words.py
+msgid "Failed, not read yet"
+msgstr "Başarısız, henüz okunmadı"
+
+#: src/run_words.py
+msgid "Finished, not read yet"
+msgstr "Bitti, henüz okunmadı"
+
+#: src/widgets/queued_run.py
+msgid "Queued: this run begins as soon as one at work ends."
+msgstr "Kuyrukta: çalışanlardan biri biter bitmez bu çalıştırma başlar."
+
+#: src/widgets/queued_run.py
+#, python-brace-format
+msgid "Queued: {n} run begins before this one."
+msgid_plural "Queued: {n} runs begin before this one."
+msgstr[0] "Kuyrukta: bundan önce {n} çalıştırma başlıyor."
+msgstr[1] "Kuyrukta: bundan önce {n} çalıştırma başlıyor."
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} waits"
+msgid_plural "{n} wait"
+msgstr[0] "{n} bekliyor"
+msgstr[1] "{n} bekliyor"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} works"
+msgid_plural "{n} work"
+msgstr[0] "{n} çalışıyor"
+msgstr[1] "{n} çalışıyor"

@@ -25,6 +25,7 @@ from ..sending import ComposerInput
 from ..structured import InvalidSchema
 from ..tab import ChatEditor
 from .model_target import TargetPicker
+from .queued_run import QueuedRun, last_run
 from .run_split import RUN_AREA_LEAST
 from .source_views import SourcesView
 
@@ -159,9 +160,11 @@ class ComparisonTab(Gtk.Box):
         self.result_scroll.add_tick_callback(self._layout_results)
         self.again_button = Gtk.Button(label=_('Run Again'), visible=False)
         self.again_button.connect('clicked', self.run_again)
+        self.queued = QueuedRun(engine, context.services.control.submit, lambda: last_run(self.session),
+                                lambda: self.strategy.chat_id)
         # The targets, or the answers, and under them the editor, whose handle parts them.
         top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        for child in (self.target_box, self.target_controls, self.notice, self.older, self.result_selector,
+        for child in (self.target_box, self.target_controls, self.notice, self.queued, self.older, self.result_selector,
                       self.result_scroll, self.again_button):
             top.append(child)
         self.editor.fold(saved is not None)
@@ -266,6 +269,7 @@ class ComparisonTab(Gtk.Box):
     def _changed(self):
         if self._disposed:
             return
+        self.queued.look()
         busy = self.request is not None
         editing = not busy and not self.closing and not self.loading
         self.notice.set_text(self.error)

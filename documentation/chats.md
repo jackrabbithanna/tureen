@@ -302,6 +302,16 @@ Every chat, comparison, and model conversation is saved automatically, together 
 
 The Chats sidebar separates **Recent chats**, **Recent comparisons**, and **Recent model conversations**; pinned items share **Pinned**, and unsent editors appear under **Drafts**. Each category shows its five most recently updated entries, each with its own icon. **Show more** expands a category to its full list; **Show less** returns to five. Categories with five or fewer entries need no expansion control. Library lists load in pages of 100.
 
+A symbol at the end of a session's row says how its newest run stands, in every section's sidebar. Its tooltip has the words:
+
+- **Waiting for you:** the run asked for an answer or an approval. So does a model conversation whose turn failed, until you retry the turn.
+- **Paused:** you paused it.
+- **Working:** it is at work.
+- **Queued:** four runs work already, and it begins as soon as its turn comes. Its tab says how many begin before it, such as **Queued: 2 runs begin before this one.**
+- **Failed, not read yet** and **Finished, not read yet:** the run ended while its tab was not in view. The symbol goes once you open the session's tab, and never comes for a run that ends in the tab you have in view.
+
+A session with no symbol has nothing new. A run you stopped has none either. A run cut off as Tureen's background service ended counts as failed.
+
 Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** it.
 
 ![History sidebar](../screenshots/tureen-history.png)

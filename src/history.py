@@ -197,8 +197,9 @@ def title_completions(connections, query, kinds=None, modes=None):
 def sidebar_snapshot(connections, query='', expanded=(), kinds=None, modes=None):
     """What a sidebar shows, in one read: {'groups': {'drafts': ..., 'pinned': ..., kind: ...}, 'suggestions': ...}.
 
-    The sessions are `search_sessions`' with a query and `list_sessions`' without; `kinds` and `modes` limit them
-    and the drafts to a window section's own."""
+    The sessions are `search_sessions`' with a query and `list_sessions`' without, each with its `state` too; `kinds` and
+    `modes` limit them and the drafts to a window section's own."""
+    from .session_states import with_states
     with connections.connection() as conn:
         conn.execute('BEGIN')
         if query.strip():
@@ -207,6 +208,7 @@ def sidebar_snapshot(connections, query='', expanded=(), kinds=None, modes=None)
             groups = list_sessions(connections, kinds, expanded)
         groups['drafts'] = list_drafts(connections, query, modes, 'drafts' in expanded)
         suggestions = title_completions(connections, query, kinds, modes)
+        with_states(conn, [row for key, rows in groups.items() if key != 'drafts' for row in rows])
     return dict(groups=groups, suggestions=suggestions)
 
 
@@ -229,17 +231,20 @@ def listed_sessions(connections, kinds=None, until=None):
             (*kinds, HISTORY, float('inf') if until is None else until))]
 
 
-def session_page(connections, kinds=None, pinned=None, origin=None, after=None, limit=50, project=ANY_PROJECT):
+def session_page(connections, kinds=None, pinned=None, origin=None, after=None, limit=50, project=ANY_PROJECT,
+                 states=None):
     """Sessions of `kinds` newest made first, `limit` of them after the (created_at, id) `after`, and one more if there
     is one: a session's place never moves, so a listing read in pages while sessions are written sees each that
-    stays exactly once. Each row is the session's whole row. `kinds` are the listed ones and `tool`; without, every
-    listed kind, and `tool` too when every origin asked is the activity's (`ACTIVITY`). `origin` is one origin or a
+    stays exactly once. Each row is the session's whole row and its `state` (`session_states`). `kinds` are the listed ones
+    and `tool`; without, every listed kind, and `tool` too when every origin asked is the activity's (`ACTIVITY`). `origin` is one origin or a
     list of them (the Activity window's `cli` and `mcp` together); without, every origin but a quick ask's, which is
     never listed.
 
     With `project`, the sessions of that project, or with None those in none: without `origin` the history's alone, the
     pinned first and then the one last active first, after the (is_pinned, updated_at, id) `after`. A session that is
-    active or pinned while such a list is read in pages moves in it, so its reader reads it anew when it hears of that."""
+    active or pinned while such a list is read in pages moves in it, so its reader reads it anew when it hears of that.
+    With `states` too, only those in one of these states, None for in none; it is asked beside `project` alone."""
+    from .session_states import in_states, with_states
     of_project = project is not ANY_PROJECT
     origins = ((HISTORY,) if of_project else LISTABLE) if origin is None else (origin,) if isinstance(origin, str) else tuple(origin)
     origins = tuple(each for each in origins if each in LISTABLE)
@@ -256,19 +261,24 @@ def session_page(connections, kinds=None, pinned=None, origin=None, after=None, 
     table, order = 'sessions', 'created_at DESC,id DESC'
     if of_project:
         # The project's own index, named: with statistics SQLite may walk every session by `sessions_recent` instead.
-        table, order = 'sessions INDEXED BY sessions_of_project', 'is_pinned DESC,updated_at DESC,id'
+        table, order = 'sessions AS s INDEXED BY sessions_of_project', 'is_pinned DESC,updated_at DESC,id'
         conditions.append('project_id IS ?')
         values.append(project)
         if after is not None:
             conditions.append('(is_pinned<? OR (is_pinned=? AND (updated_at<? OR (updated_at=? AND id>?))))')
             values += [after[0], after[0], after[1], after[1], after[2]]
+        if states is not None:
+            condition, wanted = in_states(states)
+            conditions.append(condition)
+            values += wanted
     elif after is not None:
         conditions.append('(created_at<? OR (created_at=? AND id<?))')
         values += [after[0], after[0], after[1]]
     with connections.connection() as conn:
-        return [dict(row) for row in conn.execute(
+        conn.execute('BEGIN')
+        return with_states(conn, [dict(row) for row in conn.execute(
             f'SELECT * FROM {table} WHERE {" AND ".join(conditions)} ORDER BY {order} LIMIT ?',
-            (*values, limit + 1))]
+            (*values, limit + 1))])
 
 
 def search_hits(connections, query, session_id=None, after=None, limit=50):

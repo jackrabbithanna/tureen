@@ -1328,7 +1328,7 @@ msgstr ""
 "continuare."
 
 #: src/knowledge.py:264 src/widgets/knowledge_import.py:146 src/widgets/url_import.py:100
-#: src/widgets/url_import.py:113
+#: src/widgets/url_import.py:113 src/run_words.py
 msgid "Queued"
 msgstr "In coda"
 
@@ -5810,7 +5810,7 @@ msgstr "Estrazione in corso…"
 msgid "Ready to review"
 msgstr "Pronto per la revisione"
 
-#: src/widgets/url_import.py:114
+#: src/widgets/url_import.py:114 src/widgets/project_page.py
 msgid "Needs attention"
 msgstr "Richiede attenzione"
 
@@ -6414,7 +6414,7 @@ msgstr "Nessuna istruzione di sistema"
 msgid "Retry turn"
 msgstr "Riprova turno"
 
-#: src/widgets/model_conversation_view.py:227
+#: src/widgets/model_conversation_view.py:227 src/run_words.py
 msgid "Paused"
 msgstr "In pausa"
 
@@ -17578,7 +17578,7 @@ msgstr "Parole: {0}"
 msgid "{0} of {1} done"
 msgstr "{0} di {1} fatti"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/project_page.py
 msgid "In progress"
 msgstr "In corso"
 
@@ -20059,3 +20059,44 @@ msgstr "Due delle cartelle spuntate hanno lo stesso nome."
 #, python-brace-format
 msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
 msgstr "{folder} ora porta a un’altra cartella, quindi non ne è stato creato alcun progetto. Apri di nuovo l’elenco."
+
+#: src/run_words.py
+msgid "Waiting for you"
+msgstr "In attesa di te"
+
+#: src/run_words.py
+msgid "Finished"
+msgstr "Terminato"
+
+#: src/run_words.py
+msgid "Failed, not read yet"
+msgstr "Non riuscito, non ancora letto"
+
+#: src/run_words.py
+msgid "Finished, not read yet"
+msgstr "Terminato, non ancora letto"
+
+#: src/widgets/queued_run.py
+msgid "Queued: this run begins as soon as one at work ends."
+msgstr "In coda: questa esecuzione inizia appena ne termina una in corso."
+
+#: src/widgets/queued_run.py
+#, python-brace-format
+msgid "Queued: {n} run begins before this one."
+msgid_plural "Queued: {n} runs begin before this one."
+msgstr[0] "In coda: {n} esecuzione inizia prima di questa."
+msgstr[1] "In coda: {n} esecuzioni iniziano prima di questa."
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} waits"
+msgid_plural "{n} wait"
+msgstr[0] "{n} attende"
+msgstr[1] "{n} attendono"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} works"
+msgid_plural "{n} work"
+msgstr[0] "{n} lavora"
+msgstr[1] "{n} lavorano"

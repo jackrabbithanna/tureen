@@ -140,6 +140,7 @@ from .compact_undo import CompactUndo
 from .plan_comment_list import HELD, NEXT, RUN, PlanComments
 from .plan_page import PlanPage
 from .other_sessions import FolderWorkers, SessionNames
+from .queued_run import QueuedRun, last_run
 from .server_button import ServerButton
 from .server_prompts import ServerPrompts
 from .skill_completion import SkillCompletion
@@ -1366,6 +1367,8 @@ class AgentTab(Gtk.Box):
         self.folders.connect('changed', self._folder_chosen)
         # Who else has an unfinished run in the working folder (WP-440), under the task or a recipe's form.
         self.workers = FolderWorkers(engine, self._call, self)
+        self.queued = QueuedRun(engine, context.services.control.submit, lambda: last_run(self.timeline.session),
+                                lambda: self.strategy.chat_id, self._changed)
         self.folders.connect('listed', lambda *_args: (self._show_skills_folder(), self._changed()))
         # The tools: a search, Tureen's own (`tools_list`), then each group (`tool_groups`): the file tools', then each
         # outside server's.
@@ -3994,7 +3997,7 @@ class AgentTab(Gtk.Box):
                  'complete': _('Complete'), 'failed': _('Failed'), 'interrupted': _('Interrupted')}
         text = _('Starting…') if sending else words.get(status or '', '')
         if running:
-            text = _('Working…')
+            text = self.queued.now() or _('Working…')
             if self._pausing:
                 text = _('Pausing after this turn…')
             if self._compact_waits == (reader.task_id, self._compacts_told(reader)):
@@ -4002,7 +4005,7 @@ class AgentTab(Gtk.Box):
         if self._stopping and busy:
             text = _('Stopping…')
         elif between:
-            text = _('Compacting…')
+            text = self.queued.now() or _('Compacting…')
         elif reader is not None and not sending and not running:
             # A run that ended before anything was drawn to stand under (a first request too large to send).
             unplaced = unplaced_note(reader)

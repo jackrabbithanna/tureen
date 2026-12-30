@@ -1327,7 +1327,7 @@ msgid "The embedding host was removed. Choose a configured host before continuin
 msgstr "Сервер векторних подань видалено. Оберіть налаштований сервер, перш ніж продовжити."
 
 #: src/knowledge.py:264 src/widgets/knowledge_import.py:146 src/widgets/url_import.py:100
-#: src/widgets/url_import.py:113
+#: src/widgets/url_import.py:113 src/run_words.py
 msgid "Queued"
 msgstr "У черзі"
 
@@ -5815,7 +5815,7 @@ msgstr "Видобування…"
 msgid "Ready to review"
 msgstr "Готово до перегляду"
 
-#: src/widgets/url_import.py:114
+#: src/widgets/url_import.py:114 src/widgets/project_page.py
 msgid "Needs attention"
 msgstr "Потребує уваги"
 
@@ -6418,7 +6418,7 @@ msgstr "Без системних інструкцій"
 msgid "Retry turn"
 msgstr "Повторити хід"
 
-#: src/widgets/model_conversation_view.py:227
+#: src/widgets/model_conversation_view.py:227 src/run_words.py
 msgid "Paused"
 msgstr "Призупинено"
 
@@ -17646,7 +17646,7 @@ msgstr "Слова: {0}"
 msgid "{0} of {1} done"
 msgstr "Виконано {0} з {1}"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/project_page.py
 msgid "In progress"
 msgstr "Виконується"
 
@@ -20163,3 +20163,47 @@ msgstr "Дві з позначених тек мають однакову наз
 #, python-brace-format
 msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
 msgstr "{folder} тепер веде до іншої теки, тому проєкт із неї не створено. Відкрийте список знову."
+
+#: src/run_words.py
+msgid "Waiting for you"
+msgstr "Очікує на вас"
+
+#: src/run_words.py
+msgid "Finished"
+msgstr "Завершено"
+
+#: src/run_words.py
+msgid "Failed, not read yet"
+msgstr "Помилка, ще не прочитано"
+
+#: src/run_words.py
+msgid "Finished, not read yet"
+msgstr "Завершено, ще не прочитано"
+
+#: src/widgets/queued_run.py
+msgid "Queued: this run begins as soon as one at work ends."
+msgstr "У черзі: цей запуск розпочнеться, щойно завершиться один із тих, що працюють."
+
+#: src/widgets/queued_run.py
+#, python-brace-format
+msgid "Queued: {n} run begins before this one."
+msgid_plural "Queued: {n} runs begin before this one."
+msgstr[0] "У черзі: перед цим розпочнеться {n} запуск."
+msgstr[1] "У черзі: перед цим розпочнуться {n} запуски."
+msgstr[2] "У черзі: перед цим розпочнуться {n} запусків."
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} waits"
+msgid_plural "{n} wait"
+msgstr[0] "{n} очікує"
+msgstr[1] "{n} очікують"
+msgstr[2] "{n} очікують"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} works"
+msgid_plural "{n} work"
+msgstr[0] "{n} працює"
+msgstr[1] "{n} працюють"
+msgstr[2] "{n} працюють"

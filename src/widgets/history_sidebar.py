@@ -5,6 +5,8 @@ import time
 from gi.repository import Gtk, Adw, Gio, GLib, Gdk, Pango
 from ..history import CATEGORIES
 from ..history import display_chat_title
+from ..engine.names import UNREAD_STATES
+from .session_state import RowWords, StateMark, place
 
 
 ICONS = dict(drafts='tureen-draft-symbolic', pinned='pin-active-symbolic',
@@ -32,6 +34,7 @@ class HistorySidebar:
         self.pending = False
         self._inflight = 0
         self._needs_reload = False
+        self.due = False  # whether sessions or runs moved while the section was not shown
         self.closed = False
         self._suggestions = []
         self._suggestion_query = ''
@@ -121,7 +124,20 @@ class HistorySidebar:
         footer.set_icon_name('pan-up-symbolic' if expanded else 'pan-down-symbolic')
         footer.set_tooltip(self.sections[key].get_title() + ' · ' + footer.get_title())
 
+    def moved(self):
+        """Sessions or runs moved (`WindowLink`, once for a burst of notices): read again now where the section is the one shown,
+        else as it is shown (`shown`), for four runs at work move often and a sidebar nobody sees costs as much to draw."""
+        self.due = True
+        if self.window.visible_section() is self.section_widgets:
+            self.shown()
+
+    def shown(self):
+        """The section is shown: what moved meanwhile is read."""
+        if self.due:
+            self.reload()
+
     def reload(self):
+        self.due = False
         self.invalidate()
         if self.closed or self.window._allow_close or self.window._shutting_down:
             return False
@@ -219,12 +235,22 @@ class HistorySidebar:
                 item.actions_menu = Gio.Menu()
                 item.actions_button = Gtk.MenuButton(icon_name='view-more-symbolic',
                     menu_model=item.actions_menu, tooltip_text=_('Chat actions'), css_classes=['flat'])
-                item.set_suffix(item.actions_button)
+                item.mark = StateMark()
+                item.words = RowWords(item.mark)
+                item.end = Gtk.Box(spacing=6)
+                for part in (item.mark, item.actions_button):
+                    item.end.append(part)
         if key != 'drafts':
             pinned = row['isPinned']
             if not hasattr(item, 'is_pinned') or pinned != item.is_pinned:
                 item.is_pinned = pinned
                 self.window._fill_history_menu(item.actions_menu, item)
+            # What came of a run whose tab is in view is read, though the engine may not have been told so yet.
+            state = row['state']
+            if state in UNREAD_STATES and id == self.window.session_in_view():
+                state = None
+                self.window.see_session()
+            item.words.say(item.mark.show_state(state))
         item.match_uid = row.get('matchId')
         item.set_title((row['title'] or _('Draft')) if key == 'drafts' else display_chat_title(row['title']))
         item.set_subtitle(row.get('snippet') if query.strip() and item.match_uid else None)
@@ -233,9 +259,7 @@ class HistorySidebar:
         item.set_icon_name(ICONS[key])
         section = self.sections[key]
         if item.get_section() != section or item.get_section_index() != position:
-            if item.get_section():
-                item.get_section().remove(item)
-            section.insert(item, position)
+            place(item, section, position, item.end if key != 'drafts' else None)
 
     @staticmethod
     def _remove(rows, id):

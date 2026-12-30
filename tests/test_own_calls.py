@@ -91,7 +91,7 @@ SOME = {
     'agents/forClients': {},
     # Projects (`test_project_calls` makes them work): one with no name, and none of this id.
     'projects/list': {}, 'projects/get': {'id': 'x'}, 'projects/put': {}, 'projects/delete': {'id': 'x'},
-    'projects/usedFolders': {}, 'projects/fromFolders': {'folders': [{'folder': '/nowhere', 'name': ''}]},
+    'projects/usedFolders': {}, 'sessions/seen': {'contextId': 'x'}, 'sessions/attention': {}, 'projects/fromFolders': {'folders': [{'folder': '/nowhere', 'name': ''}]},
     # Skills outside a project (`test_skill_calls` makes them work): none of this name in the run's own home folder.
     'skills/list': {'folder': '/nowhere'}, 'skills/get': {'place': 'agents', 'name': 'x'},
     'skills/update': {'place': 'agents', 'name': 'x', 'on': True},
@@ -171,6 +171,7 @@ WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'folders/add', 'folders/update', 'folders/remove', 'folders/workers',
                 'notes/add', 'notes/change', 'notes/forget', 'notes/forgetAll',
                 'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
+                'sessions/seen', 'sessions/attention',
                 'agents/forClients', 'projects/put', 'projects/delete', 'projects/usedFolders', 'projects/fromFolders',
                 'skillsmp/setToken'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.

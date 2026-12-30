@@ -3,14 +3,15 @@ its own, as Knowledge is, for it has no tabs: an `Adw.NavigationSplitView`, whos
 window (the window's `narrow` breakpoint sets `split`'s `collapsed`), with the header's Back between them.
 
 The sidebar has the active projects, the one used last first (when a session of it was last active, else when it was last
-changed), and under **Archived** the archived by name; its search looks for a name as the sessions' search looks for words.
+changed), and under **Archived** the archived by name, each with how many of its sessions wait, or
+else how many work; its search looks for a name as the sessions' search looks for words.
 With none chosen the first is shown, and with none at all what a project is (`about`), with New Project and **From Folders You
 Used…** (`used_folders`), which is in the sidebar's menu too.
 
 It holds nothing of its own: the projects are the directory's, read again at each notice of them, and once a burst of
 notices of sessions and runs is over (`moved`, told by the window's link), for they order the list and are on the page. A
 view that is not shown reads nothing then, and once as it is shown."""
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, Dict, Optional
 
 from gi.repository import Adw, Gio, GLib, GObject, Gtk
@@ -19,6 +20,7 @@ from ..engine import own
 from ..history import folded_words, words_begin
 from .project_dialogs import ProjectDialog
 from .project_page import ProjectPage
+from .session_state import RowWords, place
 from .timeline import visible_line
 from .used_folders import UsedFoldersDialog
 from .workspace_section import SIDEBAR_WIDTHS
@@ -28,6 +30,15 @@ ICON = 'tureen-projects-symbolic'
 
 def last_used(project: dict) -> float:
     return own.seconds(project['lastActiveAt'] or project['updatedAt'])
+
+
+def count_words(project: dict) -> str:
+    """How many of a project's sessions wait for the person, or where none does, how many work; empty for neither."""
+    if project['waiting']:
+        return ngettext('{n} waits', '{n} wait', project['waiting']).format(n=project['waiting'])
+    if project['working']:
+        return ngettext('{n} works', '{n} work', project['working']).format(n=project['working'])
+    return ''
 
 
 class ProjectsView(Adw.Bin):
@@ -221,15 +232,20 @@ class ProjectsView(Adw.Bin):
                 item = self.items.get(project['id'])
                 if item is None:
                     item = self.items[project['id']] = Adw.SidebarItem()
+                    item.count = Gtk.Label(css_classes=['caption', 'dim-label'], visible=False)
+                    item.words = RowWords(item.count)
                 name = visible_line(project['name'])
                 if item.get_title() != name:
                     item.set_title(name)
                     item.set_tooltip(GLib.markup_escape_text(name))  # a tooltip is markup, a title is not
+                words = count_words(project)
+                if item.count.get_text() != words:
+                    item.count.set_text(words)
+                    item.count.set_visible(bool(words))
+                    item.words.say(words)
                 if item.get_section() is section and section.get_item(position) is item:
                     continue
-                if item.get_section() is not None:
-                    item.get_section().remove(item)
-                section.insert(item, position)
+                place(item, section, position, item.count)
 
 
 __all__ = ['ICON', 'ProjectsView', 'last_used']

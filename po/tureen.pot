@@ -6190,7 +6190,7 @@ msgstr ""
 
 #: src/engine/engine.py:773 src/widgets/timeline.py:659
 #: src/widgets/timeline.py:816 src/widgets/model_conversation_view.py:586
-#: src/widgets/agent_view.py:1833
+#: src/widgets/agent_view.py:1833 src/run_words.py
 msgid "Paused"
 msgstr ""
 
@@ -7763,7 +7763,7 @@ msgstr ""
 
 #: src/knowledge_service.py:156 src/widgets/knowledge_import.py:188
 #: src/widgets/knowledge_view.py:546 src/widgets/knowledge_view.py:547
-#: src/widgets/url_import.py:102 src/widgets/url_import.py:116
+#: src/widgets/url_import.py:102 src/widgets/url_import.py:116 src/run_words.py
 msgid "Queued"
 msgstr ""
 
@@ -14441,7 +14441,7 @@ msgstr ""
 msgid "Ready to review"
 msgstr ""
 
-#: src/widgets/url_import.py:117
+#: src/widgets/url_import.py:117 src/widgets/project_page.py
 msgid "Needs attention"
 msgstr ""
 
@@ -19033,7 +19033,7 @@ msgstr ""
 msgid "{0} of {1} done"
 msgstr ""
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/project_page.py
 msgid "In progress"
 msgstr ""
 
@@ -21544,3 +21544,44 @@ msgstr ""
 #, python-brace-format
 msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
 msgstr ""
+
+#: src/run_words.py
+msgid "Waiting for you"
+msgstr ""
+
+#: src/run_words.py
+msgid "Finished"
+msgstr ""
+
+#: src/run_words.py
+msgid "Failed, not read yet"
+msgstr ""
+
+#: src/run_words.py
+msgid "Finished, not read yet"
+msgstr ""
+
+#: src/widgets/queued_run.py
+msgid "Queued: this run begins as soon as one at work ends."
+msgstr ""
+
+#: src/widgets/queued_run.py
+#, python-brace-format
+msgid "Queued: {n} run begins before this one."
+msgid_plural "Queued: {n} runs begin before this one."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} waits"
+msgid_plural "{n} wait"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} works"
+msgid_plural "{n} work"
+msgstr[0] ""
+msgstr[1] ""

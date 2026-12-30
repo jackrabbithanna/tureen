@@ -6,7 +6,10 @@
     description
     folder, its state                      [Grant…]
     > and N further folders                (each as the main one)
-    Recent Sessions                        (the pinned, then the last active; Show more)
+    Needs attention                        (sessions that wait, then those that failed and are not read, each with [Open];
+                                            Show more)
+    In progress                            (those at work, then the queued, then the paused; Show more)
+    Recent Sessions                        (the others: the pinned, then the last active; Show more)
     Knowledge                              [Add Collection…], each with [Remove]
 
 **It follows by reading again** (`refresh`), on a worker and only while it is in view, else as it comes into view: the
@@ -25,13 +28,14 @@ from typing import Any, Callable, Dict, List, Optional
 from gi.repository import Adw, Gio, Gtk, Pango
 
 from .. import flatpak
-from ..engine import own
+from ..engine import names, own
 from ..engine.errors import ProjectBusyError
 from ..tools.paths import there
 from . import other_sessions
 from .agent_folders import Granting, ask, holder, select_folder
 from .feedback import toast
 from .history_sidebar import ICONS
+from .session_state import StateMark
 from .project_dialogs import CollectionChoice, ProjectDialog, UnfinishedRuns
 from .timeline import visible, visible_line
 from .tool_switches import boxed
@@ -39,6 +43,13 @@ from .tool_switches import boxed
 log = logging.getLogger(__name__)
 # How many sessions the page shows at first, and how many more Show more brings.
 SESSIONS = 10
+# The same of the sessions that need attention, and of those in progress.
+STATED = 20
+# The parts a session with a state is in, each its states in the order they are shown. A pause is the person's own and waits for
+# no answer, so a paused session is in progress, after those that go on by themselves.
+ATTENTION = (names.SESSION_WAITING, names.SESSION_FAILED)
+PROGRESS = (names.SESSION_WORKING, names.SESSION_QUEUED, names.SESSION_PAUSED)
+RECENT = (None, names.SESSION_FINISHED)
 # How a folder of a project's stands: granted and there, not granted, or not there any more.
 GRANTED, NOT_GRANTED, GONE = 'granted', 'not granted', 'gone'
 
@@ -53,6 +64,32 @@ def folder_state(path: str, granted: list) -> str:
     return NOT_GRANTED if flatpak.in_flatpak() or there(path) else GONE
 
 
+def listed(engine: Any, project_id: Optional[str], states: tuple, most: int) -> tuple:
+    """`most` of the project's sessions in these states, and whether there are more; those of `RECENT` as the engine orders
+    them, else by their state in this order. It asks for no more than that, and only where there are more is each state asked for
+    by itself, so that those of the first state are not left out for others. On a worker."""
+    def read(wanted: tuple, count: int) -> tuple:
+        sessions: List[dict] = []
+        cursor = None
+        while True:
+            page = engine.list_sessions({'projectId': project_id, 'states': list(wanted),
+                                         'limit': min(own.PAGE_MOST, count - len(sessions)),
+                                         **({'cursor': cursor} if cursor else {})})
+            sessions += page['sessions']
+            cursor = page.get('nextCursor')
+            if cursor is None or len(sessions) >= count:
+                return sessions, cursor is not None
+    found, more = read(states, most)
+    if states is RECENT:
+        return found, more
+    if more:
+        found = []
+        for state in states:
+            if len(found) < most:
+                found += read((state,), most - len(found))[0]
+    return sorted(found, key=lambda each: states.index(each['state'])), more
+
+
 def _label(*classes: str) -> Gtk.Label:
     return Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=list(classes))
 
@@ -63,9 +100,11 @@ def _describe(button: Gtk.Widget, words: str) -> None:
 
 
 class Part(Gtk.Box):
-    """One part of the page: a title, at its end a `button` where it has one, and a list of rows; away with no row."""
+    """One part of the page: a title, at its end a `button` where it has one, and a list of rows; away with no row. With `step`,
+    that many rows are `wanted` at first, and as many more at each press of its Show more (`more`), which then calls `ask`."""
 
-    def __init__(self, title: str, button: Optional[Gtk.Widget] = None) -> None:
+    def __init__(self, title: str, button: Optional[Gtk.Widget] = None, step: int = 0,
+                 ask: Optional[Callable[[], None]] = None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
         head = Gtk.Box(spacing=12)
         head.append(Gtk.Label(label=title, xalign=0, hexpand=True, css_classes=['heading'], wrap=True,
@@ -77,9 +116,25 @@ class Part(Gtk.Box):
         self.append(self.list)
         self.rows: Dict[str, Gtk.Widget] = {}  # by key, in order
         self._data: dict = {}
+        self.step = self.wanted = step
+        self.more = Gtk.Button(label=_('Show more'), halign=Gtk.Align.CENTER, css_classes=['flat'], visible=False)
+        if ask is not None:
+            _describe(self.more, title)
 
-    def show(self, rows: List[tuple], make: Callable[[Any], Gtk.Widget]) -> None:
-        """Have the rows of `rows`, each (its key, what `make` makes it of), in order; one of the same data is kept."""
+            def pressed(*_args: Any) -> None:
+                self.wanted += self.step
+                ask()
+            self.more.connect('clicked', pressed)
+            self.append(self.more)
+
+    def clear(self) -> None:
+        """No row, and as many wanted as at first."""
+        self.wanted = self.step
+        self.show([], Gtk.Label)
+
+    def show(self, rows: List[tuple], make: Callable[[Any], Gtk.Widget], more: bool = False) -> None:
+        """Have the rows of `rows`, each (its key, what `make` makes it of), in order; one of the same data is kept. `more`:
+        whether there are others."""
         wanted = dict(rows)
         for key in [key for key in self.rows if key not in wanted or self._data[key] != wanted[key]]:
             self.list.remove(self.rows.pop(key))
@@ -95,6 +150,7 @@ class Part(Gtk.Box):
             self.rows[key] = row
         self.rows = {key: self.rows[key] for key in wanted}
         self._data = wanted
+        self.more.set_visible(more)
         self.set_visible(bool(rows))
 
 
@@ -130,7 +186,6 @@ class ProjectPage(Gtk.Box):
         self.project: Optional[dict] = None  # as `projects/get` gave it last, or as the list has it until then
         self.states: Dict[str, str] = {}  # folder -> `folder_state`
         self.closed = False
-        self._wanted = SESSIONS  # how many sessions are shown
         self._granted: Optional[list] = None
         self._trust = 'ask'
         self._stale = self._reading = False
@@ -176,14 +231,15 @@ class ProjectPage(Gtk.Box):
         for part in (self.no_folder, self.main, self.expander):
             folders.append(part)
 
-        self.sessions = Part(_('Recent Sessions'))
-        self.more = Gtk.Button(label=_('Show more'), halign=Gtk.Align.CENTER, css_classes=['flat'], visible=False)
-        self.more.connect('clicked', lambda *_args: self._show_more())
-        self.sessions.append(self.more)
+        self.attention = Part(_('Needs attention'), step=STATED, ask=self.refresh)
+        self.progress = Part(_('In progress'), step=STATED, ask=self.refresh)
+        self.sessions = Part(_('Recent Sessions'), step=SESSIONS, ask=self.refresh)
+        self.more = self.sessions.more
         self.add_button = Gtk.Button(label=_('Add Collection…'), valign=Gtk.Align.CENTER, css_classes=['flat'])
         self.add_button.connect('clicked', lambda *_args: self.add_collection())
         self.knowledge = Part(_('Knowledge'), self.add_button)
-        for part in (head, self.archived, self.description, folders, self.sessions, self.knowledge):
+        for part in (head, self.archived, self.description, folders, self.attention, self.progress, self.sessions,
+                     self.knowledge):
             self.append(part)
 
         self.granting = Granting(context, self, lambda: self._granted, lambda *_args: self.refresh(),
@@ -206,11 +262,10 @@ class ProjectPage(Gtk.Box):
         project_id = project['id'] if project else None
         if project_id != self.project_id:
             self.project_id, self.project = project_id, project
-            self._wanted, self._attention, self._folders, self.states = SESSIONS, set(), None, {}
+            self._attention, self._folders, self.states = set(), None, {}
             self.expander.set_expanded(False)
-            self.more.set_visible(False)
-            for part in (self.sessions, self.knowledge):
-                part.show([], Gtk.Label)
+            for part in (self.attention, self.progress, self.sessions, self.knowledge):
+                part.clear()
             self._draw()
         self.refresh()
 
@@ -226,25 +281,24 @@ class ProjectPage(Gtk.Box):
         if not self._stale or self._reading or self.closed:
             return
         self._stale, self._reading = False, True
-        project_id, wanted, engine = self.project_id, self._wanted, self.engine
+        project_id, engine = self.project_id, self.engine
+        wanted = [part.wanted for part in (self.attention, self.progress, self.sessions)]
 
         def work() -> Optional[tuple]:
             project = engine.get_project({'id': project_id})
             if project is None:
                 return None
-            sessions: List[dict] = []
-            cursor = None
-            while True:
-                page = engine.list_sessions({'projectId': project_id, 'limit': min(own.PAGE_MOST, wanted - len(sessions)),
-                                             **({'cursor': cursor} if cursor else {})})
-                sessions += page['sessions']
-                cursor = page.get('nextCursor')
-                if cursor is None or len(sessions) >= wanted:
-                    break
+
+            parts: List[tuple] = []  # the sessions of each part, and whether it has more
+            seen: set = set()  # one that moved between two reads is in one part all the same
+            for states, most in zip((ATTENTION, PROGRESS, RECENT), wanted):
+                sessions, more = listed(engine, project_id, states, most)
+                parts.append(([each for each in sessions if each['contextId'] not in seen], more))
+                seen |= {each['contextId'] for each in sessions}
             folders = engine.list_folders()
-            states = {path: folder_state(path, folders['folders'])
+            stand = {path: folder_state(path, folders['folders'])
                       for path in (project['folder'], *project['folders']) if path is not None}
-            return project, sessions, cursor is not None, folders, states
+            return project, parts, folders, stand
 
         def done(found: Optional[tuple], error: Any) -> None:
             self._reading = False
@@ -255,10 +309,10 @@ class ProjectPage(Gtk.Box):
             elif error is not None:
                 log.info('The project could not be read: %s', error)
             elif found is not None:  # None: deleted meanwhile, which its notice tells the view
-                self.project, sessions, more, folders, self.states = found
+                self.project, parts, folders, self.states = found
                 self._granted, self._trust = folders['folders'], folders['newTrust']
                 self._draw()
-                self._draw_sessions(sessions, more)
+                self._draw_sessions(parts)
             if self.get_mapped():
                 self._read_stale()
         try:
@@ -322,20 +376,30 @@ class ProjectPage(Gtk.Box):
         for line in self.lines.values():
             line.button.set_sensitive(ready)
 
-    def _draw_sessions(self, sessions: List[dict], more: bool) -> None:
-        self.sessions.show([(each['contextId'], (each['contextId'], each['title'], each['kind'], each['isPinned']))
-                            for each in sessions], self._session_row)
-        self.more.set_visible(more)
+    def _draw_sessions(self, parts: List[tuple]) -> None:
+        for part, (sessions, more) in zip((self.attention, self.progress, self.sessions), parts):
+            part.show([(each['contextId'], (each['contextId'], each['title'], each['kind'], each['isPinned'], each['state']))
+                       for each in sessions], partial(self._session_row, offered=part is self.attention), more)
 
     @staticmethod
-    def _session_row(data: tuple) -> Gtk.Widget:
-        session_id, title, kind, pinned = data
+    def _session_row(data: tuple, offered: bool = False) -> Gtk.Widget:
+        """A session's row, which opens it; with `offered`, by a button too."""
+        session_id, title, kind, pinned, state = data
         row = Adw.ActionRow(title=other_sessions.shown_title(title), use_markup=False, activatable=True, title_lines=1)
         row.add_prefix(Gtk.Image(icon_name=ICONS.get(kind, ICONS['chat'])))
         if pinned:
             mark = Gtk.Image(icon_name=ICONS['pinned'], tooltip_text=_('Pinned'))
             mark.update_property([Gtk.AccessibleProperty.LABEL], [_('Pinned')])
             row.add_suffix(mark)
+        if state is not None:
+            shown = StateMark(state)
+            row.add_suffix(shown)
+            _describe(row, shown.get_tooltip_text() or '')
+        if offered:
+            button = Gtk.Button(label=_('Open'), valign=Gtk.Align.CENTER)
+            _describe(button, row.get_title())
+            button.connect('clicked', lambda *_args: other_sessions.open_session(session_id))
+            row.add_suffix(button)
         row.connect('activated', lambda *_args: other_sessions.open_session(session_id))
         return row
 
@@ -347,10 +411,6 @@ class ProjectPage(Gtk.Box):
         remove.connect('clicked', lambda *_args: self._change_collections(remove=collection_id))
         row.add_suffix(remove)
         return row
-
-    def _show_more(self) -> None:
-        self._wanted += SESSIONS
-        self.refresh()
 
     # What a person does.
 

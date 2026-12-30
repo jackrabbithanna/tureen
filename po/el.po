@@ -1332,7 +1332,7 @@ msgid "The embedding host was removed. Choose a configured host before continuin
 msgstr "Ο διακομιστής ενσωματώσεων αφαιρέθηκε. Επιλέξτε ρυθμισμένο διακομιστή πριν συνεχίσετε."
 
 #: src/knowledge.py:264 src/widgets/knowledge_import.py:146 src/widgets/url_import.py:100
-#: src/widgets/url_import.py:113
+#: src/widgets/url_import.py:113 src/run_words.py
 msgid "Queued"
 msgstr "Σε αναμονή"
 
@@ -5826,7 +5826,7 @@ msgstr "Εξαγωγή σε εξέλιξη…"
 msgid "Ready to review"
 msgstr "Έτοιμο για έλεγχο"
 
-#: src/widgets/url_import.py:114
+#: src/widgets/url_import.py:114 src/widgets/project_page.py
 msgid "Needs attention"
 msgstr "Χρειάζεται προσοχή"
 
@@ -6432,7 +6432,7 @@ msgstr "Χωρίς οδηγίες συστήματος"
 msgid "Retry turn"
 msgstr "Επανάληψη σειράς"
 
-#: src/widgets/model_conversation_view.py:227
+#: src/widgets/model_conversation_view.py:227 src/run_words.py
 msgid "Paused"
 msgstr "Σε παύση"
 
@@ -17607,7 +17607,7 @@ msgstr "Λόγια: {0}"
 msgid "{0} of {1} done"
 msgstr "{0} από {1} ολοκληρώθηκαν"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/project_page.py
 msgid "In progress"
 msgstr "Σε εξέλιξη"
 
@@ -20088,3 +20088,44 @@ msgstr "Δύο από τους επιλεγμένους φακέλους έχο�
 #, python-brace-format
 msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
 msgstr "Το {folder} οδηγεί τώρα σε άλλον φάκελο, οπότε δεν δημιουργήθηκε έργο από αυτό. Ανοίξτε ξανά τη λίστα."
+
+#: src/run_words.py
+msgid "Waiting for you"
+msgstr "Περιμένει εσάς"
+
+#: src/run_words.py
+msgid "Finished"
+msgstr "Ολοκληρώθηκε"
+
+#: src/run_words.py
+msgid "Failed, not read yet"
+msgstr "Απέτυχε, δεν έχει διαβαστεί ακόμη"
+
+#: src/run_words.py
+msgid "Finished, not read yet"
+msgstr "Ολοκληρώθηκε, δεν έχει διαβαστεί ακόμη"
+
+#: src/widgets/queued_run.py
+msgid "Queued: this run begins as soon as one at work ends."
+msgstr "Σε αναμονή: αυτή η εκτέλεση ξεκινά μόλις τελειώσει μία από όσες εργάζονται."
+
+#: src/widgets/queued_run.py
+#, python-brace-format
+msgid "Queued: {n} run begins before this one."
+msgid_plural "Queued: {n} runs begin before this one."
+msgstr[0] "Σε αναμονή: {n} εκτέλεση ξεκινά πριν από αυτήν."
+msgstr[1] "Σε αναμονή: {n} εκτελέσεις ξεκινούν πριν από αυτήν."
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} waits"
+msgid_plural "{n} wait"
+msgstr[0] "{n} περιμένει"
+msgstr[1] "{n} περιμένουν"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} works"
+msgid_plural "{n} work"
+msgstr[0] "{n} εργάζεται"
+msgstr[1] "{n} εργάζονται"

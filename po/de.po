@@ -1338,7 +1338,7 @@ msgstr ""
 "fortfahren."
 
 #: src/knowledge.py:264 src/widgets/knowledge_import.py:146 src/widgets/url_import.py:100
-#: src/widgets/url_import.py:113
+#: src/widgets/url_import.py:113 src/run_words.py
 msgid "Queued"
 msgstr "In Warteschlange"
 
@@ -5840,7 +5840,7 @@ msgstr "Wird extrahiert…"
 msgid "Ready to review"
 msgstr "Bereit zur Prüfung"
 
-#: src/widgets/url_import.py:114
+#: src/widgets/url_import.py:114 src/widgets/project_page.py
 msgid "Needs attention"
 msgstr "Prüfung erforderlich"
 
@@ -6446,7 +6446,7 @@ msgstr "Keine Systemanweisung"
 msgid "Retry turn"
 msgstr "Beitrag wiederholen"
 
-#: src/widgets/model_conversation_view.py:227
+#: src/widgets/model_conversation_view.py:227 src/run_words.py
 msgid "Paused"
 msgstr "Pausiert"
 
@@ -17615,7 +17615,7 @@ msgstr "Worte: {0}"
 msgid "{0} of {1} done"
 msgstr "{0} von {1} erledigt"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/project_page.py
 msgid "In progress"
 msgstr "In Arbeit"
 
@@ -20096,3 +20096,44 @@ msgstr "Zwei der angekreuzten Ordner haben denselben Namen."
 #, python-brace-format
 msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
 msgstr "{folder} führt jetzt zu einem anderen Ordner, daher wurde kein Projekt daraus angelegt. Öffnen Sie die Liste erneut."
+
+#: src/run_words.py
+msgid "Waiting for you"
+msgstr "Wartet auf Sie"
+
+#: src/run_words.py
+msgid "Finished"
+msgstr "Fertig"
+
+#: src/run_words.py
+msgid "Failed, not read yet"
+msgstr "Fehlgeschlagen, noch nicht gelesen"
+
+#: src/run_words.py
+msgid "Finished, not read yet"
+msgstr "Fertig, noch nicht gelesen"
+
+#: src/widgets/queued_run.py
+msgid "Queued: this run begins as soon as one at work ends."
+msgstr "In Warteschlange: Dieser Lauf beginnt, sobald ein laufender endet."
+
+#: src/widgets/queued_run.py
+#, python-brace-format
+msgid "Queued: {n} run begins before this one."
+msgid_plural "Queued: {n} runs begin before this one."
+msgstr[0] "In Warteschlange: {n} Lauf beginnt vor diesem."
+msgstr[1] "In Warteschlange: {n} Läufe beginnen vor diesem."
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} waits"
+msgid_plural "{n} wait"
+msgstr[0] "{n} wartet"
+msgstr[1] "{n} warten"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} works"
+msgid_plural "{n} work"
+msgstr[0] "{n} arbeitet"
+msgstr[1] "{n} arbeiten"

@@ -660,6 +660,10 @@ The tab bar's **+** becomes a split button while there are saved agents: its arr
 
 The Agents sidebar lists the section's sessions under **Saved Agent Runs**, with the search, pinning, renaming and deleting the other sections have, and exports them as Markdown or JSON. A run started with `tureen run --save` is listed there too. While there are saved agents, the sidebar also has an **Agents** section (see [Saved agents](#saved-agents)), and while recipes exist, a **Recipes** section (see [Recipes](recipes.md)).
 
+A symbol at the end of a session's row says how its newest run stands: waiting for you, paused, working, queued, or failed or finished and not read yet (see [History and the sidebar](chats.md#history-and-the-sidebar)).
+
+**Four runs work at once,** of all sessions together. A further one is queued, and begins in the order it was sent. Until it does, the line that says what the run does reads **Queued: 2 runs begin before this one.**, or **Queued: this run begins as soon as one at work ends.** Runs that wait for an answer or are paused do not count among the four.
+
 ## Notifications
 
 Tureen tells the desktop when something needs you or has finished. Four switches under **Notifications** on the **General** page of Preferences control them:

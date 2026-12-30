@@ -32,7 +32,8 @@ from test_mcp_door import INITIALIZE, DoorCase
 from test_project_store import add_collection
 
 AGENT, CHAT = ({'kind': kind, 'target': rec.target('a41d', 'one')} for kind in ('agent', 'chat'))
-ROW = {'id', 'name', 'description', 'folder', 'folders', 'archivedAt', 'createdAt', 'updatedAt', 'lastActiveAt'}
+ROW = {'id', 'name', 'description', 'folder', 'folders', 'archivedAt', 'createdAt', 'updatedAt', 'lastActiveAt',
+       'waiting', 'working'}
 
 
 def naming(project_id, context_id=None, text='Go'):
@@ -363,7 +364,8 @@ class DeletionTests(ProjectCase):
                   **{task_id: rec.WORKING for task_id in working}}
         self.assertEqual({run['taskId']: run for run in raised.exception.data['runs']}, {
             task_id: {'taskId': task_id, 'contextId': contexts[task_id], 'title': self.session(contexts[task_id])['title'],
-                      'kind': 'agent', 'origin': 'cli' if task_id == queued else 'window', 'state': state}
+                      'kind': 'agent', 'origin': 'cli' if task_id == queued else 'window', 'state': state,
+                      'paused': task_id == paused}
             for task_id, state in states.items()})
         self.assertIn('You can archive it instead.', raised.exception.message)
         for gate in gates:

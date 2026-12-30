@@ -286,6 +286,7 @@ src/widgets/project_dialogs.py
 src/widgets/project_page.py
 src/widgets/projects_view.py
 src/widgets/used_folders.py
+src/widgets/queued_run.py
 src/widgets/folder_notes.py
 src/widgets/notes_read.py
 src/widgets/mcp_servers.py

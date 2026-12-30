@@ -18,6 +18,11 @@ MCP = 'mcp'
 # whose settings and allowed models are the agent's own. A client never names it (`records.DAEMON_FIELDS`); from a
 # command they stay `cli`. A session of one of them is an agent's (`run_profile`).
 AGENT_KINDS = ('agent', 'recipe')
+# What a session's newest run makes of the session (`session_states`, WP-435), for the calls and the window alike; none of
+# them is null. The two of `UNREAD_STATES` last until the person has had the session's tab in view (`sessions/seen`).
+SESSION_WAITING, SESSION_PAUSED, SESSION_WORKING, SESSION_QUEUED = 'waiting', 'paused', 'working', 'queued'
+SESSION_FAILED, SESSION_FINISHED = UNREAD_STATES = ('failed', 'finished')
+SESSION_STATES = (SESSION_WAITING, SESSION_PAUSED, SESSION_WORKING, SESSION_QUEUED, SESSION_FAILED, SESSION_FINISHED)
 
 
 # The bridge's opening (`tureen mcp`, `cli.bridge`): its first line is a JSON object that is no JSON-RPC message,

@@ -20,6 +20,7 @@ from .chat_input import ChatInput
 from .image_results import ImageRunView
 from .image_settings import ImageSettingsForm
 from .model_target import TargetPicker
+from .queued_run import QueuedRun, last_run
 
 # Runs read from the log at a time.
 PAGE = 50
@@ -105,6 +106,9 @@ class ImageTab(Gtk.Box):
         content.append(self.form)
         self.notice = Gtk.Label(wrap=True, xalign=0, selectable=True, visible=False)
         content.append(self.notice)
+        self.queued = QueuedRun(engine, context.services.control.submit, lambda: last_run(self.session),
+                                lambda: self.strategy.chat_id)
+        content.append(self.queued)
         actions = Gtk.Box(spacing=6)
         self.run_button = Gtk.Button(css_classes=['suggested-action'])
         self.run_button.connect('clicked', self.run_or_stop)
@@ -365,6 +369,7 @@ class ImageTab(Gtk.Box):
     def _changed(self):
         if self._disposed:
             return
+        self.queued.look()
         busy = self.request is not None
         problem = '' if busy else self._problem()
         text = problem or self.error

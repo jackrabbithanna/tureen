@@ -72,7 +72,8 @@ def row(found: dict) -> dict:
         return None if value is None else rec.timestamp(value)
     return {'id': found['id'], 'name': found['name'], 'description': found['description'], 'folder': found['folder'],
             'folders': found['folders'], 'archivedAt': when(found['archived_at']), 'createdAt': when(found['created_at']),
-            'updatedAt': when(found['updated_at']), 'lastActiveAt': when(found['last_active_at'])}
+            'updatedAt': when(found['updated_at']), 'lastActiveAt': when(found['last_active_at']),
+            'waiting': found['waiting'], 'working': found['working']}
 
 
 def whole(found: dict) -> dict:
@@ -92,7 +93,8 @@ def refused(exc: ProjectError) -> EngineError:
         return ProjectBusyError(
             _('Runs that began in this project are not finished, so it cannot be deleted yet. You can archive it instead.'),
             {'id': exc.id, 'runs': [{'taskId': run['id'], 'contextId': run['session_id'], 'title': run['title'],
-                                     'kind': run['kind'], 'origin': run['origin'], 'state': run['state']} for run in exc.runs]})
+                                     'kind': run['kind'], 'origin': run['origin'], 'state': run['state'], 'paused': bool(run['paused'])}
+                                    for run in exc.runs]})
     if isinstance(exc, CollectionGone):
         return KnowledgeNotFoundError(_('The collection was deleted.'), {'collectionId': exc.id})
     raise exc
@@ -140,8 +142,9 @@ class ProjectCalls(own.Part):
 
     def list_projects(self, params: Any = None) -> dict:
         """`projects/list`: every project, the active ones by name and then the archived by name, case set aside: `{id, name,
-        description, folder, folders, archivedAt, createdAt, updatedAt, lastActiveAt}`, the last when a session of it was last
-        active, null for one with none."""
+        description, folder, folders, archivedAt, createdAt, updatedAt, lastActiveAt, waiting, working}`:
+        when a session of it was last active, null for one with none; and how many of its sessions the history lists wait for
+        the person, and how many work or are queued to."""
         own.params('projects/list', self._in(params or {}))
         return self._out({'projects': [row(found) for found in self.project_store.projects()]})
 

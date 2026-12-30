@@ -119,6 +119,21 @@ def state_words(fields: dict) -> str:
     return _('under way')
 
 
+def session_state_words(state: Optional[str]) -> str:
+    """A session's state (`names.SESSION_STATES`) in words; empty for none."""
+    from .engine import names
+    return {names.SESSION_WAITING: _('Waiting for you'), names.SESSION_PAUSED: _('Paused'), names.SESSION_WORKING: _('Working'),
+            names.SESSION_QUEUED: _('Queued'), names.SESSION_FAILED: _('Failed'),
+            names.SESSION_FINISHED: _('Finished')}.get(state or '', '')
+
+
+def session_state_tip(state: Optional[str]) -> str:
+    """The same as a tooltip has it: of the two that last until the session is looked at, that it was not yet."""
+    from .engine import names
+    return {names.SESSION_FAILED: _('Failed, not read yet'),
+            names.SESSION_FINISHED: _('Finished, not read yet')}.get(state or '') or session_state_words(state)
+
+
 def ending_words(fields: dict) -> str:
     """How a call ended, in words: from the reader's fields of the call."""
     from .engine import events as ev

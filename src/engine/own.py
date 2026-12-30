@@ -28,6 +28,7 @@ from .errors import invalid
 from .names import (CHANGES, CHANGES_REVERTED, CLEARED_BY_AGENT, CLEARED_BY_PERSON, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
                     AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, PLAN_USE, NOTES_CHANGED, PROJECTS_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
                     SETTINGS_CHANGED, SKILLS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
+from .names import SESSION_FAILED, SESSION_QUEUED, SESSION_STATES, SESSION_WAITING, SESSION_WORKING
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
 # must not load a store; a test holds the two together).
@@ -61,6 +62,7 @@ LIST_KINDS = {'type': 'array', 'items': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'u
 SESSION_PARTS = ('request', 'overrides', 'allowedModels', 'roles', 'agent')
 # The origins a listing names (`history.LISTABLE`); a session's record may also say a quick ask's, which none lists.
 ORIGINS = list(LISTABLE)
+SESSION_STATE = {'enum': [None, *SESSION_STATES]}
 MODES = {'type': 'array', 'items': {'enum': list(DRAFT_MODES)}, 'uniqueItems': True}
 TEXT = {'type': 'string'}
 FLAG = {'type': 'boolean'}
@@ -94,18 +96,22 @@ def _list(name: str, item: str) -> dict:
 
 
 DEFS: dict = {
-    # Records. `projectId` is the project a session or a draft is in (`engine.projects`), null for none.
+    # Records. `projectId` is the project a session or a draft is in (`engine.projects`), null for none; `state` what a
+    # session's newest run makes of it (`session_states`), null for none, and `ahead`, which `sessions/get` alone gives, how
+    # many queued runs begin before its queued one.
     'Session': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'isPinned': {'type': 'boolean'},
                         'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
                         'createdAt': TIME, 'updatedAt': TIME,
-                        'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}, 'projectId': NULL_ID}),
+                        'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}, 'projectId': NULL_ID,
+                        'state': SESSION_STATE}, {'ahead': COUNT}),
     # A session's approval of its plan (step 12, WP-285): when, in which run, and which version of the plan document
     # (WP-331; not there for steps approved with no document); its text is `sessions/plan`'s.
     'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}},
                             {'version': {'type': 'integer', 'minimum': 1},
                              'diagrams': {'type': 'object', 'additionalProperties': {'type': 'integer', 'minimum': 1}}}),
     'SessionRow': _object({'contextId': ID, 'kind': {'enum': list(LISTED)}, 'title': {'type': 'string'},
-                           'isPinned': {'type': 'boolean'}, 'updatedAt': TIME, 'projectId': NULL_ID},
+                           'isPinned': {'type': 'boolean'}, 'updatedAt': TIME, 'projectId': NULL_ID,
+                           'state': SESSION_STATE},
                           {'matchId': ID, 'snippet': {'type': 'string'}}),
     'DraftRow': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'title': {'type': 'string'},
                          'updatedAt': TIME, 'projectId': NULL_ID}, {'contextId': ID}),
@@ -162,8 +168,17 @@ DEFS: dict = {
                                          'origin': {'oneOf': [{'enum': ORIGINS}, {
                                              'type': 'array', 'items': {'enum': ORIGINS}, 'minItems': 1,
                                              'uniqueItems': True}]},
-                                         'projectId': NULL_ID, 'cursor': ID, 'limit': LIMIT}),
+                                         'projectId': NULL_ID, 'cursor': ID, 'limit': LIMIT,
+                                         'states': {'type': 'array', 'items': SESSION_STATE, 'minItems': 1,
+                                                    'uniqueItems': True}}),
     'sessions/list#result': _list('sessions', 'Session'),
+    'sessions/seen#params': _object({'contextId': ID}),
+    'sessions/seen#result': _object({'changed': FLAG}),
+    'sessions/attention#params': _object({}),
+    'sessions/attention#result': _object({'sessions': {'type': 'array', 'items': _object(
+        {'contextId': ID, 'title': TEXT, 'kind': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'origin': {'enum': ORIGINS},
+         'state': {'enum': [SESSION_WAITING, SESSION_FAILED, SESSION_WORKING, SESSION_QUEUED]}, 'projectId': NULL_ID,
+         'taskId': ID})}, 'waiting': COUNT, 'working': COUNT, 'more': FLAG}),
     'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'cursor': ID, 'limit': LIMIT}),
     'sessions/search#result': _list('hits', 'Hit'),
     'sessions/update#params': {**_object({'contextId': ID}, {'title': {'type': 'string', 'minLength': 1},
@@ -700,7 +715,8 @@ PROJECT_DESCRIPTION, PROJECT_FOLDERS = 2000, 32
 # The most folders used already that are offered for projects, and made projects of in one call.
 PROJECT_USED_FOLDERS = 200
 PROJECT_ROW = {'id': ID, 'name': NAME, 'description': TEXT, 'folder': {'type': ['string', 'null']}, 'folders': WORDS,
-               'archivedAt': NULL_TIME, 'createdAt': TIME, 'updatedAt': TIME, 'lastActiveAt': NULL_TIME}
+               'archivedAt': NULL_TIME, 'createdAt': TIME, 'updatedAt': TIME, 'lastActiveAt': NULL_TIME,
+               'waiting': COUNT, 'working': COUNT}
 DEFS.update({
     'ProjectRow': _object(PROJECT_ROW),
     'Project': _object({**PROJECT_ROW, 'defaults': {'type': 'object'}, 'collectionIds': {'type': 'array', 'items': ID},
@@ -1431,6 +1447,7 @@ DEFS.update({
 CALLS = {
     'sessions/get': 'get_session', 'sessions/overview': 'sessions_overview', 'sessions/list': 'list_sessions',
     'sessions/search': 'search_sessions', 'sessions/update': 'update_session',
+    'sessions/seen': 'session_seen', 'sessions/attention': 'sessions_attention',
     'sessions/deleteAll': 'delete_all_sessions', 'sessions/export': 'export_session',
     'sessions/context': 'session_context', 'sessions/plan': 'session_plan',
     'sessions/planDocument': 'session_plan_document', 'sessions/diagrams': 'session_diagrams',
@@ -1591,7 +1608,8 @@ def session(row: Optional[dict]) -> Optional[dict]:
     return {'contextId': row['id'], 'kind': row['kind'], 'title': row['title'], 'isPinned': bool(row['is_pinned']),
             'origin': row['origin'], 'settings': settings, 'createdAt': rec.timestamp(row['created_at']),
             'updatedAt': rec.timestamp(row['updated_at']), 'planApproval': plan_approval(row.get('plan_approval')),
-            'projectId': row.get('project_id')}
+            'projectId': row.get('project_id'), 'state': row['state'],
+            **({'ahead': row['ahead']} if row.get('ahead') is not None else {})}
 
 
 def plan_approval(value: Any) -> Optional[dict]:
@@ -1633,12 +1651,18 @@ def diagram_version(row: dict) -> dict:
 def session_row(row: dict) -> dict:
     """A session as the overview lists it, with what a search found in it."""
     made = {'contextId': row['id'], 'kind': row['kind'], 'title': row['title'], 'isPinned': bool(row['is_pinned']),
-            'updatedAt': rec.timestamp(row['updated_at']), 'projectId': row.get('project_id')}
+            'updatedAt': rec.timestamp(row['updated_at']), 'projectId': row.get('project_id'), 'state': row['state']}
     if row.get('match_uid'):
         made['matchId'] = row['match_uid']
     if row.get('snippet'):
         made['snippet'] = row['snippet']
     return made
+
+
+def attention_row(row: dict) -> dict:
+    """A session that asks for a look or is under way (`sessions/attention`)."""
+    return {'contextId': row['id'], 'title': row['title'], 'kind': row['kind'], 'origin': row['origin'],
+            'state': row['state'], 'projectId': row['project_id'], 'taskId': row['task_id']}
 
 
 def draft_row(row: dict) -> dict:

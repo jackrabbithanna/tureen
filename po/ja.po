@@ -1261,7 +1261,7 @@ msgid "The embedding host was removed. Choose a configured host before continuin
 msgstr "埋め込み用のホストが削除されました。続行する前に設定済みのホストを選択してください。"
 
 #: src/knowledge.py:264 src/widgets/knowledge_import.py:146 src/widgets/url_import.py:100
-#: src/widgets/url_import.py:113
+#: src/widgets/url_import.py:113 src/run_words.py
 msgid "Queued"
 msgstr "待機中"
 
@@ -5622,7 +5622,7 @@ msgstr "抽出中…"
 msgid "Ready to review"
 msgstr "確認可能"
 
-#: src/widgets/url_import.py:114
+#: src/widgets/url_import.py:114 src/widgets/project_page.py
 msgid "Needs attention"
 msgstr "要確認"
 
@@ -6220,7 +6220,7 @@ msgstr "システムプロンプトなし"
 msgid "Retry turn"
 msgstr "ターンを再試行"
 
-#: src/widgets/model_conversation_view.py:227
+#: src/widgets/model_conversation_view.py:227 src/run_words.py
 msgid "Paused"
 msgstr "一時停止中"
 
@@ -17286,7 +17286,7 @@ msgstr "言葉: {0}"
 msgid "{0} of {1} done"
 msgstr "{1} 件中 {0} 件完了"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/project_page.py
 msgid "In progress"
 msgstr "進行中"
 
@@ -19731,3 +19731,41 @@ msgstr "チェックを付けたフォルダーのうち 2 つが同じ名前で
 #, python-brace-format
 msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
 msgstr "{folder} は現在別のフォルダーを指しているため、プロジェクトは作成されませんでした。一覧を開き直してください。"
+
+#: src/run_words.py
+msgid "Waiting for you"
+msgstr "あなたの応答待ち"
+
+#: src/run_words.py
+msgid "Finished"
+msgstr "完了"
+
+#: src/run_words.py
+msgid "Failed, not read yet"
+msgstr "失敗、未読"
+
+#: src/run_words.py
+msgid "Finished, not read yet"
+msgstr "完了、未読"
+
+#: src/widgets/queued_run.py
+msgid "Queued: this run begins as soon as one at work ends."
+msgstr "待機中: 実行中のものが 1 件終わり次第、この実行が開始されます。"
+
+#: src/widgets/queued_run.py
+#, python-brace-format
+msgid "Queued: {n} run begins before this one."
+msgid_plural "Queued: {n} runs begin before this one."
+msgstr[0] "待機中: この実行の前に {n} 件の実行が開始されます。"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} waits"
+msgid_plural "{n} wait"
+msgstr[0] "{n} 件が応答待ち"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} works"
+msgid_plural "{n} work"
+msgstr[0] "{n} 件が作業中"

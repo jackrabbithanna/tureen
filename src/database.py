@@ -26,6 +26,7 @@ from .project_store import MIGRATION as PROJECT_MIGRATION, ProjectDatabase
 from .recipe_store import RecipeDatabase
 from .rule_store import RuleDatabase
 from .run_store import RunDatabase
+from .session_states import MIGRATION as SESSION_STATES_MIGRATION
 from .settings_store import SettingsDatabase
 from .skill_store import SkillDatabase
 from .vectors import load_extension, migrate_vectors, preflight_legacy_vectors
@@ -129,9 +130,11 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     NOTES_MIGRATION,
     # Version 56: the versions of a session's named diagrams (`diagram_store`).
     DIAGRAM_MIGRATION,
-    # Version 57: projects, and which of them each session, run, draft and collection is in: none (`project_store`). The next
-    # is version 58.
+    # Version 57: projects, and which of them each session, run, draft and collection is in: none (`project_store`).
     PROJECT_MIGRATION,
+    # Version 58: when a session's tab was last in view with its run ended: for each there is, now, so that it counts as read
+    # (`session_states`). The next is version 59.
+    SESSION_STATES_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.

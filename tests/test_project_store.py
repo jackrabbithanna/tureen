@@ -9,6 +9,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import ANY
 from unittest.mock import patch
 
 from src import database, history
@@ -68,12 +69,13 @@ class UpgradeTests(StoreCase):
         db.close()
 
         db = self.open()
-        self.assertEqual(self.rows(db, 'PRAGMA user_version'), [(57,)])
+        self.assertEqual(self.rows(db, 'PRAGMA user_version'), [(58,)])
         self.assertEqual(db.upgraded_from, 56)
-        self.assertEqual([Path(db.backup_path)], list(self.folder.glob('tureen.db.pre-v57-*.bak')))
+        self.assertEqual([Path(db.backup_path)], list(self.folder.glob('tureen.db.pre-v58-*.bak')))
         for table in tables:
             with self.subTest(table=table):
-                none = () if table == 'knowledge_collections' else (None,)
+                # In no project, and a session read as of the upgrade (version 58, `session_states`).
+                none = {'knowledge_collections': (), 'sessions': (None, ANY)}.get(table, (None,))
                 self.assertEqual(self.rows(db, f'SELECT * FROM {table} ORDER BY id'), [row + none for row in before[table]])
         self.assertEqual((db.projects.projects(), self.rows(db, 'SELECT * FROM project_collections')), ([], []))
         self.assertEqual(db.runs.get_session('waiting')['project_id'], None)
@@ -110,8 +112,9 @@ class SessionsOfAProjectTests(StoreCase):
                 for after in (None, (0, 1000.0, 's1')):
                     with self.subTest(analysed=analysed, project=given, after=after):
                         self.assertTrue(history.session_page(Traced(), project=given, after=after))
-                        plan = [row[3] for row in self.rows(db, 'EXPLAIN QUERY PLAN ' + said[-1])]
-                        self.assertEqual(plan[0], 'SEARCH sessions USING INDEX sessions_of_project (project_id=?)')
+                        page = [each for each in said if 'INDEXED BY sessions_of_project' in each][-1]  # its states are read after
+                        plan = [row[3] for row in self.rows(db, 'EXPLAIN QUERY PLAN ' + page)]
+                        self.assertEqual(plan[0], 'SEARCH s USING INDEX sessions_of_project (project_id=?)')
                         self.assertFalse([step for step in plan if 'sessions_recent' in step or 'SCAN' in step])
 
 
@@ -143,7 +146,7 @@ class ProjectTests(StoreCase):
         self.assertEqual({key: value for key, value in made.items() if key != 'id'}, {
             'name': 'Tureen', 'description': 'A', 'folder': '/a', 'folders': ['/b'], 'defaults': {}, 'created_at': 5,
             'updated_at': 5, 'archived_at': None, 'last_active_at': None, 'collections': [],
-            'sessions': 0, 'drafts': 0})
+            'sessions': 0, 'drafts': 0, 'waiting': 0, 'working': 0})
         self.assertEqual((self.projects.get(made['id']), self.projects.named('TUREEN')), (made, made))
         self.assertEqual((self.projects.get('gone'), self.projects.named('gone')), (None, None))
         changed, created = self.projects.put({'description': 'B'}, made['id'], archived=True, at=6)
@@ -262,7 +265,7 @@ class ProjectTests(StoreCase):
                 self.projects.delete(project)
             self.assertEqual(sorted(raised.exception.runs, key=lambda run: run['id']), sorted(({
                 'id': state + '-run', 'session_id': state, 'state': state, 'title': 'A session', 'kind': 'agent',
-                'origin': 'cli'} for state in left), key=lambda run: run['id']))
+                'origin': 'cli', 'paused': 0} for state in left), key=lambda run: run['id']))
             self.assertIsNotNone(self.projects.get(project))
             self.end(left.pop() + '-run')
         self.assertTrue(self.projects.delete(project))

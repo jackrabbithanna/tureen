@@ -113,6 +113,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.context.directory.connect('hosts', self.on_hosts_changed)
         self.context.directory.connect('storage', self._storage_noticed)
         self._shutting_down = False
+        self._seeing = 0  # the idle `see_session` asked for
         self._stop_runs = False
         self._runs_question = None
         # The quit: since when it waits for the calls asked, whether it is certain (nothing more to save), the runs
@@ -148,6 +149,7 @@ class TureenWindow(Adw.ApplicationWindow):
             section.sidebar.connect('setup-menu', self._setup_sidebar_menu)
             section.sidebar.connect('activated', self.on_history_activated)
             section.tab_view.connect('notify::selected-page', lambda *args, s=section: self.on_tab_switched(s))
+            section.tab_view.connect('notify::selected-page', lambda *args: self.see_session())
             section.tab_view.connect('close-page', self._on_close_page)
         # The recipes, under the Agents section's history, and the saved agents above them (WP-272).
         from .widgets.recipe_list import RecipeList
@@ -197,6 +199,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.connect('unmap', lambda *args: self._read_width())
         self.pane_state.connect('notify::open', self._pane_moved)
         self.section_stack.connect('notify::visible-child-name', self._pane_moved)
+        self.section_stack.connect('notify::visible-child-name', lambda *args: self._section_shown())
         for section in self.sections.values():
             section.tab_view.connect('notify::selected-page', self._pane_moved)
             section.tab_view.connect('notify::n-pages', self._pane_moved)
@@ -980,6 +983,11 @@ class TureenWindow(Adw.ApplicationWindow):
             section.history.reload()
         return False
 
+    def sidebars_moved(self):
+        """Sessions or runs moved: the sidebar in view is read again, each other as its section is shown."""
+        for section in self.sections.values():
+            section.history.moved()
+
     def _fill_history_menu(self, menu, item):
         menu.remove_all()
         for label, action in [(_('Unpin Chat') if item.is_pinned else _('Pin Chat'), 'history_pin'),
@@ -1254,8 +1262,49 @@ class TureenWindow(Adw.ApplicationWindow):
             item = section.history.chat_rows.get(chat_id)
             section.sidebar.set_selected(item.get_index() if item else Gtk.INVALID_LIST_POSITION)
 
+    def session_in_view(self):
+        """The session of the tab in view: the one selected in the section shown, whether or not the window has the focus;
+        None for none."""
+        section = self.visible_section()
+        page = section.tab_view.get_selected_page() if section is not None else None
+        return getattr(page.get_child().strategy, 'chat_id', None) if page is not None else None
+
+    def _section_shown(self):
+        self.see_session()
+        section = self.visible_section()
+        if section is not None:
+            section.history.shown()
+
+    def see_session(self):
+        """The tab in view shows its session: what came of its newest run is read (`sessions/seen`, WP-435). Asked as a tab or a
+        section is chosen, as a run of the session in view moves, as a tab says what its session is (a first message refused was
+        told before the tab knew), as a sidebar leaves out that the session in view is not read, and as the window has attached
+        again. Decided once for all that ask, when the main loop is idle: a section is shown before the tab opened in it is
+        chosen, and the tab that was chosen there until then is not one the person saw."""
+        if not self._seeing and not self._shutting_down:
+            self._seeing = GLib.idle_add(self._see_session)
+
+    def _see_session(self):
+        self._seeing = 0
+        if not self._shutting_down:
+            self._mark_seen(self.session_in_view())
+        return GLib.SOURCE_REMOVE
+
+    def _mark_seen(self, session_id):
+        if session_id is None or getattr(self.context.services.control, 'closed', False):
+            return
+        engine = self.context.engine
+
+        def work():
+            try:
+                engine.session_seen({'contextId': session_id})
+            except Exception:
+                log.info('A session was not marked as read', exc_info=True)  # it stays unread, and is asked again
+        self.context.services.control.submit(work)
+
     def on_chat_updated(self, tab, chat_id, title):
         self.update_tab_title(chat_id, title)
+        self.see_session()
         section = self.section_of(tab)
         if section is None:
             self.load_history_sidebar()

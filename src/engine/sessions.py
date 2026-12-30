@@ -12,7 +12,7 @@ from datetime import datetime
 from gettext import gettext as _
 from typing import Any, Callable, Optional
 
-from .. import history
+from .. import history, session_states
 from ..export import export_json, export_markdown, session_snapshot
 from ..project_store import APART, ProjectError
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
@@ -21,7 +21,7 @@ from . import own
 from . import records as rec
 from .errors import (ClientNotPermittedError, SessionNotFoundError, TaskNotFoundError, UnsupportedOperationError,
                      invalid)
-from .names import CLEARED_BY_AGENT, CLEARED_BY_PERSON, NOT_COMMANDS, SESSION_BUSY, WINDOW
+from .names import CLEARED_BY_AGENT, CLEARED_BY_PERSON, NOT_COMMANDS, SESSION_BUSY, SESSION_QUEUED, WINDOW
 from .projects import move_refusal, refused
 from .feed import STOPPED, UNSUBSCRIBED, Outbox
 from .outline import KINDS, outline
@@ -89,9 +89,37 @@ class SessionCalls(own.Part):
 
     def get_session(self, params: Any) -> Optional[dict]:
         """`sessions/get`: the session's record (`contextId`, `kind`, `title`, `isPinned`, `origin`, `settings`,
-        `createdAt`, `updatedAt`, `planApproval`, `projectId`), or None."""
+        `createdAt`, `updatedAt`, `planApproval`, `projectId`, `state`), or None; for one whose run is queued, how many
+        queued runs begin before it too (`ahead`)."""
         params = own.params('sessions/get', self._in(params))
-        return self._out(own.session(self.run_store.get_session(params['contextId'])))
+        with self.connections.connection() as conn:
+            conn.execute('BEGIN')
+            row = self.run_store.get_session(params['contextId'])
+            if row is not None:
+                session_states.with_states(conn, [row])
+                if row['state'] == SESSION_QUEUED:
+                    row['ahead'] = session_states.ahead_of(conn, row['id'])
+        return self._out(own.session(row))
+
+    def session_seen(self, params: Any) -> dict:
+        """`sessions/seen` (WP-435), the window's alone: the session's tab is in view, so what came of its newest run is read,
+        and the session is no longer `failed` or `finished`. Nothing is written, nor told, where it was neither; returns
+        whether it was (`changed`)."""
+        context_id = own.params('sessions/seen', self._in(params))['contextId']
+        changed = session_states.unread(self.connections, context_id) and bool(
+            self.write(lambda: session_states.see(self.connections, context_id)))
+        if changed:
+            self._sessions_changed([context_id])
+        return self._out({'changed': changed})
+
+    def sessions_attention(self, params: Any = None) -> dict:
+        """`sessions/attention` (WP-435), the window's alone: the sessions that wait for the person, those that failed and are
+        not read, those at work and those queued, in that order and each the longest so first, wherever they are: in any project
+        or none, and a command's or an outside client's whose run waits for the window. `session_states.MOST` at most, `more`
+        where there are others; `waiting` and `working`, the queued counted among these, are of them all."""
+        own.params('sessions/attention', self._in(params or {}))
+        found = session_states.attention(self.connections)
+        return self._out({**found, 'sessions': [own.attention_row(row) for row in found['sessions']]})
 
     def sessions_overview(self, params: Any = None) -> dict:
         """`sessions/overview`: what a sidebar shows, in one read: a section for the drafts, the pinned sessions and
@@ -117,12 +145,15 @@ class SessionCalls(own.Part):
         one origin or a list of them (the activity's two, `cli` and `mcp`, in one list); without, every origin but a
         quick ask's (`quick`), which no listing shows. With `projectId`, the history's sessions of that project (null: those
         in none), the pinned first and then the one last active first (`history.session_page`); an origin asked beside
-        it stands."""
+        it stands, and with `states` beside it, only those in one of these states, null for in none."""
         params = own.params('sessions/list', self._in(params or {}))
         limit, of_project = params.get('limit', own.PAGE), 'projectId' in params
+        if 'states' in params and not of_project:
+            raise invalid('states: asked beside projectId alone', ('states',))
         after = own.read_cursor(params.get('cursor'), (int, float, str) if of_project else (float, str))
         rows = history.session_page(self.connections, params.get('kinds'), params.get('pinned'), params.get('origin'),
-                                    after, limit, **({'project': params['projectId']} if of_project else {}))
+                                    after, limit, **({'project': params['projectId'], 'states': params.get('states')}
+                                                     if of_project else {}))
         rows, following = own.page(rows, limit, lambda row: (
             *((int(row['is_pinned']), float(row['updated_at'])) if of_project else (float(row['created_at']),)), row['id']))
         return self._out(dict({'sessions': [own.session(row) for row in rows]},
@@ -367,7 +398,11 @@ class SessionCalls(own.Part):
                 runs.clear_plan_approval(context_id)
             if 'projectId' in params:
                 self.project_store.move(context_id, params['projectId'])
-            return runs.get_session(context_id)
+            row = runs.get_session(context_id)
+            if row is not None:
+                with self.connections.connection() as conn:
+                    session_states.with_states(conn, [row])
+            return row
         change = params.get('settingsChange') or {}
         try:
             found = self.write(job)

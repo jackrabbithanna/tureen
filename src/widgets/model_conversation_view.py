@@ -14,6 +14,7 @@ import uuid
 from types import SimpleNamespace
 from gi.repository import Adw, GLib, GObject, Gio, Gtk, Pango
 from ..bubbles import format_statistics
+from .queued_run import QueuedRun, last_run
 from ..comparison import EngineTargets
 from ..context import describe_context
 from ..drafts import DraftController
@@ -95,6 +96,8 @@ class ModelConversationTab(Gtk.Box):
         self.summary = Gtk.Expander(label=_('Conversation settings'), visible=False, margin_start=12, margin_end=12)
         self.notice = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, selectable=True,
                                 margin_start=12, margin_end=12, visible=False)
+        self.queued = QueuedRun(engine, context.services.control.submit, lambda: last_run(self.timeline.session),
+                                lambda: self.strategy.chat_id, self._changed)
         self.progress = Gtk.Label(wrap=True, xalign=0, margin_start=12, margin_end=12, visible=False)
         self.timeline = tl.Timeline(labels=self._labels, visible=False, vexpand=True)
         self.timeline.connect('run-changed', lambda _timeline, task_id: self._run_changed())
@@ -591,6 +594,8 @@ class ModelConversationTab(Gtk.Box):
         if working:
             text = _('Round {0} of {1} · {2} responding').format(run['next_turn'] // 2 + 1, run['rounds'],
                                                                 label(run['next_turn'] % 2))
+        text = self.queued.now() or text
+        if working:
             if self._pausing:
                 text = _('Pausing after this response…')
             if self._stopping:

@@ -23,9 +23,10 @@ import time
 import uuid
 from typing import Any, Callable, Iterable, List, Optional
 
-from .engine.names import MCP
+from .engine.names import MCP, SESSION_PAUSED
 from .engine.records import OPEN
 from .history import QUICK
+from .session_states import STATE, project_counts
 from .store_common import NameTaken, Repository
 
 # `sessions_of_project` gives a project's sessions with the one last active first, and when that was; `runs_of_project` those
@@ -129,10 +130,12 @@ class ProjectDatabase(Repository):
 
     def projects(self) -> List[dict]:
         """Every project, the active ones by name, case aside, and then the archived so: its row, with `last_active_at`, when a
-        session of it was last active, or None."""
+        session of it was last active, or None, and how many of its sessions are `waiting` and `working`
+        (`session_states.project_counts`)."""
         with self._get_conn() as conn:
             rows = conn.execute(f'{_COLUMNS} ORDER BY p.archived_at IS NOT NULL, casefold(p.name), p.name').fetchall()
-        return [_row(row) for row in rows]
+            counts = project_counts(conn)
+        return [{**_row(row), 'waiting': 0, 'working': 0, **counts.get(row['id'], {})} for row in rows]
 
     @staticmethod
     def _whole(conn, where: str, value: str) -> Optional[dict]:
@@ -143,7 +146,8 @@ class ProjectDatabase(Repository):
             WHERE p.project_id=? ORDER BY casefold(c.name), c.id''', (row['id'],)).fetchall()
         sessions, drafts = (conn.execute(f'SELECT count(*) FROM {table} WHERE project_id=?', (row['id'],)).fetchone()[0]
                             for table in ('sessions', 'drafts'))
-        return dict(_row(row), collections=[found[0] for found in held], sessions=sessions, drafts=drafts)
+        return {**_row(row), 'collections': [found[0] for found in held], 'sessions': sessions, 'drafts': drafts,
+                'waiting': 0, 'working': 0, **project_counts(conn, row['id']).get(row['id'], {})}
 
     def get(self, project_id: str) -> Optional[dict]:
         """A project's row, with `collections`, the ids of the collections in it by their names, and how many `sessions` and
@@ -227,14 +231,14 @@ class ProjectDatabase(Repository):
 
     @staticmethod
     def _unfinished(conn, project_id: str) -> List[dict]:
-        return [dict(row) for row in conn.execute(f'''SELECT r.id, r.session_id, r.state, s.title, s.kind, s.origin
-            FROM runs r JOIN sessions s ON s.id=r.session_id WHERE r.project_id=? AND r.state IN {OPEN}
+        return [dict(row) for row in conn.execute(f'''SELECT r.id, r.session_id, r.state, s.title, s.kind, s.origin,
+            ({STATE}) IS '{SESSION_PAUSED}' AS paused FROM runs r JOIN sessions s ON s.id=r.session_id WHERE r.project_id=? AND r.state IN {OPEN}
             ORDER BY r.created_at, r.id''', (project_id,))]
 
     def unfinished(self, project_id: str) -> List[dict]:
         """The runs that began in the project and are not finished, wherever their sessions are now, the oldest first: `id`,
         `session_id` and `state`, and the session's `title`, `kind` and `origin`. A paused run waits for its answer in the
-        state of any other that does (`TASK_STATE_INPUT_REQUIRED`)."""
+        state of any other that does (`TASK_STATE_INPUT_REQUIRED`), and is told apart by `paused`."""
         with self._get_conn() as conn:
             return self._unfinished(conn, project_id)
 

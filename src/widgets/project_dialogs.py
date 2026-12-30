@@ -355,8 +355,10 @@ class CollectionChoice(Adw.Dialog):
         self.chosen(collection_id)
 
 
-def run_state(state: str) -> str:
-    """An unfinished run's state in words; one that is paused has the state of one that waits."""
+def run_state(state: str, paused: bool = False) -> str:
+    """An unfinished run's state in words; one that is paused has the state of one that waits, and is told apart by `paused`."""
+    if paused:
+        return _('Paused')
     return {rec.SUBMITTED: _('Queued'), rec.WORKING: _('Working')}.get(state, _('Waiting'))
 
 
@@ -378,7 +380,7 @@ class UnfinishedRuns(Adw.AlertDialog):
         self.rows: dict = {}  # task id -> (its row, its button)
         for run in runs:
             title = other_sessions.shown_title(run['title'])
-            row = Adw.ActionRow(title=title, use_markup=False, subtitle=run_state(run['state']))
+            row = Adw.ActionRow(title=title, use_markup=False, subtitle=run_state(run['state'], run.get('paused', False)))
             button = Gtk.Button(label=_('Open'), valign=Gtk.Align.CENTER)
             button.update_property([Gtk.AccessibleProperty.DESCRIPTION], [title])
             button.connect('clicked', lambda _button, session=run['contextId']: self._open(session))

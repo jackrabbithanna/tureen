@@ -1336,7 +1336,7 @@ msgstr ""
 "continuar."
 
 #: src/knowledge.py:264 src/widgets/knowledge_import.py:146 src/widgets/url_import.py:100
-#: src/widgets/url_import.py:113
+#: src/widgets/url_import.py:113 src/run_words.py
 msgid "Queued"
 msgstr "En cola"
 
@@ -5818,7 +5818,7 @@ msgstr "Extrayendo…"
 msgid "Ready to review"
 msgstr "Listo para revisar"
 
-#: src/widgets/url_import.py:114
+#: src/widgets/url_import.py:114 src/widgets/project_page.py
 msgid "Needs attention"
 msgstr "Requiere atención"
 
@@ -6422,7 +6422,7 @@ msgstr "Sin instrucciones de sistema"
 msgid "Retry turn"
 msgstr "Reintentar turno"
 
-#: src/widgets/model_conversation_view.py:227
+#: src/widgets/model_conversation_view.py:227 src/run_words.py
 msgid "Paused"
 msgstr "En pausa"
 
@@ -17582,7 +17582,7 @@ msgstr "Palabras: {0}"
 msgid "{0} of {1} done"
 msgstr "{0} de {1} hechos"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/project_page.py
 msgid "In progress"
 msgstr "En curso"
 
@@ -20063,3 +20063,44 @@ msgstr "Dos de las carpetas marcadas tienen el mismo nombre."
 #, python-brace-format
 msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
 msgstr "{folder} lleva ahora a otra carpeta, así que no se ha creado ningún proyecto con ella. Abra la lista de nuevo."
+
+#: src/run_words.py
+msgid "Waiting for you"
+msgstr "Esperándole"
+
+#: src/run_words.py
+msgid "Finished"
+msgstr "Terminado"
+
+#: src/run_words.py
+msgid "Failed, not read yet"
+msgstr "Fallido, aún sin leer"
+
+#: src/run_words.py
+msgid "Finished, not read yet"
+msgstr "Terminado, aún sin leer"
+
+#: src/widgets/queued_run.py
+msgid "Queued: this run begins as soon as one at work ends."
+msgstr "En cola: esta ejecución comienza en cuanto termine una de las que están en curso."
+
+#: src/widgets/queued_run.py
+#, python-brace-format
+msgid "Queued: {n} run begins before this one."
+msgid_plural "Queued: {n} runs begin before this one."
+msgstr[0] "En cola: {n} ejecución comienza antes que esta."
+msgstr[1] "En cola: {n} ejecuciones comienzan antes que esta."
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} waits"
+msgid_plural "{n} wait"
+msgstr[0] "{n} espera"
+msgstr[1] "{n} esperan"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} works"
+msgid_plural "{n} work"
+msgstr[0] "{n} trabaja"
+msgstr[1] "{n} trabajan"

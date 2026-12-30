@@ -716,11 +716,11 @@ class ProjectsViewTests(test_chat_view.ViewCase):
         project = self.put(name='Heron')
         window, view = self.section()
         task, end = self.held(project)
-        pump_until(lambda: task['contextId'] in view.page.sessions.rows, timeout=WAIT)
+        pump_until(lambda: task['contextId'] in view.page.progress.rows, timeout=WAIT)
         view.page.actions['archive'].activate(None)
         self.lists(view, [], ['Heron'])
         end()
-        self.settle(view)
+        pump_until(lambda: task['contextId'] in view.page.sessions.rows, timeout=WAIT)
         view.page.sessions.rows[task['contextId']].emit('activated')
         self.in_its_tab(window, task['contextId'])
 

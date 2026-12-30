@@ -1311,7 +1311,7 @@ msgid "The embedding host was removed. Choose a configured host before continuin
 msgstr "एम्बेडिंग होस्ट हटा दिया गया है। जारी रखने से पहले कॉन्फ़िगर किया गया होस्ट चुनें।"
 
 #: src/knowledge.py:264 src/widgets/knowledge_import.py:146 src/widgets/url_import.py:100
-#: src/widgets/url_import.py:113
+#: src/widgets/url_import.py:113 src/run_words.py
 msgid "Queued"
 msgstr "कतार में"
 
@@ -5753,7 +5753,7 @@ msgstr "निकाला जा रहा है…"
 msgid "Ready to review"
 msgstr "समीक्षा के लिए तैयार"
 
-#: src/widgets/url_import.py:114
+#: src/widgets/url_import.py:114 src/widgets/project_page.py
 msgid "Needs attention"
 msgstr "ध्यान देने की ज़रूरत है"
 
@@ -6353,7 +6353,7 @@ msgstr "कोई सिस्टम निर्देश नहीं"
 msgid "Retry turn"
 msgstr "बारी फिर आज़माएँ"
 
-#: src/widgets/model_conversation_view.py:227
+#: src/widgets/model_conversation_view.py:227 src/run_words.py
 msgid "Paused"
 msgstr "विराम दिया गया"
 
@@ -17511,7 +17511,7 @@ msgstr "शब्द: {0}"
 msgid "{0} of {1} done"
 msgstr "{1} में से {0} हो गए"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/project_page.py
 msgid "In progress"
 msgstr "जारी है"
 
@@ -19992,3 +19992,44 @@ msgstr "निशान लगाए गए फ़ोल्डरों मे�
 #, python-brace-format
 msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
 msgstr "{folder} अब किसी दूसरे फ़ोल्डर पर ले जाता है, इसलिए उससे कोई प्रोजेक्ट नहीं बनाया गया। सूची फिर से खोलें।"
+
+#: src/run_words.py
+msgid "Waiting for you"
+msgstr "आपकी प्रतीक्षा में"
+
+#: src/run_words.py
+msgid "Finished"
+msgstr "पूरा हुआ"
+
+#: src/run_words.py
+msgid "Failed, not read yet"
+msgstr "विफल, अभी पढ़ा नहीं गया"
+
+#: src/run_words.py
+msgid "Finished, not read yet"
+msgstr "पूरा हुआ, अभी पढ़ा नहीं गया"
+
+#: src/widgets/queued_run.py
+msgid "Queued: this run begins as soon as one at work ends."
+msgstr "कतार में: चल रहे किसी रन के समाप्त होते ही यह रन शुरू होगा।"
+
+#: src/widgets/queued_run.py
+#, python-brace-format
+msgid "Queued: {n} run begins before this one."
+msgid_plural "Queued: {n} runs begin before this one."
+msgstr[0] "कतार में: इससे पहले {n} रन शुरू होगा।"
+msgstr[1] "कतार में: इससे पहले {n} रन शुरू होंगे।"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} waits"
+msgid_plural "{n} wait"
+msgstr[0] "{n} प्रतीक्षा में"
+msgstr[1] "{n} प्रतीक्षा में"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} works"
+msgid_plural "{n} work"
+msgstr[0] "{n} काम कर रहा है"
+msgstr[1] "{n} काम कर रहे हैं"

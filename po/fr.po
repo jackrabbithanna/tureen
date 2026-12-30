@@ -1341,7 +1341,7 @@ msgid "The embedding host was removed. Choose a configured host before continuin
 msgstr "L’hôte de plongement a été supprimé. Choisissez un hôte configuré avant de continuer."
 
 #: src/knowledge.py:264 src/widgets/knowledge_import.py:146 src/widgets/url_import.py:100
-#: src/widgets/url_import.py:113
+#: src/widgets/url_import.py:113 src/run_words.py
 msgid "Queued"
 msgstr "En attente"
 
@@ -5847,7 +5847,7 @@ msgstr "Extraction…"
 msgid "Ready to review"
 msgstr "Prêt à être vérifié"
 
-#: src/widgets/url_import.py:114
+#: src/widgets/url_import.py:114 src/widgets/project_page.py
 msgid "Needs attention"
 msgstr "Intervention requise"
 
@@ -6453,7 +6453,7 @@ msgstr "Aucune instruction système"
 msgid "Retry turn"
 msgstr "Réessayer la réponse"
 
-#: src/widgets/model_conversation_view.py:227
+#: src/widgets/model_conversation_view.py:227 src/run_words.py
 msgid "Paused"
 msgstr "En pause"
 
@@ -17616,7 +17616,7 @@ msgstr "Mots : {0}"
 msgid "{0} of {1} done"
 msgstr "{0} sur {1} faites"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/project_page.py
 msgid "In progress"
 msgstr "En cours"
 
@@ -20097,3 +20097,44 @@ msgstr "Deux des dossiers cochés ont le même nom."
 #, python-brace-format
 msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
 msgstr "{folder} mène maintenant à un autre dossier : aucun projet n’en a été créé. Ouvrez de nouveau la liste."
+
+#: src/run_words.py
+msgid "Waiting for you"
+msgstr "Vous attend"
+
+#: src/run_words.py
+msgid "Finished"
+msgstr "Terminé"
+
+#: src/run_words.py
+msgid "Failed, not read yet"
+msgstr "Échec, pas encore lu"
+
+#: src/run_words.py
+msgid "Finished, not read yet"
+msgstr "Terminé, pas encore lu"
+
+#: src/widgets/queued_run.py
+msgid "Queued: this run begins as soon as one at work ends."
+msgstr "En attente : cette exécution commence dès que l’une de celles en cours se termine."
+
+#: src/widgets/queued_run.py
+#, python-brace-format
+msgid "Queued: {n} run begins before this one."
+msgid_plural "Queued: {n} runs begin before this one."
+msgstr[0] "En attente : {n} exécution commence avant celle-ci."
+msgstr[1] "En attente : {n} exécutions commencent avant celle-ci."
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} waits"
+msgid_plural "{n} wait"
+msgstr[0] "{n} attend"
+msgstr[1] "{n} attendent"
+
+#: src/widgets/projects_view.py
+#, python-brace-format
+msgid "{n} works"
+msgid_plural "{n} work"
+msgstr[0] "{n} travaille"
+msgstr[1] "{n} travaillent"
