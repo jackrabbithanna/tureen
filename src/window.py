@@ -86,6 +86,12 @@ class TureenWindow(Adw.ApplicationWindow):
         # the window lets go of.
         self.context = context
         diagram_block.tell(context.engine)
+        # Projects is the first title in the header, and a view of its own, with no tabs. Nothing goes to a section by its
+        # number: each is shown by its name, so that one put before the others moves nothing.
+        from .widgets.projects_view import ICON as PROJECTS_ICON, ProjectsView
+        self.projects_view = ProjectsView(self.context)
+        self.section_stack.add_titled_with_icon(self.projects_view, 'projects', _('Projects'), PROJECTS_ICON)
+        self.narrow.add_setter(self.projects_view.split, 'collapsed', True)
         # Chats, decisions, images and agents each have a section: its own sidebar and tabs.
         from .widgets.workspace_section import KINDS, WorkspaceSection
         self.sections = {}
@@ -95,6 +101,7 @@ class TureenWindow(Adw.ApplicationWindow):
             self.section_stack.add_titled_with_icon(section.split_view, kind.name, section.title, kind.icon)
             self.narrow.add_setter(section.split_view, 'collapsed', True)
         chats = self.sections['chats']
+        self.section_stack.set_visible_child_name(chats.name)  # the first added is shown until then, and Tureen opens on Chats
         # The chats section, by the names the window had before there were several.
         self.tab_view, self.history_sidebar, self.split_view = chats.tab_view, chats.sidebar, chats.split_view
         self._allow_close = False
@@ -359,7 +366,7 @@ class TureenWindow(Adw.ApplicationWindow):
         return next((section for section in self.sections.values() if section.holds(tab)), None)
 
     def visible_section(self):
-        """The section shown, or None while Knowledge is."""
+        """The section shown, or None while Projects or Knowledge is."""
         return self.sections.get(self.section_stack.get_visible_child_name())
 
     def select_tab(self, tab):
@@ -449,8 +456,9 @@ class TureenWindow(Adw.ApplicationWindow):
             section.set_sensitive(False)
         self.recipes.close()
         self.saved_agents.close()
-        self.knowledge_view.set_sensitive(False)
-        self.knowledge_view.close_dialogs()
+        for view in (self.projects_view, self.knowledge_view):
+            view.set_sensitive(False)
+            view.close_dialogs()
         keep_runs = self.context.runs_outlive and not stop_runs
         for tab in self.tabs():
             tab.prepare_shutdown(keep_runs=keep_runs)
@@ -683,7 +691,8 @@ class TureenWindow(Adw.ApplicationWindow):
                 self._stopped_runs = []
                 for section in self.sections.values():
                     section.set_sensitive(True)
-                self.knowledge_view.set_sensitive(True)
+                for view in (self.projects_view, self.knowledge_view):
+                    view.set_sensitive(True)
                 for tab in self.tabs():
                     if not tab.closing:
                         if hasattr(tab, 'cancel_shutdown'):

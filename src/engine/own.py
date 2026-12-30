@@ -162,7 +162,7 @@ DEFS: dict = {
                                          'origin': {'oneOf': [{'enum': ORIGINS}, {
                                              'type': 'array', 'items': {'enum': ORIGINS}, 'minItems': 1,
                                              'uniqueItems': True}]},
-                                         'cursor': ID, 'limit': LIMIT}),
+                                         'projectId': NULL_ID, 'cursor': ID, 'limit': LIMIT}),
     'sessions/list#result': _list('sessions', 'Session'),
     'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'cursor': ID, 'limit': LIMIT}),
     'sessions/search#result': _list('hits', 'Hit'),
@@ -691,14 +691,19 @@ DEFS.update({
 })
 
 # Projects (`engine.projects`, step 23): one as a list shows it, `lastActiveAt` when a session of it was last active, and
-# whole. `projects/put` takes no `defaults` yet. A folder is a path as the daemon sees it, and `homeConfirmed` the second
-# confirmation the home folder needs, as `folders/add` has it.
+# whole, with how many sessions, drafts with no session and collections are in it (`counts`). `projects/put` takes no
+# `defaults` yet. A folder is a path as the daemon sees it, and `homeConfirmed` the second confirmation the home folder needs, as
+# `folders/add` has it.
 NULL_TIME = {'oneOf': [{'type': 'null'}, TIME]}
+# The most a project's description holds, in characters, and the most folders beside its main one.
+PROJECT_DESCRIPTION, PROJECT_FOLDERS = 2000, 32
 PROJECT_ROW = {'id': ID, 'name': NAME, 'description': TEXT, 'folder': {'type': ['string', 'null']}, 'folders': WORDS,
                'archivedAt': NULL_TIME, 'createdAt': TIME, 'updatedAt': TIME, 'lastActiveAt': NULL_TIME}
 DEFS.update({
     'ProjectRow': _object(PROJECT_ROW),
-    'Project': _object({**PROJECT_ROW, 'defaults': {'type': 'object'}, 'collectionIds': {'type': 'array', 'items': ID}}),
+    'Project': _object({**PROJECT_ROW, 'defaults': {'type': 'object'}, 'collectionIds': {'type': 'array', 'items': ID},
+                        'counts': _object({name: {'type': 'integer', 'minimum': 0}
+                                           for name in ('sessions', 'drafts', 'collections')})}),
     'projects/list#params': _object({}),
     'projects/list#result': _object({'projects': {'type': 'array', 'items': _ref('ProjectRow')}}),
     'projects/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},

@@ -19878,3 +19878,172 @@ msgid "{n} other session has an unfinished run in this folder, in one inside it 
 msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
 msgstr[0] "{n} άλλη συνεδρία έχει μια μη ολοκληρωμένη εκτέλεση σε αυτόν τον φάκελο, σε έναν μέσα του ή σε έναν που τον περιέχει: «{session}» και {more} ακόμη."
 msgstr[1] "{n} άλλες συνεδρίες έχουν μη ολοκληρωμένες εκτελέσεις σε αυτόν τον φάκελο, σε έναν μέσα του ή σε έναν που τον περιέχει: «{session}» και {more} ακόμη."
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "Έργα"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "Έργο"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "Νέο έργο"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "Επεξεργασία έργου"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "Κανένα έργο"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "Κανένα έργο δεν ταιριάζει"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "Αναζήτηση έργων"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "Αρχειοθετημένα"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "Αρχειοθέτηση"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "Αναίρεση αρχειοθέτησης"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "Αρχειοθέτηση αντ’ αυτού"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "Διαγραφή έργου;"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "Το έργο δεν διαγράφηκε"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "Εκτελέσεις που δεν τελείωσαν"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "Πρόσφατες συνεδρίες"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "Κύριος φάκελος"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "Κανένας φάκελος"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "Παραχώρηση…"
+
+#: src/widgets/project_page.py
+msgid "Not there any more"
+msgstr "Δεν υπάρχει πια"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "Προσθήκη συλλογής…"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "Προσθήκη συλλογής"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "Χρήση όλου του προσωπικού σας φακέλου;"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "Χρήση παρ’ όλα αυτά"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "Το {folder} είναι ολόκληρο το σύστημα αρχείων, που δεν μπορεί να είναι φάκελος έργου. Επιλέξτε έναν φάκελο μέσα του."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "Το {folder} περιέχει τα δεδομένα ή τις ρυθμίσεις του ίδιου του Tureen, οπότε δεν μπορεί να είναι φάκελος έργου."
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "Αυτός ο φάκελος είναι ή περιέχει όλον τον προσωπικό σας φάκελο. Το έργο τον κρατά ως φάκελό του και δεν παραχωρεί τίποτα με αυτό."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "Ένα έργο έχει το πολύ {most} επιπλέον φακέλους."
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "Αυτό το έργο είναι αρχειοθετημένο. Καμία νέα συνεδρία δεν ξεκινά σε αυτό."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "Το «{name}» διαγράφεται οριστικά. Τίποτα στους φακέλους του δεν αλλάζει."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "Το «{name}» δεν μπορεί να διαγραφεί όσο δεν έχουν τελειώσει εκτελέσεις που ξεκίνησαν σε αυτό, όπου κι αν βρίσκονται τώρα οι συνεδρίες τους."
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "Ένα έργο κρατά μαζί τις συνεδρίες, τους φακέλους και τις συλλογές μιας δουλειάς. Δώστε του όνομα, και φακέλους αν έχει η δουλειά. Από μόνο του δεν παραχωρεί κανέναν φάκελο σε πράκτορα."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "και {n} επιπλέον φάκελος"
+msgstr[1] "και {n} επιπλέον φάκελοι"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "{n} επιπλέον φάκελος"
+msgstr[1] "{n} επιπλέον φάκελοι"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "{n} συνεδρία μένει, σε κανένα έργο."
+msgstr[1] "{n} συνεδρίες μένουν, σε κανένα έργο."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "{n} πρόχειρο μένει, σε κανένα έργο."
+msgstr[1] "{n} πρόχειρα μένουν, σε κανένα έργο."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "{n} συλλογή μένει στη βιβλιοθήκη."
+msgstr[1] "{n} συλλογές μένουν στη βιβλιοθήκη."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "Ένα άλλο έργο ονομάζεται «{name}»."

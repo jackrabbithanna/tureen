@@ -19801,3 +19801,172 @@ msgid "{n} other session has an unfinished run in this folder, in one inside it 
 msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
 msgstr[0] "{n} başka oturumun bu klasörde, içindeki bir klasörde veya onu içeren bir klasörde bitmemiş çalıştırması var: “{session}” ve {more} tane daha."
 msgstr[1] "{n} başka oturumun bu klasörde, içindeki bir klasörde veya onu içeren bir klasörde bitmemiş çalıştırması var: “{session}” ve {more} tane daha."
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "Projeler"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "Proje"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "Yeni Proje"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "Projeyi Düzenle"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "Proje Yok"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "Eşleşen Proje Yok"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "Proje ara"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "Arşivlenenler"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "Arşivle"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "Arşivden Çıkar"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "Bunun Yerine Arşivle"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "Proje Silinsin mi?"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "Proje Silinmedi"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "Bitmemiş Çalıştırmalar"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "Son Oturumlar"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "Ana Klasör"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "Klasör Yok"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "İzin Ver…"
+
+#: src/widgets/project_page.py
+msgid "Not there any more"
+msgstr "Artık orada değil"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "Koleksiyon Ekle…"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "Koleksiyon Ekle"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "Tüm Ev Klasörünüz Kullanılsın mı?"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "Yine de Kullan"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "{folder} dosya sisteminin tamamıdır ve bir projenin klasörü olamaz. İçinde bir klasör seçin."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "{folder}, Tureen’in kendi verilerini ya da ayarlarını içerir, bu yüzden bir projenin klasörü olamaz."
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "Bu klasör ev klasörünüzün tamamıdır ya da onu içerir. Proje onu kendi klasörü olarak tutar ve bununla hiçbir şeye izin vermez."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "Bir projenin en çok {most} klasörü daha olabilir."
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "Bu proje arşivlenmiş. İçinde yeni oturum başlatılmaz."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "“{name}” kalıcı olarak silinir. Klasörlerindeki hiçbir şeye dokunulmaz."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "“{name}” içinde başlayan çalıştırmalar bitmedikçe, oturumları şimdi nerede olursa olsun silinemez."
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "Bir proje, bir işin oturumlarını, klasörlerini ve koleksiyonlarını bir arada tutar. Ona bir ad verin, işin klasörleri varsa onları da ekleyin. Kendiliğinden hiçbir ajana klasör izni vermez."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "ve {n} klasör daha"
+msgstr[1] "ve {n} klasör daha"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "{n} klasör daha"
+msgstr[1] "{n} klasör daha"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "{n} oturum hiçbir projede olmadan kalır."
+msgstr[1] "{n} oturum hiçbir projede olmadan kalır."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "{n} taslak hiçbir projede olmadan kalır."
+msgstr[1] "{n} taslak hiçbir projede olmadan kalır."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "{n} koleksiyon kitaplıkta kalır."
+msgstr[1] "{n} koleksiyon kitaplıkta kalır."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "Başka bir projenin adı “{name}”."

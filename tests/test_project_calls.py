@@ -79,7 +79,7 @@ class ProjectCallTests(ProjectCase):
         self.assertEqual(self.call('list_projects'), {'projects': []})
         put = self.call('put_project', {'name': 'Tureen', 'description': 'The app.', 'collectionIds': ['Manuals']})
         made = put['project']
-        self.assertEqual((put['created'], set(made)), (True, ROW | {'defaults', 'collectionIds'}))
+        self.assertEqual((put['created'], set(made)), (True, ROW | {'defaults', 'collectionIds', 'counts'}))
         self.assertEqual((made['defaults'], made['collectionIds'], made['folder'], made['folders'], made['archivedAt']),
                          ({}, ['Manuals'], None, [], None))
         self.assertEqual(self.call('get_project', {'id': made['id']}), made)
@@ -125,6 +125,7 @@ class ProjectCallTests(ProjectCase):
                 with self.assertRaises(ProjectRefusedError) as raised:
                     self.engine.put_project(fields)
                 self.assertEqual((raised.exception.message, raised.exception.data['field']), (said, said.partition(':')[0]))
+        self.assertEqual(raised.exception.data, {'field': 'name', 'reason': 'taken', 'name': 'Tureen'})  # the last one's
         with self.assertRaises(ProjectNotFoundError):
             self.engine.put_project({'id': 'gone', 'name': 'x'})
         with self.assertRaises(KnowledgeNotFoundError) as raised:
@@ -158,7 +159,7 @@ class ProjectCallTests(ProjectCase):
             for fields in ({'folder': path}, {'folders': [path]}):
                 with self.subTest(fields=fields), self.assertRaises(FolderRefusedError) as raised:
                     self.engine.put_project({'id': made['id'], **fields})
-                self.assertEqual(raised.exception.data['reason'], reason)
+                self.assertEqual(raised.exception.data, {'reason': reason, 'path': path})
         home = os.path.join(root, 'home')
         os.mkdir(home)
         with patch.object(self.db.folders, 'environ', {**os.environ, 'HOME': home}):
@@ -179,6 +180,42 @@ class ProjectCallTests(ProjectCase):
         self.assertEqual(raised.exception.message, 'folders: may hold at most 32 items.')
         self.assertEqual(len(self.put(id=made['id'], folders=[*many[1:], main])['folders']), MOST_FOLDERS)
         self.assertIsNone(self.put(id=made['id'], folder=None)['folder'])
+
+    def test_the_sessions_of_a_project_and_of_none_are_listed_pinned_first_in_pages_and_counted(self):
+        add_collection(self.db, 'Manuals')
+        project = self.put(name='One', collectionIds=['Manuals'])['id']
+        runs = self.db.runs
+        ids = [f's{n}' for n in range(7)]
+        for number, session_id in enumerate(ids):
+            kind = 'image' if number == 3 else 'chat'
+            runs.create_session(session_id, kind, session_id, origin='cli' if number == 6 else 'window')
+            with self.db._get_conn() as conn:  # made in one order, last active in another
+                conn.execute('UPDATE sessions SET created_at=?, updated_at=?, is_pinned=? WHERE id=?',
+                             (100 + number, 200 - number, number in (2, 4), session_id))
+                conn.commit()
+            if number != 5:
+                self.move(session_id, project)
+
+        def listed(**params):
+            found = self.call('list_sessions', params)
+            return [session['contextId'] for session in found['sessions']], found.get('nextCursor')
+        self.assertEqual(listed(projectId=project), (['s2', 's4', 's0', 's1', 's3'], None))
+        self.assertEqual(listed(projectId=None), (['s5'], None))
+        self.assertEqual(listed(projectId=project, kinds=['image'])[0], ['s3'])
+        self.assertEqual(listed(projectId=project, origin='cli')[0], ['s6'])  # a command's only where it is asked for
+        self.assertEqual(listed()[0], ids[::-1])
+        pages, cursor = [], None
+        for _page in range(4):
+            found, cursor = listed(projectId=project, limit=2, **({'cursor': cursor} if cursor else {}))
+            pages.append(found)
+            if cursor is None:
+                break
+        self.assertEqual(pages, [['s2', 's4'], ['s0', 's1'], ['s3']])
+        plain = listed(limit=1)[1]
+        with self.assertRaises(InvalidParamsError):
+            self.engine.list_sessions({'projectId': project, 'cursor': plain})
+        self.call('save_draft', {'draft': {'id': 'd1', 'mode': 'chat', 'revision': 1, 'text': 'Later', 'projectId': project}})
+        self.assertEqual(self.call('get_project', {'id': project})['counts'], {'sessions': 6, 'drafts': 1, 'collections': 1})
 
     def test_a_message_makes_its_session_in_the_project_it_names(self):
         project = self.put(name='One')['id']

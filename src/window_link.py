@@ -111,6 +111,7 @@ class WindowLink:
         recipes = getattr(self.window, 'recipes', None)
         if recipes is not None:
             recipes.reload()
+        self.window.projects_view.moved()
         if self.window.activity is not None:
             self.window.activity.reload()
         for tab in self.window.tabs():

@@ -28,9 +28,8 @@ from .folders import _refused as folder_refused
 from .names import WINDOW
 
 # The longest a description may be, in characters, and how many folders a project may have beside its main one. Its name is
-# as long as a saved agent's or a recipe's may be.
-MOST_DESCRIPTION = 2000
-MOST_FOLDERS = 32
+# as long as a saved agent's or a recipe's may be. The window's dialog holds what is typed to the same.
+MOST_DESCRIPTION, MOST_FOLDERS = own.PROJECT_DESCRIPTION, own.PROJECT_FOLDERS
 
 
 def row(found: dict) -> dict:
@@ -43,8 +42,9 @@ def row(found: dict) -> dict:
 
 
 def whole(found: dict) -> dict:
-    """A project with its defaults and its collections."""
-    return {**row(found), 'defaults': found['defaults'], 'collectionIds': found['collections']}
+    """A project with its defaults, its collections, and how much is in it: what a deletion leaves in none."""
+    return {**row(found), 'defaults': found['defaults'], 'collectionIds': found['collections'],
+            'counts': {'sessions': found['sessions'], 'drafts': found['drafts'], 'collections': len(found['collections'])}}
 
 
 def refused(exc: ProjectError) -> EngineError:
@@ -72,8 +72,10 @@ def move_refusal(caller) -> Optional[ClientNotPermittedError]:
     return ClientNotPermittedError('Only the window may move a session to a project or out of one')
 
 
-def _fault(field: str, words: str, **facts: Any) -> ProjectRefusedError:
-    return ProjectRefusedError(words.format(field=field, **facts), {'field': field})
+def _fault(field: str, words: str, reason: Optional[str] = None, **facts: Any) -> ProjectRefusedError:
+    """A put refused at `field`; with `reason`, for a caller with words of its own, the `facts` go with it in `data`."""
+    return ProjectRefusedError(words.format(field=field, **facts),
+                               {'field': field, **({'reason': reason, **facts} if reason else {})})
 
 
 def check_words(given: dict) -> None:
@@ -105,7 +107,8 @@ class ProjectCalls(own.Part):
         return self._out({'projects': [row(found) for found in self.project_store.projects()]})
 
     def get_project(self, params: Any) -> Optional[dict]:
-        """`projects/get`: the project of `id`, or of `name` (case set aside), with its `defaults` and its `collectionIds`; null
+        """`projects/get`: the project of `id`, or of `name` (case set aside), with its `defaults`, its `collectionIds` and
+        its `counts` (`{sessions, drafts, collections}`: every session, a command's too, and the drafts with no session); null
         where there is none."""
         params = own.params('projects/get', self._in(params))
         found = self.project_store.get(params['id']) if 'id' in params else self.project_store.named(params['name'])
@@ -114,7 +117,7 @@ class ProjectCalls(own.Part):
     def put_project(self, params: Any) -> dict:
         """`projects/put`: keep a project, new, or with `id` that one changed, where what is left out stays as it is;
         `{project, created}`. ProjectRefusedError, in words, for a name another has or one that does not fit, and for too many
-        folders; FolderRefusedError for a folder; KnowledgeNotFoundError for a collection there is none of;
+        folders, `data.reason` `taken` and `data.name` the other's for a name; FolderRefusedError for a folder, `data.path` which; KnowledgeNotFoundError for a collection there is none of;
         ProjectNotFoundError for an id no project has. Nothing is then kept."""
         params = own.params('projects/put', self._in(params))
         project_id, store = params.get('id'), self.project_store
@@ -130,7 +133,7 @@ class ProjectCalls(own.Part):
             found, created = self.write(lambda: store.put(fields, project_id, params.get('archived'),
                                                           params.get('collectionIds')))
         except NameTaken as exc:
-            raise _fault('name', _('{field}: another project is named {name}.'), name=exc.name) from None
+            raise _fault('name', _('{field}: another project is named {name}.'), reason='taken', name=exc.name) from None
         except ProjectError as exc:
             raise refused(exc) from None
         self._changed(own.PROJECTS_CHANGED, {'projectIds': [found['id']]})
@@ -148,7 +151,9 @@ class ProjectCalls(own.Part):
                 return check_path(path, params.get('homeConfirmed') is True, store.environ, store.data,
                                   workspace=store.workspace())
             except FolderRefused as exc:
-                raise folder_refused(exc) from None
+                error = folder_refused(exc)
+                error.data = {**(error.data or {}), 'path': exc.path or path}  # which of the put's folders it was
+                raise error from None
         fields: dict = {}
         if 'folder' in params:
             fields['folder'] = None if params['folder'] is None else real(params['folder'])

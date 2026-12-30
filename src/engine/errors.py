@@ -266,7 +266,7 @@ class ProjectNotFoundError(EngineError):
 
 class ProjectRefusedError(EngineError):
     """Tureen: a project that cannot be kept as given, `data.field` naming where (another project has its name, or something
-    of it does not fit), or that takes no session, `data.reason` `archived`; the message says why, in words."""
+    of it does not fit; `data.reason` `taken` and `data.name` for a name another has), or that takes no session, `data.reason` `archived`; the message says why, in words."""
     code, name = -32081, 'ProjectRefusedError'
 
 

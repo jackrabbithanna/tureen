@@ -128,10 +128,13 @@ class ProjectDatabase(Repository):
             return None
         held = conn.execute('''SELECT c.id FROM project_collections p JOIN knowledge_collections c ON c.id=p.collection_id
             WHERE p.project_id=? ORDER BY casefold(c.name), c.id''', (row['id'],)).fetchall()
-        return dict(_row(row), collections=[found[0] for found in held])
+        sessions, drafts = (conn.execute(f'SELECT count(*) FROM {table} WHERE project_id=?', (row['id'],)).fetchone()[0]
+                            for table in ('sessions', 'drafts'))
+        return dict(_row(row), collections=[found[0] for found in held], sessions=sessions, drafts=drafts)
 
     def get(self, project_id: str) -> Optional[dict]:
-        """A project's row, with `collections`, the ids of the collections in it by their names; None for none."""
+        """A project's row, with `collections`, the ids of the collections in it by their names, and how many `sessions` and
+        `drafts` (those with no session) are in it; None for none."""
         with self._get_conn() as conn:
             return self._whole(conn, 'p.id=?', project_id)
 

@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src import database
+from src import database, history
 from src.engine import records as rec
 from src.knowledge import new_config
 from src.project_store import CollectionGone, NameTaken, ProjectArchived, ProjectBusy, ProjectGone
@@ -81,6 +81,40 @@ class UpgradeTests(StoreCase):
             self.assertEqual(conn.execute('PRAGMA user_version').fetchone()[0], 56)
 
 
+class SessionsOfAProjectTests(StoreCase):
+    def test_a_project_s_sessions_are_read_by_their_project_with_statistics_or_without(self):
+        db = self.open()
+        project = db.projects.put({'name': 'One'})[0]['id']
+        with db._get_conn() as conn:
+            conn.executemany(
+                "INSERT INTO sessions(id,kind,title,created_at,updated_at,is_pinned,project_id) VALUES (?,'chat','A',?,?,?,?)",
+                [(f's{n}', n, n, n % 97 == 0, project if n % 50 == 0 else None) for n in range(3000)])
+            conn.commit()
+        said: list = []
+
+        class Traced:
+            @contextlib.contextmanager
+            def connection(self):
+                with db._get_conn() as conn:
+                    conn.set_trace_callback(said.append)
+                    try:
+                        yield conn
+                    finally:
+                        conn.set_trace_callback(None)
+        for analysed in (False, True):
+            if analysed:
+                with db._get_conn() as conn:
+                    conn.execute('ANALYZE')
+                    conn.commit()
+            for given in (project, None):
+                for after in (None, (0, 1000.0, 's1')):
+                    with self.subTest(analysed=analysed, project=given, after=after):
+                        self.assertTrue(history.session_page(Traced(), project=given, after=after))
+                        plan = [row[3] for row in self.rows(db, 'EXPLAIN QUERY PLAN ' + said[-1])]
+                        self.assertEqual(plan[0], 'SEARCH sessions USING INDEX sessions_of_project (project_id=?)')
+                        self.assertFalse([step for step in plan if 'sessions_recent' in step or 'SCAN' in step])
+
+
 class ProjectTests(StoreCase):
     def setUp(self):
         super().setUp()
@@ -108,7 +142,8 @@ class ProjectTests(StoreCase):
         self.assertTrue(created)
         self.assertEqual({key: value for key, value in made.items() if key != 'id'}, {
             'name': 'Tureen', 'description': 'A', 'folder': '/a', 'folders': ['/b'], 'defaults': {}, 'created_at': 5,
-            'updated_at': 5, 'archived_at': None, 'last_active_at': None, 'collections': []})
+            'updated_at': 5, 'archived_at': None, 'last_active_at': None, 'collections': [],
+            'sessions': 0, 'drafts': 0})
         self.assertEqual((self.projects.get(made['id']), self.projects.named('TUREEN')), (made, made))
         self.assertEqual((self.projects.get('gone'), self.projects.named('gone')), (None, None))
         changed, created = self.projects.put({'description': 'B'}, made['id'], archived=True, at=6)

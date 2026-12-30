@@ -8,6 +8,7 @@ here, until Continue moves it to the history."""
 from gettext import gettext as _
 import re
 import unicodedata
+from typing import Any
 
 
 CATEGORIES = ('drafts', 'pinned', 'chat', 'comparison', 'conversation', 'decision', 'image', 'agent')
@@ -28,6 +29,8 @@ ACTIVITY_KINDS = ('tool',)
 # Rows of a group shown before Show more; one more is read, to know whether there are more.
 SHOWN = 5
 COMPLETIONS = 8
+# `session_page` with nothing said of a project, which None says something of.
+ANY_PROJECT: Any = object()
 
 
 def display_chat_title(title):
@@ -35,9 +38,17 @@ def display_chat_title(title):
     return _('New Chat') if title == 'New Chat' else title
 
 
-def _words(text):
+def folded_words(text):
+    """The words of a text or of a query, case and accents aside."""
     normalized = unicodedata.normalize('NFD', text.casefold())
     return re.findall(r'\w+', ''.join(c for c in normalized if not unicodedata.combining(c)))
+
+
+def words_begin(needles, text):
+    """Whether each of the words `needles` (`folded_words` of a query; none finds nothing) begins a word of `text`, whatever
+    their case and accents."""
+    words = folded_words(text or '')
+    return bool(needles) and all(any(word.startswith(needle) for word in words) for needle in needles)
 
 
 def match_expression(query):
@@ -141,11 +152,8 @@ def list_drafts(connections, query='', modes=None, expanded=False):
 
 
 def _drafts(conn, query, modes, limit, field='d.text', after=None):
-    needles = _words(query)
-    def matches(text):
-        words = _words(text or '')
-        return bool(needles) and all(any(word.startswith(needle) for word in words) for needle in needles)
-    conn.create_function('draft_matches', 1, matches, deterministic=True)
+    needles = folded_words(query)
+    conn.create_function('draft_matches', 1, lambda text: words_begin(needles, text), deterministic=True)
     # A draft with no text yet is named by the questions it holds, if any.
     named = '''substr(CASE WHEN length(trim(d.text))>0 THEN d.text ELSE coalesce(
             (SELECT group_concat(q.key,', ') FROM json_each(d.settings,'$.questions') q),'') END,1,80) AS title'''
@@ -221,14 +229,19 @@ def listed_sessions(connections, kinds=None, until=None):
             (*kinds, HISTORY, float('inf') if until is None else until))]
 
 
-def session_page(connections, kinds=None, pinned=None, origin=None, after=None, limit=50):
+def session_page(connections, kinds=None, pinned=None, origin=None, after=None, limit=50, project=ANY_PROJECT):
     """Sessions of `kinds` newest made first, `limit` of them after the (created_at, id) `after`, and one more if there
     is one: a session's place never moves, so a listing read in pages while sessions are written sees each that
     stays exactly once. Each row is the session's whole row. `kinds` are the listed ones and `tool`; without, every
     listed kind, and `tool` too when every origin asked is the activity's (`ACTIVITY`). `origin` is one origin or a
     list of them (the Activity window's `cli` and `mcp` together); without, every origin but a quick ask's, which is
-    never listed."""
-    origins = LISTABLE if origin is None else (origin,) if isinstance(origin, str) else tuple(origin)
+    never listed.
+
+    With `project`, the sessions of that project, or with None those in none: without `origin` the history's alone, the
+    pinned first and then the one last active first, after the (is_pinned, updated_at, id) `after`. A session that is
+    active or pinned while such a list is read in pages moves in it, so its reader reads it anew when it hears of that."""
+    of_project = project is not ANY_PROJECT
+    origins = ((HISTORY,) if of_project else LISTABLE) if origin is None else (origin,) if isinstance(origin, str) else tuple(origin)
     origins = tuple(each for each in origins if each in LISTABLE)
     if kinds is None:
         kinds = LISTED + (ACTIVITY_KINDS if origin is not None and origins and all(each in ACTIVITY for each in origins)
@@ -240,12 +253,21 @@ def session_page(connections, kinds=None, pinned=None, origin=None, after=None, 
         values.append(int(bool(pinned)))
     conditions.append(f'origin IN {_marks(origins)}')
     values += origins
-    if after is not None:
+    table, order = 'sessions', 'created_at DESC,id DESC'
+    if of_project:
+        # The project's own index, named: with statistics SQLite may walk every session by `sessions_recent` instead.
+        table, order = 'sessions INDEXED BY sessions_of_project', 'is_pinned DESC,updated_at DESC,id'
+        conditions.append('project_id IS ?')
+        values.append(project)
+        if after is not None:
+            conditions.append('(is_pinned<? OR (is_pinned=? AND (updated_at<? OR (updated_at=? AND id>?))))')
+            values += [after[0], after[0], after[1], after[1], after[2]]
+    elif after is not None:
         conditions.append('(created_at<? OR (created_at=? AND id<?))')
         values += [after[0], after[0], after[1]]
     with connections.connection() as conn:
         return [dict(row) for row in conn.execute(
-            f'SELECT * FROM sessions WHERE {" AND ".join(conditions)} ORDER BY created_at DESC,id DESC LIMIT ?',
+            f'SELECT * FROM {table} WHERE {" AND ".join(conditions)} ORDER BY {order} LIMIT ?',
             (*values, limit + 1))]
 
 

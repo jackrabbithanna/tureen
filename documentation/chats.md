@@ -324,7 +324,7 @@ A chat with [earlier versions](#earlier-versions) exports its current turns only
 
 ## Navigation
 
-The header switches between five sections: **Chats**, **Decisions**, **Images**, **Agents**, and **Knowledge**. Chats, Decisions, Images, and [Agents](agents.md) each have their own tabs and their own sidebar, with its own search and its own Drafts and Pinned groups. Starting or reopening a decision, an image, or an agent run shows its section.
+The header switches between six sections: **Projects**, **Chats**, **Decisions**, **Images**, **Agents**, and **Knowledge**. Chats, Decisions, Images, and [Agents](agents.md) each have their own tabs and their own sidebar, with its own search and its own Drafts and Pinned groups. Starting or reopening a decision, an image, or an agent run shows its section.
 
 - Tabs can be reordered and show a loading indicator while a response is running.
 - Sidebars collapse on narrow windows.

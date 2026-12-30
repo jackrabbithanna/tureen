@@ -174,7 +174,7 @@ Export your settings, rules, allowed models, roles, hosts, MCP servers, and gran
 
 ### A native GNOME app
 
-Built with GTK4 and Libadwaita: adaptive layouts for narrow windows, separate sections for Chats, Decisions, Images, Agents, and Knowledge, keyboard shortcuts, and 14 interface languages.
+Built with GTK4 and Libadwaita: adaptive layouts for narrow windows, separate sections for Projects, Chats, Decisions, Images, Agents, and Knowledge, keyboard shortcuts, and 14 interface languages.
 
 See the [full documentation](documentation/README.md) for every feature in detail.
 

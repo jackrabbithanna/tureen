@@ -115,12 +115,16 @@ class SessionCalls(own.Part):
         """`sessions/list`: the listed sessions, newest made first, a page at a time. A session keeps its place
         however it changes, so pages read while others write see each session that stays exactly once. `origin` is
         one origin or a list of them (the activity's two, `cli` and `mcp`, in one list); without, every origin but a
-        quick ask's (`quick`), which no listing shows."""
+        quick ask's (`quick`), which no listing shows. With `projectId`, the history's sessions of that project (null: those
+        in none), the pinned first and then the one last active first (`history.session_page`); an origin asked beside
+        it stands."""
         params = own.params('sessions/list', self._in(params or {}))
-        limit = params.get('limit', own.PAGE)
-        rows = history.session_page(self.connections, params.get('kinds'), params.get('pinned'),
-                                    params.get('origin'), own.read_cursor(params.get('cursor'), (float, str)), limit)
-        rows, following = own.page(rows, limit, lambda row: (float(row['created_at']), row['id']))
+        limit, of_project = params.get('limit', own.PAGE), 'projectId' in params
+        after = own.read_cursor(params.get('cursor'), (int, float, str) if of_project else (float, str))
+        rows = history.session_page(self.connections, params.get('kinds'), params.get('pinned'), params.get('origin'),
+                                    after, limit, **({'project': params['projectId']} if of_project else {}))
+        rows, following = own.page(rows, limit, lambda row: (
+            *((int(row['is_pinned']), float(row['updated_at'])) if of_project else (float(row['created_at']),)), row['id']))
         return self._out(dict({'sessions': [own.session(row) for row in rows]},
                               **({'nextCursor': following} if following else {})))
 

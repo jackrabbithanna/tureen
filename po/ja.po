@@ -19527,3 +19527,167 @@ msgstr[0] "他の {n} 件のセッションには、このフォルダーに終�
 msgid "{n} other session has an unfinished run in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
 msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
 msgstr[0] "他の {n} 件のセッションには、このフォルダー、その中のフォルダー、またはこれを含むフォルダーに終了していない実行があります: 「{session}」と他 {more} 件。"
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "プロジェクト"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "プロジェクトのページ"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "新しいプロジェクト"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "プロジェクトを編集"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "プロジェクトはありません"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "一致するプロジェクトはありません"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "プロジェクトを検索"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "アーカイブ済み"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "アーカイブ"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "アーカイブを解除"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "代わりにアーカイブ"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "プロジェクトを削除しますか？"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "プロジェクトは削除されませんでした"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "終わっていない実行"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "最近のセッション"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "メインフォルダー"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "フォルダーなし"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "許可…"
+
+#: src/widgets/project_page.py
+msgid "Not there any more"
+msgstr "もうありません"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "コレクションを追加…"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "コレクションを追加"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "ホームフォルダー全体を使いますか？"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "それでも使う"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "{folder} はファイルシステム全体なので、プロジェクトのフォルダーにはできません。その中のフォルダーを選んでください。"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "{folder} には Tureen 自身のデータまたは設定があるため、プロジェクトのフォルダーにはできません。"
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "このフォルダーはホームフォルダー全体であるか、それを含んでいます。プロジェクトはこれを自分のフォルダーとして保持し、それによって何かを許可することはありません。"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "プロジェクトのその他のフォルダーは最大 {most} 個です。"
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "このプロジェクトはアーカイブされています。ここで新しいセッションは始まりません。"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "「{name}」は完全に削除されます。フォルダーの中のものには触れません。"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "「{name}」で始まった実行が終わっていない間は、そのセッションが今どこにあっても削除できません。"
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "プロジェクトは、1 つの作業のセッション、フォルダー、コレクションをまとめます。名前を付け、作業にフォルダーがあれば加えてください。プロジェクトが自分からエージェントにフォルダーを許可することはありません。"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "ほか {n} 個のフォルダー"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "その他のフォルダー {n} 個"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "{n} 件のセッションは、どのプロジェクトにも属さずに残ります。"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "{n} 件の下書きは、どのプロジェクトにも属さずに残ります。"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "{n} 個のコレクションはライブラリーに残ります。"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "「{name}」という名前のプロジェクトがほかにあります。"

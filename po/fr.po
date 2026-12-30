@@ -19887,3 +19887,172 @@ msgid "{n} other session has an unfinished run in this folder, in one inside it 
 msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
 msgstr[0] "{n} autre session a une exécution non terminée dans ce dossier, dans un dossier qu’il contient ou dans un dossier qui le contient : « {session} » et {more} de plus."
 msgstr[1] "{n} autres sessions ont des exécutions non terminées dans ce dossier, dans un dossier qu’il contient ou dans un dossier qui le contient : « {session} » et {more} de plus."
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "Projets"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "Projet"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "Nouveau projet"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "Modifier le projet"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "Aucun projet"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "Aucun projet correspondant"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "Rechercher des projets"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "Archivés"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "Archiver"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "Désarchiver"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "Archiver à la place"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "Supprimer le projet ?"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "Projet non supprimé"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "Exécutions non terminées"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "Sessions récentes"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "Dossier principal"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "Aucun dossier"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "Accorder…"
+
+#: src/widgets/project_page.py
+msgid "Not there any more"
+msgstr "N’existe plus"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "Ajouter une collection…"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "Ajouter une collection"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "Utiliser tout votre dossier personnel ?"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "Utiliser quand même"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "{folder} est le système de fichiers entier, qui ne peut pas être le dossier d’un projet. Choisissez un dossier à l’intérieur."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "{folder} contient les données ou les paramètres propres à Tureen ; il ne peut donc pas être le dossier d’un projet."
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "Ce dossier est tout votre dossier personnel, ou le contient. Le projet le garde comme dossier et n’accorde rien par là."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "Un projet a au plus {most} autres dossiers."
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "Ce projet est archivé. Aucune nouvelle session n’y est commencée."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "« {name} » est supprimé définitivement. Rien n’est touché dans ses dossiers."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "« {name} » ne peut pas être supprimé tant que des exécutions commencées dans ce projet ne sont pas terminées, où que soient leurs sessions maintenant."
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "Un projet réunit les sessions, les dossiers et les collections d’un même travail. Donnez-lui un nom, et des dossiers si le travail en a. Il n’accorde de lui-même aucun dossier à un agent."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "et {n} autre dossier"
+msgstr[1] "et {n} autres dossiers"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "{n} autre dossier"
+msgstr[1] "{n} autres dossiers"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "{n} session reste, dans aucun projet."
+msgstr[1] "{n} sessions restent, dans aucun projet."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "{n} brouillon reste, dans aucun projet."
+msgstr[1] "{n} brouillons restent, dans aucun projet."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "{n} collection reste dans la bibliothèque."
+msgstr[1] "{n} collections restent dans la bibliothèque."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "Un autre projet s’appelle « {name} »."

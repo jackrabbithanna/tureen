@@ -19947,3 +19947,177 @@ msgid_plural "{n} other sessions have unfinished runs in this folder, in one ins
 msgstr[0] "{n} інший сеанс має незавершений запуск у цій теці, у теці всередині неї або в теці, що її містить: «{session}» і ще {more}."
 msgstr[1] "{n} інші сеанси мають незавершені запуски в цій теці, у теці всередині неї або в теці, що її містить: «{session}» і ще {more}."
 msgstr[2] "{n} інших сеансів мають незавершені запуски в цій теці, у теці всередині неї або в теці, що її містить: «{session}» і ще {more}."
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "Проєкти"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "Проєкт"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "Новий проєкт"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "Редагувати проєкт"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "Немає проєктів"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "Немає відповідних проєктів"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "Шукати проєкти"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "Заархівовані"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "Заархівувати"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "Розархівувати"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "Натомість заархівувати"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "Видалити проєкт?"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "Проєкт не видалено"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "Незавершені запуски"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "Нещодавні сеанси"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "Основна тека"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "Без теки"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "Надати…"
+
+#: src/widgets/project_page.py
+msgid "Not there any more"
+msgstr "Більше не існує"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "Додати колекцію…"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "Додати колекцію"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "Використати всю вашу домашню теку?"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "Усе одно використати"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "{folder} — це вся файлова система, яка не може бути текою проєкту. Виберіть теку всередині неї."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "{folder} містить власні дані або налаштування Tureen, тому не може бути текою проєкту."
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "Ця тека є всією вашою домашньою текою або містить її. Проєкт зберігає її як свою теку й нічого цим не надає."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "Проєкт має щонайбільше {most} додаткових тек."
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "Цей проєкт заархівовано. Нові сеанси в ньому не починаються."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "«{name}» буде видалено назавжди. У його теках нічого не зміниться."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "«{name}» не можна видалити, поки не завершилися запуски, що почалися в ньому, хоч би де зараз були їхні сеанси."
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "Проєкт тримає разом сеанси, теки й колекції однієї роботи. Дайте йому назву, а якщо робота має теки, то й теки. Сам собою він не надає агентові жодної теки."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "і ще {n} тека"
+msgstr[1] "і ще {n} теки"
+msgstr[2] "і ще {n} тек"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "Ще {n} тека"
+msgstr[1] "Ще {n} теки"
+msgstr[2] "Ще {n} тек"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "{n} сеанс залишиться, без проєкту."
+msgstr[1] "{n} сеанси залишаться, без проєкту."
+msgstr[2] "{n} сеансів залишиться, без проєкту."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "{n} чернетка залишиться, без проєкту."
+msgstr[1] "{n} чернетки залишаться, без проєкту."
+msgstr[2] "{n} чернеток залишиться, без проєкту."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "{n} колекція залишиться в бібліотеці."
+msgstr[1] "{n} колекції залишаться в бібліотеці."
+msgstr[2] "{n} колекцій залишиться в бібліотеці."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "Інший проєкт має назву «{name}»."

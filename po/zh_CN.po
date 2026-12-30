@@ -19513,3 +19513,167 @@ msgstr[0] "另有 {n} 个会话在此文件夹中有未结束的运行：“{ses
 msgid "{n} other session has an unfinished run in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
 msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
 msgstr[0] "另有 {n} 个会话在此文件夹、其中的文件夹或包含它的文件夹中有未结束的运行：“{session}”和另外 {more} 个。"
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "项目"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "项目页面"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "新建项目"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "编辑项目"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "没有项目"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "没有匹配的项目"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "搜索项目"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "已归档"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "归档"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "取消归档"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "改为归档"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "删除项目？"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "项目未删除"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "尚未结束的运行"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "最近的会话"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "主要文件夹"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "无文件夹"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "授予…"
+
+#: src/widgets/project_page.py
+msgid "Not there any more"
+msgstr "已不存在"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "添加集合…"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "添加集合"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "使用您的整个主文件夹？"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "仍然使用"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "{folder} 是整个文件系统，不能作为项目的文件夹。请选择其中的一个文件夹。"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "{folder} 包含 Tureen 自己的数据或设置，因此不能作为项目的文件夹。"
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "此文件夹是您的整个主文件夹，或包含它。项目将其保留为自己的文件夹，并不因此授予任何权限。"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "一个项目最多有 {most} 个其他文件夹。"
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "此项目已归档。其中不会开始新的会话。"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "“{name}”将被永久删除。其文件夹中的内容不受影响。"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "只要在“{name}”中开始的运行尚未结束，无论其会话现在在哪里，都无法删除它。"
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "项目把一项工作的会话、文件夹和集合放在一起。请为它命名；如果这项工作有文件夹，也请添加。它本身不会向智能体授予任何文件夹。"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "以及另外 {n} 个文件夹"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "另外 {n} 个文件夹"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "{n} 个会话会保留，不属于任何项目。"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "{n} 个草稿会保留，不属于任何项目。"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "{n} 个集合会保留在知识库中。"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "另一个项目名为“{name}”。"

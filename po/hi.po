@@ -19782,3 +19782,172 @@ msgid "{n} other session has an unfinished run in this folder, in one inside it 
 msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
 msgstr[0] "{n} दूसरे सत्र का अधूरा रन इस फ़ोल्डर में, इसके अंदर के या इसे समेटने वाले फ़ोल्डर में है: “{session}” और {more} अन्य।"
 msgstr[1] "{n} दूसरे सत्रों के अधूरे रन इस फ़ोल्डर में, इसके अंदर के या इसे समेटने वाले फ़ोल्डर में हैं: “{session}” और {more} अन्य।"
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "प्रोजेक्ट"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "प्रोजेक्ट का पेज"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "नया प्रोजेक्ट"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "प्रोजेक्ट संपादित करें"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "कोई प्रोजेक्ट नहीं"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "कोई मेल खाता प्रोजेक्ट नहीं"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "प्रोजेक्ट खोजें"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "संग्रहीत"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "संग्रहीत करें"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "संग्रह से निकालें"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "इसके बजाय संग्रहीत करें"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "प्रोजेक्ट हटाएँ?"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "प्रोजेक्ट नहीं हटाया गया"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "अधूरे रन"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "हाल के सत्र"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "मुख्य फ़ोल्डर"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "कोई फ़ोल्डर नहीं"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "दें…"
+
+#: src/widgets/project_page.py
+msgid "Not there any more"
+msgstr "अब वहाँ नहीं है"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "संग्रह जोड़ें…"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "संग्रह जोड़ें"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "अपना पूरा होम फ़ोल्डर इस्तेमाल करें?"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "फिर भी इस्तेमाल करें"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "{folder} पूरा फ़ाइल सिस्टम है, जो किसी प्रोजेक्ट का फ़ोल्डर नहीं हो सकता। उसके भीतर का कोई फ़ोल्डर चुनें।"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "{folder} में Tureen का अपना डेटा या सेटिंग्स हैं, इसलिए यह किसी प्रोजेक्ट का फ़ोल्डर नहीं हो सकता।"
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "यह फ़ोल्डर आपका पूरा होम फ़ोल्डर है या उसे रखता है। प्रोजेक्ट इसे अपने फ़ोल्डर के रूप में रखता है और इससे कुछ भी नहीं देता।"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "एक प्रोजेक्ट में अधिकतम {most} और फ़ोल्डर होते हैं।"
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "यह प्रोजेक्ट संग्रहीत है। इसमें कोई नया सत्र शुरू नहीं होता।"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "“{name}” हमेशा के लिए हट जाता है। उसके फ़ोल्डरों में कुछ नहीं छुआ जाता।"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "“{name}” को तब तक हटाया नहीं जा सकता जब तक उसमें शुरू हुए रन अधूरे हैं, चाहे उनके सत्र अब कहीं भी हों।"
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "प्रोजेक्ट एक काम के सत्रों, फ़ोल्डरों और संग्रहों को साथ रखता है। उसे एक नाम दें, और काम के फ़ोल्डर हों तो वे भी। वह अपने आप किसी एजेंट को कोई फ़ोल्डर नहीं देता।"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "और {n} अतिरिक्त फ़ोल्डर"
+msgstr[1] "और {n} अतिरिक्त फ़ोल्डर"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "{n} अतिरिक्त फ़ोल्डर"
+msgstr[1] "{n} अतिरिक्त फ़ोल्डर"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "{n} सत्र रहता है, किसी प्रोजेक्ट में नहीं।"
+msgstr[1] "{n} सत्र रहते हैं, किसी प्रोजेक्ट में नहीं।"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "{n} मसौदा रहता है, किसी प्रोजेक्ट में नहीं।"
+msgstr[1] "{n} मसौदे रहते हैं, किसी प्रोजेक्ट में नहीं।"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "{n} संग्रह पुस्तकालय में रहता है।"
+msgstr[1] "{n} संग्रह पुस्तकालय में रहते हैं।"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "किसी दूसरे प्रोजेक्ट का नाम “{name}” है।"

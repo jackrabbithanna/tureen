@@ -20211,3 +20211,192 @@ msgstr[2] "جلستان أخريان لهما تشغيل غير منتهٍ في 
 msgstr[3] "{n} جلسات أخرى لها تشغيل غير منتهٍ في هذا المجلد أو في مجلد داخله أو في مجلد يحتويه: «{session}» و{more} غيرها."
 msgstr[4] "{n} جلسة أخرى لها تشغيل غير منتهٍ في هذا المجلد أو في مجلد داخله أو في مجلد يحتويه: «{session}» و{more} غيرها."
 msgstr[5] "{n} جلسة أخرى لها تشغيل غير منتهٍ في هذا المجلد أو في مجلد داخله أو في مجلد يحتويه: «{session}» و{more} غيرها."
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "المشاريع"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "المشروع"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "مشروع جديد"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "تعديل المشروع"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "لا توجد مشاريع"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "لا توجد مشاريع مطابقة"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "البحث في المشاريع"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "المؤرشفة"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "أرشفة"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "إلغاء الأرشفة"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "الأرشفة بدلًا من ذلك"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "حذف المشروع؟"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "لم يُحذف المشروع"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "عمليات تشغيل لم تنتهِ"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "الجلسات الأخيرة"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "المجلد الرئيسي"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "بلا مجلد"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "منح…"
+
+#: src/widgets/project_page.py
+msgid "Not there any more"
+msgstr "لم يعد موجودًا"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "إضافة مجموعة…"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "إضافة مجموعة"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "استخدام مجلد المنزل بأكمله؟"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "الاستخدام على أي حال"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "{folder} هو نظام الملفات كله، ولا يمكن أن يكون مجلدًا لمشروع. اختر مجلدًا داخله."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "يحتوي {folder} على بيانات Tureen أو إعداداته الخاصة، لذا لا يمكن أن يكون مجلدًا لمشروع."
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "هذا المجلد هو مجلد المنزل بأكمله أو يحتوي عليه. يحتفظ به المشروع مجلدًا له، ولا يمنح بذلك أي شيء."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "للمشروع {most} من المجلدات الأخرى على الأكثر."
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "هذا المشروع مؤرشف. لا تبدأ فيه أي جلسة جديدة."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "يُحذف «{name}» نهائيًا. لا يُمَس أي شيء في مجلداته."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "لا يمكن حذف «{name}» ما دامت عمليات بدأت فيه لم تنتهِ، أينما كانت جلساتها الآن."
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "يجمع المشروع جلسات عمل واحد ومجلداته ومجموعاته. أعطه اسمًا، ومجلدات إن كان للعمل مجلدات. وهو لا يمنح أي وكيل أي مجلد من تلقاء نفسه."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "ولا مجلدات أخرى ({n})"
+msgstr[1] "ومجلد آخر ({n})"
+msgstr[2] "ومجلدان آخران ({n})"
+msgstr[3] "و{n} مجلدات أخرى"
+msgstr[4] "و{n} مجلدًا آخر"
+msgstr[5] "و{n} مجلد آخر"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "لا مجلدات أخرى ({n})"
+msgstr[1] "مجلد آخر ({n})"
+msgstr[2] "مجلدان آخران ({n})"
+msgstr[3] "{n} مجلدات أخرى"
+msgstr[4] "{n} مجلدًا آخر"
+msgstr[5] "{n} مجلد آخر"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "لا تبقى أي جلسة ({n}) بلا مشروع."
+msgstr[1] "تبقى جلسة واحدة ({n}) بلا مشروع."
+msgstr[2] "تبقى جلستان ({n}) بلا مشروع."
+msgstr[3] "تبقى {n} جلسات بلا مشروع."
+msgstr[4] "تبقى {n} جلسة بلا مشروع."
+msgstr[5] "تبقى {n} جلسة بلا مشروع."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "لا تبقى أي مسودة ({n}) بلا مشروع."
+msgstr[1] "تبقى مسودة واحدة ({n}) بلا مشروع."
+msgstr[2] "تبقى مسودتان ({n}) بلا مشروع."
+msgstr[3] "تبقى {n} مسودات بلا مشروع."
+msgstr[4] "تبقى {n} مسودة بلا مشروع."
+msgstr[5] "تبقى {n} مسودة بلا مشروع."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "لا تبقى أي مجموعة ({n}) في المكتبة."
+msgstr[1] "تبقى مجموعة واحدة ({n}) في المكتبة."
+msgstr[2] "تبقى مجموعتان ({n}) في المكتبة."
+msgstr[3] "تبقى {n} مجموعات في المكتبة."
+msgstr[4] "تبقى {n} مجموعة في المكتبة."
+msgstr[5] "تبقى {n} مجموعة في المكتبة."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "يوجد مشروع آخر باسم «{name}»."

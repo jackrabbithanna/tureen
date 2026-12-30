@@ -19530,3 +19530,167 @@ msgstr[0] "다른 세션 {n}개에 이 폴더에서 끝나지 않은 실행이 �
 msgid "{n} other session has an unfinished run in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
 msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
 msgstr[0] "다른 세션 {n}개에 이 폴더, 그 안의 폴더 또는 이를 포함하는 폴더에서 끝나지 않은 실행이 있습니다: “{session}” 외 {more}개."
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "프로젝트"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "프로젝트 페이지"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "새 프로젝트"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "프로젝트 편집"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "프로젝트 없음"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "일치하는 프로젝트 없음"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "프로젝트 검색"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "보관됨"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "보관"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "보관 해제"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "대신 보관"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "프로젝트를 삭제할까요?"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "프로젝트가 삭제되지 않음"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "끝나지 않은 실행"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "최근 세션"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "기본 폴더"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "폴더 없음"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "허용…"
+
+#: src/widgets/project_page.py
+msgid "Not there any more"
+msgstr "더 이상 없음"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "컬렉션 추가…"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "컬렉션 추가"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "홈 폴더 전체를 사용할까요?"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "그래도 사용"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "{folder}은(는) 파일 시스템 전체이므로 프로젝트의 폴더가 될 수 없습니다. 그 안의 폴더를 고르세요."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "{folder}에는 Tureen 자체의 데이터나 설정이 있어 프로젝트의 폴더가 될 수 없습니다."
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "이 폴더는 홈 폴더 전체이거나 홈 폴더 전체를 포함합니다. 프로젝트는 이를 자기 폴더로 두며, 그것으로 아무것도 허용하지 않습니다."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "프로젝트의 추가 폴더는 최대 {most}개입니다."
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "이 프로젝트는 보관되어 있습니다. 여기서 새 세션이 시작되지 않습니다."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "“{name}”이(가) 완전히 삭제됩니다. 폴더 안의 것은 건드리지 않습니다."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "“{name}”에서 시작된 실행이 끝나지 않은 동안에는 그 세션이 지금 어디에 있든 삭제할 수 없습니다."
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "프로젝트는 한 작업의 세션, 폴더, 컬렉션을 한데 모읍니다. 이름을 붙이고, 작업에 폴더가 있으면 추가하세요. 프로젝트가 스스로 에이전트에게 폴더를 허용하지는 않습니다."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "외 폴더 {n}개"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "추가 폴더 {n}개"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "세션 {n}개는 어느 프로젝트에도 속하지 않은 채 남습니다."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "초안 {n}개는 어느 프로젝트에도 속하지 않은 채 남습니다."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "컬렉션 {n}개는 라이브러리에 남습니다."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "다른 프로젝트의 이름이 “{name}”입니다."

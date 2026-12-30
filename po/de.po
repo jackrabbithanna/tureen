@@ -19886,3 +19886,172 @@ msgid "{n} other session has an unfinished run in this folder, in one inside it 
 msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
 msgstr[0] "{n} andere Sitzung hat einen nicht beendeten Lauf in diesem Ordner, in einem darin oder in einem, der ihn enthält: „{session}“ und {more} weitere."
 msgstr[1] "{n} andere Sitzungen haben nicht beendete Läufe in diesem Ordner, in einem darin oder in einem, der ihn enthält: „{session}“ und {more} weitere."
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "Projekte"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "Projekt"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "Neues Projekt"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "Projekt bearbeiten"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "Keine Projekte"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "Keine passenden Projekte"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "Projekte suchen"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "Archiviert"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "Archivieren"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "Aus dem Archiv holen"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "Stattdessen archivieren"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "Projekt löschen?"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "Projekt nicht gelöscht"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "Nicht beendete Läufe"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "Letzte Sitzungen"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "Hauptordner"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "Kein Ordner"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "Freigeben …"
+
+#: src/widgets/project_page.py
+msgid "Not there any more"
+msgstr "Nicht mehr vorhanden"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "Sammlung hinzufügen …"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "Sammlung hinzufügen"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "Ihren gesamten Persönlichen Ordner verwenden?"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "Trotzdem verwenden"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "{folder} ist das ganze Dateisystem, das nicht der Ordner eines Projekts sein kann. Wählen Sie einen Ordner darin."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "{folder} enthält Tureens eigene Daten oder Einstellungen und kann daher nicht der Ordner eines Projekts sein."
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "Dieser Ordner ist Ihr gesamter Persönlicher Ordner oder enthält ihn. Das Projekt behält ihn als seinen Ordner und gibt damit nichts frei."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "Ein Projekt hat höchstens {most} weitere Ordner."
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "Dieses Projekt ist archiviert. In ihm wird keine neue Sitzung begonnen."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "„{name}“ wird endgültig gelöscht. In seinen Ordnern wird nichts angerührt."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "„{name}“ kann nicht gelöscht werden, solange Läufe, die darin begonnen haben, nicht beendet sind, wo immer ihre Sitzungen jetzt sind."
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "Ein Projekt hält die Sitzungen, die Ordner und die Sammlungen einer Arbeit zusammen. Geben Sie ihm einen Namen und Ordner, falls die Arbeit welche hat. Von sich aus gibt es keinem Agenten einen Ordner frei."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "und {n} weiterer Ordner"
+msgstr[1] "und {n} weitere Ordner"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "{n} weiterer Ordner"
+msgstr[1] "{n} weitere Ordner"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "{n} Sitzung bleibt, in keinem Projekt."
+msgstr[1] "{n} Sitzungen bleiben, in keinem Projekt."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "{n} Entwurf bleibt, in keinem Projekt."
+msgstr[1] "{n} Entwürfe bleiben, in keinem Projekt."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "{n} Sammlung bleibt in der Bibliothek."
+msgstr[1] "{n} Sammlungen bleiben in der Bibliothek."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "Ein anderes Projekt heißt „{name}“."

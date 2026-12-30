@@ -211,8 +211,8 @@ class SidebarUITests(unittest.TestCase):
     def test_decisions_and_images_have_their_own_sections_sidebars_and_tabs(self):
         window, first = self.sidebar()
         names = [page.get_name() for page in window.section_stack.get_pages()]
-        self.assertEqual(names, ['chats', 'decisions', 'images', 'agents', 'knowledge'])
-        self.assertEqual([window.section_stack.get_page(window.sections[n].split_view).get_title() for n in names[:4]],
+        self.assertEqual(names, ['projects', 'chats', 'decisions', 'images', 'agents', 'knowledge'])
+        self.assertEqual([window.section_stack.get_page(window.sections[n].split_view).get_title() for n in names[1:5]],
                          ['Chats', 'Decisions', 'Images', 'Agents'])
         self.assertEqual(window.history.categories, ('drafts', 'pinned', 'chat', 'comparison', 'conversation'))
         self.assertEqual(window.sections['decisions'].history.categories, ('drafts', 'pinned', 'decision'))

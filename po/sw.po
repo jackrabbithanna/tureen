@@ -19840,3 +19840,172 @@ msgid "{n} other session has an unfinished run in this folder, in one inside it 
 msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
 msgstr[0] "Kipindi kingine {n} kina uendeshaji ambao haujakamilika katika folda hii, katika iliyo ndani yake au katika iliyo na folda hii: “{session}” na {more} zaidi."
 msgstr[1] "Vipindi vingine {n} vina uendeshaji ambao haujakamilika katika folda hii, katika iliyo ndani yake au katika iliyo na folda hii: “{session}” na {more} zaidi."
+
+#: src/window.py src/widgets/projects_view.py
+msgid "Projects"
+msgstr "Miradi"
+
+#: src/widgets/projects_view.py
+msgid "Project"
+msgstr "Mradi"
+
+#: src/widgets/project_dialogs.py src/widgets/projects_view.py
+msgid "New Project"
+msgstr "Mradi Mpya"
+
+#: src/widgets/project_dialogs.py
+msgid "Edit Project"
+msgstr "Hariri Mradi"
+
+#: src/widgets/projects_view.py
+msgid "No Projects"
+msgstr "Hakuna Miradi"
+
+#: src/widgets/projects_view.py
+msgid "No Matching Projects"
+msgstr "Hakuna Miradi Inayolingana"
+
+#: src/widgets/projects_view.py
+msgid "Search projects"
+msgstr "Tafuta miradi"
+
+#: src/widgets/projects_view.py
+msgid "Archived"
+msgstr "Iliyo kwenye kumbukumbu"
+
+#: src/widgets/project_page.py
+msgid "Archive"
+msgstr "Hifadhi kwenye Kumbukumbu"
+
+#: src/widgets/project_page.py
+msgid "Unarchive"
+msgstr "Ondoa kwenye Kumbukumbu"
+
+#: src/widgets/project_dialogs.py
+msgid "Archive Instead"
+msgstr "Hifadhi kwenye Kumbukumbu Badala Yake"
+
+#: src/widgets/project_page.py
+msgid "Delete Project?"
+msgstr "Futa Mradi?"
+
+#: src/widgets/project_dialogs.py
+msgid "Project Not Deleted"
+msgstr "Mradi Haukufutwa"
+
+#: src/widgets/project_dialogs.py
+msgid "Unfinished Runs"
+msgstr "Uendeshaji Ambao Haujaisha"
+
+#: src/widgets/project_page.py
+msgid "Recent Sessions"
+msgstr "Vipindi vya Hivi Karibuni"
+
+#: src/widgets/project_dialogs.py
+msgid "Main Folder"
+msgstr "Folda Kuu"
+
+#: src/widgets/project_dialogs.py src/widgets/project_page.py
+msgid "No Folder"
+msgstr "Hakuna Folda"
+
+#: src/widgets/project_page.py
+msgid "Grant…"
+msgstr "Ruhusu…"
+
+#: src/widgets/project_page.py
+msgid "Not there any more"
+msgstr "Haipo tena"
+
+#: src/widgets/project_page.py
+msgid "Add Collection…"
+msgstr "Ongeza Mkusanyiko…"
+
+#: src/widgets/project_dialogs.py
+msgid "Add Collection"
+msgstr "Ongeza Mkusanyiko"
+
+#: src/widgets/project_dialogs.py
+msgid "Use Your Whole Home Folder?"
+msgstr "Tumia Folda Yako Yote ya Nyumbani?"
+
+#: src/widgets/project_dialogs.py
+msgid "Use All the Same"
+msgstr "Tumia Hata Hivyo"
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} is the whole file system, which cannot be a project’s folder. Choose a folder inside it."
+msgstr "{folder} ni mfumo mzima wa faili, ambao hauwezi kuwa folda ya mradi. Chagua folda iliyo ndani yake."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "{folder} holds Tureen’s own data or settings, so it cannot be a project’s folder."
+msgstr "{folder} ina data au mipangilio ya Tureen yenyewe, kwa hiyo haiwezi kuwa folda ya mradi."
+
+#: src/widgets/project_dialogs.py
+msgid "This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that."
+msgstr "Folda hii ni folda yako yote ya nyumbani au inaibeba. Mradi unaiweka kama folda yake na hauruhusu chochote kwa hilo."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "A project has at most {most} further folders."
+msgstr "Mradi una folda zaidi {most} kwa wingi."
+
+#: src/widgets/project_page.py
+msgid "This project is archived. No new session is started in it."
+msgstr "Mradi huu uko kwenye kumbukumbu. Hakuna kipindi kipya kinachoanzishwa ndani yake."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "“{name}” is deleted for good. Nothing in its folders is touched."
+msgstr "“{name}” unafutwa kabisa. Hakuna kinachoguswa katika folda zake."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "“{name}” cannot be deleted while runs that began in it are unfinished, wherever their sessions are now."
+msgstr "“{name}” hauwezi kufutwa wakati uendeshaji ulioanza ndani yake haujaisha, popote vipindi vyake vilipo sasa."
+
+#: src/widgets/projects_view.py
+msgid "A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and folders if the work has any. It grants no folder to an agent by itself."
+msgstr "Mradi huweka pamoja vipindi, folda na mikusanyiko ya kazi moja. Upe jina, na folda ikiwa kazi inazo. Wenyewe hauruhusu folda yoyote kwa wakala."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "and {n} further folder"
+msgid_plural "and {n} further folders"
+msgstr[0] "na folda {n} zaidi"
+msgstr[1] "na folda {n} zaidi"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} further folder"
+msgid_plural "{n} further folders"
+msgstr[0] "Folda {n} zaidi"
+msgstr[1] "Folda {n} zaidi"
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} session stays, in no project."
+msgid_plural "{n} sessions stay, in no project."
+msgstr[0] "Kipindi {n} kinabaki, bila mradi."
+msgstr[1] "Vipindi {n} vinabaki, bila mradi."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} draft stays, in no project."
+msgid_plural "{n} drafts stay, in no project."
+msgstr[0] "Rasimu {n} inabaki, bila mradi."
+msgstr[1] "Rasimu {n} zinabaki, bila mradi."
+
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "{n} collection stays in the library."
+msgid_plural "{n} collections stay in the library."
+msgstr[0] "Mkusanyiko {n} unabaki kwenye maktaba."
+msgstr[1] "Mikusanyiko {n} inabaki kwenye maktaba."
+
+#: src/widgets/project_dialogs.py
+#, python-brace-format
+msgid "Another project is named “{name}”."
+msgstr "Mradi mwingine unaitwa “{name}”."
