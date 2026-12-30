@@ -19603,7 +19603,7 @@ msgstr "폴더 없음"
 msgid "Grant…"
 msgstr "허용…"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "더 이상 없음"
 
@@ -19694,3 +19694,43 @@ msgstr[0] "컬렉션 {n}개는 라이브러리에 남습니다."
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "다른 프로젝트의 이름이 “{name}”입니다."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "사용한 폴더에서…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "사용한 폴더에서"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "프로젝트 만들기"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "에이전트 세션 {n}개"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "선택한 각 폴더가 프로젝트가 되고, 그 폴더에서 작업하며 어느 프로젝트에도 속하지 않은 에이전트 세션이 그 프로젝트로 옮겨집니다. 이것으로 폴더가 허용되지는 않습니다."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "제안할 폴더가 없습니다. 프로젝트 밖에 작업 폴더가 있는 에이전트 세션이 없습니다."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "가장 최근에 사용한 폴더 {most}개만 표시됩니다."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "선택한 폴더 중 두 개의 이름이 같습니다."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder}은(는) 이제 다른 폴더로 연결되므로 프로젝트를 만들지 않았습니다. 목록을 다시 여세요."

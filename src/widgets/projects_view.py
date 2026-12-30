@@ -4,8 +4,8 @@ window (the window's `narrow` breakpoint sets `split`'s `collapsed`), with the h
 
 The sidebar has the active projects, the one used last first (when a session of it was last active, else when it was last
 changed), and under **Archived** the archived by name; its search looks for a name as the sessions' search looks for words.
-With none chosen the first is shown, and with none at all what a project is (`about`), which leaves room beside New Project
-for a second button.
+With none chosen the first is shown, and with none at all what a project is (`about`), with New Project and **From Folders You
+Used…** (`used_folders`), which is in the sidebar's menu too.
 
 It holds nothing of its own: the projects are the directory's, read again at each notice of them, and once a burst of
 notices of sessions and runs is over (`moved`, told by the window's link), for they order the list and are on the page. A
@@ -13,13 +13,14 @@ view that is not shown reads nothing then, and once as it is shown."""
 from gettext import gettext as _
 from typing import Any, Dict, Optional
 
-from gi.repository import Adw, GLib, GObject, Gtk
+from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
 from ..engine import own
 from ..history import folded_words, words_begin
 from .project_dialogs import ProjectDialog
 from .project_page import ProjectPage
 from .timeline import visible_line
+from .used_folders import UsedFoldersDialog
 from .workspace_section import SIDEBAR_WIDTHS
 
 ICON = 'tureen-projects-symbolic'
@@ -53,6 +54,15 @@ class ProjectsView(Adw.Bin):
         header = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False,
                                title_widget=Adw.WindowTitle(title=_('Projects')))
         header.pack_start(self.new_button)
+        menu = Gio.Menu()
+        menu.append(_('From Folders You Used…'), 'projects.from-folders')
+        self.menu_button = Gtk.MenuButton(icon_name='view-more-symbolic', tooltip_text=_('More Actions'), menu_model=menu)
+        header.pack_end(self.menu_button)
+        self.from_folders = Gio.SimpleAction.new('from-folders', None)
+        self.from_folders.connect('activate', lambda *_args: self.use_folders())
+        actions = Gio.SimpleActionGroup()
+        actions.add_action(self.from_folders)
+        self.insert_action_group('projects', actions)
         self.search = Gtk.SearchEntry(placeholder_text=_('Search projects'), margin_start=6, margin_end=6)
         self.search.connect('search-changed', lambda *_args: self._draw_list())
         self.search.connect('stop-search', lambda *_args: self.search.set_text(''))
@@ -67,6 +77,10 @@ class ProjectsView(Adw.Bin):
         self.start_button.connect('clicked', lambda *_args: self.new_project())
         self.starts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, halign=Gtk.Align.CENTER)
         self.starts.append(self.start_button)
+        self.folders_button = Gtk.Button(label=_('From Folders You Used…'), halign=Gtk.Align.CENTER, can_shrink=True,
+                                         css_classes=['pill'])
+        self.folders_button.connect('clicked', lambda *_args: self.use_folders())
+        self.starts.append(self.folders_button)
         self.about = Adw.StatusPage(title=_('Projects'), icon_name=ICON, child=self.starts, description=GLib.markup_escape_text(
             _('A project keeps together the sessions, the folders and the collections of one piece of work. Give it a name, and '
               'folders if the work has any. It grants no folder to an agent by itself.')))
@@ -112,7 +126,12 @@ class ProjectsView(Adw.Bin):
             dialog.force_close()
 
     def new_project(self) -> None:
-        self.present_dialog(ProjectDialog(self.context, None, self._made_one))
+        if self.is_sensitive():  # else the window is closing, and closed its dialogs
+            self.present_dialog(ProjectDialog(self.context, None, self._made_one))
+
+    def use_folders(self) -> None:
+        if self.is_sensitive():
+            self.present_dialog(UsedFoldersDialog(self.context, self, self._made_one))
 
     def _made_one(self, project: dict) -> None:
         if self.closed:

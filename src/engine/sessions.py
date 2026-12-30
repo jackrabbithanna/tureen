@@ -14,14 +14,14 @@ from typing import Any, Callable, Optional
 
 from .. import history
 from ..export import export_json, export_markdown, session_snapshot
-from ..project_store import ProjectError
+from ..project_store import APART, ProjectError
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
 from ..settings_registry import KEEP_DAYS, MOST_DAYS
 from . import own
 from . import records as rec
 from .errors import (ClientNotPermittedError, SessionNotFoundError, TaskNotFoundError, UnsupportedOperationError,
                      invalid)
-from .names import CLEARED_BY_AGENT, CLEARED_BY_PERSON, MCP, NOT_COMMANDS, SESSION_BUSY, WINDOW
+from .names import CLEARED_BY_AGENT, CLEARED_BY_PERSON, NOT_COMMANDS, SESSION_BUSY, WINDOW
 from .projects import move_refusal, refused
 from .feed import STOPPED, UNSUBSCRIBED, Outbox
 from .outline import KINDS, outline
@@ -349,7 +349,7 @@ class SessionCalls(own.Part):
                 if move_refusal(caller) is not None:
                     return move_refusal(caller)
                 if params['projectId'] is not None:
-                    if session['origin'] in (history.QUICK, MCP):
+                    if session['origin'] in APART:
                         return 'projectId'
                     self.project_store.check_open(params['projectId'])
             if 'origin' in params:

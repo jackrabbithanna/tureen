@@ -206,6 +206,7 @@ OWN_ACCESS = {
     # Projects (step 23): anyone may read them; only the window makes, changes or deletes one, for what a project allows its
     # runs do. Moving a session to one is the window's too (`projects.move_refusal`).
     'projects/list': READ, 'projects/get': READ, 'projects/put': WINDOW, 'projects/delete': WINDOW,
+    'projects/usedFolders': WINDOW, 'projects/fromFolders': WINDOW,
     # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so
     # that no agent's own command switches a skill on, lets its scripts run, removes one or brings one in.
     'skills/list': READ, 'skills/get': READ, 'skills/update': WRITE, 'skills/remove': WRITE,

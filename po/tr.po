@@ -19874,7 +19874,7 @@ msgstr "Klasör Yok"
 msgid "Grant…"
 msgstr "İzin Ver…"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "Artık orada değil"
 
@@ -19970,3 +19970,44 @@ msgstr[1] "{n} koleksiyon kitaplıkta kalır."
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "Başka bir projenin adı “{name}”."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "Kullandığınız Klasörlerden…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "Kullandığınız Klasörlerden"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "Proje Oluştur"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "{n} ajan oturumu"
+msgstr[1] "{n} ajan oturumu"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "İşaretlediğiniz her klasör bir proje olur ve o klasörde çalışan, hiçbir projede olmayan ajan oturumları bu projeye taşınır. Bu, hiçbir klasöre izin vermez."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "Önerilecek klasör yok: proje dışındaki hiçbir ajan oturumunun çalışma klasörü yok."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "Yalnızca en son kullanılan {most} klasör listelenir."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "İşaretli klasörlerden ikisinin adı aynı."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder} artık başka bir klasöre gidiyor, bu yüzden ondan proje oluşturulmadı. Listeyi yeniden açın."

@@ -19959,7 +19959,7 @@ msgstr "Kein Ordner"
 msgid "Grant…"
 msgstr "Freigeben …"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "Nicht mehr vorhanden"
 
@@ -20055,3 +20055,44 @@ msgstr[1] "{n} Sammlungen bleiben in der Bibliothek."
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "Ein anderes Projekt heißt „{name}“."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "Aus verwendeten Ordnern …"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "Aus verwendeten Ordnern"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "Projekte anlegen"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "{n} Agentensitzung"
+msgstr[1] "{n} Agentensitzungen"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "Jeder Ordner, den Sie ankreuzen, wird ein Projekt, und die Agentensitzungen, die darin arbeiten und in keinem Projekt sind, werden hineinverschoben. Damit wird kein Ordner freigegeben."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "Es gibt keinen Ordner anzubieten: Keine Agentensitzung außerhalb eines Projekts hat einen Arbeitsordner."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "Nur die {most} zuletzt verwendeten Ordner sind aufgeführt."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "Zwei der angekreuzten Ordner haben denselben Namen."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder} führt jetzt zu einem anderen Ordner, daher wurde kein Projekt daraus angelegt. Öffnen Sie die Liste erneut."

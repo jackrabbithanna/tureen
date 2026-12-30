@@ -226,6 +226,7 @@ tureen_widget_sources = [
   'widgets/project_dialogs.py',
   'widgets/project_page.py',
   'widgets/projects_view.py',
+  'widgets/used_folders.py',
   'widgets/folder_notes.py',
   'widgets/notes_read.py',
   'widgets/mcp_servers.py',

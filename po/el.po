@@ -19951,7 +19951,7 @@ msgstr "Κανένας φάκελος"
 msgid "Grant…"
 msgstr "Παραχώρηση…"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "Δεν υπάρχει πια"
 
@@ -20047,3 +20047,44 @@ msgstr[1] "{n} συλλογές μένουν στη βιβλιοθήκη."
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "Ένα άλλο έργο ονομάζεται «{name}»."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "Από φακέλους που χρησιμοποιήσατε…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "Από φακέλους που χρησιμοποιήσατε"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "Δημιουργία έργων"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "{n} συνεδρία πράκτορα"
+msgstr[1] "{n} συνεδρίες πρακτόρων"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "Κάθε φάκελος που επιλέγετε γίνεται έργο, και οι συνεδρίες πρακτόρων που εργάζονται σε αυτόν και δεν είναι σε κανένα έργο μεταφέρονται σε αυτό. Έτσι δεν παραχωρείται κανένας φάκελος."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "Δεν υπάρχει φάκελος για να προταθεί: καμία συνεδρία πράκτορα εκτός έργου δεν έχει φάκελο εργασίας."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "Εμφανίζονται μόνο οι {most} φάκελοι που χρησιμοποιήθηκαν τελευταίοι."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "Δύο από τους επιλεγμένους φακέλους έχουν το ίδιο όνομα."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "Το {folder} οδηγεί τώρα σε άλλον φάκελο, οπότε δεν δημιουργήθηκε έργο από αυτό. Ανοίξτε ξανά τη λίστα."

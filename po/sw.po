@@ -19913,7 +19913,7 @@ msgstr "Hakuna Folda"
 msgid "Grant…"
 msgstr "Ruhusu…"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "Haipo tena"
 
@@ -20009,3 +20009,44 @@ msgstr[1] "Mikusanyiko {n} inabaki kwenye maktaba."
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "Mradi mwingine unaitwa “{name}”."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "Kutoka Folda Ulizotumia…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "Kutoka Folda Ulizotumia"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "Unda Miradi"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "Kipindi {n} cha wakala"
+msgstr[1] "Vipindi {n} vya mawakala"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "Kila folda unayoweka alama inakuwa mradi, na vipindi vya mawakala vinavyofanya kazi ndani yake na visivyo katika mradi wowote vinahamishiwa humo. Hili haliruhusu folda yoyote."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "Hakuna folda ya kupendekeza: hakuna kipindi cha wakala nje ya mradi chenye folda ya kazi."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "Folda {most} zilizotumiwa mwisho pekee ndizo zimeorodheshwa."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "Folda mbili kati ya zilizowekwa alama zina jina moja."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder} sasa inaelekeza kwenye folda nyingine, kwa hiyo hakuna mradi uliundwa kutokana nayo. Fungua orodha tena."

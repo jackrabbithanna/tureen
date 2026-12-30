@@ -19922,7 +19922,7 @@ msgstr "Nessuna cartella"
 msgid "Grant…"
 msgstr "Concedi…"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "Non c’è più"
 
@@ -20018,3 +20018,44 @@ msgstr[1] "{n} raccolte restano nella biblioteca."
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "Un altro progetto si chiama «{name}»."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "Dalle cartelle usate…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "Dalle cartelle usate"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "Crea progetti"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "{n} sessione di agente"
+msgstr[1] "{n} sessioni di agenti"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "Ogni cartella che spunti diventa un progetto, e le sessioni di agenti che vi lavorano e non sono in alcun progetto vi vengono spostate. Questo non concede alcuna cartella."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "Non c’è alcuna cartella da proporre: nessuna sessione di agente fuori da un progetto ha una cartella di lavoro."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "Sono elencate solo le {most} cartelle usate più di recente."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "Due delle cartelle spuntate hanno lo stesso nome."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder} ora porta a un’altra cartella, quindi non ne è stato creato alcun progetto. Apri di nuovo l’elenco."

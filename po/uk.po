@@ -20020,7 +20020,7 @@ msgstr "Без теки"
 msgid "Grant…"
 msgstr "Надати…"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "Більше не існує"
 
@@ -20121,3 +20121,45 @@ msgstr[2] "{n} колекцій залишиться в бібліотеці."
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "Інший проєкт має назву «{name}»."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "З використаних тек…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "З використаних тек"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "Створити проєкти"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "{n} сеанс агента"
+msgstr[1] "{n} сеанси агентів"
+msgstr[2] "{n} сеансів агентів"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "Кожна позначена тека стає проєктом, і сеанси агентів, які працюють у ній і не належать до жодного проєкту, переміщуються до нього. Це не надає доступу до жодної теки."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "Немає теки, яку можна запропонувати: жоден сеанс агента поза проєктом не має робочої теки."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "Показано лише {most} тек, використаних останніми."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "Дві з позначених тек мають однакову назву."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder} тепер веде до іншої теки, тому проєкт із неї не створено. Відкрийте список знову."

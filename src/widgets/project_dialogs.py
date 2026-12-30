@@ -42,11 +42,26 @@ def folder_words(error: Any, path: str) -> str:
     return words if folder in words else f'{folder}\n{words}'
 
 
+def taken_words(name: str) -> str:
+    return _('Another project is named “{name}”.').format(name=visible_line(name))
+
+
+def home_words() -> str:
+    return _('This folder is or holds your whole home folder. The project keeps it as its folder and grants nothing by that.')
+
+
+def ask_home(widget: Gtk.Widget, path: str, use: Callable[[], None], closed: Callable[[], None],
+             cancelled: Optional[Callable[[], None]] = None) -> Adw.AlertDialog:
+    """The home folder's second confirmation, `use()` where it is given."""
+    return ask(widget, _('Use Your Whole Home Folder?'), visible_line(path) + '\n\n' + home_words(), 'use',
+               _('Use All the Same'), use, destructive=True, closed=closed, cancelled=cancelled)
+
+
 def most_words() -> str:
     return _('A project has at most {most} further folders.').format(most=own.PROJECT_FOLDERS)
 
 
-def _error() -> Gtk.Label:
+def error_label() -> Gtk.Label:
     return Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, visible=False, css_classes=['error'])
 
 
@@ -86,14 +101,14 @@ class ProjectDialog(Adw.Dialog):
         self.name_row.connect('changed', lambda *_args: self._name_changed())
         named = boxed(_('Name'))
         named.append(self.name_row)
-        self.name_error = _error()
+        self.name_error = error_label()
 
         self.description = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False, top_margin=6, bottom_margin=6,
                                         left_margin=6, right_margin=6)
         self.description.update_property([Gtk.AccessibleProperty.LABEL], [_('Description')])
         self.description.get_buffer().set_text(project['description'] if project else '')
         self.description.get_buffer().connect('changed', lambda *_args: self._update())
-        self.description_error = _error()
+        self.description_error = error_label()
 
         self.main_list = boxed(_('Main Folder'))
         self.further_list = boxed(_('Further Folders'))
@@ -104,8 +119,8 @@ class ProjectDialog(Adw.Dialog):
         further_head = Gtk.Box(spacing=12)
         further_head.append(further)
         further_head.append(self.add_button)
-        self.folders_error = _error()
-        self.notice = _error()
+        self.folders_error = error_label()
+        self.notice = error_label()
 
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12, margin_bottom=12, margin_start=12,
                        margin_end=12)
@@ -299,18 +314,13 @@ class ProjectDialog(Adw.Dialog):
         self._update()
         data = refusal(error)
         if data.get('field') == 'name':
-            self._say(self.name_error, _('Another project is named “{name}”.').format(name=visible_line(data['name']))
-                      if data.get('reason') == 'taken' else str(error))
+            self._say(self.name_error, taken_words(data['name']) if data.get('reason') == 'taken' else str(error))
             self.name_row.grab_focus()
         elif data.get('field') == 'folders':
             self._say_folder(most_words())  # more than there is room for, with what another client added
         elif data.get('reason') == 'home':
-            self.question = ask(self, _('Use Your Whole Home Folder?'),
-                                visible_line(data.get('path') or '') + '\n\n' + _(
-                                    'This folder is or holds your whole home folder. The project keeps it as its folder and '
-                                    'grants nothing by that.'),
-                                'use', _('Use All the Same'), lambda: self.act(True), destructive=True,
-                                closed=lambda: setattr(self, 'question', None))
+            self.question = ask_home(self, data.get('path') or '', lambda: self.act(True),
+                                     lambda: setattr(self, 'question', None))
         elif 'reason' in data:
             path = data.get('path') or ''
             shown = next((real for real, opened in self.opened.items() if opened == path), path)
@@ -383,4 +393,5 @@ class UnfinishedRuns(Adw.AlertDialog):
         other_sessions.open_session(session_id)
 
 
-__all__ = ['CollectionChoice', 'ProjectDialog', 'UnfinishedRuns', 'folder_words', 'refusal', 'run_state']
+__all__ = ['CollectionChoice', 'ProjectDialog', 'UnfinishedRuns', 'ask_home', 'error_label', 'folder_words', 'home_words', 'refusal',
+           'run_state', 'taken_words']

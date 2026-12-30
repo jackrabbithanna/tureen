@@ -12,13 +12,20 @@ is moved after; and a draft with no session yet (`drafts.project_id`: a session'
 none of its own, which the table holds to). Deleting a project makes each null and takes its rows of `project_collections`,
 and deletes nothing else. One that a run began in which is not finished (`records.OPEN`) is not deleted.
 
+**The working folder of a session** (`folders_used`, `make_of_folder`: projects made of the folders used already, WP-433) is
+the one its agent works in next, as its tab shows it: `request.folder` of the session's settings (`presets.requested`). A run's
+own request has the folder that run was in, which may be another. Only an agent's session (`agent`) keeps one: a recipe's is
+chosen for each run, and `tureen run` keeps none.
+
 Callers write on the writer thread, which writes every run's start too."""
 import json
 import time
 import uuid
-from typing import Any, Iterable, List, Optional
+from typing import Any, Callable, Iterable, List, Optional
 
+from .engine.names import MCP
 from .engine.records import OPEN
+from .history import QUICK
 from .store_common import NameTaken, Repository
 
 # `sessions_of_project` gives a project's sessions with the one last active first, and when that was; `runs_of_project` those
@@ -50,6 +57,12 @@ ALTER TABLE drafts ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE 
 FIELDS = ('name', 'description', 'folder', 'folders')
 _COLUMNS = '''SELECT p.*, (SELECT max(s.updated_at) FROM sessions s WHERE s.project_id=p.id) AS last_active_at
     FROM projects p'''
+# The origins whose sessions are in no project, ever (`sessions/update` refuses to move one).
+APART = (QUICK, MCP)
+# The agents' sessions in no project that have a working folder, and may be moved to one.
+_FOLDER = "json_extract(settings, '$.request.folder')"
+_LOOSE = f"""FROM sessions INDEXED BY sessions_of_project WHERE project_id IS NULL AND kind='agent'
+    AND origin NOT IN {APART} AND json_type(settings, '$.request.folder')='text'"""
 
 
 class ProjectError(Exception):
@@ -150,39 +163,67 @@ class ProjectDatabase(Repository):
         it or makes it active again; `collections`, given, are all that are in it. Returns (the project, as `get` gives it;
         whether it is new). `ProjectGone` for an id no project has, `NameTaken` for a name another one holds, case set aside,
         and `CollectionGone`: nothing is written."""
-        at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            old = None if project_id is None else self._whole(conn, 'p.id=?', project_id)
-            if project_id is not None and old is None:
-                raise ProjectGone(project_id)
-            held = old or {'description': '', 'folder': None, 'folders': [], 'archived_at': None}
-            made = {**{field: held.get(field) for field in FIELDS}, **fields}
-            taken = conn.execute('SELECT id, name FROM projects WHERE casefold(name)=casefold(?)', (made['name'],)).fetchone()
-            if taken is not None and taken['id'] != project_id:
-                raise NameTaken(taken['name'], taken['id'])
-            archived_at = held['archived_at']
-            if archived is not None:
-                archived_at = None if not archived else at if archived_at is None else archived_at
-            values = (made['name'], made['description'], made['folder'], _text(further(made['folder'], made['folders'])),
-                      at, archived_at)
-            if project_id is None:
-                project_id = str(uuid.uuid4())
-                conn.execute('INSERT INTO projects(name, description, folder, folders, updated_at, archived_at, id, created_at) '
-                             'VALUES (?,?,?,?,?,?,?,?)', (*values, project_id, at))
-            else:
-                conn.execute('UPDATE projects SET name=?, description=?, folder=?, folders=?, updated_at=?, archived_at=? '
-                             'WHERE id=?', (*values, project_id))
-            if collections is not None:
-                conn.execute('DELETE FROM project_collections WHERE project_id=?', (project_id,))
-                for collection_id in dict.fromkeys(collections):
-                    if conn.execute('SELECT 1 FROM knowledge_collections WHERE id=?', (collection_id,)).fetchone() is None:
-                        raise CollectionGone(collection_id)
-                    conn.execute('INSERT INTO project_collections(project_id, collection_id) VALUES (?,?)',
-                                 (project_id, collection_id))
+            row, created = self._put(conn, fields, project_id, archived, collections, time.time() if at is None else at)
+            conn.commit()
+        return row, created
+
+    def _put(self, conn, fields: dict, project_id: Optional[str], archived: Optional[bool],
+             collections: Optional[Iterable[str]], at: float) -> tuple:
+        """`put`, in a caller's transaction."""
+        old = None if project_id is None else self._whole(conn, 'p.id=?', project_id)
+        if project_id is not None and old is None:
+            raise ProjectGone(project_id)
+        held = old or {'description': '', 'folder': None, 'folders': [], 'archived_at': None}
+        made = {**{field: held.get(field) for field in FIELDS}, **fields}
+        taken = conn.execute('SELECT id, name FROM projects WHERE casefold(name)=casefold(?)', (made['name'],)).fetchone()
+        if taken is not None and taken['id'] != project_id:
+            raise NameTaken(taken['name'], taken['id'])
+        archived_at = held['archived_at']
+        if archived is not None:
+            archived_at = None if not archived else at if archived_at is None else archived_at
+        values = (made['name'], made['description'], made['folder'], _text(further(made['folder'], made['folders'])),
+                  at, archived_at)
+        if project_id is None:
+            project_id = str(uuid.uuid4())
+            conn.execute('INSERT INTO projects(name, description, folder, folders, updated_at, archived_at, id, created_at) '
+                         'VALUES (?,?,?,?,?,?,?,?)', (*values, project_id, at))
+        else:
+            conn.execute('UPDATE projects SET name=?, description=?, folder=?, folders=?, updated_at=?, archived_at=? '
+                         'WHERE id=?', (*values, project_id))
+        if collections is not None:
+            conn.execute('DELETE FROM project_collections WHERE project_id=?', (project_id,))
+            for collection_id in dict.fromkeys(collections):
+                if conn.execute('SELECT 1 FROM knowledge_collections WHERE id=?', (collection_id,)).fetchone() is None:
+                    raise CollectionGone(collection_id)
+                conn.execute('INSERT INTO project_collections(project_id, collection_id) VALUES (?,?)',
+                             (project_id, collection_id))
+        return self._whole(conn, 'p.id=?', project_id), old is None
+
+    def folders_used(self) -> List[dict]:
+        """The working folders of the agents' sessions that are in no project and may be put in one, the one used last first:
+        `folder`, as the sessions have it (one folder may be written in two ways, by a link), and how many `sessions` have
+        it."""
+        with self._get_conn() as conn:
+            rows = conn.execute(f'''SELECT {_FOLDER} AS folder, count(*) AS sessions {_LOOSE}
+                GROUP BY 1 ORDER BY max(updated_at) DESC, 1''').fetchall()
+        return [dict(row) for row in rows]
+
+    def make_of_folder(self, fields: dict, holds: Callable[[str], bool], at: Optional[float] = None) -> tuple:
+        """Make a project of `fields`, as `put` does, and put in it each agent's session that is in no project as this is
+        written and whose working folder is the project's (`holds`, given the folder as a session has it), in one
+        transaction. Returns (the project, as `get` gives it; the ids of the sessions moved). `NameTaken` as `put`: nothing is
+        written."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            project_id = self._put(conn, fields, None, None, None, time.time() if at is None else at)[0]['id']
+            moved = [row['id'] for row in conn.execute(f'SELECT id, {_FOLDER} AS folder {_LOOSE}').fetchall()
+                     if holds(row['folder'])]
+            conn.executemany('UPDATE sessions SET project_id=? WHERE id=?', [(project_id, each) for each in moved])
             row = self._whole(conn, 'p.id=?', project_id)
             conn.commit()
-        return row, old is None
+        return row, moved
 
     @staticmethod
     def _unfinished(conn, project_id: str) -> List[dict]:
@@ -226,5 +267,5 @@ class ProjectDatabase(Repository):
         return moved
 
 
-__all__ = ['CollectionGone', 'MIGRATION', 'NameTaken', 'ProjectArchived', 'ProjectBusy', 'ProjectDatabase', 'ProjectError',
+__all__ = ['APART', 'CollectionGone', 'MIGRATION', 'NameTaken', 'ProjectArchived', 'ProjectBusy', 'ProjectDatabase', 'ProjectError',
            'ProjectGone', 'check_open', 'further']

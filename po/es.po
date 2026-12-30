@@ -19926,7 +19926,7 @@ msgstr "Sin carpeta"
 msgid "Grant…"
 msgstr "Conceder…"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "Ya no está"
 
@@ -20022,3 +20022,44 @@ msgstr[1] "{n} colecciones se quedan en la biblioteca."
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "Otro proyecto se llama «{name}»."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "De carpetas que ha usado…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "De carpetas que ha usado"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "Crear proyectos"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "{n} sesión de agente"
+msgstr[1] "{n} sesiones de agentes"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "Cada carpeta que marque se convierte en un proyecto, y las sesiones de agentes que trabajan en ella y no están en ningún proyecto se mueven a él. Esto no concede ninguna carpeta."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "No hay ninguna carpeta que ofrecer: ninguna sesión de agente fuera de un proyecto tiene carpeta de trabajo."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "Solo aparecen las {most} carpetas usadas más recientemente."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "Dos de las carpetas marcadas tienen el mismo nombre."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder} lleva ahora a otra carpeta, así que no se ha creado ningún proyecto con ella. Abra la lista de nuevo."

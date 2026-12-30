@@ -12,14 +12,22 @@ the project has already is not looked at again, so that one gone since stands in
 **Deleting** one deletes no session, no draft and no collection. It is refused while a run that began in it is not finished,
 wherever its session is now (`ProjectBusyError`, which names the runs): a run keeps to its project's rules to its end.
 
+**Projects from folders used already** (WP-433): `projects/usedFolders` lists the working folders of the agents' sessions that are
+in no project, and `projects/fromFolders` makes a project of each one chosen and moves those sessions into it, each folder in a
+transaction of its own. The window's alone, both. Folders are told apart by their real paths, exactly: one inside another is
+another. One that is not there any more may be a project's all the same, as it may stay one's.
+
 Each change is told to every listener of `listen_changes` as `notifications/projects/list_changed` with the project's id."""
+import os
 import unicodedata
 from gettext import gettext as _
-from typing import Any, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from ..agent.recipe import MOST_NAME
-from ..agent_folders import FolderRefused, check_path
+from .. import flatpak
+from ..agent_folders import FolderRefused, check_path, located
 from ..project_store import CollectionGone, NameTaken, ProjectArchived, ProjectBusy, ProjectError, ProjectGone, further
+from ..tools.paths import there
 from . import own
 from . import records as rec
 from .errors import (ClientNotPermittedError, EngineError, KnowledgeNotFoundError, ProjectBusyError, ProjectNotFoundError,
@@ -30,6 +38,32 @@ from .names import WINDOW
 # The longest a description may be, in characters, and how many folders a project may have beside its main one. Its name is
 # as long as a saved agent's or a recipe's may be. The window's dialog holds what is typed to the same.
 MOST_DESCRIPTION, MOST_FOLDERS = own.PROJECT_DESCRIPTION, own.PROJECT_FOLDERS
+
+
+# The most folders `projects/usedFolders` gives, those used last, and `projects/fromFolders` takes.
+MOST_USED = own.PROJECT_USED_FOLDERS
+
+
+def real_path(path: str) -> Optional[str]:
+    """The real path of a session's folder; None for one that is no full path, which no run uses."""
+    if not os.path.isabs(path):
+        return None
+    try:
+        return located(path)[0]
+    except (OSError, ValueError):
+        return None
+
+
+def name_of(folder: str, taken: set) -> str:
+    """A name for a project of `folder`, from its last part, that fits (`check_words`) and is not in `taken`, names with case
+    set aside, where it is put: `Notes`, else `Notes 2` and so on."""
+    words = ' '.join(unicodedata.normalize('NFC', os.path.basename(folder)).split()) or folder
+    name, number = words[:MOST_NAME].strip(), 1
+    while name.casefold() in taken:
+        number += 1
+        name = f'{words[:MOST_NAME - len(str(number)) - 1].strip()} {number}'
+    taken.add(name.casefold())
+    return name
 
 
 def row(found: dict) -> dict:
@@ -78,6 +112,10 @@ def _fault(field: str, words: str, reason: Optional[str] = None, **facts: Any) -
                                {'field': field, **({'reason': reason, **facts} if reason else {})})
 
 
+def _taken(exc: NameTaken) -> ProjectRefusedError:
+    return _fault('name', _('{field}: another project is named {name}.'), reason='taken', name=exc.name)
+
+
 def check_words(given: dict) -> None:
     """The name and the description a put gives, held to what a saved agent's are; ProjectRefusedError naming the field."""
     name = given.get('name')
@@ -98,6 +136,7 @@ def check_words(given: dict) -> None:
 
 class ProjectCalls(own.Part):
     """The engine's calls on projects (`Engine` is made of this)."""
+    _sessions_changed: Callable[[list], None]
 
     def list_projects(self, params: Any = None) -> dict:
         """`projects/list`: every project, the active ones by name and then the archived by name, case set aside: `{id, name,
@@ -133,27 +172,31 @@ class ProjectCalls(own.Part):
             found, created = self.write(lambda: store.put(fields, project_id, params.get('archived'),
                                                           params.get('collectionIds')))
         except NameTaken as exc:
-            raise _fault('name', _('{field}: another project is named {name}.'), reason='taken', name=exc.name) from None
+            raise _taken(exc) from None
         except ProjectError as exc:
             raise refused(exc) from None
         self._changed(own.PROJECTS_CHANGED, {'projectIds': [found['id']]})
         return self._out({'project': whole(found), 'created': created})
 
+    def _project_folder(self, path: str, home_confirmed: bool, used: bool = False) -> str:
+        """The real path of a folder given for a project, checked. With `used`, one that `projects/usedFolders` gave: it is
+        taken where it is not there any more, and refused (`moved`) where it leads elsewhere now than to itself, the folder
+        the person was shown."""
+        store = self.folder_store
+        try:
+            return check_path(path, home_confirmed, store.environ, store.data, workspace=store.workspace(), gone=used,
+                              shown=path if used else None)
+        except FolderRefused as exc:
+            error = folder_refused(exc)
+            error.data = {**(error.data or {}), 'path': exc.path or path}  # which of the folders given it was
+            raise error from None
+
     def _project_folders(self, params: dict, old: Optional[dict]) -> dict:
         """The `folder` and `folders` a put gives, each by its real path, checked but where the project has it already."""
         kept = {old['folder'], *old['folders']} if old is not None else set()
-        store = self.folder_store
 
         def real(path: str) -> str:
-            if path in kept:
-                return path
-            try:
-                return check_path(path, params.get('homeConfirmed') is True, store.environ, store.data,
-                                  workspace=store.workspace())
-            except FolderRefused as exc:
-                error = folder_refused(exc)
-                error.data = {**(error.data or {}), 'path': exc.path or path}  # which of the put's folders it was
-                raise error from None
+            return path if path in kept else self._project_folder(path, params.get('homeConfirmed') is True)
         fields: dict = {}
         if 'folder' in params:
             fields['folder'] = None if params['folder'] is None else real(params['folder'])
@@ -164,6 +207,66 @@ class ProjectCalls(own.Part):
                 raise _fault('folders', _('{field}: may hold at most {most} items.'), most=MOST_FOLDERS)
             fields['folders'] = found
         return fields
+
+    def used_folders(self, params: Any = None) -> dict:
+        """`projects/usedFolders`: the working folders (`project_store`) of the agents' sessions that are in no project and may be
+        put in one, the one used last first: `{folder, sessions, name, gone}`, its real path, how many sessions it has, a
+        name no project and no other of the list has, and whether it is not there any more. The `MOST_USED` used last are
+        given; `more` where there are others."""
+        own.params('projects/usedFolders', self._in(params or {}))
+        counts: Dict[str, int] = {}
+        for found in self.project_store.folders_used():
+            folder = real_path(found['folder'])
+            if folder is not None:
+                counts[folder] = counts.get(folder, 0) + found['sessions']
+        taken = {project['name'].casefold() for project in self.project_store.projects()}
+        return self._out({'folders': [{'folder': folder, 'sessions': sessions, 'name': name_of(folder, taken),
+                                       'gone': self._folder_gone(folder)} for folder, sessions in list(counts.items())[:MOST_USED]],
+                          'more': len(counts) > MOST_USED})
+
+    def _folder_gone(self, folder: str) -> bool:
+        """Whether there is no such folder. In the Flatpak one that is not granted may only be out of sight, and is not said
+        to be gone."""
+        found, opened = located(folder)
+        return not there(opened or found) and not (flatpak.in_flatpak() and self.folder_store.holding(folder) is None)
+
+    def projects_from_folders(self, params: Any) -> dict:
+        """`projects/fromFolders`: for each of `folders` (`folder`, `name`, and `homeConfirmed` as `projects/put` has it), in a
+        transaction of its own, a project made of that name with that main folder, and each agent's session moved into it
+        that is in no project at that moment and works in that folder. Answers for each, in the order given: the `project` and
+        how many `sessions` were moved, or why not (`refused`, an error's code, message and data, as `projects/put` refuses
+        it, and `moved` for a folder that leads to another now), which leaves the others made. No folder is granted, and no run is changed."""
+        given = own.params('projects/fromFolders', self._in(params))['folders']
+        # Each folder's real path is looked up before the writer has anything to do, but for one first written meanwhile.
+        real: Dict[str, Optional[str]] = {found['folder']: real_path(found['folder'])
+                                          for found in self.project_store.folders_used()}
+        answers = []
+        for line in given:
+            try:
+                found, moved = self._project_of(line, real)
+            except EngineError as exc:
+                answers.append({'folder': line['folder'],
+                                'refused': {'code': exc.code, 'message': exc.message, 'data': exc.data}})
+                continue
+            self._changed(own.PROJECTS_CHANGED, {'projectIds': [found['id']]})
+            if moved:
+                self._sessions_changed(moved)
+            answers.append({'folder': line['folder'], 'project': whole(found), 'sessions': len(moved)})
+        return self._out({'folders': answers})
+
+    def _project_of(self, line: dict, real: Dict[str, Optional[str]]) -> tuple:
+        """The project made of one line of `projects/fromFolders`, and the ids of the sessions moved into it."""
+        check_words(line)
+        folder = self._project_folder(line['folder'], line.get('homeConfirmed') is True, used=True)
+
+        def holds(path: str) -> bool:
+            if path not in real:
+                real[path] = real_path(path)
+            return real[path] == folder
+        try:
+            return self.write(lambda: self.project_store.make_of_folder({'name': line['name'], 'folder': folder}, holds))
+        except NameTaken as exc:
+            raise _taken(exc) from None
 
     def delete_project(self, params: Any) -> dict:
         """`projects/delete`: forget a project; whether there was one. Its sessions, drafts and runs are then in none, and its

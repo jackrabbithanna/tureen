@@ -110,18 +110,21 @@ def located(path: str, mounts: Optional[Iterable[str]] = None) -> tuple:
 
 
 def check_path(path, home_confirmed: bool = False, environ: Optional[Mapping[str, str]] = None,
-               data: Optional[str] = None, shown: Optional[str] = None, workspace: Optional[str] = None) -> str:
+               data: Optional[str] = None, shown: Optional[str] = None, workspace: Optional[str] = None,
+               gone: bool = False) -> str:
     """`path` resolved, when it may be granted (see the module); FolderRefused, in words, when not. `environ` gives
     the home folder and Tureen's own folders (`os.environ` when None), `data` the store's folder; `workspace`, the
     Flatpak's (`workspace`, None natively), is the one folder of Tureen's own that may be granted, itself alone. Given
     `shown`, the folder resolved as a person was shown it, refused (`MOVED`) where `path` resolves elsewhere now: a
-    link changed while the question was open. In the Flatpak the path given may be the one the file dialog gave: the
+    link changed while the question was open. With `gone`, one that is not there is taken too, checked for all else (a
+    project's, which grants nothing). In the Flatpak the path given may be the one the file dialog gave: the
     real path is what is checked and answered (`located`)."""
-    return _checked(path, home_confirmed, environ, data, shown, workspace)[0]
+    return _checked(path, home_confirmed, environ, data, shown, workspace, gone)[0]
 
 
 def _checked(path, home_confirmed: bool = False, environ: Optional[Mapping[str, str]] = None,
-             data: Optional[str] = None, shown: Optional[str] = None, workspace: Optional[str] = None) -> tuple:
+             data: Optional[str] = None, shown: Optional[str] = None, workspace: Optional[str] = None,
+             gone: bool = False) -> tuple:
     """`check_path`'s (the real path, the path opened or None)."""
     if not isinstance(path, str) or '\0' in path or not os.path.isabs(path):
         raise FolderRefused(_('A folder is a full path, beginning with /.'), NOT_ABSOLUTE)
@@ -129,7 +132,7 @@ def _checked(path, home_confirmed: bool = False, environ: Optional[Mapping[str, 
     if shown is not None and shown not in (found, opened):
         raise FolderRefused(_('{path} now leads to {found}, not to the folder you were shown, so nothing was granted. '
                               'Choose the folder again.').format(path=path, found=found), MOVED)
-    if not os.path.isdir(opened or found):
+    if not gone and not os.path.isdir(opened or found):
         raise FolderRefused(_('There is no folder at {path}.').format(path=found), MISSING)
     if found == '/':
         raise FolderRefused(_('The whole file system cannot be granted; choose a folder inside it.'), ROOT)

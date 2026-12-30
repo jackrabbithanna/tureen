@@ -19600,7 +19600,7 @@ msgstr "フォルダーなし"
 msgid "Grant…"
 msgstr "許可…"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "もうありません"
 
@@ -19691,3 +19691,43 @@ msgstr[0] "{n} 個のコレクションはライブラリーに残ります。"
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "「{name}」という名前のプロジェクトがほかにあります。"
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "使用したフォルダーから…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "使用したフォルダーから"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "プロジェクトを作成"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "{n} 件のエージェントセッション"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "チェックを付けた各フォルダーがプロジェクトになり、そこで作業していてどのプロジェクトにも属さないエージェントのセッションがそのプロジェクトに移されます。これによってフォルダーが許可されることはありません。"
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "候補になるフォルダーがありません。プロジェクトの外に、作業フォルダーのあるエージェントのセッションはありません。"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "最後に使用した {most} 個のフォルダーだけを表示しています。"
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "チェックを付けたフォルダーのうち 2 つが同じ名前です。"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder} は現在別のフォルダーを指しているため、プロジェクトは作成されませんでした。一覧を開き直してください。"

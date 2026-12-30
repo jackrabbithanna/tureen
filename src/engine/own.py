@@ -697,6 +697,8 @@ DEFS.update({
 NULL_TIME = {'oneOf': [{'type': 'null'}, TIME]}
 # The most a project's description holds, in characters, and the most folders beside its main one.
 PROJECT_DESCRIPTION, PROJECT_FOLDERS = 2000, 32
+# The most folders used already that are offered for projects, and made projects of in one call.
+PROJECT_USED_FOLDERS = 200
 PROJECT_ROW = {'id': ID, 'name': NAME, 'description': TEXT, 'folder': {'type': ['string', 'null']}, 'folders': WORDS,
                'archivedAt': NULL_TIME, 'createdAt': TIME, 'updatedAt': TIME, 'lastActiveAt': NULL_TIME}
 DEFS.update({
@@ -712,6 +714,19 @@ DEFS.update({
                                         'folders': WORDS, 'homeConfirmed': FLAG, 'archived': FLAG,
                                         'collectionIds': {'type': 'array', 'items': ID}}),
     'projects/put#result': _object({'project': _ref('Project'), 'created': FLAG}),
+    # The working folders of the agents' sessions in no project, by their real paths, and projects made of some of them.
+    'projects/usedFolders#params': _object({}),
+    'projects/usedFolders#result': _object({
+        'folders': {'type': 'array', 'maxItems': PROJECT_USED_FOLDERS, 'items': _object(
+            {'folder': TEXT, 'sessions': {'type': 'integer', 'minimum': 1}, 'name': NAME, 'gone': FLAG})},
+        'more': FLAG}),
+    'projects/fromFolders#params': _object({'folders': {
+        'type': 'array', 'minItems': 1, 'maxItems': PROJECT_USED_FOLDERS,
+        'items': _object({'folder': TEXT, 'name': TEXT}, {'homeConfirmed': FLAG})}}),
+    'projects/fromFolders#result': _object({'folders': {'type': 'array', 'items': {'oneOf': [
+        _object({'folder': TEXT, 'project': _ref('Project'), 'sessions': COUNT}),
+        _object({'folder': TEXT, 'refused': _object({'code': {'type': 'integer'}, 'message': TEXT,
+                                                     'data': {'type': ['object', 'null']}})})]}}}),
     'projects/delete#params': _object({'id': ID}),
     'projects/delete#result': _object({'deleted': FLAG}),
     PROJECTS_CHANGED: _object({'projectIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
@@ -1465,7 +1480,7 @@ CALLS = {
     'agents/delete': 'delete_agent', 'agents/import': 'import_agent',
     'agents/forClients': 'agents_for_clients',
     'projects/list': 'list_projects', 'projects/get': 'get_project', 'projects/put': 'put_project',
-    'projects/delete': 'delete_project',
+    'projects/delete': 'delete_project', 'projects/usedFolders': 'used_folders', 'projects/fromFolders': 'projects_from_folders',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
     'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
     'skills/check': 'check_skills', 'skills/preview': 'preview_skill',

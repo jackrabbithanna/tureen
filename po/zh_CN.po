@@ -19586,7 +19586,7 @@ msgstr "无文件夹"
 msgid "Grant…"
 msgstr "授予…"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "已不存在"
 
@@ -19677,3 +19677,43 @@ msgstr[0] "{n} 个集合会保留在知识库中。"
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "另一个项目名为“{name}”。"
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "从用过的文件夹…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "从用过的文件夹"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "创建项目"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "{n} 个智能体会话"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "您勾选的每个文件夹都会成为一个项目，在其中工作且不属于任何项目的智能体会话会移入该项目。这不会授予任何文件夹。"
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "没有可提供的文件夹：项目之外没有任何智能体会话设有工作文件夹。"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "仅列出最近使用的 {most} 个文件夹。"
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "勾选的文件夹中有两个名称相同。"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder} 现在指向另一个文件夹，因此没有用它创建项目。请重新打开列表。"

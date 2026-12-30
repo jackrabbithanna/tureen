@@ -19960,7 +19960,7 @@ msgstr "Aucun dossier"
 msgid "Grant…"
 msgstr "Accorder…"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "N’existe plus"
 
@@ -20056,3 +20056,44 @@ msgstr[1] "{n} collections restent dans la bibliothèque."
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "Un autre projet s’appelle « {name} »."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "À partir de dossiers utilisés…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "À partir de dossiers utilisés"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "Créer les projets"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "{n} session d’agent"
+msgstr[1] "{n} sessions d’agents"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "Chaque dossier que vous cochez devient un projet, et les sessions d’agents qui y travaillent et ne sont dans aucun projet y sont déplacées. Cela n’accorde aucun dossier."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "Il n’y a aucun dossier à proposer : aucune session d’agent hors d’un projet n’a de dossier de travail."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "Seuls les {most} dossiers utilisés en dernier sont affichés."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "Deux des dossiers cochés ont le même nom."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder} mène maintenant à un autre dossier : aucun projet n’en a été créé. Ouvrez de nouveau la liste."

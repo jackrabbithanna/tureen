@@ -19855,7 +19855,7 @@ msgstr "कोई फ़ोल्डर नहीं"
 msgid "Grant…"
 msgstr "दें…"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "अब वहाँ नहीं है"
 
@@ -19951,3 +19951,44 @@ msgstr[1] "{n} संग्रह पुस्तकालय में रह�
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "किसी दूसरे प्रोजेक्ट का नाम “{name}” है।"
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "आपके उपयोग किए फ़ोल्डरों से…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "आपके उपयोग किए फ़ोल्डरों से"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "प्रोजेक्ट बनाएँ"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "{n} एजेंट सत्र"
+msgstr[1] "{n} एजेंट सत्र"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "आप जिस भी फ़ोल्डर पर निशान लगाते हैं, वह एक प्रोजेक्ट बन जाता है, और उसमें काम करने वाले वे एजेंट सत्र, जो किसी प्रोजेक्ट में नहीं हैं, उसमें ले जाए जाते हैं। इससे किसी फ़ोल्डर की अनुमति नहीं मिलती।"
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "दिखाने के लिए कोई फ़ोल्डर नहीं है: प्रोजेक्ट के बाहर किसी एजेंट सत्र का कार्य फ़ोल्डर नहीं है।"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "केवल सबसे हाल में उपयोग किए गए {most} फ़ोल्डर सूची में हैं।"
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "निशान लगाए गए फ़ोल्डरों में से दो का नाम एक ही है।"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder} अब किसी दूसरे फ़ोल्डर पर ले जाता है, इसलिए उससे कोई प्रोजेक्ट नहीं बनाया गया। सूची फिर से खोलें।"

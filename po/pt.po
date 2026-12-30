@@ -19917,7 +19917,7 @@ msgstr "Sem pasta"
 msgid "Grant…"
 msgstr "Conceder…"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "Já não existe"
 
@@ -20013,3 +20013,44 @@ msgstr[1] "{n} coleções ficam na biblioteca."
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "Outro projeto chama-se «{name}»."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "De pastas que usou…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "De pastas que usou"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "Criar projetos"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "{n} sessão de agente"
+msgstr[1] "{n} sessões de agentes"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "Cada pasta que assinalar torna-se um projeto, e as sessões de agentes que nela trabalham e não estão em nenhum projeto são movidas para ele. Isto não concede nenhuma pasta."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "Não há nenhuma pasta a propor: nenhuma sessão de agente fora de um projeto tem pasta de trabalho."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "Só são apresentadas as {most} pastas usadas mais recentemente."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "Duas das pastas assinaladas têm o mesmo nome."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "{folder} leva agora a outra pasta, por isso não foi criado nenhum projeto a partir dela. Abra a lista de novo."

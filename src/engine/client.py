@@ -148,7 +148,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On saved agents.
             'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent', 'agents_for_clients',
             # On projects.
-            'list_projects', 'get_project', 'put_project', 'delete_project',
+            'list_projects', 'get_project', 'put_project', 'delete_project', 'used_folders', 'projects_from_folders',
             # On skills outside a project.
             'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'check_skills',
             'preview_skill', 'install_skills', 'discard_skills',
@@ -620,6 +620,12 @@ class EngineClient:
 
     def delete_project(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('projects/delete', params, timeout)
+
+    def used_folders(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/usedFolders', params or {}, timeout)
+
+    def projects_from_folders(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/fromFolders', params, timeout)
 
     # On skills outside a project (`engine.skills`).
 

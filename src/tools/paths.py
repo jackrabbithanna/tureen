@@ -151,6 +151,16 @@ def resolve(path: str, working: Optional[str] = None) -> str:
     return real(os.path.realpath(seen(path)))
 
 
+def there(path: str) -> bool:
+    """Whether there is a folder at `path`, or something that keeps it from being looked at: False says it is gone."""
+    try:
+        return stat.S_ISDIR(os.stat(path).st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except (OSError, ValueError):
+        return True
+
+
 # The links followed for one path, the kernel's own bound; the longest path taken, in bytes; and the time it may take.
 LINKS_MOST = 40
 PATH_MOST = 4096

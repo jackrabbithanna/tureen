@@ -1,7 +1,7 @@
 """The Projects section (step 23, WP-433, `widgets.projects_view`, `project_page`, `project_dialogs`), from a real window over a
 real engine, the host's chat scripted (no model is called), in folders the test made: a project made, edited, archived and
 deleted, each seen in the list and on the page by its notice; its folders, one gone and one not granted among them; the list's
-order, search and Archived; its sessions and collections; an archived one's run going on; the dialog that refuses a deletion;
+order, search and Archived; projects made of the folders used already; its sessions and collections; an archived one's run going on; the dialog that refuses a deletion;
 and the section in the header and in a narrow window. Needs a display."""
 from gettext import gettext as _
 import os
@@ -10,7 +10,8 @@ import tempfile
 import threading
 import unittest
 import uuid
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from gi.repository import Adw, Gdk, Gtk
 
@@ -18,6 +19,7 @@ import test_chat_view
 from src.engine import records as rec
 from src.widgets import other_sessions, project_page
 from src.widgets.project_dialogs import CollectionChoice, ProjectDialog, UnfinishedRuns, folder_words
+from src.widgets.used_folders import UsedFoldersDialog
 from src.engine.errors import FolderRefusedError
 from test_chat_view import answer, find
 from test_engine import user
@@ -457,6 +459,207 @@ class ProjectsViewTests(test_chat_view.ViewCase):
         self.click(dialog.save_button)
         pump_until(dialog.notice.get_mapped, timeout=WAIT)  # the dialog says so, and stays as typed
         self.assertEqual((dialog.notice.get_text(), dialog.name_row.get_text()), ('There is no such project.', 'Egret'))
+
+    # From Folders You Used…
+
+    def worked(self, name, folder):
+        """An agent's session in no project, `folder` the one its tab shows."""
+        self.storage.db.runs.create_session(name, 'agent', name, settings={'request': {'kind': 'agent', 'folder': folder}})
+
+    def used(self, view, open_dialog):
+        """The dialog that `open_dialog` opens, its folders read, and its lines by their folders."""
+        open_dialog()
+        dialog = self.dialog(view, UsedFoldersDialog)
+        pump_until(lambda: dialog.about.get_text() != _('Loading…'), timeout=WAIT)
+        return dialog, {line.folder: line for line in dialog.lines}
+
+    def test_used_folders_are_made_projects_and_seen_in_the_list_and_on_the_page_at_once(self):
+        notes, inner = self.folder('notes'), self.folder('notes/inner')
+        for name, folder in (('one', notes), ('two', notes), ('three', inner)):
+            self.worked(name, folder)
+        _window, view = self.section()
+        dialog, lines = self.used(view, lambda: self.click(view.folders_button))
+        self.assertEqual([(line.folder, line.count.get_text(), line.name()) for line in dialog.lines],
+                         [(inner, '1 agent session', 'inner'), (notes, '2 agent sessions', 'notes')])
+        self.assertFalse(dialog.ticked() or dialog.make_button.get_sensitive() or dialog.more.get_visible())
+        self.assertFalse(any(line.gone.get_visible() for line in dialog.lines))
+        lines[notes].entry.set_text(f' {MARKUP}')
+        self.assertFalse(dialog.make_button.get_sensitive())  # a name changed ticks nothing
+        lines[notes].check.activate()
+        self.assertEqual(dialog.ticked(), [lines[notes]])
+        self.click(dialog.make_button)
+        pump_until(lambda: not view.dialogs, timeout=WAIT)
+        self.lists(view, [MARKUP])
+        pump_until(lambda: sorted(titles(view.page.sessions)) == ['one', 'two'], timeout=WAIT)
+        self.assertEqual((view.page.name.get_text(), list(view.page.lines)), (MARKUP, [notes]))
+        self.assertEqual([self.runtime.engine.get_session({'contextId': name})['projectId'] for name in ('one', 'three')],
+                         [view.selected, None])
+        self.assertEqual(self.storage.db.folders.folders(), [])
+
+    def test_used_folders_with_one_name_or_none_are_not_made_and_a_refusal_is_said_at_its_line(self):
+        first, second = self.folder('a/notes'), self.folder('b/notes')
+        self.worked('one', first)
+        self.worked('two', second)
+        self.put(name='Heron')
+        _window, view = self.section()
+        dialog, lines = self.used(
+            view, lambda: self.assertTrue(view.menu_button.activate_action('projects.from-folders', None)))
+        self.assertEqual([line.name() for line in dialog.lines], ['notes', 'notes 2'])
+        for line in dialog.lines:
+            line.check.activate()
+        self.assertTrue(dialog.make_button.get_sensitive())
+        lines[first].entry.set_text('NOTES')
+        self.assertFalse(dialog.make_button.get_sensitive())
+        self.assertEqual(dialog.notice.get_text(), 'Two of the folders ticked have the same name.')
+        lines[first].entry.set_text('  ')
+        self.assertFalse(dialog.make_button.get_sensitive() or dialog.notice.get_visible())
+        lines[first].entry.set_text('heron')
+        self.click(dialog.make_button)
+        pump_until(lambda: lines[first].error.get_mapped(), timeout=WAIT)
+        self.assertEqual(lines[first].error.get_text(), 'Another project is named “Heron”.')
+        self.assertEqual([(line.folder, line.name(), line.ticked()) for line in dialog.lines], [(first, 'heron', True)])
+        self.assertEqual(view.dialogs, [dialog])
+        pump_until(lambda: set(view.items) == {each['id'] for each in self.runtime.engine.list_projects()['projects']}
+                   and len(view.items) == 2, timeout=WAIT)
+        lines[first].entry.set_text('Auk')
+        self.assertFalse(lines[first].error.get_visible())
+        self.click(dialog.make_button)
+        pump_until(lambda: not view.dialogs and len(view.items) == 3, timeout=WAIT)
+
+    def test_used_folders_that_are_gone_or_the_home_folder_and_markup_in_a_path(self):
+        gone = self.folder('<b>&amp;')
+        for name, folder in (('one', gone), ('two', self.home)):
+            self.worked(name, folder)
+        shutil.rmtree(gone)
+        _window, view = self.section()
+        dialog, lines = self.used(view, lambda: self.click(view.folders_button))
+        line = lines[gone]
+        self.assertEqual((line.label.get_text(), line.label.get_use_markup(), line.name()), (gone, False, '<b>&amp;'))
+        self.assertEqual((line.gone.get_visible(), lines[self.home].gone.get_visible()), (True, False))
+        for each in dialog.lines:
+            each.check.activate()
+        self.click(dialog.make_button)
+        pump_until(lambda: dialog.question is not None, timeout=WAIT)
+        self.assertEqual([each.folder for each in dialog.lines], [self.home])
+        self.answer(dialog.question, 'cancel')
+        pump_until(lambda: dialog.question is None and lines[self.home].error.get_mapped(), timeout=WAIT)
+        self.assertIn('whole home folder', lines[self.home].error.get_text())
+        self.click(dialog.make_button)
+        pump_until(lambda: dialog.question is not None, timeout=WAIT)
+        self.answer(dialog.question, 'use')
+        pump_until(lambda: not view.dialogs and len(view.items) == 2, timeout=WAIT)
+        self.assertEqual({each['folder'] for each in self.runtime.engine.list_projects()['projects']}, {gone, self.home})
+
+    def test_used_folders_made_by_a_call_that_failed_leave_the_list_and_the_rest_stays_as_typed(self):
+        first, second = self.folder('first'), self.folder('second')
+        self.worked('two', second)
+        self.worked('one', first)
+        _window, view = self.section()
+        dialog, lines = self.used(view, lambda: self.click(view.folders_button))
+        lines[second].entry.set_text('Auk')
+        for line in dialog.lines:
+            line.check.activate()
+        engine = dialog.engine
+
+        def part_way(params):
+            engine.projects_from_folders({'folders': params['folders'][:1]})
+            raise OSError('The disk is full.')
+        dialog.engine = SimpleNamespace(projects_from_folders=part_way, used_folders=engine.used_folders)
+        self.click(dialog.make_button)
+        pump_until(lambda: dialog.notice.get_text() == 'The disk is full.' and not dialog.busy, timeout=WAIT)
+        dialog.engine = engine
+        self.assertEqual([(line.folder, line.name(), line.ticked()) for line in dialog.lines], [(second, 'Auk', True)])
+        self.click(dialog.make_button)
+        pump_until(lambda: not view.dialogs, timeout=WAIT)
+        self.lists(view, *self.listed_now(view))
+        pump_until(lambda: sorted(self.listed(view)[0]) == ['Auk', 'first'], timeout=WAIT)
+
+    def test_used_folders_refused_out_of_sight_are_brought_into_view(self):
+        for number in range(12):
+            self.worked(str(number), self.folder(f'f{number}'))
+        self.put(name='Heron')
+        window, view = self.section((900, 500))
+        dialog, _lines = self.used(view, lambda: view.menu_button.activate_action('projects.from-folders', None))
+        first, last = dialog.lines[0], dialog.lines[-1]
+        first.entry.set_text('heron')
+        first.check.activate()
+        last.check.activate()
+        scrolled = dialog.list.get_ancestor(Gtk.ScrolledWindow)
+        adjustment = scrolled.get_vadjustment()
+
+        def in_view(widget):
+            _known, bounds = widget.compute_bounds(scrolled)
+            return bounds.get_y() >= 0 and bounds.get_y() + bounds.get_height() <= scrolled.get_height()
+        pump_until(lambda: adjustment.get_upper() > adjustment.get_page_size() + 200, timeout=WAIT)
+        adjustment.set_value(adjustment.get_upper())
+        pump_until(lambda: not in_view(first.entry), timeout=WAIT)
+        self.click(dialog.make_button)
+        pump_until(lambda: first.error.get_mapped() and in_view(first.entry), timeout=WAIT)
+        self.assertTrue(window.get_focus().is_ancestor(first.entry))
+
+    def test_used_folders_that_lead_elsewhere_now_are_said_to(self):
+        folder, elsewhere = self.folder('one'), self.folder('two')
+        self.worked('one', folder)
+        _window, view = self.section()
+        dialog, lines = self.used(view, lambda: self.click(view.folders_button))
+        os.rmdir(folder)
+        os.symlink(elsewhere, folder)
+        lines[folder].check.activate()
+        self.click(dialog.make_button)
+        pump_until(lines[folder].error.get_mapped, timeout=WAIT)
+        self.assertEqual(lines[folder].error.get_text(),
+                         f'{folder} leads to another folder now, so no project was made of it. Open the list again.')
+        self.assertEqual(self.runtime.engine.list_projects()['projects'], [])
+
+    def test_used_folders_pressed_twice_are_made_once(self):
+        self.worked('one', self.folder('one'))
+        _window, view = self.section()
+        dialog, lines = self.used(view, lambda: self.click(view.folders_button))
+        dialog.lines[0].check.activate()
+        make = Mock(side_effect=dialog.engine.projects_from_folders)
+        dialog.engine = SimpleNamespace(projects_from_folders=make)
+        self.click(dialog.make_button)
+        dialog.make_button.emit('clicked')
+        pump_until(lambda: not view.dialogs, timeout=WAIT)
+        self.settle(view)
+        make.assert_called_once()
+        self.lists(view, ['one'])
+
+    def test_used_folders_where_there_is_none_are_said_to_be_none(self):
+        self.stored('one', None, 5, kind='agent')
+        _window, view = self.section()
+        dialog, lines = self.used(view, lambda: self.click(view.folders_button))
+        self.assertEqual((lines, dialog.list.get_visible(), dialog.make_button.get_sensitive()), ({}, False, False))
+        self.assertIn('no folder to offer', dialog.about.get_text())
+
+    def test_used_folders_ask_and_draw_nothing_once_the_window_quits(self):
+        self.worked('one', self.home)
+        _window, view = self.section()
+        dialog, lines = self.used(view, lambda: self.click(view.folders_button))
+        lines[self.home].check.activate()
+        dialog.act()
+        self.assertTrue(dialog.busy)
+        view.set_sensitive(False)  # as the window does as it quits
+        view.close_dialogs()
+        pump_until(lambda: dialog.closed and not dialog.busy, timeout=WAIT)
+        self.assertIsNone(dialog.question)
+        self.assertEqual(self.runtime.engine.list_projects()['projects'], [])
+        view.new_project()
+        view.use_folders()
+        self.assertEqual(view.dialogs, [])
+        view.set_sensitive(True)
+
+    def test_used_folders_fit_a_narrow_window(self):
+        self.worked('one', self.folder('y' * 200))
+        window, view = self.section((360, 800))
+        pump_until(lambda: view.folders_button.get_mapped() and window.get_width() <= 400, timeout=WAIT)
+        dialog, lines = self.used(view, lambda: self.click(view.folders_button))
+        line, = lines.values()
+        pump_until(line.entry.get_mapped, timeout=WAIT)
+        line.say('x' * 200)
+        dialog._say('x ' * 100)
+        self.assertLessEqual(dialog.get_child().measure(Gtk.Orientation.HORIZONTAL, -1)[0], 360)
+        self.assertLessEqual(window.get_content().measure(Gtk.Orientation.HORIZONTAL, -1)[0], 360)
 
     # The page's parts.
 

@@ -3,7 +3,8 @@ and deleted, each change told and none that is refused; its folders checked as p
 nobody; a session moved, which leaves its earlier runs, and the one at work, where they were; a message that makes its session
 in a project, and a draft in one; and a project not deleted while a run that began in it is unfinished, also where a message is
 sent as it is deleted. Over the socket only: the window may do all of it, a command may read projects and start a session in one,
-and an outside MCP client is told of none. No host and no display; every wait has a deadline."""
+and an outside MCP client is told of none. And projects made of the folders used already: the agents' sessions in no project by
+their working folder's real path, and those moved, each folder by itself. No host and no display; every wait has a deadline."""
 import collections
 import json
 import os
@@ -24,7 +25,8 @@ from src.engine import own
 from src.engine import records as rec
 from src.engine.errors import (ClientNotPermittedError, FolderRefusedError, InvalidParamsError, KnowledgeNotFoundError,
                                ProjectBusyError, ProjectNotFoundError, ProjectRefusedError)
-from src.engine.projects import MOST_DESCRIPTION, MOST_FOLDERS, MOST_NAME
+from src.engine.projects import MOST_DESCRIPTION, MOST_FOLDERS, MOST_NAME, MOST_USED, name_of
+from src.tools.paths import there
 from test_engine import asking, finishing, user
 from test_mcp_door import INITIALIZE, DoorCase
 from test_project_store import add_collection
@@ -426,6 +428,203 @@ class DeletionTests(ProjectCase):
                     self.assertIsNone(self.session(context_id))
 
 
+class FoldersUsedTests(ProjectCase):
+    """Projects made of the folders used already (WP-433): `projects/usedFolders` and `projects/fromFolders`."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = os.path.realpath(tempfile.mkdtemp(prefix='tureen-folders-'))  # the engine's holds Tureen's own data
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.at = 100.0
+
+    def place(self, *parts):
+        path = os.path.join(self.root, *parts)
+        os.makedirs(path, exist_ok=True)
+        return path
+
+    def worked(self, name, folder, kind='agent', origin='window'):
+        """A session as a tab leaves it, each last active after the one before."""
+        self.at += 1
+        settings = {'request': {'kind': 'agent', **({'folder': folder} if folder is not None else {})}}
+        self.db.runs.create_session(name, kind, name, origin=origin, settings=settings, at=self.at)
+
+    def used(self):
+        """(folder, sessions, name) of each line, and whether there are more."""
+        found = self.call('used_folders')
+        return [(line['folder'], line['sessions'], line['name']) for line in found['folders']], found['more']
+
+    def make(self, *lines, **more):
+        return self.call('projects_from_folders', {'folders': [{'folder': folder, 'name': name, **more}
+                                                               for folder, name in lines]})['folders']
+
+    def in_projects(self, *names):
+        return [self.db.runs.get_session(name)['project_id'] for name in names]
+
+    def test_each_folder_is_a_line_with_its_sessions_and_only_an_agent_s_in_no_project_count(self):
+        notes = self.place('notes')
+        inner = self.place('notes', 'inner')
+        link = os.path.join(self.root, 'link')
+        os.symlink(notes, link)
+        project = self.put(name='Other')['id']
+        self.worked('one', notes)
+        self.worked('inside', inner)
+        self.worked('two', link)  # the same folder, written another way
+        self.worked('taken', notes)
+        self.move('taken', project)
+        self.assertEqual(self.used(), ([(notes, 2, 'notes'), (inner, 1, 'inner')], False))
+        # None of these is counted: no folder, no full path, no agent's, and two no project takes.
+        self.worked('none', None)
+        self.worked('relative', 'notes')
+        self.worked('recipe', notes, kind='recipe')
+        self.worked('chat', notes, kind='chat')
+        self.worked('image', notes, kind='image')
+        self.worked('outside', notes, origin='mcp')
+        self.worked('quick', notes, origin='quick')
+        self.assertEqual(self.used()[0], [(notes, 2, 'notes'), (inner, 1, 'inner')])
+        self.worked('command', inner, origin='cli')  # a command's may be in a project
+        self.assertEqual(self.used()[0], [(inner, 2, 'inner'), (notes, 2, 'notes')])  # the one used last first
+
+    def test_the_folder_is_the_one_the_session_s_agent_works_in_next_and_not_an_earlier_run_s(self):
+        before, now = self.place('before'), self.place('now')
+        task = self.begin([[finishing]], record={**AGENT, 'folder': before})
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual(self.used()[0], [])
+        self.call('update_session', {'contextId': task['contextId'],
+                                     'settingsChange': {'request': {'kind': 'agent', 'folder': now}}})
+        self.assertEqual(self.used()[0], [(now, 1, 'now')])
+
+    def test_the_name_proposed_is_no_project_s_and_no_other_line_s(self):
+        self.put(name='NOTES')
+        self.put(id=self.put(name='notes 3')['id'], archived=True)
+        folders = [self.place(parent, 'notes') for parent in 'abc']
+        for number, folder in enumerate(folders):
+            self.worked(str(number), folder)
+        self.assertEqual([name for _folder, _count, name in self.used()[0]], ['notes 2', 'notes 4', 'notes 5'])
+        taken = set()
+        self.assertEqual([name_of('/a/' + 'x' * 150, taken) for _ in range(2)], ['x' * 100, 'x' * 98 + ' 2'])
+        self.assertEqual([name_of(path, taken) for path in ('/a/ two\nlines ', '/', '/a/e\u0301')], ['two lines', '/', '\xe9'])
+
+    def test_the_folders_are_made_projects_and_their_sessions_moved_but_those_that_have_one(self):
+        notes, inner = self.place('notes'), self.place('notes', 'inner')
+        for name, folder in (('one', notes), ('two', notes), ('inside', inner), ('late', notes)):
+            self.worked(name, folder)
+        gate = Gate()
+        self.addCleanup(gate.open)
+        self.kinds['agent'].script('two', [[gate]])  # it works as it is moved
+        task = self.engine.send(rec.send_params(user('Go', 'two'), AGENT))
+        gate.wait_reached()
+        link = os.path.join(self.root, 'link')
+        os.symlink(notes, link)
+        self.worked('linked', link)
+        self.worked('beside', self.place('notesbeside'))  # its path begins as the other's does
+        for name, more in (('chat', {'kind': 'chat'}), ('image', {'kind': 'image'}), ('quick', {'origin': 'quick'}),
+                           ('outside', {'origin': 'mcp'})):
+            self.worked(name, notes, **more)
+        self.assertEqual({(line[0], line[1]) for line in self.used()[0]}, {(notes, 4), (inner, 1), (notes + 'beside', 1)})
+        other = self.put(name='Other')['id']
+        self.move('late', other)  # since the list was read
+        changes: list = []
+        sessions: list = []
+        self.engine.listen_changes(changes.append)
+        self.engine.listen_sessions(sessions.append)
+        first, = self.make((notes, 'Notes'))
+        self.assertEqual((first['folder'], first['sessions'], first['project']['name'], first['project']['folder'],
+                          first['project']['folders'], first['project']['counts']['sessions']), (notes, 3, 'Notes', notes, [], 3))
+        made = first['project']['id']
+        self.assertEqual(self.in_projects('one', 'two', 'linked', 'inside', 'late', 'beside'), [made, made, made, None, other, None])
+        self.assertEqual(self.in_projects('chat', 'image', 'quick', 'outside'), [None] * 4)
+        until(lambda: any(item.get('method') == own.PROJECTS_CHANGED and item['params'] == {'projectIds': [made]}
+                          for item in changes) and any({'one', 'two', 'linked'} == set(item.get('contextIds', ())) for item in sessions), WAIT)
+        self.assertIsNone(self.project_of(task['id']))  # the run keeps what it began in
+        gate.open()
+        self.reach(task['id'], rec.COMPLETED)
+        self.assertEqual({line[0] for line in self.used()[0]}, {inner, notes + 'beside'})
+        self.assertEqual(self.call('list_folders')['folders'], [])
+
+    def test_a_session_put_in_a_project_as_the_others_are_moved_stays_where_it_is(self):
+        notes, store = self.place('notes'), self.db.projects
+        self.worked('one', notes)
+        self.worked('late', notes)
+        other = self.put(name='Other')['id']
+        look = store.folders_used
+
+        def looked():
+            found = look()
+            store.move('late', other)  # after the call's own look, before its transaction
+            return found
+        with patch.object(store, 'folders_used', looked):
+            line, = self.make((notes, 'Notes'))
+        self.assertEqual(line['sessions'], 1)
+        self.assertEqual(self.in_projects('one', 'late'), [line['project']['id'], other])
+
+    def test_a_folder_that_leads_elsewhere_since_it_was_shown_is_refused(self):
+        shown, elsewhere, third = (self.place(name) for name in 'abc')
+        for folder in (shown, elsewhere, third):
+            self.worked(os.path.basename(folder), folder)
+        self.assertEqual(len(self.used()[0]), 3)
+        os.rmdir(shown)
+        os.symlink(elsewhere, shown)
+        refused, made = self.make((shown, 'A'), (third, 'C'))
+        self.assertEqual(refused['refused']['data'], {'reason': 'moved', 'path': shown})
+        self.assertEqual([row['name'] for row in self.call('list_projects')['projects']], ['C'])
+        self.assertEqual(self.in_projects('a', 'b', 'c'), [None, None, made['project']['id']])
+
+    def test_a_line_that_is_refused_leaves_the_others_made(self):
+        folders = [self.place(name) for name in ('a', 'b', 'c')]
+        for folder in folders:
+            self.worked(os.path.basename(folder), folder)
+        self.put(name='Heron')
+        found = self.make((folders[0], 'heron'), (folders[1], 'Auk'), (folders[2], 'AUK'), (folders[2], ' x'), ('/', 'Root'),
+                          (self.folder, 'Own'))
+        self.assertEqual(['project' in line for line in found], [False, True, False, False, False, False])
+        self.assertEqual([line['refused']['data'] for line in found if 'refused' in line], [
+            {'field': 'name', 'reason': 'taken', 'name': 'Heron'}, {'field': 'name', 'reason': 'taken', 'name': 'Auk'},
+            {'field': 'name'}, {'reason': 'root', 'path': '/'}, {'reason': 'own', 'path': self.folder}])
+        self.assertEqual(self.in_projects('a', 'b', 'c'), [None, found[1]['project']['id'], None])
+        self.assertEqual({row['name'] for row in self.call('list_projects')['projects']}, {'Auk', 'Heron'})
+        for params in ({}, {'folders': []}, {'folders': [{'folder': folders[0]}]},
+                       {'folders': [{'folder': folders[0], 'name': 'x'}] * (MOST_USED + 1)}):
+            with self.assertRaises(InvalidParamsError):
+                self.engine.projects_from_folders(params)
+
+    def test_a_folder_that_is_gone_is_said_to_be_and_made_and_the_home_folder_is_confirmed(self):
+        gone, home = self.place('gone'), self.place('home')
+        self.worked('one', gone)
+        self.worked('two', home)
+        os.rmdir(gone)
+        self.assertEqual([(line['folder'], line['gone']) for line in self.call('used_folders')['folders']],
+                         [(home, False), (gone, True)])
+        with patch.object(self.db.folders, 'environ', {**os.environ, 'HOME': home}):
+            made, refused = self.make((gone, 'Gone'), (home, 'Home'))
+            self.assertEqual((made['project']['folder'], made['sessions']), (gone, 1))
+            self.assertEqual(refused['refused']['data'], {'reason': 'home', 'path': home})
+            self.assertEqual(self.in_projects('two'), [None])
+            confirmed, = self.make((home, 'Home'), homeConfirmed=True)
+        self.assertEqual((confirmed['project']['folder'], confirmed['sessions']), (home, 1))
+
+    def test_a_folder_that_may_not_be_looked_at_is_not_said_to_be_gone(self):
+        self.worked('one', self.place('closed', 'in'))
+        with patch('src.tools.paths.os.stat', side_effect=PermissionError):
+            self.assertTrue(there('/closed/in'))
+        self.assertFalse(there(os.path.join(self.root, 'no')))
+        with patch('src.engine.projects.there', return_value=True) as asked:
+            self.assertFalse(self.call('used_folders')['folders'][0]['gone'])
+        asked.assert_called_once_with(os.path.join(self.root, 'closed', 'in'))
+
+    def test_the_folders_used_last_are_listed_and_that_there_are_more(self):
+        with patch('src.engine.projects.MOST_USED', 2):
+            for name in 'ab':
+                self.worked(name, self.place(name))
+            self.assertEqual([[line[2] for line in self.used()[0]], self.used()[1]], [['b', 'a'], False])
+            link = os.path.join(self.root, 'link')
+            os.symlink(self.place('a'), link)
+            self.worked('linked', link)  # the oldest folder written another way is no folder more
+            self.assertEqual(self.used(), ([(self.place('a'), 2, 'a'), (self.place('b'), 1, 'b')], False))
+            self.worked('b again', self.place('b'))
+            self.worked('c', self.place('c'))
+            self.assertEqual([[line[2] for line in self.used()[0]], self.used()[1]], [['c', 'b'], True])
+
+
 EXCLUDED: dict = {}
 engine_modes.over_socket(globals(), ProjectCase, EXCLUDED)
 
@@ -460,7 +659,8 @@ class WhoMayTests(DoorCase):
         self.assertEqual((kept['projectId'], kept['origin']), (self.project, 'cli'))
         self.command.save_draft({'draft': {'id': 'd', 'mode': 'agent', 'revision': 1, 'projectId': self.project}})
         for call, params in (('put_project', {'name': 'Mine'}), ('put_project', {'id': self.project, 'archived': True}),
-                             ('delete_project', {'id': self.project}),
+                             ('delete_project', {'id': self.project}), ('used_folders', {}),
+                             ('projects_from_folders', {'folders': [{'folder': '/nowhere', 'name': 'Mine'}]}),
                              ('update_session', {'contextId': context_id, 'projectId': None}),
                              ('update_session', {'contextId': context_id, 'title': 'T', 'projectId': self.project})):
             with self.subTest(call=call, params=params), self.assertRaises(ClientNotPermittedError):
@@ -472,7 +672,8 @@ class WhoMayTests(DoorCase):
         self.marked = True
         marked = self.client('command')
         self.marked = False
-        for call, params in (('put_project', {'name': 'Mine'}), ('delete_project', {'id': self.project}),
+        for call, params in (('put_project', {'name': 'Mine'}), ('delete_project', {'id': self.project}), ('used_folders', {}),
+                             ('projects_from_folders', {'folders': [{'folder': '/nowhere', 'name': 'Mine'}]}),
                              ('update_session', {'contextId': 'x', 'projectId': None}),
                              ('save_draft', {'draft': {'id': 'd', 'mode': 'agent', 'revision': 1, 'projectId': self.project}})):
             with self.subTest(call=call), self.assertRaises(ClientNotPermittedError):
@@ -491,6 +692,8 @@ class WhoMayTests(DoorCase):
         self.assertIn('result', ask('initialize', INITIALIZE))
         for method, params in (('projects/list', {}), ('projects/get', {'id': self.project}),
                                ('projects/put', {'name': 'Mine'}), ('projects/delete', {'id': self.project}),
+                               ('projects/usedFolders', {}),
+                               ('projects/fromFolders', {'folders': [{'folder': '/nowhere', 'name': 'Mine'}]}),
                                ('sessions/list', {}), ('sessions/overview', {}), ('drafts/list', {}),
                                ('sessions/update', {'contextId': 'x', 'projectId': self.project}),
                                ('SendMessage', rec.send_params(naming(self.project), AGENT)),

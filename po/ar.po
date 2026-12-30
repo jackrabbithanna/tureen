@@ -20284,7 +20284,7 @@ msgstr "بلا مجلد"
 msgid "Grant…"
 msgstr "منح…"
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr "لم يعد موجودًا"
 
@@ -20400,3 +20400,48 @@ msgstr[5] "تبقى {n} مجموعة في المكتبة."
 #, python-brace-format
 msgid "Another project is named “{name}”."
 msgstr "يوجد مشروع آخر باسم «{name}»."
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr "من مجلدات استخدمتها…"
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr "من مجلدات استخدمتها"
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr "إنشاء المشاريع"
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] "لا جلسات وكلاء ({n})"
+msgstr[1] "جلسة وكيل واحدة ({n})"
+msgstr[2] "جلستا وكلاء ({n})"
+msgstr[3] "{n} جلسات وكلاء"
+msgstr[4] "{n} جلسة وكلاء"
+msgstr[5] "{n} جلسة وكلاء"
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr "يصبح كل مجلد تحدده مشروعًا، وتُنقل إليه جلسات الوكلاء التي تعمل فيه وليست في أي مشروع. ولا يمنح ذلك أي مجلد."
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr "لا يوجد مجلد لعرضه: لا توجد جلسة وكيل خارج المشاريع لها مجلد عمل."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr "لا تُدرج إلا المجلدات الأخيرة استخدامًا، وعددها {most}."
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr "لاثنين من المجلدات المحددة الاسم نفسه."
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
+msgstr "يؤدي {folder} الآن إلى مجلد آخر، لذا لم يُنشأ منه أي مشروع. افتح القائمة من جديد."

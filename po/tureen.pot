@@ -21407,7 +21407,7 @@ msgstr ""
 msgid "Grant…"
 msgstr ""
 
-#: src/widgets/project_page.py
+#: src/widgets/project_page.py src/widgets/used_folders.py
 msgid "Not there any more"
 msgstr ""
 
@@ -21502,4 +21502,45 @@ msgstr[1] ""
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
+msgstr ""
+
+#: src/widgets/projects_view.py
+msgid "From Folders You Used…"
+msgstr ""
+
+#: src/widgets/used_folders.py
+msgid "From Folders You Used"
+msgstr ""
+
+#: src/widgets/used_folders.py
+msgid "Make Projects"
+msgstr ""
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{n} agent session"
+msgid_plural "{n} agent sessions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/used_folders.py
+msgid "Each folder you tick becomes a project, and the agent sessions that work in it and are in no project are moved into it. This grants no folder."
+msgstr ""
+
+#: src/widgets/used_folders.py
+msgid "There is no folder to offer: no agent session outside a project has a working folder."
+msgstr ""
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "Only the {most} folders used last are listed."
+msgstr ""
+
+#: src/widgets/used_folders.py
+msgid "Two of the folders ticked have the same name."
+msgstr ""
+
+#: src/widgets/used_folders.py
+#, python-brace-format
+msgid "{folder} leads to another folder now, so no project was made of it. Open the list again."
 msgstr ""

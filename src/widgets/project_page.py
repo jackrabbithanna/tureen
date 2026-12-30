@@ -18,7 +18,6 @@ at most. A row that is as it was is kept, with the keyboard's focus.
 `project_dialogs.UnfinishedRuns`. Archiving stops no run, and nothing is taken out of the library here."""
 import logging
 import os
-import stat
 from functools import partial
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, Dict, List, Optional
@@ -28,6 +27,7 @@ from gi.repository import Adw, Gio, Gtk, Pango
 from .. import flatpak
 from ..engine import own
 from ..engine.errors import ProjectBusyError
+from ..tools.paths import there
 from . import other_sessions
 from .agent_folders import Granting, ask, holder, select_folder
 from .feedback import toast
@@ -43,24 +43,14 @@ SESSIONS = 10
 GRANTED, NOT_GRANTED, GONE = 'granted', 'not granted', 'gone'
 
 
-def _there(path: str) -> bool:
-    """Whether there is a folder at `path`, or something that keeps it from being looked at. On a worker."""
-    try:
-        return stat.S_ISDIR(os.stat(path).st_mode)
-    except (FileNotFoundError, NotADirectoryError):
-        return False
-    except OSError:
-        return True
-
-
 def folder_state(path: str, granted: list) -> str:
     """How the folder `path` stands, among those `folders/list` gave. In the Flatpak one that is not granted may be out of
     sight and there all the same, so it is not said to be gone. On a worker."""
     held = holder(granted, path)
     if held is not None:
         seen = held.get('seen') or held['path']
-        return GRANTED if _there(os.path.join(seen, os.path.relpath(path, held['path']))) else GONE
-    return NOT_GRANTED if flatpak.in_flatpak() or _there(path) else GONE
+        return GRANTED if there(os.path.join(seen, os.path.relpath(path, held['path']))) else GONE
+    return NOT_GRANTED if flatpak.in_flatpak() or there(path) else GONE
 
 
 def _label(*classes: str) -> Gtk.Label:
