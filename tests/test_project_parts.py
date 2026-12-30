@@ -173,6 +173,19 @@ class RepositoryTests(PartsCase):
         self.assertFalse(page.repository.names.get_use_markup() or page.repository.others.get_visible())
         self.assertFalse(page.repository.row.get_expanded())
 
+    def settled(self, widget):
+        """Its height once it has one and has kept it for a moment: a part just mapped is laid out a frame or more later,
+        and on CI's screen later than here."""
+        seen = []
+
+        def kept():
+            now, height = time.monotonic(), widget.get_height()
+            if not seen or seen[-1][1] != height:
+                seen.append((now, height))
+            return height > 0 and now - seen[-1][0] > 0.3
+        pump_until(kept, timeout=WAIT)
+        return seen[-1][1]
+
     def test_a_slow_look_says_so_moves_no_row_and_is_one(self):
         self.slow_look()
         path = self.repository()
@@ -183,7 +196,7 @@ class RepositoryTests(PartsCase):
         self.assertEqual(self.said(page), (READING, path))
         # The path has one line, however long: on a screen where it took two, the row was lower once it was read.
         self.assertEqual(part.row.get_subtitle_lines(), 1)
-        height = part.get_height()
+        height = self.settled(part)
         self.click(part.refresh_button)
         # Used meanwhile: a session is told of, the page reads and draws it.
         self.told(self.ran(project=project, cost=1.0))
@@ -192,7 +205,7 @@ class RepositoryTests(PartsCase):
         names = [f'f{number}' for number in range(50)]
         self.answered(page, 0, branch='main', head='main', files=62, names=names)
         self.assertEqual((self.said(page), part.others.get_text()), (('On branch main', '62 files not committed'), 'and 12 more'))
-        pump_until(lambda: part.get_height() == height, timeout=WAIT)
+        self.assertEqual(self.settled(part), height)
         part.row.set_expanded(True)
         self.click(part.refresh_button)
         pump_until(lambda: len(self.asked) == 2, timeout=WAIT)
