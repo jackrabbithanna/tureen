@@ -82,7 +82,10 @@ The Changes panel (step 22, WP-414), in a recipe's tab the only one, reads by th
 
 The Tools panel (step 22, WP-415), which a recipe's tab does not have, has under its button how many of its tools are on
 of all, once they are read. Where Run is off for a file tool, the line under the task has a button that opens it
-(`show_tools_button`); the guardrails' error has one to the panel it is of (`show_refused_button`, WP-423).
+(`show_tools_button`); the guardrails' error has one to the panel it is of (`show_refused_button`, WP-423). Under them a
+line says which other sessions have an unfinished run in the same folder, one inside it or one that holds it, with Show (`workers`,
+`other_sessions.FolderWorkers`, WP-440), in a recipe's tab too. It is read while the tab is in view: as it opens, as its folder is
+chosen and as any run moves.
 
 Compact… (step 15, WP-337), in the menu, asks the engine for a look (`sessions/compact`, `dryRun`) and then the person
 (`compact_dialog`). While a run works the asking waits for its next request, which a toast and a line under the timeline
@@ -136,6 +139,7 @@ from .compact_dialog import CompactDialog, looked as compact_looked
 from .compact_undo import CompactUndo
 from .plan_comment_list import HELD, NEXT, RUN, PlanComments
 from .plan_page import PlanPage
+from .other_sessions import FolderWorkers, SessionNames
 from .server_button import ServerButton
 from .server_prompts import ServerPrompts
 from .skill_completion import SkillCompletion
@@ -681,6 +685,8 @@ class AgentRows:
         self.run_changes = RunChanges(engine, self.call, lambda: self.timeline)
         self.reverting.told = self._put_back
         self.changes_window: Any = None
+        # The titles of other sessions, for a step or a change that names one (WP-440).
+        self.names = SessionNames(engine, self.call)
         self.changes_reading = ChangesReading(engine, self.call, self._session_id, lambda: self.timeline)
         # Forget beside a step that saved a note, and what a run was sent of them, opened from its head (WP-375).
         self.forgetting = Forgetting(engine, directory, self.call, self._relabel, lambda: self.timeline)
@@ -757,7 +763,7 @@ class AgentRows:
     def make_timeline(self, **kwargs) -> tl.Timeline:
         """The timeline these rows are drawn on, with the tools' renderers (`decide` as the decision tab draws it)."""
         renderers = dict(tool_renderers(lambda artifact_id: read_image(self.engine, artifact_id), self.submit,
-                                        self.host_name))
+                                        self.host_name, self.names))
         renderers['decide'] = lambda fields: decide_result(fields, self.host_name)
         self.timeline = tl.Timeline(renderers=renderers, labels=self.labels, hide=self.hidden,
                                     row_widgets=ROW_WIDGETS, **kwargs)
@@ -1358,6 +1364,8 @@ class AgentTab(Gtk.Box):
         # The folders, granted ones or one granted here, and why Run is off without one (WP-183).
         self.folders = FolderPicker(context)
         self.folders.connect('changed', self._folder_chosen)
+        # Who else has an unfinished run in the working folder (WP-440), under the task or a recipe's form.
+        self.workers = FolderWorkers(engine, self._call, self)
         self.folders.connect('listed', lambda *_args: (self._show_skills_folder(), self._changed()))
         # The tools: a search, Tureen's own (`tools_list`), then each group (`tool_groups`): the file tools', then each
         # outside server's.
@@ -1491,6 +1499,7 @@ class AgentTab(Gtk.Box):
             # The folder picker's line on why Run is off, then the fold's button, Run and the menu, never scrolled out
             # of view: the line.
             self.editor.append(self.folders.note)
+            self.editor.append(self.workers)
             self.line = Gtk.Box(spacing=6)
             self.line.append(self.fold_button)
             self.line.append(self.line_label)
@@ -1528,6 +1537,7 @@ class AgentTab(Gtk.Box):
             refused_line.append(self.show_refused_button)
             self.guards.notice.bind_property('visible', refused_line, 'visible', GObject.BindingFlags.SYNC_CREATE)
             self.editor.append(refused_line)
+            self.editor.append(self.workers)
             # The folders, which take the height left and scroll in it, and the agent's line over them.
             self.folders_scroller = page_scroller(self.folders)
             rest = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
@@ -3438,6 +3448,11 @@ class AgentTab(Gtk.Box):
         """The engine said a run of the tab's session moved (`WindowLink`)."""
         self.compact_undo.noticed(task_id)
 
+    def runs_moved(self):
+        """Runs moved, of any session, or a session changed (`WindowLink`, once for a burst of notices)."""
+        if not self._disposed:
+            self.workers.moved()
+
     def _not_compacted(self, error):
         log.warning('The session %s was not compacted: %s', self.strategy.chat_id, error)
         feedback.toast(self, _('The session was not compacted: {0}').format(error))
@@ -3940,6 +3955,9 @@ class AgentTab(Gtk.Box):
         # A session's folders are its runs': shown, not changed, while one is sent or under way; chosen again between.
         self.folders.set_read_only(sending or busy)
         self.folders.set_note(self.folder_words())
+        # Not asked while the session is being made: the engine may have it before the tab knows it for its own.
+        making = self.strategy.chat_id is None and (sending or self._unanswered is not None)
+        self.workers.tell(self._folder if self.works_in_folders() and not making else None, self.strategy.chat_id)
         if self.recipe is None:
             self.show_tools_button.set_visible(self._tools_named())
         if self.folder_notes is not None:
@@ -4057,12 +4075,13 @@ class AgentTab(Gtk.Box):
         folded = self.folded
         root = self.get_root()
         focus = root.get_focus() if root is not None else None
-        if folded and focus is not None and any(focus.is_ancestor(part) for part in self._unfolded):
+        if folded and focus is not None and any(focus.is_ancestor(part) for part in [*self._unfolded, self.workers]):
             self.fold_button.grab_focus()  # before what holds the focus is hidden, which would leave it nowhere
         for part in self._unfolded:
             part.set_visible(not folded)
         for note in (self.folders.note, self.guards.notice):
             note.set_visible(not folded and bool(note.get_text()))
+        self.workers.fold(folded)
         self.line_label.set_visible(folded)
         if self.recipe is None:
             source, row = (self.task_row, self.line) if folded else (self.line, self.task_row)
@@ -4121,6 +4140,7 @@ class AgentTab(Gtk.Box):
         if self._disposed or self.closing:
             return
         self.rows.rejoined()
+        self.workers.moved()
         if self._unanswered is not None:
             self._find_unanswered()
         else:
@@ -4206,6 +4226,7 @@ class AgentTab(Gtk.Box):
         self.skills_page.close()
         self.guards.close(discard=delete)
         self.folders.close()
+        self.workers.close()
         if self.folder_notes is not None:
             self.folder_notes.close()
         self.plan_use.close()

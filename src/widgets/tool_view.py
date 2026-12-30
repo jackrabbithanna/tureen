@@ -12,11 +12,12 @@ from ..engine import events as ev
 from ..model_summary import amount
 from ..notifications import plain
 from ..rule_words import skill_file_words
-from ..run_words import origin_words
+from ..run_words import origin_words, stale_session, stale_words
 from ..tools.types import ORIGINS
 from . import timeline as tl
 from .decision_images import Bounded, load
 from .json_view import TextEditor, code_view, diff_view
+from .other_sessions import SessionLine
 from ..tool_calling import EXAMPLE_TOOLS, parse_tools, valid_call
 
 log = logging.getLogger(__name__)
@@ -427,13 +428,17 @@ def whole_button(fields, label, title, read, submit):
     return button
 
 
-def file_result(fields, read, submit, host_name=lambda host_id: None):
+def file_result(fields, read, submit, host_name=lambda host_id: None, names=None):
     """A `write` or `edit` (a block's too) as its step shows it: what the model read of it, its diff when the result
     holds it (`tools.os_write`: after a blank line, when it is not too long), and the whole diff behind Open Whole
-    Diff. A call that failed or was refused shows its words."""
+    Diff. A call that failed or was refused shows its words, after a line for the person where the file was not what the
+    agent last saw (WP-440): who changed it, a session by its title as `names` (`other_sessions.SessionNames`) reads it now."""
     text = _result_text(fields)
     if fields.get('ending') not in (None, ev.ENDED_OK):
-        return text_result(fields, host_name)
+        facts = _facts(fields)
+        why = (SessionLine(lambda title: stale_words(facts, title) or '', names, stale_session(facts))
+               if stale_words(facts) else None)
+        return _box(why, text_result(fields, host_name))
     words, _gap, diff = text.partition('\n\n')
     lines = diff.split('\n') if diff else []
     shows_diff = bool(lines) and all(line[:1] in ('+', '-', ' ', '@', '\\') or not line for line in lines)
@@ -566,11 +571,11 @@ def skill_result(fields, host_name=lambda host_id: None):
     return _box(*lines, _behind(text) if text else None)
 
 
-def tool_renderers(read, submit, host_name=lambda host_id: None):
+def tool_renderers(read, submit, host_name=lambda host_id: None, names=None):
     """What shows the result of each of Tureen's tools on its card, by the tool's name (`Timeline.renderers`), the OS
     tools' (`write`, `edit`, `export_diagram`, `shell`, `git`) and the tools of skills among them:
     `read(artifact_id)` gives an artifact's bytes on a worker that `submit` runs, and `host_name(host_id)` a host's
-    name, or None."""
+    name, or None; `names` reads other sessions' titles (`file_result`)."""
     def images(fields):
         return image_result(fields, read, submit, host_name)
     def text(fields):
@@ -584,7 +589,7 @@ def tool_renderers(read, submit, host_name=lambda host_id: None):
         return images(fields) if seen else text(fields)
 
     def changed(fields):
-        return file_result(fields, read, submit, host_name)
+        return file_result(fields, read, submit, host_name, names)
 
     def ran(fields):
         return ran_result(fields, read, submit, host_name)

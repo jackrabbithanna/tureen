@@ -21,7 +21,11 @@ its first agent's plan not finished (`plan_at_end`, WP-286) says so in the same 
 **A run's models** (WP-289): where a run plans first with a model bound to the role planner, its log says the model of
 each stretch that is not the run's record's (`stretch_model`); every view says each reply under its own model
 (`model_at`, `first_model`), the note where the orchestrator's takes over (`took_over_words`), and the card's line
-where the two differ (`planned_by_words`)."""
+where the two differ (`planned_by_words`).
+
+**A file that is not what its agent last saw** (step 23, WP-440): `stale_words` says to a person why a call wrote nothing, from
+its result's facts, and `stale_session` whose session it was where that is known. The session's title is looked up by who draws
+the step, as it is then, and is stored nowhere: what the model reads never names it."""
 from gettext import gettext as _, ngettext
 import re
 import time
@@ -62,6 +66,12 @@ _MARKS = {COMPLETED: '[x]', IN_PROGRESS: '[>]', PENDING: '[ ]'}
 # orchestrator's, taking over at the plan's approval; and any later change (a role bound to another model while the
 # run goes on), which has no note.
 BY_PLANNER, AT_APPROVAL, CHANGED = 'planning', 'approved', 'changed'
+
+
+# Why a `write` or an `export_diagram` wrote nothing (`tools.types.STALE`, `tools.os_write.AGENT` and the others, WP-440), named
+# here so that a view loads nothing of the tools'.
+STALE = 'stale'
+STALE_WHY = ('agent', 'session', 'changed', 'deleted', 'made')
 
 
 def when(value) -> str:
@@ -1017,3 +1027,34 @@ def origin_words(origin: Any) -> str:
         return _('Saved by an agent: {source}').format(source=source)
     return _('From the MCP server {server}: {address}').format(server=origin.get('server') or '',
                                                                address=origin.get('address') or '')
+
+
+def _stale(facts) -> dict:
+    found = facts.get(STALE) if isinstance(facts, dict) else None
+    return found if isinstance(found, dict) and found.get('why') in STALE_WHY else {}
+
+
+def stale_session(facts) -> Optional[str]:
+    """The session another agent of which is known to have changed or made the file a call would have replaced; None for none."""
+    found = _stale(facts).get('contextId')
+    return found if isinstance(found, str) and found else None
+
+
+def stale_words(facts, title: Optional[str] = None) -> Optional[str]:
+    """Why a call wrote nothing, for a person, where the file is not what its agent last saw; None for any other call. `title`
+    is that of `stale_session` as it is now, made visible by the caller; None where it is not known, or gone."""
+    why = _stale(facts).get('why')
+    if why is None:
+        return None
+    if why == 'session':
+        return (_('“{session}” changed the file since this agent read it. Nothing was written.').format(session=title) if title
+                else _('Another session changed the file since this agent read it. Nothing was written.'))
+    if why == 'made':
+        if title:
+            return _('“{session}” made a file here since this agent looked. Nothing was written.').format(session=title)
+        return (_('Another session made a file here since this agent looked. Nothing was written.') if stale_session(facts)
+                else _('A file was made here since this agent looked. Nothing was written.'))
+    return {'agent': _('Another agent of this run changed the file since this agent read it. Nothing was written.'),
+            'changed': _('The file changed since this agent read it, and Tureen does not know who changed it. Nothing was '
+                         'written.'),
+            'deleted': _('The file was deleted since this agent read it. Nothing was written.')}[why]

@@ -160,7 +160,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'read_server_resource', 'list_server_prompts', 'get_server_prompt', 'complete_server_prompt',
             'sign_in_server', 'give_up_sign_in', 'sign_out_server',
             # On the folders granted to the agent.
-            'list_folders', 'add_folder', 'update_folder', 'remove_folder', 'workspace_files', 'export_workspace',
+            'list_folders', 'add_folder', 'update_folder', 'remove_folder', 'folder_workers', 'workspace_files', 'export_workspace',
             # On what the file tools changed.
             'list_changes', 'diff_changes', 'revert_changes',
             # On the notes agents keep between sessions.
@@ -726,6 +726,9 @@ class EngineClient:
 
     def add_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('folders/add', params, timeout)
+
+    def folder_workers(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('folders/workers', params, timeout)
 
     def update_folder(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('folders/update', params, timeout)

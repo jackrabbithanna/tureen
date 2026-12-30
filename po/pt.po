@@ -19760,3 +19760,87 @@ msgstr "Alterações"
 msgctxt "file"
 msgid "Changed since"
 msgstr "Alterado desde então"
+
+#: src/run_words.py
+msgid "Another agent of this run changed the file since this agent read it. Nothing was written."
+msgstr "Outro agente desta execução alterou o ficheiro desde que este agente o leu. Nada foi escrito."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "“{session}” changed the file since this agent read it. Nothing was written."
+msgstr "«{session}» alterou o ficheiro desde que este agente o leu. Nada foi escrito."
+
+#: src/run_words.py
+msgid "Another session changed the file since this agent read it. Nothing was written."
+msgstr "Outra sessão alterou o ficheiro desde que este agente o leu. Nada foi escrito."
+
+#: src/run_words.py
+msgid "The file changed since this agent read it, and Tureen does not know who changed it. Nothing was written."
+msgstr "O ficheiro mudou desde que este agente o leu, e o Tureen não sabe quem o alterou. Nada foi escrito."
+
+#: src/run_words.py
+msgid "The file was deleted since this agent read it. Nothing was written."
+msgstr "O ficheiro foi eliminado desde que este agente o leu. Nada foi escrito."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "“{session}” made a file here since this agent looked. Nothing was written."
+msgstr "«{session}» criou um ficheiro aqui desde que este agente verificou. Nada foi escrito."
+
+#: src/run_words.py
+msgid "Another session made a file here since this agent looked. Nothing was written."
+msgstr "Outra sessão criou um ficheiro aqui desde que este agente verificou. Nada foi escrito."
+
+#: src/run_words.py
+msgid "A file was made here since this agent looked. Nothing was written."
+msgstr "Foi criado um ficheiro aqui desde que este agente verificou. Nada foi escrito."
+
+#: src/change_words.py
+#, python-brace-format
+msgid "Also changed by “{session}”"
+msgstr "Alterado também por «{session}»"
+
+#: src/change_words.py
+msgid "Also changed by another session"
+msgstr "Alterado também por outra sessão"
+
+#: src/change_words.py
+msgid "Where no session is named, Tureen cannot tell who changed the file."
+msgstr "Onde nenhuma sessão é indicada, o Tureen não consegue saber quem alterou o ficheiro."
+
+#: src/change_words.py
+msgid "Tureen cannot tell who changed these files."
+msgstr "O Tureen não consegue saber quem alterou estes ficheiros."
+
+#: src/widgets/other_sessions.py
+msgid "Show"
+msgstr "Mostrar"
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in this folder."
+msgstr "«{session}» tem uma execução por terminar nesta pasta."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in a folder inside this one."
+msgstr "«{session}» tem uma execução por terminar numa pasta dentro desta."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in a folder that holds this one."
+msgstr "«{session}» tem uma execução por terminar numa pasta que contém esta."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "{n} other session has an unfinished run in this folder: “{session}” and {more} more."
+msgid_plural "{n} other sessions have unfinished runs in this folder: “{session}” and {more} more."
+msgstr[0] "{n} outra sessão tem uma execução por terminar nesta pasta: «{session}» e mais {more}."
+msgstr[1] "{n} outras sessões têm execuções por terminar nesta pasta: «{session}» e mais {more}."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "{n} other session has an unfinished run in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
+msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
+msgstr[0] "{n} outra sessão tem uma execução por terminar nesta pasta, numa dentro dela ou numa que a contém: «{session}» e mais {more}."
+msgstr[1] "{n} outras sessões têm execuções por terminar nesta pasta, numa dentro dela ou numa que a contém: «{session}» e mais {more}."

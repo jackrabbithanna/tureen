@@ -60,7 +60,10 @@ from typing import Callable, Optional
 from .. import run_words
 from ..run_words import ending_words, state_words, when
 from . import files, statuses
-from .output import INDENT, cell_text, cut, width_of, wrap
+from .output import INDENT, cell_text, cut, visible_line, width_of, wrap
+
+# How long another session's title is waited for (`title_now`).
+TITLE_SECONDS = 2.0
 
 # The kinds `--kind` takes: the history's (`history.LISTED`) and a tool run's (`history.ACTIVITY_KINDS`).
 KINDS = ('chat', 'comparison', 'conversation', 'decision', 'image', 'agent', 'tool')
@@ -216,7 +219,8 @@ def show_session(arguments, service) -> int:
     hosts = {host.get('id'): host.get('name') for host in
              service.call(lambda engine: engine.list_hosts()).get('hosts') or []}
     width = output.width() if output.terminal else None
-    shown = Shown(session, lambda artifact_id: artifact_words(service, artifact_id), hosts)
+    shown = Shown(session, lambda artifact_id: artifact_words(service, artifact_id), hosts,
+                  titles(service))
     for line in shown.lines(trees):
         for fitted in fit(line, width):
             output.answer(fitted)
@@ -285,12 +289,36 @@ def block(text: str, lead: str) -> list:
     return [(lead + line).rstrip() for line in lines]
 
 
+def title_now(engine, session_id: str) -> Optional[str]:
+    """Another session's title as it is now, on one line, every mark visible; None where it is gone or could not be read in time. A line says less without it,
+    and nothing else is lost: nothing is said of the failure."""
+    from ..engine.errors import EngineError
+    try:
+        session = engine.get_session({'contextId': session_id}, timeout=TITLE_SECONDS)
+    except (EngineError, ValueError):
+        return None
+    return visible_line(session.get('title') or '') if session is not None else None
+
+
+def titles(service) -> Callable[[str], Optional[str]]:
+    """`title_now` for one print, each session read once."""
+    found: dict = {}
+
+    def titled(session_id: str) -> Optional[str]:
+        if session_id not in found:
+            found[session_id] = title_now(service.engine(), session_id)
+        return found[session_id]
+    return titled
+
+
 class Shown:
     """The lines `show` prints for a session: its heading, then each run's (`lines`). `artifact(id)` gives a file's
-    words; `hosts` the hosts' names by their ids, for a host the run's request does not name."""
+    words; `hosts` the hosts' names by their ids, for a host the run's request does not name;
+    `titled(id)` another session's title as it is now, None for one that is gone."""
 
-    def __init__(self, session: dict, artifact: Callable[[str], str], hosts: Optional[dict] = None):
-        self.session, self.artifact, self.hosts = session, artifact, hosts or {}
+    def __init__(self, session: dict, artifact: Callable[[str], str], hosts: Optional[dict] = None,
+                 titled: Optional[Callable[[str], Optional[str]]] = None):
+        self.session, self.artifact, self.hosts, self.titled = session, artifact, hosts or {}, titled
         self.kind = session.get('kind')
         # The run's sub-agents by id (`run_words.agents`), and those headed already: one announced again goes on
         # under its heading.
@@ -486,7 +514,7 @@ class Shown:
             return self.images(fields, lead)
         made = [lead + _('Tool call {0} ({1}): {2}').format(summary(name), ending_words(fields),
                                                             arguments_shown(fields.get('arguments'))[0])]
-        made += came_from(fields, lead + INDENT) + ran(fields, lead + INDENT)
+        made += came_from(fields, lead + INDENT) + ran(fields, lead + INDENT, self.titled)
         result = content_text(fields.get('result'))
         if result.strip():
             made.append(lead + INDENT + _('Result: {0}').format(summary(result)))
@@ -589,7 +617,7 @@ class Shown:
         arguments = call.get('arguments') or json.dumps(record.get('arguments') or {}, ensure_ascii=False)
         made = [INDENT + _('Tool: {0}').format(summary(call.get('name') or record.get('name'))),
                 INDENT + _('Arguments: {0}').format(arguments_shown(arguments)[0])]
-        made += came_from(call, INDENT) + ran(call, INDENT)
+        made += came_from(call, INDENT) + ran(call, INDENT, self.titled)
         if call:
             made.append(INDENT + _('Ending: {0}').format(ending_words(call)))
         result = block(given if given is not None else content_text(call.get('result')), CONTENT)
@@ -624,11 +652,12 @@ def came_from(fields: dict, lead: str) -> list:
                                                                                summary(found.get('tool') or ''))]
 
 
-def ran(fields: dict, lead: str) -> list:
+def ran(fields: dict, lead: str, titled: Optional[Callable[[str], Optional[str]]] = None) -> list:
     """An OS tool's file, command or git step: a line saying what it changed or ran (`runner.ran_words`: the file
-    and its counts, the command or the git operation and how it ended), as the run said it; none for another call."""
+    and its counts, the command or the git operation and how it ended; or why it
+    wrote nothing over a file that changed), as the run said it; none for another call."""
     from .runner import ran_words
-    said = ran_words(fields.get('name'), fields.get('arguments'), _tureens(fields).get('facts'))
+    said = ran_words(fields.get('name'), fields.get('arguments'), _tureens(fields).get('facts'), titled)
     return [lead + _('Step: {0}').format(said)] if said else []
 
 

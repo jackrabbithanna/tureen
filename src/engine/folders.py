@@ -90,7 +90,12 @@ the path opened where it is not the real one, `place` (`flatpak.place`: `workspa
 `placeSentence`, the words of that place: for a folder of the file dialog, that commands cannot run there and what
 would let them (a filesystem permission, as the command to type, or the workspace); for the others, where commands
 run there, while they run in the Flatpak's sandbox. Natively a record is as it was. A folder is looked through for
-its repositories at the path it is opened at, and they are recorded by their real paths."""
+its repositories at the path it is opened at, and they are recorded by their real paths.
+
+**Who has an unfinished run in a folder** (step 23, WP-440): `folders/workers` tells the window which other sessions have an agent's run
+that is not finished (queued, working, waiting or paused) in a folder, in one inside it or in one that holds it, whoever
+started it, by the real paths of the runs' working folders (`tools.paths.resolve`). It is one query of the runs that are not
+finished, and stops nothing."""
 import logging
 import os
 from gettext import gettext as _
@@ -116,6 +121,8 @@ log = logging.getLogger(__name__)
 FIELDS = {'trust': 'trust', 'network': 'network', 'environment': 'environment', 'binds': 'binds',
           'showSecrets': 'show_secrets', 'instructions': 'instructions', 'skills': 'skills',
           'skillChoices': 'skill_choices'}
+# The kinds of run that are an agent's in its folder: a tool run is one call a person typed.
+AT_WORK = ('agent', 'recipe')
 
 
 def folder(row: dict, suggested=(), holds_own: bool = False, remotes=(), rules: contain.Rules = contain.Rules(),
@@ -296,6 +303,26 @@ class FolderCalls(own.Part):
             log.info('The folder %s was granted with no repositories recorded: %s', row['path'], exc)
         self._folders_changed()
         return self._out(self._folder_record(row))
+
+    def folder_workers(self, params: Any) -> dict:
+        """`folders/workers`: the other sessions with an unfinished run of an agent in `folder`, one inside it or one that
+        holds it (see the module), the oldest run first; the session `contextId`, which asks, is left out."""
+        params = own.params('folders/workers', self._in(params))
+        try:
+            asked = paths.resolve(params['folder'])
+        except (OSError, ValueError) as exc:
+            raise invalid(str(exc), ('folder',)) from None
+        found = []
+        for row in self.run_store.open_in_folders(AT_WORK):
+            if row['session_id'] == params.get('contextId') or not os.path.isabs(row['folder']):
+                continue  # a run uses no folder that is not a full path
+            try:
+                folder = paths.resolve(row['folder'])
+            except (OSError, ValueError):
+                continue
+            if within(folder, asked) or within(asked, folder):
+                found.append({'contextId': row['session_id'], 'title': row['title'], 'folder': folder, 'state': row['state']})
+        return self._out({'folder': asked, 'sessions': found})
 
     def _run_grants(self, record: dict) -> None:
         """Check a command's run's `runGrants` (WP-184) as it starts, before anything is kept: each a folder the

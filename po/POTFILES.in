@@ -281,6 +281,7 @@ src/widgets/given_words.py
 src/widgets/mcp_clients.py
 src/widgets/memory_page.py
 src/widgets/note_rows.py
+src/widgets/other_sessions.py
 src/widgets/folder_notes.py
 src/widgets/notes_read.py
 src/widgets/mcp_servers.py

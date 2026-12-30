@@ -17,11 +17,12 @@ import time
 import unittest
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from src import run_words, settings_file
 from src.cli import history, statuses
-from src.cli.output import MARK
+from src.cli.output import MARK, Output
 from src.cli.service import marked_words
 from src.engine import records as rec
 from src.settings_registry import KEEP_DAYS, default_registry
@@ -689,10 +690,53 @@ class OsStepTests(HistoryCase):
 class StepWordsTests(unittest.TestCase):
     """The one line of an OS tool's step, and a run's notes, as a run and `history` say them."""
 
+    def test_a_fact_of_an_odd_shape_is_no_file_that_changed_since(self):
+        for facts in (None, [], 'stale', {}, {'stale': None}, {'stale': []}, {'stale': 'session'}, {'stale': {}},
+                      {'stale': {'contextId': 'other'}}, {'stale': {'why': 'later', 'contextId': 'other'}},
+                      {'stale': {'why': None}}, {'stale': {'why': ['session']}}, {'stale': {'why': {'a': 1}}}):
+            with self.subTest(facts=facts):
+                self.assertIsNone(run_words.stale_words(facts, 'Tidy'))
+                self.assertIsNone(run_words.stale_session(facts))
+        # A known reason whose session is no id says it with no name.
+        odd = {'stale': {'why': 'session', 'contextId': ['other']}}
+        self.assertIsNone(run_words.stale_session(odd))
+        self.assertEqual(run_words.stale_words(odd),
+                         'Another session changed the file since this agent read it. Nothing was written.')
+
+    def test_a_file_changed_by_another_session_names_it_by_its_title_now_in_a_run_s_steps_and_in_history(self):
+        from src.cli import runner
+        from src.engine import events as ev
+        from src.engine.client import CallTimedOut
+        stale = {'stale': {'path': '/w/a', 'why': 'session', 'contextId': 'other', 'runId': 'r'}}
+        known = 'tureen: write: failed · “Tidy” changed the file since this agent read it. Nothing was written.'
+        unknown = 'tureen: write: failed · Another session changed the file since this agent read it. Nothing was written.'
+
+        def late(_params, timeout=None):
+            raise CallTimedOut('sessions/get', timeout)
+        for get_session, said in ((lambda _params, timeout=None: {'title': 'Tidy'}, known),
+                                  (lambda _params, timeout=None: None, unknown), (late, unknown)):
+            err = io.StringIO()
+            made = runner.Runner(SimpleNamespace(output=Output(io.StringIO(), err)), runner.Options(), titles={})
+            made.engine = SimpleNamespace(get_session=get_session)
+            made.printer.steps.take(ev.TOOL_CALL_RESULT, {'toolCallId': 'c', 'metadata': {ev.TUREEN: {
+                'ending': 'error', 'facts': stale}}}, {'c': ['write', '{}']})
+            self.assertEqual(err.getvalue().strip(), said)
+        fields = {'name': 'write', 'arguments': '{}', 'metadata': {ev.TUREEN: {'facts': stale}}}
+        self.assertEqual(history.ran(fields, '  ', lambda session_id: {'other': 'Tidy'}[session_id]),
+                         ['  Step: “Tidy” changed the file since this agent read it. Nothing was written.'])
+
     def test_each_step_s_line(self):
         from src.agent import presets
         from src.cli import runner
         from src.cli.runner import ran_words
+        # A file that is not what its agent last saw (WP-440): the window's words, a session by its title as it is looked up.
+        asked = []
+        stale = {'stale': {'path': '/w/a', 'why': 'session', 'contextId': 'other', 'runId': 'r'}}
+        self.assertEqual(ran_words('write', '{}', stale, lambda session_id: asked.append(session_id) or 'Tidy'),
+                         '“Tidy” changed the file since this agent read it. Nothing was written.')
+        self.assertEqual(asked, ['other'])
+        self.assertEqual(ran_words('export_diagram', '{}', stale, lambda _id: None),
+                         'Another session changed the file since this agent read it. Nothing was written.')
         self.assertEqual(ran_words('edit', '{}', {'path': '/w/a\nb', 'created': False, 'added': 3, 'removed': 1}),
                          '/w/a⟨U+000A⟩b: 3 lines added, 1 line removed')
         self.assertEqual(ran_words('export_diagram', '{}', {'path': '/w/a\nb.png', 'created': True}), '/w/a⟨U+000A⟩b.png')

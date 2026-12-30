@@ -3,7 +3,8 @@ what it shares with `tureen revert` (`cli.revert`).
 
 `history changes ID` prints the engine's `changes/diff` of the newest run of the session that changed something, of the run
 `--run` names, or with `--session` of the whole session: a line a file, whether it was made or changed, its lines added and
-removed, and its path, whole; the totals; and what commands, git or something else changed, by name. In a pipe a file is a row
+removed, and its path, whole; the totals; and what commands, git or something else changed, by name, with the
+session whose file tool changed one of them too, by its title now (WP-440). In a pipe a file is a row
 of cells parted by tabs, the fourth saying that it changed since. `--diff` prints each file's diff after, or why there is none:
 a file that may hold secrets shows no line, whoever asks. `--json` prints the call's result as it is. It only reads, so a
 command an agent runs may use it.
@@ -114,11 +115,19 @@ def show(arguments: Any, service: Any) -> int:
                                               _('This run has no changes of files.')))
     outside = found.get('outside') or {}
     if outside.get('paths'):
+        from .history import titles
+        known = change_words.changed_by(found)
+        titled = titles(service)
         line(change_words.outside_heading() + ':')
         for path in outside['paths']:
             line(visible_line(path), INDENT)
+            if path in known:
+                line(change_words.also_changed_words(titled(known[path])), INDENT * 2)
         if outside.get('more'):
             line(change_words.more_words(outside['more']), INDENT)
+        unknown = change_words.unknown_words(found)
+        if unknown:
+            line(unknown)
     for words in change_words.outside_notes(found, whole):
         line(words)
     if arguments.diff:

@@ -222,6 +222,8 @@ OWN_ACCESS = {
     'servers/signIn': WINDOW, 'servers/giveUpSignIn': WINDOW, 'servers/signOut': WINDOW,
     # The folders granted to the agent: anyone may read the list; only the window may change it.
     'folders/list': READ, 'folders/add': WINDOW, 'folders/update': WINDOW, 'folders/remove': WINDOW,
+    # The titles of the sessions with an unfinished run in a folder, for the person at the window: told to no command and no agent.
+    'folders/workers': WINDOW,
     'workspace/files': WINDOW, 'workspace/export': WINDOW,
     # What the file tools changed: anyone may read it; the window and the person's terminal (`tureen revert`, WP-377) may
     # put a change back, and a command an agent runs never.

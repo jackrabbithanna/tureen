@@ -4,7 +4,8 @@ again, and the runs that carry on after the window.
 Notices followed: `notifications/sessions/list_changed` reloads the sidebars and the Activity window's list and gives an open tab the
 title its session now has, and an agent's tab reads its session's plan document again (`session_noticed`);
 `notifications/tasks/list_changed` reloads them too, the sidebars ordering sessions by their
-last run, and is handed to the window's notifications (`window_notices`).
+last run, and is handed to the window's notifications (`window_notices`); an agent's tab in view then looks who else has an
+unfinished run in its folder (`runs_moved`, WP-440).
 Both are gathered for `NOTICE_MS`, since one change of the window's own brings several. A session deleted
 elsewhere leaves its open tab open, showing what it showed, and a run another client starts in a session open here
 is not followed into its tab, which is only told of it, for the Undo of a compact it takes away (`run_noticed`): the
@@ -112,6 +113,9 @@ class WindowLink:
             recipes.reload()
         if self.window.activity is not None:
             self.window.activity.reload()
+        for tab in self.window.tabs():
+            if hasattr(tab, 'runs_moved') and not tab.closing:
+                tab.runs_moved()
         shown = {getattr(tab.strategy, 'chat_id', None) for tab in self.window.tabs()}
         changed, self._sessions = self._sessions & shown, set()
         for tab in self.window.tabs() if changed else ():

@@ -222,6 +222,7 @@ tureen_widget_sources = [
   'widgets/mcp_clients.py',
   'widgets/memory_page.py',
   'widgets/note_rows.py',
+  'widgets/other_sessions.py',
   'widgets/folder_notes.py',
   'widgets/notes_read.py',
   'widgets/mcp_servers.py',

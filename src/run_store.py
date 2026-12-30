@@ -1281,6 +1281,17 @@ class RunDatabase(Repository):
                                 (state, -1 if limit is None else limit)).fetchall()
         return [_run(row) for row in rows]
 
+    def open_in_folders(self, kinds):
+        """The runs of `kinds` that are not finished and name a working folder, the oldest first, for a look at who has one
+        where (WP-440): `session_id`, the session's `title`, `state` and `folder`, as the run's request has it. A session
+        has one at most (`runs_one_open`)."""
+        with self._get_conn() as conn:
+            rows = conn.execute(f'''SELECT r.session_id, s.title, r.state, json_extract(r.request, '$.folder') AS folder
+                FROM runs r JOIN sessions s ON s.id=r.session_id
+                WHERE r.state IN {OPEN} AND r.kind IN ({','.join('?' * len(kinds))})
+                  AND json_type(r.request, '$.folder')='text' ORDER BY r.created_at, r.id''', tuple(kinds)).fetchall()
+        return [dict(row) for row in rows]
+
     def list_runs(self, session_id=None, state=None, limit=None, offset=0):
         """Runs newest first, of one session, in one state, or both; and how many there are in all."""
         where, values = [], []

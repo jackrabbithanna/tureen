@@ -391,15 +391,23 @@ def skill_words(facts: dict) -> Optional[str]:
     return None
 
 
-def ran_words(name, arguments, facts) -> Optional[str]:
+def ran_words(name, arguments, facts, titled: Optional[Callable[[str], Optional[str]]] = None) -> Optional[str]:
     """An OS tool's step on one line, as a run's steps and `tureen history` say it (step 7, WP-184): a file's
     change, its path and its counts (a picture's path alone); a command, the skill whose file it names and
-    how it ended; a git operation, and how it ended; and a call of a tool of skills (`skill_words`). `arguments` are the call's (JSON text, or a dict), `facts` its result's (`ToolResult.facts`). None for any other call, or one whose
-    result says nothing of it (it failed before it ran). What came from the run is shown on one line, every mark and
+    how it ended; a git operation, and how it ended; a call of a tool of skills (`skill_words`); and why a file was not
+    written that is not what its agent last saw (`run_words.stale_words`, WP-440), the session known to have changed it by
+    its title now, `titled(session_id)`. `arguments` are the call's (JSON text, or a dict), `facts` its result's
+    (`ToolResult.facts`). None for any other call, or one whose result says nothing of it (it failed before it ran). What came from the run is shown on one line, every mark and
     control as its code point (`output.visible_line`)."""
     from ..rule_words import skill_file_words
     from .approver import counts_words, middle_cut
     facts = facts if isinstance(facts, dict) else {}
+    if name == DIAGRAM_TOOL or name in FILE_TOOLS:
+        from ..run_words import stale_session, stale_words
+        changer = stale_session(facts)
+        stale = stale_words(facts, titled(changer) if titled is not None and changer is not None else None)
+        if stale is not None:
+            return stale
     if name in SKILL_TOOLS:
         return skill_words(facts)
     if name == COMMAND_TOOL:  # only what the command it works with names of a skill (WP-301)
@@ -482,8 +490,10 @@ the step under way, and the call under way in
     a sub-agent's marked with its name. A version written of the session's plan document is a line, in the timeline's
     words (`run_words.plan_written_words`)."""
 
-    def __init__(self, output: Output, titles: dict, in_place: bool):
+    def __init__(self, output: Output, titles: dict, in_place: bool,
+                 titled: Optional[Callable[[str], Optional[str]]] = None):
         self.output, self.titles, self.in_place = output, titles, in_place
+        self.titled = titled  # another session's title as it is now (`ran_words`), None for one that is gone
         self.step: Optional[str] = None  # the words of the step under way
         self.lead: Optional[str] = None  # what its calls' lines begin with (`step_lead`)
         self.shown = 0                   # the cells of the line shown in place; 0 for none
@@ -512,7 +522,7 @@ the step under way, and the call under way in
             ours = (event.get('metadata') or {}).get(ev.TUREEN) or {}
             said = _('{0}: {1}').format(self._title(calls, event), ending_words({'ending': ours.get('ending')}))
             name, arguments = calls.get(event.get('toolCallId'), ['', ''])
-            ran = ran_words(name, arguments, ours.get('facts'))
+            ran = ran_words(name, arguments, ours.get('facts'), self.titled)
             self._say(self._lead(f'{said} · {ran}' if ran else said))
             if self.in_place and self.step is not None:
                 self._place(self.step)
@@ -558,7 +568,7 @@ the step under way, and the call under way in
             ending = ending_words({'ending': ours(event).get('ending')})
             said = _('{0}: {1}').format(self._title(calls, event), ending)
             call, arguments = calls.get(event.get('toolCallId'), ['', ''])
-            ran = ran_words(call, arguments, ours(event).get('facts'))
+            ran = ran_words(call, arguments, ours(event).get('facts'), self.titled)
             said = f'{said} · {ran}' if ran else said
             self._agent_say(name, _('{0}: {1}').format(found[2], said) if found[2] else said)
         elif kind == ev.ACTIVITY_SNAPSHOT and event.get('activityType') == PLAN:
@@ -653,12 +663,14 @@ class Printer:
     ended asking (`question`). `wake` is called when the runner should look: a question, an ending, a fault."""
 
     def __init__(self, output: Output, options: Options, streams_answer: bool,
-                 wake: Optional[Callable[[], Any]] = None, titles: Optional[dict] = None):
+                 wake: Optional[Callable[[], Any]] = None, titles: Optional[dict] = None,
+                 titled: Optional[Callable[[str], Optional[str]]] = None):
         self.output, self.options, self.streams_answer = output, options, streams_answer
         self.private = False
         self.wake = wake or (lambda: None)
         # An agent's steps and calls as they come (`Steps`), with `titles`; never with --json, whose events hold them.
-        self.steps = Steps(output, titles, output.person) if titles is not None and not options.json else None
+        self.steps = (Steps(output, titles, output.person, titled) if titles is not None and not options.json
+                      else None)
         self.terminal = output.terminal  # standard output is a terminal: the answer is cleaned
         self.text: list = []          # the answer's text: the agent's messages
         self.closing: Optional[dict] = None  # the last RUN_FINISHED or RUN_ERROR
@@ -1042,7 +1054,8 @@ class Runner:
         self.named = named
         self.plans: Optional[chatgpt.Questions] = None
         self.unread = False  # the answer `named` names could not be read
-        self.printer = Printer(self.output, options, answer is None and named is None, self._poke, titles)
+        self.printer = Printer(self.output, options, answer is None and named is None, self._poke, titles,
+                               self._titled)
         self.engine: Any = None
         self.task_id: Optional[str] = None
         self.signals: list = []  # the signals that came, in order: the handler's only work is to add to it
@@ -1064,6 +1077,11 @@ class Runner:
         self._wake_lock = threading.Lock()
         self._saved: dict = {}
         self._saved_fd: Optional[int] = None
+
+    def _titled(self, session_id: str) -> Optional[str]:
+        """Another session's title as it is now, on the follower's thread; None where it is gone, or not read in time."""
+        from .history import title_now
+        return title_now(self.engine, session_id)
 
     @property
     def refusal(self) -> Optional[Refusal]:

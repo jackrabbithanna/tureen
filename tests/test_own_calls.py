@@ -118,7 +118,7 @@ SOME = {
     # Signing in (`test_mcp_sign_in_calls` makes them work).
     'servers/signIn': {'id': 'x'}, 'servers/giveUpSignIn': {'id': 'x'}, 'servers/signOut': {'id': 'x'},
     'folders/list': {}, 'folders/add': {'path': '/'}, 'folders/update': {'id': 'x', 'trust': 'ask'},
-    'folders/remove': {'id': 'x'},
+    'folders/remove': {'id': 'x'}, 'folders/workers': {'folder': '/nowhere'},
     # The Flatpak's workspace (`test_flatpak_workspace` makes them work): there is none natively.
     'workspace/files': {}, 'workspace/export': {'folder': '/'},
     # What the file tools changed (`test_os_write` makes them work): no change of this id.
@@ -167,7 +167,7 @@ WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'servers/log', 'servers/resources', 'servers/readResource', 'servers/prompts',
                 'servers/getPrompt', 'servers/completePrompt', 'servers/signIn', 'servers/giveUpSignIn',
                 'servers/signOut',
-                'folders/add', 'folders/update', 'folders/remove',
+                'folders/add', 'folders/update', 'folders/remove', 'folders/workers',
                 'notes/add', 'notes/change', 'notes/forget', 'notes/forgetAll',
                 'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
                 'agents/forClients', 'projects/put', 'projects/delete',

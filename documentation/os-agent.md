@@ -270,12 +270,15 @@ The [sub-agents](agents.md#sub-agents) of a run with a working folder share its 
 - **What the agents are told:** the orchestrator, to divide the work so that no two agents write the same files; a sub-agent, that other agents may change files while it works, and not to undo a change it did not make.
 - **Revert** and **Revert All** (see [Revert](#revert)) put back a sub-agent's changes with the orchestrator's: they are all the run's.
 
+Agents of different sessions may work in one folder too, and nothing holds them back. While another session has a run there that is not finished, one that is queued, works, waits for you or is paused, the tab says so under the task: see [The lower part](agents.md#the-lower-part).
+
 ## A file that changed since it was read
 
 In every run, with sub-agents or without, `write` and `export_diagram` replace a file only while it holds what the agent last saw in it. Tureen keeps a hash of the whole file with each `read`, `edit`, `write` and `export_diagram`, also where the agent read only a part, and compares it just before the file is replaced.
 
 - **Refused:** a file that changed, a file that was deleted, and a file made where the agent had found none. Nothing is written, and the agent is told to read the file again; then it can write. A `read` and a `write` sent together do not count as reading first: the agent had not seen what the `read` gave.
 - **Whoever changed it:** another agent of the run, an agent in another session, your editor, a formatter, a checkout, or a command of the agent's own, which costs it one more `read`. The agent is told that another session changed the file, where Tureen knows it, and never that session's title.
+- **In the run,** the step says for you which it was, and that nothing was written: another agent of the run; another session, by its title as it is now, with **Show**, which opens it; a file that was deleted, or made there since; or a change that Tureen does not know the maker of. A session deleted since is **another session**.
 - **Only content counts.** A file that was changed and changed back is written.
 - **In a session's later runs,** what its agent saw in the earlier ones still counts. A sub-agent goes by what it saw itself.
 - **An `edit`** needs nothing more: it matches its text against the file as it is now, and where that fails, its words say to read the file again. An `edit` of a file that changed since the agent read it still edits; the agent's next `write` of that file is then refused until it reads it again.
@@ -291,7 +294,7 @@ Under each run that changed files, once it has ended, the timeline has a line of
 - **This Run** shows one run's changes, any run of the session that changed something, chosen by its first words and when it started. **The Whole Session** shows those of all its runs.
 - **The files,** each with its path from the working folder, **Made** or **Changed**, its lines added and removed, the agents that changed it where there are more than one, and **Changed since** or **Removed since** where it no longer holds what was written last.
 - **The file chosen** is one diff, from what the file held before its first change to what the last one wrote, however many edits lay between. **Previous Change** (Alt+Up) and **Next Change** (Alt+Down) go from one changed place to the next. Where no diff is shown, it says why: the file is not text, is larger than 1 MiB, took more than 2 seconds to compare, may hold secrets, or what it held is no longer kept. A file that may hold secrets shows its name and how many lines, and no line of it.
-- **Changed by a command, by git or by something else** lists, by name alone, the other files that changed while the run worked (see [What commands changed](#what-commands-changed)).
+- **Changed by a command, by git or by something else** lists, by name alone, the other files that changed while the run worked, and under one that another session changed too, that session, with **Show** (see [What commands changed](#what-commands-changed)).
 - **Revert…** puts back the file chosen, and **Revert All…** every change of the run or of the session shown.
 
 The window follows a run at work, and what is put back in another window or from a terminal.
@@ -302,7 +305,7 @@ The window follows a run at work, and what is put back in another window or from
 
 ### What commands changed
 
-Tureen does not see what a command does to a file. So it asks git which files of the working folder's repository differ, once before the run's first request, and again each time the run stops to ask you something and as it ends. It names those that came to differ meanwhile. Your own editor may have changed one: the list does not say who did.
+Tureen does not see what a command does to a file. So it asks git which files of the working folder's repository differ, once before the run's first request, and again each time the run stops to ask you something and as it ends. It names those that came to differ meanwhile. Where the file tools of an agent in another session changed one of them meanwhile, **Also changed by** and that session's title stand under it, with **Show**, which opens the session: a command of this run may have changed the file as well. Of any other, one your own editor changed among them, a line under the list says that Tureen cannot tell who changed it.
 
 - **Only a git repository with its top at the working folder** is followed. In any other folder, one deeper inside a repository among them, a run that ran commands says **Commands ran in this run. What they changed is not followed.**
 - **What is not named:** a file git ignores, one a command changed and then added or committed, one it put back as it was, and one it deleted that git did not track.

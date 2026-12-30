@@ -19445,3 +19445,85 @@ msgstr "変更"
 msgctxt "file"
 msgid "Changed since"
 msgstr "その後変更されました"
+
+#: src/run_words.py
+msgid "Another agent of this run changed the file since this agent read it. Nothing was written."
+msgstr "このエージェントが読み取った後に、この実行の別のエージェントがファイルを変更しました。何も書き込まれていません。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "“{session}” changed the file since this agent read it. Nothing was written."
+msgstr "このエージェントが読み取った後に、「{session}」がファイルを変更しました。何も書き込まれていません。"
+
+#: src/run_words.py
+msgid "Another session changed the file since this agent read it. Nothing was written."
+msgstr "このエージェントが読み取った後に、別のセッションがファイルを変更しました。何も書き込まれていません。"
+
+#: src/run_words.py
+msgid "The file changed since this agent read it, and Tureen does not know who changed it. Nothing was written."
+msgstr "このエージェントが読み取った後にファイルが変更されましたが、誰が変更したかは Tureen にはわかりません。何も書き込まれていません。"
+
+#: src/run_words.py
+msgid "The file was deleted since this agent read it. Nothing was written."
+msgstr "このエージェントが読み取った後に、ファイルが削除されました。何も書き込まれていません。"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "“{session}” made a file here since this agent looked. Nothing was written."
+msgstr "このエージェントが確認した後に、「{session}」がここにファイルを作成しました。何も書き込まれていません。"
+
+#: src/run_words.py
+msgid "Another session made a file here since this agent looked. Nothing was written."
+msgstr "このエージェントが確認した後に、別のセッションがここにファイルを作成しました。何も書き込まれていません。"
+
+#: src/run_words.py
+msgid "A file was made here since this agent looked. Nothing was written."
+msgstr "このエージェントが確認した後に、ここにファイルが作成されました。何も書き込まれていません。"
+
+#: src/change_words.py
+#, python-brace-format
+msgid "Also changed by “{session}”"
+msgstr "「{session}」も変更"
+
+#: src/change_words.py
+msgid "Also changed by another session"
+msgstr "別のセッションも変更"
+
+#: src/change_words.py
+msgid "Where no session is named, Tureen cannot tell who changed the file."
+msgstr "セッション名のないファイルは、誰が変更したか Tureen にはわかりません。"
+
+#: src/change_words.py
+msgid "Tureen cannot tell who changed these files."
+msgstr "これらのファイルを誰が変更したか、Tureen にはわかりません。"
+
+#: src/widgets/other_sessions.py
+msgid "Show"
+msgstr "表示"
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in this folder."
+msgstr "「{session}」には、このフォルダーに終了していない実行があります。"
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in a folder inside this one."
+msgstr "「{session}」には、このフォルダー内のフォルダーに終了していない実行があります。"
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in a folder that holds this one."
+msgstr "「{session}」には、このフォルダーを含むフォルダーに終了していない実行があります。"
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "{n} other session has an unfinished run in this folder: “{session}” and {more} more."
+msgid_plural "{n} other sessions have unfinished runs in this folder: “{session}” and {more} more."
+msgstr[0] "他の {n} 件のセッションには、このフォルダーに終了していない実行があります: 「{session}」と他 {more} 件。"
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "{n} other session has an unfinished run in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
+msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
+msgstr[0] "他の {n} 件のセッションには、このフォルダー、その中のフォルダー、またはこれを含むフォルダーに終了していない実行があります: 「{session}」と他 {more} 件。"

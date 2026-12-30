@@ -1124,6 +1124,11 @@ DEFS.update({
                                                        'skillChoices': FOLDER_SKILL_CHOICES}),
                               'minProperties': 2},
     'folders/update#result': _ref('Folder'),
+    # Who else has an unfinished run in a folder (WP-440): the sessions, but `contextId`'s, with a run of an agent not finished whose working
+    # folder is `folder`, one inside it or one that holds it, each by its real path as `folder` is in the answer.
+    'folders/workers#params': _object({'folder': FOLDER_PATH}, {'contextId': ID}),
+    'folders/workers#result': _object({'folder': FOLDER_PATH, 'sessions': {'type': 'array', 'items': _object(
+        {'contextId': ID, 'title': TEXT, 'folder': FOLDER_PATH, 'state': {'enum': list(rec.OPEN)}})}}),
     'folders/remove#params': _object({'id': ID}),
     'folders/remove#result': _object({'removed': FLAG}),
     # The Flatpak's workspace (WP-185): its files, bounded, and an export of them into a folder the person chose.
@@ -1469,7 +1474,7 @@ CALLS = {
     'servers/completePrompt': 'complete_server_prompt',
     'servers/signIn': 'sign_in_server', 'servers/giveUpSignIn': 'give_up_sign_in', 'servers/signOut': 'sign_out_server',
     'folders/list': 'list_folders', 'folders/add': 'add_folder', 'folders/update': 'update_folder',
-    'folders/remove': 'remove_folder', 'workspace/files': 'workspace_files', 'workspace/export': 'export_workspace',
+    'folders/remove': 'remove_folder', 'folders/workers': 'folder_workers', 'workspace/files': 'workspace_files', 'workspace/export': 'export_workspace',
     'changes/list': 'list_changes', 'changes/diff': 'diff_changes', 'changes/revert': 'revert_changes',
     'notes/list': 'list_notes', 'notes/add': 'add_note', 'notes/change': 'change_note', 'notes/forget': 'forget_note',
     'notes/forgetAll': 'forget_all_notes',

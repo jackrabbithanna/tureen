@@ -19802,3 +19802,87 @@ msgstr "Änderungen"
 msgctxt "file"
 msgid "Changed since"
 msgstr "Seitdem geändert"
+
+#: src/run_words.py
+msgid "Another agent of this run changed the file since this agent read it. Nothing was written."
+msgstr "Ein anderer Agent dieses Laufs hat die Datei geändert, seit dieser Agent sie gelesen hat. Es wurde nichts geschrieben."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "“{session}” changed the file since this agent read it. Nothing was written."
+msgstr "„{session}“ hat die Datei geändert, seit dieser Agent sie gelesen hat. Es wurde nichts geschrieben."
+
+#: src/run_words.py
+msgid "Another session changed the file since this agent read it. Nothing was written."
+msgstr "Eine andere Sitzung hat die Datei geändert, seit dieser Agent sie gelesen hat. Es wurde nichts geschrieben."
+
+#: src/run_words.py
+msgid "The file changed since this agent read it, and Tureen does not know who changed it. Nothing was written."
+msgstr "Die Datei wurde geändert, seit dieser Agent sie gelesen hat, und Tureen weiß nicht, von wem. Es wurde nichts geschrieben."
+
+#: src/run_words.py
+msgid "The file was deleted since this agent read it. Nothing was written."
+msgstr "Die Datei wurde gelöscht, seit dieser Agent sie gelesen hat. Es wurde nichts geschrieben."
+
+#: src/run_words.py
+#, python-brace-format
+msgid "“{session}” made a file here since this agent looked. Nothing was written."
+msgstr "„{session}“ hat hier eine Datei angelegt, seit dieser Agent nachgesehen hat. Es wurde nichts geschrieben."
+
+#: src/run_words.py
+msgid "Another session made a file here since this agent looked. Nothing was written."
+msgstr "Eine andere Sitzung hat hier eine Datei angelegt, seit dieser Agent nachgesehen hat. Es wurde nichts geschrieben."
+
+#: src/run_words.py
+msgid "A file was made here since this agent looked. Nothing was written."
+msgstr "Hier wurde eine Datei angelegt, seit dieser Agent nachgesehen hat. Es wurde nichts geschrieben."
+
+#: src/change_words.py
+#, python-brace-format
+msgid "Also changed by “{session}”"
+msgstr "Auch geändert von „{session}“"
+
+#: src/change_words.py
+msgid "Also changed by another session"
+msgstr "Auch geändert von einer anderen Sitzung"
+
+#: src/change_words.py
+msgid "Where no session is named, Tureen cannot tell who changed the file."
+msgstr "Wo keine Sitzung genannt ist, kann Tureen nicht sagen, wer die Datei geändert hat."
+
+#: src/change_words.py
+msgid "Tureen cannot tell who changed these files."
+msgstr "Tureen kann nicht sagen, wer diese Dateien geändert hat."
+
+#: src/widgets/other_sessions.py
+msgid "Show"
+msgstr "Anzeigen"
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in this folder."
+msgstr "„{session}“ hat einen nicht beendeten Lauf in diesem Ordner."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in a folder inside this one."
+msgstr "„{session}“ hat einen nicht beendeten Lauf in einem Ordner innerhalb dieses Ordners."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "“{session}” has an unfinished run in a folder that holds this one."
+msgstr "„{session}“ hat einen nicht beendeten Lauf in einem Ordner, der diesen enthält."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "{n} other session has an unfinished run in this folder: “{session}” and {more} more."
+msgid_plural "{n} other sessions have unfinished runs in this folder: “{session}” and {more} more."
+msgstr[0] "{n} andere Sitzung hat einen nicht beendeten Lauf in diesem Ordner: „{session}“ und {more} weitere."
+msgstr[1] "{n} andere Sitzungen haben nicht beendete Läufe in diesem Ordner: „{session}“ und {more} weitere."
+
+#: src/widgets/other_sessions.py
+#, python-brace-format
+msgid "{n} other session has an unfinished run in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
+msgid_plural "{n} other sessions have unfinished runs in this folder, in one inside it or in one that holds it: “{session}” and {more} more."
+msgstr[0] "{n} andere Sitzung hat einen nicht beendeten Lauf in diesem Ordner, in einem darin oder in einem, der ihn enthält: „{session}“ und {more} weitere."
+msgstr[1] "{n} andere Sitzungen haben nicht beendete Läufe in diesem Ordner, in einem darin oder in einem, der ihn enthält: „{session}“ und {more} weitere."

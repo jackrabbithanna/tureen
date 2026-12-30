@@ -190,7 +190,8 @@ class ChangesPanelTests(Shown, FolderCase):
         with patch.object(tab.engine.current, 'diff_changes', lambda params: {**real(params), 'outside': outside}):
             panel = self.panel(tab)
             pump_until(lambda: panel.outside_shown() == [
-                _('Changed by a command, by git or by something else'), 'x.txt', '2 more'], timeout=WAIT)
+                _('Changed by a command, by git or by something else'), 'x.txt', '2 more',
+                _('Tureen cannot tell who changed these files.')], timeout=WAIT)
             self.assertEqual(panel.totals.get_text(), '1 file changed, 1 line added, 1 removed, 3 more by commands or git')
             # The count under the button has them too, once the run's line is read.
             tab.rows.run_changes.again()
