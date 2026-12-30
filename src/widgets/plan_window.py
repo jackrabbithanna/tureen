@@ -61,8 +61,8 @@ from ..named_diagrams import Names
 from . import timeline as tl
 from .answering import compacting, newest, open_questions, waits
 from .feedback import copy_text, toast
-from .plan_comment_list import (NEXT, RUN, CommentForm, CommentList, diagrams, located, on_diagram, pieces, selectable, selected,
-                                shown_at)
+from .plan_comment_list import (NEXT, RUN, CommentForm, CommentList, diagrams, emptied, located, on_diagram, pieces,
+                                selectable, selected, shown_at)
 from .plan_question import APPROVE, REVISE, STOP, asked, plan_question
 from .versions import Choice, newest_of, version_words
 
@@ -726,7 +726,7 @@ class PlanWindow(Adw.Window):
         self.save.set_sensitive(bool(text))
         self._offer_pictures()
         self.scrolled.get_vadjustment().set_value(0)
-        self.contents.remove_all()
+        emptied(self.contents, self.scrolled)
         self.headings = [heading for view in views for heading in view.headings()][:MOST_HEADINGS]
         for heading in self.headings:
             self.contents.append(Gtk.ListBoxRow(child=Gtk.Label(

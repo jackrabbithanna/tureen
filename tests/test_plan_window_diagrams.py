@@ -18,7 +18,7 @@ from src.drafts import read_draft
 from src.markdown_syntax import diagrams
 from src.markdown_view import MarkdownView
 from src.widgets import plan_window as pw
-from src.widgets.plan_comment_list import pieces, selectable
+from src.widgets.plan_comment_list import emptied, pieces, selectable
 from test_agent_view import WAIT
 from test_chat_view import find
 from test_diagram_block import DRAWN, fenced, pictured
@@ -115,6 +115,25 @@ class PlanDiagramTests(PlanWindowCase):
         said = tab.chat_input.entry.read_draft()
         self.assertIn('1. On the diagram "flowchart TD A[Read] --> B[Sort]" (under "Steps"):\nAnd back?', said)
         self.assertIn('2. On the diagram "sequenceDiagram Ann->>Bob: Hello" (under "Calls"):\nWho?', said)
+
+    def test_the_focus_leaves_the_comments_before_their_rows_go(self):
+        """GTK moves the focus of a removed row after the next frame, and reads the freed row where a label that can be
+        selected comes next, as the plan's words do: the list hands the focus on before it takes its rows out."""
+        tab, plan = self.written(FIRST)
+        row = self.comment(plan, self.block(plan.view, FLOW), 'And back?')
+        self.assertTrue(row.grab_focus())
+        self.assertIs(plan.get_focus(), row)
+        pump_until(lambda: tab.draft.idle and not tab.draft.dirty, timeout=WAIT)
+        self.click(plan.listed.send)
+        self.assertEqual(plan.listed.rows, [])
+        self.assertIsNone(row.get_parent())
+        # At once, with no frame between: nothing of the row is the window's focus by now.
+        self.assertIs(plan.get_focus(), plan.listed.whole if plan.listed.whole.get_mapped() else None)
+        # The contents' rows the same, which a version drawn again takes out.
+        heading = plan.contents.get_row_at_index(0)
+        self.assertTrue(heading.grab_focus())
+        emptied(plan.contents, plan.scrolled)
+        self.assertIs(plan.get_focus(), plan.scrolled)
 
     def test_a_diagram_a_later_version_has_no_longer_is_marked_and_one_it_has_is_not(self):
         tab, plan = self.written(FIRST, SECOND)
