@@ -2773,7 +2773,7 @@ msgstr "Un’esecuzione attende una risposta"
 msgid "Open Tureen to answer it."
 msgstr "Apri Tureen per rispondere."
 
-#: src/notifications.py src/window_notices.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py
 msgid "Open"
 msgstr "Apri"
 
@@ -16589,7 +16589,7 @@ msgstr "Il server non dice che cosa ha trovato la ricerca."
 msgid "{0} ended and the agent was told."
 msgstr "{0} ha terminato e l’agente è stato avvisato."
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/attention.py
 msgid "Working"
 msgstr "Al lavoro"
 
@@ -20100,3 +20100,89 @@ msgid "{n} works"
 msgid_plural "{n} work"
 msgstr[0] "{n} lavora"
 msgstr[1] "{n} lavorano"
+
+#: src/widgets/attention.py
+msgid "Nothing waits and nothing is working."
+msgstr "Nulla è in attesa e nulla è al lavoro."
+
+#: src/widgets/attention.py
+msgid "Paused runs are not counted."
+msgstr "Le esecuzioni in pausa non sono contate."
+
+#. Translators: {waiting} is "2 sessions wait for you" and {working} "3 are working or queued", each a message of its own.
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{waiting}, {working}."
+msgstr "{waiting}, {working}."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you"
+msgid_plural "{n} sessions wait for you"
+msgstr[0] "{n} sessione ti attende"
+msgstr[1] "{n} sessioni ti attendono"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} is working or queued"
+msgid_plural "{n} are working or queued"
+msgstr[0] "{n} è al lavoro o in coda"
+msgstr[1] "{n} sono al lavoro o in coda"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you."
+msgid_plural "{n} sessions wait for you."
+msgstr[0] "{n} sessione ti attende."
+msgstr[1] "{n} sessioni ti attendono."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session is working or queued."
+msgid_plural "{n} sessions are working or queued."
+msgstr[0] "{n} sessione è al lavoro o in coda."
+msgstr[1] "{n} sessioni sono al lavoro o in coda."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} run failed and is not read yet."
+msgid_plural "{n} runs failed and are not read yet."
+msgstr[0] "{n} esecuzione non è riuscita e non è ancora stata letta."
+msgstr[1] "{n} esecuzioni non sono riuscite e non sono ancora state lette."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "Open “{title}”"
+msgstr "Apri «{title}»"
+
+#: src/widgets/attention.py
+msgid "Waiting for You"
+msgstr "In attesa di te"
+
+#: src/widgets/attention.py
+msgid "Failed, Not Read Yet"
+msgstr "Non riuscite, non ancora lette"
+
+#: src/widgets/attention.py
+msgid "Show Activity"
+msgstr "Mostra attività"
+
+#: src/widgets/attention.py
+msgid "Runs"
+msgstr "Esecuzioni"
+
+#: src/widgets/attention.py
+msgid "No Project"
+msgstr "Nessun progetto"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{project} (archived)"
+msgstr "{project} (archiviato)"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} more is not listed here."
+msgid_plural "{n} more are not listed here."
+msgstr[0] "{n} altra non è elencata qui."
+msgstr[1] "{n} altre non sono elencate qui."

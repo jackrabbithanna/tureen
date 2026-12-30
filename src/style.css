@@ -97,3 +97,7 @@ separator.side-pane-handle:focus-visible { outline: 2px solid var(--accent-color
 .diff-removed { color: var(--error-color); background-color: alpha(var(--error-bg-color), 0.12); }
 /* A diagram at full size: where the keys that move it go. */
 .diagram-view:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+/* The header's button of what waits and works: narrow at its sides, so that the header fits the narrowest window. */
+.attention > button { padding-left: 6px; padding-right: 6px; }
+/* On its symbol while a run that failed is not read: apart from the symbol by an edge of the header's colour. */
+.attention-dot { min-width: 7px; min-height: 7px; margin: -4px -4px 0 -4px; border-radius: 9999px; background-color: var(--error-color); border: 1px solid var(--headerbar-bg-color); }

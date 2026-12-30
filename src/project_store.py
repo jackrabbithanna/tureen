@@ -254,6 +254,11 @@ class ProjectDatabase(Repository):
             conn.commit()
         return deleted
 
+    def sessions_in(self, project_id: str) -> List[str]:
+        """The ids of every session in the project."""
+        with self._get_conn() as conn:
+            return [row[0] for row in conn.execute('SELECT id FROM sessions WHERE project_id=?', (project_id,))]
+
     def check_open(self, project_id: str) -> None:
         """That a session may be put in the project (`check_open`)."""
         with self._get_conn() as conn:

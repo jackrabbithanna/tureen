@@ -114,7 +114,7 @@ def attention(connections, most: int = MOST) -> dict:
     works or is queued, whatever its project, and each of the activity record's whose run waits for a window. `sessions`, in
     that order, within each the longest so first (since it waited, failed, or was taken): `id`, `title`, `kind`, `origin`,
     `project_id`, `state` and `task_id`, `most` of them; `more`, whether there are others; and over them all how many are
-    `waiting` and `working`, the queued among these. One that is paused is not here: a pause is the person's own."""
+    `waiting`, `failed` and `working`, the queued among these. One that is paused is not here: a pause is the person's own."""
     order = (names.SESSION_WAITING, names.SESSION_FAILED, names.SESSION_WORKING, names.SESSION_QUEUED)
     columns = f's.id, s.title, s.kind, s.origin, s.project_id, r.id AS task_id, {STATE} AS state'
     listed = f's.origin=? AND s.kind IN {_marks(LISTED)}'
@@ -127,14 +127,18 @@ def attention(connections, most: int = MOST) -> dict:
                      AND s.kind IN {_marks((*LISTED, *ACTIVITY_KINDS))} AND {_FOR_WINDOW})''',
             (HISTORY, *LISTED, *LISTED, *ACTIVITY_KINDS))]
         found = [row for row in found if row['state'] in order]
-        found += [dict(row) for row in conn.execute(
-            f'''SELECT {columns}, r.finished_at AS since FROM runs r JOIN sessions s ON s.id=r.session_id
-                WHERE r.state IN {(FAILED, REJECTED)} AND {_UNREAD} AND {listed} AND r.id={NEWEST}
-                ORDER BY since, r.id LIMIT ?''', (HISTORY, *LISTED, most + 1))]
+        failures = f'''FROM runs r JOIN sessions s ON s.id=r.session_id
+            WHERE r.state IN {(FAILED, REJECTED)} AND {_UNREAD} AND {listed} AND r.id={NEWEST}'''
+        failed = [dict(row) for row in conn.execute(
+            f'SELECT {columns}, r.finished_at AS since {failures} ORDER BY since, r.id LIMIT ?', (HISTORY, *LISTED, most + 1))]
+        total = len(failed)
+        if total > most:  # there may be more than were read
+            total = conn.execute(f'SELECT count(*) {failures}', (HISTORY, *LISTED)).fetchone()[0]
+    found += failed
     found.sort(key=lambda row: (order.index(row['state']), row['since'], row['task_id']))
     return {'sessions': found[:most], 'more': len(found) > most,
             'waiting': sum(row['state'] == names.SESSION_WAITING for row in found),
-            'working': sum(row['state'] in (names.SESSION_WORKING, names.SESSION_QUEUED) for row in found)}
+            'failed': total, 'working': sum(row['state'] in (names.SESSION_WORKING, names.SESSION_QUEUED) for row in found)}
 
 
 def see(connections, session_id: str, at: Optional[float] = None) -> bool:

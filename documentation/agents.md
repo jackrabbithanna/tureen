@@ -662,7 +662,7 @@ The Agents sidebar lists the section's sessions under **Saved Agent Runs**, with
 
 A symbol at the end of a session's row says how its newest run stands: waiting for you, paused, working, queued, or failed or finished and not read yet (see [History and the sidebar](chats.md#history-and-the-sidebar)).
 
-**Four runs work at once,** of all sessions together. A further one is queued, and begins in the order it was sent. Until it does, the line that says what the run does reads **Queued: 2 runs begin before this one.**, or **Queued: this run begins as soon as one at work ends.** Runs that wait for an answer or are paused do not count among the four.
+**Four runs work at once,** of all sessions together. A further one is queued, and begins in the order it was sent. Until it does, the line that says what the run does reads **Queued: 2 runs begin before this one.**, or **Queued: this run begins as soon as one at work ends.** Runs that wait for an answer or are paused do not count among the four. The button beside the menu [lists what waits for you, what works and what is queued](chats.md#what-waits-and-what-works), from every section.
 
 ## Notifications
 
@@ -675,7 +675,7 @@ Tureen tells the desktop when something needs you or has finished. Four switches
 | **A reply finished** (`notify.reply_finished`) | Off | The same for a chat, decision or image reply |
 | **An agent sends a message** (`notify.agent_message`) | On | An agent tells you something in the middle of its work, with **Send Notification** (see [Tools](#tools)). Switched off, no agent has the tool |
 
-A question's notification, **A Run Waits for an Answer**, goes away once the question is answered or closed. Every notification has one action, **Open**, which shows the session in Tureen. Nothing is approved from a notification: the question is answered on its card.
+A question's notification, **A Run Waits for an Answer**, goes away once the question is answered or closed. Every notification has one action, **Open**, which shows the session in Tureen. Nothing is approved from a notification: the question is answered on its card. A run that waits for the window is also in the list of [the button beside the menu](chats.md#what-waits-and-what-works), whether or not a notification was sent.
 
 While a window is open, the window sends the notifications. With no window open, Tureen's background service sends them, and keeps running while a question waits, until it expires. With no notification service on the desktop and no window open, a question nobody can see is closed unanswered at once.
 
@@ -691,7 +691,7 @@ A run's question is answered by Tureen's window, or by the command that started 
 
 ## The Activity window
 
-**Activity**, in the main menu, opens a window listing what commands did, apart from the history: each session's title, what ran (**Chat**, **Decision**, **Image**, **Agent Run** or a tool's title), **From a command**, when it started, how its newest run ended or that it waits, and what it cost. The newest is first; **Show more** loads older ones. The list follows runs as they move.
+**Activity**, in the main menu, or **Show Activity** in the list of [what waits and what works](chats.md#what-waits-and-what-works), opens a window listing what commands did, apart from the history: each session's title, what ran (**Chat**, **Decision**, **Image**, **Agent Run** or a tool's title), **From a command**, when it started, how its newest run ended or that it waits, and what it cost. The newest is first; **Show more** loads older ones. The list follows runs as they move.
 
 A row opens its session read-only, with the newest run's [sub-agents](#sub-agents) listed above its timeline, each with **Stop** while it works. **Keep in History** moves it into its section's history (not for a single tool call), and **Delete** removes it. **Show as Diagram** draws the newest run of an agent or a recipe, once it has ended (see [A diagram of an agent or a run](diagrams.md#a-diagram-of-an-agent-or-a-run)). A command's run that waits for the window, started with [`--ask-window`](command-line.md#approval), shows its question here on the same large card, and an answer here goes back to the command.
 

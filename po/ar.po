@@ -2750,7 +2750,7 @@ msgstr "عملية تنتظر إجابة"
 msgid "Open Tureen to answer it."
 msgstr "افتح Tureen للإجابة عنه."
 
-#: src/notifications.py src/window_notices.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py
 msgid "Open"
 msgstr "فتح"
 
@@ -16783,7 +16783,7 @@ msgstr "لا يذكر المضيف ما وجده البحث."
 msgid "{0} ended and the agent was told."
 msgstr "انتهى {0} وأُبلغ الوكيل بذلك."
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/attention.py
 msgid "Working"
 msgstr "يعمل"
 
@@ -20498,3 +20498,113 @@ msgstr[2] "{n} قيد العمل"
 msgstr[3] "{n} قيد العمل"
 msgstr[4] "{n} قيد العمل"
 msgstr[5] "{n} قيد العمل"
+
+#: src/widgets/attention.py
+msgid "Nothing waits and nothing is working."
+msgstr "لا شيء في الانتظار ولا شيء يعمل."
+
+#: src/widgets/attention.py
+msgid "Paused runs are not counted."
+msgstr "لا تُحتسب التشغيلات المتوقفة مؤقتًا."
+
+#. Translators: {waiting} is "2 sessions wait for you" and {working} "3 are working or queued", each a message of its own.
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{waiting}, {working}."
+msgstr "{waiting}، {working}."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you"
+msgid_plural "{n} sessions wait for you"
+msgstr[0] "لا جلسات في انتظارك ({n})"
+msgstr[1] "جلسة واحدة ({n}) في انتظارك"
+msgstr[2] "جلستان ({n}) في انتظارك"
+msgstr[3] "{n} جلسات في انتظارك"
+msgstr[4] "{n} جلسة في انتظارك"
+msgstr[5] "{n} جلسة في انتظارك"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} is working or queued"
+msgid_plural "{n} are working or queued"
+msgstr[0] "{n} قيد العمل أو في قائمة الانتظار"
+msgstr[1] "{n} قيد العمل أو في قائمة الانتظار"
+msgstr[2] "{n} قيد العمل أو في قائمة الانتظار"
+msgstr[3] "{n} قيد العمل أو في قائمة الانتظار"
+msgstr[4] "{n} قيد العمل أو في قائمة الانتظار"
+msgstr[5] "{n} قيد العمل أو في قائمة الانتظار"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you."
+msgid_plural "{n} sessions wait for you."
+msgstr[0] "لا جلسات في انتظارك ({n})."
+msgstr[1] "جلسة واحدة ({n}) في انتظارك."
+msgstr[2] "جلستان ({n}) في انتظارك."
+msgstr[3] "{n} جلسات في انتظارك."
+msgstr[4] "{n} جلسة في انتظارك."
+msgstr[5] "{n} جلسة في انتظارك."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session is working or queued."
+msgid_plural "{n} sessions are working or queued."
+msgstr[0] "لا جلسات قيد العمل أو في قائمة الانتظار ({n})."
+msgstr[1] "جلسة واحدة ({n}) قيد العمل أو في قائمة الانتظار."
+msgstr[2] "جلستان ({n}) قيد العمل أو في قائمة الانتظار."
+msgstr[3] "{n} جلسات قيد العمل أو في قائمة الانتظار."
+msgstr[4] "{n} جلسة قيد العمل أو في قائمة الانتظار."
+msgstr[5] "{n} جلسة قيد العمل أو في قائمة الانتظار."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} run failed and is not read yet."
+msgid_plural "{n} runs failed and are not read yet."
+msgstr[0] "لم يفشل أي تشغيل ({n})."
+msgstr[1] "فشل تشغيل واحد ({n}) ولم يُقرأ بعد."
+msgstr[2] "فشل تشغيلان ({n}) ولم يُقرآ بعد."
+msgstr[3] "فشلت {n} تشغيلات ولم تُقرأ بعد."
+msgstr[4] "فشل {n} تشغيلًا ولم تُقرأ بعد."
+msgstr[5] "فشل {n} تشغيل ولم تُقرأ بعد."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "Open “{title}”"
+msgstr "فتح «{title}»"
+
+#: src/widgets/attention.py
+msgid "Waiting for You"
+msgstr "في انتظارك"
+
+#: src/widgets/attention.py
+msgid "Failed, Not Read Yet"
+msgstr "فشلت، ولم تُقرأ بعد"
+
+#: src/widgets/attention.py
+msgid "Show Activity"
+msgstr "عرض النشاط"
+
+#: src/widgets/attention.py
+msgid "Runs"
+msgstr "التشغيلات"
+
+#: src/widgets/attention.py
+msgid "No Project"
+msgstr "بلا مشروع"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{project} (archived)"
+msgstr "{project} (مؤرشف)"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} more is not listed here."
+msgid_plural "{n} more are not listed here."
+msgstr[0] "لا مزيد غير مدرج هنا ({n})."
+msgstr[1] "واحدة أخرى ({n}) غير مدرجة هنا."
+msgstr[2] "اثنتان أخريان ({n}) غير مدرجتين هنا."
+msgstr[3] "{n} أخرى غير مدرجة هنا."
+msgstr[4] "{n} أخرى غير مدرجة هنا."
+msgstr[5] "{n} أخرى غير مدرجة هنا."

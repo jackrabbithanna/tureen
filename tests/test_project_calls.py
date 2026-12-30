@@ -543,6 +543,24 @@ class FoldersUsedTests(ProjectCase):
         self.assertEqual({line[0] for line in self.used()[0]}, {inner, notes + 'beside'})
         self.assertEqual(self.call('list_folders')['folders'], [])
 
+    def test_a_project_deleted_tells_the_sessions_that_were_in_it_as_changed(self):
+        self.worked('one', self.place('notes'))
+        self.worked('two', self.place('notes'))
+        self.worked('apart', self.place('notes'))
+        full, empty = self.put(name='Full')['id'], self.put(name='Empty')['id']
+        for session in ('one', 'two'):
+            self.move(session, full)
+        sessions: list = []
+        self.engine.listen_sessions(sessions.append)
+        self.engine._sessions_changed(['before'])
+        for project in (empty, full):
+            self.assertEqual(self.call('delete_project', {'id': project}), {'deleted': True})
+        self.engine._sessions_changed(['after'])
+        until(lambda: {'contextIds': ['after']} in sessions, WAIT)
+        told = [item['contextIds'] for item in sessions]
+        self.assertEqual([sorted(each) for each in told[told.index(['before']) + 1:told.index(['after'])]], [['one', 'two']])
+        self.assertEqual(self.in_projects('one', 'two'), [None, None])
+
     def test_a_session_put_in_a_project_as_the_others_are_moved_stays_where_it_is(self):
         notes, store = self.place('notes'), self.db.projects
         self.worked('one', notes)

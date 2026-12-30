@@ -4,7 +4,7 @@ again, and the runs that carry on after the window.
 Notices followed: `notifications/sessions/list_changed` reloads the sidebar in view, each other as its section is shown, and the Activity window's list and gives an open tab the
 title its session now has, and an agent's tab reads its session's plan document again (`session_noticed`);
 `notifications/tasks/list_changed` reloads these too, the sidebars ordering sessions by their
-last run, and is handed to the window's notifications (`window_notices`); an agent's tab in view then looks who else has an
+last run, and what the header says waits and works (`attention.Attention`, WP-435), and is handed to the window's notifications (`window_notices`); an agent's tab in view then looks who else has an
 unfinished run in its folder (`runs_moved`, WP-440), and a tab whose own run is queued, how many begin before it
 (`queued_run.QueuedRun`, WP-435). A run of the session in view that moves has that session marked as read (`see_session`).
 Both are gathered for `NOTICE_MS`, since one change of the window's own brings several. A session deleted
@@ -22,7 +22,7 @@ later one. So it is with another build of this window's own version, which the b
 daemon went, by a version that is this window's, or found as the window attaches again (`attach.OtherBuild`), when it is
 left as it is. Once attached, what
 could not be written while there was no connection (a draft, a closed tab's too, a call of the history) is written,
-the sidebars read again, a write the store holds is read (`notices/get`), and each open tab reads its session again
+the sidebars and the header's counts read again, a write the store holds is read (`notices/get`), and each open tab reads its session again
 and follows the runs that have not ended (`rejoin`), and the settings file's imports that wait are read and offered
 (`import_confirm.SettingsImports.attached`). A connection lost before that is lost again, not attached."""
 import logging
@@ -115,6 +115,7 @@ class WindowLink:
         if recipes is not None:
             recipes.reload()
         self.window.projects_view.moved()
+        self.window.attention.moved()
         if self.window.activity is not None:
             self.window.activity.reload()
         for tab in self.window.tabs():
@@ -267,6 +268,7 @@ class WindowLink:
         self._listen()
         window = self.window
         window.load_history_sidebar()
+        window.attention.moved()
         window.see_session()
         # What could not be written meanwhile is written now: the drafts, then the history's calls.
         for draft in list(window._failed_drafts):

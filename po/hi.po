@@ -2736,7 +2736,7 @@ msgstr "एक रन उत्तर की प्रतीक्षा मे�
 msgid "Open Tureen to answer it."
 msgstr "उत्तर देने के लिए Tureen खोलें।"
 
-#: src/notifications.py src/window_notices.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py
 msgid "Open"
 msgstr "खोलें"
 
@@ -16522,7 +16522,7 @@ msgstr "होस्ट यह नहीं बताता कि खोज म
 msgid "{0} ended and the agent was told."
 msgstr "{0} समाप्त हुआ और एजेंट को बताया गया।"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/attention.py
 msgid "Working"
 msgstr "काम कर रहा है"
 
@@ -20033,3 +20033,89 @@ msgid "{n} works"
 msgid_plural "{n} work"
 msgstr[0] "{n} काम कर रहा है"
 msgstr[1] "{n} काम कर रहे हैं"
+
+#: src/widgets/attention.py
+msgid "Nothing waits and nothing is working."
+msgstr "कुछ भी प्रतीक्षा में नहीं है और कुछ भी काम नहीं कर रहा है।"
+
+#: src/widgets/attention.py
+msgid "Paused runs are not counted."
+msgstr "रोके गए रन गिने नहीं जाते।"
+
+#. Translators: {waiting} is "2 sessions wait for you" and {working} "3 are working or queued", each a message of its own.
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{waiting}, {working}."
+msgstr "{waiting}, {working}।"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you"
+msgid_plural "{n} sessions wait for you"
+msgstr[0] "{n} सत्र आपकी प्रतीक्षा में है"
+msgstr[1] "{n} सत्र आपकी प्रतीक्षा में हैं"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} is working or queued"
+msgid_plural "{n} are working or queued"
+msgstr[0] "{n} काम कर रहा है या कतार में है"
+msgstr[1] "{n} काम कर रहे हैं या कतार में हैं"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you."
+msgid_plural "{n} sessions wait for you."
+msgstr[0] "{n} सत्र आपकी प्रतीक्षा में है।"
+msgstr[1] "{n} सत्र आपकी प्रतीक्षा में हैं।"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session is working or queued."
+msgid_plural "{n} sessions are working or queued."
+msgstr[0] "{n} सत्र काम कर रहा है या कतार में है।"
+msgstr[1] "{n} सत्र काम कर रहे हैं या कतार में हैं।"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} run failed and is not read yet."
+msgid_plural "{n} runs failed and are not read yet."
+msgstr[0] "{n} रन विफल हुआ और अभी पढ़ा नहीं गया है।"
+msgstr[1] "{n} रन विफल हुए और अभी पढ़े नहीं गए हैं।"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "Open “{title}”"
+msgstr "“{title}” खोलें"
+
+#: src/widgets/attention.py
+msgid "Waiting for You"
+msgstr "आपकी प्रतीक्षा में"
+
+#: src/widgets/attention.py
+msgid "Failed, Not Read Yet"
+msgstr "विफल, अभी पढ़े नहीं गए"
+
+#: src/widgets/attention.py
+msgid "Show Activity"
+msgstr "गतिविधि दिखाएँ"
+
+#: src/widgets/attention.py
+msgid "Runs"
+msgstr "रन"
+
+#: src/widgets/attention.py
+msgid "No Project"
+msgstr "कोई प्रोजेक्ट नहीं"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{project} (archived)"
+msgstr "{project} (संग्रहीत)"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} more is not listed here."
+msgid_plural "{n} more are not listed here."
+msgstr[0] "{n} और यहाँ सूची में नहीं है।"
+msgstr[1] "{n} और यहाँ सूची में नहीं हैं।"

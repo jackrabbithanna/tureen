@@ -134,7 +134,7 @@ class SessionStateTests(StateCase):
         self.assertEqual([(row['contextId'], row['state'], row['taskId'], row['projectId']) for row in found['sessions']],
                          [(task['contextId'], state, task['id'], project) for state, tasks in (
                              (WORKING, [task for task, _gate in held]), (QUEUED, queued)) for task in tasks])
-        self.assertEqual((found['waiting'], found['working'], found['more']), (0, 7, False))
+        self.assertEqual((found['waiting'], found['failed'], found['working'], found['more']), (0, 0, 7, False))
         self.engine.cancel_task({'id': queued[0]['id']})
         until(lambda: self.session(queued[1]['contextId']).get('ahead') == 0)
         for _task, gate in held:
@@ -172,13 +172,13 @@ class SessionStateTests(StateCase):
         self.assertEqual([(row['contextId'], row['state'], row['projectId']) for row in found['sessions']],
                          [(first['contextId'], WAITING, archived), (second['contextId'], WAITING, None),
                           (failed['contextId'], FAILED, None), (work['contextId'], WORKING, None)])
-        self.assertEqual((found['waiting'], found['working'], found['more']), (2, 1, False))
+        self.assertEqual((found['waiting'], found['failed'], found['working'], found['more']), (2, 1, 1, False))
         self.assertEqual({key: found['sessions'][2][key] for key in ('kind', 'origin', 'taskId')},
                          {'kind': 'chat', 'origin': 'window', 'taskId': failed['id']})
         with patch.object(session_states, 'MOST', 2):
             some = session_states.attention(self.db.connections, 2)
-        self.assertEqual(([row['id'] for row in some['sessions']], some['more'], some['waiting'], some['working']),
-                         ([first['contextId'], second['contextId']], True, 2, 1))
+        self.assertEqual(([row['id'] for row in some['sessions']], some['more'], some['waiting'], some['failed'], some['working']),
+                         ([first['contextId'], second['contextId']], True, 2, 1, 1))
 
     def test_a_projects_sessions_are_listed_by_their_states(self):
         project = self.put(name='Heron')['id']
@@ -344,8 +344,18 @@ class StoreTests(test_engine.EngineCase):
         found = session_states.attention(self.db.connections)
         self.assertEqual([(row['id'], row['origin'], row['state']) for row in found['sessions']],
                          [(session, origin, WAITING) for session, origin in zip(listed, ('cli', 'mcp', 'window'))])
-        self.assertEqual((found['waiting'], found['working']), (3, 0))
+        self.assertEqual((found['waiting'], found['failed'], found['working']), (3, 0, 0))
         own.result('sessions/attention', self.engine.sessions_attention())
+
+    def test_those_that_failed_are_all_counted_until_they_are_read_however_many_are_given(self):
+        sessions = [self.row(state, 200.0 + at) for at, state in enumerate((rec.FAILED, rec.REJECTED, rec.FAILED, rec.FAILED))]
+        self.row(rec.COMPLETED, 300.0)
+        for most, given in ((0, 0), (1, 1), (4, 4)):
+            with self.subTest(most=most):
+                found = session_states.attention(self.db.connections, most)
+                self.assertEqual((len(found['sessions']), found['failed'], found['more']), (given, 4, given < 4))
+        self.engine.session_seen({'contextId': sessions[0]})
+        self.assertEqual(self.engine.sessions_attention()['failed'], 3)
 
     def test_no_query_walks_a_table(self):
         said = []
@@ -357,13 +367,15 @@ class StoreTests(test_engine.EngineCase):
                 session_states.states_of(conn, [session])
                 session_states.project_counts(conn)
                 session_states.attention(self.db.connections)
-                session_states.ahead_of(conn, session)
                 conn.rollback()  # the read of `attention`, which this connection holds open
+                session_states.attention(self.db.connections, 0)  # where those that failed are counted too
+                session_states.ahead_of(conn, session)
+                conn.rollback()
                 history.session_page(self.db.connections, project=None, states=[None, *names.SESSION_STATES])
             finally:
                 conn.set_trace_callback(None)
             asked = [each for each in said if each.lstrip().startswith('SELECT')]
-            self.assertGreaterEqual(len(asked), 7)
+            self.assertGreaterEqual(len(asked), 10)
             self.assertTrue([each for each in asked if 'INDEXED BY sessions_of_project' in each and 'CASE' in each])  # by states
             for query in asked:
                 plan = [row[3] for row in conn.execute('EXPLAIN QUERY PLAN ' + query)]

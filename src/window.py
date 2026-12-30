@@ -71,6 +71,7 @@ def delete_question(title, confirmed):
 class TureenWindow(Adw.ApplicationWindow):
     __gtype_name__ = 'TureenWindow'
 
+    header = Gtk.Template.Child()
     section_stack = Gtk.Template.Child()
     narrow = Gtk.Template.Child()
 
@@ -86,6 +87,11 @@ class TureenWindow(Adw.ApplicationWindow):
         # the window lets go of.
         self.context = context
         diagram_block.tell(context.engine)
+        # What waits for the person and what works, in every section: a button beside the menu.
+        from .widgets.attention import Attention
+        self.attention = Attention(self.context)
+        self.header.pack_end(self.attention)
+        self.narrow.add_setter(self.attention, 'narrow', True)
         # Projects is the first title in the header, and a view of its own, with no tabs. Nothing goes to a section by its
         # number: each is shown by its name, so that one put before the others moves nothing.
         from .widgets.projects_view import ICON as PROJECTS_ICON, ProjectsView
@@ -176,6 +182,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.imports = SettingsImports(self.context, self)
         self.imports.read(offer=True)
         self.load_history_sidebar()
+        self.attention.moved()
         self.new_chat_tab()
 
     def _restore_state(self):
@@ -457,6 +464,7 @@ class TureenWindow(Adw.ApplicationWindow):
             section.history.invalidate()
             section.history.popover.popdown()
             section.set_sensitive(False)
+        self.attention.hold()
         self.recipes.close()
         self.saved_agents.close()
         for view in (self.projects_view, self.knowledge_view):
@@ -548,6 +556,7 @@ class TureenWindow(Adw.ApplicationWindow):
                         ', '.join(self._stopped_runs))
         self.notices.close()
         self.link.close()
+        self.attention.close()
         self.context.close()
         Gio.Settings.sync()
         self._allow_close = True
@@ -696,6 +705,9 @@ class TureenWindow(Adw.ApplicationWindow):
                     section.set_sensitive(True)
                 for view in (self.projects_view, self.knowledge_view):
                     view.set_sensitive(True)
+                # What moved while the quit was under way was not read: a run that came to wait tells it once.
+                self.attention.release()
+                self.load_history_sidebar()
                 for tab in self.tabs():
                     if not tab.closing:
                         if hasattr(tab, 'cancel_shutdown'):

@@ -8225,7 +8225,7 @@ msgstr ""
 msgid "Reply Finished"
 msgstr ""
 
-#: src/notifications.py:377 src/notifications.py:400 src/window_notices.py:41
+#: src/notifications.py:377 src/notifications.py:400 src/window_notices.py:41 src/widgets/attention.py
 msgid "Open"
 msgstr ""
 
@@ -18044,7 +18044,7 @@ msgstr ""
 msgid "{0} ended and the agent was told."
 msgstr ""
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/attention.py
 msgid "Working"
 msgstr ""
 
@@ -21583,5 +21583,91 @@ msgstr[1] ""
 #, python-brace-format
 msgid "{n} works"
 msgid_plural "{n} work"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/attention.py
+msgid "Nothing waits and nothing is working."
+msgstr ""
+
+#: src/widgets/attention.py
+msgid "Paused runs are not counted."
+msgstr ""
+
+#. Translators: {waiting} is "2 sessions wait for you" and {working} "3 are working or queued", each a message of its own.
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{waiting}, {working}."
+msgstr ""
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you"
+msgid_plural "{n} sessions wait for you"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} is working or queued"
+msgid_plural "{n} are working or queued"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you."
+msgid_plural "{n} sessions wait for you."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session is working or queued."
+msgid_plural "{n} sessions are working or queued."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} run failed and is not read yet."
+msgid_plural "{n} runs failed and are not read yet."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "Open “{title}”"
+msgstr ""
+
+#: src/widgets/attention.py
+msgid "Waiting for You"
+msgstr ""
+
+#: src/widgets/attention.py
+msgid "Failed, Not Read Yet"
+msgstr ""
+
+#: src/widgets/attention.py
+msgid "Show Activity"
+msgstr ""
+
+#: src/widgets/attention.py
+msgid "Runs"
+msgstr ""
+
+#: src/widgets/attention.py
+msgid "No Project"
+msgstr ""
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{project} (archived)"
+msgstr ""
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} more is not listed here."
+msgid_plural "{n} more are not listed here."
 msgstr[0] ""
 msgstr[1] ""

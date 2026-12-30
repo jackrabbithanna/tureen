@@ -178,7 +178,7 @@ DEFS: dict = {
     'sessions/attention#result': _object({'sessions': {'type': 'array', 'items': _object(
         {'contextId': ID, 'title': TEXT, 'kind': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'origin': {'enum': ORIGINS},
          'state': {'enum': [SESSION_WAITING, SESSION_FAILED, SESSION_WORKING, SESSION_QUEUED]}, 'projectId': NULL_ID,
-         'taskId': ID})}, 'waiting': COUNT, 'working': COUNT, 'more': FLAG}),
+         'taskId': ID})}, 'waiting': COUNT, 'failed': COUNT, 'working': COUNT, 'more': FLAG}),
     'sessions/search#params': _object({'query': {'type': 'string'}}, {'contextId': ID, 'cursor': ID, 'limit': LIMIT}),
     'sessions/search#result': _list('hits', 'Hit'),
     'sessions/update#params': {**_object({'contextId': ID}, {'title': {'type': 'string', 'minLength': 1},

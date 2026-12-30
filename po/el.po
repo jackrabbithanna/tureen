@@ -2779,7 +2779,7 @@ msgstr "Μια εκτέλεση περιμένει απάντηση"
 msgid "Open Tureen to answer it."
 msgstr "Ανοίξτε το Tureen για να την απαντήσετε."
 
-#: src/notifications.py src/window_notices.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py
 msgid "Open"
 msgstr "Άνοιγμα"
 
@@ -16618,7 +16618,7 @@ msgstr "Ο διακομιστής δεν λέει τι βρήκε η αναζή�
 msgid "{0} ended and the agent was told."
 msgstr "Ο {0} τελείωσε και ο πράκτορας ενημερώθηκε."
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/attention.py
 msgid "Working"
 msgstr "Σε εργασία"
 
@@ -20129,3 +20129,89 @@ msgid "{n} works"
 msgid_plural "{n} work"
 msgstr[0] "{n} εργάζεται"
 msgstr[1] "{n} εργάζονται"
+
+#: src/widgets/attention.py
+msgid "Nothing waits and nothing is working."
+msgstr "Τίποτα δεν περιμένει και τίποτα δεν εργάζεται."
+
+#: src/widgets/attention.py
+msgid "Paused runs are not counted."
+msgstr "Οι εκτελέσεις σε παύση δεν υπολογίζονται."
+
+#. Translators: {waiting} is "2 sessions wait for you" and {working} "3 are working or queued", each a message of its own.
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{waiting}, {working}."
+msgstr "{waiting}, {working}."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you"
+msgid_plural "{n} sessions wait for you"
+msgstr[0] "{n} συνεδρία σας περιμένει"
+msgstr[1] "{n} συνεδρίες σας περιμένουν"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} is working or queued"
+msgid_plural "{n} are working or queued"
+msgstr[0] "{n} εργάζεται ή είναι σε αναμονή"
+msgstr[1] "{n} εργάζονται ή είναι σε αναμονή"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you."
+msgid_plural "{n} sessions wait for you."
+msgstr[0] "{n} συνεδρία σας περιμένει."
+msgstr[1] "{n} συνεδρίες σας περιμένουν."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session is working or queued."
+msgid_plural "{n} sessions are working or queued."
+msgstr[0] "{n} συνεδρία εργάζεται ή είναι σε αναμονή."
+msgstr[1] "{n} συνεδρίες εργάζονται ή είναι σε αναμονή."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} run failed and is not read yet."
+msgid_plural "{n} runs failed and are not read yet."
+msgstr[0] "{n} εκτέλεση απέτυχε και δεν έχει διαβαστεί ακόμη."
+msgstr[1] "{n} εκτελέσεις απέτυχαν και δεν έχουν διαβαστεί ακόμη."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "Open “{title}”"
+msgstr "Άνοιγμα «{title}»"
+
+#: src/widgets/attention.py
+msgid "Waiting for You"
+msgstr "Περιμένουν εσάς"
+
+#: src/widgets/attention.py
+msgid "Failed, Not Read Yet"
+msgstr "Απέτυχαν, δεν έχουν διαβαστεί ακόμη"
+
+#: src/widgets/attention.py
+msgid "Show Activity"
+msgstr "Εμφάνιση δραστηριότητας"
+
+#: src/widgets/attention.py
+msgid "Runs"
+msgstr "Εκτελέσεις"
+
+#: src/widgets/attention.py
+msgid "No Project"
+msgstr "Κανένα έργο"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{project} (archived)"
+msgstr "{project} (αρχειοθετημένο)"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} more is not listed here."
+msgid_plural "{n} more are not listed here."
+msgstr[0] "{n} ακόμη δεν εμφανίζεται εδώ."
+msgstr[1] "{n} ακόμη δεν εμφανίζονται εδώ."

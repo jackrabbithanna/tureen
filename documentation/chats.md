@@ -336,6 +336,19 @@ A chat with [earlier versions](#earlier-versions) exports its current turns only
 
 The header switches between six sections: **Projects**, **Chats**, **Decisions**, **Images**, **Agents**, and **Knowledge**. Chats, Decisions, Images, and [Agents](agents.md) each have their own tabs and their own sidebar, with its own search and its own Drafts and Pinned groups. Starting or reopening a decision, an image, or an agent run shows its section.
 
+### What waits and what works
+
+A button in the header, beside the menu, says in every section how many sessions wait for you and how many work, those queued among them. With neither it is a symbol alone, and in a narrow window it has only the number that waits. A dot on it says that a run failed and is not read yet. Its tooltip says all of it in words.
+
+Press it for the list, in the parts **Waiting for You**, **Failed, Not Read Yet** and **Working**, each session with its project. It holds sessions of every project, archived ones too, and those in no project. A run of a command or of an outside MCP client is in it while it waits for the window.
+
+- **Open** shows the session in its own section, or a command's or client's in the [Activity window](agents.md#the-activity-window). Nothing is answered from the list: a question is answered on its card.
+- **Show Activity** opens the Activity window.
+- A run you paused is not counted and not listed.
+- The list has 200 sessions at most, and says how many more there are.
+
+### Tabs and sidebars
+
 - Tabs can be reordered and show a loading indicator while a response is running.
 - Sidebars collapse on narrow windows.
 - **Ctrl+W** closes a tab, **Ctrl+Page Up/Down** switches tabs, and **F9** toggles the sidebar in the section shown. **Shift+F9** toggles the pane at the right of an agent's tab.

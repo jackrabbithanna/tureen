@@ -229,6 +229,7 @@ tureen_widget_sources = [
   'widgets/projects_view.py',
   'widgets/used_folders.py',
   'widgets/session_state.py',
+  'widgets/attention.py',
   'widgets/queued_run.py',
   'widgets/folder_notes.py',
   'widgets/notes_read.py',

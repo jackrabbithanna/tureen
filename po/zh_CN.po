@@ -2670,7 +2670,7 @@ msgstr "有运行在等待回答"
 msgid "Open Tureen to answer it."
 msgstr "打开 Tureen 来回答。"
 
-#: src/notifications.py src/window_notices.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py
 msgid "Open"
 msgstr "打开"
 
@@ -16295,7 +16295,7 @@ msgstr "主机未说明搜索找到了什么。"
 msgid "{0} ended and the agent was told."
 msgstr "{0} 已结束，并已告知代理。"
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/attention.py
 msgid "Working"
 msgstr "工作中"
 
@@ -19755,3 +19755,83 @@ msgstr[0] "{n} 个等待中"
 msgid "{n} works"
 msgid_plural "{n} work"
 msgstr[0] "{n} 个工作中"
+
+#: src/widgets/attention.py
+msgid "Nothing waits and nothing is working."
+msgstr "没有等待处理的，也没有正在工作的。"
+
+#: src/widgets/attention.py
+msgid "Paused runs are not counted."
+msgstr "已暂停的运行不计入。"
+
+#. Translators: {waiting} is "2 sessions wait for you" and {working} "3 are working or queued", each a message of its own.
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{waiting}, {working}."
+msgstr "{waiting}，{working}。"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you"
+msgid_plural "{n} sessions wait for you"
+msgstr[0] "{n} 个会话在等待您处理"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} is working or queued"
+msgid_plural "{n} are working or queued"
+msgstr[0] "{n} 个正在工作或排队中"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you."
+msgid_plural "{n} sessions wait for you."
+msgstr[0] "{n} 个会话在等待您处理。"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session is working or queued."
+msgid_plural "{n} sessions are working or queued."
+msgstr[0] "{n} 个会话正在工作或排队中。"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} run failed and is not read yet."
+msgid_plural "{n} runs failed and are not read yet."
+msgstr[0] "{n} 个运行失败，尚未阅读。"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "Open “{title}”"
+msgstr "打开“{title}”"
+
+#: src/widgets/attention.py
+msgid "Waiting for You"
+msgstr "等待您处理"
+
+#: src/widgets/attention.py
+msgid "Failed, Not Read Yet"
+msgstr "失败，尚未阅读"
+
+#: src/widgets/attention.py
+msgid "Show Activity"
+msgstr "显示活动"
+
+#: src/widgets/attention.py
+msgid "Runs"
+msgstr "运行"
+
+#: src/widgets/attention.py
+msgid "No Project"
+msgstr "无项目"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{project} (archived)"
+msgstr "{project}（已归档）"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} more is not listed here."
+msgid_plural "{n} more are not listed here."
+msgstr[0] "还有 {n} 个未在此列出。"

@@ -274,12 +274,15 @@ class ProjectCalls(own.Part):
     def delete_project(self, params: Any) -> dict:
         """`projects/delete`: forget a project; whether there was one. Its sessions, drafts and runs are then in none, and its
         collections stay in the library. ProjectBusyError, `data.runs` naming them, while runs that began in it are not
-        finished."""
+        finished. The sessions that were in it are told as changed."""
         project_id = own.params('projects/delete', self._in(params))['id']
-        try:
-            deleted = bool(self.write(lambda: self.project_store.delete(project_id)))
+        store = self.project_store
+        try:  # one job of the one writer, so that no session comes in or goes in between
+            sessions, deleted = self.write(lambda: (store.sessions_in(project_id), store.delete(project_id)))
         except ProjectError as exc:
             raise refused(exc) from None
         if deleted:
             self._changed(own.PROJECTS_CHANGED, {'projectIds': [project_id]})
+            if sessions:
+                self._sessions_changed(sessions)
         return self._out({'deleted': deleted})

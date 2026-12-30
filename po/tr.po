@@ -2748,7 +2748,7 @@ msgstr "Bir Çalıştırma Yanıt Bekliyor"
 msgid "Open Tureen to answer it."
 msgstr "Yanıtlamak için Tureen’i açın."
 
-#: src/notifications.py src/window_notices.py
+#: src/notifications.py src/window_notices.py src/widgets/attention.py
 msgid "Open"
 msgstr "Aç"
 
@@ -16541,7 +16541,7 @@ msgstr "Sunucu, aramanın ne bulduğunu söylemiyor."
 msgid "{0} ended and the agent was told."
 msgstr "{0} bitti ve ajana bildirildi."
 
-#: src/run_words.py
+#: src/run_words.py src/widgets/attention.py
 msgid "Working"
 msgstr "Çalışıyor"
 
@@ -20052,3 +20052,89 @@ msgid "{n} works"
 msgid_plural "{n} work"
 msgstr[0] "{n} çalışıyor"
 msgstr[1] "{n} çalışıyor"
+
+#: src/widgets/attention.py
+msgid "Nothing waits and nothing is working."
+msgstr "Bekleyen ve çalışan hiçbir şey yok."
+
+#: src/widgets/attention.py
+msgid "Paused runs are not counted."
+msgstr "Duraklatılmış çalıştırmalar sayılmaz."
+
+#. Translators: {waiting} is "2 sessions wait for you" and {working} "3 are working or queued", each a message of its own.
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{waiting}, {working}."
+msgstr "{waiting}, {working}."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you"
+msgid_plural "{n} sessions wait for you"
+msgstr[0] "{n} oturum sizi bekliyor"
+msgstr[1] "{n} oturum sizi bekliyor"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} is working or queued"
+msgid_plural "{n} are working or queued"
+msgstr[0] "{n} tanesi çalışıyor veya kuyrukta"
+msgstr[1] "{n} tanesi çalışıyor veya kuyrukta"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session waits for you."
+msgid_plural "{n} sessions wait for you."
+msgstr[0] "{n} oturum sizi bekliyor."
+msgstr[1] "{n} oturum sizi bekliyor."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} session is working or queued."
+msgid_plural "{n} sessions are working or queued."
+msgstr[0] "{n} oturum çalışıyor veya kuyrukta."
+msgstr[1] "{n} oturum çalışıyor veya kuyrukta."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} run failed and is not read yet."
+msgid_plural "{n} runs failed and are not read yet."
+msgstr[0] "{n} çalıştırma başarısız oldu ve henüz okunmadı."
+msgstr[1] "{n} çalıştırma başarısız oldu ve henüz okunmadı."
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "Open “{title}”"
+msgstr "“{title}” oturumunu aç"
+
+#: src/widgets/attention.py
+msgid "Waiting for You"
+msgstr "Sizi Bekleyenler"
+
+#: src/widgets/attention.py
+msgid "Failed, Not Read Yet"
+msgstr "Başarısız, Henüz Okunmadı"
+
+#: src/widgets/attention.py
+msgid "Show Activity"
+msgstr "Etkinliği Göster"
+
+#: src/widgets/attention.py
+msgid "Runs"
+msgstr "Çalıştırmalar"
+
+#: src/widgets/attention.py
+msgid "No Project"
+msgstr "Proje Yok"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{project} (archived)"
+msgstr "{project} (arşivlendi)"
+
+#: src/widgets/attention.py
+#, python-brace-format
+msgid "{n} more is not listed here."
+msgid_plural "{n} more are not listed here."
+msgstr[0] "{n} tane daha burada listelenmiyor."
+msgstr[1] "{n} tane daha burada listelenmiyor."

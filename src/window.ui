@@ -15,7 +15,7 @@
     <property name="content">
       <object class="AdwToolbarView">
         <child type="top">
-          <object class="AdwHeaderBar">
+          <object class="AdwHeaderBar" id="header">
             <property name="title-widget">
               <object class="AdwViewSwitcher">
                 <property name="stack">section_stack</property>

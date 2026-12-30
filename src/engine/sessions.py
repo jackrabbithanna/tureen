@@ -116,7 +116,7 @@ class SessionCalls(own.Part):
         """`sessions/attention` (WP-435), the window's alone: the sessions that wait for the person, those that failed and are
         not read, those at work and those queued, in that order and each the longest so first, wherever they are: in any project
         or none, and a command's or an outside client's whose run waits for the window. `session_states.MOST` at most, `more`
-        where there are others; `waiting` and `working`, the queued counted among these, are of them all."""
+        where there are others; `waiting`, `failed` and `working`, the queued counted among these, are of them all."""
         own.params('sessions/attention', self._in(params or {}))
         found = session_states.attention(self.connections)
         return self._out({**found, 'sessions': [own.attention_row(row) for row in found['sessions']]})

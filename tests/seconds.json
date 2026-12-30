@@ -18,6 +18,7 @@
  "test_app_actions": 9.8,
  "test_architecture": 17.4,
  "test_ask_user": 6.4,
+ "test_attention": 15.0,
  "test_carried": 27.4,
  "test_chat_run": 48.5,
  "test_chat_view": 196.1,
