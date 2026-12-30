@@ -10799,7 +10799,7 @@ msgstr "Буде вилучено {date}"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "Проєкт, у якому створюється новий сеанс, за його назвою, як її дає tureen projects list. Рецепт не бере жодного з типових значень проєкту: ні моделі, ні теки, ні інструкцій"
 
-#: src/cli/in_project.py
+#: src/cli/service.py
 msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
 msgstr "Цей сеанс почато з моделлю проєкту. Щоб іти далі, продовжте його у вікні Tureen, де вас запитають."
 

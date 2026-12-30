@@ -10822,7 +10822,7 @@ msgstr "Wird am {date} entfernt"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "Das Projekt, in dem die neue Sitzung angelegt wird, mit seinem Namen, wie tureen projects list ihn angibt. Ein Rezept übernimmt keine Vorgaben des Projekts: kein Modell, keinen Ordner und keine Anweisungen"
 
-#: src/cli/in_project.py
+#: src/cli/service.py
 msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
 msgstr "Diese Sitzung wurde mit dem Modell des Projekts begonnen. Setzen Sie sie im Fenster von Tureen fort, wo Sie gefragt werden."
 

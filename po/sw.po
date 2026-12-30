@@ -10776,7 +10776,7 @@ msgstr "Kitaondolewa tarehe {date}"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "Mradi ambamo kipindi kipya hutengenezwa, kwa jina lake, kama tureen projects list inavyolitoa. Mapishi hayachukui chaguo-msingi lolote la mradi: si modeli, si folda, si maelekezo"
 
-#: src/cli/in_project.py
+#: src/cli/service.py
 msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
 msgstr "Kipindi hiki kilianzishwa kwa modeli ya mradi. Ili kusonga mbele, kiendeleze katika dirisha la Tureen, ambapo unaulizwa."
 

@@ -10737,7 +10737,7 @@ msgstr "{date} tarihinde kaldırılır"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "Yeni oturumun yapılacağı proje, tureen projects list’in verdiği adıyla. Bir tarif projenin varsayılanlarından hiçbirini almaz: ne model, ne klasör, ne yönerge"
 
-#: src/cli/in_project.py
+#: src/cli/service.py
 msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
 msgstr "Bu oturum projenin modeliyle başlatıldı. İlerlemek için onu Tureen’in penceresinde sürdürün; size orada sorulur."
 

@@ -169,9 +169,11 @@ class Service:
         if isinstance(error, ProjectModelsError):  # a session begun earlier, for one begun now is said by `in_project.models_refused`
             from ..project_giving import line
             from ..project_models import body
-            from .in_project import begun_words
             self.output.say(body(error.data['models'], line))
-            self.output.say(begun_words())
+            # The words stand here and not beside the option's (`in_project`): that module leads to the commands that start a run, and
+            # this one is among what the engine's kinds load (`test_checklist`, point 7).
+            self.output.say(_('This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you '
+                              'are asked.'))
             return Failed(statuses.REFUSED)
         if isinstance(error, (SkillRefusedError, ProjectRefusedError)):  # they may name a file, a skill or a project as another wrote it
             self.output.say(visible(str(error)))

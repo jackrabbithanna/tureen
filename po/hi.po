@@ -10718,7 +10718,7 @@ msgstr "{date} को हटाया जाएगा"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "वह प्रोजेक्ट जिसमें नया सत्र बनाया जाता है, अपने नाम से, जैसा tureen projects list देता है। रेसिपी प्रोजेक्ट का कोई डिफ़ॉल्ट नहीं लेती: न मॉडल, न फ़ोल्डर, न निर्देश"
 
-#: src/cli/in_project.py
+#: src/cli/service.py
 msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
 msgstr "यह सत्र प्रोजेक्ट के मॉडल से शुरू हुआ था। आगे बढ़ने के लिए इसे Tureen की विंडो में जारी रखें, जहाँ आपसे पूछा जाता है।"
 

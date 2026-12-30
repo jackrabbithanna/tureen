@@ -10814,7 +10814,7 @@ msgstr "Αφαιρείται στις {date}"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "Το έργο στο οποίο δημιουργείται η νέα συνεδρία, με το όνομά του, όπως το δίνει το tureen projects list. Μια συνταγή δεν παίρνει καμία προεπιλογή του έργου: ούτε μοντέλο, ούτε φάκελο, ούτε οδηγίες"
 
-#: src/cli/in_project.py
+#: src/cli/service.py
 msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
 msgstr "Αυτή η συνεδρία ξεκίνησε με το μοντέλο του έργου. Για να προχωρήσετε, συνεχίστε την στο παράθυρο του Tureen, όπου θα ερωτηθείτε."
 

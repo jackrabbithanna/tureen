@@ -10547,7 +10547,7 @@ msgstr "{date} に削除されます"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "新しいセッションを作るプロジェクト。tureen projects list が示す名前で指定します。レシピはプロジェクトの既定値を何も使いません。モデルもフォルダーも指示も使いません"
 
-#: src/cli/in_project.py
+#: src/cli/service.py
 msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
 msgstr "このセッションはプロジェクトのモデルで始まりました。先に進むには Tureen のウィンドウで続けてください。そこで確認が行われます。"
 

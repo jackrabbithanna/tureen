@@ -10533,7 +10533,7 @@ msgstr "将于 {date} 移除"
 msgid "The project the new session is made in, by its name, as tureen projects list gives it. A recipe takes none of the project’s defaults: no model, folder or instructions"
 msgstr "新会话所在的项目，用 tureen projects list 列出的名称指定。配方不采用项目的任何默认设置：没有模型、文件夹或指示"
 
-#: src/cli/in_project.py
+#: src/cli/service.py
 msgid "This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked."
 msgstr "此会话是用项目的模型开始的。要继续，请在 Tureen 的窗口中继续此会话，届时会向您询问。"
 

@@ -170,10 +170,6 @@ def name_agent_words() -> str:
     return _('Name an agent with --agent to go on, or change the project’s defaults in Tureen’s window.')
 
 
-def begun_words() -> str:
-    return _('This session was begun with the project’s model. To go on, continue it in Tureen’s window, where you are asked.')
-
-
 def models_refused(say, error) -> None:
     """Where the engine refused the message until the person says yes to a model the project's default did not mean (`error`), say what of
     it, and what a command can do, and raise `service.Failed` with the status for a refusal: a command says no yes."""
@@ -247,7 +243,7 @@ def kept(part: Optional[dict], given, where: folders.Chosen) -> Optional[dict]:
     """The new session's part `request`, `part` (`agents.request_part`) with the folders of the run and the project's instructions, as a
     tab of the project keeps them (`AgentTab._request_part`); None for nothing."""
     from ..project_words import FIELD
-    from .agents import KIND
+    from ..agent.request import KIND  # not `agents`' own: that module leads to the run's command, and `runner` loads this one
     made = {**(part or {'kind': KIND}), **({FIELD: given.instructions} if given.instructions is not None else {})}
     if where.working is not None:
         made['folder'] = where.working
