@@ -241,9 +241,12 @@ class ExecutorCase(EngineCase):
         return rd.find_all(reader.tree(), rd.INTERRUPT)
 
     def rule_rows(self):
-        """Every rule, without its id and times."""
-        return [{key: value for key, value in rule.items() if key not in ('id', 'added_at', 'last_used_at')}
+        """Every rule, without its id and times. Each is one for everywhere, which its row says by no project and no folders."""
+        rows = [{key: value for key, value in rule.items() if key not in ('id', 'added_at', 'last_used_at')}
                 for rule in self.db.rules.rules()]
+        for row in rows:
+            self.assertEqual([row.pop(key) for key in ('project_id', 'folders', 'holds_in')], [None, None, None])
+        return rows
 
     def run_script(self, stretches, record=None, profile='tab', state=rec.COMPLETED, context_id=None):
         """Start a run of the scripted kind from `profile`, wait for `state`, and return its id."""
