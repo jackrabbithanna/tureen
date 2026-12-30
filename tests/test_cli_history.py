@@ -176,7 +176,11 @@ class ShowTests(HistoryCase):
         found = json.loads(out)
         self.assertEqual((status, err, found['session']), (statuses.OK, '', self.client().get_session(
             {'contextId': session})))
-        self.assertEqual(found['runs'], self.client().read_session({'contextId': session})['runs'])
+        # But for what each run keeps of its hosts (`sentFor`, WP-445), which holds their addresses and is a window's alone to read.
+        runs = self.client().read_session({'contextId': session})['runs']
+        self.assertTrue(all('sentFor' in run['request'] for run in runs))
+        self.assertEqual(found['runs'], [{**run, 'request': {name: value for name, value in run['request'].items() if name != 'sentFor'}}
+                                         for run in runs])
 
     def test_a_decision_its_questions_and_answers(self):
         questions = {'billing': {'type': 'noul'},
