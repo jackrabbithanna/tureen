@@ -29,11 +29,12 @@ from src.agent import loop
 from src.agent.loop import folder_rules
 from src.cli import folders as cli_folders
 from src.context import estimate_tokens
+from src.diagrams import files as pictures
 from src.engine import records as rec
 from src.engine.errors import FolderRefusedError
-from src.tools import os_shell, paths, portal, runner
+from src.tools import os_shell, os_write, paths, portal, runner
 from test_agent_folders import FolderCase
-from test_chat_run import call, done, piece
+from test_chat_run import answering, call, done, piece
 from test_new_agent import FLATPAK_MODE, NewAgentCase
 
 APP = 'io.github.jackrabbithanna.Tureen'
@@ -426,6 +427,33 @@ class RunTests(NewAgentCase):
         with open(os.path.join(self.seen, 'notes.txt'), encoding='utf-8') as stream:
             self.assertEqual(stream.read(), 'one\ntwo\nthree\n')
         self.assertFalse(os.path.exists(os.path.join(self.seen, 'made', 'new.txt')))
+
+    def test_a_file_read_there_is_written_and_one_changed_since_is_refused_as_changed(self):
+        picture = pictures.File(b'<svg/>', 10, 10)
+        self.script += [answering(piece(calls=[each]), done()) for each in (
+            call('read', path='notes.txt'), call('write', path='notes.txt', content='mine\n'),
+            call('write', path='made/new.txt', content='a\n'), call('write', path='made/new.txt', content='b\n'),
+            call('export_diagram', path='a.svg', source='flowchart TD\n  A --> B'),
+            call('export_diagram', path='a.svg', source='flowchart TD\n  A --> B'))]
+
+        def by_hand(_kwargs):
+            write(os.path.join(self.seen, 'notes.txt'), 'by hand\n')
+            return iter([piece(calls=[call('write', path='notes.txt', content='again\n')]), done()])
+
+        def deleted(_kwargs):
+            os.unlink(os.path.join(self.seen, 'made', 'new.txt'))
+            return iter([piece(calls=[call('write', path='made/new.txt', content='c\n')]), done()])
+        self.script += [by_hand, deleted]
+        with mock.patch.object(os_write.ExportDiagram, '_drawn', return_value={'title': 'A'}), \
+                mock.patch.object(pictures, 'made', return_value=picture):
+            task = self.new_agent([piece('Done.'), done()], folder=self.real)
+        self.assertEqual([ending for _name, ending, _code in self.ended(task['id'])], ['ok'] * 6 + ['error'] * 2,
+                         self.results(task['id']))
+        self.assertEqual(self.results(task['id'])[6:], [
+            os_write.STALE_WORDS[why].format(path=os.path.join(self.real, *name))
+            for why, name in ((os_write.CHANGED, ['notes.txt']), (os_write.DELETED, ['made', 'new.txt']))])
+        with open(os.path.join(self.seen, 'notes.txt'), encoding='utf-8') as stream:
+            self.assertEqual(stream.read(), 'by hand\n')
 
     def test_a_run_given_the_path_seen_works_under_the_real_one(self):
         task = self.new_agent([piece(calls=[call('read', path='notes.txt')]), done()], [piece('Read.'), done()],

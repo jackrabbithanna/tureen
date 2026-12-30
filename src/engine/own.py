@@ -1263,7 +1263,11 @@ DEFS.update({
     # What commands, git or something else changed in the run's repository: `paths`, and `more` past the most kept, said
     # in `words`; `unread`: the repository could not be read, or not in time; `followed` false: a command ran where
     # there is no repository to tell by. A session's may have all three, of different runs.
+    # `changedBy`: of `paths`, those a file tool of another run changed while the run worked, with its session and run: not
+    # that it alone did. Of any other, nothing is known of who changed it.
     'OutsideChanges': _object({}, {'paths': {'type': 'array', 'items': FOLDER_PATH}, 'more': COUNT, 'words': TEXT,
+                                   'changedBy': {'type': 'array', 'items': _object({'path': FOLDER_PATH, 'contextId': ID,
+                                                                                    'runId': ID})},
                                    'unread': {'const': True}, 'followed': {'const': False}}),
     'changes/diff#result': _object({'files': {'type': 'array', 'items': _ref('ChangedFile')},
                                     'totals': _object({'files': COUNT, 'added': COUNT, 'removed': COUNT}),

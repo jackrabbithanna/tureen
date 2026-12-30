@@ -1162,6 +1162,33 @@ class RunDatabase(Repository):
                                 (where, run_id, events.TOOL_CALL_RESULT, where)).fetchall()
         return [row['kept'] for row in rows]
 
+    def look_before(self, session_id, run_id, path):
+        """What the first agent of a session last saw of the file `path` in the runs before `run_id` (`tools.types.SAW`,
+        WP-440), of those that hold its current messages, which its model is still given: (what it held, when the call that
+        looked was written); None where it has no look at it there. The results are gone through from the newest back, and
+        one is read as JSON only where its text holds the path as the store writes it: a session's results may be many
+        megabytes, and this is asked while a file's lock is held."""
+        from .tools.types import saw_in  # here: what reads the history alone loads no tool
+        named = (_dump(path) or '').encode('utf-8')
+        with self._get_conn() as conn:
+            for row in conn.execute("""SELECT e.ordinal, e.at, CAST(e.event AS BLOB) AS event FROM run_events e
+                    WHERE e.session_id=? AND e.type=? AND e.ordinal IN (SELECT ordinal FROM runs WHERE session_id=?
+                        AND ordinal<(SELECT ordinal FROM runs WHERE id=?)
+                        AND id IN (SELECT run_id FROM messages WHERE session_id=? AND is_current))
+                    ORDER BY e.ordinal DESC, e.sequence DESC""",
+                                    (session_id, events.TOOL_CALL_RESULT, session_id, run_id, session_id)):
+                if named not in row['event']:
+                    continue
+                event = json.loads(row['event'])
+                found = saw_in((event.get('metadata') or {}).get(events.TUREEN))
+                if found is None or found[0] != path or event.get('subagentRunId'):
+                    continue
+                began = conn.execute("""SELECT at FROM run_events WHERE session_id=? AND ordinal=? AND type=?
+                    AND json_extract(event, '$.toolCallId')=?""",
+                                     (session_id, row['ordinal'], events.TOOL_CALL_START, event['toolCallId'])).fetchone()
+                return found[1], began['at'] if began is not None else row['at']
+        return None
+
     def calls_of(self, run_id=None, session_id=None) -> list:
         """The tool calls of a run, or of every run of a session, in order, each `{run_id, id, tool, agent}`: `agent`
         the name of the sub-agent that made it (its id where it has none), None for the run's first agent."""

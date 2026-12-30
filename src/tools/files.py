@@ -20,12 +20,13 @@ names, and the old file's owner, group, extended attributes and ACLs are not car
 import contextlib
 import errno
 import hashlib
+import io
 import logging
 import os
 import secrets
 import stat
 import threading
-from typing import Iterator, Optional
+from typing import Any, Callable, Iterator, Optional
 
 from .paths import PathChanged
 
@@ -35,6 +36,9 @@ log = logging.getLogger(__name__)
 KEPT_MODE = 0o1777
 # The largest file the file tools read, write or keep, and that a check of what a file holds now reads.
 FILE_BYTES = 16 * 1024 * 1024
+# What a path holds where that is no content's hash (`holds`, `file_changes.state`): a file larger than `FILE_BYTES`, which
+# is not read; no file.
+LARGE, NONE = 'large', 'none'
 _LOCKS: dict = {}  # a path: [its lock, how many hold or wait for it]
 _GUARD = threading.Lock()
 
@@ -85,6 +89,52 @@ def held(path: str) -> Iterator[None]:
 
 def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def holds(data: Optional[bytes]) -> str:
+    """What a file of the content `data` holds, as an agent's look keeps it (`types.SAW`); None: there is no file."""
+    return NONE if data is None else digest(data)
+
+
+class Passing(io.RawIOBase):
+    """The open regular file `fd`, of `size` bytes as it was opened, read once from its start to its end, each byte hashed
+    as it is given (step 23, WP-440): what `read` gives is of the version it says the file held. A file larger than
+    `FILE_BYTES` is not hashed, and reading a part of it costs nothing more. It leaves `fd` open."""
+
+    def __init__(self, fd: int, size: int):
+        super().__init__()
+        self._fd = fd
+        self._hash = hashlib.sha256()
+        self._passed = 0
+        self._large = size > FILE_BYTES
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: Any) -> int:
+        count = os.readv(self._fd, [buffer])
+        self._pass(memoryview(buffer)[:count])
+        return count
+
+    def _pass(self, piece: Any) -> None:
+        self._passed += len(piece)
+        self._large = self._large or self._passed > FILE_BYTES
+        if not self._large:
+            self._hash.update(piece)
+
+    def state(self, between: Callable[[], Any]) -> Optional[str]:
+        """What the whole file held (`holds`), what was not yet read of it read now, `between` called before each piece
+        (it may raise, to stop); None where the rest cannot be read."""
+        try:
+            while not self._large:
+                between()
+                piece = os.read(self._fd, 1024 * 1024)
+                if not piece:
+                    return self._hash.hexdigest()
+                self._pass(piece)
+        except OSError:
+            return None
+        return LARGE
 
 
 def read(parent: int, name: str, most: int) -> Optional[tuple]:
@@ -163,4 +213,5 @@ def remove(parent: int, name: str) -> None:
     _sync_folder(parent)
 
 
-__all__ = ['FILE_BYTES', 'KEPT_MODE', 'NotAFile', 'TooLarge', 'digest', 'held', 'kind_of', 'read', 'remove', 'replace']
+__all__ = ['FILE_BYTES', 'KEPT_MODE', 'LARGE', 'NONE', 'NotAFile', 'Passing', 'TooLarge', 'digest', 'held', 'holds', 'kind_of',
+           'read', 'remove', 'replace']

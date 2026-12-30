@@ -2889,7 +2889,7 @@ class FolderTests(FolderCase):
 
     def test_a_child_s_change_over_a_file_another_changed_since_it_read_it_is_refused_in_words(self):
         for name, arguments, words in (
-                ('write', {'content': 'B\n'}, os_write.OTHERS_CHANGED.format(path='notes.txt')),
+                ('write', {'content': 'B\n'}, os_write.OTHERS_CHANGED.format(path=os.path.join(self.work, 'notes.txt'))),
                 ('edit', {'old_text': 'two', 'new_text': 'TWO'}, 'old_text was not found in the file.')):
             with self.subTest(tool=name):
                 self.put('notes.txt', 'one\ntwo\n')

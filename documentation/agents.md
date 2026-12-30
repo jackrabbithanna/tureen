@@ -570,7 +570,7 @@ Tureen sends each agent's requests as they come, side by side, and holds none ba
 
 ### In one folder
 
-The agents of a run with a working folder share its folders: their changes of files and their commands wait their turn as one agent's do, and a `write` over a file another agent changed is refused. See [Agents in one folder](os-agent.md#agents-in-one-folder).
+The agents of a run with a working folder share its folders: their changes of files and their commands wait their turn as one agent's do, and a `write` over a file that changed since its agent read it is refused, as in any run. See [Agents in one folder](os-agent.md#agents-in-one-folder).
 
 ## The plan
 

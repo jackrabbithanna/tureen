@@ -270,8 +270,13 @@ of one agent or of the round frees the wait, and what that round left waiting it
 stretch ends to wait (an agent asks, or a pause: `Held.ending`), a call waiting its turn does not run: it ends
 `cancelled` with the code `not_run` and words that say so, for its model to make it again; it is not counted
 toward Maximum tool calls (`_fold`). A run of one agent takes no
-lock for this. A tool of such a run may ask what the agent last saw of a file (`ToolContext.seen`, `_seen`): `write`
-refuses to replace a file another agent changed since (`tools.os_write`).
+lock for this.
+
+What an agent saw of a file (step 23, WP-440). In every run a tool may ask what the agent whose call it is last saw of a
+file (`ToolContext.seen`, `_seen`), by what the results of its `read`, `edit`, `write` and `export_diagram` keep
+(`types.SAW`): each agent by its own calls, and the run's first by those of the session's earlier runs too. A `read` counts
+only for a later reply, whose model was given its result: of the reply under way, told in the log by its mark (`round`),
+only what the changes before the call left counts. `write` refuses to replace a file that holds something else since (`tools.os_write`). It is read from the log, so a restart changes nothing.
 
 Words a model reads are English and not translated; the questions and options shown to a person are.
 
@@ -309,10 +314,10 @@ from ..model_summary import amount as _amount
 from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
-from .types import (ARTIFACT_KINDS, INFO, NAMED, NETWORK, NEVER_OUTSIDE, READ, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
+from .types import (ARTIFACT_KINDS, INFO, NAMED, NETWORK, NEVER_OUTSIDE, READ, READ_FILE, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
                     SENT, WRITE, Asking,
-                    Caller, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted, how_to_read,
-                    only_waited, result_bytes, uncounted)
+                    Caller, Look, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, dotted,
+                    how_to_read, only_waited, result_bytes, saw_in, uncounted)
 from .types import notes as note_list
 
 log = logging.getLogger(__name__)
@@ -529,8 +534,6 @@ NOT_RUN = 'not_run'
 NOT_RUN_WORDS = ('This call did not run: it was waiting its turn behind a call of another agent of this run on the '
                  'same files when the run stopped to wait (for the user, or a pause). Nothing was done by it; make the '
                  'call again if it is still needed.')
-# The calls by which an agent has seen a file (`_seen`): the file tools of the source `os` that read or change one.
-_SEEN = ('read', 'edit', 'write', 'export_diagram')
 
 
 @dataclass
@@ -1066,19 +1069,6 @@ def _leave(holding: owners.Held, call: Optional['_Call'] = None, token: object =
     for condition in wakes:
         with condition:
             condition.notify_all()
-
-
-def _resolved(arguments: Any, folders: Optional[paths.Folders]) -> Optional[str]:
-    """The path a call's logged arguments name, resolved as the file tools resolve it (`Folders.where`); None for
-    none, or one that cannot be."""
-    parsed = _parsed(arguments)
-    given = parsed.get('path') if isinstance(parsed, dict) else None
-    if not isinstance(given, str) or not given or folders is None:
-        return None
-    try:
-        return folders.where(given).path
-    except (paths.PathError, ValueError, OSError):
-        return None
 
 
 def _waiting_turn(holding: Optional[owners.Held], token: object) -> list:
@@ -2808,14 +2798,14 @@ class Executor:
                     else:
                         call.reply = {'asked': None, 'entry': None}
                         with done:
-                            self._start(context, call, tool_context, done, holding, token)
+                            self._start(context, call, calls, tool_context, done, holding, token)
                             running.append(call)
                 for call in asking:
                     question = call.question = call.outcome[0]
                     call.outcome = None
                     if self._asked(context, call, question, answerer):
                         with done:
-                            self._start(context, call, tool_context, done, holding, token)  # goes on, answered
+                            self._start(context, call, calls, tool_context, done, holding, token)  # goes on, answered
                             running.append(call)
                     else:
                         call.waits = _ELICIT
@@ -2856,7 +2846,7 @@ class Executor:
                                 _leave(holding, call, wake=False)
                             call.settled = self._ended(call, ev.ENDED_ERROR, _after_failed(failed), code=BLOCK)
                             continue
-                        self._start(context, call, tool_context, done, holding, token)
+                        self._start(context, call, calls, tool_context, done, holding, token)
                         running.append(call)
                     turn = bool(_waiting_turn(holding, token))
                     if (turn or running) and all(call.outcome is None for call in running) and not context.stopping:
@@ -2890,11 +2880,12 @@ class Executor:
                 elif call.thread is not None:
                     call.thread.join()
 
-    def _start(self, context, call: _Call, tool_context: ToolContext, done: threading.Condition,
+    def _start(self, context, call: _Call, calls: list, tool_context: ToolContext, done: threading.Condition,
                holding: Optional[owners.Held] = None, token: object = None):
-        """Run the call's tool on a thread of its own; or, for a call whose server's question was answered, follow
-        the call on (`Question.follow`). Where the run has several agents (`holding`), the call leaves the agents'
-        calls in flight as its tool ends (`_turn`), and its tool may ask what this agent last saw of a file (`_seen`)."""
+        """Run the tool of `call`, one of the reply's `calls`, on a thread of its own; or, for a call whose server's
+        question was answered, follow the call on (`Question.follow`). Its tool may ask what this agent last saw of a file
+        (`_seen`). Where the run has several agents (`holding`), the call leaves the agents' calls in flight as its tool
+        ends (`_turn`)."""
         if call.cancel is None:
             call.cancel = Gio.Cancellable()
             context.on_cancel(call.cancel)  # a stop of the run cancels it at once
@@ -2905,8 +2896,7 @@ class Executor:
                       answered=dict(call.asked.facts) if call.asked is not None and call.asked.option is not None
                       and call.asked.option in policy.ALLOWING else None,
                       ticked=call.asked.ticked if call.asked is not None else (), reply=call.reply,
-                      seen=self._seen(context, tool_context.folders, call.written.call_id) if holding is not None
-                      else None,
+                      seen=self._seen(context, call, calls),
                       commands=None if call.written.check else tool_context.commands)  # a check is never kept
         call.own = own
         following = call.question
@@ -2938,29 +2928,46 @@ class Executor:
             return
         call.thread = thread
 
-    def _seen(self, context, folders: Optional[paths.Folders], call_id: str) -> Callable[[str], Optional[tuple]]:
-        """What the agent of `context` last saw of a file, read from the run's log when a tool asks
-        (`ToolContext.seen`, WP-260): for a resolved path, (when its latest call of `read`, `edit`, `write` or `export_diagram` of
-        that path that ended ok was written, the call `call_id` left out; the ids of every call of this agent's in the
-        run), or None where it has no such call."""
+    def _seen(self, context, call: _Call, calls: list) -> Callable[[str], Optional[Look]]:
+        """What the agent of `context` last saw of a file, looked up when the tool of `call` asks (`ToolContext.seen`;
+        WP-260, WP-440): for a resolved path, what the newest of its calls that keeps a look at it (`types.SAW`) found, in
+        the run's log of its earlier replies, or among the calls of this reply (`calls`) that came before this one and have
+        ended, but for a `read`: the model wrote this call before it was given that one's result. The reply is told by its
+        mark in the log (`round`), since results of it may be there already. For the run's first agent, where the run has
+        none, the newest in the session's earlier runs, whose results its model still has before it. None where it never
+        looked."""
         owner = owners.of(context)
 
-        def seen(path: str) -> Optional[tuple]:
-            starts: dict = {}
-            mine: set = set()
-            since: Optional[float] = None
+        def seen(path: str) -> Optional[Look]:
+            starts: dict = {}  # this agent's calls: when each was written
+            under_way: set = set()  # those of the reply under way
+            holds: Optional[str] = None
+            at = 0.0
+
+            def look(call_id: str, ours: Any) -> None:
+                nonlocal holds, at
+                found = saw_in(ours)
+                if found is not None and found[0] == path:
+                    holds, at = found[1], starts[call_id]
             for row in self._rows(context):
                 event = row['event']
                 if row['type'] == ev.TOOL_CALL_START and owners.mine(event, owner):
-                    mine.add(event['toolCallId'])
-                    if event.get('toolCallName') in _SEEN and event['toolCallId'] != call_id:
-                        starts[event['toolCallId']] = (row['content'], row['at'])
-                elif row['type'] == ev.TOOL_CALL_RESULT and event['toolCallId'] in starts \
-                        and _ours(event).get('ending') == ev.ENDED_OK:
-                    arguments, at = starts[event['toolCallId']]
-                    if _resolved(arguments, folders) == path:
-                        since = at if since is None else max(since, at)
-            return None if since is None else (since, mine)
+                    starts[event['toolCallId']] = row['at']
+                    if _ours(event).get('round') == call.written.round_id:
+                        under_way.add(event['toolCallId'])
+                elif (row['type'] == ev.TOOL_CALL_RESULT and event['toolCallId'] in starts
+                      and event['toolCallId'] not in under_way):
+                    look(event['toolCallId'], _ours(event))
+            for one in calls:
+                if one is call:
+                    break
+                if one.settled is not None and one.written.call_id in starts and one.written.name != READ_FILE:
+                    look(one.written.call_id, one.settled.metadata)
+            if holds is None and owner is None:
+                before = self.runs.look_before(context.context_id, context.task_id, path)
+                if before is not None:
+                    holds, at = before
+            return None if holds is None else Look(holds, at, frozenset(starts))
         return seen
 
     def _from_tool(self, context, call: _Call) -> Settled:

@@ -266,10 +266,21 @@ A model's calls in `tureen run --folder` are asked about on the terminal, as in 
 
 The [sub-agents](agents.md#sub-agents) of a run with a working folder share its folders, and their calls are put in order as one agent's calls are: a change of a file whose path meets another's, a command, and a git operation that changes the repository each wait their turn, whichever agent made them. A call still waiting its turn when the run stops to ask something does not run, and its agent is told to make it again.
 
-- **A `write` over a file another agent changed** since this agent last read or changed it is refused, in words that tell the model to read it again first. An `edit` needs nothing more: it matches its text against the file as it is now, and where that fails, its words say to read the file again.
-- **Not caught:** a file this agent never read nor changed is replaced by its `write` as before, and a change another agent made with a command is not known as a change.
+- **A `write` over a file another agent changed** since this agent last read or changed it is refused, as any file that changed is: see [A file that changed since it was read](#a-file-that-changed-since-it-was-read).
 - **What the agents are told:** the orchestrator, to divide the work so that no two agents write the same files; a sub-agent, that other agents may change files while it works, and not to undo a change it did not make.
 - **Revert** and **Revert All** (see [Revert](#revert)) put back a sub-agent's changes with the orchestrator's: they are all the run's.
+
+## A file that changed since it was read
+
+In every run, with sub-agents or without, `write` and `export_diagram` replace a file only while it holds what the agent last saw in it. Tureen keeps a hash of the whole file with each `read`, `edit`, `write` and `export_diagram`, also where the agent read only a part, and compares it just before the file is replaced.
+
+- **Refused:** a file that changed, a file that was deleted, and a file made where the agent had found none. Nothing is written, and the agent is told to read the file again; then it can write. A `read` and a `write` sent together do not count as reading first: the agent had not seen what the `read` gave.
+- **Whoever changed it:** another agent of the run, an agent in another session, your editor, a formatter, a checkout, or a command of the agent's own, which costs it one more `read`. The agent is told that another session changed the file, where Tureen knows it, and never that session's title.
+- **Only content counts.** A file that was changed and changed back is written.
+- **In a session's later runs,** what its agent saw in the earlier ones still counts. A sub-agent goes by what it saw itself.
+- **An `edit`** needs nothing more: it matches its text against the file as it is now, and where that fails, its words say to read the file again. An `edit` of a file that changed since the agent read it still edits; the agent's next `write` of that file is then refused until it reads it again.
+- **A file larger than 16 MiB** has no hash kept, and `write` does not replace it.
+- **Not caught:** a file the agent never looked at, which is replaced as before; a link that was pointed at another file after the agent read it, since that other file is one it never looked at; and a program outside Tureen that writes in the instant between the comparison and the replacement.
 
 ## What a run changed
 

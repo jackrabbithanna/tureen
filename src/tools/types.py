@@ -308,6 +308,47 @@ def uncounted(ours: Any) -> bool:
     return planned(ours) or isinstance(facts, dict) and facts.get(ASKED) is True
 
 
+# What an agent saw of a file, which a result of `read`, `edit`, `write` and `export_diagram` keeps in its `facts` (step 23,
+# WP-440): `{path, holds}`, the file's resolved path and what it held whole, the sha256 of its content, `files.NONE` where
+# there was no file, or `files.LARGE`. A `read` that found no file keeps it too, with its error; an `edit` that began from
+# something else than the agent last saw keeps none.
+SAW = 'saw'
+# The tool that reads a file, by which `write` tells a model to look again; a look of its own counts only for a later reply
+# (`Executor._seen`).
+READ_FILE = 'read'
+# Why `write` or `export_diagram` replaced nothing, in the `facts` of its error (WP-440, `tools.os_write.STALE_WORDS`):
+# `{path, why}`, and `{contextId, runId}` where a run of another session is known to have changed the file.
+STALE = 'stale'
+
+
+@dataclass(frozen=True)
+class Look:
+    """What an agent last saw of a file (`ToolContext.seen`): `holds`, as `SAW` keeps it; `at`, when the call that looked
+    was written; and `mine`, the ids of the agent's own calls in the run."""
+    holds: str
+    at: float
+    mine: frozenset
+
+
+def saw(path: str, holds: Optional[str]) -> dict:
+    """The facts of a result that saw the resolved `path` hold `holds`; none for None (it could not be told), or for a
+    path that is not UTF-8, which the log cannot hold and no tool writes."""
+    try:
+        path.encode('utf-8')
+    except UnicodeEncodeError:
+        return {}
+    return {SAW: {'path': path, 'holds': holds}} if holds is not None else {}
+
+
+def saw_in(ours: Any) -> Optional[tuple]:
+    """(the path, what it held) that a result's metadata under Tureen's key (`ours`) keeps as `SAW`; None for none."""
+    facts = ours.get('facts') if isinstance(ours, dict) else None
+    kept = facts.get(SAW) if isinstance(facts, dict) else None
+    if not isinstance(kept, dict) or not isinstance(kept.get('path'), str) or not isinstance(kept.get('holds'), str):
+        return None
+    return kept['path'], kept['holds']
+
+
 @dataclass(frozen=True)
 class Asking:
     """What a tool gives back from `run` in place of a result where its call asks the person and waits for the answer
@@ -429,10 +470,11 @@ class ToolContext:
     `whole_lines` marks a call of `edit` Tureen made for a search/replace block of the model's text (step 7, WP-181),
     given to `run` and `preview`: its exact rung matches whole lines only, as D1 matched blocks.
 
-    `seen(path)`, given to `run` alone in a run of several agents (step 10, WP-260) and None in any other, says what
-    the agent whose call this is last saw of a file, from the run's log: for a resolved path, (when its latest call of
-    `read`, `edit` or `write` of it that ended ok was written, this call left out; the ids of its own calls in the run),
-    or None where it has none. `write` refuses to replace a file another agent changed since (`tools.os_write`).
+    `seen(path)`, given to `run` alone, says what the agent whose call this is last saw of a file (`Look`; step 10,
+    WP-260; for every run since step 23, WP-440): for a resolved path, what its latest call that keeps `SAW` of it
+    found, this call and every `read` of its own reply left out, from the run's log and, for the run's first agent where the run has none, from the
+    session's earlier runs; None where it never looked. `write` refuses to replace a file that changed since
+    (`tools.os_write`).
 
     `commands` are the run's commands kept running past their call, as the agent whose call this is reaches them
     (`tools.running.Commands`, step 10, WP-266), where the run's tools have `command` on; None in any other call, and in a
@@ -481,7 +523,7 @@ class ToolContext:
     # the facts of the question a person answered yes to for this call, handed to `run` (the git tool's push compares
     # what it is about to push with them, WP-179); None where nobody was asked
     answered: Optional[dict] = None
-    seen: Optional[Callable[[str], Optional[tuple]]] = None  # what this agent last saw of a file, handed to `run`
+    seen: Optional[Callable[[str], Optional['Look']]] = None  # what this agent last saw of a file, handed to `run`
     commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
     reads_results: bool = False  # the run has `read_result` on
     reads_resources: bool = False  # the run has `read_resource` on

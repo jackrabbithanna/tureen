@@ -15,7 +15,8 @@ compared, one that takes over `COMPARE_SECONDS` is given up (`line_diff.Late`, o
 and past `ANSWER_BYTES` of diffs, or `ANSWER_SECONDS` of comparing, the files left are to be asked one at a time by
 `path`. A file that may hold secrets gives its name and the counts, and no line of it, to whoever asks: the change's own
 card shows none to the person either. **What else changed** (`outside`) is `file_changes`' record of the run's
-repository."""
+repository; its `changedBy` names the session and the run whose file tool changed one of its `paths` while the run worked
+(WP-440), not that it alone did: a command may have changed it too. Of a path it does not name, nothing is known of who did."""
 import time
 from gettext import gettext as _
 from typing import Any, Optional
@@ -199,6 +200,7 @@ class ChangeCalls(own.Part):
             runs = self.run_store.list_runs(session_id=params['contextId'])[0]
         commanded = {call['run_id'] for call in calls if call['tool'] in COMMANDS}
         paths: set = set()
+        changed_by: dict = {}  # a path: whose file tool changed it too, None where a run that names it knows of none
         answer: dict = {}
         read, more = False, 0
         for run in runs:
@@ -210,10 +212,18 @@ class ChangeCalls(own.Part):
                 answer['unread'] = True  # one that ended with the daemon was never looked at again
             elif kept['looked_at'] is not None:
                 read, more = True, more + kept['more']
+                for path in kept['paths']:
+                    by = kept['changed_by'].get(path)
+                    changed_by[path] = by if changed_by.get(path, by) is not None else None
                 paths.update(kept['paths'])
         if read:
-            answer.update(paths=sorted(paths)[:OUTSIDE_MOST], more=more + max(0, len(paths) - OUTSIDE_MOST),
+            named = sorted(paths)[:OUTSIDE_MOST]
+            answer.update(paths=named, more=more + max(0, len(paths) - OUTSIDE_MOST),
                           words=_('by a command, by git or by something else'))
+            known = [{'path': path, 'contextId': by['session_id'], 'runId': by['run_id']}
+                     for path, by in ((path, changed_by[path]) for path in named) if by is not None]
+            if known:
+                answer['changedBy'] = known
         return answer
 
     def revert_changes(self, params: Any) -> dict:

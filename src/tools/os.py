@@ -44,6 +44,13 @@ any. A pattern is a glob matched against the end of the path, part for part, wit
 `/*` covers everything under that folder at any depth. The names of `SECRET_EXCEPTIONS` (`.env.example`,
 `cacert.pem`, ...) are not covered by Tureen's patterns, only by one the user added.
 
+**What the agent saw** (step 23, WP-440): a `read` that gave something of a file, or described it, keeps in its facts the
+file's resolved path and the hash of the whole of it (`types.SAW`), whichever lines or pages were asked for, so that
+`write` can tell that it changed since (`tools.os_write`). The file is opened once and read through once
+(`files.Passing`): what is given is among what is hashed, and a file that changes meanwhile gives a hash no file has. One
+larger than `files.FILE_BYTES` is not hashed and keeps the mark `files.LARGE`; a `read` that finds no file keeps
+`files.NONE` with its error.
+
 **A result** is words alone, with no structured value, which the executor would put after them where it could be
 taken for a file's text; an image's has its handle, size and media type. **Text** a model or a window sees, a file's and a name's alike, is decoded as UTF-8 with replacement and cleaned as
 outside text (`cli.output.clean`); a name also has its line breaks and tabs replaced, so that each entry is one line.
@@ -60,17 +67,18 @@ import re
 import stat
 from dataclasses import dataclass, field
 from gettext import gettext as _
-from typing import Any, Iterator, Optional
+from typing import Any, Iterator, Optional, Union
 
 from ..cli.output import MARK, clean
 from ..knowledge import MAX_FILE, TookTooLong, Unusable, check_cancel, given_up_after, image_mime, open_pdf, page_text
 from ..pdf_text import page_part, ranges
 from ..providers import RequestCancelled
 from ..settings_registry import SECRET_PATTERNS as SECRET_SETTING
-from . import paths
+from . import files, paths
 from .registry import OS
 from .tureen import REF
-from .types import READ, READ_RESULT, Risk, Tool, ToolContext, ToolError, ToolResult, how_to_read, reading_bytes, scaled
+from .types import (READ, READ_FILE, READ_RESULT, Risk, Tool, ToolContext, ToolError, ToolResult, how_to_read, reading_bytes, saw,
+                    scaled)
 
 SOURCE = OS
 # What `read` gives in one call where the model's context is not known: lines, and bytes of text (see the module).
@@ -126,6 +134,10 @@ _SURROGATE = re.compile('[\ud800-\udfff]')
 
 class _Failed(Exception):
     """A call that cannot go on, in words a model reads."""
+
+
+class _Missing(_Failed):
+    """There is nothing at the path."""
 
 
 class _Stopped(Exception):
@@ -279,7 +291,7 @@ def _open(path: str) -> tuple:
         raise _Failed(f'{shown} changed after it was checked: a part of its path is now a link, so it was not '
                       'opened. Call again to have it checked anew.') from None
     except FileNotFoundError:
-        raise _Failed(f'There is no file or folder {shown}.') from None
+        raise _Missing(f'There is no file or folder {shown}.') from None
     except OSError as exc:
         raise _Failed(f'{shown} cannot be opened: {_why(exc)}.') from None
     try:
@@ -310,12 +322,13 @@ def _binary(head: bytes) -> Optional[str]:
     return 'binary data' if b'\0' in head else None
 
 
-def _whole(fd: int, most: int) -> bytes:
-    """The bytes of the file `fd` from where it stands; more than `most` of them where it holds more."""
+def _whole(source: Union[int, files.Passing], most: int) -> bytes:
+    """The bytes of the file `source` (its descriptor, or as `read` passes through it) from where it stands; more than
+    `most` of them where it holds more."""
     chunks: list = []
     read = 0
     while read <= most:
-        chunk = os.read(fd, 1024 * 1024)
+        chunk = os.read(source, 1024 * 1024) if isinstance(source, int) else source.read(1024 * 1024)
         if not chunk:
             break
         chunks.append(chunk)
@@ -975,7 +988,7 @@ class Grep(Tool):
 class Read(Tool):
     """`read`: a file's lines, or an image. A stored result is `read_result`'s (WP-277): its schema still takes a
     handle, so that a call of one reaches the words that say so and not a schema's."""
-    name = 'read'
+    name = READ_FILE
     description = ('Read a text file, or a range of its lines: offset is the first line, counting from 1, and limit '
                    'the most lines. A call gives as many lines as fit and says the offset to go on from. Of a PDF it '
                    'gives the text of a range of pages (pages), and says the pages to go on with. An image '
@@ -1016,47 +1029,55 @@ class Read(Tool):
             return ToolResult(error='The read was stopped.')
 
     def _file(self, args: dict, ctx: ToolContext, cancel) -> ToolResult:
-        asked = args.get('limit')
-        most = reading_bytes(ctx, READ_BYTES, reads=True)
-        lines = scaled(READ_LINES, most, READ_BYTES)
-        offset, limit = args.get('offset', 1), min(asked or lines, lines)
         where = _checked(args, ctx)
         shown = _name(where.path)
         try:
             fd, info = _open(where.path)
         except _Failed as exc:
-            return _failed(exc, where, ctx)
+            failed = _failed(exc, where, ctx)
+            if isinstance(exc, _Missing):
+                failed.facts = saw(where.path, files.NONE)  # that there is none is seen too (WP-440)
+            return failed
         try:
             if stat.S_ISDIR(info.st_mode):
                 return ToolResult(error=f'{shown} is a folder, not a file: list it with ls.')
             if not stat.S_ISREG(info.st_mode):
                 return ToolResult(error=f'{shown} is {_kind(info.st_mode)}, not a file, so it is not read.')
-            size = info.st_size
-            try:
-                head = os.pread(fd, SNIFF, 0)
-            except OSError as exc:
-                return ToolResult(error=f'{shown} cannot be read: {_why(exc)}.')
-            if head.startswith(b'%PDF-'):
-                return self._pdf(fd, shown, size, args, most, cancel)
-            if 'pages' in args:
-                return ToolResult(error=f'{shown} is not a PDF, and pages is for a PDF alone: read it without pages.')
-            media = image_mime(head)
-            if media is not None:
-                return self._image(fd, shown, size, media, ctx)
-            kind = _binary(head)
-            if kind is not None:
-                return ToolResult(summary=f'{shown} is not text: {kind}, {_plural(size, "byte")}. Its content is not '
-                                          'given.')
-            about = f'({_plural(size, "byte")}) '
-            with io.open(os.dup(fd), 'rb', buffering=65536) as stream:
-                return _paged(_page(stream, offset, limit, cancel, most), shown, about, asked, lines, most)
+            passing = files.Passing(fd, info.st_size)
+            found = self._given(fd, passing, info.st_size, shown, args, ctx, cancel)
+            if found.error is None:
+                found.facts = saw(where.path, passing.state(lambda: _stop(cancel))) or None
+            return found
         except OSError as exc:
             return ToolResult(error=f'{shown} cannot be read: {_why(exc)}.')
         finally:
             os.close(fd)
 
+    def _given(self, fd: int, passing: files.Passing, size: int, shown: str, args: dict, ctx: ToolContext,
+               cancel: Any) -> ToolResult:
+        """What the call gives of the open regular file `fd`, all of it read through `passing`; the file's start alone is
+        read beside it, to tell what it is."""
+        asked = args.get('limit')
+        most = reading_bytes(ctx, READ_BYTES, reads=True)
+        lines = scaled(READ_LINES, most, READ_BYTES)
+        offset, limit = args.get('offset', 1), min(asked or lines, lines)
+        head = os.pread(fd, SNIFF, 0)
+        if head.startswith(b'%PDF-'):
+            return self._pdf(passing, shown, size, args, most, cancel)
+        if 'pages' in args:
+            return ToolResult(error=f'{shown} is not a PDF, and pages is for a PDF alone: read it without pages.')
+        media = image_mime(head)
+        if media is not None:
+            return self._image(passing, shown, size, media, ctx)
+        kind = _binary(head)
+        if kind is not None:
+            return ToolResult(summary=f'{shown} is not text: {kind}, {_plural(size, "byte")}. Its content is not given.')
+        with io.BufferedReader(passing, 65536) as stream:
+            return _paged(_page(stream, offset, limit, cancel, most), shown, f'({_plural(size, "byte")}) ', asked, lines,
+                          most)
+
     @staticmethod
-    def _pdf(fd: int, shown: str, size: int, args: dict, most: int, cancel: Any) -> ToolResult:
+    def _pdf(passing: files.Passing, shown: str, size: int, args: dict, most: int, cancel: Any) -> ToolResult:
         """The text of a range of a PDF's pages, at most `most` bytes of it, with what the file holds and where to go
         on."""
         if 'offset' in args or 'limit' in args:
@@ -1069,7 +1090,7 @@ class Read(Tool):
         if size > MAX_FILE:
             return ToolResult(summary=f'{shown} is a PDF of {_plural(size, "byte")}, larger than the '
                                       f'{MAX_FILE // 1024 // 1024} MiB read takes, so it is only described.')
-        raw = _whole(fd, MAX_FILE)
+        raw = _whole(passing, MAX_FILE)
         if len(raw) > MAX_FILE:
             return ToolResult(error=f'{shown} grew past {MAX_FILE // 1024 // 1024} MiB while it was read.')
         try:
@@ -1114,12 +1135,12 @@ class Read(Tool):
                           summary=f'{head}:\n\n{body}' + (f'\n\n[{" ".join(notes)}]' if notes else ''))
 
     @staticmethod
-    def _image(fd: int, shown: str, size: int, media: str, ctx: ToolContext) -> ToolResult:
+    def _image(passing: files.Passing, shown: str, size: int, media: str, ctx: ToolContext) -> ToolResult:
         if size > IMAGE_BYTES:
             return ToolResult(summary=f'{shown} is an image ({media}) of {_plural(size, "byte")}, larger than the '
                                       f'{IMAGE_BYTES // 1024 // 1024} MiB read gives, so it is only described.',
                               structured={'path': shown, 'size': size, 'mediaType': media})
-        data = _whole(fd, IMAGE_BYTES)
+        data = _whole(passing, IMAGE_BYTES)
         if len(data) > IMAGE_BYTES:
             return ToolResult(error=f'{shown} grew past {IMAGE_BYTES // 1024 // 1024} MiB while it was read.')
         if ctx.store_artifact is None:
