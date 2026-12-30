@@ -481,7 +481,8 @@ class RunStoreTests(unittest.TestCase):
         session = str(uuid.uuid4())
         made = self.runs.create_session(session, 'decision', 'Choose', origin='cli', settings={'request': {'target': 'm'}}, at=3.0)
         self.assertEqual(made, dict(id=session, kind='decision', title='Choose', is_pinned=0, origin='cli',
-                                    settings={'request': {'target': 'm'}}, created_at=3.0, updated_at=3.0, plan_approval=None))
+                                    settings={'request': {'target': 'm'}}, created_at=3.0, updated_at=3.0, plan_approval=None,
+                                    project_id=None))
         self.runs.start_run(session, str(uuid.uuid4()), 'decision', {}, {}, at=7.0)
         self.assertEqual(self.runs.get_session(session)['updated_at'], 7.0)
 

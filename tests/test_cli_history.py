@@ -675,8 +675,21 @@ class OsStepTests(HistoryCase):
         self.assertTrue(lines[at - 1].startswith('  Tool call write (done): '), lines)
         self.assertIn(f'    Step: {notes}: 1 line added, 1 line removed', lines)
         status, said, _err = self.tureen('history', 'show', session, '--json')
-        facts = [facts for facts in re.findall(r'"facts":\s*(\{[^{}]*\})', said)]
-        self.assertIn({'path': new, 'created': True, 'added': 2, 'removed': 0}, [json.loads(found) for found in facts])
+        facts: list = []  # every call's facts, wherever the record holds them
+
+        def gather(part):
+            if isinstance(part, dict):
+                if isinstance(part.get('facts'), dict):
+                    facts.append(part['facts'])
+                for each in part.values():
+                    gather(each)
+            elif isinstance(part, list):
+                for each in part:
+                    gather(each)
+        gather(json.loads(said))
+        # What the call changed, beside what its agent saw of the file after (`saw`, WP-440).
+        wanted = {'path': new, 'created': True, 'added': 2, 'removed': 0}
+        self.assertTrue(any(all(found.get(key) == value for key, value in wanted.items()) for found in facts), facts)
 
     def test_a_typed_command_s_step_shows_the_command_and_its_exit_code(self):
         session = self.tool('shell', '--folder', self.work, '--args', json.dumps({'command': 'cat notes.txt'}))
