@@ -264,8 +264,14 @@ class RepositoryTests(PartsCase):
         pump_until(lambda: page.granting.question is not None, timeout=WAIT)
         self.answer(page.granting.question, 'grant')
         pump_until(lambda: len(self.asked) == 2, timeout=WAIT)
-        self.answered(page, 1)  # none there any more
-        self.assertFalse(page.repository.get_visible())
+
+        def gone():
+            # None there any more, however often it is asked: the page, told of the grant, may read its project again after
+            # the answer and ask once more, which on CI left the part reading for good.
+            for held in self.asked[1:]:
+                held['go'].set()
+            return not page.repository.reading and not page.repository.get_visible()
+        pump_until(gone, timeout=WAIT)
 
     def test_a_folder_with_no_repository_and_no_folder_ask_for_nothing(self):
         self.slow_look()
