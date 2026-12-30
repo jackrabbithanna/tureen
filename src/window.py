@@ -119,6 +119,7 @@ class TureenWindow(Adw.ApplicationWindow):
         self.section_stack.add_titled_with_icon(self.knowledge_view, 'knowledge', _('Knowledge'), 'folder-documents-symbolic')
         self.context.directory.connect('knowledge', self._knowledge_changed)
         self.context.directory.connect('hosts', self.on_hosts_changed)
+        self.context.directory.connect('projects', self._projects_changed)
         self.context.directory.connect('storage', self._storage_noticed)
         self._shutting_down = False
         self._seeing = 0  # the idle `see_session` asked for
@@ -194,8 +195,9 @@ class TureenWindow(Adw.ApplicationWindow):
         """Open at the saved size and keep it saved. The sections' sidebars are one to the user: shown or
         hidden together, and only while the window is wide; a narrow window hiding them is not the user's choice."""
         from .widgets.side_pane import PaneState
-        from .window_state import PANE_KEYS, WIDTH_KEY, WINDOW_KEYS, PaneRoom, window_settings
+        from .window_state import PANE_KEYS, WIDTH_KEY, WINDOW_KEYS, Folds, PaneRoom, window_settings
         self.settings = window_settings()
+        self.folds = Folds(self.settings)  # the projects' groups folded in the sidebars
         # The side pane of the tabs that have one: what they share, and what the window has widened by for it.
         self.pane_state, self.pane_room = PaneState(), PaneRoom()
         if self.settings is not None:
@@ -974,7 +976,8 @@ class TureenWindow(Adw.ApplicationWindow):
         return self._add_tab(ChatTab(self.context, self.context.engine), project_id)
 
     def new_in_project(self, mode, project_id):
-        """A new tab of this mode in a project: New on its page, and New Session in Project in a tab."""
+        """A new tab of this mode in a project: New on its page, New Session in Project in a tab, and + on its heading in a
+        sidebar."""
         {'chat': self.new_chat_tab, 'comparison': self.new_comparison_tab, 'conversation': self.new_model_conversation_tab,
          'decision': self.new_decision_tab, 'image': self.new_image_tab, 'agent': self.new_agent_tab}[mode](
              project_id=project_id)
@@ -1022,6 +1025,12 @@ class TureenWindow(Adw.ApplicationWindow):
         for section in self.sections.values():
             section.history.moved()
 
+    def _projects_changed(self):
+        """The projects were read again: the sidebars have their names, and a group for each that is active."""
+        if not self._gone():
+            for section in self.sections.values():
+                section.history.projects_moved()
+
     def _fill_history_menu(self, menu, item):
         menu.remove_all()
         for label, action in [(_('Unpin Chat') if item.is_pinned else _('Pin Chat'), 'history_pin'),
@@ -1034,7 +1043,7 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def _setup_sidebar_menu(self, sidebar, item):
         self._sidebar_menu.remove_all()
-        if item is None or hasattr(item, 'category_toggle'):
+        if item is None or hasattr(item, 'category_toggle') or hasattr(item, 'pressed'):
             return
         if hasattr(item, 'recipe_id'):
             self.recipes.menu(item.recipe_id, self._sidebar_menu)
@@ -1105,6 +1114,9 @@ class TureenWindow(Adw.ApplicationWindow):
 
     def _open_history_item(self, item):
         if item is None:
+            return
+        if hasattr(item, 'pressed'):  # a project's heading, or the last row of its group
+            item.pressed()
             return
         if hasattr(item, 'recipe_id'):
             # A recipe's row runs it, in an Agents tab of its own.
@@ -1296,7 +1308,8 @@ class TureenWindow(Adw.ApplicationWindow):
             page = section.tab_view.get_selected_page()
             chat_id = getattr(page.get_child().strategy, 'chat_id', None) if page else None
             item = section.history.chat_rows.get(chat_id)
-            section.sidebar.set_selected(item.get_index() if item else Gtk.INVALID_LIST_POSITION)
+            # One in a folded group is not seen, and so not chosen.
+            section.sidebar.set_selected(item.get_index() if item and item.get_visible() else Gtk.INVALID_LIST_POSITION)
 
     def session_in_view(self):
         """The session of the tab in view: the one selected in the section shown, whether or not the window has the focus;

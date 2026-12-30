@@ -302,6 +302,14 @@ Every chat, comparison, and model conversation is saved automatically, together 
 
 The Chats sidebar separates **Recent chats**, **Recent comparisons**, and **Recent model conversations**; pinned items share **Pinned**, and unsent editors appear under **Drafts**. Each category shows its five most recently updated entries, each with its own icon. **Show more** expands a category to its full list; **Show less** returns to five. Categories with five or fewer entries need no expansion control. Library lists load in pages of 100.
 
+Under **Drafts** and **Pinned**, each project has a group of its own, headed by its name, in the sidebars of Chats, Decisions, Images and Agents alike. The categories below them then hold the sessions that are in no project.
+
+- **Which projects:** the five used last in that section, pinned sessions aside, the one used last first, and every other one with a session there that waits for you. The others are under **Projects** in the header, and so is an archived project, which has no group.
+- **Its heading** folds the group when you click it, or press Enter on it, and opens it again. Tureen keeps what you folded, for each section by itself, also when you close it. Folded, the heading says how many of its sessions wait for you; open, it does so while one of them is not among the rows under it.
+- **+** on the heading starts a new session of that section in the project; in Chats, a new chat.
+- **Show more** lists up to 50 of its sessions, and 50 more each time, until all are there; **Show less** then returns to five.
+- **A pinned session** stays in **Pinned**, with its project's name under its title.
+
 A symbol at the end of a session's row says how its newest run stands, in every section's sidebar. Its tooltip has the words:
 
 - **Waiting for you:** the run asked for an answer or an approval. So does a model conversation whose turn failed, until you retry the turn.
@@ -320,6 +328,7 @@ Use the three-dot menu on any saved item to **Pin**, **Rename**, or **Delete** i
 
 Search filters every category as you type, including entries hidden by the five-item limit. It searches titles, user and assistant messages, and draft text using literal token prefixes.
 
+- A search goes through every project, an archived one too, and through folded groups. What it finds is listed by category, each entry with its project's name under its title.
 - Matching message passages appear below conversation titles. Selecting a conversation opens it at its matching message.
 - The autocomplete menu suggests titles: choose one with the mouse, or use Up/Down followed by Enter or Tab, to fill the search field. Escape dismisses the suggestions.
 - Each filtered category can expand independently. Clearing the search restores your previous expansions.

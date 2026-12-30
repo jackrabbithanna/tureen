@@ -658,7 +658,7 @@ The tab bar's **+** becomes a split button while there are saved agents: its arr
 
 ## History
 
-The Agents sidebar lists the section's sessions under **Saved Agent Runs**, with the search, pinning, renaming and deleting the other sections have, and exports them as Markdown or JSON. A run started with `tureen run --save` is listed there too. While there are saved agents, the sidebar also has an **Agents** section (see [Saved agents](#saved-agents)), and while recipes exist, a **Recipes** section (see [Recipes](recipes.md)).
+The Agents sidebar lists the section's sessions under **Saved Agent Runs**, those in a project in a group of that project, as in every section (see [History and the sidebar](chats.md#history-and-the-sidebar)), with the search, pinning, renaming and deleting the other sections have, and exports them as Markdown or JSON. A run started with `tureen run --save` is listed there too. While there are saved agents, the sidebar also has an **Agents** section (see [Saved agents](#saved-agents)), and while recipes exist, a **Recipes** section (see [Recipes](recipes.md)).
 
 A symbol at the end of a session's row says how its newest run stands: waiting for you, paused, working, queued, or failed or finished and not read yet (see [History and the sidebar](chats.md#history-and-the-sidebar)).
 

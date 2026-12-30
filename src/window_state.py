@@ -1,5 +1,6 @@
 """The window's state in GSettings: its size, whether it is maximized, whether its sidebar is shown, and whether its side
-pane is open and how wide; and the width the window has for that pane (`PaneRoom`).
+pane is open and how wide; which projects' groups are folded in its sidebars (`Folds`); and the width the window has for
+that pane (`PaneRoom`).
 
 Only the window reads these and losing them costs nothing, so they are kept apart from the database.
 Without the schema installed, as in a run from the build tree, the window opens at its defaults and saves nothing.
@@ -14,6 +15,9 @@ WINDOW_KEYS = (('window-height', 'default-height'), ('window-maximized', 'maximi
 WIDTH_KEY = 'window-width'
 # The keys bound to what the side panes share (`side_pane.PaneState`).
 PANE_KEYS = (('side-pane-shown', 'open'), ('side-pane-width', 'width'))
+# The projects' groups folded in the sidebars, each `section:projectId`, and the most of them kept.
+FOLDS_KEY = 'folded-projects'
+MOST_FOLDS = 1000
 # The side pane's width at first and its least, and the least it leaves the run beside it before it lies over it, in
 # pixels. At `NARROW` sp or less the sidebar folds away (`narrow` in window.ui) and the window is not widened.
 PANE_WIDTH = 680
@@ -35,6 +39,32 @@ def window_settings(source=None):
                     SCHEMA)
         return None
     return Gio.Settings.new_full(schema, None, None)
+
+
+class Folds:
+    """Which projects' groups the person folded, for each section of the window: the one folded last is the last kept. One that is
+    not here is open. Two windows on one settings store do not follow each other's folds: each has them as its sidebar is next read."""
+
+    def __init__(self, settings=None) -> None:
+        self.settings = settings  # None where the schema is not installed: kept while the window is there
+        self._kept: list = []
+
+    def _read(self) -> list:
+        return self._kept if self.settings is None else self.settings.get_strv(FOLDS_KEY)
+
+    def folded(self, section: str) -> set:
+        """The projects whose group is folded there, by their ids."""
+        return {project for name, _colon, project in (each.partition(':') for each in self._read()) if name == section}
+
+    def fold(self, section: str, project_id: str, folded: bool, projects) -> None:
+        """Fold or open a group. What is kept of a project that is not among `projects`, the ids of all there are, goes."""
+        ours, there = f'{section}:{project_id}', set(projects)
+        kept = [each for each in self._read() if each != ours and each.partition(':')[2] in there]
+        kept = [*kept, *([ours] if folded else [])][-MOST_FOLDS:]
+        if self.settings is None:
+            self._kept = kept
+        else:
+            self.settings.set_strv(FOLDS_KEY, kept)
 
 
 class PaneRoom:

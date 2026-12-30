@@ -20106,7 +20106,7 @@ msgstr "Uendeshaji uliositishwa hauhesabiwi."
 msgid "{waiting}, {working}."
 msgstr "{waiting}, {working}."
 
-#: src/widgets/attention.py
+#: src/widgets/attention.py src/widgets/history_sidebar.py
 #, python-brace-format
 msgid "{n} session waits for you"
 msgid_plural "{n} sessions wait for you"
@@ -20191,7 +20191,29 @@ msgstr "Mradi: {project}"
 msgid "Open Project"
 msgstr "Fungua Mradi"
 
-#: src/widgets/project_button.py
+#. Translators: a project's group in a sidebar, its sessions out of sight. Read out after the project's name.
+#: src/widgets/history_sidebar.py
+msgid "Folded"
+msgstr "Imekunjwa"
+
+#. Translators: a project's group in a sidebar, its sessions listed. Read out after the project's name.
+#: src/widgets/history_sidebar.py
+msgid "Not folded"
+msgstr "Haijakunjwa"
+
+#. Translators: a project's group in a sidebar; {waiting} is "2 sessions wait for you", a message of its own.
+#: src/widgets/history_sidebar.py
+#, python-brace-format
+msgid "Folded, {waiting}"
+msgstr "Imekunjwa, {waiting}"
+
+#. Translators: a project's group in a sidebar, some of its sessions listed; {waiting} is "2 sessions wait for you", a message of its own.
+#: src/widgets/history_sidebar.py
+#, python-brace-format
+msgid "Not folded, {waiting}"
+msgstr "Haijakunjwa, {waiting}"
+
+#: src/widgets/project_button.py src/widgets/history_sidebar.py
 msgid "New Session in Project"
 msgstr "Kipindi Kipya katika Mradi"
 

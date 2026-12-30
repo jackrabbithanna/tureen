@@ -246,7 +246,7 @@ class Directory:
         self.collections: list = []
         self.configs: dict = {}  # id -> configuration
         self._library_reloading = self._library_again = False
-        self.projects: list = []
+        self._put_projects([])
         self._projects_reading = self._projects_again = False
         self.tools: Optional[list] = None
         self.tool_limit: Optional[int] = None
@@ -286,7 +286,7 @@ class Directory:
         """Fetch and put in place at once: before the window is made, on the thread that opened the engine."""
         self.apply(self.fetch())
         self.apply_library(self.engine.list_collections())
-        self.projects = self.engine.list_projects()['projects']
+        self._put_projects(self.engine.list_projects()['projects'])
         try:
             self.apply_tools(self.engine.list_tools(), limit=self._read_limit())
         except Exception:
@@ -327,6 +327,9 @@ class Directory:
             GLib.idle_add(fetched, listing)
         self.services.control.submit(work)
 
+    def _put_projects(self, projects: list):
+        self.projects, self._projects = projects, {project['id']: project for project in projects}
+
     def reload_projects(self):
         """Read the projects again on a worker, then put them in place and tell the views. One at a time; a notice during one
         reads again after it (`projects_due`, while the views are told of the one before)."""
@@ -341,7 +344,7 @@ class Directory:
                 self._projects_reading = False
                 again = self._projects_again
             if listing is not None:
-                self.projects = listing['projects']
+                self._put_projects(listing['projects'])
                 self._emit('projects')
             else:
                 log.info('The projects could not be read: %s', error)
@@ -360,7 +363,7 @@ class Directory:
             return self._projects_reading or self._projects_again
 
     def project(self, project_id) -> Optional[dict]:
-        return next((project for project in self.projects if project['id'] == project_id), None)
+        return self._projects.get(project_id)
 
     def apply_tools(self, listing: dict, noticed=False, limit: Optional[int] = None):
         """Put the tools in place, and the most outside tools a run may have where it was read; the views are told

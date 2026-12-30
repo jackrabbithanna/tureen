@@ -26,7 +26,7 @@ The times compared are the wall clock's: where it was set back after `seen_at` w
 is taken for read."""
 import json
 import time
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 from .engine import names
 from .engine.events import PAUSED, TUREEN
@@ -94,15 +94,15 @@ def ahead_of(conn, session_id: str) -> Optional[int]:
                         (SUBMITTED, *tuple(found))).fetchone()[0]
 
 
-def project_counts(conn, project_id: Optional[str] = None) -> Dict[str, Dict[str, int]]:
+def project_counts(conn, project_id: Optional[str] = None, kinds: Sequence[str] = LISTED) -> Dict[str, Dict[str, int]]:
     """For each project (or the one named) with a session of the history's that waits or works, how many are `waiting` and how
-    many `working`, those queued among them: one query of the runs not finished, whatever the projects."""
+    many `working`, those queued among them, of these `kinds`: one query of the runs not finished, whatever the projects."""
     counts: Dict[str, Dict[str, int]] = {}
     for found, state in conn.execute(
             f'''SELECT s.project_id, {STATE} FROM runs r JOIN sessions s ON s.id=r.session_id WHERE r.state IN {OPEN}
-                AND s.origin=? AND s.kind IN {_marks(LISTED)} AND s.project_id IS NOT NULL
+                AND s.origin=? AND s.kind IN {_marks(kinds)} AND s.project_id IS NOT NULL
                 AND (? IS NULL OR s.project_id=?)''',
-            (HISTORY, *LISTED, project_id, project_id)):
+            (HISTORY, *kinds, project_id, project_id)):
         key = 'waiting' if state == names.SESSION_WAITING else 'working' if state in (names.SESSION_WORKING, names.SESSION_QUEUED) else None
         if key is not None:
             counts.setdefault(found, {'waiting': 0, 'working': 0})[key] += 1

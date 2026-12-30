@@ -163,8 +163,11 @@ class SessionCalls(own.Part):
 
     def sessions_overview(self, params: Any = None) -> dict:
         """`sessions/overview`: what a sidebar shows, in one read: a section for the drafts, the pinned sessions and
-        each listed kind, each its first five rows (all when `expanded` names it) and whether there are `more`;
-        the sessions a `query` finds, with what it found; and the titles that complete it."""
+        each listed kind, each its first five rows (all when `expanded` names it) and whether there are `more`, a kind's
+        being those in no project; the groups of the `projects` used last with these kinds, and of every other with a session
+        of them that waits (`history.project_groups`), whose further rows `sessions/list` gives in pages; with a `query` the
+        sessions it finds in the sections, whatever their project, with what it found, and no
+        such group; and the titles that complete it."""
         params = own.params('sessions/overview', self._in(params or {}))
         expanded = set(params.get('expanded', ()))
         kinds = params.get('kinds')
@@ -177,7 +180,9 @@ class SessionCalls(own.Part):
             shown = rows if name in expanded else rows[:history.SHOWN]
             items = [own.draft_row(row) for row in shown] if name == 'drafts' else [own.session_row(row) for row in shown]
             sections.append({'name': name, 'items': items, 'more': more})
-        return self._out({'sections': sections, 'suggestions': [own.suggestion(row) for row in snapshot['suggestions']]})
+        projects = [own.project_group(group) for group in snapshot['projects']]
+        return self._out({'sections': sections, 'projects': projects,
+                          'suggestions': [own.suggestion(row) for row in snapshot['suggestions']]})
 
     def list_sessions(self, params: Any = None) -> dict:
         """`sessions/list`: the listed sessions, newest made first, a page at a time. A session keeps its place
@@ -201,7 +206,8 @@ class SessionCalls(own.Part):
 
     def search_sessions(self, params: Any) -> dict:
         """`sessions/search`: the listed sessions whose title, and the messages whose text, hold every word of
-        `query` as a prefix; with `contextId`, that session's messages only (find in session)."""
+        `query` as a prefix, each with its project, an archived one too; with `contextId`, that session's messages only
+        (find in session)."""
         params = own.params('sessions/search', self._in(params))
         limit = params.get('limit', own.PAGE)
         rows = history.search_hits(self.connections, params['query'], params.get('contextId'),

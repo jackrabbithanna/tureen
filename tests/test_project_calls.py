@@ -4,7 +4,8 @@ nobody; a session moved, which leaves its earlier runs, and the one at work, whe
 in a project, and a draft in one; and a project not deleted while a run that began in it is unfinished, also where a message is
 sent as it is deleted. Over the socket only: the window may do all of it, a command may read projects and start a session in one,
 and an outside MCP client is told of none. And projects made of the folders used already: the agents' sessions in no project by
-their working folder's real path, and those moved, each folder by itself. No host and no display; every wait has a deadline."""
+their working folder's real path, and those moved, each folder by itself. And the projects' groups of a section's sidebar
+(WP-434): which there are, what each has, and that they are one read. No host and no display; every wait has a deadline."""
 import collections
 import json
 import os
@@ -243,7 +244,10 @@ class ProjectCallTests(ProjectCase):
                 again = self.engine.send(rec.send_params(user('On', context_id), record))
                 self.reach(again['id'], rec.COMPLETED)
                 self.assertEqual(self.project_of(again['id']), project)
-        rows = [row for section in self.call('sessions_overview')['sections'] for row in section['items']]
+        overview = self.call('sessions_overview')
+        rows = [row for section in overview['sections'] for row in section['items']]
+        self.assertEqual({row['projectId'] for row in rows}, {None})
+        rows += [row for group in overview['projects'] for row in group['sessions']]
         self.assertEqual(sorted(str(row['projectId']) for row in rows), sorted([project, project, 'None', 'None']))
         listed = self.call('list_sessions', {})['sessions']
         self.assertEqual({row['contextId']: row['projectId'] for row in listed},
@@ -716,6 +720,148 @@ class FoldersUsedTests(ProjectCase):
             self.worked('b again', self.place('b'))
             self.worked('c', self.place('c'))
             self.assertEqual([[line[2] for line in self.used()[0]], self.used()[1]], [['c', 'b'], True])
+
+
+class SidebarGroupTests(ProjectCase):
+    """`sessions/overview`'s groups of projects, over sessions written as they stand."""
+    CHATS = ('chat', 'comparison', 'conversation')
+
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(self.forget)
+
+    def forget(self):
+        """No run written here is left for the engine to end."""
+        with self.db._get_conn() as conn:
+            conn.execute("DELETE FROM runs WHERE request='{}'")
+            conn.commit()
+
+    def add(self, session_id, kind, project=None, updated=1.0, waits=False, pinned=False):
+        with self.db._get_conn() as conn:
+            conn.execute('INSERT INTO sessions(id,kind,title,created_at,updated_at,is_pinned,project_id) VALUES (?,?,?,1,?,?,?)',
+                         (session_id, kind, f'Lantern {session_id}', updated, pinned, project))
+            conn.execute('INSERT INTO title_search(session_id,title) VALUES (?,?)', (session_id, f'Lantern {session_id}'))
+            if waits:
+                conn.execute("INSERT INTO runs(id,session_id,ordinal,kind,state,request,created_at,updated_at,last_sequence) "
+                             "VALUES (?,?,1,?,?,'{}',1,1,1)", (f'run-{session_id}', session_id, kind, rec.INPUT_REQUIRED))
+            conn.commit()
+
+    def overview(self, kinds, **params):
+        return self.call('sessions_overview', {'kinds': list(kinds), 'modes': [], **params})
+
+    def groups(self, kinds):
+        return [(group['projectId'], [row['contextId'] for row in group['sessions']], group['more'], group['waiting'])
+                for group in self.overview(kinds)['projects']]
+
+    def sections(self, kinds, **params):
+        return {section['name']: [row['contextId'] for row in section['items']]
+                for section in self.overview(kinds, **params)['sections'] if section['items']}
+
+    def test_a_section_has_the_groups_of_its_own_kinds_the_project_used_last_there_first(self):
+        one, two = (self.put(name=name)['id'] for name in ('One', 'Two'))
+        for at, (session_id, kind, project) in enumerate((
+                ('chat', 'chat', one), ('comparison', 'comparison', one), ('conversation', 'conversation', two), ('decision', 'decision', one),
+                ('image', 'image', two), ('agent', 'agent', one), ('loose', 'chat', None), ('late', 'agent', None))):
+            self.add(session_id, kind, project, updated=10.0 + at)
+        self.assertEqual(self.groups(self.CHATS), [(two, ['conversation'], False, 0), (one, ['comparison', 'chat'], False, 0)])
+        self.assertEqual(self.sections(self.CHATS), {'chat': ['loose']})
+        self.assertEqual(self.groups(('decision',)), [(one, ['decision'], False, 0)])
+        self.assertEqual(self.groups(('image',)), [(two, ['image'], False, 0)])
+        self.assertEqual(self.groups(('agent',)), [(one, ['agent'], False, 0)])
+        self.assertEqual(self.sections(('agent',)), {'agent': ['late']})
+
+    def test_a_recipe_s_session_is_an_agent_s_and_a_command_s_is_in_no_group(self):
+        one = self.put(name='One')['id']
+        self.add('recipe', 'agent', one)
+        self.add('command', 'agent', one, updated=2.0)
+        with self.db._get_conn() as conn:
+            conn.execute("UPDATE sessions SET settings='{\"request\":{\"kind\":\"recipe\"}}' WHERE id='recipe'")
+            conn.execute("UPDATE sessions SET origin='cli' WHERE id='command'")
+            conn.commit()
+        self.assertEqual(self.groups(('agent',)), [(one, ['recipe'], False, 0)])
+
+    def test_five_projects_have_a_group_and_every_other_one_that_waits_there(self):
+        projects = [self.put(name=f'P{number}')['id'] for number in range(7)]
+        for at, project in enumerate(projects):
+            self.add(f'c{at}', 'chat', project, updated=10.0 + at)
+            self.add(f'a{at}', 'agent', project, updated=30.0 - at)
+        newest = list(reversed(projects))
+        self.assertEqual([group[0] for group in self.groups(self.CHATS)], newest[:5])
+        self.assertEqual([group[0] for group in self.groups(('agent',))], projects[:5])
+        self.add('waits', 'chat', projects[0], updated=2.0, waits=True)
+        self.assertEqual([group[0] for group in self.groups(self.CHATS)], [*newest[:5], projects[0]])
+        self.assertEqual(self.groups(self.CHATS)[-1], (projects[0], ['c0', 'waits'], False, 1))
+        self.assertEqual([group[0] for group in self.groups(('agent',))], projects[:5])
+        self.assertEqual({group[3] for group in self.groups(('agent',))}, {0})  # it waits in Chats, not here
+
+    def test_a_group_has_five_rows_and_says_whether_there_are_more_and_how_many_wait_beyond_them_too(self):
+        one, two = (self.put(name=name)['id'] for name in ('One', 'Two'))
+        for at in range(7):
+            self.add(f's{at}', 'chat', one, updated=10.0 + at, waits=at < 2)
+        for at in range(5):
+            self.add(f't{at}', 'chat', two, updated=1.0 + at)
+        self.add('pinned', 'chat', two, updated=5.5, pinned=True, waits=True)
+        self.assertEqual(self.groups(self.CHATS), [(one, ['s6', 's5', 's4', 's3', 's2'], True, 2),
+                                                   (two, ['t4', 't3', 't2', 't1', 't0'], False, 1)])
+        overview = self.overview(self.CHATS)
+        pinned, = next(section['items'] for section in overview['sections'] if section['name'] == 'pinned')
+        self.assertEqual((pinned['contextId'], pinned['projectId'], pinned['state']), ('pinned', two, 'waiting'))
+        self.assertEqual({row['projectId'] for row in overview['projects'][0]['sessions']}, {one})
+        listed = self.call('list_sessions', {'projectId': one, 'kinds': list(self.CHATS), 'pinned': False, 'limit': 6})
+        self.assertEqual([row['contextId'] for row in listed['sessions']], ['s6', 's5', 's4', 's3', 's2', 's1'])
+
+    def test_a_project_whose_sessions_there_are_all_pinned_has_no_group_and_takes_no_place(self):
+        projects = [self.put(name=f'P{number}')['id'] for number in range(6)]
+        for at, project in enumerate(projects):
+            self.add(f'c{at}', 'chat', project, updated=10.0 + at, pinned=at == 5, waits=at == 5)
+        self.assertEqual([group[:2] for group in self.groups(self.CHATS)], [(projects[at], [f'c{at}']) for at in range(4, -1, -1)])
+        self.assertEqual(self.sections(self.CHATS), {'pinned': ['c5']})
+
+    def test_an_archived_project_has_no_group_and_its_sessions_are_found_by_a_search_alone(self):
+        old, kept = (self.put(name=name)['id'] for name in ('Old', 'Kept'))
+        self.add('old', 'chat', old, updated=9.0, waits=True)
+        self.add('kept', 'chat', kept)
+        self.add('loose', 'chat')
+        self.call('put_project', {'id': old, 'archived': True})
+        self.assertEqual(self.groups(self.CHATS), [(kept, ['kept'], False, 0)])
+        self.assertEqual(self.sections(self.CHATS), {'chat': ['loose']})
+        found = self.overview(self.CHATS, query='lantern')
+        self.assertEqual(found['projects'], [])
+        rows, = [section['items'] for section in found['sections'] if section['items']]
+        self.assertEqual({row['contextId']: row['projectId'] for row in rows}, {'old': old, 'kept': kept, 'loose': None})
+        hits = self.call('search_sessions', {'query': 'lantern'})['hits']
+        self.assertEqual({hit['contextId']: hit['projectId'] for hit in hits}, {'old': old, 'kept': kept, 'loose': None})
+
+    def test_the_groups_are_as_many_statements_with_fifty_projects_as_with_three_and_walk_no_session(self):
+        def statements():
+            with self.db.connections.connection() as conn:
+                said = []
+                conn.set_trace_callback(said.append)
+                try:
+                    found = history.sidebar_snapshot(self.db.connections, '', (), self.CHATS, ('chat',))
+                finally:
+                    conn.set_trace_callback(None)
+                return found, [each for each in said if not each.startswith('--')]
+
+        def fill(start, count):
+            for number in range(start, count):
+                project = self.put(name=f'P{number}')['id']
+                for at in range(2):
+                    self.add(f'{number}-{at}', 'chat', project, updated=10.0 + number, waits=number % 10 == 0 and not at)
+        fill(0, 3)
+        self.add('loose', 'chat')
+        found, few = statements()
+        self.assertEqual(len(found['projects']), 3)
+        fill(3, 50)
+        found, many = statements()
+        self.assertEqual(len(found['projects']), 10)
+        self.assertEqual(len(many), len(few))
+        self.assertLessEqual(len(many), 10)
+        with self.db.connections.connection() as conn:
+            for statement in many:
+                if ' sessions s' in statement:
+                    plan = [row[3] for row in conn.execute('EXPLAIN QUERY PLAN ' + statement)]
+                    self.assertFalse([step for step in plan if step.startswith('SCAN s')], plan)
 
 
 EXCLUDED: dict = {}

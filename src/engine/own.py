@@ -124,10 +124,13 @@ DEFS: dict = {
                  'more': {'type': 'boolean'}}),
         _object({'name': {'enum': list(CATEGORIES[1:])}, 'items': {'type': 'array', 'items': _ref('SessionRow')},
                  'more': {'type': 'boolean'}})]},
+    # A project's group in a sidebar (WP-434): its sessions there that are not pinned, the first five, and how many of all there wait.
+    'ProjectGroup': _object({'projectId': ID, 'sessions': {'type': 'array', 'items': _ref('SessionRow')},
+                             'more': {'type': 'boolean'}, 'waiting': COUNT}),
     'Suggestion': _object({'title': {'type': 'string'}, 'kind': {'enum': ['drafts', *LISTED]},
                            'isPinned': {'type': 'boolean'}, 'updatedAt': TIME}),
-    'Hit': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'snippet': {'type': 'string'}},
-                   {'taskId': ID, 'messageId': ID}),
+    'Hit': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'snippet': {'type': 'string'},
+                    'projectId': NULL_ID}, {'taskId': ID, 'messageId': ID}),
     'ContextMessage': _object({'role': ID, 'content': {'type': 'string'}},
                               {'thinking': {'type': 'string'}, 'toolCalls': {'type': 'array'},
                                'images': {'type': 'array', 'items': ID},
@@ -167,6 +170,7 @@ DEFS: dict = {
                                              'expanded': {'type': 'array', 'items': {'enum': list(CATEGORIES)},
                                                           'uniqueItems': True}}),
     'sessions/overview#result': _object({'sections': {'type': 'array', 'items': _ref('Section')},
+                                         'projects': {'type': 'array', 'items': _ref('ProjectGroup')},
                                          'suggestions': {'type': 'array', 'items': _ref('Suggestion')}}),
     'sessions/list#params': _object({}, {'kinds': LIST_KINDS, 'pinned': {'type': 'boolean'},
                                          'origin': {'oneOf': [{'enum': ORIGINS}, {
@@ -1682,13 +1686,20 @@ def draft_row(row: dict) -> dict:
     return made
 
 
+def project_group(group: dict) -> dict:
+    """A project's group in a sidebar (`history.project_groups`)."""
+    return {'projectId': group['project_id'], 'sessions': [session_row(row) for row in group['rows']], 'more': group['more'],
+            'waiting': group['waiting']}
+
+
 def suggestion(row: dict) -> dict:
     return {'title': row['title'], 'kind': row['kind'], 'isPinned': bool(row['is_pinned']),
             'updatedAt': rec.timestamp(row['updated_at'])}
 
 
 def hit(row: dict) -> dict:
-    made = {'contextId': row['session_id'], 'kind': row['kind'], 'title': row['title'], 'snippet': row['snippet'] or ''}
+    made = {'contextId': row['session_id'], 'kind': row['kind'], 'title': row['title'], 'snippet': row['snippet'] or '',
+            'projectId': row['project_id']}
     if row['uid']:
         made['messageId'] = row['uid']
     if row['run_id']:

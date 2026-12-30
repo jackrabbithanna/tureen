@@ -33,5 +33,10 @@
       <summary>Side pane width</summary>
       <description>The width of the pane beside an agent's run.</description>
     </key>
+    <key name="folded-projects" type="as">
+      <default>[]</default>
+      <summary>Folded projects</summary>
+      <description>The projects whose group is folded in the sidebar of a section, each as the section, a colon and the project's id.</description>
+    </key>
   </schema>
 </schemalist>

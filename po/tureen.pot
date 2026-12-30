@@ -21600,7 +21600,7 @@ msgstr ""
 msgid "{waiting}, {working}."
 msgstr ""
 
-#: src/widgets/attention.py
+#: src/widgets/attention.py src/widgets/history_sidebar.py
 #, python-brace-format
 msgid "{n} session waits for you"
 msgid_plural "{n} sessions wait for you"
@@ -21685,7 +21685,29 @@ msgstr ""
 msgid "Open Project"
 msgstr ""
 
-#: src/widgets/project_button.py
+#. Translators: a project's group in a sidebar, its sessions out of sight. Read out after the project's name.
+#: src/widgets/history_sidebar.py
+msgid "Folded"
+msgstr ""
+
+#. Translators: a project's group in a sidebar, its sessions listed. Read out after the project's name.
+#: src/widgets/history_sidebar.py
+msgid "Not folded"
+msgstr ""
+
+#. Translators: a project's group in a sidebar; {waiting} is "2 sessions wait for you", a message of its own.
+#: src/widgets/history_sidebar.py
+#, python-brace-format
+msgid "Folded, {waiting}"
+msgstr ""
+
+#. Translators: a project's group in a sidebar, some of its sessions listed; {waiting} is "2 sessions wait for you", a message of its own.
+#: src/widgets/history_sidebar.py
+#, python-brace-format
+msgid "Not folded, {waiting}"
+msgstr ""
+
+#: src/widgets/project_button.py src/widgets/history_sidebar.py
 msgid "New Session in Project"
 msgstr ""
 

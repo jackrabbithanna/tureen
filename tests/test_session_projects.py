@@ -56,8 +56,8 @@ class SentenceTests(unittest.TestCase):
         self.assertEqual(sentences({'kind': 'agent', 'from': {'id': 'a', 'name': 'A'}, 'to': {'id': 'b', 'name': 'B'}}), [])
 
 
-@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
-class SessionProjectTests(Held, AgentCase):
+class ProjectWindowCase(Held, AgentCase):
+    """A window over an engine with projects, each section's provider scripted."""
     def setUp(self):
         super().setUp()
         self.stack.enter_context(patch.object(OllamaProvider, 'capabilities', test_image_view.IMAGING))
@@ -219,6 +219,9 @@ class SessionProjectTests(Held, AgentCase):
         self.assertEqual(entries[_('Move to Project…')], 'win.' + action)
         window.lookup_action(action).activate(GLib.Variant('s', value))
 
+
+@unittest.skipUnless(Gdk.Display.get_default(), 'GTK tests require a display')
+class SessionProjectTests(ProjectWindowCase):
     # A new session in a project.
 
     def test_new_on_the_page_and_in_a_tab_starts_each_kind_in_the_project(self):

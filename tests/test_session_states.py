@@ -27,8 +27,9 @@ class StateCase(ProjectCase):
     def in_state(self, context_id, state):
         """The session has this state in every call that gives a session."""
         until(lambda: self.session(context_id)['state'] == state, message=f'not {state}')
-        rows = {row['contextId']: row for section in self.call('sessions_overview')['sections'] if section['name'] != 'drafts'
-                for row in section['items']}
+        overview = self.call('sessions_overview')
+        rows = {row['contextId']: row for shown in (*(section['items'] for section in overview['sections'] if section['name'] != 'drafts'),
+                                                    *(group['sessions'] for group in overview['projects'])) for row in shown}
         listed = {row['contextId']: row for row in self.call('list_sessions')['sessions']}
         self.assertEqual([found[context_id]['state'] for found in (rows, listed)], [state, state])
 

@@ -65,6 +65,12 @@ def attention_words(waiting: int, working: int, failed: int) -> str:
     return said
 
 
+def project_words(project: dict) -> str:
+    """A project's name as a row says it, and that it is archived where it is."""
+    name = visible_line(project['name'])
+    return name if project['archivedAt'] is None else _('{project} (archived)').format(project=name)
+
+
 class Count(Gtk.Box):
     """A symbol, the dot on it, and a number."""
 
@@ -276,10 +282,7 @@ class Attention(Adw.Bin):
         if project_id is None:
             return _('No Project')
         project = self.directory.project(project_id)
-        if project is None:
-            return ''  # made just now: its notice brings its name
-        name = visible_line(project['name'])
-        return name if project['archivedAt'] is None else _('{project} (archived)').format(project=name)
+        return project_words(project) if project is not None else ''  # made just now: its notice brings its name
 
     def _more_words(self) -> str:
         """How many the engine left out of its list."""
@@ -342,4 +345,4 @@ class Attention(Adw.Bin):
         self.activate_action('win.activity', None)
 
 
-__all__ = ['Attention', 'Count', 'Row', 'attention_words', 'nothing_words']
+__all__ = ['Attention', 'Count', 'Row', 'attention_words', 'nothing_words', 'project_words']

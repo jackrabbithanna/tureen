@@ -1,7 +1,7 @@
 """How a session's state (`session_states`, WP-435) is shown at the end of its row, in the sidebars and on a project's page: a
 symbol of its own for each state, so that none is told by its colour, with the words as its tooltip and for a reader of the
-screen; nothing for a session of no state. And `RowWords` and
-`place`, for a row the sidebar makes itself."""
+screen; nothing for a session of no state. And `RowWords`, `place` and
+`reveal`, for a row the sidebar makes itself."""
 from typing import Optional
 
 from gi.repository import Adw, Gtk
@@ -76,6 +76,14 @@ def place(item: Adw.SidebarItem, section: Adw.SidebarSection, position: int, suf
             row.grab_focus()
 
 
+def reveal(item: Adw.SidebarItem, visible: bool, suffix: Optional[Gtk.Widget]) -> None:
+    """Show or hide a sidebar's item where it is. A row that goes lets go of the keyboard's focus first, as in `place`."""
+    if item.get_visible() != visible:
+        if not visible and suffix is not None:
+            _unfocus(suffix)
+        item.set_visible(visible)
+
+
 class StateMark(Gtk.Image):
     """A state's symbol; away while there is none."""
 
@@ -97,4 +105,4 @@ class StateMark(Gtk.Image):
         return words
 
 
-__all__ = ['ICONS', 'RowWords', 'StateMark', 'place']
+__all__ = ['ICONS', 'RowWords', 'StateMark', 'place', 'reveal']
