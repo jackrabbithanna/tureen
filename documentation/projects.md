@@ -82,7 +82,8 @@ A session that a command made is among the sessions: see [From a terminal](#from
 
 **Spending** says what the project's runs cost in the last 30 days and in all, in US dollars, as their hosts reported it. Each run counts for the project it began in, also after its session is moved to another project. What an agent's sub-agents and tools cost counts in its run. A run counts once it has ended.
 
-- **A cost that is not known** is said beside the sum, never counted as nothing. That is every chat, comparison and model conversation, whose cost Tureen does not keep, every run on a host that reports no cost, one on your own computer among them, and a run that was cut off before its host said what it cost.
+- **A cost that is not known** is said beside the sum, never counted as nothing. That is every chat, comparison and model conversation, whose cost Tureen does not keep, every run on a host that reports no cost, one on your own computer among them, and a run that was stopped, failed or was cut off before its host said what it cost.
+- **A run that asked no model** cost nothing: one that was refused or stopped before its host was asked.
 - **A run on a ChatGPT plan** has no price, and is counted on a line of its own.
 - **A session you delete** takes its cost with it, and so does one removed from the [activity](command-line.md#the-activity).
 
@@ -317,5 +318,6 @@ What each version of the database added:
 - **60:** approval rules for a project.
 - **61:** what each run cost, for **Spending**. The runs there were are worked out once.
 - **62:** the instructions each agent's run sent, for **What Is Sent**.
+- **63:** what each run cost, worked out again for the runs whose cost was said to be wholly known, since a reply with no figures had been counted as costing nothing. **Spending** may say that a cost is not known where it said $0.00.
 
 [Data and upgrades](data-and-upgrades.md#schema-history) has them in full, with where the backup is. A [settings file](settings-file.md) carries no project and none of its rules or notes to another computer.

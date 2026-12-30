@@ -69,9 +69,9 @@ class UpgradeTests(StoreCase):
         db.close()
 
         db = self.open()
-        self.assertEqual(self.rows(db, 'PRAGMA user_version'), [(62,)])
+        self.assertEqual(self.rows(db, 'PRAGMA user_version'), [(63,)])
         self.assertEqual(db.upgraded_from, 56)
-        self.assertEqual([Path(db.backup_path)], list(self.folder.glob('tureen.db.pre-v62-*.bak')))
+        self.assertEqual([Path(db.backup_path)], list(self.folder.glob('tureen.db.pre-v63-*.bak')))
         for table in tables:
             with self.subTest(table=table):
                 # In no project, and a session read as of the upgrade (version 58, `session_states`).

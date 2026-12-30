@@ -108,8 +108,9 @@ class PageTests(unittest.TestCase):
     def test_the_versions_of_the_database_are_in_the_history_and_here(self):
         rows = {int(row[0]): row[1] for row in table(section('data-and-upgrades.md', 'Schema history'))}
         here = {int(number): words for number, words in re.findall(r'(?m)^- \*\*(\d+):\*\* (.+)$', section(PAGE, 'After an upgrade'))}
-        self.assertEqual(list(here), list(range(57, 63)))
-        for number, word in ((57, 'project'), (58, 'read'), (59, 'note'), (60, 'approval rule'), (61, 'cost'), (62, 'instructions')):
+        self.assertEqual(list(here), list(range(57, 64)))
+        for number, word in ((57, 'project'), (58, 'read'), (59, 'note'), (60, 'approval rule'), (61, 'cost'), (62, 'instructions'),
+                             (63, 'cost')):
             with self.subTest(version=number):
                 self.assertIn(word, rows[number])
                 self.assertIn(word, here[number])

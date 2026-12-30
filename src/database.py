@@ -142,8 +142,11 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     PROJECT_RULES_MIGRATION,
     # Version 61: what each run cost, kept as it ends, and worked out here for those that have (`run_costs`).
     run_costs.migrate,
-    # Version 62: what instructions each run was sent, from then on (`run_instructions`). The next is version 63.
+    # Version 62: what instructions each run was sent, from then on (`run_instructions`).
     INSTRUCTIONS_MIGRATION,
+    # Version 63: what each run cost, worked out again where nothing of it was said to be not known (`run_costs`). The next is
+    # version 64.
+    run_costs.again,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.
