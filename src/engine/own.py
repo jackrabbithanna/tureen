@@ -1,10 +1,10 @@
-"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved agents, skills, SkillsMP, outside MCP servers, granted folders, tools and knowledge: the
+"""Tureen's own calls for sessions, drafts and artifacts, hosts, models, jobs, settings, rules, roles, recipes, saved agents, projects, skills, SkillsMP, outside MCP servers, granted folders, tools and knowledge: the
 JSON Schema of each one's params and result and of each notice, the check the engine makes of what it is sent, and
 the records they share.
 
 Every record is plain JSON in lowerCamelCase: ids as text, times as RFC 3339 in UTC, a list's place as an opaque
 `cursor` (`nextCursor` absent at the end). Bytes cross as base64 in pieces (`artifacts/read`, `artifacts/write`),
-so that no line nears the socket's limits; no call takes or gives a file path but the granted folders' (`folders/*`),
+so that no line nears the socket's limits; no call takes or gives a file path but the granted folders' (`folders/*`), the projects' (`projects/*`),
 the file changes' (`changes/*`) and the skills' (`skills/*`), each a path as the daemon sees it.
 """
 import base64
@@ -26,7 +26,7 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, CHANGES_REVERTED, CLEARED_BY_AGENT, CLEARED_BY_PERSON, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, PLAN_USE, NOTES_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
+                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, PLAN_USE, NOTES_CHANGED, PROJECTS_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
                     SETTINGS_CHANGED, SKILLS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
 
 # Why a change was not put back (`file_changes.REASONS`, written out: the window's process loads this module and
@@ -49,6 +49,7 @@ MOST_UPLOAD_BYTES = 64 * 1024 * 1024
 PAGE, PAGE_MOST = 50, 100
 
 ID = {'type': 'string', 'minLength': 1}
+NULL_ID = {'oneOf': [{'type': 'null'}, ID]}
 TIME = {'type': 'string', 'pattern': '^' + rec.TIME.pattern + '$'}  # the whole text, not a part of it
 BASE64 = {'type': 'string', 'pattern': r'^[A-Za-z0-9+/]*={0,2}$'}
 LIMIT = {'type': 'integer', 'minimum': 1, 'maximum': PAGE_MOST}
@@ -93,21 +94,21 @@ def _list(name: str, item: str) -> dict:
 
 
 DEFS: dict = {
-    # Records.
+    # Records. `projectId` is the project a session or a draft is in (`engine.projects`), null for none.
     'Session': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'isPinned': {'type': 'boolean'},
                         'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
                         'createdAt': TIME, 'updatedAt': TIME,
-                        'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}}),
+                        'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}, 'projectId': NULL_ID}),
     # A session's approval of its plan (step 12, WP-285): when, in which run, and which version of the plan document
     # (WP-331; not there for steps approved with no document); its text is `sessions/plan`'s.
     'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}},
                             {'version': {'type': 'integer', 'minimum': 1},
                              'diagrams': {'type': 'object', 'additionalProperties': {'type': 'integer', 'minimum': 1}}}),
     'SessionRow': _object({'contextId': ID, 'kind': {'enum': list(LISTED)}, 'title': {'type': 'string'},
-                           'isPinned': {'type': 'boolean'}, 'updatedAt': TIME},
+                           'isPinned': {'type': 'boolean'}, 'updatedAt': TIME, 'projectId': NULL_ID},
                           {'matchId': ID, 'snippet': {'type': 'string'}}),
     'DraftRow': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'title': {'type': 'string'},
-                         'updatedAt': TIME}, {'contextId': ID}),
+                         'updatedAt': TIME, 'projectId': NULL_ID}, {'contextId': ID}),
     'Section': {'oneOf': [
         _object({'name': {'const': 'drafts'}, 'items': {'type': 'array', 'items': _ref('DraftRow')},
                  'more': {'type': 'boolean'}}),
@@ -144,9 +145,10 @@ DEFS: dict = {
     'Draft': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'text': {'type': 'string'},
                       'settings': {'type': 'object'}, 'targets': {'type': 'array'},
                       'attachments': {'type': 'array', 'items': _ref('Attachment')},
-                      'revision': {'type': 'integer', 'minimum': 0}, 'updatedAt': TIME}, {'contextId': ID}),
+                      'revision': {'type': 'integer', 'minimum': 0}, 'updatedAt': TIME, 'projectId': NULL_ID},
+                     {'contextId': ID}),
     'DraftIn': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'revision': {'type': 'integer', 'minimum': 0}},
-                       {'contextId': ID, 'text': {'type': 'string'}, 'settings': {'type': 'object'},
+                       {'contextId': ID, 'projectId': NULL_ID, 'text': {'type': 'string'}, 'settings': {'type': 'object'},
                         'targets': {'type': 'array'}, 'attachments': {'type': 'array', 'items': ID}}),
     # Each call's params and result.
     'sessions/get#params': _object({'contextId': ID}),
@@ -171,7 +173,8 @@ DEFS: dict = {
                                                                  'type': 'object', 'minProperties': 1,
                                                                  'propertyNames': {'enum': list(SESSION_PARTS)}},
                                                              'origin': {'enum': ORIGINS},
-                                                             'planAgain': {'const': True}}),
+                                                             'planAgain': {'const': True},
+                                                             'projectId': NULL_ID}),
                                'minProperties': 2},
     'sessions/update#result': _ref('Session'),
     'sessions/deleteAll#params': _object({}, {'kinds': KINDS, 'until': TIME}),
@@ -685,6 +688,28 @@ DEFS.update({
     'agents/forClients#result': _object({'agents': {'type': 'array', 'items': _ref('ClientAgent')},
                                          'entries': {'type': 'array', 'items': _ref('ClientEntry')}}),
     AGENTS_CHANGED: _object({'agentIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+})
+
+# Projects (`engine.projects`, step 23): one as a list shows it, `lastActiveAt` when a session of it was last active, and
+# whole. `projects/put` takes no `defaults` yet. A folder is a path as the daemon sees it, and `homeConfirmed` the second
+# confirmation the home folder needs, as `folders/add` has it.
+NULL_TIME = {'oneOf': [{'type': 'null'}, TIME]}
+PROJECT_ROW = {'id': ID, 'name': NAME, 'description': TEXT, 'folder': {'type': ['string', 'null']}, 'folders': WORDS,
+               'archivedAt': NULL_TIME, 'createdAt': TIME, 'updatedAt': TIME, 'lastActiveAt': NULL_TIME}
+DEFS.update({
+    'ProjectRow': _object(PROJECT_ROW),
+    'Project': _object({**PROJECT_ROW, 'defaults': {'type': 'object'}, 'collectionIds': {'type': 'array', 'items': ID}}),
+    'projects/list#params': _object({}),
+    'projects/list#result': _object({'projects': {'type': 'array', 'items': _ref('ProjectRow')}}),
+    'projects/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
+    'projects/get#result': {'oneOf': [{'type': 'null'}, _ref('Project')]},
+    'projects/put#params': _object({}, {'id': ID, 'name': TEXT, 'description': TEXT, 'folder': {'type': ['string', 'null']},
+                                        'folders': WORDS, 'homeConfirmed': FLAG, 'archived': FLAG,
+                                        'collectionIds': {'type': 'array', 'items': ID}}),
+    'projects/put#result': _object({'project': _ref('Project'), 'created': FLAG}),
+    'projects/delete#params': _object({'id': ID}),
+    'projects/delete#result': _object({'deleted': FLAG}),
+    PROJECTS_CHANGED: _object({'projectIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
 # Skills (`engine.skills`, step 13). Outside a project, one is named by its place, its name and, in a further folder the
@@ -1425,6 +1450,8 @@ CALLS = {
     'agents/list': 'list_agents', 'agents/get': 'get_agent', 'agents/put': 'put_agent',
     'agents/delete': 'delete_agent', 'agents/import': 'import_agent',
     'agents/forClients': 'agents_for_clients',
+    'projects/list': 'list_projects', 'projects/get': 'get_project', 'projects/put': 'put_project',
+    'projects/delete': 'delete_project',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
     'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
     'skills/check': 'check_skills', 'skills/preview': 'preview_skill',
@@ -1534,7 +1561,8 @@ def session(row: Optional[dict]) -> Optional[dict]:
     settings = row['settings'] if isinstance(row['settings'], dict) else json.loads(row['settings'] or '{}')
     return {'contextId': row['id'], 'kind': row['kind'], 'title': row['title'], 'isPinned': bool(row['is_pinned']),
             'origin': row['origin'], 'settings': settings, 'createdAt': rec.timestamp(row['created_at']),
-            'updatedAt': rec.timestamp(row['updated_at']), 'planApproval': plan_approval(row.get('plan_approval'))}
+            'updatedAt': rec.timestamp(row['updated_at']), 'planApproval': plan_approval(row.get('plan_approval')),
+            'projectId': row.get('project_id')}
 
 
 def plan_approval(value: Any) -> Optional[dict]:
@@ -1576,7 +1604,7 @@ def diagram_version(row: dict) -> dict:
 def session_row(row: dict) -> dict:
     """A session as the overview lists it, with what a search found in it."""
     made = {'contextId': row['id'], 'kind': row['kind'], 'title': row['title'], 'isPinned': bool(row['is_pinned']),
-            'updatedAt': rec.timestamp(row['updated_at'])}
+            'updatedAt': rec.timestamp(row['updated_at']), 'projectId': row.get('project_id')}
     if row.get('match_uid'):
         made['matchId'] = row['match_uid']
     if row.get('snippet'):
@@ -1585,8 +1613,9 @@ def session_row(row: dict) -> dict:
 
 
 def draft_row(row: dict) -> dict:
+    """A draft as a list shows it; `projectId` is its own project, or for a session's draft the session's."""
     made = {'id': row['id'], 'mode': row['mode'], 'title': row['title'] or '',
-            'updatedAt': rec.timestamp(row['updated_at'])}
+            'updatedAt': rec.timestamp(row['updated_at']), 'projectId': row.get('project_id')}
     if row.get('chat_id'):
         made['contextId'] = row['chat_id']
     return made
@@ -1655,7 +1684,7 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `skills`, `skillsmp`, `tools`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `projects`, `skills`, `skillsmp`, `tools`)."""
     storage: Any
     context: Any
     run_store: Any
@@ -1664,6 +1693,7 @@ class Part:
     rule_store: Any
     recipe_store: Any
     agent_store: Any
+    project_store: Any
     skill_store: Any
     server_store: Any
     folder_store: Any

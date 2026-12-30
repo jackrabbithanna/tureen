@@ -12911,6 +12911,24 @@ msgstr "Такого рецепта немає."
 msgid "There is no such agent."
 msgstr "Такого агента немає."
 
+#: src/engine/projects.py
+#, python-brace-format
+msgid "{field}: another project is named {name}."
+msgstr "{field}: інший проєкт має назву {name}."
+
+#: src/engine/projects.py
+msgid "There is no such project."
+msgstr "Такого проєкту немає."
+
+#: src/engine/projects.py
+#, python-brace-format
+msgid "The project {name} is archived. Make it active again first."
+msgstr "Проєкт {name} заархівовано. Спершу зробіть його знову активним."
+
+#: src/engine/projects.py
+msgid "Runs that began in this project are not finished, so it cannot be deleted yet. You can archive it instead."
+msgstr "Запуски, що почалися в цьому проєкті, ще не завершилися, тому його поки не можна видалити. Натомість його можна заархівувати."
+
 #: src/engine/skills.py
 msgid "There is no such skill."
 msgstr "Такої навички немає."

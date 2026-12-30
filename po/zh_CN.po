@@ -12635,6 +12635,24 @@ msgstr "没有这样的配方。"
 msgid "There is no such agent."
 msgstr "没有这样的智能体。"
 
+#: src/engine/projects.py
+#, python-brace-format
+msgid "{field}: another project is named {name}."
+msgstr "{field}：另一个项目名为 {name}。"
+
+#: src/engine/projects.py
+msgid "There is no such project."
+msgstr "没有这样的项目。"
+
+#: src/engine/projects.py
+#, python-brace-format
+msgid "The project {name} is archived. Make it active again first."
+msgstr "项目 {name} 已归档。请先将其重新激活。"
+
+#: src/engine/projects.py
+msgid "Runs that began in this project are not finished, so it cannot be deleted yet. You can archive it instead."
+msgstr "在此项目中开始的运行尚未结束，因此暂时无法删除它。您可以改为将其归档。"
+
 #: src/engine/skills.py
 msgid "There is no such skill."
 msgstr "没有这样的技能。"

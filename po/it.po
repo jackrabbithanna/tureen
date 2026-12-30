@@ -12892,6 +12892,24 @@ msgstr "Questa ricetta non esiste."
 msgid "There is no such agent."
 msgstr "Questo agente non esiste."
 
+#: src/engine/projects.py
+#, python-brace-format
+msgid "{field}: another project is named {name}."
+msgstr "{field}: un altro progetto si chiama {name}."
+
+#: src/engine/projects.py
+msgid "There is no such project."
+msgstr "Non esiste un progetto del genere."
+
+#: src/engine/projects.py
+#, python-brace-format
+msgid "The project {name} is archived. Make it active again first."
+msgstr "Il progetto {name} è archiviato. Prima rendilo di nuovo attivo."
+
+#: src/engine/projects.py
+msgid "Runs that began in this project are not finished, so it cannot be deleted yet. You can archive it instead."
+msgstr "Alcune esecuzioni iniziate in questo progetto non sono finite, quindi non può ancora essere eliminato. Puoi invece archiviarlo."
+
 #: src/engine/skills.py
 msgid "There is no such skill."
 msgstr "Questa skill non esiste."

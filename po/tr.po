@@ -12844,6 +12844,24 @@ msgstr "Böyle bir tarif yok."
 msgid "There is no such agent."
 msgstr "Böyle bir ajan yok."
 
+#: src/engine/projects.py
+#, python-brace-format
+msgid "{field}: another project is named {name}."
+msgstr "{field}: başka bir projenin adı {name}."
+
+#: src/engine/projects.py
+msgid "There is no such project."
+msgstr "Böyle bir proje yok."
+
+#: src/engine/projects.py
+#, python-brace-format
+msgid "The project {name} is archived. Make it active again first."
+msgstr "{name} projesi arşivlenmiş. Önce onu yeniden etkin yapın."
+
+#: src/engine/projects.py
+msgid "Runs that began in this project are not finished, so it cannot be deleted yet. You can archive it instead."
+msgstr "Bu projede başlayan çalıştırmalar bitmedi, bu yüzden proje henüz silinemez. Bunun yerine arşivleyebilirsiniz."
+
 #: src/engine/skills.py
 msgid "There is no such skill."
 msgstr "Böyle bir beceri yok."

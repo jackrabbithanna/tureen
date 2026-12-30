@@ -22,6 +22,7 @@ from .citations import file_names
 from .engine import events, records
 from .engine.records import OPEN, TERMINAL, supersedes
 from .history import QUICK
+from .project_store import ProjectGone, check_open
 from .run_derived import DERIVING, READ, SEARCHED, Fold, fold_run
 from .store_common import Repository
 
@@ -366,9 +367,10 @@ class RunDatabase(Repository):
             conn.commit()
         return self.get_session(session_id)
 
-    def _insert_session(self, conn, session_id, kind, title, origin, settings, at):
-        conn.execute('INSERT INTO sessions(id,kind,title,origin,settings,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',
-                     (session_id, kind, title, origin, _dump(settings or {}), at, at))
+    def _insert_session(self, conn, session_id, kind, title, origin, settings, at, project_id=None):
+        conn.execute('INSERT INTO sessions(id,kind,title,origin,settings,created_at,updated_at,project_id) '
+                     'VALUES (?,?,?,?,?,?,?,?)',
+                     (session_id, kind, title, origin, _dump(settings or {}), at, at, project_id))
         self._index_title(conn, session_id)
 
     def rename_session(self, session_id, title):
@@ -661,7 +663,8 @@ class RunDatabase(Repository):
         """Keep a draft whose attachments are artifacts stored already, named by id in order; returns its revision.
         A draft older than the one kept is refused (`DraftConflict`, with the kept revision), and so is one whose
         session is gone (`SessionGone`). An id that cannot be named raises KeyError: one there is none of, one another session holds or a run of another session took, and an untaken one another draft
-        holds (that draft's next send takes it). A draft of a quick ask's session is refused (`QuickSession`)."""
+        holds (that draft's next send takes it). A draft of a quick ask's session is refused (`QuickSession`), and one whose
+        project (`project_id`, of a draft with no session) is gone (`ProjectGone`)."""
         session_id = draft.get('session_id')
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
@@ -672,6 +675,10 @@ class RunDatabase(Repository):
             if found is not None and found[0] == QUICK:
                 conn.rollback()
                 raise QuickSession(session_id)
+            project_id = draft.get('project_id')
+            if project_id is not None and not conn.execute('SELECT 1 FROM projects WHERE id=?', (project_id,)).fetchone():
+                conn.rollback()
+                raise ProjectGone(project_id)
             old = conn.execute('SELECT revision FROM drafts WHERE id=?', (draft['id'],)).fetchone()
             if old and old[0] > draft.get('revision', 0):
                 conn.rollback()
@@ -694,13 +701,14 @@ class RunDatabase(Repository):
     def _write_draft(self, conn, draft, session_id, ids):
         """In a draft's transaction: its row, and its attachments `ids` in order; returns the ids of the files of the
         artifacts it no longer names that are removed, to remove once it commits."""
-        conn.execute("""INSERT INTO drafts(id,mode,session_id,text,settings,targets,revision,updated_at)
-            VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET mode=excluded.mode,
+        conn.execute("""INSERT INTO drafts(id,mode,session_id,text,settings,targets,revision,updated_at,project_id)
+            VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET mode=excluded.mode,
             session_id=excluded.session_id, text=excluded.text, settings=excluded.settings,
-            targets=excluded.targets, revision=excluded.revision, updated_at=excluded.updated_at""",
+            targets=excluded.targets, revision=excluded.revision, updated_at=excluded.updated_at,
+            project_id=excluded.project_id""",
                      (draft['id'], draft['mode'], session_id, draft.get('text', ''),
                       _dump(draft.get('settings') or {}), _dump(draft.get('targets') or []),
-                      draft.get('revision', 0), time.time()))
+                      draft.get('revision', 0), time.time(), draft.get('project_id')))
         before = [row[0] for row in conn.execute(
             'SELECT artifact_id FROM draft_artifacts WHERE draft_id=? ORDER BY position', (draft['id'],))]
         conn.execute('DELETE FROM draft_artifacts WHERE draft_id=?', (draft['id'],))
@@ -732,9 +740,11 @@ class RunDatabase(Repository):
         """Accept a request, in one transaction: the session's next run, submitted, at generation 1 with its
         first change, stamped 1.
 
-        `session` (a dict of `kind`, `title`, `origin` and, given, `settings`, already checked) makes the session,
-        with its title's search entry, when there is none of that id; one there already is refused (`SessionTaken`)
-        when `session` gives settings, which are only for a session the request makes. `changes` are `RunChange`s that follow, each its own generation (the arriving
+        `session` (a dict of `kind`, `title`, `origin` and, given, `settings`, already checked, and `project_id`) makes the
+        session, with its title's search entry, when there is none of that id; one there already is refused (`SessionTaken`)
+        when `session` gives settings or a project, which are only for a session the request makes. A project there is none
+        of, or an archived one, is refused (`project_store.check_open`). The run's own project is the one its session is in
+        now, which no move of the session changes. `changes` are `RunChange`s that follow, each its own generation (the arriving
         message; a refusal, which ends the run rejected). `artifacts` are `ArtifactFile`s already written: the
         request's attachments, whose rows are the run's; `taken` the ids of artifacts stored before, untaken (a
         draft's images, an upload), that the run takes. `draft` is the (id, revision) of the draft the message was
@@ -749,19 +759,24 @@ class RunDatabase(Repository):
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             if conn.execute('SELECT 1 FROM sessions WHERE id=?', (session_id,)).fetchone():
-                if new_only or (session is not None and session.get('settings') is not None):
+                if new_only or (session is not None and any(
+                        session.get(key) is not None for key in ('settings', 'project_id'))):
                     raise SessionTaken(session_id)
             else:
                 if session is None:
                     raise KeyError(session_id)
+                project_id = session.get('project_id')
+                if project_id is not None:
+                    check_open(conn, project_id)
                 self._insert_session(conn, session_id, session['kind'], session['title'],
-                                     session.get('origin', 'window'), session.get('settings'), at)
+                                     session.get('origin', 'window'), session.get('settings'), at, project_id)
             ordinal = conn.execute('SELECT coalesce(max(ordinal),0)+1 FROM runs WHERE session_id=?',
                                    (session_id,)).fetchone()[0]
             try:
-                conn.execute(f"""INSERT INTO runs({RUN_COLUMNS})
-                    VALUES (?,?,?,?,'TASK_STATE_SUBMITTED',NULL,1,0,?,NULL,?,?,NULL)""",
-                             (run_id, session_id, ordinal, kind, _dump(request), at, at))
+                conn.execute(f"""INSERT INTO runs({RUN_COLUMNS}, project_id)
+                    VALUES (?,?,?,?,'TASK_STATE_SUBMITTED',NULL,1,0,?,NULL,?,?,NULL,
+                            (SELECT project_id FROM sessions WHERE id=?))""",
+                             (run_id, session_id, ordinal, kind, _dump(request), at, at, session_id))
             except sqlite3.IntegrityError:
                 # runs_one_open: a session has at most one run that is not finished.
                 if conn.execute(f'SELECT 1 FROM runs WHERE session_id=? AND state IN {OPEN}', (session_id,)).fetchone():

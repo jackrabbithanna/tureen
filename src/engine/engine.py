@@ -38,6 +38,7 @@ from ..artifact_ids import URL_PREFIX, ArtifactError, parse_artifact_url
 from ..history import QUICK
 from .. import chatgpt_reasons, quick_model
 from ..providers import ProviderError, provider_class
+from ..project_store import ProjectError
 from ..run_store import KeptDetails, RunChange, RunFinished, SessionBusy, SessionTaken, StaleGeneration
 from ..settings_registry import RECORD_COMMANDS
 from ..settings_descriptors import MalformedSettings, SettingRefused
@@ -49,6 +50,7 @@ from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, Engi
                      TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, invalid)
 from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
 from .agents import AgentCalls
+from .projects import ProjectCalls, refused as project_refused
 from .artifacts import ArtifactCalls
 from .diagrams import DiagramCalls
 from .drafts import DraftCalls
@@ -205,6 +207,11 @@ def _settings_for_new(context_id: str) -> Exception:
     return invalid(f'sessionSettings: the session {context_id} is there already; only a request that makes its session '
                    'gives it settings, and a session\'s settings are changed with sessions/update',
                    ('message', 'metadata', rec.EXT, 'sessionSettings'))
+
+
+def _project_for_new(context_id: str) -> Exception:
+    return invalid(f'projectId: the session {context_id} is there already; only a request that makes its session puts it in '
+                   'a project, and a session is moved with sessions/update', ('message', 'metadata', rec.EXT, 'projectId'))
 
 
 class _Reading:
@@ -1216,15 +1223,15 @@ class _Timers:
 
 
 class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
-             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, SkillCalls, SkillImportCalls, SkillUpdateCalls,
+             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, ProjectCalls, SkillCalls, SkillImportCalls, SkillUpdateCalls,
              SkillMakingCalls, SkillsMPCalls, ServerCalls, FolderCalls, ChangeCalls, NoteCalls, ToolCalls, LibraryCalls, ImportCalls, DiagramCalls, NoticeCalls,
              MessageCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, saved agents,
-    skills, outside MCP servers, granted folders, file changes, notes, tools, the knowledge library, diagrams and the store itself are
+    projects, skills, outside MCP servers, granted folders, file changes, notes, tools, the knowledge library, diagrams and the store itself are
     its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`,
-    `recipes`, `agents`, `skills`, `skill_imports`, `skill_updates`, `skill_making`, `skillsmp`, `servers`, `folders`, `changes`, `notes`, `tools`,
+    `recipes`, `agents`, `projects`, `skills`, `skill_imports`, `skill_updates`, `skill_making`, `skillsmp`, `servers`, `folders`, `changes`, `notes`, `tools`,
     `library`, `imports`, `diagrams`, `messages`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
@@ -1239,6 +1246,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self.recipe_store, self.server_store, self.folder_store = stores.recipes, stores.servers, stores.folders
         self.agent_store, self.skill_store = stores.agents, stores.skills
         self.change_store, self.note_store, self.diagram_store = stores.changes, stores.notes, stores.diagrams
+        self.project_store = stores.projects
         self.note_store.changed = self._notes_changed
         if hasattr(self.folder_store, 'changed'):
             self.folder_store.changed = self._folders_changed
@@ -1921,6 +1929,10 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         `sessions/update` checks `settings`; refused for a session there already): they are the run's session layer
         from its start (`_starting_session`) and are stored as the new session's in the run's own transaction.
 
+        It may name the project its session is made in as well (`projectId` beside them), from a window or a command alone
+        (`_check_project`): there and active as the session is made, in the same transaction, else nothing is made. A run
+        takes the project its session is in as it is stored (`RunDatabase.start_run`).
+
         What the request leaves out the kind may fill from the session's settings (`RunKind.fill`: an agent's tools,
         folders and system prompt), here, before the record is kept: a later stretch and a restart read what the run
         started with, however the session's settings change meanwhile.
@@ -1952,6 +1964,8 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 raise ClientNotPermittedError(quick_model.changed(), {'reason': 'quickModel'})
         elif 'quickProvider' in record or 'quickGeneration' in record:
             raise invalid('quick: only a quick ask names its displayed host', ('metadata', rec.EXT, 'quick'))
+        if sent.project_id is not None:
+            self._check_project(sent.project_id, session, quick, caller)
         kind = self.kind(record['kind'])
         if kind is None:
             raise invalid(f"kind: no run of kind {record['kind']!r} can be started here", ('metadata', rec.EXT, 'kind'))
@@ -2065,7 +2079,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
                 'kind': kind.session_kind or record['kind'], 'title': title,
                 'origin': (QUICK if quick else 'window' if keep == rec.HISTORY
                            else PROFILE_ORIGIN.get(profile, 'window')),
-                'settings': sent.session_settings}
+                'settings': sent.session_settings, 'project_id': sent.project_id}
             self.run_store.start_run(context_id, task_id, record['kind'], record, first, at, changes=following,
                                      artifacts=files, session=new, taken=taken, draft=sent.draft,
                                      new_only=keep == rec.NOT_KEPT)
@@ -2101,6 +2115,8 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self._unkeep(context_id, keep, task_id)
             if sent.session_settings is not None:
                 raise _settings_for_new(context_id) from None
+            if sent.project_id is not None:
+                raise _project_for_new(context_id) from None
             raise invalid('keep: none is for a session the request makes, and this one is there already',
                           ('metadata', rec.EXT, 'keep')) from None
         except Exception as exc:
@@ -2109,6 +2125,8 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             self._unkeep(context_id, keep, task_id)
             if isinstance(exc, EngineError):
                 raise
+            if isinstance(exc, ProjectError):  # deleted or archived since it was looked at
+                raise project_refused(exc) from None
             raise EngineFault(f'The request could not be stored: {exc}') from exc
         if session is not None:
             self.kept(context_id)  # a session not kept that has a second turn is kept from now on
@@ -2496,6 +2514,21 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
             if 'text' not in part:
                 raise invalid(f"message/parts/{index}: a quick ask's session takes text alone, no attachment",
                               ('message', 'parts', index))
+
+    def _check_project(self, project_id: str, session: Optional[dict], quick: bool, caller: Holder):
+        """Refuse a message that names a project (`projectId`): from anyone but a window or a command, for a session there
+        already, for a quick ask's, and for a project there is none of or an archived one."""
+        if caller.kind not in (names.WINDOW, 'command'):
+            raise ClientNotPermittedError('Only the window or a command may start a session in a project')
+        if session is not None:
+            raise _project_for_new(session['id'])
+        if quick:
+            raise invalid("projectId: a quick ask's session is in no project",
+                          ('message', 'metadata', rec.EXT, 'projectId'))
+        try:
+            self.project_store.check_open(project_id)
+        except ProjectError as exc:
+            raise project_refused(exc) from None
 
     def _starting_session(self, session: Optional[dict], carried: Optional[dict], kind: str) -> Optional[dict]:
         """The session a run starts in, as its start reads it: `session`, the one stored; else, for the session the

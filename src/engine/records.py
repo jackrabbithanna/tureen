@@ -372,6 +372,7 @@ class Sent(NamedTuple):
     answers: dict
     draft: Optional[tuple] = None
     session_settings: Optional[dict] = None
+    project_id: Optional[str] = None
 
 
 def draft_metadata(draft_id: str, revision: int) -> dict:
@@ -380,15 +381,18 @@ def draft_metadata(draft_id: str, revision: int) -> dict:
     return {EXT: {'draft': {'id': draft_id, 'revision': revision}}}
 
 
-def start_metadata(draft: Optional[tuple] = None, session_settings: Optional[dict] = None) -> Optional[dict]:
-    """A starting message's `metadata`: the (id, revision) of the `draft` it was written in, and the settings of the
-    session it makes (`sessionSettings`, as `sessions/update` takes a session's `settings`); None for neither. Both
-    are kept out of the request record and dropped from the message the run stores."""
+def start_metadata(draft: Optional[tuple] = None, session_settings: Optional[dict] = None,
+                   project_id: Optional[str] = None) -> Optional[dict]:
+    """A starting message's `metadata`: the (id, revision) of the `draft` it was written in, and of the session it makes the
+    settings (`sessionSettings`, as `sessions/update` takes a session's `settings`) and the project (`projectId`); None
+    for none of them. They are kept out of the request record and dropped from the message the run stores."""
     ours: dict = {}
     if draft is not None:
         ours['draft'] = {'id': draft[0], 'revision': draft[1]}
     if session_settings is not None:
         ours['sessionSettings'] = session_settings
+    if project_id is not None:
+        ours['projectId'] = project_id
     return {EXT: ours} if ours else None
 
 
@@ -402,6 +406,18 @@ def read_session_settings(message: dict) -> Optional[dict]:
         raise InvalidRequest(f'message/metadata/{EXT}/sessionSettings: a session\'s settings are an object',
                              ('message', 'metadata', EXT, 'sessionSettings'))
     return named['sessionSettings']
+
+
+def read_session_project(message: dict) -> Optional[str]:
+    """The id of the project a starting message puts the session it makes in (`projectId` in its metadata), or None; refused
+    when not text. Whether there is such a project is the engine's to look."""
+    named = ((message.get('metadata') or {}).get(EXT) or {})
+    if not isinstance(named, dict) or 'projectId' not in named:
+        return None
+    if not isinstance(named['projectId'], str) or not named['projectId']:
+        raise InvalidRequest(f'message/metadata/{EXT}/projectId: a project is named by its id',
+                             ('message', 'metadata', EXT, 'projectId'))
+    return named['projectId']
 
 
 def read_draft(message: dict) -> Optional[tuple]:
@@ -470,10 +486,13 @@ def read_send(params: Any) -> Sent:
         if answers:
             raise InvalidRequest('message: a message that starts a run answers nothing', ('message',))
         return Sent('start', sent, check_request(request), None if match is None else read_int64(match), answers,
-                    read_draft(sent), read_session_settings(sent))
+                    read_draft(sent), read_session_settings(sent), read_session_project(sent))
     if read_session_settings(sent) is not None:
         raise InvalidRequest(f'message/metadata/{EXT}/sessionSettings: only a message that starts a run, and makes its '
                              'session, gives the session its settings', ('message', 'metadata', EXT, 'sessionSettings'))
+    if read_session_project(sent) is not None:
+        raise InvalidRequest(f'message/metadata/{EXT}/projectId: only a message that starts a run, and makes its session, '
+                             'puts the session in a project', ('message', 'metadata', EXT, 'projectId'))
     if request is not None:
         raise InvalidRequest(f'metadata/{EXT}: only a message that starts a run carries a request record', ('metadata', EXT))
     use = 'answer' if answers else 'steer'

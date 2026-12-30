@@ -12825,6 +12825,24 @@ msgstr "ऐसी कोई रेसिपी नहीं है।"
 msgid "There is no such agent."
 msgstr "ऐसा कोई एजेंट नहीं है।"
 
+#: src/engine/projects.py
+#, python-brace-format
+msgid "{field}: another project is named {name}."
+msgstr "{field}: एक अन्य प्रोजेक्ट का नाम {name} है।"
+
+#: src/engine/projects.py
+msgid "There is no such project."
+msgstr "ऐसा कोई प्रोजेक्ट नहीं है।"
+
+#: src/engine/projects.py
+#, python-brace-format
+msgid "The project {name} is archived. Make it active again first."
+msgstr "प्रोजेक्ट {name} संग्रहीत है। पहले उसे फिर से सक्रिय करें।"
+
+#: src/engine/projects.py
+msgid "Runs that began in this project are not finished, so it cannot be deleted yet. You can archive it instead."
+msgstr "इस प्रोजेक्ट में शुरू हुए रन समाप्त नहीं हुए हैं, इसलिए इसे अभी हटाया नहीं जा सकता। इसके बजाय आप इसे संग्रहीत कर सकते हैं।"
+
 #: src/engine/skills.py
 msgid "There is no such skill."
 msgstr "ऐसा कोई स्किल नहीं है।"

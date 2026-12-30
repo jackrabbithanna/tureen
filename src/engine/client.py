@@ -147,6 +147,8 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             'list_recipes', 'get_recipe', 'check_recipe', 'put_recipe', 'delete_recipe', 'import_recipe',
             # On saved agents.
             'list_agents', 'get_agent', 'put_agent', 'delete_agent', 'import_agent', 'agents_for_clients',
+            # On projects.
+            'list_projects', 'get_project', 'put_project', 'delete_project',
             # On skills outside a project.
             'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'check_skills',
             'preview_skill', 'install_skills', 'discard_skills',
@@ -196,6 +198,7 @@ NOT_MIRRORED = {
     'rule_store': 'A view never opens the store.',
     'recipe_store': 'A view never opens the store.',
     'agent_store': 'A view never opens the store.',
+    'project_store': 'A view never opens the store.',
     'skill_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
     'folder_store': 'A view never opens the store.',
@@ -603,6 +606,20 @@ class EngineClient:
 
     def agents_for_clients(self, params: Any = None, timeout: Optional[float] = None) -> dict:
         return self._call('agents/forClients', params or {}, timeout)
+
+    # On projects (`engine.projects`).
+
+    def list_projects(self, params: Any = None, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/list', params or {}, timeout)
+
+    def get_project(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('projects/get', params, timeout)
+
+    def put_project(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/put', params, timeout)
+
+    def delete_project(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projects/delete', params, timeout)
 
     # On skills outside a project (`engine.skills`).
 

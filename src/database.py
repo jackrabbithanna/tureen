@@ -22,6 +22,7 @@ from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase,
 from .mcp_servers import McpServerDatabase
 from .notes_store import MIGRATION as NOTES_MIGRATION, NoteDatabase
 from .origin_store import MIGRATION as ORIGIN_MIGRATION
+from .project_store import MIGRATION as PROJECT_MIGRATION, ProjectDatabase
 from .recipe_store import RecipeDatabase
 from .rule_store import RuleDatabase
 from .run_store import RunDatabase
@@ -126,8 +127,11 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     file_changes.MIGRATION,
     # Version 55: the notes agents keep between sessions (`notes_store`).
     NOTES_MIGRATION,
-    # Version 56: the versions of a session's named diagrams (`diagram_store`). The next is version 57.
+    # Version 56: the versions of a session's named diagrams (`diagram_store`).
     DIAGRAM_MIGRATION,
+    # Version 57: projects, and which of them each session, run, draft and collection is in: none (`project_store`). The next
+    # is version 58.
+    PROJECT_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.
@@ -187,6 +191,7 @@ class DatabaseManager:
         self.changes = FileChangeDatabase(self.connections, self.artifacts)
         self.notes = NoteDatabase(self.connections)
         self.diagrams = NamedDiagramDatabase(self.connections)
+        self.projects = ProjectDatabase(self.connections)
         try:
             self._prepare_upgrade()
             self._init_db()

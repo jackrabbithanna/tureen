@@ -541,6 +541,8 @@ class Directory:
             self._emit('recipes', params['recipeIds'])
         elif method == own.AGENTS_CHANGED:
             self._emit('agents', params['agentIds'])
+        elif method == own.PROJECTS_CHANGED:
+            pass  # nothing in the window shows a project yet
         elif method == own.SERVERS_CHANGED:
             self._emit('servers', params['serverIds'])
         elif method == own.FOLDERS_CHANGED:

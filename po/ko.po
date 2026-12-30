@@ -12652,6 +12652,24 @@ msgstr "그런 레시피가 없습니다."
 msgid "There is no such agent."
 msgstr "그런 에이전트가 없습니다."
 
+#: src/engine/projects.py
+#, python-brace-format
+msgid "{field}: another project is named {name}."
+msgstr "{field}: 다른 프로젝트의 이름이 {name}입니다."
+
+#: src/engine/projects.py
+msgid "There is no such project."
+msgstr "그런 프로젝트가 없습니다."
+
+#: src/engine/projects.py
+#, python-brace-format
+msgid "The project {name} is archived. Make it active again first."
+msgstr "프로젝트 {name}은(는) 보관되어 있습니다. 먼저 다시 활성화하세요."
+
+#: src/engine/projects.py
+msgid "Runs that began in this project are not finished, so it cannot be deleted yet. You can archive it instead."
+msgstr "이 프로젝트에서 시작된 실행이 끝나지 않아 아직 삭제할 수 없습니다. 대신 보관할 수 있습니다."
+
 #: src/engine/skills.py
 msgid "There is no such skill."
 msgstr "그런 스킬이 없습니다."

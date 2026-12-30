@@ -14,13 +14,15 @@ from typing import Any, Callable, Optional
 
 from .. import history
 from ..export import export_json, export_markdown, session_snapshot
+from ..project_store import ProjectError
 from ..settings_descriptors import MalformedSettings, SettingRefused, validate
 from ..settings_registry import KEEP_DAYS, MOST_DAYS
 from . import own
 from . import records as rec
 from .errors import (ClientNotPermittedError, SessionNotFoundError, TaskNotFoundError, UnsupportedOperationError,
                      invalid)
-from .names import CLEARED_BY_AGENT, CLEARED_BY_PERSON, NOT_COMMANDS, SESSION_BUSY, WINDOW
+from .names import CLEARED_BY_AGENT, CLEARED_BY_PERSON, MCP, NOT_COMMANDS, SESSION_BUSY, WINDOW
+from .projects import move_refusal, refused
 from .feed import STOPPED, UNSUBSCRIBED, Outbox
 from .outline import KINDS, outline
 
@@ -87,7 +89,7 @@ class SessionCalls(own.Part):
 
     def get_session(self, params: Any) -> Optional[dict]:
         """`sessions/get`: the session's record (`contextId`, `kind`, `title`, `isPinned`, `origin`, `settings`,
-        `createdAt`, `updatedAt`), or None."""
+        `createdAt`, `updatedAt`, `planApproval`, `projectId`), or None."""
         params = own.params('sessions/get', self._in(params))
         return self._out(own.session(self.run_store.get_session(params['contextId'])))
 
@@ -301,7 +303,10 @@ class SessionCalls(own.Part):
         its approval of its plan away so that its next run plans first again (`planAgain`, WP-285: it clears the mark
         and never sets it, which the run that asked alone does), or move a command's session to the history (`origin` `window`, from `cli` alone: any other
         change of origin is refused, and nothing is changed). A quick ask's session (`quick`) moves to the history too,
-        Continue, by a window alone (`quick_refusal`), and is then an ordinary chat, titled as it was made. Returns the
+        Continue, by a window alone (`quick_refusal`), and is then an ordinary chat, titled as it was made. `projectId`
+        moves the session to a project, or with null out of its own, by a window alone (`move_refusal`): its settings and the
+        runs it has are left as they are, and its next run begins in the new one. A project there is none of or an archived
+        one is refused, and so is any for a quick ask's session or an outside client's. Returns the
         session. Its settings are changed only by who may (`settings_refusal`, `caller` the server's); otherwise
         nothing is changed."""
         params = own.params('sessions/update', self._in(params))
@@ -336,6 +341,13 @@ class SessionCalls(own.Part):
                 return 'origin'
             if 'origin' in params and session['origin'] == history.QUICK and quick_refusal(caller) is not None:
                 return quick_refusal(caller)
+            if 'projectId' in params:
+                if move_refusal(caller) is not None:
+                    return move_refusal(caller)
+                if params['projectId'] is not None:
+                    if session['origin'] in (history.QUICK, MCP):
+                        return 'projectId'
+                    self.project_store.check_open(params['projectId'])
             if 'origin' in params:
                 runs.move_to_history(context_id, session['origin'])
             if 'title' in params:
@@ -349,12 +361,16 @@ class SessionCalls(own.Part):
                     return None
             if 'planAgain' in params:
                 runs.clear_plan_approval(context_id)
+            if 'projectId' in params:
+                self.project_store.move(context_id, params['projectId'])
             return runs.get_session(context_id)
         change = params.get('settingsChange') or {}
         try:
             found = self.write(job)
         except (MalformedSettings, SettingRefused) as exc:
             raise invalid(f'settingsChange: {exc}', ('settingsChange',)) from None
+        except ProjectError as exc:
+            raise refused(exc) from None
         if found is None:
             raise SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': context_id})
         if isinstance(found, ClientNotPermittedError):
@@ -364,6 +380,9 @@ class SessionCalls(own.Part):
         if found == 'origin':
             raise invalid("origin: only a command's session (cli) or a quick ask's (quick) moves, and only to the "
                           'history (window)', ('origin',))
+        if found == 'projectId':
+            raise invalid("projectId: a quick ask's session (quick) and an outside client's (mcp) are in no project",
+                          ('projectId',))
         if 'origin' in params:
             self.kept(context_id)  # moved to the history: a session not kept is kept from now on
         self._sessions_changed([context_id])

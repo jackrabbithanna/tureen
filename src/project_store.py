@@ -1,0 +1,227 @@
+"""The projects a person makes (step 23, WP-432): each a name no other has, case set aside and the archived among them, a
+description, a main folder and further ones, and the collections of the library that are in it. No widgets, and nothing of the
+engine. This is no folder's own `project`, whose skills and instructions are read (`skills.project`).
+
+A folder is kept by its real path alone, and grants nothing. `defaults` is what a new session of the project is to take: `{}`,
+as nothing writes it yet. `archived_at` is null while the project is active. An id is never used again, so a project made anew
+under an old name starts with nothing.
+
+**What belongs to a project** says so in its own row, null for none: a session (`sessions.project_id`); a run, which keeps
+the project its session was in as it began (`runs.project_id`, written once, by `RunDatabase.start_run`), however the session
+is moved after; and a draft with no session yet (`drafts.project_id`: a session's draft is in its session's project and has
+none of its own, which the table holds to). Deleting a project makes each null and takes its rows of `project_collections`,
+and deletes nothing else. One that a run began in which is not finished (`records.OPEN`) is not deleted.
+
+Callers write on the writer thread, which writes every run's start too."""
+import json
+import time
+import uuid
+from typing import Any, Iterable, List, Optional
+
+from .engine.records import OPEN
+from .store_common import NameTaken, Repository
+
+# `sessions_of_project` gives a project's sessions with the one last active first, and when that was; `runs_of_project` those
+# that began in one, by time. `drafts` are few and have none.
+MIGRATION = '''
+CREATE TABLE projects(
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL CHECK(length(trim(name)) > 0),
+    description TEXT NOT NULL DEFAULT '',
+    folder TEXT,
+    folders TEXT NOT NULL DEFAULT '[]',
+    defaults TEXT NOT NULL DEFAULT '{}',
+    created_at REAL NOT NULL,
+    updated_at REAL NOT NULL,
+    archived_at REAL);
+CREATE UNIQUE INDEX projects_folded_name ON projects(casefold(name));
+CREATE TABLE project_collections(
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    collection_id TEXT NOT NULL REFERENCES knowledge_collections(id) ON DELETE CASCADE,
+    PRIMARY KEY(project_id, collection_id)) WITHOUT ROWID;
+CREATE INDEX project_collections_by_collection ON project_collections(collection_id);
+ALTER TABLE sessions ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL;
+CREATE INDEX sessions_of_project ON sessions(project_id, updated_at DESC, id);
+ALTER TABLE runs ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL;
+CREATE INDEX runs_of_project ON runs(project_id, created_at DESC);
+ALTER TABLE drafts ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL
+    CHECK(project_id IS NULL OR session_id IS NULL);
+'''
+FIELDS = ('name', 'description', 'folder', 'folders')
+_COLUMNS = '''SELECT p.*, (SELECT max(s.updated_at) FROM sessions s WHERE s.project_id=p.id) AS last_active_at
+    FROM projects p'''
+
+
+class ProjectError(Exception):
+    """What a project cannot be used for, or done to."""
+
+
+class ProjectGone(ProjectError):
+    """No project of that id: `id`."""
+
+    def __init__(self, project_id: str):
+        super().__init__(project_id)
+        self.id = project_id
+
+
+class ProjectArchived(ProjectError):
+    """The project is archived, and takes no session: its `id` and `name`."""
+
+    def __init__(self, project_id: str, name: str):
+        super().__init__(name)
+        self.id, self.name = project_id, name
+
+
+class ProjectBusy(ProjectError):
+    """Runs that began in the project are not finished: `runs`, as `ProjectDatabase.unfinished` gives them."""
+
+    def __init__(self, project_id: str, runs: List[dict]):
+        super().__init__(project_id)
+        self.id, self.runs = project_id, runs
+
+
+class CollectionGone(ProjectError):
+    """No collection of that id: `id`."""
+
+    def __init__(self, collection_id: str):
+        super().__init__(collection_id)
+        self.id = collection_id
+
+
+def check_open(conn, project_id: str) -> None:
+    """In a caller's transaction: that a session may be put in the project, which is there (`ProjectGone`) and active
+    (`ProjectArchived`)."""
+    found = conn.execute('SELECT name, archived_at FROM projects WHERE id=?', (project_id,)).fetchone()
+    if found is None:
+        raise ProjectGone(project_id)
+    if found['archived_at'] is not None:
+        raise ProjectArchived(project_id, found['name'])
+
+
+def further(folder: Optional[str], folders: Iterable[str]) -> List[str]:
+    """The further folders in the order given, each once, and the main one not among them."""
+    return [path for path in dict.fromkeys(folders) if path != folder]
+
+
+def _text(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
+
+
+def _row(row) -> dict:
+    return dict(row, folders=json.loads(row['folders']), defaults=json.loads(row['defaults']))
+
+
+class ProjectDatabase(Repository):
+    """The tables `projects` and `project_collections`, and which project a session is in."""
+
+    def projects(self) -> List[dict]:
+        """Every project, the active ones by name, case aside, and then the archived so: its row, with `last_active_at`, when a
+        session of it was last active, or None."""
+        with self._get_conn() as conn:
+            rows = conn.execute(f'{_COLUMNS} ORDER BY p.archived_at IS NOT NULL, casefold(p.name), p.name').fetchall()
+        return [_row(row) for row in rows]
+
+    @staticmethod
+    def _whole(conn, where: str, value: str) -> Optional[dict]:
+        row = conn.execute(f'{_COLUMNS} WHERE {where}', (value,)).fetchone()
+        if row is None:
+            return None
+        held = conn.execute('''SELECT c.id FROM project_collections p JOIN knowledge_collections c ON c.id=p.collection_id
+            WHERE p.project_id=? ORDER BY casefold(c.name), c.id''', (row['id'],)).fetchall()
+        return dict(_row(row), collections=[found[0] for found in held])
+
+    def get(self, project_id: str) -> Optional[dict]:
+        """A project's row, with `collections`, the ids of the collections in it by their names; None for none."""
+        with self._get_conn() as conn:
+            return self._whole(conn, 'p.id=?', project_id)
+
+    def named(self, name: str) -> Optional[dict]:
+        """The project of this name, case set aside, as `get` gives it."""
+        with self._get_conn() as conn:
+            return self._whole(conn, 'casefold(p.name)=casefold(?)', name)
+
+    def put(self, fields: dict, project_id: Optional[str] = None, archived: Optional[bool] = None,
+            collections: Optional[Iterable[str]] = None, at: Optional[float] = None) -> tuple:
+        """Keep a project, new, or with `project_id` that one changed, in one transaction: `fields` are those of `FIELDS` that
+        are given, checked already, a new one's `name` among them, and the rest stays as it is; `archived`, given, archives
+        it or makes it active again; `collections`, given, are all that are in it. Returns (the project, as `get` gives it;
+        whether it is new). `ProjectGone` for an id no project has, `NameTaken` for a name another one holds, case set aside,
+        and `CollectionGone`: nothing is written."""
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            old = None if project_id is None else self._whole(conn, 'p.id=?', project_id)
+            if project_id is not None and old is None:
+                raise ProjectGone(project_id)
+            held = old or {'description': '', 'folder': None, 'folders': [], 'archived_at': None}
+            made = {**{field: held.get(field) for field in FIELDS}, **fields}
+            taken = conn.execute('SELECT id, name FROM projects WHERE casefold(name)=casefold(?)', (made['name'],)).fetchone()
+            if taken is not None and taken['id'] != project_id:
+                raise NameTaken(taken['name'], taken['id'])
+            archived_at = held['archived_at']
+            if archived is not None:
+                archived_at = None if not archived else at if archived_at is None else archived_at
+            values = (made['name'], made['description'], made['folder'], _text(further(made['folder'], made['folders'])),
+                      at, archived_at)
+            if project_id is None:
+                project_id = str(uuid.uuid4())
+                conn.execute('INSERT INTO projects(name, description, folder, folders, updated_at, archived_at, id, created_at) '
+                             'VALUES (?,?,?,?,?,?,?,?)', (*values, project_id, at))
+            else:
+                conn.execute('UPDATE projects SET name=?, description=?, folder=?, folders=?, updated_at=?, archived_at=? '
+                             'WHERE id=?', (*values, project_id))
+            if collections is not None:
+                conn.execute('DELETE FROM project_collections WHERE project_id=?', (project_id,))
+                for collection_id in dict.fromkeys(collections):
+                    if conn.execute('SELECT 1 FROM knowledge_collections WHERE id=?', (collection_id,)).fetchone() is None:
+                        raise CollectionGone(collection_id)
+                    conn.execute('INSERT INTO project_collections(project_id, collection_id) VALUES (?,?)',
+                                 (project_id, collection_id))
+            row = self._whole(conn, 'p.id=?', project_id)
+            conn.commit()
+        return row, old is None
+
+    @staticmethod
+    def _unfinished(conn, project_id: str) -> List[dict]:
+        return [dict(row) for row in conn.execute(f'''SELECT r.id, r.session_id, r.state, s.title, s.kind, s.origin
+            FROM runs r JOIN sessions s ON s.id=r.session_id WHERE r.project_id=? AND r.state IN {OPEN}
+            ORDER BY r.created_at, r.id''', (project_id,))]
+
+    def unfinished(self, project_id: str) -> List[dict]:
+        """The runs that began in the project and are not finished, wherever their sessions are now, the oldest first: `id`,
+        `session_id` and `state`, and the session's `title`, `kind` and `origin`. A paused run waits for its answer in the
+        state of any other that does (`TASK_STATE_INPUT_REQUIRED`)."""
+        with self._get_conn() as conn:
+            return self._unfinished(conn, project_id)
+
+    def delete(self, project_id: str) -> bool:
+        """Delete a project; whether there was one. `ProjectBusy` where a run that began in it is not finished, looked for in
+        the transaction that deletes, so that none begins in between: nothing is written."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            runs = self._unfinished(conn, project_id)
+            if runs:
+                raise ProjectBusy(project_id, runs)
+            deleted = conn.execute('DELETE FROM projects WHERE id=?', (project_id,)).rowcount > 0
+            conn.commit()
+        return deleted
+
+    def check_open(self, project_id: str) -> None:
+        """That a session may be put in the project (`check_open`)."""
+        with self._get_conn() as conn:
+            check_open(conn, project_id)
+
+    def move(self, session_id: str, project_id: Optional[str]) -> bool:
+        """Put a session in a project (`ProjectGone`, `ProjectArchived`), or with None in none; whether there is such a
+        session. No run of it is changed."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            if project_id is not None:
+                check_open(conn, project_id)
+            moved = conn.execute('UPDATE sessions SET project_id=? WHERE id=?', (project_id, session_id)).rowcount > 0
+            conn.commit()
+        return moved
+
+
+__all__ = ['CollectionGone', 'MIGRATION', 'NameTaken', 'ProjectArchived', 'ProjectBusy', 'ProjectDatabase', 'ProjectError',
+           'ProjectGone', 'check_open', 'further']

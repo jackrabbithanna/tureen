@@ -259,6 +259,23 @@ class ServerReadError(EngineError):
     code, name = -32079, 'ServerReadError'
 
 
+class ProjectNotFoundError(EngineError):
+    """Tureen: no project of that id (step 23, WP-432); `data` names it."""
+    code, name = -32080, 'ProjectNotFoundError'
+
+
+class ProjectRefusedError(EngineError):
+    """Tureen: a project that cannot be kept as given, `data.field` naming where (another project has its name, or something
+    of it does not fit), or that takes no session, `data.reason` `archived`; the message says why, in words."""
+    code, name = -32081, 'ProjectRefusedError'
+
+
+class ProjectBusyError(EngineError):
+    """Tureen: a project not deleted, since runs that began in it are not finished: `data.runs` holds each, `{taskId,
+    contextId, title, kind, origin, state}`, the title, kind and origin its session's."""
+    code, name = -32082, 'ProjectBusyError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -274,7 +291,8 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           RecipeRefusedError, ServerNotFoundError, FolderRefusedError,
                                           FolderNotFoundError, ImportRefusedError, ImportNotFoundError,
                                           AgentNotFoundError, AgentRefusedError, SkillNotFoundError,
-                                          SkillRefusedError, SignInRefusedError, ServerReadError)}
+                                          SkillRefusedError, SignInRefusedError, ServerReadError,
+                                          ProjectNotFoundError, ProjectRefusedError, ProjectBusyError)}
 
 
 def from_error(error: dict) -> EngineError:

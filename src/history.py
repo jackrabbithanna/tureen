@@ -96,10 +96,10 @@ def list_sessions(connections, kinds=None, expanded=()):
     """The history's sessions of `kinds` (every listed kind without), newest first: {'pinned': rows, kind: rows}.
 
     A group holds six rows, or all of them when its key is in `expanded`. A row is the session's `id`, `title`,
-    `kind`, `is_pinned` and `updated_at`, with no `match_uid` and an empty `snippet`."""
+    `kind`, `is_pinned`, `updated_at` and `project_id`, with no `match_uid` and an empty `snippet`."""
     kinds = _listed(kinds)
     with connections.connection() as conn:
-        return _groups(conn, kinds, expanded, "SELECT s.id,s.title,s.kind,s.is_pinned,s.updated_at,"
+        return _groups(conn, kinds, expanded, "SELECT s.id,s.title,s.kind,s.is_pinned,s.updated_at,s.project_id,"
                        "NULL AS match_uid,'' AS snippet FROM sessions s", ())
 
 
@@ -118,7 +118,7 @@ def search_sessions(connections, query, kinds=None, expanded=()):
             UNION ALL SELECT session_id,message_uid,snippet(message_search,2,'','', '…',20),1,rowid
                 FROM message_search WHERE message_search MATCH ?),
         ranked AS (SELECT *,row_number() OVER (PARTITION BY session_id ORDER BY priority,ordinal) AS rank FROM matches)
-        SELECT s.id,s.title,s.kind,s.is_pinned,s.updated_at,m.match_uid,m.snippet,{agent_column()}
+        SELECT s.id,s.title,s.kind,s.is_pinned,s.updated_at,s.project_id,m.match_uid,m.snippet,{agent_column()}
         FROM sessions s JOIN ranked m ON m.session_id=s.id AND m.rank=1 LEFT JOIN messages d ON d.uid=m.match_uid'''
     with connections.connection() as conn:
         groups = _groups(conn, kinds, expanded, select, (expression, expression))
@@ -133,7 +133,8 @@ def list_drafts(connections, query='', modes=None, expanded=False):
 
     A draft is listed once it holds work and while its session, if it has one, has no run; with `query`, only one
     whose text holds every word of it as a prefix, whatever its case and accents. A row is its `id`, `mode`, the
-    `chat_id` of its session, `title` (its text's start, or the questions it holds) and `updated_at`."""
+    `chat_id` of its session, `title` (its text's start, or the questions it holds), `updated_at` and `project_id`, its own or, for
+    a session's draft, the session's."""
     modes = tuple(mode for mode in (DRAFT_MODES if modes is None else modes) if mode in DRAFT_MODES)
     with connections.connection() as conn:
         return _drafts(conn, query, modes, -1 if expanded else SHOWN + 1)
@@ -151,7 +152,8 @@ def _drafts(conn, query, modes, limit, field='d.text', after=None):
     worked = '''(length(trim(d.text))>0 OR d.targets!='[]' OR json_extract(d.settings,'$._configured')=1
         OR coalesce(json_extract(d.settings,'$.questions'),'{}') NOT IN ('{}','[]')
         OR EXISTS (SELECT 1 FROM draft_artifacts a WHERE a.draft_id=d.id))'''
-    sql = (f'''SELECT d.id,d.mode,d.session_id AS chat_id,{named},d.updated_at FROM drafts d
+    sql = (f'''SELECT d.id,d.mode,d.session_id AS chat_id,{named},d.updated_at,
+        coalesce(d.project_id,(SELECT s.project_id FROM sessions s WHERE s.id=d.session_id)) AS project_id FROM drafts d
         WHERE d.mode IN {_marks(modes)} AND {worked}
         AND (d.session_id IS NULL OR NOT EXISTS (SELECT 1 FROM runs r WHERE r.session_id=d.session_id))'''
            + (f' AND draft_matches({field})' if query.strip() else '')

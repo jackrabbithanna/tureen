@@ -314,10 +314,10 @@ class ReleaseUpgradeTests(UpgradeCase):
                     self.assertEqual([row[1] for row in master(conn) if row[0] == 'table'], ['sessions'])
         self.assertEqual(list(self.folder.glob('*.bak')), [])
 
-    def test_the_version_after_is_57(self):
-        self.assertEqual([database.version_of(index) for index in (0, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25)],
-                         [2, 16, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57])
-        self.assertEqual(len(database.MIGRATIONS), 25)
+    def test_the_version_after_is_58(self):
+        self.assertEqual([database.version_of(index) for index in (0, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26)],
+                         [2, 16, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58])
+        self.assertEqual(len(database.MIGRATIONS), 26)
         self.assertEqual(database.target_version(), SCHEMA_VERSION)
 
     def test_an_outside_server_of_version_51_has_its_resources_switched_off(self):
@@ -335,7 +335,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (51, SCHEMA_VERSION))
         self.assertEqual(upgraded.servers.get(kept['id']), kept)
         self.assertIs(kept['resources'], False)
-        self.assertEqual(len(list(self.folder.glob('*.pre-v56-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v57-*.bak'))), 1)
 
     def test_the_documents_of_version_52_came_from_nowhere_told_and_a_new_one_may_say(self):
         """WP-369: the table added to a database that has a document, which is kept as it was and has no origin."""
@@ -354,14 +354,24 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (52, SCHEMA_VERSION))
         self.assertEqual(upgraded.knowledge.knowledge_document(document['id']), kept)
         self.assertIsNone(kept['origin'])
-        self.assertEqual(len(list(self.folder.glob('*.pre-v56-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v57-*.bak'))), 1)
         with upgraded._get_conn() as conn:
             self.assertEqual([row['name'] for row in conn.execute('PRAGMA table_info(knowledge_origins)')],
                              ['document_id', *FIELDS])
 
     @staticmethod
-    def before_what_was_written(conn):
-        """Take from a database what version 54 adds (WP-376), version 55 (WP-374) and version 56 (WP-401)."""
+    def before_projects(conn):
+        """Take from a database what version 57 adds (WP-432)."""
+        for table, index in (('sessions', 'sessions_of_project'), ('runs', 'runs_of_project'), ('drafts', None)):
+            if index is not None:
+                conn.execute(f'DROP INDEX {index}')
+            conn.execute(f'ALTER TABLE {table} DROP COLUMN project_id')
+        conn.execute('DROP TABLE project_collections')
+        conn.execute('DROP TABLE projects')
+
+    def before_what_was_written(self, conn):
+        """Take from a database what version 54 adds (WP-376), version 55 (WP-374), 56 (WP-401) and 57 (WP-432)."""
+        self.before_projects(conn)
         conn.execute('DROP TABLE named_diagrams')
         conn.execute('DROP TABLE notes')
         conn.execute('DROP INDEX file_changes_by_after')
@@ -389,13 +399,14 @@ class ReleaseUpgradeTests(UpgradeCase):
         self.assertEqual((change['after_artifact'], change['guarded']), (None, 0))
         self.assertEqual((upgraded.changes.before(change), upgraded.changes.after(change)), (b'one', None))
         self.assertIsNone(upgraded.changes.outside('r'))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v56-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v57-*.bak'))), 1)
 
     def test_a_database_of_version_54_has_room_for_notes_and_none_to_begin_with(self):
         """WP-374: the table added to a database that has a session, which keeps its own."""
         db = self.open()
         db.runs.start_run('s', 'r', 'agent', {}, {}, session={'kind': 'agent', 'title': 'A'})
         with db._get_conn() as conn:
+            self.before_projects(conn)
             conn.execute('DROP TABLE named_diagrams')
             conn.execute('DROP TABLE notes')
             conn.execute('PRAGMA user_version=54')
@@ -403,7 +414,7 @@ class ReleaseUpgradeTests(UpgradeCase):
         db.close()
         upgraded = self.open()
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (54, SCHEMA_VERSION))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v56-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v57-*.bak'))), 1)
         self.assertEqual((upgraded.notes.of(None), upgraded.runs.get_session('s')['title']), ([], 'A'))
         first = upgraded.notes.add('One.', '/work', 'agent', 'Reviewer', 's', 'r')
         self.assertEqual((first['id'], first['author'], first['agent']), (1, 'agent', 'Reviewer'))
@@ -418,13 +429,14 @@ class ReleaseUpgradeTests(UpgradeCase):
         note = db.notes.add('One.', '/work', 'agent', 'Reviewer', 's', 'r')
         kept = db.runs.plan_document_versions('s')
         with db._get_conn() as conn:
+            self.before_projects(conn)
             conn.execute('DROP TABLE named_diagrams')
             conn.execute('PRAGMA user_version=55')
             conn.commit()
         db.close()
         upgraded = self.open()
         self.assertEqual((upgraded.upgraded_from, self.version(self.path)), (55, SCHEMA_VERSION))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v56-*.bak'))), 1)
+        self.assertEqual(len(list(self.folder.glob('*.pre-v57-*.bak'))), 1)
         self.assertEqual((upgraded.runs.plan_document_versions('s'), upgraded.notes.of('/work')), (kept, [note]))
         self.assertEqual(upgraded.diagrams.listed('s'), [])
         upgraded.diagrams.write('s', 'r', 'flow', lambda _newest: ('Flow', 'flowchart LR\n  A --> B'))
