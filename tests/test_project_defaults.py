@@ -87,8 +87,8 @@ class FormTests(unittest.TestCase):
 
     def test_the_place_in_the_system_prompt(self):
         made = system_prompt('Be brief.', [], [], folder='FOLDER', project='FILE', skills='SKILLS', own='OWN',
-                             kept_notes='NOTES', given='GIVEN')
-        self.assertIn('FILE\n\nOWN\n\nGIVEN\n\nNOTES', made)
+                             kept_notes='NOTES', given='GIVEN', collections='NAMES')
+        self.assertIn('FILE\n\nOWN\n\nGIVEN\n\nNOTES\n\nNAMES\n\nSKILLS', made)
         self.assertTrue(made.endswith('Be brief.'))
 
     def test_a_line_that_reads_as_the_last_ends_nothing(self):

@@ -5345,11 +5345,6 @@ msgstr "清除缺失的集合"
 msgid "{0} · {1}/{2} documents ready"
 msgstr "{0} · 文档就绪：{1}/{2}"
 
-#: src/widgets/source_views.py:188
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr "不同的嵌入配置：{0}"
-
 #: src/widgets/source_views.py:195
 msgid "No matching collections"
 msgstr "没有匹配的集合"
@@ -19829,6 +19824,51 @@ msgstr "无项目"
 #, python-brace-format
 msgid "{project} (archived)"
 msgstr "{project}（已归档）"
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr "项目集合"
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr "其他集合"
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr "为空。添加文档后，聊天即可搜索它。"
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr "尚未完全建立索引。所有文档就绪后，聊天即可搜索它。"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr "位于 {project}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr "位于 {first} 和 {second}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr "位于 {first}、{second} 和 {third}"
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr "在聊天中使用"
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr "此项目的智能体会得知这些集合。它也可以搜索其他集合。"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] "位于 {first}、{second}、{third} 及另外 {n} 个项目"
 
 #: src/widgets/attention.py
 #, python-brace-format

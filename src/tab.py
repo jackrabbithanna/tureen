@@ -356,6 +356,14 @@ class ChatEditor(Gtk.Box):
             self.draft.chose()
             self.drop_count()
 
+    def use_collections(self, options):
+        """Answer from these sources, as another view asks (Use in Chat on a project's page): kept with the draft, and no setting the
+        person changed (`DraftController.chose`), so that no question about a project's settings, which hold no sources, follows."""
+        self.knowledge_control.load(options)
+        self._configured = True
+        self.draft.changed()
+        self.drop_count()
+
     def read_draft(self):
         host = self.options_panel.get_selected_host()
         return dict(text=self.chat_input.entry.read_draft(), images=self.chat_input.get_images(),

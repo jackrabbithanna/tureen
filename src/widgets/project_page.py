@@ -13,7 +13,7 @@
                                             Show more)
     In progress                            (those at work, then the queued, then the paused; Show more)
     Recent Sessions                        (the others: the pinned, then the last active; Show more)
-    Knowledge                              [Add Collection…], each with [Remove]
+    Knowledge                              [Add Collection…], each with [Use in Chat] where a chat can search it, and [Remove]
 
 **It follows by reading again** (`refresh`), on a worker and only while it is in view, else as it comes into view: the
 project, its sessions, the granted folders and which of the project's are there. Its view (`projects_view`) tells it of the
@@ -38,6 +38,7 @@ from . import other_sessions
 from .agent_folders import Granting, ask, holder, select_folder
 from .feedback import toast
 from .history_sidebar import ICONS
+from .knowledge_common import unready_words
 from .session_state import StateMark
 from .project_defaults import InstructionsDialog, default_row, defaults_rows
 from .project_dialogs import CollectionChoice, ProjectDialog, UnfinishedRuns
@@ -202,6 +203,8 @@ class ProjectPage(Gtk.Box):
         self.name.set_accessible_role(Gtk.AccessibleRole.HEADING)
         # The kinds of session started here, each in a tab of its own section (`new_session(mode, project)`, the window's).
         self.new_session: Callable[[str, str], None] = lambda _mode, _project_id: None
+        # A new chat of the project that answers from a collection (`use_in_chat(project, collection)`, the window's).
+        self.use_in_chat: Callable[[str, dict], None] = lambda _project_id, _collection: None
         new = Gio.Menu()
         for label, mode in ((_('New Chat'), 'chat'), (_('New Decision'), 'decision'), (_('New Image'), 'image'),
                             (_('New Agent'), 'agent')):
@@ -260,6 +263,9 @@ class ProjectPage(Gtk.Box):
         self.add_button = Gtk.Button(label=_('Add Collection…'), valign=Gtk.Align.CENTER, css_classes=['flat'])
         self.add_button.connect('clicked', lambda *_args: self.add_collection())
         self.knowledge = Part(_('Knowledge'), self.add_button)
+        about = _label('dim-label')
+        about.set_text(_('An agent of this project is told of these. It can search the other collections too.'))
+        self.knowledge.insert_child_after(about, self.knowledge.get_first_child())
         for part in (head, self.archived, self.description, folders, self.defaults, self.attention, self.progress, self.sessions,
                      self.knowledge):
             self.append(part)
@@ -370,7 +376,8 @@ class ProjectPage(Gtk.Box):
             self.defaults.show(defaults_rows(project, self.directory.host),
                                partial(default_row, self._clear_default, self.edit_instructions))
         held = [self.directory.collection(each) for each in project.get('collectionIds', ())]
-        self.knowledge.show([(each['id'], (each['id'], each['name'])) for each in held if each is not None],
+        self.knowledge.show([(each['id'], (each['id'], each['name'], unready_words(each), project['archivedAt'] is None))
+                             for each in held if each is not None],
                             self._collection_row)
 
     def _draw_folders(self) -> None:
@@ -431,8 +438,15 @@ class ProjectPage(Gtk.Box):
         return row
 
     def _collection_row(self, data: tuple) -> Gtk.Widget:
-        collection_id, name = data
-        row = Adw.ActionRow(title=visible_line(name), use_markup=False)
+        """A collection's row. A chat can be begun with it, but in an archived project, where it can be searched, as on the Knowledge
+        page; else the row says why not."""
+        collection_id, name, unready, active = data
+        row = Adw.ActionRow(title=visible_line(name), use_markup=False, subtitle=unready)
+        if not unready and active:
+            use = Gtk.Button(label=_('Use in Chat'), valign=Gtk.Align.CENTER, css_classes=['flat'])
+            _describe(use, visible_line(name))
+            use.connect('clicked', lambda *_args: self._use(collection_id))
+            row.add_suffix(use)
         remove = Gtk.Button(label=_('Remove'), valign=Gtk.Align.CENTER, css_classes=['flat'])
         remove.update_property([Gtk.AccessibleProperty.LABEL], [_('Remove {name}').format(name=visible_line(name))])
         remove.connect('clicked', lambda *_args: self._change_collections(remove=collection_id))
@@ -440,6 +454,11 @@ class ProjectPage(Gtk.Box):
         return row
 
     # What a person does.
+
+    def _use(self, collection_id: str) -> None:
+        collection = self.directory.collection(collection_id)
+        if collection is not None and self.project_id is not None:
+            self.use_in_chat(self.project_id, collection)
 
     def _refused(self, error: Any) -> None:
         if error is not None:

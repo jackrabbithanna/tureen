@@ -1,9 +1,10 @@
 """Adaptive Knowledge Library, source selection, and retrieval inspection."""
+import copy
 from gettext import gettext as _
 from gi.repository import Adw, Gtk, Gio, GLib, Pango
 
 from .search import searchable
-from ..knowledge import (PRESETS, embedding_host_key, new_config, preset_for)
+from ..knowledge import (DEFAULT_RAG, PRESETS, embedding_host_key, new_config, preset_for)
 from ..providers import RequestCancelled, supports
 
 
@@ -51,6 +52,27 @@ def section(box, title, expanded=False):
     expander.add_css_class('knowledge-section')
     box.append(expander)
     return content, expander
+
+
+def collection_ready(collection):
+    """Whether a chat can search the collection: it holds documents and each is ready. The engine's own check as a message is sent is
+    `collections_store.resolve_collection_sources`."""
+    return bool(collection['documents']) and collection['ready'] == collection['documents']
+
+
+def unready_words(collection):
+    """Why a chat cannot search the collection, in a row's words; '' where it can (`collection_ready`)."""
+    if collection_ready(collection):
+        return ''
+    if not collection['documents']:
+        return _('Empty. A chat can search it once documents are added.')
+    return _('Not fully indexed. A chat can search it once every document is ready.')
+
+
+def collection_options(collection):
+    """A chat's sources that are this collection alone, searched as it was made, with Use Knowledge on."""
+    return dict(copy.deepcopy(DEFAULT_RAG), enabled=True, config_id=collection['config_id'], host=collection['host'],
+                host_kind=collection['host_kind'], model=collection['model'], collection_ids=[collection['id']])
 
 
 def document_status(member):

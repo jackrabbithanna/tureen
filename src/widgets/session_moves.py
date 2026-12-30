@@ -3,9 +3,10 @@ Project… (`MoveDialog`), the question where a move changes something for the s
 does not. The window has one (`window.moves`), which a row's menu and a tab's button (`project_button`) use.
 
 **What a move changes is said by `sentences`**, from what the engine reads just before (`sessions/moveEffects`): each sentence
-only where it is true, and none at all, so no question, where the session's runs take nothing from a project or neither project
+only where it is true as things stand, and none at all, so no question, where the session's runs take nothing from a project or neither project
 has anything to give. What else a project comes to give is one more member of that read and one more sentence there; a member that
-is not given says nothing.
+is not given says nothing. For a tab with something written and not sent, the question goes by the tab's switches as they are, before
+the project's settings are taken, so its sentence on collections can be untrue where the project's agent then switches the search off.
 
 **Three things are moved** (`Moved`): a session, by `sessions/update`; a draft no tab has open, by keeping it again
 (`drafts.move_draft`); and a tab with no session, whose project is its own until its first message (`ProjectButton.put`). Which
@@ -36,7 +37,8 @@ from .projects_view import last_used
 from .timeline import visible_line
 from .tool_switches import boxed
 
-# The kinds of session whose runs take what a project has. A chat takes a project's collections only as the person chooses them.
+# The kinds of session whose runs take what a project has. A chat takes a project's collections only as the person chooses them, and
+# an agent is told of them only where it may search collections (`searches` of `sessions/moveEffects`).
 TAKES = ('agent',)
 # A search is offered where there are more projects than this.
 SEARCHED = 10
@@ -47,7 +49,7 @@ def sentences(effects: dict, keeps: bool = True) -> List[str]:
     with nothing sent that may take the project's settings, whose question comes after."""
     old, new = effects['from'] or {}, effects['to'] or {}
     said = []
-    if effects['kind'] in TAKES:
+    if effects['kind'] in TAKES and effects.get('searches'):
         if new.get('collections'):
             said.append(_('Its next runs use the collections of {project}.').format(project=visible_line(new['name'])))
         if old.get('collections'):
@@ -246,6 +248,9 @@ class Moves:
             if effects['from'] == effects['to'] or effects['from'] is not None and effects['from']['id'] == project_id:
                 self._moved(moved, project_id)  # it is there already, moved by another window
                 return
+            if moved.tab is not None and effects['kind'] in TAKES:  # an open tab's switches may differ from what is stored
+                searches = moved.tab.searches_collections()
+                effects = effects if searches is None else {**effects, 'searches': searches}
             said = sentences(effects, keeps=not takes)
             if not said:
                 self._make(moved, project_id, effects)

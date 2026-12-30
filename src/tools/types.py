@@ -544,6 +544,7 @@ class ToolContext:
     plan_access: Any = None  # daemon-only permission for this run, never part of a result
     # why the run may not ask a model on the host of a row, None where it may (`RunContext.led`)
     led: Optional[Callable[[dict, Any], Optional[str]]] = None
+    project_collections: tuple = ()  # the ids of the collections of the project the run began in, from its record
 
 
 def result_bytes(ctx: Optional[ToolContext]) -> int:

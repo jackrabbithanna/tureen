@@ -5522,11 +5522,6 @@ msgstr "Ondoa mikusanyiko inayokosekana"
 msgid "{0} · {1}/{2} documents ready"
 msgstr "{0} · Hati zilizo tayari: {1}/{2}"
 
-#: src/widgets/source_views.py:188
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr "Usanidi tofauti wa vekta: {0}"
-
 #: src/widgets/source_views.py:195
 msgid "No matching collections"
 msgstr "Hakuna mikusanyiko inayolingana"
@@ -20170,6 +20165,52 @@ msgstr "Hakuna Mradi"
 #, python-brace-format
 msgid "{project} (archived)"
 msgstr "{project} (uko kwenye kumbukumbu)"
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr "Mikusanyiko ya mradi"
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr "Mikusanyiko mingine"
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr "Tupu. Mazungumzo yanaweza kuutafuta baada ya hati kuongezwa."
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr "Haujaorodheshwa kikamilifu. Mazungumzo yanaweza kuutafuta kila hati ikiwa tayari."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr "Katika {project}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr "Katika {first} na {second}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr "Katika {first}, {second} na {third}"
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr "Tumia katika mazungumzo"
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr "Wakala wa mradi huu huambiwa kuhusu hii. Anaweza kutafuta mikusanyiko mingine pia."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] "Katika {first}, {second}, {third} na {n} zaidi"
+msgstr[1] "Katika {first}, {second}, {third} na {n} zaidi"
 
 #: src/widgets/attention.py
 #, python-brace-format

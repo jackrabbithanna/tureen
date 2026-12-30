@@ -229,6 +229,9 @@ class ProjectButton(Adw.Bin):
         project, inside = self.project, self.project_id is not None
         if project is not None:
             self._known = project['id'], visible_line(project['name'])
+        sources = getattr(self.tab, 'knowledge_control', None)  # a chat's or a comparison's
+        if sources is not None:
+            sources.show_project(project)
         archived = project is not None and project['archivedAt'] is not None
         name = visible_line(project['name']) if project is not None else ''
         self.label.set_text(name)

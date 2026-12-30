@@ -185,7 +185,8 @@ DEFS: dict = {
     # A session, or a draft in no session, is named by its own id, one of the two.
     'sessions/moveEffects#params': {**_object({'projectId': NULL_ID}, {'contextId': ID, 'draftId': ID}),
                                     'minProperties': 2, 'maxProperties': 2},
-    'sessions/moveEffects#result': _object({'kind': ID, 'from': MOVED_PROJECT, 'to': MOVED_PROJECT, 'unfinished': FLAG}),
+    'sessions/moveEffects#result': _object({'kind': ID, 'from': MOVED_PROJECT, 'to': MOVED_PROJECT, 'searches': FLAG,
+                                              'unfinished': FLAG}),
     'sessions/attention#params': _object({}),
     'sessions/attention#result': _object({'sessions': {'type': 'array', 'items': _object(
         {'contextId': ID, 'title': TEXT, 'kind': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'origin': {'enum': ORIGINS},
@@ -730,10 +731,10 @@ PROJECT_DESCRIPTION, PROJECT_FOLDERS = 2000, 32
 PROJECT_USED_FOLDERS = 200
 PROJECT_ROW = {'id': ID, 'name': NAME, 'description': TEXT, 'folder': {'type': ['string', 'null']}, 'folders': WORDS,
                'archivedAt': NULL_TIME, 'createdAt': TIME, 'updatedAt': TIME, 'lastActiveAt': NULL_TIME,
-               'waiting': COUNT, 'working': COUNT}
+               'collectionIds': {'type': 'array', 'items': ID}, 'waiting': COUNT, 'working': COUNT}
 DEFS.update({
     'ProjectRow': _object(PROJECT_ROW),
-    'Project': _object({**PROJECT_ROW, 'defaults': {'type': 'object'}, 'collectionIds': {'type': 'array', 'items': ID},
+    'Project': _object({**PROJECT_ROW, 'defaults': {'type': 'object'},
                         'counts': _object({name: {'type': 'integer', 'minimum': 0}
                                            for name in ('sessions', 'drafts', 'collections')})}),
     'projects/list#params': _object({}),

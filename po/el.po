@@ -5543,11 +5543,6 @@ msgstr "Αφαίρεση συλλογών που λείπουν"
 msgid "{0} · {1}/{2} documents ready"
 msgstr "{0} · Έτοιμα έγγραφα: {1}/{2}"
 
-#: src/widgets/source_views.py:188
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr "Διαφορετική διαμόρφωση ενσωματώσεων: {0}"
-
 #: src/widgets/source_views.py:195
 msgid "No matching collections"
 msgstr "Δεν βρέθηκαν αντίστοιχες συλλογές"
@@ -20208,6 +20203,52 @@ msgstr "Κανένα έργο"
 #, python-brace-format
 msgid "{project} (archived)"
 msgstr "{project} (αρχειοθετημένο)"
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr "Συλλογές του έργου"
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr "Άλλες συλλογές"
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr "Κενή. Μια συνομιλία μπορεί να την αναζητήσει μόλις προστεθούν έγγραφα."
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr "Δεν έχει ευρετηριαστεί πλήρως. Μια συνομιλία μπορεί να την αναζητήσει μόλις είναι έτοιμα όλα τα έγγραφα."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr "Σε: {project}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr "Σε: {first} και {second}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr "Σε: {first}, {second} και {third}"
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr "Χρήση σε συνομιλία"
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr "Ένας πράκτορας αυτού του έργου ενημερώνεται για αυτές. Μπορεί να αναζητήσει και στις άλλες συλλογές."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] "Σε: {first}, {second}, {third} και {n} ακόμη"
+msgstr[1] "Σε: {first}, {second}, {third} και {n} ακόμη"
 
 #: src/widgets/attention.py
 #, python-brace-format

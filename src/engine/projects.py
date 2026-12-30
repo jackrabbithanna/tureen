@@ -78,12 +78,12 @@ def row(found: dict) -> dict:
     return {'id': found['id'], 'name': found['name'], 'description': found['description'], 'folder': found['folder'],
             'folders': found['folders'], 'archivedAt': when(found['archived_at']), 'createdAt': when(found['created_at']),
             'updatedAt': when(found['updated_at']), 'lastActiveAt': when(found['last_active_at']),
-            'waiting': found['waiting'], 'working': found['working']}
+            'collectionIds': found['collections'], 'waiting': found['waiting'], 'working': found['working']}
 
 
 def whole(found: dict) -> dict:
-    """A project with its defaults, its collections, and how much is in it: what a deletion leaves in none."""
-    return {**row(found), 'defaults': found['defaults'], 'collectionIds': found['collections'],
+    """A project with its defaults, and how much is in it: what a deletion leaves in none."""
+    return {**row(found), 'defaults': found['defaults'],
             'counts': {'sessions': found['sessions'], 'drafts': found['drafts'], 'collections': len(found['collections'])}}
 
 
@@ -148,8 +148,8 @@ class ProjectCalls(own.Part):
 
     def list_projects(self, params: Any = None) -> dict:
         """`projects/list`: every project, the active ones by name and then the archived by name, case set aside: `{id, name,
-        description, folder, folders, archivedAt, createdAt, updatedAt, lastActiveAt, waiting, working}`:
-        when a session of it was last active, null for one with none; and how many of its sessions the history lists wait for
+        description, folder, folders, archivedAt, createdAt, updatedAt, lastActiveAt, collectionIds,
+        waiting, working}`: when a session of it was last active, null for one with none; the collections in it, by their names; and how many of its sessions the history lists wait for
         the person, and how many work or are queued to."""
         own.params('projects/list', self._in(params or {}))
         return self._out({'projects': [row(found) for found in self.project_store.projects()]})

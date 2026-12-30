@@ -5474,11 +5474,6 @@ msgstr "गायब संग्रह हटाएँ"
 msgid "{0} · {1}/{2} documents ready"
 msgstr "{0} · तैयार दस्तावेज़: {1}/{2}"
 
-#: src/widgets/source_views.py:188
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr "अलग एम्बेडिंग कॉन्फ़िगरेशन: {0}"
-
 #: src/widgets/source_views.py:195
 msgid "No matching collections"
 msgstr "कोई मेल खाता संग्रह नहीं"
@@ -20112,6 +20107,52 @@ msgstr "कोई प्रोजेक्ट नहीं"
 #, python-brace-format
 msgid "{project} (archived)"
 msgstr "{project} (संग्रहीत)"
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr "प्रोजेक्ट के संग्रह"
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr "अन्य संग्रह"
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr "खाली। दस्तावेज़ जोड़े जाने पर चैट इसमें खोज सकती है।"
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr "पूरी तरह अनुक्रमित नहीं। हर दस्तावेज़ तैयार होने पर चैट इसमें खोज सकती है।"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr "{project} में"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr "{first} और {second} में"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr "{first}, {second} और {third} में"
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr "चैट में इस्तेमाल करें"
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr "इस प्रोजेक्ट के एजेंट को इनके बारे में बताया जाता है। वह अन्य संग्रहों में भी खोज सकता है।"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] "{first}, {second}, {third} और {n} अन्य में"
+msgstr[1] "{first}, {second}, {third} और {n} अन्य में"
 
 #: src/widgets/attention.py
 #, python-brace-format

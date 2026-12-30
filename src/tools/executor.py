@@ -310,6 +310,7 @@ from ..agent import presets
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from ..cli.output import MARK, clean
 from ..engine import events as ev
+from .. import project_words
 from ..model_summary import amount as _amount
 from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
@@ -1867,7 +1868,8 @@ class Executor:
                                    # The one call of a `tool` run was typed: no model reads what is wrong with a diagram.
                                    check_diagram=getattr(context, 'check_diagram', None) if context.kind != 'tool' else None,
                                    draw_diagram=getattr(context, 'draw_diagram', None),
-                                   skill_scripts=self._skill_scripts(context, found), agent=_agent_of(context, session))
+                                   skill_scripts=self._skill_scripts(context, found), agent=_agent_of(context, session),
+                                   project_collections=project_words.collection_ids(context.request))
         tool_context = replace(tool_context, skill_places=lambda outside=False: self.skill_places(
             None if outside else tool_context.folders))
         # Whether the run reads a stored result with `read_result`, for every note that names one (`how_to_read`).

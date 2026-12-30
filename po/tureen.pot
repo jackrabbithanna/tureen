@@ -13966,11 +13966,6 @@ msgstr ""
 msgid "{0} · {1}/{2} documents ready"
 msgstr ""
 
-#: src/widgets/source_views.py:343
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr ""
-
 #: src/widgets/source_views.py:350
 msgid "No matching collections"
 msgstr ""
@@ -21664,6 +21659,52 @@ msgstr ""
 #, python-brace-format
 msgid "{project} (archived)"
 msgstr ""
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr ""
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr ""
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr ""
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr ""
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr ""
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr ""
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr ""
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr ""
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr ""
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/widgets/attention.py
 #, python-brace-format

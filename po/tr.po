@@ -5490,11 +5490,6 @@ msgstr "Eksik koleksiyonları temizle"
 msgid "{0} · {1}/{2} documents ready"
 msgstr "{0} · Hazır belge: {1}/{2}"
 
-#: src/widgets/source_views.py:188
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr "Farklı gömme yapılandırması: {0}"
-
 #: src/widgets/source_views.py:195
 msgid "No matching collections"
 msgstr "Eşleşen koleksiyon yok"
@@ -20131,6 +20126,52 @@ msgstr "Proje Yok"
 #, python-brace-format
 msgid "{project} (archived)"
 msgstr "{project} (arşivlendi)"
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr "Proje koleksiyonları"
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr "Diğer koleksiyonlar"
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr "Boş. Belge eklendiğinde bir sohbet bunda arama yapabilir."
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr "Tam olarak dizinlenmedi. Tüm belgeler hazır olduğunda bir sohbet bunda arama yapabilir."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr "Projede: {project}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr "Projelerde: {first} ve {second}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr "Projelerde: {first}, {second} ve {third}"
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr "Sohbette kullan"
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr "Bu projenin ajanına bunlar bildirilir. Diğer koleksiyonlarda da arama yapabilir."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] "Projelerde: {first}, {second}, {third} ve {n} tane daha"
+msgstr[1] "Projelerde: {first}, {second}, {third} ve {n} tane daha"
 
 #: src/widgets/attention.py
 #, python-brace-format

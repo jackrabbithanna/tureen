@@ -5353,11 +5353,6 @@ msgstr "없는 컬렉션 선택 해제"
 msgid "{0} · {1}/{2} documents ready"
 msgstr "{0} · 문서 {1}/{2}개 준비 완료"
 
-#: src/widgets/source_views.py:188
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr "다른 임베딩 구성: {0}"
-
 #: src/widgets/source_views.py:195
 msgid "No matching collections"
 msgstr "일치하는 컬렉션 없음"
@@ -19846,6 +19841,51 @@ msgstr "프로젝트 없음"
 #, python-brace-format
 msgid "{project} (archived)"
 msgstr "{project}(보관됨)"
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr "프로젝트 컬렉션"
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr "다른 컬렉션"
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr "비어 있습니다. 문서를 추가하면 채팅에서 검색할 수 있습니다."
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr "색인이 완료되지 않았습니다. 모든 문서가 준비되면 채팅에서 검색할 수 있습니다."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr "{project}에 있음"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr "{first}, {second}에 있음"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr "{first}, {second}, {third}에 있음"
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr "채팅에서 사용"
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr "이 프로젝트의 에이전트에게 이 컬렉션들을 알려 줍니다. 다른 컬렉션도 검색할 수 있습니다."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] "{first}, {second}, {third} 외 {n}개에 있음"
 
 #: src/widgets/attention.py
 #, python-brace-format

@@ -523,11 +523,10 @@ class GivingTests(GivingCase):
         self.settles(tab)
         self.assertEqual((self.chosen(tab), tab._offered(), tab.draft.chosen), ('zeta', ['kit_read'], False))
         self.move(window, tab, other)  # to a second: its own are put in unasked, as nothing was changed since
-        self.answer(window, 'move')
         pump_until(lambda: tab._offered() == ['kit_write'], timeout=WAIT)
+        self.assertEqual(window.moves.dialogs, [])  # with neither tool may it search collections: a move changes nothing of its runs
         self.settles(tab)
         self.move(window, tab, None)  # and leaving puts nothing back
-        self.answer(window, 'move') if window.moves.dialogs else None
         pump_until(lambda: tab.draft.project_id is None, timeout=WAIT)
         self.assertEqual(tab._offered(), ['kit_write'])
 

@@ -12,7 +12,8 @@ from datetime import datetime
 from gettext import gettext as _
 from typing import Any, Callable, Optional
 
-from .. import history, session_states
+from .. import history, project_words, session_states
+from ..agent.presets import session_tools
 from ..export import export_json, export_markdown, session_snapshot
 from ..project_models import PART
 from ..project_store import APART, ProjectError, ProjectGone
@@ -129,7 +130,8 @@ class SessionCalls(own.Part):
     def move_effects(self, params: Any) -> dict:
         """`sessions/moveEffects` (WP-434), the window's alone: what a move of a session, or of a draft in none (`draftId`), to
         the project `projectId`, or out of its own with null, would be between: its `kind` (a draft's mode), the project it is
-        in (`from`) and the other (`to`), each null for none, with how many `collections` it has, and whether a run of the
+        in (`from`) and the other (`to`), each null for none, with how many `collections` it has; whether its next run is an agent's
+        that may search collections, which alone is told of its project's (`searches`); and whether a run of the
         session is not finished (`unfinished`), which keeps the project it began in. What a kind's runs take from their
         project is the reader's to know. Writes nothing; refused as the move would be: a session or a draft that is gone, a
         project there is none of or an archived one, and any project for a session that is in no project ever."""
@@ -159,8 +161,17 @@ class SessionCalls(own.Part):
         if new is None and params['projectId'] is not None:
             raise refused(ProjectGone(params['projectId']))  # deleted since it was looked at above
         return self._out({'kind': found['kind' if session is not None else 'mode'], 'from': side(found['project_id']),
-                          'to': new,
+                          'to': new, 'searches': self._next_searches(found, session is not None),
                           'unfinished': session is not None and self.run_store.has_open_run(context_id)})
+
+    def _next_searches(self, found: dict, is_session: bool) -> bool:
+        """Whether the next run of a session, or of a draft in none, is an agent's with the search of collections on, by its settings
+        or by the default they leave (`agent.presets.session_tools`): the run that is sent the names of its project's
+        (`project_words`)."""
+        if found['kind' if is_session else 'mode'] != 'agent' or self.context is None:
+            return False
+        settings = found['settings'] if is_session else {'request': found['settings']}
+        return project_words.SEARCH in session_tools(settings, self.context.tools)
 
     def sessions_overview(self, params: Any = None) -> dict:
         """`sessions/overview`: what a sidebar shows, in one read: a section for the drafts, the pinned sessions and

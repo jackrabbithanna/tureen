@@ -5532,11 +5532,6 @@ msgstr "Прибрати відсутні колекції"
 msgid "{0} · {1}/{2} documents ready"
 msgstr "{0} · Готові документи: {1}/{2}"
 
-#: src/widgets/source_views.py:188
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr "Інша конфігурація векторних подань: {0}"
-
 #: src/widgets/source_views.py:195
 msgid "No matching collections"
 msgstr "Немає відповідних колекцій"
@@ -20291,6 +20286,53 @@ msgstr "Без проєкту"
 #, python-brace-format
 msgid "{project} (archived)"
 msgstr "{project} (заархівовано)"
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr "Колекції проєкту"
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr "Інші колекції"
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr "Порожня. Чат зможе шукати в ній, коли буде додано документи."
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr "Проіндексовано не повністю. Чат зможе шукати в ній, коли всі документи будуть готові."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr "У проєкті {project}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr "У проєктах {first} і {second}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr "У проєктах {first}, {second} і {third}"
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr "Використати в чаті"
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr "Агентові цього проєкту повідомляють про ці колекції. Він може шукати і в інших колекціях."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] "У проєктах {first}, {second}, {third} і ще {n}"
+msgstr[1] "У проєктах {first}, {second}, {third} і ще {n}"
+msgstr[2] "У проєктах {first}, {second}, {third} і ще {n}"
 
 #: src/widgets/attention.py
 #, python-brace-format

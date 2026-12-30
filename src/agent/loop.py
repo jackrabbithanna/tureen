@@ -120,6 +120,10 @@ the same bytes whichever model it asks. With them go the tools of `tools.memory`
 in a run with memory off, a recipe's (one run as a sub-agent too), or one that serves an outside client
 (`offers_memory`).
 
+The collections of the project the run began in (step 23, WP-437, `project_words.collections_block`): their names, after the
+notes, for every agent of the run with `search_collection` on, from the run's record, which the engine wrote them into as the run
+was stored, a recipe's run too. Not in one that serves an outside client.
+
 A project's skills (step 13, WP-302, `agent.project_skills`): decided at the same place, for a run that is offered skills
 and whose model calls tools: by the grant's switch, or a question. A run that asks about both stops once, with both, and a
 stretch that answers either is `fresh`; the list below is taken only in a stretch that does not stop.
@@ -442,7 +446,8 @@ def asks_models(tools) -> bool:
 def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: Optional[str] = None,
                   part: Optional[str] = None, project: Optional[str] = None, planning: Optional[str] = None,
                   skills: Optional[str] = None, own: Optional[str] = None,
-                  kept_notes: Optional[str] = None, given: Optional[str] = None) -> str:
+                  kept_notes: Optional[str] = None, given: Optional[str] = None,
+                  collections: Optional[str] = None) -> str:
     """The orchestrator's system prompt: the rules of tools and handles, the words of sub-agents where there are any
     (`part`: `agent.subagents.CHILD` for a sub-agent, `PARENT` for an agent offered `spawn_agent`), the roles with the
     model each is bound to and the models a call may name (`roles` None: neither, for a run with no tool that takes
@@ -450,7 +455,8 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
     `folder_rules`), the project's instructions file where the run read one (`project`, `agent.instructions.block`),
     the person's own instructions for every agent (`own`, `agent.own_instructions.block`), those the session took from its
     project as it was made (`given`, `project_words.block`),
-    the notes kept from earlier sessions (`kept_notes`, `agent.notes.block`),
+    the notes kept from earlier sessions (`kept_notes`, `agent.notes.block`), the names of the project's collections
+    (`collections`, `project_words.collections_block`),
     the list of skills where the run is offered any (`skills`, `agent.skill_list.block`),
     the instructions of a run that plans first while its plan is not approved (`planning`, `agent.plan_first`, WP-285),
     then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None
@@ -472,6 +478,8 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
         lines += ['', given]
     if kept_notes:
         lines += ['', kept_notes]
+    if collections:
+        lines += ['', collections]
     if skills:
         lines += ['', skills]
     if planning:
@@ -1428,7 +1436,8 @@ class AgentKind(RunKind):
                                self._allowed(context), self._folder_rules(context, form), part,
                                self._project(context), planning,
                                self._skills(context) if tools.source(skill_tools.LOAD) == skill_tools.SOURCE else None,
-                               self._own(context), self._notes(context), self._given(context))
+                               self._own(context), self._notes(context), self._given(context),
+                               self._collections(context, tools))
         return WireOptions(system=system, tools=tools.wire_tools() or None)
 
     def _run_folders(self, record) -> paths.Folders:
@@ -1479,6 +1488,16 @@ class AgentKind(RunKind):
         if context.profile == 'mcp' or rec.started_for(context.request) is not None:
             return None
         return project_words.block(context.request.get(project_words.FIELD))
+
+    def _collections(self, context, tools) -> Optional[str]:
+        """The names of the collections of the project the run began in (`project_words`), from the run's record, a sub-agent's as its
+        parent's, for an agent that may search collections, a recipe's run too: they are what its session's project has, and no
+        words of the person's. None for a run that serves an outside MCP client, whose record has none."""
+        named = tools.names()
+        if project_words.SEARCH not in named or context.profile == 'mcp' \
+                or rec.started_for(context.request) is not None:
+            return None
+        return project_words.collections_block(context.request.get(project_words.COLLECTIONS), project_words.LIST in named)
 
     def _notes(self, context) -> Optional[str]:
         """The notes of earlier sessions as the run kept them (`agent.notes`), read from the log, every agent of the run

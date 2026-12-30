@@ -53,6 +53,7 @@ from gettext import gettext as _
 from typing import Any, Callable, Optional
 from urllib.parse import urlsplit
 
+from ..hidden_text import visible_line
 from ..knowledge import DEFAULT_RAG, NothingFound, passage
 from ..lanes import model_key
 from ..providers import ProviderError, RequestCancelled, supports, thinking_values
@@ -252,13 +253,15 @@ def _origins(hits: list) -> Optional[dict]:
 
 
 def collection_named(app, settings, named: str, profile: Optional[str]) -> tuple:
-    """(The collection, None), or (None, the error a model reads): by its id, else by its name, case aside, among those a
-    run of `profile` may see alone (`tools.shared`)."""
+    """(The collection, None), or (None, the error a model reads): by its id, else by its name, case aside, else by
+    its name as one line, which a model is told of a project's (`ProjectDatabase.collections_told`), among those a run of `profile`
+    may see alone (`tools.shared`)."""
     rows = shared.collections(app, settings, profile)
     found = [row for row in rows if row['id'] == named]
     if not found:
         wanted = named.strip().casefold()
-        found = [row for row in rows if row['name'].strip().casefold() == wanted]
+        found = [row for row in rows if row['name'].strip().casefold() == wanted] \
+            or [row for row in rows if visible_line(row['name'].strip()).casefold() == wanted]
     if len(found) == 1:
         return found[0], None
     if found:
@@ -457,7 +460,7 @@ class ListModels(Tool):
         if kind == 'collections':
             if args.get('host') is not None:
                 return ToolResult(error='Collections have no host: list_models with kind "collections" takes none.')
-            return self._collections(args, list_bytes(ctx), ctx.profile)
+            return self._collections(args, list_bytes(ctx), ctx.profile, ctx.project_collections)
         empty = {'kind': kind, 'count': 0, 'listed': 0, 'hosts': []}
         words = 'No models are allowed for this run.'
         none = ToolResult(structured=empty, summary=f'{words} {OUTSIDE_MODELS}' if ctx.profile == 'mcp' else words)
@@ -570,14 +573,17 @@ class ListModels(Tool):
                     'questionLimit': capabilities.decision_question_limit or None}
         return {'settings': asdict(connection.image_parameters(entry))}
 
-    def _collections(self, args: dict, most: int, profile: Optional[str]) -> ToolResult:
+    def _collections(self, args: dict, most: int, profile: Optional[str], project: tuple = ()) -> ToolResult:
         """The collections the run may see (`tools.shared`) whose name holds the query's words: the first `limit` of them,
-        as many as fit in `most` bytes."""
+        as many as fit in `most` bytes. Those of the run's `project`, by id, come first, each marked, but for an outside client,
+        which is told of no project."""
+        ours = set(project) if profile != shared.OUTSIDE else set()
         query = targets.words(args.get('query'))
         seen = shared.collections(self.app, self.settings, profile)
-        rows = [row for row in seen if targets.holds(row['name'], query)]
+        rows = sorted((row for row in seen if targets.holds(row['name'], query)), key=lambda row: row['id'] not in ours)
         collections = [{'name': row['name'], 'id': row['id'], 'documents': row['documents'],
-                        'ready': bool(row['documents']) and row['ready'] == row['documents']} for row in rows]
+                        'ready': bool(row['documents']) and row['ready'] == row['documents'],
+                        **({'project': True} if row['id'] in ours else {})} for row in rows]
         count = len(collections)
         top = min(count, args.get('limit') or count)
 
@@ -596,6 +602,10 @@ class ListModels(Tool):
             summary = f'{listed} of {count} collections{where} are listed' + \
                 (f'. A larger limit lists more; to find others, give query with {more} of the name.' if listed == top
                  else f'. To find others, give query with {more} of the name.')
+        marked = sum(row['id'] in ours for row in rows[:listed])
+        if marked:
+            summary += (' The first, marked project, is' if marked == 1 else f' The first {marked}, marked project, are') + \
+                ' of the project this session is of.'
         return ToolResult(structured=made(listed), summary=summary)
 
 

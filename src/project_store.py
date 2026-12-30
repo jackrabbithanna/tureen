@@ -26,7 +26,9 @@ from typing import Any, Callable, Iterable, List, Optional
 
 from .engine.names import MCP, SESSION_PAUSED
 from .engine.records import OPEN
+from .hidden_text import visible_line
 from .history import QUICK
+from .project_words import told
 from .session_states import STATE, project_counts
 from .store_common import NameTaken, Repository
 
@@ -131,12 +133,18 @@ class ProjectDatabase(Repository):
 
     def projects(self) -> List[dict]:
         """Every project, the active ones by name, case aside, and then the archived so: its row, with `last_active_at`, when a
-        session of it was last active, or None, and how many of its sessions are `waiting` and `working`
+        session of it was last active, or None, `collections`, the ids of the collections in it by their names (every project's in one
+        read), and how many of its sessions are `waiting` and `working`
         (`session_states.project_counts`)."""
         with self._get_conn() as conn:
             rows = conn.execute(f'{_COLUMNS} ORDER BY p.archived_at IS NOT NULL, casefold(p.name), p.name').fetchall()
             counts = project_counts(conn)
-        return [{**_row(row), 'waiting': 0, 'working': 0, **counts.get(row['id'], {})} for row in rows]
+            held: dict = {}
+            for pair in conn.execute('''SELECT p.project_id, p.collection_id FROM project_collections p
+                    JOIN knowledge_collections c ON c.id=p.collection_id ORDER BY casefold(c.name), c.id'''):
+                held.setdefault(pair['project_id'], []).append(pair['collection_id'])
+        return [{**_row(row), 'collections': held.get(row['id'], []), 'waiting': 0, 'working': 0, **counts.get(row['id'], {})}
+                for row in rows]
 
     @staticmethod
     def _whole(conn, where: str, value: str) -> Optional[dict]:
@@ -155,6 +163,16 @@ class ProjectDatabase(Repository):
         `drafts` (those with no session) are in it; None for none."""
         with self._get_conn() as conn:
             return self._whole(conn, 'p.id=?', project_id)
+
+    def collections_told(self, session_id: str, project_id: Optional[str]) -> Optional[dict]:
+        """What a run about to be stored is told of the collections of its project (`project_words.told`), the one its session is in
+        now, or `project_id` where it makes its session; None where that has none. On the writer, so that no move comes between."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT project_id FROM sessions WHERE id=?', (session_id,)).fetchone()
+            rows = conn.execute('''SELECT p.name AS project, c.id, c.name FROM projects p
+                JOIN project_collections m ON m.project_id=p.id JOIN knowledge_collections c ON c.id=m.collection_id
+                WHERE p.id=? ORDER BY casefold(c.name), c.id''', (row[0] if row is not None else project_id,)).fetchall()
+        return told(rows[0]['project'], [(each['id'], visible_line(each['name'].strip())) for each in rows]) if rows else None
 
     def named(self, name: str) -> Optional[dict]:
         """The project of this name, case set aside, as `get` gives it."""

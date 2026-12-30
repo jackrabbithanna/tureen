@@ -49,7 +49,9 @@ class SentenceTests(unittest.TestCase):
                 (bare, None, True, []), (None, bare, False, [])):
             for kind, expected in (('agent', said), ('chat', []), ('decision', []), ('image', [])):
                 with self.subTest(old=old, new=new, kind=kind):
-                    found = sentences({'kind': kind, 'from': old, 'to': new, 'unfinished': unfinished})
+                    effects = {'kind': kind, 'from': old, 'to': new, 'unfinished': unfinished}
+                    found = sentences({**effects, 'searches': kind == 'agent'})
+                    self.assertEqual(sentences({**effects, 'searches': False}), [])  # an agent that searches none is told of none
                     self.assertEqual(sorted(found), sorted(expected))
                     self.assertEqual(found[:1], expected[:1])
         # A member that is not given says nothing.

@@ -5350,11 +5350,6 @@ msgstr "見つからないコレクションを選択から除外"
 msgid "{0} · {1}/{2} documents ready"
 msgstr "{0} · ドキュメントの準備完了: {1}/{2}"
 
-#: src/widgets/source_views.py:188
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr "異なる埋め込み設定: {0}"
-
 #: src/widgets/source_views.py:195
 msgid "No matching collections"
 msgstr "一致するコレクションがありません"
@@ -19843,6 +19838,51 @@ msgstr "プロジェクトなし"
 #, python-brace-format
 msgid "{project} (archived)"
 msgstr "{project}（アーカイブ済み）"
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr "プロジェクトのコレクション"
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr "その他のコレクション"
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr "空です。ドキュメントを追加するとチャットで検索できます。"
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr "インデックスが完了していません。すべてのドキュメントの準備ができるとチャットで検索できます。"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr "{project} に所属"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr "{first}、{second} に所属"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr "{first}、{second}、{third} に所属"
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr "チャットで使用"
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr "このプロジェクトのエージェントにはこれらが伝えられます。他のコレクションも検索できます。"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] "{first}、{second}、{third}、他 {n} 件に所属"
 
 #: src/widgets/attention.py
 #, python-brace-format

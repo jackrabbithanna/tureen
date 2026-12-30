@@ -5555,11 +5555,6 @@ msgstr "Fehlende Sammlungen aus der Auswahl entfernen"
 msgid "{0} · {1}/{2} documents ready"
 msgstr "{0} · Bereite Dokumente: {1}/{2}"
 
-#: src/widgets/source_views.py:188
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr "Andere Embedding-Konfiguration: {0}"
-
 #: src/widgets/source_views.py:195
 msgid "No matching collections"
 msgstr "Keine passenden Sammlungen"
@@ -20216,6 +20211,52 @@ msgstr "Kein Projekt"
 #, python-brace-format
 msgid "{project} (archived)"
 msgstr "{project} (archiviert)"
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr "Sammlungen des Projekts"
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr "Andere Sammlungen"
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr "Leer. Ein Chat kann sie durchsuchen, sobald Dokumente hinzugefügt sind."
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr "Nicht vollständig indexiert. Ein Chat kann sie durchsuchen, sobald jedes Dokument bereit ist."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr "In {project}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr "In {first} und {second}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr "In {first}, {second} und {third}"
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr "In Chat verwenden"
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr "Einem Agenten dieses Projekts werden diese genannt. Er kann auch die anderen Sammlungen durchsuchen."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] "In {first}, {second}, {third} und {n} weiteren"
+msgstr[1] "In {first}, {second}, {third} und {n} weiteren"
 
 #: src/widgets/attention.py
 #, python-brace-format

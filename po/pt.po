@@ -5529,11 +5529,6 @@ msgstr "Remover coleções em falta"
 msgid "{0} · {1}/{2} documents ready"
 msgstr "{0} · Documentos prontos: {1}/{2}"
 
-#: src/widgets/source_views.py:188
-#, python-brace-format
-msgid "Different embedding configuration: {0}"
-msgstr "Configuração de embeddings diferente: {0}"
-
 #: src/widgets/source_views.py:195
 msgid "No matching collections"
 msgstr "Nenhuma coleção correspondente"
@@ -20174,6 +20169,52 @@ msgstr "Nenhum projeto"
 #, python-brace-format
 msgid "{project} (archived)"
 msgstr "{project} (arquivado)"
+
+#: src/widgets/source_views.py
+msgid "Project Collections"
+msgstr "Coleções do projeto"
+
+#: src/widgets/source_views.py
+msgid "Other Collections"
+msgstr "Outras coleções"
+
+#: src/widgets/knowledge_common.py
+msgid "Empty. A chat can search it once documents are added."
+msgstr "Vazia. Uma conversa pode pesquisá-la quando forem adicionados documentos."
+
+#: src/widgets/knowledge_common.py
+msgid "Not fully indexed. A chat can search it once every document is ready."
+msgstr "Não está totalmente indexada. Uma conversa pode pesquisá-la quando todos os documentos estiverem prontos."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {project}"
+msgstr "Em {project}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first} and {second}"
+msgstr "Em {first} e {second}"
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second} and {third}"
+msgstr "Em {first}, {second} e {third}"
+
+#: src/widgets/project_page.py
+msgid "Use in Chat"
+msgstr "Utilizar numa conversa"
+
+#: src/widgets/project_page.py
+msgid "An agent of this project is told of these. It can search the other collections too."
+msgstr "Um agente deste projeto é informado destas. Também pode pesquisar as outras coleções."
+
+#: src/widgets/knowledge_view.py
+#, python-brace-format
+msgid "In {first}, {second}, {third} and {n} more"
+msgid_plural "In {first}, {second}, {third} and {n} more"
+msgstr[0] "Em {first}, {second}, {third} e mais {n}"
+msgstr[1] "Em {first}, {second}, {third} e mais {n}"
 
 #: src/widgets/attention.py
 #, python-brace-format

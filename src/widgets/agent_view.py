@@ -2051,6 +2051,14 @@ class AgentTab(Gtk.Box):
             return None
         return self.agent_switches.recipe_ids() or None
 
+    def searches_collections(self):
+        """Whether the tab's next run may search collections, and so is told of its project's; None where the session's stored
+        tools say it: while the tools are not read, and for a recipe that does not leave the search out."""
+        if self.recipe is not None:
+            document = self.recipe['document']
+            return False if 'steps' in document or project_words.SEARCH not in document.get('tools', (project_words.SEARCH,)) else None
+        return None if self.tools_unread() else project_words.SEARCH in self._offered()
+
     def _offered(self):
         """The names a run would be offered: those switched on, or the default's, in the list's order and the loop's
         own after them."""

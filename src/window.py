@@ -98,6 +98,7 @@ class TureenWindow(Adw.ApplicationWindow):
         from .widgets.projects_view import ICON as PROJECTS_ICON, ProjectsView
         self.projects_view = ProjectsView(self.context)
         self.projects_view.page.new_session = self.new_in_project
+        self.projects_view.page.use_in_chat = self.use_in_project
         self.section_stack.add_titled_with_icon(self.projects_view, 'projects', _('Projects'), PROJECTS_ICON)
         self.narrow.add_setter(self.projects_view.split, 'collapsed', True)
         # Chats, decisions, images and agents each have a section: its own sidebar and tabs.
@@ -982,6 +983,15 @@ class TureenWindow(Adw.ApplicationWindow):
          'decision': self.new_decision_tab, 'image': self.new_image_tab, 'agent': self.new_agent_tab}[mode](
              project_id=project_id)
         tab.project.giving.begin(project_id)
+        return tab
+
+    def use_in_project(self, project_id, collection):
+        """A new chat of a project that answers from this collection alone: Use in Chat on the project's page. It takes the project's
+        defaults as any new chat of it does; they hold no sources, so neither waits for the other."""
+        from .widgets.knowledge_common import collection_options
+        tab = self.new_in_project('chat', project_id)
+        tab.editor.use_collections(collection_options(collection))
+        tab.chat_input.entry.grab_focus()
         return tab
 
     def open_project(self, project_id):
