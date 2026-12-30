@@ -222,6 +222,7 @@ class RepositoryPart(Part):
             self._list_names([], 0)
             if of is not None:
                 self.due = True
+                self.row.set_subtitle_lines(1)  # a long path is cut, or the row is lower once it was read
                 self._say(_('Reading the repository…'), visible_line(of[1]))
         self.set_visible(of is not None)
         if self.due and of is not None:
@@ -239,10 +240,12 @@ class RepositoryPart(Part):
         self._stop = None
         if error is not None or 'refused' in (found or {}):
             self._list_names([], 0)
+            self.row.set_subtitle_lines(0)  # the tool's words are read whole
             self._say(_('The repository was not read'), visible(found['refused'] if found else str(error) or _('Error occurred.')))
         elif not found:  # it went since the page was read
             self.stands(None)
         else:
+            self.row.set_subtitle_lines(1)
             self._say(_('On branch {name}').format(name=visible_line(found['branch'])) if found['branch'] is not None
                       else visible_line(found['head']),
                       ngettext('{n} file not committed', '{n} files not committed', found['files']).format(n=found['files'])

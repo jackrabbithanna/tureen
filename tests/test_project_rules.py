@@ -15,7 +15,7 @@ from unittest.mock import patch
 import test_host_search
 import test_mcp_agent_runs
 import test_read_resource
-from src import settings_file
+from src import rule_store, settings_file
 from src.agent import plan as plans
 from src.agent.loop import AgentKind
 from src.agent.request import send_params
@@ -228,6 +228,7 @@ class MatchTests(StoreCase):
 
     def test_a_row_that_keeps_what_is_no_folder_holds_nowhere_is_listed_and_is_logged_once(self):
         db = self.filled()
+        rule_store._said.clear()  # what another test of the process logged, of a rule of the same number, is not this one's
 
         def written(kept):
             with db._get_conn() as conn:

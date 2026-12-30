@@ -76,12 +76,23 @@ def _asked(record: Any) -> Any:
     return record.get('target') or (led if isinstance(led, dict) and led.get('hostId') else None)
 
 
-def providers(conn) -> Dict[str, str]:
-    """The provider of each host there is, by its id."""
-    return {row[0]: row[1] for row in conn.execute('SELECT id, provider FROM hosts')}
+class providers(dict):
+    """The provider of a host by its id, read by the key as each is first asked for and kept: a run asks few hosts, and no
+    statement of a run's end reads a whole table."""
+
+    def __init__(self, conn) -> None:
+        super().__init__()
+        self._conn = conn
+
+    def get(self, host_id: Any, default: Any = None) -> Any:
+        if host_id not in self:
+            row = self._conn.execute('SELECT provider FROM hosts WHERE id=?', (host_id,)).fetchone()
+            self[host_id] = row[0] if row is not None else None
+        found = self[host_id]
+        return default if found is None else found
 
 
-def worked_out(conn, run_id: str, hosts: Optional[Dict[str, str]] = None) -> tuple:
+def worked_out(conn, run_id: str, hosts: Optional[Dict[str, Any]] = None) -> tuple:
     """(the dollars known or None, whether some cost is not known, whether some of it was on a ChatGPT plan) of a run that has
     ended, from its events and its `usage`."""
     session_id, ordinal, kind, request, usage = conn.execute(
@@ -154,7 +165,7 @@ def worked_out(conn, run_id: str, hosts: Optional[Dict[str, str]] = None) -> tup
     return known, unknown, plan
 
 
-def keep(conn, run_id: str, hosts: Optional[Dict[str, str]] = None) -> None:
+def keep(conn, run_id: str, hosts: Optional[Dict[str, Any]] = None) -> None:
     """Write a run's figures on its row, in the transaction that ends it."""
     known, unknown, plan = worked_out(conn, run_id, hosts)
     conn.execute('UPDATE runs SET cost=?, cost_unknown=?, on_plan=? WHERE id=?', (known, int(unknown), int(plan), run_id))

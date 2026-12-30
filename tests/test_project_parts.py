@@ -181,6 +181,8 @@ class RepositoryTests(PartsCase):
         page, part = view.page, view.page.repository
         pump_until(lambda: self.asked and part.get_mapped(), timeout=WAIT)
         self.assertEqual(self.said(page), (READING, path))
+        # The path has one line, however long: on a screen where it took two, the row was lower once it was read.
+        self.assertEqual(part.row.get_subtitle_lines(), 1)
         height = part.get_height()
         self.click(part.refresh_button)
         # Used meanwhile: a session is told of, the page reads and draws it.
