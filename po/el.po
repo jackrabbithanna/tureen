@@ -19144,6 +19144,12 @@ msgid "For every folder"
 msgstr "Για κάθε φάκελο"
 
 #: src/run_words.py
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the project {project}"
+msgstr "Για το έργο {project}"
+
+#: src/run_words.py
 #, python-brace-format
 msgid "Note: {words}"
 msgstr "Σημείωση: {words}"
@@ -19350,6 +19356,16 @@ msgstr "Αυτή η σημείωση διαγράφηκε στο μεταξύ."
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "Αυτή η σημείωση άλλαξε στο μεταξύ και δεν αποθηκεύτηκε τίποτα. Τώρα λέει: {words}"
 
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "It now belongs to {place}."
+msgstr "Τώρα ανήκει σε: {place}."
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "{project} is archived and takes no new note."
+msgstr "Το {project} είναι αρχειοθετημένο και δεν δέχεται νέα σημείωση."
+
 #: src/widgets/notes_read.py
 msgid "As this run read them. A note forgotten since is still in this session’s record."
 msgstr "Όπως τις διάβασε αυτή η εκτέλεση. Μια σημείωση που διαγράφηκε από τότε παραμένει στην εγγραφή αυτής της συνεδρίας."
@@ -19382,6 +19398,11 @@ msgstr "Υπάρχουν ήδη {most} σημειώσεις για τον φάκ
 msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
 msgstr "Υπάρχουν ήδη {most} σημειώσεις για κάθε φάκελο, ο μέγιστος αριθμός. Διαγράψτε πρώτα μία."
 
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for the project {project} already, the most there may be. Forget one first."
+msgstr "Υπάρχουν ήδη {most} σημειώσεις για το έργο {project}, ο μέγιστος αριθμός. Διαγράψτε πρώτα μία."
+
 #: src/cli/memory.py
 msgid "List the notes"
 msgstr "Εμφάνιση λίστας των σημειώσεων"
@@ -19391,8 +19412,8 @@ msgid "List the notes agents keep between sessions"
 msgstr "Εμφάνιση λίστας των σημειώσεων που κρατούν οι πράκτορες μεταξύ συνεδριών"
 
 #: src/cli/memory.py
-msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
-msgstr "Εμφάνιση λίστας των σημειώσεων που κρατούν οι πράκτορες, κάτω από τον φάκελο για τον οποίο είναι η καθεμία: το κείμενό της, ποιος την έγραψε και πότε."
+msgid "List the notes agents keep, under the folder or the project each is for: its words, who wrote it, and when."
+msgstr "Εμφάνιση λίστας των σημειώσεων που κρατούν οι πράκτορες, κάτω από τον φάκελο ή το έργο για το οποίο είναι η καθεμία: το κείμενό της, ποιος την έγραψε και πότε."
 
 #: src/cli/memory.py
 msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
@@ -19439,6 +19460,13 @@ msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "Διαγραφή της {count} σημείωσης για κάθε φάκελο;"
 msgstr[1] "Διαγραφή και των {count} σημειώσεων για κάθε φάκελο;"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "Forget the {count} note for the project {project}?"
+msgid_plural "Forget all {count} notes for the project {project}?"
+msgstr[0] "Διαγραφή της {count} σημείωσης για το έργο {project};"
+msgstr[1] "Διαγραφή και των {count} σημειώσεων για το έργο {project};"
 
 #: src/widgets/note_rows.py
 #, python-brace-format
@@ -20038,6 +20066,13 @@ msgid_plural "{n} collections stay in the library."
 msgstr[0] "{n} συλλογή μένει στη βιβλιοθήκη."
 msgstr[1] "{n} συλλογές μένουν στη βιβλιοθήκη."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} note is deleted with it."
+msgid_plural "Its {n} notes are deleted with it."
+msgstr[0] "Η {n} σημείωσή του διαγράφεται μαζί του."
+msgstr[1] "Οι {n} σημειώσεις του διαγράφονται μαζί του."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20199,6 +20234,7 @@ msgstr "Εκτελέσεις"
 msgid "No Project"
 msgstr "Κανένα έργο"
 
+#: src/run_words.py
 #: src/widgets/attention.py
 #, python-brace-format
 msgid "{project} (archived)"
@@ -20261,6 +20297,7 @@ msgstr[1] "{n} ακόμη δεν εμφανίζονται εδώ."
 msgid "No project"
 msgstr "Κανένα έργο"
 
+#: src/run_words.py
 #: src/widgets/project_button.py
 #, python-brace-format
 msgid "Project: {project}"
@@ -20315,6 +20352,16 @@ msgid "Its next runs no longer use the collections of {project}."
 msgstr ""
 "Οι επόμενες εκτελέσεις της δεν χρησιμοποιούν πλέον τις συλλογές του "
 "{project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are sent the notes of {project}."
+msgstr "Στις επόμενες εκτελέσεις της στέλνονται οι σημειώσεις του {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer sent the notes of {project}."
+msgstr "Στις επόμενες εκτελέσεις της δεν στέλνονται πλέον οι σημειώσεις του {project}."
 
 #: src/widgets/session_moves.py
 msgid "The run under way goes on with what it began with."

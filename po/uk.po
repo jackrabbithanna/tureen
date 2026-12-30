@@ -19198,6 +19198,12 @@ msgid "For every folder"
 msgstr "Для всіх тек"
 
 #: src/run_words.py
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the project {project}"
+msgstr "Для проєкту {project}"
+
+#: src/run_words.py
 #, python-brace-format
 msgid "Note: {words}"
 msgstr "Нотатка: {words}"
@@ -19405,6 +19411,16 @@ msgstr "Цю нотатку тим часом забуто."
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "Цю нотатку тим часом змінено, і нічого не збережено. Тепер вона звучить так: {words}"
 
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "It now belongs to {place}."
+msgstr "Тепер вона належить до: {place}."
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "{project} is archived and takes no new note."
+msgstr "{project} заархівовано, і нових нотаток він не приймає."
+
 #: src/widgets/notes_read.py
 msgid "As this run read them. A note forgotten since is still in this session’s record."
 msgstr "Такими, якими їх прочитав цей запуск. Нотатка, забута відтоді, досі є в записі цього сеансу."
@@ -19437,6 +19453,11 @@ msgstr "Для {folder} вже є {most} нотаток, це найбільша
 msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
 msgstr "Для всіх тек вже є {most} нотаток, це найбільша кількість. Спершу забудьте одну."
 
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for the project {project} already, the most there may be. Forget one first."
+msgstr "Для проєкту {project} вже є {most} нотаток, це найбільша кількість. Спершу забудьте одну."
+
 #: src/cli/memory.py
 msgid "List the notes"
 msgstr "Показати список нотаток"
@@ -19446,8 +19467,8 @@ msgid "List the notes agents keep between sessions"
 msgstr "Показати список нотаток, які агенти зберігають між сеансами"
 
 #: src/cli/memory.py
-msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
-msgstr "Показати список нотаток, які зберігають агенти, під текою, для якої кожна призначена: її слова, хто її написав і коли."
+msgid "List the notes agents keep, under the folder or the project each is for: its words, who wrote it, and when."
+msgstr "Показати список нотаток, які зберігають агенти, під текою або проєктом, для яких кожна призначена: її слова, хто її написав і коли."
 
 #: src/cli/memory.py
 msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
@@ -19497,6 +19518,14 @@ msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "Забути {count} нотатку для всіх тек?"
 msgstr[1] "Забути всі {count} нотатки для всіх тек?"
 msgstr[2] "Забути всі {count} нотаток для всіх тек?"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "Forget the {count} note for the project {project}?"
+msgid_plural "Forget all {count} notes for the project {project}?"
+msgstr[0] "Забути {count} нотатку для проєкту {project}?"
+msgstr[1] "Забути всі {count} нотатки для проєкту {project}?"
+msgstr[2] "Забути всі {count} нотаток для проєкту {project}?"
 
 #: src/widgets/note_rows.py
 #, python-brace-format
@@ -20112,6 +20141,14 @@ msgstr[0] "{n} колекція залишиться в бібліотеці."
 msgstr[1] "{n} колекції залишаться в бібліотеці."
 msgstr[2] "{n} колекцій залишиться в бібліотеці."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} note is deleted with it."
+msgid_plural "Its {n} notes are deleted with it."
+msgstr[0] "Його {n} нотатку буде видалено разом із ним."
+msgstr[1] "Його {n} нотатки буде видалено разом із ним."
+msgstr[2] "Його {n} нотаток буде видалено разом із ним."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20282,6 +20319,7 @@ msgstr "Запуски"
 msgid "No Project"
 msgstr "Без проєкту"
 
+#: src/run_words.py
 #: src/widgets/attention.py
 #, python-brace-format
 msgid "{project} (archived)"
@@ -20346,6 +20384,7 @@ msgstr[2] "Ще {n} тут не показано."
 msgid "No project"
 msgstr "Без проєкту"
 
+#: src/run_words.py
 #: src/widgets/project_button.py
 #, python-brace-format
 msgid "Project: {project}"
@@ -20399,6 +20438,16 @@ msgstr "Його наступні запуски використовують к
 msgid "Its next runs no longer use the collections of {project}."
 msgstr ""
 "Його наступні запуски більше не використовують колекції проєкту {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are sent the notes of {project}."
+msgstr "Його наступним запускам надсилаються нотатки проєкту {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer sent the notes of {project}."
+msgstr "Його наступним запускам більше не надсилаються нотатки проєкту {project}."
 
 #: src/widgets/session_moves.py
 msgid "The run under way goes on with what it began with."

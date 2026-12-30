@@ -19153,6 +19153,12 @@ msgid "For every folder"
 msgstr "Pour tous les dossiers"
 
 #: src/run_words.py
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the project {project}"
+msgstr "Pour le projet {project}"
+
+#: src/run_words.py
 #, python-brace-format
 msgid "Note: {words}"
 msgstr "Note : {words}"
@@ -19359,6 +19365,16 @@ msgstr "Cette note a été oubliée entre-temps."
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "Cette note a été modifiée entre-temps, et rien n’a été enregistré. Elle dit maintenant : {words}"
 
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "It now belongs to {place}."
+msgstr "Elle appartient maintenant à : {place}."
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "{project} is archived and takes no new note."
+msgstr "{project} est archivé et n’accepte aucune nouvelle note."
+
 #: src/widgets/notes_read.py
 msgid "As this run read them. A note forgotten since is still in this session’s record."
 msgstr "Telles que cette exécution les a lues. Une note oubliée depuis reste dans l’enregistrement de cette session."
@@ -19391,6 +19407,11 @@ msgstr "Il y a déjà {most} notes pour {folder}, le maximum possible. Oubliez-e
 msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
 msgstr "Il y a déjà {most} notes pour tous les dossiers, le maximum possible. Oubliez-en une d’abord."
 
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for the project {project} already, the most there may be. Forget one first."
+msgstr "Il y a déjà {most} notes pour le projet {project}, le maximum possible. Oubliez-en une d’abord."
+
 #: src/cli/memory.py
 msgid "List the notes"
 msgstr "Lister les notes"
@@ -19400,8 +19421,8 @@ msgid "List the notes agents keep between sessions"
 msgstr "Lister les notes que les agents conservent entre les sessions"
 
 #: src/cli/memory.py
-msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
-msgstr "Lister les notes que les agents conservent, sous le dossier auquel chacune est destinée : son texte, qui l’a écrite et quand."
+msgid "List the notes agents keep, under the folder or the project each is for: its words, who wrote it, and when."
+msgstr "Lister les notes que les agents conservent, sous le dossier ou le projet auquel chacune est destinée : son texte, qui l’a écrite et quand."
 
 #: src/cli/memory.py
 msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
@@ -19448,6 +19469,13 @@ msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "Oublier la {count} note pour tous les dossiers ?"
 msgstr[1] "Oublier les {count} notes pour tous les dossiers ?"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "Forget the {count} note for the project {project}?"
+msgid_plural "Forget all {count} notes for the project {project}?"
+msgstr[0] "Oublier la {count} note pour le projet {project} ?"
+msgstr[1] "Oublier les {count} notes pour le projet {project} ?"
 
 #: src/widgets/note_rows.py
 #, python-brace-format
@@ -20047,6 +20075,13 @@ msgid_plural "{n} collections stay in the library."
 msgstr[0] "{n} collection reste dans la bibliothèque."
 msgstr[1] "{n} collections restent dans la bibliothèque."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} note is deleted with it."
+msgid_plural "Its {n} notes are deleted with it."
+msgstr[0] "Sa {n} note est supprimée avec lui."
+msgstr[1] "Ses {n} notes sont supprimées avec lui."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20208,6 +20243,7 @@ msgstr "Exécutions"
 msgid "No Project"
 msgstr "Aucun projet"
 
+#: src/run_words.py
 #: src/widgets/attention.py
 #, python-brace-format
 msgid "{project} (archived)"
@@ -20270,6 +20306,7 @@ msgstr[1] "{n} autres ne figurent pas ici."
 msgid "No project"
 msgstr "Aucun projet"
 
+#: src/run_words.py
 #: src/widgets/project_button.py
 #, python-brace-format
 msgid "Project: {project}"
@@ -20323,6 +20360,16 @@ msgstr "Ses prochaines exécutions utilisent les collections de {project}."
 msgid "Its next runs no longer use the collections of {project}."
 msgstr ""
 "Ses prochaines exécutions n’utilisent plus les collections de {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are sent the notes of {project}."
+msgstr "Ses prochaines exécutions reçoivent les notes de {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer sent the notes of {project}."
+msgstr "Ses prochaines exécutions ne reçoivent plus les notes de {project}."
 
 #: src/widgets/session_moves.py
 msgid "The run under way goes on with what it began with."

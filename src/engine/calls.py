@@ -20,7 +20,7 @@ from .errors import (ExtendedAgentCardNotConfiguredError, ExtensionSupportRequir
 from .names import (A2A_VERSION, BRIDGE, BRIDGE_FORM, BRIDGE_FORMS, BRIDGE_MCP, CLIENT_KINDS, LIST_CHANGED, MCP,
                     PROTOCOL_VERSION, SESSIONS_CHANGED)
 from ..mcp import server as mcp_server
-from .server import READ, WINDOW, WRITE, Caller, McpSide, Method, Methods, Service
+from .server import READ, WINDOW, WRITE, Caller, McpSide, Method, Methods, Service, access_refusal
 
 log = logging.getLogger(__name__)
 
@@ -250,6 +250,11 @@ OWN_ACCESS = {
     'notices/get': WINDOW, 'notices/settle': WINDOW, 'notices/answer': WINDOW, 'storage/retry': WINDOW}
 
 
+def may_call(method: str, caller: Caller) -> bool:
+    """Whether the server would let `caller` make this call of Tureen's own."""
+    return access_refusal(OWN_ACCESS[method], caller) is None
+
+
 def _own(engine, name) -> Callable:
     call = getattr(engine, name)
     return lambda _caller, params: call(params)
@@ -267,6 +272,8 @@ def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
              'servers/resources': engine._list_resources, 'servers/readResource': engine._read_resource,
              'servers/prompts': engine._list_prompts, 'servers/getPrompt': engine._get_prompt,
              'servers/completePrompt': engine._complete_prompt,
+             # How many notes a project has is told to none that is refused the notes themselves (WP-438).
+             'projects/get': lambda params, caller: engine.get_project(params, may_call('notes/list', caller)),
              'collections/cancelSearch': engine._cancel_search, 'sessions/update': engine.update_session,
              'roles/set': engine.set_role,
              'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,

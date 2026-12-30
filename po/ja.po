@@ -18808,6 +18808,12 @@ msgid "For every folder"
 msgstr "すべてのフォルダー用"
 
 #: src/run_words.py
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the project {project}"
+msgstr "プロジェクト {project} 用"
+
+#: src/run_words.py
 #, python-brace-format
 msgid "Note: {words}"
 msgstr "メモ: {words}"
@@ -19013,6 +19019,16 @@ msgstr "このメモはその間に削除されました。"
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "このメモはその間に変更されたため、何も保存されませんでした。現在の内容: {words}"
 
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "It now belongs to {place}."
+msgstr "現在の所属先: {place}。"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "{project} is archived and takes no new note."
+msgstr "{project} はアーカイブ済みのため、新しいメモを追加できません。"
+
 #: src/widgets/notes_read.py
 msgid "As this run read them. A note forgotten since is still in this session’s record."
 msgstr "この実行が読んだときのままです。その後削除されたメモも、このセッションの記録に残っています。"
@@ -19045,6 +19061,11 @@ msgstr "{folder} 用のメモはすでに上限の {most} 件あります。先�
 msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
 msgstr "すべてのフォルダー用のメモはすでに上限の {most} 件あります。先に 1 件削除してください。"
 
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for the project {project} already, the most there may be. Forget one first."
+msgstr "プロジェクト {project} 用のメモはすでに上限の {most} 件あります。先に 1 件削除してください。"
+
 #: src/cli/memory.py
 msgid "List the notes"
 msgstr "メモを一覧表示"
@@ -19054,8 +19075,8 @@ msgid "List the notes agents keep between sessions"
 msgstr "エージェントがセッション間で保持するメモを一覧表示"
 
 #: src/cli/memory.py
-msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
-msgstr "エージェントが保持するメモを、対象のフォルダーごとに一覧表示します: 内容、作成者、日付。"
+msgid "List the notes agents keep, under the folder or the project each is for: its words, who wrote it, and when."
+msgstr "エージェントが保持するメモを、対象のフォルダーまたはプロジェクトごとに一覧表示します: 内容、作成者、日付。"
 
 #: src/cli/memory.py
 msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
@@ -19099,6 +19120,12 @@ msgstr[0] "{folder} 用の {count} 件のメモをすべて削除しますか?"
 msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "すべてのフォルダー用の {count} 件のメモをすべて削除しますか?"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "Forget the {count} note for the project {project}?"
+msgid_plural "Forget all {count} notes for the project {project}?"
+msgstr[0] "プロジェクト {project} 用の {count} 件のメモをすべて削除しますか?"
 
 #: src/widgets/note_rows.py
 #, python-brace-format
@@ -19682,6 +19709,12 @@ msgid "{n} collection stays in the library."
 msgid_plural "{n} collections stay in the library."
 msgstr[0] "{n} 個のコレクションはライブラリーに残ります。"
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} note is deleted with it."
+msgid_plural "Its {n} notes are deleted with it."
+msgstr[0] "このプロジェクトのメモ {n} 件も一緒に削除されます。"
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -19834,6 +19867,7 @@ msgstr "実行"
 msgid "No Project"
 msgstr "プロジェクトなし"
 
+#: src/run_words.py
 #: src/widgets/attention.py
 #, python-brace-format
 msgid "{project} (archived)"
@@ -19894,6 +19928,7 @@ msgstr[0] "ほかに {n} 件ありますが、ここには表示されていま�
 msgid "No project"
 msgstr "プロジェクトなし"
 
+#: src/run_words.py
 #: src/widgets/project_button.py
 #, python-brace-format
 msgid "Project: {project}"
@@ -19946,6 +19981,16 @@ msgstr "次の実行からは {project} のコレクションを使います。"
 #, python-brace-format
 msgid "Its next runs no longer use the collections of {project}."
 msgstr "次の実行からは {project} のコレクションを使わなくなります。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are sent the notes of {project}."
+msgstr "次の実行からは {project} のメモが送られます。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer sent the notes of {project}."
+msgstr "次の実行からは {project} のメモが送られなくなります。"
 
 #: src/widgets/session_moves.py
 msgid "The run under way goes on with what it began with."

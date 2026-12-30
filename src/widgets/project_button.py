@@ -232,6 +232,9 @@ class ProjectButton(Adw.Bin):
         sources = getattr(self.tab, 'knowledge_control', None)  # a chat's or a comparison's
         if sources is not None:
             sources.show_project(project)
+        notes = getattr(self.tab, 'folder_notes', None)  # an agent's Memory panel
+        if notes is not None:
+            notes.show_project(project)
         archived = project is not None and project['archivedAt'] is not None
         name = visible_line(project['name']) if project is not None else ''
         self.label.set_text(name)

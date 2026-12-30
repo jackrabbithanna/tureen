@@ -18794,6 +18794,12 @@ msgid "For every folder"
 msgstr "用于所有文件夹"
 
 #: src/run_words.py
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the project {project}"
+msgstr "用于项目 {project}"
+
+#: src/run_words.py
 #, python-brace-format
 msgid "Note: {words}"
 msgstr "笔记：{words}"
@@ -18999,6 +19005,16 @@ msgstr "这条笔记在此期间已被删除。"
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "这条笔记在此期间已被更改，未保存任何内容。现在的内容是：{words}"
 
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "It now belongs to {place}."
+msgstr "它现在属于：{place}。"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "{project} is archived and takes no new note."
+msgstr "{project} 已归档，不再接受新笔记。"
+
 #: src/widgets/notes_read.py
 msgid "As this run read them. A note forgotten since is still in this session’s record."
 msgstr "这是本次运行读取时的内容。此后删除的笔记仍保留在此会话的记录中。"
@@ -19031,6 +19047,11 @@ msgstr "用于 {folder} 的笔记已有 {most} 条，达到上限。请先删除
 msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
 msgstr "用于所有文件夹的笔记已有 {most} 条，达到上限。请先删除一条。"
 
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for the project {project} already, the most there may be. Forget one first."
+msgstr "用于项目 {project} 的笔记已有 {most} 条，达到上限。请先删除一条。"
+
 #: src/cli/memory.py
 msgid "List the notes"
 msgstr "列出笔记"
@@ -19040,8 +19061,8 @@ msgid "List the notes agents keep between sessions"
 msgstr "列出智能体在会话之间保留的笔记"
 
 #: src/cli/memory.py
-msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
-msgstr "按所属文件夹列出智能体保留的笔记：内容、编写者和时间。"
+msgid "List the notes agents keep, under the folder or the project each is for: its words, who wrote it, and when."
+msgstr "按所属文件夹或项目列出智能体保留的笔记：内容、编写者和时间。"
 
 #: src/cli/memory.py
 msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
@@ -19085,6 +19106,12 @@ msgstr[0] "删除用于 {folder} 的全部 {count} 条笔记？"
 msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "删除用于所有文件夹的全部 {count} 条笔记？"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "Forget the {count} note for the project {project}?"
+msgid_plural "Forget all {count} notes for the project {project}?"
+msgstr[0] "删除用于项目 {project} 的全部 {count} 条笔记？"
 
 #: src/widgets/note_rows.py
 #, python-brace-format
@@ -19668,6 +19695,12 @@ msgid "{n} collection stays in the library."
 msgid_plural "{n} collections stay in the library."
 msgstr[0] "{n} 个集合会保留在知识库中。"
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} note is deleted with it."
+msgid_plural "Its {n} notes are deleted with it."
+msgstr[0] "其 {n} 条笔记将随之删除。"
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -19820,6 +19853,7 @@ msgstr "运行"
 msgid "No Project"
 msgstr "无项目"
 
+#: src/run_words.py
 #: src/widgets/attention.py
 #, python-brace-format
 msgid "{project} (archived)"
@@ -19880,6 +19914,7 @@ msgstr[0] "还有 {n} 个未在此列出。"
 msgid "No project"
 msgstr "无项目"
 
+#: src/run_words.py
 #: src/widgets/project_button.py
 #, python-brace-format
 msgid "Project: {project}"
@@ -19932,6 +19967,16 @@ msgstr "其后续运行将使用 {project} 的集合。"
 #, python-brace-format
 msgid "Its next runs no longer use the collections of {project}."
 msgstr "其后续运行将不再使用 {project} 的集合。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are sent the notes of {project}."
+msgstr "其后续运行将收到 {project} 的笔记。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer sent the notes of {project}."
+msgstr "其后续运行将不再收到 {project} 的笔记。"
 
 #: src/widgets/session_moves.py
 msgid "The run under way goes on with what it began with."

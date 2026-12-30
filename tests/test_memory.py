@@ -22,7 +22,8 @@ from src.cli import approver
 from src.cli.output import Output
 from src.engine import events as ev
 from src.engine import records as rec
-from src.notes_store import AGENT, PERSON
+from src.notes_store import AGENT, PERSON, in_folder, in_project
+from src.notes_store import EVERYWHERE as ALL
 from src.run_words import note_lines
 from src.settings_policy import PLAN_FIRST
 from src.settings_registry import MEMORY
@@ -60,6 +61,11 @@ def recall(query) -> list:
 END = [piece('Done.'), done()]
 
 
+def place(folder=None, project=None):
+    """The place of a folder's notes, of a project's, or, with neither, of those for everywhere."""
+    return in_project(project) if project is not None else ALL if folder is None else in_folder(folder)
+
+
 class Memory:
     """The one default with the notes' tools on, as an application's has them (the loop's own default of `AgentCase` names its
     sources alone); and what the cases share."""
@@ -75,8 +81,8 @@ class Memory:
     def notes(self):
         return self.db.notes
 
-    def note(self, words, folder=None, at=None, author=PERSON) -> int:
-        return self.notes.add(words, folder, author, at=at)['id']
+    def note(self, words, folder=None, at=None, author=PERSON, project=None) -> int:
+        return self.notes.add(words, place(folder, project), author, at=at)['id']
 
     def rows(self) -> list:
         """Every note there is: its words and its folder, in the order made."""
@@ -154,7 +160,7 @@ class RunTests(Memory, NewAgentCase):
         self.assertEqual(self.rows(), [])
         task = self.respond(task['id'], policy.ALLOW_ONCE)
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        row, = self.notes.of(self.work)
+        row, = self.notes.of(place(self.work))
         self.assertEqual({key: row[key] for key in ('id', 'words', 'author', 'agent', 'session_id', 'run_id')},
                          {'id': 1, 'words': 'Tests run with make check.', 'author': AGENT, 'agent': None,
                           'session_id': task['contextId'], 'run_id': task['id']})
@@ -227,7 +233,7 @@ class RunTests(Memory, NewAgentCase):
         self.new_agent(recall('blue'), END)
         self.assertNotIn('door', json.dumps([self.sent_whole(each) for each in self.calls[-2:]]))
         with self.db._get_conn() as conn:
-            self.assertEqual(conn.execute("SELECT count(*) FROM sqlite_master WHERE name LIKE 'notes%'").fetchone()[0], 2)
+            self.assertEqual(conn.execute("SELECT count(*) FROM sqlite_master WHERE name LIKE 'notes%'").fetchone()[0], 3)
 
     def test_everywhere_reaches_every_folder_and_a_run_with_none(self):
         beside, = self.grant('beside')
@@ -310,7 +316,7 @@ class RunTests(Memory, NewAgentCase):
             task = self.new_agent(reply, END)
             self.question(task)
             words = self.notes.get(note)['words']
-            self.notes.change(note, words, words + ' And more.', PERSON)
+            self.notes.change(note, place(self.work), words, words + ' And more.', PERSON)
             task = self.respond(task['id'], policy.ALLOW_ONCE)
             self.assertEqual(task['status']['state'], rec.COMPLETED)
             self.assertIn(f'Note #{note} was changed meanwhile, so nothing was done.', self.results(task['id'])[0])
@@ -379,7 +385,7 @@ class RunTests(Memory, NewAgentCase):
         self.assertEqual((task['status']['state'], len(self.results(task['id']))), (rec.COMPLETED, 2))
         for result in self.results(task['id']):
             self.assertIn(full, result)
-        self.assertEqual((len(self.notes.of(None)), self.notes.get(filled)['words']), (notes_store.MOST, 'Quicker.'))
+        self.assertEqual((len(self.notes.of(place())), self.notes.get(filled)['words']), (notes_store.MOST, 'Quicker.'))
         self.notes.forget(filled, 'Quicker.')
         # A full folder leaves room elsewhere, and new words for a note there is.
         task = self.new_agent(remember('x' * 500, scope=EVERYWHERE), END)
@@ -415,7 +421,7 @@ class RunTests(Memory, NewAgentCase):
             with self.subTest(session=whole):
                 task = self.new_agent(remember(f'Kept {whole}.'), END)
                 self.respond(task['id'], policy.ALLOW_ONCE)
-                held = self.notes.of(self.work)[0]
+                held = self.notes.of(place(self.work))[0]
                 self.assertEqual((held['words'], held['session_id'], held['run_id'], held['author']),
                                  (f'Kept {whole}.', task['contextId'], task['id'], AGENT))
                 if whole:

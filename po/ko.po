@@ -18811,6 +18811,12 @@ msgid "For every folder"
 msgstr "모든 폴더용"
 
 #: src/run_words.py
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the project {project}"
+msgstr "프로젝트 {project}용"
+
+#: src/run_words.py
 #, python-brace-format
 msgid "Note: {words}"
 msgstr "메모: {words}"
@@ -19016,6 +19022,16 @@ msgstr "그사이에 이 메모가 삭제되었습니다."
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "그사이에 이 메모가 변경되어 아무것도 저장되지 않았습니다. 현재 내용: {words}"
 
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "It now belongs to {place}."
+msgstr "현재 소속: {place}."
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "{project} is archived and takes no new note."
+msgstr "{project}은(는) 보관되어 새 메모를 받지 않습니다."
+
 #: src/widgets/notes_read.py
 msgid "As this run read them. A note forgotten since is still in this session’s record."
 msgstr "이 실행이 읽은 그대로입니다. 이후 삭제된 메모도 이 세션의 기록에 남아 있습니다."
@@ -19048,6 +19064,11 @@ msgstr "{folder}용 메모가 이미 최대치인 {most}개입니다. 먼저 하
 msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
 msgstr "모든 폴더용 메모가 이미 최대치인 {most}개입니다. 먼저 하나를 삭제하세요."
 
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for the project {project} already, the most there may be. Forget one first."
+msgstr "프로젝트 {project}용 메모가 이미 최대치인 {most}개입니다. 먼저 하나를 삭제하세요."
+
 #: src/cli/memory.py
 msgid "List the notes"
 msgstr "메모 나열"
@@ -19057,8 +19078,8 @@ msgid "List the notes agents keep between sessions"
 msgstr "에이전트가 세션 사이에 보관하는 메모 나열"
 
 #: src/cli/memory.py
-msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
-msgstr "에이전트가 보관하는 메모를 해당 폴더별로 나열합니다: 내용, 작성자, 날짜."
+msgid "List the notes agents keep, under the folder or the project each is for: its words, who wrote it, and when."
+msgstr "에이전트가 보관하는 메모를 해당 폴더 또는 프로젝트별로 나열합니다: 내용, 작성자, 날짜."
 
 #: src/cli/memory.py
 msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
@@ -19102,6 +19123,12 @@ msgstr[0] "{folder}용 메모 {count}개를 모두 삭제할까요?"
 msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "모든 폴더용 메모 {count}개를 모두 삭제할까요?"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "Forget the {count} note for the project {project}?"
+msgid_plural "Forget all {count} notes for the project {project}?"
+msgstr[0] "프로젝트 {project}용 메모 {count}개를 모두 삭제할까요?"
 
 #: src/widgets/note_rows.py
 #, python-brace-format
@@ -19685,6 +19712,12 @@ msgid "{n} collection stays in the library."
 msgid_plural "{n} collections stay in the library."
 msgstr[0] "컬렉션 {n}개는 라이브러리에 남습니다."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} note is deleted with it."
+msgid_plural "Its {n} notes are deleted with it."
+msgstr[0] "이 프로젝트의 메모 {n}개도 함께 삭제됩니다."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -19837,6 +19870,7 @@ msgstr "실행"
 msgid "No Project"
 msgstr "프로젝트 없음"
 
+#: src/run_words.py
 #: src/widgets/attention.py
 #, python-brace-format
 msgid "{project} (archived)"
@@ -19897,6 +19931,7 @@ msgstr[0] "{n}개가 더 있으며 여기에 표시되지 않습니다."
 msgid "No project"
 msgstr "프로젝트 없음"
 
+#: src/run_words.py
 #: src/widgets/project_button.py
 #, python-brace-format
 msgid "Project: {project}"
@@ -19949,6 +19984,16 @@ msgstr "다음 실행부터 {project}의 컬렉션을 사용합니다."
 #, python-brace-format
 msgid "Its next runs no longer use the collections of {project}."
 msgstr "다음 실행부터 {project}의 컬렉션을 더 이상 사용하지 않습니다."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are sent the notes of {project}."
+msgstr "다음 실행부터 {project}의 메모가 전송됩니다."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer sent the notes of {project}."
+msgstr "다음 실행부터 {project}의 메모가 더 이상 전송되지 않습니다."
 
 #: src/widgets/session_moves.py
 msgid "The run under way goes on with what it began with."

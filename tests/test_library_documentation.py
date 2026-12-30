@@ -74,11 +74,12 @@ class LibraryPagesTests(unittest.TestCase):
     def test_the_part_on_memory_names_the_tools_and_the_figures(self):
         """WP-374: the notes an agent keeps between sessions."""
         table, said = section('agents.md', 'Tools'), page('agents.md').split('\n### Memory\n')[1].split('\n## ')[0]
-        for tool in (memory.Remember(*[None] * 4), memory.Recall(*[None] * 4), memory.Forget(*[None] * 4)):
+        for tool in (memory.Remember(*[None] * 5), memory.Recall(*[None] * 5), memory.Forget(*[None] * 5)):
             with self.subTest(tool=tool.name):
                 self.assertRegex(table, rf'\| \*\*{re.escape(tool.title)}\*\* \| `{tool.name}` \|')
                 self.assertIn(f'**{tool.title}** (`{tool.name}`)', said)
-        self.assertIn(f'{CHARACTERS} characters a note, on one line, and {MOST} notes for each folder and {MOST} for every', said)
+        self.assertIn(f'{CHARACTERS} characters a note, on one line, and {MOST} notes for each folder, {MOST} for each project and {MOST} for '
+                      'every folder', said)
         self.assertIn(f'{notes.BYTES // 1024} KiB in all', said)
 
     def test_what_a_person_s_own_instructions_may_hold(self):

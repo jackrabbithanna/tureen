@@ -9,7 +9,7 @@ client is told of none, and no session of its is in one. A session is moved by `
 home folder without `homeConfirmed` among them) and kept by its real path. It is not granted, and no grant is looked for. One
 the project has already is not looked at again, so that one gone since stands in the way of nothing.
 
-**Deleting** one deletes no session, no draft and no collection. It is refused while a run that began in it is not finished,
+**Deleting** one deletes no session, no draft and no collection, and with it go the notes kept for it (WP-438, `notes_store`). It is refused while a run that began in it is not finished,
 wherever its session is now (`ProjectBusyError`, which names the runs): a run keeps to its project's rules to its end.
 
 **Projects from folders used already** (WP-433): `projects/usedFolders` lists the working folders of the agents' sessions that are
@@ -82,9 +82,10 @@ def row(found: dict) -> dict:
 
 
 def whole(found: dict) -> dict:
-    """A project with its defaults, and how much is in it: what a deletion leaves in none."""
+    """A project with its defaults, and how much is in it: what a deletion leaves in none, and the `notes` it takes."""
     return {**row(found), 'defaults': found['defaults'],
-            'counts': {'sessions': found['sessions'], 'drafts': found['drafts'], 'collections': len(found['collections'])}}
+            'counts': {'sessions': found['sessions'], 'drafts': found['drafts'], 'collections': len(found['collections']),
+                       'notes': found['notes']}}
 
 
 def refused(exc: ProjectError) -> EngineError:
@@ -154,13 +155,17 @@ class ProjectCalls(own.Part):
         own.params('projects/list', self._in(params or {}))
         return self._out({'projects': [row(found) for found in self.project_store.projects()]})
 
-    def get_project(self, params: Any) -> Optional[dict]:
+    def get_project(self, params: Any, with_notes: bool = True) -> Optional[dict]:
         """`projects/get`: the project of `id`, or of `name` (case set aside), with its `defaults`, its `collectionIds` and
-        its `counts` (`{sessions, drafts, collections}`: every session, a command's too, and the drafts with no session); null
+        its `counts` (`{sessions, drafts, collections, notes}`: every session, a command's too, the drafts with no session, and the
+        notes kept for the project, left out without `with_notes`: for a caller that may not list them, `calls.own_methods`); null
         where there is none."""
         params = own.params('projects/get', self._in(params))
         found = self.project_store.get(params['id']) if 'id' in params else self.project_store.named(params['name'])
-        return self._out(None if found is None else whole(found))
+        project = None if found is None else whole(found)
+        if project is not None and not with_notes:
+            del project['counts']['notes']
+        return self._out(project)
 
     def put_project(self, params: Any) -> dict:
         """`projects/put`: keep a project, new, or with `id` that one changed, where what is left out stays as it is;
@@ -303,16 +308,18 @@ class ProjectCalls(own.Part):
 
     def delete_project(self, params: Any) -> dict:
         """`projects/delete`: forget a project; whether there was one. Its sessions, drafts and runs are then in none, and its
-        collections stay in the library. ProjectBusyError, `data.runs` naming them, while runs that began in it are not
+        collections stay in the library; the notes kept for it are deleted with it. ProjectBusyError, `data.runs` naming them, while runs that began in it are not
         finished. The sessions that were in it are told as changed."""
         project_id = own.params('projects/delete', self._in(params))['id']
         store = self.project_store
         try:  # one job of the one writer, so that no session comes in or goes in between
-            sessions, deleted = self.write(lambda: (store.sessions_in(project_id), store.delete(project_id)))
+            sessions, found, deleted = self.write(lambda: (store.sessions_in(project_id), store.get(project_id), store.delete(project_id)))
         except ProjectError as exc:
             raise refused(exc) from None
         if deleted:
             self._changed(own.PROJECTS_CHANGED, {'projectIds': [project_id]})
             if sessions:
                 self._sessions_changed(sessions)
+            if found is not None and found['notes']:
+                self._changed(own.NOTES_CHANGED, {})
         return self._out({'deleted': deleted})

@@ -32,6 +32,7 @@ from src.diagrams import files
 from src.engine import events as ev
 from src.engine import records as rec
 from src.mcp.client import Listed
+from src.notes_store import EVERYWHERE, in_folder
 from src.tools import Caller, ToolContext, ToolRegistry, ToolResult
 from src.tools import executor as executor_module
 from src.tools import finding, memory, notify
@@ -1108,7 +1109,7 @@ class AgentRows(Rows):
 
     def kept(self, name):
         """The longest `remember` and `forget` say: the note is not given back."""
-        said = max((memory.CHANGED.format(id=10 ** 6), memory.NOT_HERE.format(id=10 ** 6), memory.Remember._full('/work'),
+        said = max((memory.CHANGED.format(id=10 ** 6), memory.NOT_HERE.format(id=10 ** 6), memory.Remember._full(in_folder('/work')),
                     f'Note #{10 ** 6} has the new words. Later sessions are sent them.'), key=len)
         stand = Stand(name, lambda args, ctx: ToolResult(summary=said))
         self.both(name, [], [call(name)], said, stands=[stand], reader=False)
@@ -1122,14 +1123,14 @@ class AgentRows(Rows):
     def test_recall(self):
         words = 'heron ' + 'é' * 494
         db = self.runtime.context.storage.db
-        for where in (None, '/work'):
+        for where in (EVERYWHERE, in_folder('/work')):
             for _number in range(200):
                 db.notes.add(words, where, 'agent')
 
         class Recall(memory.Recall):
             def risk(self, args, ctx):  # these rows' runs are of no kind and work in no folder
-                return Risk(READ, unasked=True, carried=memory._Asked('/work', folders=('/work',)))
-        tool = Recall(self.runtime.context, db.notes, db.runs, db.folders)
+                return Risk(READ, unasked=True, carried=memory._Finding('/work', [in_folder('/work'), EVERYWHERE]))
+        tool = Recall(self.runtime.context, db.notes, db.runs, db.folders, db.projects)
         given, _without = self.both('recall', [], [call('recall', {'query': 'HERON'})], '400 notes hold these words', stands=[tool],
                                     reader=False)
         found = json.loads(given.content.split('\n', 1)[1])

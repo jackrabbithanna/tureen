@@ -69,8 +69,8 @@ FLAG = {'type': 'boolean'}
 COUNT = {'type': 'integer', 'minimum': 0}
 # A project a session is moved from or to, null for none (`sessions/moveEffects`): what of it the session's next runs may take.
 MOVED_PROJECT = {'oneOf': [{'type': 'null'}, {
-    'type': 'object', 'properties': {'id': ID, 'name': {'type': 'string'}, 'collections': COUNT},
-    'required': ['id', 'name', 'collections'], 'additionalProperties': False}]}
+    'type': 'object', 'properties': {'id': ID, 'name': {'type': 'string'}, 'collections': COUNT, 'notes': COUNT},
+    'required': ['id', 'name', 'collections', 'notes'], 'additionalProperties': False}]}
 TOKENS = dict(COUNT, maximum=rec.TOKENS_MOST)
 # Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
 MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
@@ -186,7 +186,7 @@ DEFS: dict = {
     'sessions/moveEffects#params': {**_object({'projectId': NULL_ID}, {'contextId': ID, 'draftId': ID}),
                                     'minProperties': 2, 'maxProperties': 2},
     'sessions/moveEffects#result': _object({'kind': ID, 'from': MOVED_PROJECT, 'to': MOVED_PROJECT, 'searches': FLAG,
-                                              'unfinished': FLAG}),
+                                              'remembers': FLAG, 'unfinished': FLAG}),
     'sessions/attention#params': _object({}),
     'sessions/attention#result': _object({'sessions': {'type': 'array', 'items': _object(
         {'contextId': ID, 'title': TEXT, 'kind': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'origin': {'enum': ORIGINS},
@@ -720,7 +720,7 @@ DEFS.update({
 })
 
 # Projects (`engine.projects`, step 23): one as a list shows it, `lastActiveAt` when a session of it was last active, and
-# whole, with how many sessions, drafts with no session and collections are in it (`counts`). `projects/put` changes
+# whole, with how many sessions, drafts with no session and collections are in it and how many notes are its own (`counts`; `notes` only for a caller that may list them). `projects/put` changes
 # of `defaults` what it names, null clearing it (`engine.project_defaults`, which says their form and checks it by hand, so that a
 # refusal names the member). A folder is a path as the daemon sees it, and `homeConfirmed` the second confirmation the home folder needs, as
 # `folders/add` has it.
@@ -736,7 +736,8 @@ DEFS.update({
     'ProjectRow': _object(PROJECT_ROW),
     'Project': _object({**PROJECT_ROW, 'defaults': {'type': 'object'},
                         'counts': _object({name: {'type': 'integer', 'minimum': 0}
-                                           for name in ('sessions', 'drafts', 'collections')})}),
+                                           for name in ('sessions', 'drafts', 'collections')},
+                                          {'notes': COUNT})}),
     'projects/list#params': _object({}),
     'projects/list#result': _object({'projects': {'type': 'array', 'items': _ref('ProjectRow')}}),
     'projects/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
@@ -1194,30 +1195,36 @@ DEFS.update({
     FOLDERS_CHANGED: _object({}),
 })
 
-# The notes agents keep between sessions, as the person sees them (step 17, WP-375, `engine.notes`): `folder` None is every
-# folder. `sessionThere`: whether the session a note was written in, if any, still exists.
+# The notes agents keep between sessions, as the person sees them (step 17, WP-375, `engine.notes`): of a `folder`, of a project a
+# person made (`projectId`, WP-438), or for every folder with both null. `sessionThere`: whether the session a note was written in, if any, still exists.
 NOTE_TEXT = {'type': 'string', 'minLength': 1}
 DEFS.update({
-    'Note': _object({'id': RULE_ID, 'words': TEXT, 'folder': {'oneOf': [{'type': 'null'}, FOLDER_PATH]},
+    'Note': _object({'id': RULE_ID, 'words': TEXT, 'folder': {'oneOf': [{'type': 'null'}, FOLDER_PATH]}, 'projectId': NULL_ID,
                      'author': {'enum': ['person', 'agent']}, 'agent': NULL_TEXT, 'contextId': NULL_TEXT, 'runId': NULL_TEXT,
                      'sessionThere': FLAG, 'made': TIME, 'changed': TIME}),
-    'notes/list#params': {**_object({}, {'folder': FOLDER_PATH, 'everywhere': {'const': True}, 'query': TEXT}),
-                          'not': {'required': ['folder', 'everywhere']}},
+    'notes/list#params': {**_object({}, {'folder': FOLDER_PATH, 'projectId': ID, 'everywhere': {'const': True}, 'query': TEXT}),
+                          'not': {'anyOf': [{'required': ['folder', 'everywhere']}, {'required': ['folder', 'projectId']},
+                                            {'required': ['projectId', 'everywhere']}]}},
     'notes/list#result': _object({'notes': {'type': 'array', 'items': _ref('Note')},
                                   'folders': {'type': 'array', 'items': _object({
                                       'folder': FOLDER_PATH, 'count': COUNT, 'granted': FLAG})},
+                                  'projects': {'type': 'array', 'items': _object({
+                                      'projectId': ID, 'name': NAME, 'archived': FLAG, 'count': COUNT})},
                                   'everywhere': COUNT}),
-    'notes/add#params': _object({'words': TEXT}, {'folder': FOLDER_PATH}),
+    'notes/add#params': {**_object({'words': TEXT}, {'folder': FOLDER_PATH, 'projectId': ID}),
+                         'not': {'required': ['folder', 'projectId']}},
     'notes/add#result': _object({'note': _ref('Note')}),
-    'notes/change#params': _object({'id': RULE_ID, 'before': NOTE_TEXT},
-                                   {'words': TEXT, 'folder': {'oneOf': [{'type': 'null'}, FOLDER_PATH]}}),
+    # Another place: a `folder`, null for everywhere, or a project, one of the two.
+    'notes/change#params': {**_object({'id': RULE_ID, 'before': NOTE_TEXT},
+                                      {'words': TEXT, 'folder': {'oneOf': [{'type': 'null'}, FOLDER_PATH]}, 'projectId': ID}),
+                            'not': {'required': ['folder', 'projectId']}},
     'notes/change#result': _object({'changed': FLAG, 'note': {'oneOf': [{'type': 'null'}, _ref('Note')]}}),
     'notes/forget#params': _object({'id': RULE_ID, 'before': NOTE_TEXT}),
     'notes/forget#result': _object({'forgotten': FLAG}),
     # `shown`: the notes the person was shown, of which those alone go that still read so.
     'notes/forgetAll#params': {'oneOf': [_object(place, {'shown': {'type': 'array', 'items': _object({
         'id': RULE_ID, 'before': NOTE_TEXT})}}) for place in (
-            {'folder': FOLDER_PATH}, {'everywhere': {'const': True}}, {'all': {'const': True}})]},
+            {'folder': FOLDER_PATH}, {'projectId': ID}, {'everywhere': {'const': True}}, {'all': {'const': True}})]},
     'notes/forgetAll#result': _object({'forgotten': COUNT}),
     NOTES_CHANGED: _object({}),
 })

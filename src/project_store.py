@@ -10,8 +10,8 @@ with nothing.
 **What belongs to a project** says so in its own row, null for none: a session (`sessions.project_id`); a run, which keeps
 the project its session was in as it began (`runs.project_id`, written once, by `RunDatabase.start_run`), however the session
 is moved after; and a draft with no session yet (`drafts.project_id`: a session's draft is in its session's project and has
-none of its own, which the table holds to). Deleting a project makes each null and takes its rows of `project_collections`,
-and deletes nothing else. One that a run began in which is not finished (`records.OPEN`) is not deleted.
+none of its own, which the table holds to). Deleting a project makes each null, takes its rows of `project_collections`
+and deletes the notes that are its own (`notes_store`), each by the table, and deletes nothing else. One that a run began in which is not finished (`records.OPEN`) is not deleted.
 
 **The working folder of a session** (`folders_used`, `make_of_folder`: projects made of the folders used already, WP-433) is
 the one its agent works in next, as its tab shows it: `request.folder` of the session's settings (`presets.requested`). A run's
@@ -153,14 +153,14 @@ class ProjectDatabase(Repository):
             return None
         held = conn.execute('''SELECT c.id FROM project_collections p JOIN knowledge_collections c ON c.id=p.collection_id
             WHERE p.project_id=? ORDER BY casefold(c.name), c.id''', (row['id'],)).fetchall()
-        sessions, drafts = (conn.execute(f'SELECT count(*) FROM {table} WHERE project_id=?', (row['id'],)).fetchone()[0]
-                            for table in ('sessions', 'drafts'))
-        return {**_row(row), 'collections': [found[0] for found in held], 'sessions': sessions, 'drafts': drafts,
+        sessions, drafts, notes = (conn.execute(f'SELECT count(*) FROM {table} WHERE project_id=?', (row['id'],)).fetchone()[0]
+                                   for table in ('sessions', 'drafts', 'notes'))
+        return {**_row(row), 'collections': [found[0] for found in held], 'sessions': sessions, 'drafts': drafts, 'notes': notes,
                 'waiting': 0, 'working': 0, **project_counts(conn, row['id']).get(row['id'], {})}
 
     def get(self, project_id: str) -> Optional[dict]:
         """A project's row, with `collections`, the ids of the collections in it by their names, and how many `sessions` and
-        `drafts` (those with no session) are in it; None for none."""
+        `drafts` (those with no session) are in it and how many `notes` are its own (`notes_store`); None for none."""
         with self._get_conn() as conn:
             return self._whole(conn, 'p.id=?', project_id)
 
@@ -173,6 +173,12 @@ class ProjectDatabase(Repository):
                 JOIN project_collections m ON m.project_id=p.id JOIN knowledge_collections c ON c.id=m.collection_id
                 WHERE p.id=? ORDER BY casefold(c.name), c.id''', (row[0] if row is not None else project_id,)).fetchall()
         return told(rows[0]['project'], [(each['id'], visible_line(each['name'].strip())) for each in rows]) if rows else None
+
+    def of_run(self, run_id: str) -> Optional[dict]:
+        """The project a run began in, `id` and `name`, wherever its session is now; None for none, and for one deleted since."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT p.id, p.name FROM runs r JOIN projects p ON p.id=r.project_id WHERE r.id=?', (run_id,)).fetchone()
+        return None if row is None else dict(row)
 
     def named(self, name: str) -> Optional[dict]:
         """The project of this name, case set aside, as `get` gives it."""

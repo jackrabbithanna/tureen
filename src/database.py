@@ -20,7 +20,7 @@ from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION
 from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase, migrate_model_conversations,
                             migrate_workspace)
 from .mcp_servers import McpServerDatabase
-from .notes_store import MIGRATION as NOTES_MIGRATION, NoteDatabase
+from .notes_store import MIGRATION as NOTES_MIGRATION, NoteDatabase, PROJECT_MIGRATION as PROJECT_NOTES_MIGRATION
 from .origin_store import MIGRATION as ORIGIN_MIGRATION
 from .project_store import MIGRATION as PROJECT_MIGRATION, ProjectDatabase
 from .recipe_store import RecipeDatabase
@@ -133,8 +133,10 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     # Version 57: projects, and which of them each session, run, draft and collection is in: none (`project_store`).
     PROJECT_MIGRATION,
     # Version 58: when a session's tab was last in view with its run ended: for each there is, now, so that it counts as read
-    # (`session_states`). The next is version 59.
+    # (`session_states`).
     SESSION_STATES_MIGRATION,
+    # Version 59: a note may be a project's, and goes with it (`notes_store`). The next is version 60.
+    PROJECT_NOTES_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.

@@ -95,6 +95,15 @@ class Method:
             raise ValueError(f'{self.name}: access is one of {ACCESS}, not {self.access!r}')
 
 
+def access_refusal(access: str, caller: 'Caller') -> Optional[ClientNotPermittedError]:
+    """Why `caller` may not make a call of this access, or None when it may."""
+    if access != READ and caller.marked:
+        return ClientNotPermittedError('This connection comes from a process Tureen started; it may only read', {'reason': MARKED})
+    if access == WINDOW and caller.kind != 'window':
+        return ClientNotPermittedError('Only the window may make this call')
+    return None
+
+
 class Methods:
     """The table a server dispatches by. Later calls are added to it, not to the transport."""
 
@@ -505,11 +514,9 @@ class _Connection:
         assert caller is not None
         if method is None:
             return MethodNotFoundError(f'No method {message.method}')
-        if method.access != READ and caller.marked:
-            return ClientNotPermittedError('This connection comes from a process Tureen started; it may only read',
-                                           {'reason': MARKED})
-        if method.access == WINDOW and caller.kind != 'window':
-            return ClientNotPermittedError('Only the window may make this call')
+        refused = access_refusal(method.access, caller)
+        if refused is not None:
+            return refused
         with self.lock:
             if message.id in self.pending or message.id in self.streams:
                 return InvalidRequestError('The id is already in use on this connection')

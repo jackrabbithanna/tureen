@@ -19106,6 +19106,12 @@ msgid "For every folder"
 msgstr "Kwa kila folda"
 
 #: src/run_words.py
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the project {project}"
+msgstr "Kwa mradi {project}"
+
+#: src/run_words.py
 #, python-brace-format
 msgid "Note: {words}"
 msgstr "Dokezo: {words}"
@@ -19312,6 +19318,16 @@ msgstr "Dokezo hili lilisahauliwa wakati huo huo."
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "Dokezo hili lilibadilishwa wakati huo huo, na hakuna kilichohifadhiwa. Sasa linasema: {words}"
 
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "It now belongs to {place}."
+msgstr "Sasa ni la: {place}."
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "{project} is archived and takes no new note."
+msgstr "{project} umewekwa kwenye kumbukumbu na haupokei dokezo jipya."
+
 #: src/widgets/notes_read.py
 msgid "As this run read them. A note forgotten since is still in this session’s record."
 msgstr "Kama utekelezaji huu ulivyoyasoma. Dokezo lililosahauliwa tangu hapo bado liko katika rekodi ya kipindi hiki."
@@ -19344,6 +19360,11 @@ msgstr "Tayari kuna madokezo {most} ya {folder}, idadi ya juu kabisa. Sahau moja
 msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
 msgstr "Tayari kuna madokezo {most} ya kila folda, idadi ya juu kabisa. Sahau moja kwanza."
 
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for the project {project} already, the most there may be. Forget one first."
+msgstr "Tayari kuna madokezo {most} ya mradi {project}, idadi ya juu kabisa. Sahau moja kwanza."
+
 #: src/cli/memory.py
 msgid "List the notes"
 msgstr "Orodhesha madokezo"
@@ -19353,8 +19374,8 @@ msgid "List the notes agents keep between sessions"
 msgstr "Orodhesha madokezo ambayo mawakala huhifadhi kati ya vipindi"
 
 #: src/cli/memory.py
-msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
-msgstr "Orodhesha madokezo ambayo mawakala huhifadhi, chini ya folda ambayo kila moja ni yake: maneno yake, nani aliyeliandika, na lini."
+msgid "List the notes agents keep, under the folder or the project each is for: its words, who wrote it, and when."
+msgstr "Orodhesha madokezo ambayo mawakala huhifadhi, chini ya folda au mradi ambao kila moja ni wake: maneno yake, nani aliyeliandika, na lini."
 
 #: src/cli/memory.py
 msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
@@ -19401,6 +19422,13 @@ msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "Usahau dokezo {count} la kila folda?"
 msgstr[1] "Usahau madokezo yote {count} ya kila folda?"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "Forget the {count} note for the project {project}?"
+msgid_plural "Forget all {count} notes for the project {project}?"
+msgstr[0] "Usahau dokezo {count} la mradi {project}?"
+msgstr[1] "Usahau madokezo yote {count} ya mradi {project}?"
 
 #: src/widgets/note_rows.py
 #, python-brace-format
@@ -20000,6 +20028,13 @@ msgid_plural "{n} collections stay in the library."
 msgstr[0] "Mkusanyiko {n} unabaki kwenye maktaba."
 msgstr[1] "Mikusanyiko {n} inabaki kwenye maktaba."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} note is deleted with it."
+msgid_plural "Its {n} notes are deleted with it."
+msgstr[0] "Dokezo lake {n} linafutwa pamoja nao."
+msgstr[1] "Madokezo yake {n} yanafutwa pamoja nao."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20161,6 +20196,7 @@ msgstr "Uendeshaji"
 msgid "No Project"
 msgstr "Hakuna Mradi"
 
+#: src/run_words.py
 #: src/widgets/attention.py
 #, python-brace-format
 msgid "{project} (archived)"
@@ -20223,6 +20259,7 @@ msgstr[1] "Vingine {n} havijaorodheshwa hapa."
 msgid "No project"
 msgstr "Hakuna mradi"
 
+#: src/run_words.py
 #: src/widgets/project_button.py
 #, python-brace-format
 msgid "Project: {project}"
@@ -20275,6 +20312,16 @@ msgstr "Uendeshaji wake unaofuata unatumia mikusanyiko ya {project}."
 #, python-brace-format
 msgid "Its next runs no longer use the collections of {project}."
 msgstr "Uendeshaji wake unaofuata hautumii tena mikusanyiko ya {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are sent the notes of {project}."
+msgstr "Uendeshaji wake unaofuata unatumiwa madokezo ya {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer sent the notes of {project}."
+msgstr "Uendeshaji wake unaofuata hautumiwi tena madokezo ya {project}."
 
 #: src/widgets/session_moves.py
 msgid "The run under way goes on with what it began with."

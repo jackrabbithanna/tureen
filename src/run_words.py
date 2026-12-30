@@ -974,8 +974,9 @@ def note_lines(facts: Any) -> list:
     note = facts.get('note') if isinstance(facts, dict) else None
     if not isinstance(note, dict):
         return []
-    folder = note.get('folder')
-    lines = [_('For this folder: {folder}').format(folder=folder) if folder else _('For every folder')]
+    folder, project = note.get('folder'), note.get('project')
+    lines = [_('For the project {project}').format(project=project) if project is not None else
+             _('For this folder: {folder}').format(folder=folder) if folder else _('For every folder')]
     if note.get('was') is None:
         lines.append(_('Note: {words}').format(words=note.get('words') or ''))
     elif note.get('words') is None:
@@ -988,26 +989,35 @@ def note_lines(facts: Any) -> list:
 
 def notes_read(value: Any) -> list:
     """The notes of earlier sessions a run was sent, from the value its log keeps of them (`events.NOTES`), each `{id, day,
-    here, words}`, and of a further folder's `folder`."""
+    here, words}`, of a project's its name (`project`), and of a further folder's `folder`."""
     found = value.get('notes') if isinstance(value, dict) else None
     return [note for note in found if isinstance(note, dict) and isinstance(note.get('words'), str)] \
         if isinstance(found, list) else []
 
 
+# Where a note a run was sent belongs: the run's own folder, the project it began in, a further folder, everywhere.
+HERE, OF_PROJECT, OF_FOLDER, EVERYWHERE = 'here', 'project', 'folder', 'everywhere'
+
+
 def notes_by_place(notes: list) -> list:
-    """The notes a run was sent (`notes_read`) by where they belong, each `(here, folder, notes)`: those of its own folder
-    (`here`), those of each further folder, by its path, in the order they came, and those for every folder (neither)."""
-    places: dict = {(True, None): []}
-    everywhere = []
+    """The notes a run was sent (`notes_read`) by where they belong, each `(place, name, notes)`, in the order they are sent: those
+    of its own folder (`HERE`), those of its project (`OF_PROJECT`), by its name, those of each further folder (`OF_FOLDER`), by its
+    path, in the order they came, and those for every folder (`EVERYWHERE`). `name` is None for the first and the last."""
+    places: dict = {}
     for note in notes:
-        folder = note.get('folder')
-        if note.get('here') is True:
-            places[True, None].append(note)
-        elif isinstance(folder, str):
-            places.setdefault((False, folder), []).append(note)
-        else:
-            everywhere.append(note)
-    return [(here, folder, found) for (here, folder), found in [*places.items(), ((False, None), everywhere)] if found]
+        folder, project = note.get('folder'), note.get('project')
+        place = ((HERE, None) if note.get('here') is True else (OF_PROJECT, project) if isinstance(project, str) else
+                 (OF_FOLDER, folder) if isinstance(folder, str) else (EVERYWHERE, None))
+        places.setdefault(place, []).append(note)
+    order = (HERE, OF_PROJECT, OF_FOLDER, EVERYWHERE)
+    return [(*place, places[place]) for place in sorted(places, key=lambda place: order.index(place[0]))]
+
+
+def project_title(name: str, archived: bool) -> str:
+    """What heads a project's notes, which no folder's path and no Everywhere reads as, whatever the project's name."""
+    from .hidden_text import visible_line
+    name = visible_line(name)
+    return _('Project: {project}').format(project=_('{project} (archived)').format(project=name) if archived else name)
 
 
 def notes_read_words(count: int) -> str:

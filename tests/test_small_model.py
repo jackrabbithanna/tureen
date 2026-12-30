@@ -20,7 +20,8 @@ from src.context import estimate_tokens
 from src.engine import records as rec
 from src.engine.errors import AgentRefusedError
 from src.settings_registry import AUTO_OUTPUT_SHARE, OWN_INSTRUCTIONS_BYTES, READING_FACTOR, default_registry
-from src.tools import contain
+from src.tools import contain, memory
+from src.tools.registry import _wire
 from src.tools.os_write import ExportDiagram
 from src.tools.types import (ADD_TO_COLLECTION, CREATE_COLLECTION, FORGET, NOTIFY, READ_DOCUMENT, READ_RESOURCE, RECALL,
                              REMEMBER)
@@ -316,6 +317,9 @@ class CostTests(NewAgentCase):
             said = json.dumps(wire, ensure_ascii=False)
             with self.subTest(tool=name):
                 self.assertEqual((size, tokens), (f'{len(said.encode()):,}', f'{estimate_tokens(said):,}'))
+        # And in a run that began in a project (WP-438).
+        said = json.dumps(_wire(memory.ProjectRemember(*[None] * 5)), ensure_ascii=False)
+        self.assertIn(f'for the project too, which makes it {len(said.encode()):,} bytes, about {estimate_tokens(said):,} tokens.', text)
         found = re.search(r'all its tools take about ([\d,]+) tokens in a working folder and ([\d,]+) with none', text)
         self.assertIsNotNone(found)
         registry = self.runtime.context.tools

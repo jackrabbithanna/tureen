@@ -520,6 +520,13 @@ class RunDatabase(Repository):
             return conn.execute(f'SELECT 1 FROM runs WHERE session_id=? AND state IN {OPEN}',
                                 (session_id,)).fetchone() is not None
 
+    def newest_kind(self, session_id):
+        """The kind of the session's newest run that is no compact (`records.COMPACT`); None with none."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT kind FROM runs WHERE session_id=? AND kind<>? ORDER BY ordinal DESC LIMIT 1',
+                               (session_id, records.COMPACT)).fetchone()
+        return None if row is None else row[0]
+
     def followed(self, run_id):
         """Whether a run of its session's that is no compact (`records.COMPACT`), whatever came of it, came after a run:
         a message was sent since, or a run began."""

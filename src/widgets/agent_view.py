@@ -1378,7 +1378,7 @@ class AgentTab(Gtk.Box):
         self.memory_switch.connect('notify::active', lambda *_args: self._memory_switched())
         self.memory_list = boxed(_('Memory'))
         self.memory_list.append(self.memory_switch)
-        self.folder_notes = None if recipe is not None else FolderNotes(context, self.folders)
+        self.folder_notes = None if recipe is not None else FolderNotes(context, self.folders, self.project.project)
         memory = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=12, margin_end=12)
         memory.append(self.memory_list)
         if self.folder_notes is not None:
@@ -2058,6 +2058,11 @@ class AgentTab(Gtk.Box):
             document = self.recipe['document']
             return False if 'steps' in document or project_words.SEARCH not in document.get('tools', (project_words.SEARCH,)) else None
         return None if self.tools_unread() else project_words.SEARCH in self._offered()
+
+    def has_memory(self):
+        """Whether the tab leaves its next run the notes kept between sessions, its project's among them: never a recipe's; the
+        setting for every agent may still have it none."""
+        return self.recipe is None and skill_choice.is_on(self._memory)
 
     def _offered(self):
         """The names a run would be offered: those switched on, or the default's, in the list's order and the loop's

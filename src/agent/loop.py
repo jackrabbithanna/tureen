@@ -114,7 +114,8 @@ agent of the run after the project's file. Not in a run that serves an outside c
 took from its project of Tureen's own as it was made (step 23, WP-436, `project_words`), from the run's record, which has them
 from the session's settings (`fill`).
 
-The notes kept from earlier sessions (step 17, WP-374, `agent.notes`): taken by the run's first agent in the same stretch,
+The notes kept from earlier sessions (step 17, WP-374, `agent.notes`), those of the project the run began in among them (step 23,
+WP-438): taken by the run's first agent in the same stretch,
 kept as a `CUSTOM` event `events.NOTES`, and sent from the log by every agent of the run after the person's instructions,
 the same bytes whichever model it asks. With them go the tools of `tools.memory`, a sub-agent's `recall` alone. None of it
 in a run with memory off, a recipe's (one run as a sub-agent too), or one that serves an outside client
@@ -217,7 +218,7 @@ from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, DELEGATING_I
                                  RESULT_SHARE, SUMMARY_INSTRUCTIONS, switched, words_of)
 from ..settings_store import ORCHESTRATOR, PLANNER
 from ..skills import offered
-from ..tools import contain, finding, paths, starting
+from ..tools import contain, finding, memory, paths, starting
 from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import can_ask, client_agent, outside_off, released, spent_by
@@ -1201,7 +1202,8 @@ class AgentKind(RunKind):
         tools a run may send, `find_tools` in their place (`tools.finding`); without `edit` where the model the record
         names edits in blocks (`edit_form`). A run bound by role learns its model only as it runs: its list here keeps
         `edit`, though the model is not sent it in the block form. A run's list of skills is not taken yet, so
-        `spawn_agent` is as in a run with none."""
+        `spawn_agent` is as in a run with none; and the project it is in is not known by its record, so `remember` is as in a run
+        in none."""
         tools = self.tool_set(record).putting([subagents.SpawnAgent(self.app, self.settings, skills=False)])
         if not self.offers_skills(record):
             tools = tools.without((create_skill.NAME,))
@@ -1675,6 +1677,8 @@ class AgentKind(RunKind):
                 agents.offered(tools.names())
             # The agent's question to the person (WP-290), the run's first agent's alone, where the run has it on.
             tools = tools.putting([asks.AskUser(context)])
+            # A note may be for the project the run began in (WP-438).
+            tools = memory.for_run(tools, app, context.task_id)
         # The agent's plan (WP-265), the parent's or a sub-agent's own, where the run has it on; the plan document's
         # tool (WP-330), which a sub-agent is not offered; and that of the session's diagrams (WP-401), which it is.
         tools = self._with_skills(context, tools.putting([

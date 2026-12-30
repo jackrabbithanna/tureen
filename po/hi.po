@@ -19048,6 +19048,12 @@ msgid "For every folder"
 msgstr "हर फ़ोल्डर के लिए"
 
 #: src/run_words.py
+#: src/widgets/notes_read.py
+#, python-brace-format
+msgid "For the project {project}"
+msgstr "प्रोजेक्ट {project} के लिए"
+
+#: src/run_words.py
 #, python-brace-format
 msgid "Note: {words}"
 msgstr "नोट: {words}"
@@ -19254,6 +19260,16 @@ msgstr "यह नोट इस बीच भुला दिया गया।
 msgid "This note was changed meanwhile, and nothing was saved. It now reads: {words}"
 msgstr "यह नोट इस बीच बदला गया और कुछ भी सहेजा नहीं गया। अब यह है: {words}"
 
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "It now belongs to {place}."
+msgstr "यह अब इसका है: {place}।"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "{project} is archived and takes no new note."
+msgstr "{project} संग्रहीत है और नया नोट नहीं लेता।"
+
 #: src/widgets/notes_read.py
 msgid "As this run read them. A note forgotten since is still in this session’s record."
 msgstr "जैसे इस रन ने इन्हें पढ़ा। उसके बाद भुलाया गया नोट इस सत्र के रिकॉर्ड में अब भी है।"
@@ -19286,6 +19302,11 @@ msgstr "{folder} के लिए पहले से {most} नोट हैं
 msgid "There are {most} notes for every folder already, the most there may be. Forget one first."
 msgstr "हर फ़ोल्डर के लिए पहले से {most} नोट हैं, जो अधिकतम है। पहले एक भुलाएँ।"
 
+#: src/engine/notes.py
+#, python-brace-format
+msgid "There are {most} notes for the project {project} already, the most there may be. Forget one first."
+msgstr "प्रोजेक्ट {project} के लिए पहले से {most} नोट हैं, जो अधिकतम है। पहले एक भुलाएँ।"
+
 #: src/cli/memory.py
 msgid "List the notes"
 msgstr "नोटों की सूची दें"
@@ -19295,8 +19316,8 @@ msgid "List the notes agents keep between sessions"
 msgstr "एजेंट सत्रों के बीच जो नोट रखते हैं, उनकी सूची दें"
 
 #: src/cli/memory.py
-msgid "List the notes agents keep, under the folder each is for: its words, who wrote it, and when."
-msgstr "एजेंटों के रखे नोटों की सूची दें, हर एक जिस फ़ोल्डर के लिए है उसके नीचे: उसके शब्द, किसने लिखा और कब।"
+msgid "List the notes agents keep, under the folder or the project each is for: its words, who wrote it, and when."
+msgstr "एजेंटों के रखे नोटों की सूची दें, हर एक जिस फ़ोल्डर या प्रोजेक्ट के लिए है उसके नीचे: उसके शब्द, किसने लिखा और कब।"
 
 #: src/cli/memory.py
 msgid "The notes agents keep between sessions. They are written, corrected and forgotten in Tureen’s window, in Preferences."
@@ -19343,6 +19364,13 @@ msgid "Forget the {count} note for every folder?"
 msgid_plural "Forget all {count} notes for every folder?"
 msgstr[0] "हर फ़ोल्डर के लिए {count} नोट भुलाएँ?"
 msgstr[1] "हर फ़ोल्डर के लिए सभी {count} नोट भुलाएँ?"
+
+#: src/widgets/note_rows.py
+#, python-brace-format
+msgid "Forget the {count} note for the project {project}?"
+msgid_plural "Forget all {count} notes for the project {project}?"
+msgstr[0] "प्रोजेक्ट {project} के लिए {count} नोट भुलाएँ?"
+msgstr[1] "प्रोजेक्ट {project} के लिए सभी {count} नोट भुलाएँ?"
 
 #: src/widgets/note_rows.py
 #, python-brace-format
@@ -19942,6 +19970,13 @@ msgid_plural "{n} collections stay in the library."
 msgstr[0] "{n} संग्रह पुस्तकालय में रहता है।"
 msgstr[1] "{n} संग्रह पुस्तकालय में रहते हैं।"
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} note is deleted with it."
+msgid_plural "Its {n} notes are deleted with it."
+msgstr[0] "इसका {n} नोट इसके साथ हट जाता है।"
+msgstr[1] "इसके {n} नोट इसके साथ हट जाते हैं।"
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20103,6 +20138,7 @@ msgstr "रन"
 msgid "No Project"
 msgstr "कोई प्रोजेक्ट नहीं"
 
+#: src/run_words.py
 #: src/widgets/attention.py
 #, python-brace-format
 msgid "{project} (archived)"
@@ -20165,6 +20201,7 @@ msgstr[1] "{n} और यहाँ सूची में नहीं हैं
 msgid "No project"
 msgstr "कोई प्रोजेक्ट नहीं"
 
+#: src/run_words.py
 #: src/widgets/project_button.py
 #, python-brace-format
 msgid "Project: {project}"
@@ -20217,6 +20254,16 @@ msgstr "इसके अगले रन {project} के संग्रहो�
 #, python-brace-format
 msgid "Its next runs no longer use the collections of {project}."
 msgstr "इसके अगले रन अब {project} के संग्रहों का उपयोग नहीं करते।"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are sent the notes of {project}."
+msgstr "इसके अगले रनों को {project} के नोट भेजे जाते हैं।"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "Its next runs are no longer sent the notes of {project}."
+msgstr "इसके अगले रनों को अब {project} के नोट नहीं भेजे जाते।"
 
 #: src/widgets/session_moves.py
 msgid "The run under way goes on with what it began with."

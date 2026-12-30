@@ -6,7 +6,8 @@ does not. The window has one (`window.moves`), which a row's menu and a tab's bu
 only where it is true as things stand, and none at all, so no question, where the session's runs take nothing from a project or neither project
 has anything to give. What else a project comes to give is one more member of that read and one more sentence there; a member that
 is not given says nothing. For a tab with something written and not sent, the question goes by the tab's switches as they are, before
-the project's settings are taken, so its sentence on collections can be untrue where the project's agent then switches the search off.
+the project's settings are taken, so its sentence on collections can be untrue where the project's agent then switches the search off,
+and that on notes where it switches memory off.
 
 **Three things are moved** (`Moved`): a session, by `sessions/update`; a draft no tab has open, by keeping it again
 (`drafts.move_draft`); and a tab with no session, whose project is its own until its first message (`ProjectButton.put`). Which
@@ -31,6 +32,7 @@ from ..engine.errors import DraftConflictError, SessionNotFoundError
 from ..history import folded_words, words_begin
 from ..project_giving import gives
 from ..records import has_saved_work
+from ..settings_registry import MEMORY
 from .agent_folders import ask
 from .project_dialogs import ProjectDialog
 from .projects_view import last_used
@@ -38,7 +40,8 @@ from .timeline import visible_line
 from .tool_switches import boxed
 
 # The kinds of session whose runs take what a project has. A chat takes a project's collections only as the person chooses them, and
-# an agent is told of them only where it may search collections (`searches` of `sessions/moveEffects`).
+# an agent is told of them only where it may search collections (`searches` of `sessions/moveEffects`). It is sent a project's notes only
+# where it has memory (`remembers`), which a recipe's run never has.
 TAKES = ('agent',)
 # A search is offered where there are more projects than this.
 SEARCHED = 10
@@ -54,6 +57,11 @@ def sentences(effects: dict, keeps: bool = True) -> List[str]:
             said.append(_('Its next runs use the collections of {project}.').format(project=visible_line(new['name'])))
         if old.get('collections'):
             said.append(_('Its next runs no longer use the collections of {project}.').format(project=visible_line(old['name'])))
+    if effects['kind'] in TAKES and effects.get('remembers'):
+        if new.get('notes'):
+            said.append(_('Its next runs are sent the notes of {project}.').format(project=visible_line(new['name'])))
+        if old.get('notes'):
+            said.append(_('Its next runs are no longer sent the notes of {project}.').format(project=visible_line(old['name'])))
     if not said:
         return []
     if effects.get('unfinished'):
@@ -230,10 +238,14 @@ class Moves:
         def work() -> tuple:
             project = engine.get_project({'id': project_id}) if kind is not None and project_id is not None else None
             takes = kind is not None and project is not None and gives(project, kind)
-            return engine.move_effects({**named, 'projectId': project_id}), takes
+            effects = engine.move_effects({**named, 'projectId': project_id})
+            # An open agent's own switch may differ from what is stored: with it goes the setting for every agent.
+            every = moved.tab is not None and effects['kind'] in TAKES \
+                and engine.get_settings({'keys': [MEMORY]})['values'][MEMORY]['value']
+            return effects, takes, every
 
         def read(found: Optional[tuple], error: Any) -> None:
-            effects, takes = found or (None, False)
+            effects, takes, every = found or (None, False, False)
             if self.window._shutting_down:
                 return
             if effects is None:
@@ -251,6 +263,7 @@ class Moves:
             if moved.tab is not None and effects['kind'] in TAKES:  # an open tab's switches may differ from what is stored
                 searches = moved.tab.searches_collections()
                 effects = effects if searches is None else {**effects, 'searches': searches}
+                effects = {**effects, 'remembers': every and moved.tab.has_memory()}
             said = sentences(effects, keeps=not takes)
             if not said:
                 self._make(moved, project_id, effects)

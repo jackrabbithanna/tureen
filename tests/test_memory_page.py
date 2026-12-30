@@ -11,13 +11,14 @@ from gi.repository import Gdk, Gtk, Pango
 
 import test_activity_window
 from src.engine import records as rec
-from src.notes_store import AGENT, CHARACTERS, PERSON
+from src.notes_store import AGENT, CHARACTERS, EVERYWHERE, PERSON, in_folder
 from src.settings_registry import MEMORY
 from src.widgets import note_rows, timeline as tl
 from src.widgets.memory_page import MemoryNotes
 from src.widgets.note_rows import NoteDialog
 from test_agent_view import AgentCase, made
 from test_chat_view import WAIT, answer, calls
+from test_memory import place
 from test_preferences import PageCase
 from test_skills_page import SkillsCase
 from test_ui import pump_until, shown_row
@@ -106,7 +107,7 @@ class PageTests(PageCase):
         self.assertTrue(parts['origin'].get_text().startswith('By you · '))
         self.assertFalse({'open', 'deleted'} & set(parts))  # the person's is of no session
         dialog = self.edited(lambda: parts['edit'].emit('clicked'))
-        self.assertEqual((dialog.get_title(), dialog.words(), dialog.folder(), dialog.save.get_sensitive()),
+        self.assertEqual((dialog.get_title(), dialog.words(), dialog.belongs(), dialog.save.get_sensitive()),
                          ('Edit Note', '<b>Sizes</b> in cm.', None, False))
         dialog.field.get_buffer().set_text('Sizes in mm.')
         dialog.place.set_selected(dialog.places.index(self.work))
@@ -174,7 +175,7 @@ class PageTests(PageCase):
         self.assertEqual([note['folder'] for note in self.notes.every()], [long])
         dialog = self.edited(lambda: self.parts('Of the long one.')['edit'].emit('clicked'))
         pump_until(lambda: closed(dialog) is not None and cut(closed(dialog)), timeout=WAIT)
-        self.assertEqual((dialog.get_content_width(), dialog.folder(), closed(dialog).get_text()), (600, long, long))
+        self.assertEqual((dialog.get_content_width(), dialog.belongs(), closed(dialog).get_text()), (600, long, long))
         dialog.place.set_selected(places.index(self.work))
         self.saved(dialog)
         self.shows((self.work, ['Of the long one.']))
@@ -196,11 +197,11 @@ class PageTests(PageCase):
         dialog.force_close()
 
     def test_a_note_changed_meanwhile_is_not_overwritten_and_one_forgotten_is_said(self):
-        note = self.notes.add('One.', None, PERSON)['id']
+        note = self.notes.add('One.', EVERYWHERE, PERSON)['id']
         self.shows(('Everywhere', ['One.']))
         dialog = self.edited(lambda: self.parts('One.')['edit'].emit('clicked'))
         dialog.field.get_buffer().set_text('Mine.')
-        self.notes.change(note, 'One.', 'An agent’s.', AGENT)
+        self.notes.change(note, EVERYWHERE, 'One.', 'An agent’s.', AGENT)
         self.shows(('Everywhere', ['An agent’s.']))  # and the page is right with nothing pressed
         dialog.save.emit('clicked')
         pump_until(lambda: dialog.error.get_visible(), timeout=WAIT)
@@ -221,14 +222,14 @@ class PageTests(PageCase):
 
     def test_forget_all_asks_with_the_count_and_leaves_what_came_since(self):
         for words, folder in (('Here.', self.work), ('Here too.', self.work), ('Beside.', self.beside), ('For all.', None)):
-            self.notes.add(words, folder, PERSON)
+            self.notes.add(words, place(folder), PERSON)
         everywhere = ('Everywhere', ['For all.'])
         self.shows((self.beside, ['Beside.']), (self.work, ['Here too.', 'Here.']), everywhere)
         self.page.groups[self.work]['forget_all'].emit('clicked')
         asked = self.asked.pop()
         self.assertEqual((asked.get_heading(), asked.get_body()), (
             f'Forget all 2 notes for {self.work}?', 'Sessions that already read them keep them in their record.'))
-        self.notes.add('Since.', self.work, AGENT)
+        self.notes.add('Since.', in_folder(self.work), AGENT)
         self.shows((self.beside, ['Beside.']), (self.work, ['Since.', 'Here too.', 'Here.']), everywhere)
         response(asked, 'forget')
         self.shows((self.beside, ['Beside.']), (self.work, ['Since.']), everywhere)
@@ -245,7 +246,7 @@ class PageTests(PageCase):
 
     def test_the_search_narrows_and_says_when_nothing_holds_the_words(self):
         for words, folder in (('Tests run with make.', self.work), ('Make tea first.', None), ('Run nothing.', None)):
-            self.notes.add(words, folder, PERSON)
+            self.notes.add(words, place(folder), PERSON)
         self.shows((self.work, ['Tests run with make.']), ('Everywhere', ['Run nothing.', 'Make tea first.']))
         self.page.search.set_text('MAKE')
         self.shows((self.work, ['Tests run with make.']), ('Everywhere', ['Make tea first.']))
@@ -260,7 +261,7 @@ class PageTests(PageCase):
         self.assertEqual(self.asked.pop().get_heading(), 'Forget all 3 notes there are?')
 
     def test_a_folder_no_longer_granted_says_so_and_its_note_can_be_moved(self):
-        self.notes.add('Of beside.', self.beside, PERSON)
+        self.notes.add('Of beside.', in_folder(self.beside), PERSON)
         self.shows((self.beside, ['Of beside.']))
         self.assertTrue(self.page.groups[self.beside]['granted'])
         self.context.engine.remove_folder({'id': str(self.folders['beside']['id'])})
@@ -276,7 +277,7 @@ class PageTests(PageCase):
         self.assertIn('This folder is no longer granted. Its notes are kept and are sent to no agent.', list(texts(self.page.row)))
         self.assertTrue(self.page.groups[self.beside]['forget_all'].get_visible())
         dialog = self.edited(lambda: self.parts('Of beside.')['edit'].emit('clicked'))
-        self.assertEqual((self.places(dialog), dialog.folder()), (['Everywhere', self.work, self.beside], self.beside))
+        self.assertEqual((self.places(dialog), dialog.belongs()), (['Everywhere', self.work, self.beside], self.beside))
         dialog.place.set_selected(0)
         self.saved(dialog)
         self.shows(('Everywhere', ['Of beside.']))
@@ -324,8 +325,8 @@ class RunTests(SkillsCase):
         return said[0], rows.notes_dialog
 
     def test_the_head_counts_the_notes_and_shows_them_as_the_run_read_them(self):
-        self.notes.add('Sizes in cm.', None, PERSON)
-        gone = self.notes.add('<i>Gone</i> soon.', None, PERSON)['id']
+        self.notes.add('Sizes in cm.', EVERYWHERE, PERSON)
+        gone = self.notes.add('<i>Gone</i> soon.', EVERYWHERE, PERSON)['id']
         window, _first = self.window()
         tab = self.tab(window)
         self.no_files(tab)
@@ -391,12 +392,12 @@ class RunTests(SkillsCase):
         self.step(tab, row, lambda step: step.forget_button.get_visible())
         note, = self.notes.every()
         self.step(tab, row, lambda step: step.forget_button.get_visible()).forget_button.emit('clicked')
-        self.notes.change(note['id'], 'Sizes in cm.', 'Sizes in mm.', PERSON)
+        self.notes.change(note['id'], EVERYWHERE, 'Sizes in cm.', 'Sizes in mm.', PERSON)
         response(self.asked.pop(), 'forget')  # asked with the words it had
         self.step(tab, row, lambda step: step.state.get_text() == 'Changed since' and not step.forget_button.get_visible())
         self.assertEqual([each['words'] for each in self.notes.every()], ['Sizes in mm.'])
         # Reading as it was saved again, it is offered again.
-        self.notes.change(note['id'], 'Sizes in mm.', 'Sizes in cm.', PERSON)
+        self.notes.change(note['id'], EVERYWHERE, 'Sizes in mm.', 'Sizes in cm.', PERSON)
         self.step(tab, row, lambda step: step.forget_button.get_visible())
 
     def test_open_session_opens_the_session_the_note_was_saved_in(self):
@@ -442,7 +443,7 @@ class InTheActivityTests(AgentCase):
         self.addCleanup(self.close_activity)
 
     def test_the_activity_window_shows_them_and_opens_the_page(self):
-        self.storage.db.notes.add('Sizes in cm.', None, PERSON)
+        self.storage.db.notes.add('Sizes in cm.', EVERYWHERE, PERSON)
         session = self.agent_session()
         window, _tab = self.window()
         activity = self.activity(window)

@@ -33,6 +33,8 @@ MARKUP = '<b>&amp; “all”</b>'
 KEEPS = 'This session keeps its folders, model, tools and instructions.'
 USES = 'Its next runs use the collections of {}.'
 NO_LONGER = 'Its next runs no longer use the collections of {}.'
+SENT = 'Its next runs are sent the notes of {}.'
+NOT_SENT = 'Its next runs are no longer sent the notes of {}.'
 GOES_ON = 'The run under way goes on with what it began with.'
 HORIZONTAL = Gtk.Orientation.HORIZONTAL
 
@@ -54,6 +56,16 @@ class SentenceTests(unittest.TestCase):
                     self.assertEqual(sentences({**effects, 'searches': False}), [])  # an agent that searches none is told of none
                     self.assertEqual(sorted(found), sorted(expected))
                     self.assertEqual(found[:1], expected[:1])
+        # An agent with memory is told of the notes too, of a side that has some (WP-438); one without, and a chat, never.
+        noted, none = ({'id': name, 'name': name, 'collections': 0, 'notes': count} for name, count in (('Noted', 3), ('None', 0)))
+        for old, new, expected in ((None, noted, [KEEPS, SENT.format('Noted')]), (noted, none, [KEEPS, NOT_SENT.format('Noted')]),
+                                   (none, None, []), ({**noted, 'name': 'Old'}, noted, [KEEPS, SENT.format('Noted'),
+                                                                                        NOT_SENT.format('Old')])):
+            with self.subTest(old=old, new=new):
+                effects = {'kind': 'agent', 'from': old, 'to': new, 'unfinished': False, 'searches': False}
+                self.assertEqual(sentences({**effects, 'remembers': True}), expected)
+                self.assertEqual(sentences({**effects, 'remembers': False}), [])
+                self.assertEqual(sentences({**effects, 'kind': 'chat', 'remembers': True}), [])
         # A member that is not given says nothing.
         self.assertEqual(sentences({'kind': 'agent', 'from': {'id': 'a', 'name': 'A'}, 'to': {'id': 'b', 'name': 'B'}}), [])
 

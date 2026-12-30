@@ -7,6 +7,7 @@ from gi.repository import Gdk
 
 from src.agent import saved
 from src.engine import events as ev
+from src.notes_store import EVERYWHERE
 from src.tools import policy
 from src.tools.types import REMEMBER, WRITE, Keeps, Risk
 from src.widgets.approval_card import ApprovalCard
@@ -59,7 +60,7 @@ class CardTests(unittest.TestCase):
 class TabTests(SkillsCase):
     def test_the_switch_is_kept_with_the_tab_s_choices_and_its_runs_go_by_it(self):
         engine = self.runtime.engine
-        self.storage.db.notes.add('Sizes in cm.', None, 'person')
+        self.storage.db.notes.add('Sizes in cm.', EVERYWHERE, 'person')
         engine.set_role({'name': 'orchestrator', 'hostId': self.storage.get_all_hosts()[0]['id'], 'model': 'test'})
         stored = engine.put_agent({'document': {'format': 1, 'name': 'Forgetful', 'memory': {'on': False}}})['agent']
         tab = self.tab()
@@ -99,7 +100,7 @@ class TabTests(SkillsCase):
             'request': {'kind': 'agent', 'tools': ['kit_read'], 'skills': {'on': False}}}})
         old = self.reopen(window, session)
         pump_until(lambda: not old.tools_unread() and not old.memory_switch.get_active(), timeout=WAIT)
-        self.storage.db.notes.add('Sizes in cm.', None, 'person')
+        self.storage.db.notes.add('Sizes in cm.', EVERYWHERE, 'person')
         self.assertNotIn('Sizes in cm.', self.ran(old, 'Go on.'))
         self.show_panel(old, 'memory')
         old.memory_switch.set_active(True)

@@ -216,14 +216,16 @@ class ToolSet:
             return self
         return ToolSet(list(self._tools.values()), self._validators, self._off, self._held - found, self._sources)
 
-    def putting(self, tools: Iterable[Tool]) -> 'ToolSet':
+    def putting(self, tools: Iterable[Tool], validators: Optional[dict] = None) -> 'ToolSet':
         """This set with each of `tools` in place of its tool of the same name, on, off or held back as that one was,
         its validator and source kept (an agent's loop's own tools in place of their placeholders, WP-257); a tool
-        the set does not hold is left out."""
+        the set does not hold is left out. `validators`, by name, are of those whose schema takes what their placeholder's
+        does not (`tools.memory.Remember`)."""
         given = {tool.name: tool for tool in tools if tool.name in self._tools}
         if not given:
             return self
-        return ToolSet([given.get(name, tool) for name, tool in self._tools.items()], self._validators, self._off,
+        return ToolSet([given.get(name, tool) for name, tool in self._tools.items()],
+                       {**self._validators, **{name: made for name, made in (validators or {}).items() if name in given}}, self._off,
                        self._held, self._sources)
 
     def holding(self, names: Iterable[str]) -> 'ToolSet':
