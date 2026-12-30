@@ -451,6 +451,69 @@ def _delayed(function, seconds):
     return delayed
 
 
+class _Waited(threading.Condition):
+    """The condition of MCP over HTTP's door (`src.mcp.http.Door`), which also says whether the door's thread waits in
+    it: waiting with no poke kept, the door has looked at all it was asked to and is idle. Both are read and written
+    with the condition held."""
+    waiting = False
+
+    def wait(self, timeout=None):
+        self.waiting = True
+        try:
+            return super().wait(timeout)
+        finally:
+            self.waiting = False
+
+
+# The settings' keys the daemon was told a change of (`Daemon._settings_changed`), each with how often.
+_TOLD = threading.Condition()
+_told: dict = {}
+
+
+def door_watched(daemon_module):
+    """So that a test can change the keyring with nothing still on its way to the door: the door's condition says when
+    it is idle, and each change of a setting the daemon was told is counted once the daemon has acted on it. Else a
+    look asked for by a setting's change and not yet made would find the keyring as the test left it a moment later
+    (CI on `bf66a68`, `test_a_keyring_that_answers_again…`)."""
+    from src.mcp import http as mcp_http
+    made, told = mcp_http.Door.__init__, daemon_module.Daemon._settings_changed
+
+    def init(self, *args, **kwargs):
+        made(self, *args, **kwargs)
+        self._cond = _Waited()  # before `start`: the thread reads it as it runs
+
+    def settings_changed(self, item):
+        try:
+            told(self, item)
+        finally:
+            with _TOLD:
+                for key in (item.get('params') or {}).get('keys') or ():
+                    _told[key] = _told.get(key, 0) + 1
+                _TOLD.notify_all()
+    mcp_http.Door.__init__ = init
+    daemon_module.Daemon._settings_changed = settings_changed
+
+
+def _told_of(key, before, seconds=5.0):
+    """Wait until the daemon has acted on a change of `key` told after `before` of them; no longer than `seconds`,
+    for a value that was the one stored already."""
+    with _TOLD:
+        _TOLD.wait_for(lambda: _told.get(key, 0) > before, seconds)
+
+
+def _door_idle(daemon, seconds=5.0):
+    """Wait until the daemon's door, if it has one, has looked at all it was asked to."""
+    door = getattr(daemon, 'door', None)
+    if door is None or not isinstance(door._cond, _Waited):
+        return
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        with door._cond:
+            if door._cond.waiting and not door._poked:
+                return
+        time.sleep(0.005)
+
+
 def methods(daemon):
     from src.daemon import PR_GET_DUMPABLE
     from src.engine import reaper
@@ -543,8 +606,15 @@ def methods(daemon):
         return {}
 
     def setting(_caller, params):
-        # A setting, as the window's preferences set it.
-        daemon.runtime.context.storage.db.settings.set(params['key'], params['value'])
+        # A setting, as the window's preferences set it. One of MCP over HTTP's is answered once the daemon has
+        # poked its door for it, so that what the test does next comes after.
+        from src.settings_registry import MCP_HTTP, MCP_HTTP_PORT
+        key = params['key']
+        with _TOLD:
+            before = _told.get(key, 0)
+        daemon.runtime.context.storage.db.settings.set(key, params['value'])
+        if key in (MCP_HTTP, MCP_HTTP_PORT):
+            _told_of(key, before)
         return {}
 
     def keyring(_caller, params):
@@ -553,6 +623,7 @@ def methods(daemon):
         keys = daemon.runtime.context.credentials
         state = params.get('state')
         if state is not None:
+            _door_idle(daemon)  # nothing asked of the door before is still to be looked at
             keys.refusing = None if state == 'available' else state
         return {'reads': keys.token_reads, 'kept': keys.token is not None, 'skillsmp': keys.skillsmp is not None}
 
@@ -651,6 +722,7 @@ def main(argv):
         from src.engine import attach
         attach.RUN_USER = options.run_user
     from src import daemon
+    door_watched(daemon)
     daemon.attach.BUILD = options.build
     if options.ignore_exit:
         daemon.Daemon.exit_asked = lambda self, caller, params: {'exiting': True, 'version': self.version,
