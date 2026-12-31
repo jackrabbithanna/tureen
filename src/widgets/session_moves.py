@@ -71,6 +71,8 @@ def sentences(effects: dict, keeps: bool = True) -> List[str]:
             said.append(_('Its next runs go by the approval rules of {project}.').format(project=visible_line(new['name'])))
         if old.get('rules'):
             said.append(_('Its next runs no longer go by the approval rules of {project}.').format(project=visible_line(old['name'])))
+    if effects.get('plan'):
+        said.append(_('It works on the project plan {plan} now, and will work on none.').format(plan=visible_line(effects['plan']['name'])))
     if not said:
         return []
     if effects.get('unfinished'):

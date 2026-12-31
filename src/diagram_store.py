@@ -13,11 +13,10 @@ import time
 from typing import Any, Callable, Iterable, List, Optional
 
 from .diagrams.settings import SOURCE_LIMIT
-from .run_store import MOST_DOCUMENT_BYTES
 from .store_common import Repository
 
 MOST_CHARACTERS = SOURCE_LIMIT
-MOST_BYTES = MOST_DOCUMENT_BYTES
+MOST_BYTES = 64 * 1024
 MOST_VERSIONS = 50
 MOST_DIAGRAMS = 50
 MIGRATION = '''

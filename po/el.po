@@ -13297,9 +13297,62 @@ msgstr "Δεν υπάρχει τέτοιος πράκτορας."
 msgid "{field}: another project is named {name}."
 msgstr "{field}: ένα άλλο έργο ονομάζεται {name}."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another plan of this project is named {name}."
+msgstr "Ένα άλλο σχέδιο αυτού του έργου ονομάζεται {name}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project has {most} plans that are not finished, which is the most it "
+"may have. Mark one as finished or delete one first."
+msgstr ""
+"Αυτό το έργο έχει {most} σχέδια που δεν έχουν ολοκληρωθεί, και δεν μπορεί να"
+" έχει περισσότερα. Σημειώστε πρώτα ένα ως ολοκληρωμένο ή διαγράψτε ένα."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This plan would be {size} bytes long, and a plan may have at most {most}, so"
+" nothing was saved. Move some of its sections to a plan of their own, and "
+"link to that from this one, as plan:N with its number."
+msgstr ""
+"Αυτό το σχέδιο θα είχε μήκος {size} byte, και ένα σχέδιο μπορεί να έχει έως "
+"{most}, οπότε δεν αποθηκεύτηκε τίποτα. Μεταφέρετε κάποιες ενότητές του σε "
+"δικό τους σχέδιο και βάλτε εδώ σύνδεσμο προς αυτό, ως plan:N με τον αριθμό "
+"του."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Version {version} of this plan was written since, so nothing was saved."
+msgstr ""
+"Η έκδοση {version} αυτού του σχεδίου γράφτηκε στο μεταξύ, οπότε δεν "
+"αποθηκεύτηκε τίποτα."
+
+#: src/engine/project_plans.py
+msgid "The plan was cleared in this version, so it has no text."
+msgstr "Το σχέδιο εκκαθαρίστηκε σε αυτή την έκδοση, οπότε δεν έχει κείμενο."
+
+#: src/engine/project_plans.py
+msgid ""
+"Runs that work on this plan are not finished, so it cannot be deleted yet. "
+"You can mark it as finished instead."
+msgstr ""
+"Εκτελέσεις που εργάζονται σε αυτό το σχέδιο δεν έχουν τελειώσει, οπότε δεν "
+"μπορεί να διαγραφεί ακόμη. Μπορείτε να το σημειώσετε ως ολοκληρωμένο."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Δεν υπάρχει τέτοιο έργο."
+
+#: src/engine/projects.py
+msgid "There is no such plan."
+msgstr "Δεν υπάρχει τέτοιο σχέδιο."
+
+#: src/engine/projects.py
+msgid "A session works only on a plan of the project it is in."
+msgstr "Μια συνεδρία εργάζεται μόνο σε σχέδιο του έργου στο οποίο βρίσκεται."
 
 #: src/engine/projects.py
 #, python-brace-format
@@ -20567,6 +20620,13 @@ msgid_plural "Its {n} approval rules are deleted with it."
 msgstr[0] "Ο {n} κανόνας έγκρισής του διαγράφεται μαζί του."
 msgstr[1] "Οι {n} κανόνες έγκρισής του διαγράφονται μαζί του."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} plan is deleted with it."
+msgid_plural "Its {n} plans are deleted with it."
+msgstr[0] "Το {n} σχέδιό του διαγράφεται μαζί του."
+msgstr[1] "Τα {n} σχέδιά του διαγράφονται μαζί του."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -21027,6 +21087,12 @@ msgstr "Οι επόμενες εκτελέσεις της ακολουθούν �
 #, python-brace-format
 msgid "Its next runs no longer go by the approval rules of {project}."
 msgstr "Οι επόμενες εκτελέσεις της δεν ακολουθούν πλέον τους κανόνες έγκρισης του {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "It works on the project plan {plan} now, and will work on none."
+msgstr ""
+"Εργάζεται τώρα στο σχέδιο έργου {plan} και δεν θα εργάζεται πια σε κανένα."
 
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."

@@ -27,7 +27,7 @@ from . import records as rec
 from .errors import invalid
 # The notices, kept where a client reads them without this module.
 from .names import (CHANGES, CHANGES_REVERTED, CLEARED_BY_AGENT, CLEARED_BY_PERSON, COLLECTIONS_CHANGED, FOLDERS_CHANGED, HOSTS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, MODELS_CHANGED,  # noqa: F401
-                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, PLAN_USE, NOTES_CHANGED, PROJECTS_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
+                    AGENTS_CHANGED, IMPORT_WAITING, MESSAGE, PLAN_ASK, PLAN_USE, NOTES_CHANGED, PROJECT_PLANS_CHANGED, PROJECTS_CHANGED, RECIPES_CHANGED, SERVERS_CHANGED, SESSIONS_CHANGED,
                     SETTINGS_CHANGED, SKILLS_CHANGED, STORAGE_FAILED, TOOLS_CHANGED)
 from .names import SESSION_FAILED, SESSION_QUEUED, SESSION_STATES, SESSION_WAITING, SESSION_WORKING
 
@@ -73,6 +73,9 @@ MOVED_PROJECT = {'oneOf': [{'type': 'null'}, {
     'type': 'object', 'properties': {'id': ID, 'name': {'type': 'string'}, 'collections': COUNT, 'notes': COUNT,
                                        'rules': COUNT},
     'required': ['id', 'name', 'collections', 'notes', 'rules'], 'additionalProperties': False}]}
+# How a project plan is sent to the runs of the session that works on it (`project_store.SENT`, written out as `CHANGE_REASONS` is, a test holding the two
+# together).
+PLAN_SENT = {'enum': ['automatic', 'whole', 'sections']}
 TOKENS = dict(COUNT, maximum=rec.TOKENS_MOST)
 # Where a model's list is read from: a chat's, a decision's, an image's or an embedding's.
 MODEL_KINDS = ('chat', 'decision', 'image', 'embedding')
@@ -105,12 +108,13 @@ DEFS: dict = {
     # Records. `projectId` is the project a session or a draft is in (`engine.projects`), null for none; `state` what a
     # session's newest run makes of it (`session_states`), null for none, and `ahead`, which `sessions/get` alone gives, how
     # many queued runs begin before its queued one. `removedAt`, which `sessions/list` with `projectId` alone gives: when the activity's
-    # sweep removes it (WP-442).
+    # sweep removes it (WP-442). `planId` is the plan of that project it works on (`engine.project_plans`), null for none, and `planSent` how that is
+    # sent, `automatic` for none; neither is there for a command an agent started, which is told of no plan (`calls._unplanned`).
     'Session': _object({'contextId': ID, 'kind': ID, 'title': {'type': 'string'}, 'isPinned': {'type': 'boolean'},
                         'origin': {'enum': [*ORIGINS, QUICK]}, 'settings': {'type': 'object'},
                         'createdAt': TIME, 'updatedAt': TIME,
                         'planApproval': {'oneOf': [{'type': 'null'}, _ref('PlanApproval')]}, 'projectId': NULL_ID,
-                        'state': SESSION_STATE}, {'ahead': COUNT, 'removedAt': TIME, 'asks': {'type': 'array', 'items': {'type': 'object'}}}),
+                        'state': SESSION_STATE}, {'planId': NULL_ID, 'planSent': PLAN_SENT, 'ahead': COUNT, 'removedAt': TIME, 'asks': {'type': 'array', 'items': {'type': 'object'}}}),
     # A session's approval of its plan (step 12, WP-285): when, in which run, and which version of the plan document
     # (WP-331; not there for steps approved with no document); its text is `sessions/plan`'s.
     'PlanApproval': _object({'at': TIME, 'taskId': {'oneOf': [{'type': 'null'}, ID]}},
@@ -162,9 +166,9 @@ DEFS: dict = {
                       'settings': {'type': 'object'}, 'targets': {'type': 'array'},
                       'attachments': {'type': 'array', 'items': _ref('Attachment')},
                       'revision': {'type': 'integer', 'minimum': 0}, 'updatedAt': TIME, 'projectId': NULL_ID},
-                     {'contextId': ID}),
+                     {'contextId': ID, 'planId': NULL_ID, 'planSent': PLAN_SENT}),
     'DraftIn': _object({'id': ID, 'mode': {'enum': list(DRAFT_MODES)}, 'revision': {'type': 'integer', 'minimum': 0}},
-                       {'contextId': ID, 'projectId': NULL_ID, 'text': {'type': 'string'}, 'settings': {'type': 'object'},
+                       {'contextId': ID, 'projectId': NULL_ID, 'planId': NULL_ID, 'planSent': PLAN_SENT, 'text': {'type': 'string'}, 'settings': {'type': 'object'},
                         'targets': {'type': 'array'}, 'attachments': {'type': 'array', 'items': ID}}),
     # Each call's params and result.
     'sessions/get#params': _object({'contextId': ID}, {'asksOf': _object({'hostId': ID, 'model': ID}, {'role': ID, 'leads': {'const': 'compact'}})}),
@@ -189,7 +193,7 @@ DEFS: dict = {
     'sessions/moveEffects#params': {**_object({'projectId': NULL_ID}, {'contextId': ID, 'draftId': ID}),
                                     'minProperties': 2, 'maxProperties': 2},
     'sessions/moveEffects#result': _object({'kind': ID, 'from': MOVED_PROJECT, 'to': MOVED_PROJECT, 'searches': FLAG,
-                                              'remembers': FLAG, 'unfinished': FLAG}),
+                                              'remembers': FLAG, 'unfinished': FLAG}, {'plan': _ref('ProjectPlanName')}),
     'sessions/attention#params': _object({}),
     'sessions/attention#result': _object({'sessions': {'type': 'array', 'items': _object(
         {'contextId': ID, 'title': TEXT, 'kind': {'enum': [*LISTED, *ACTIVITY_KINDS]}, 'origin': {'enum': ORIGINS},
@@ -205,7 +209,7 @@ DEFS: dict = {
                                                                  'propertyNames': {'enum': list(SESSION_PARTS)}},
                                                              'origin': {'enum': ORIGINS},
                                                              'planAgain': {'const': True},
-                                                             'projectId': NULL_ID}),
+                                                             'projectId': NULL_ID, 'planId': NULL_ID, 'planSent': PLAN_SENT}),
                                'minProperties': 2},
     'sessions/update#result': _ref('Session'),
     'sessions/deleteAll#params': _object({}, {'kinds': KINDS, 'until': TIME}),
@@ -737,7 +741,7 @@ DEFS.update({
 })
 
 # Projects (`engine.projects`, step 23): one as a list shows it, `lastActiveAt` when a session of it was last active, and
-# whole, with how many sessions, drafts with no session and collections are in it and how many notes are its own (`counts`; `notes` only for a caller that may list them). `projects/put` changes
+# whole, with how many sessions, drafts with no session and collections are in it and how many notes are its own (`counts`; `notes` and `plans` only for a caller that may list the notes). `projects/put` changes
 # of `defaults` what it names, null clearing it (`engine.project_defaults`, which says their form and checks it by hand, so that a
 # refusal names the member). A folder is a path as the daemon sees it, and `homeConfirmed` the second confirmation the home folder needs, as
 # `folders/add` has it. `folders` and `collectionIds` are the whole of them; `addFolders`, `removeFolders` and their like for collections
@@ -758,7 +762,7 @@ DEFS.update({
     'Project': _object({**PROJECT_ROW, 'defaults': {'type': 'object'},
                         'counts': _object({name: {'type': 'integer', 'minimum': 0}
                                            for name in ('sessions', 'drafts', 'collections')},
-                                          {'notes': COUNT, 'rules': COUNT})}, {'description': TEXT}),
+                                          {'notes': COUNT, 'rules': COUNT, 'plans': COUNT})}, {'description': TEXT}),
     'projects/list#params': _object({}),
     'projects/list#result': _object({'projects': {'type': 'array', 'items': _ref('ProjectRow')}}),
     'projects/get#params': {'oneOf': [_object({'id': ID}), _object({'name': NAME})]},
@@ -800,6 +804,57 @@ DEFS.update({
         'branch': {'type': ['string', 'null']}, 'head': TEXT, 'files': COUNT,
         'names': {'type': 'array', 'maxItems': PROJECT_FILES, 'items': TEXT}})]},
     PROJECTS_CHANGED: _object({'projectIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
+})
+
+# The plans of a project (`engine.project_plans`, step 25, WP-465): one as a list shows it, whole, and a version of its document. `approved` is the person's approval of
+# one version, with the version of each diagram it shows and the revision of each task there was. A section for every agent is kept by its heading
+# (`plan_sections.Sections.keep`), and given back as it is to take it out.
+PLAN_NUMBER = {'type': 'integer', 'minimum': 1}
+PROJECT_PLAN_ROW = {
+    'id': ID, 'projectId': ID, 'number': PLAN_NUMBER, 'name': NAME, 'createdAt': TIME, 'updatedAt': TIME, 'finishedAt': NULL_TIME,
+    'newest': {'oneOf': [{'type': 'null'}, _object({'version': PLAN_NUMBER, 'at': TIME, 'size': COUNT})]},
+    'approved': {'oneOf': [{'type': 'null'}, _object({
+        'version': PLAN_NUMBER, 'at': TIME, 'diagrams': {'type': 'object', 'additionalProperties': PLAN_NUMBER},
+        'tasks': {'type': 'object', 'additionalProperties': PLAN_NUMBER}})]},
+    'sessions': COUNT}
+PROJECT_PLAN_VERSION = {'version': PLAN_NUMBER, 'at': TIME, 'size': COUNT, 'author': {'enum': ['agent', 'person', 'copied', 'file']}, 'seen': FLAG,
+                        'links': {'type': 'array', 'items': COUNT}}
+PROJECT_PLAN_FROM = {'fileName': TEXT, 'contextId': ID, 'taskId': ID}
+KEPT_SECTION = _object({'words': TEXT, 'above': WORDS}, {'alike': {'const': True}, 'place': COUNT, 'of': PLAN_NUMBER, 'text': TEXT})
+DEFS.update({
+    'ProjectPlanName': _object({'id': ID, 'number': PLAN_NUMBER, 'name': NAME}),
+    'ProjectPlanRow': _object(PROJECT_PLAN_ROW),
+    'ProjectPlanVersion': _object(PROJECT_PLAN_VERSION, PROJECT_PLAN_FROM),
+    'ProjectPlan': _object({
+        **PROJECT_PLAN_ROW,
+        'everyAgent': {'type': 'array', 'items': _object({'section': KEPT_SECTION, 'state': {'enum': ['found', 'gone', 'lost']}},
+                                                         {'name': NAME, 'tokens': COUNT})},
+        'linksTo': {'type': 'array', 'items': _ref('ProjectPlanName')}, 'linkedFrom': {'type': 'array', 'items': _ref('ProjectPlanName')},
+        'versions': {'type': 'array', 'items': _ref('ProjectPlanVersion')}}),
+    'projectPlans/list#params': _object({'projectId': ID}),
+    'projectPlans/list#result': _object({'plans': {'type': 'array', 'items': _ref('ProjectPlanRow')}}),
+    'projectPlans/get#params': _object({'id': ID}),
+    'projectPlans/get#result': _ref('ProjectPlan'),
+    'projectPlans/put#params': {'oneOf': [
+        _object({'projectId': ID, 'name': TEXT}),
+        _object({'id': ID}, {'name': TEXT, 'finished': FLAG, 'removeEveryAgent': {'type': 'array', 'items': KEPT_SECTION},
+                             'addEveryAgent': _object({'version': PLAN_NUMBER, 'names': {'type': 'array', 'items': NAME, 'minItems': 1}})})]},
+    'projectPlans/put#result': _object({'plan': _ref('ProjectPlan'), 'created': FLAG}),
+    'projectPlans/delete#params': _object({'id': ID}),
+    'projectPlans/delete#result': _object({'deleted': FLAG}),
+    'projectPlans/version#params': _object({'id': ID}, {'version': PLAN_NUMBER}),
+    'projectPlans/version#result': {'oneOf': [{'type': 'null'}, _object({
+        **PROJECT_PLAN_VERSION, 'text': TEXT, 'sections': {'type': 'array', 'items': _object(
+            {'level': {'type': 'integer', 'minimum': 0, 'maximum': 6}, 'words': TEXT, 'name': TEXT, 'tokens': COUNT})}}, PROJECT_PLAN_FROM)]},
+    'projectPlans/write#params': _object({'id': ID, 'text': TEXT, 'from': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}}),
+    'projectPlans/write#result': _object({'version': {'oneOf': [{'type': 'null'}, _ref('ProjectPlanVersion')]}, 'written': FLAG}),
+    'projectPlans/restore#params': _object({'id': ID, 'version': PLAN_NUMBER}),
+    'projectPlans/restore#result': _object({'version': _ref('ProjectPlanVersion'), 'written': FLAG}),
+    'projectPlans/approve#params': _object({'id': ID, 'version': PLAN_NUMBER}),
+    'projectPlans/approve#result': _object({'plan': _ref('ProjectPlanRow')}),
+    'projectPlans/takeBack#params': _object({'id': ID}),
+    'projectPlans/takeBack#result': _object({'plan': _ref('ProjectPlanRow')}),
+    PROJECT_PLANS_CHANGED: _object({'projectId': ID, 'planIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
 # Skills (`engine.skills`, step 13). Outside a project, one is named by its place, its name and, in a further folder the
@@ -1598,6 +1653,9 @@ CALLS = {
     'projects/list': 'list_projects', 'projects/get': 'get_project', 'projects/put': 'put_project',
     'projects/delete': 'delete_project', 'projects/usedFolders': 'used_folders', 'projects/fromFolders': 'projects_from_folders',
     'projects/overview': 'project_overview', 'projects/repository': 'project_repository',
+    'projectPlans/list': 'list_project_plans', 'projectPlans/get': 'get_project_plan', 'projectPlans/put': 'put_project_plan',
+    'projectPlans/delete': 'delete_project_plan', 'projectPlans/version': 'project_plan_version', 'projectPlans/write': 'write_plan_version',
+    'projectPlans/restore': 'restore_plan_version', 'projectPlans/approve': 'approve_plan_version', 'projectPlans/takeBack': 'take_back_plan_version',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
     'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
     'skills/check': 'check_skills', 'skills/preview': 'preview_skill',
@@ -1709,9 +1767,15 @@ def session(row: Optional[dict]) -> Optional[dict]:
     return {'contextId': row['id'], 'kind': row['kind'], 'title': row['title'], 'isPinned': bool(row['is_pinned']),
             'origin': row['origin'], 'settings': settings, 'createdAt': rec.timestamp(row['created_at']),
             'updatedAt': rec.timestamp(row['updated_at']), 'planApproval': plan_approval(row.get('plan_approval')),
-            'projectId': row.get('project_id'), 'state': row['state'],
+            'projectId': row.get('project_id'), 'planId': row['plan_id'],
+            'planSent': plan_sent(row), 'state': row['state'],
             **({'ahead': row['ahead']} if row.get('ahead') is not None else {}),
             **({'removedAt': rec.timestamp(row['removed_at'])} if row.get('removed_at') is not None else {})}
+
+
+def plan_sent(row: dict) -> str:
+    """How the project plan a session or a draft works on is sent, from its row: what was chosen of a plan deleted since is not said."""
+    return row['plan_sent'] if row['plan_id'] else 'automatic'
 
 
 def plan_approval(value: Any) -> Optional[dict]:
@@ -1849,7 +1913,7 @@ def read_capabilities(value: dict) -> Capabilities:
 
 class Part:
     """What the parts of `Engine` that make Tureen's own calls use of it (`sessions`, `drafts`, `artifacts`,
-    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `projects`, `skills`, `skillsmp`, `tools`)."""
+    `hosts`, `models`, `jobs`, `settings`, `rules`, `roles`, `recipes`, `agents`, `projects`, `project_plans`, `skills`, `skillsmp`, `tools`)."""
     storage: Any
     context: Any
     run_store: Any
@@ -1859,6 +1923,7 @@ class Part:
     recipe_store: Any
     agent_store: Any
     project_store: Any
+    project_plan_store: Any
     instructions_store: Any
     skill_store: Any
     server_store: Any

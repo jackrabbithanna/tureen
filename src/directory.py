@@ -61,7 +61,8 @@ log = logging.getLogger(__name__)
 
 # Notices a view may follow by name, and what its callback is given.
 SIGNALS = ('command-plan', 'plan', 'hosts', 'models', 'settings', 'rules', 'roles', 'jobs', 'knowledge', 'storage', 'tools', 'recipes',
-           'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings', 'messages', 'changes', 'notes', 'projects')
+           'agents', 'servers', 'http', 'folders', 'imports', 'skills', 'model_settings', 'messages', 'changes', 'notes', 'projects',
+           'project-plans')
 # The profiles whose allowed models the `roles` notice names once attached again (`settings_descriptors.PROFILES`).
 PROFILES = ('tab', 'cli', 'mcp', 'agent')
 # The `jobs` notice given once attached again (`restart`).
@@ -533,6 +534,8 @@ class Directory:
         `notes` with nothing, when a note agents keep between sessions was kept, changed, moved or forgotten, by an agent, by
         this window or another.
         `projects` with nothing, once the projects were read again (`reload_projects`).
+        `project-plans` with `notifications/projectPlans/list_changed`'s `{projectId, planIds}`, when plans of a project, or which sessions work on
+        them, changed.
         `model_settings` with a host's id and a model, when this window changed the model's own settings
         (`model_settings_changed`): the engine sends no notice of those.
         Once attached again, `settings`, `rules`, `roles`, `servers`, `folders`, `skills` and `notes` are told as if everything
@@ -591,6 +594,8 @@ class Directory:
             self._emit('agents', params['agentIds'])
         elif method == own.PROJECTS_CHANGED:
             self.reload_projects()
+        elif method == own.PROJECT_PLANS_CHANGED:
+            self._emit('project-plans', params)
         elif method == own.SERVERS_CHANGED:
             self._emit('servers', params['serverIds'])
         elif method == own.FOLDERS_CHANGED:

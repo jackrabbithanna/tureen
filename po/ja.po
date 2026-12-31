@@ -13014,9 +13014,54 @@ msgstr "そのようなエージェントはありません。"
 msgid "{field}: another project is named {name}."
 msgstr "{field}: 別のプロジェクトの名前が {name} です。"
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another plan of this project is named {name}."
+msgstr "このプロジェクトの別の計画の名前が {name} です。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project has {most} plans that are not finished, which is the most it "
+"may have. Mark one as finished or delete one first."
+msgstr "このプロジェクトには終わっていない計画が {most} 件あり、これが上限です。先にいずれかを完了にするか、削除してください。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This plan would be {size} bytes long, and a plan may have at most {most}, so"
+" nothing was saved. Move some of its sections to a plan of their own, and "
+"link to that from this one, as plan:N with its number."
+msgstr ""
+"この計画は {size} バイトになりますが、計画の上限は {most} "
+"バイトのため、何も保存されませんでした。一部のセクションを別の計画に移し、この計画からその番号を使って plan:N としてリンクしてください。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Version {version} of this plan was written since, so nothing was saved."
+msgstr "その後この計画のバージョン {version} が書かれたため、何も保存されませんでした。"
+
+#: src/engine/project_plans.py
+msgid "The plan was cleared in this version, so it has no text."
+msgstr "このバージョンで計画が消去されたため、テキストがありません。"
+
+#: src/engine/project_plans.py
+msgid ""
+"Runs that work on this plan are not finished, so it cannot be deleted yet. "
+"You can mark it as finished instead."
+msgstr "この計画に取り組む実行がまだ終わっていないため、まだ削除できません。代わりに完了にできます。"
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "そのようなプロジェクトはありません。"
+
+#: src/engine/projects.py
+msgid "There is no such plan."
+msgstr "そのような計画はありません。"
+
+#: src/engine/projects.py
+msgid "A session works only on a plan of the project it is in."
+msgstr "セッションは、それが属するプロジェクトの計画にだけ取り組みます。"
 
 #: src/engine/projects.py
 #, python-brace-format
@@ -20191,6 +20236,12 @@ msgid "Its {n} approval rule is deleted with it."
 msgid_plural "Its {n} approval rules are deleted with it."
 msgstr[0] "このプロジェクトの承認ルール {n} 件も一緒に削除されます。"
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} plan is deleted with it."
+msgid_plural "Its {n} plans are deleted with it."
+msgstr[0] "このプロジェクトの計画 {n} 件も一緒に削除されます。"
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20633,6 +20684,11 @@ msgstr "次の実行からは {project} の承認ルールに従います。"
 #, python-brace-format
 msgid "Its next runs no longer go by the approval rules of {project}."
 msgstr "次の実行からは {project} の承認ルールに従わなくなります。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "It works on the project plan {plan} now, and will work on none."
+msgstr "現在はプロジェクト計画 {plan} に取り組んでいますが、今後はどの計画にも取り組みません。"
 
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."

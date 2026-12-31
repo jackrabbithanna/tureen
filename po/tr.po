@@ -13220,9 +13220,62 @@ msgstr "Böyle bir ajan yok."
 msgid "{field}: another project is named {name}."
 msgstr "{field}: başka bir projenin adı {name}."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another plan of this project is named {name}."
+msgstr "Bu projenin başka bir planının adı {name}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project has {most} plans that are not finished, which is the most it "
+"may have. Mark one as finished or delete one first."
+msgstr ""
+"Bu projede bitmemiş {most} plan var; daha fazlası olamaz. Önce birini bitti "
+"olarak işaretleyin veya silin."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This plan would be {size} bytes long, and a plan may have at most {most}, so"
+" nothing was saved. Move some of its sections to a plan of their own, and "
+"link to that from this one, as plan:N with its number."
+msgstr ""
+"Bu plan {size} bayt uzunluğunda olurdu; bir plan en çok {most} bayt "
+"olabilir, bu yüzden hiçbir şey kaydedilmedi. Bazı bölümlerini ayrı bir plana"
+" taşıyın ve bu plandan numarasıyla plan:N biçiminde ona bağlantı verin."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Version {version} of this plan was written since, so nothing was saved."
+msgstr ""
+"Bu arada bu planın {version}. sürümü yazıldı, bu yüzden hiçbir şey "
+"kaydedilmedi."
+
+#: src/engine/project_plans.py
+msgid "The plan was cleared in this version, so it has no text."
+msgstr "Plan bu sürümde temizlendi, bu nedenle metni yok."
+
+#: src/engine/project_plans.py
+msgid ""
+"Runs that work on this plan are not finished, so it cannot be deleted yet. "
+"You can mark it as finished instead."
+msgstr ""
+"Bu plan üzerinde çalışan çalıştırmalar bitmedi, bu yüzden plan henüz "
+"silinemez. Bunun yerine bitti olarak işaretleyebilirsiniz."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Böyle bir proje yok."
+
+#: src/engine/projects.py
+msgid "There is no such plan."
+msgstr "Böyle bir plan yok."
+
+#: src/engine/projects.py
+msgid "A session works only on a plan of the project it is in."
+msgstr ""
+"Bir oturum yalnızca içinde bulunduğu projenin bir planı üzerinde çalışır."
 
 #: src/engine/projects.py
 #, python-brace-format
@@ -20489,6 +20542,13 @@ msgid_plural "Its {n} approval rules are deleted with it."
 msgstr[0] "Projenin {n} onay kuralı da onunla birlikte silinir."
 msgstr[1] "Projenin {n} onay kuralı da onunla birlikte silinir."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} plan is deleted with it."
+msgid_plural "Its {n} plans are deleted with it."
+msgstr[0] "Projenin {n} planı da onunla birlikte silinir."
+msgstr[1] "Projenin {n} planı da onunla birlikte silinir."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20949,6 +21009,13 @@ msgstr "Sonraki çalıştırmaları {project} projesinin onay kurallarına uyar.
 #, python-brace-format
 msgid "Its next runs no longer go by the approval rules of {project}."
 msgstr "Sonraki çalıştırmaları artık {project} projesinin onay kurallarına uymaz."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "It works on the project plan {plan} now, and will work on none."
+msgstr ""
+"Şu anda {plan} proje planı üzerinde çalışıyor; bundan sonra hiçbir plan "
+"üzerinde çalışmayacak."
 
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."

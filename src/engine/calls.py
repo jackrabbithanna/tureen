@@ -219,6 +219,10 @@ OWN_ACCESS = {
     # The plans and the costs are in what `sessions/plan` and `events/read` give anyone. The repository's look starts a program and
     # names files of a folder the caller's run may not have: it writes nothing, and is WRITE so that a marked connection is refused it.
     'projects/overview': READ, 'projects/repository': WRITE,
+    # The plans of a project (step 25): the window's alone, to read as well as to change.
+    'projectPlans/list': WINDOW, 'projectPlans/get': WINDOW, 'projectPlans/put': WINDOW, 'projectPlans/delete': WINDOW,
+    'projectPlans/version': WINDOW, 'projectPlans/write': WINDOW, 'projectPlans/restore': WINDOW, 'projectPlans/approve': WINDOW,
+    'projectPlans/takeBack': WINDOW,
     # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so
     # that no agent's own command switches a skill on, lets its scripts run, removes one or brings one in.
     'skills/list': READ, 'skills/get': READ, 'skills/update': WRITE, 'skills/remove': WRITE,
@@ -287,8 +291,12 @@ def own_methods(engine, holder_of: Callable = lambda caller: None) -> list:
              'projects/list': lambda params, caller: engine.list_projects(params, may_call('notes/list', caller)),
              'projects/get': lambda params, caller: engine.get_project(params, may_call('notes/list', caller)),
              'projects/repository': engine._project_repository,
-             'sessions/get': lambda params, caller: _asks_for(caller, engine.get_session(params)),
-             'collections/cancelSearch': engine._cancel_search, 'sessions/update': engine.update_session,
+             'sessions/get': lambda params, caller: _unplanned(caller, _asks_for(caller, engine.get_session(params))),
+             'sessions/list': lambda params, caller: _unplanned_page(caller, engine.list_sessions(params)),
+             'collections/cancelSearch': engine._cancel_search,
+             'sessions/update': lambda params, caller: _unplanned(caller, engine.update_session(params, caller)),
+             'drafts/get': lambda params, caller: _unplanned(caller, engine.get_draft(params)),
+             'drafts/save': engine.save_draft,
              'roles/set': engine.set_role,
              'roles/clear': engine.clear_role, 'allowedModels/set': engine.set_allowed_models,
              'recipes/check': engine.check_recipe, 'recipes/put': engine.put_recipe,
@@ -318,6 +326,18 @@ def _run_for(caller: Caller, run: Optional[dict]) -> Optional[dict]:
 
 def _page_for(caller: Caller, page: dict) -> dict:
     return {**page, 'runs': [_run_for(caller, run) for run in page['runs']]}
+
+
+def _unplanned(caller: Caller, record: Optional[dict]) -> Optional[dict]:
+    """A session or a draft as this caller is given it: a marked connection, a program an agent started, is told of no plan of a project, so neither
+    that this works on one nor how it is sent."""
+    if record is None or not caller.marked:
+        return record
+    return {name: value for name, value in record.items() if name not in ('planId', 'planSent')}
+
+
+def _unplanned_page(caller: Caller, page: dict) -> dict:
+    return {**page, 'sessions': [_unplanned(caller, session) for session in page['sessions']]}
 
 
 def _asks_for(caller: Caller, session: Optional[dict]) -> Optional[dict]:
@@ -369,10 +389,10 @@ def engine_methods(engine, holder_of: Callable = lambda caller: None) -> list:
 def _change(caller: Caller, notify, item: dict):
     """A change told to a connection: a write the store could not make only to one that may write; an import's
     changes that wait only to a window, whose alone they are to confirm, and so an agent's message to the person and that a
-    note changed, which no marked one is told either."""
-    if item['method'] in (own.STORAGE_FAILED, own.NOTES_CHANGED) and caller.marked:
+    note or a project's plan changed, which no marked one is told either."""
+    if item['method'] in (own.STORAGE_FAILED, own.NOTES_CHANGED, own.PROJECT_PLANS_CHANGED) and caller.marked:
         return
-    if item['method'] in (own.IMPORT_WAITING, own.MESSAGE, own.NOTES_CHANGED) and caller.kind != 'window':
+    if item['method'] in (own.IMPORT_WAITING, own.MESSAGE, own.NOTES_CHANGED, own.PROJECT_PLANS_CHANGED) and caller.kind != 'window':
         return
     notify(item['method'], item['params'])
 

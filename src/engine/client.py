@@ -155,6 +155,9 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On projects.
             'list_projects', 'get_project', 'put_project', 'delete_project', 'used_folders', 'projects_from_folders',
             'project_overview', 'project_repository',
+            # On the plans of a project.
+            'list_project_plans', 'get_project_plan', 'put_project_plan', 'delete_project_plan', 'project_plan_version',
+            'write_plan_version', 'restore_plan_version', 'approve_plan_version', 'take_back_plan_version',
             # On skills outside a project.
             'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'check_skills',
             'preview_skill', 'install_skills', 'discard_skills',
@@ -206,7 +209,7 @@ NOT_MIRRORED = {
     'rule_store': 'A view never opens the store.',
     'recipe_store': 'A view never opens the store.',
     'agent_store': 'A view never opens the store.',
-    'project_store': 'A view never opens the store.',
+    'project_store': 'A view never opens the store.', 'project_plan_store': 'A view never opens the store.',
     'asking': 'What is asked of a project’s models is decided in the engine, and a client has it as an error.',
     'skill_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
@@ -277,6 +280,7 @@ NOT_TAKEN = {
                             "the caller its connection is.",
     ('update_session', 'caller'): "The server's, who asks: a session's settings are a window's to change, or a "
                                   "command's for a command's session; a client is the caller its connection is.",
+    ('save_draft', 'caller'): "The server's, who asks: which plan a draft works on is a window's to say.",
     ('clear_role', 'caller'): 'The same.',
     ('set_allowed_models', 'caller'): 'The same.',
     ('check_recipe', 'caller'): "The server's, who asks: a recipe is checked for the profile its run would have from "
@@ -661,6 +665,35 @@ class EngineClient:
 
     def project_repository(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('projects/repository', params, timeout)
+
+    # On the plans of a project (`engine.project_plans`).
+
+    def list_project_plans(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/list', params, timeout)
+
+    def get_project_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/get', params, timeout)
+
+    def put_project_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/put', params, timeout)
+
+    def delete_project_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/delete', params, timeout)
+
+    def project_plan_version(self, params: Any, timeout: Optional[float] = None) -> Optional[dict]:
+        return self._call('projectPlans/version', params, timeout)
+
+    def write_plan_version(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/write', params, timeout)
+
+    def restore_plan_version(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/restore', params, timeout)
+
+    def approve_plan_version(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/approve', params, timeout)
+
+    def take_back_plan_version(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/takeBack', params, timeout)
 
     # On skills outside a project (`engine.skills`).
 

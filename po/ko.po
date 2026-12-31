@@ -13017,9 +13017,54 @@ msgstr "그런 에이전트가 없습니다."
 msgid "{field}: another project is named {name}."
 msgstr "{field}: 다른 프로젝트의 이름이 {name}입니다."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another plan of this project is named {name}."
+msgstr "이 프로젝트의 다른 계획의 이름이 {name}입니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project has {most} plans that are not finished, which is the most it "
+"may have. Mark one as finished or delete one first."
+msgstr "이 프로젝트에는 끝나지 않은 계획이 {most}개 있으며, 이것이 최대입니다. 먼저 하나를 완료로 표시하거나 삭제하세요."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This plan would be {size} bytes long, and a plan may have at most {most}, so"
+" nothing was saved. Move some of its sections to a plan of their own, and "
+"link to that from this one, as plan:N with its number."
+msgstr ""
+"이 계획은 {size}바이트가 되는데 계획은 최대 {most}바이트까지 가능하므로 아무것도 저장되지 않았습니다. 일부 섹션을 별도의 "
+"계획으로 옮기고 이 계획에서 그 번호를 넣어 plan:N으로 링크하세요."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Version {version} of this plan was written since, so nothing was saved."
+msgstr "그사이 이 계획의 버전 {version}이(가) 작성되어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+msgid "The plan was cleared in this version, so it has no text."
+msgstr "이 버전에서 계획이 지워졌으므로 텍스트가 없습니다."
+
+#: src/engine/project_plans.py
+msgid ""
+"Runs that work on this plan are not finished, so it cannot be deleted yet. "
+"You can mark it as finished instead."
+msgstr "이 계획으로 작업하는 실행이 끝나지 않아 아직 삭제할 수 없습니다. 대신 완료로 표시할 수 있습니다."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "그런 프로젝트가 없습니다."
+
+#: src/engine/projects.py
+msgid "There is no such plan."
+msgstr "그런 계획이 없습니다."
+
+#: src/engine/projects.py
+msgid "A session works only on a plan of the project it is in."
+msgstr "세션은 자신이 속한 프로젝트의 계획으로만 작업합니다."
 
 #: src/engine/projects.py
 #, python-brace-format
@@ -20194,6 +20239,12 @@ msgid "Its {n} approval rule is deleted with it."
 msgid_plural "Its {n} approval rules are deleted with it."
 msgstr[0] "이 프로젝트의 승인 규칙 {n}개도 함께 삭제됩니다."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} plan is deleted with it."
+msgid_plural "Its {n} plans are deleted with it."
+msgstr[0] "이 프로젝트의 계획 {n}개도 함께 삭제됩니다."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20636,6 +20687,11 @@ msgstr "다음 실행부터 {project}의 승인 규칙을 따릅니다."
 #, python-brace-format
 msgid "Its next runs no longer go by the approval rules of {project}."
 msgstr "다음 실행부터 {project}의 승인 규칙을 더 이상 따르지 않습니다."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "It works on the project plan {plan} now, and will work on none."
+msgstr "지금은 프로젝트 계획 {plan}(으)로 작업하지만, 앞으로는 어떤 계획으로도 작업하지 않습니다."
 
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."

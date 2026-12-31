@@ -22,6 +22,7 @@ from src.providers import OllamaProvider
 from src.widgets import other_sessions
 from src.widgets.project_button import ProjectButton
 from src.widgets.project_dialogs import ProjectDialog
+from src.widgets.project_page import delete_words
 from src.widgets.session_moves import MoveDialog, sentences
 from test_agent_view import AgentCase, made, strings
 from test_chat_view import answer, calls, find
@@ -82,6 +83,16 @@ class SentenceTests(unittest.TestCase):
                     self.assertEqual(sentences({**effects, 'unfinished': True})[-1:], [GOES_ON] if expected and kind in ('agent', 'chat') else [])
         # A member that is not given says nothing.
         self.assertEqual(sentences({'kind': 'agent', 'from': {'id': 'a', 'name': 'A'}, 'to': {'id': 'b', 'name': 'B'}}), [])
+
+    def test_a_session_that_works_on_a_plan_is_said_to_work_on_none_and_a_deletion_counts_the_plans(self):
+        """WP-465."""
+        said = 'It works on the project plan <b>A & b</b> now, and will work on none.'
+        effects = {'from': {'id': 'a', 'name': 'A'}, 'to': None, 'plan': {'id': 'p', 'number': 1, 'name': '<b>A & b</b>'}}
+        self.assertEqual(sentences({**effects, 'kind': 'agent'}), [KEEPS, said])
+        self.assertEqual(sentences({**effects, 'kind': 'agent', 'unfinished': True}), [KEEPS, said, GOES_ON])
+        self.assertEqual(sentences({**effects, 'kind': 'chat'}), [said])
+        for count, words in ((0, []), (1, ['Its 1 plan is deleted with it.']), (2, ['Its 2 plans are deleted with it.'])):
+            self.assertEqual(delete_words({'name': 'A', 'counts': {'plans': count}}).split('\n')[1:], words)
 
 
 class ProjectWindowCase(Held, AgentCase):

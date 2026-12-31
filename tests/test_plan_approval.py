@@ -142,7 +142,7 @@ class AskingTests(ApprovalCase):
         self.assertEqual(self.answer_text(task['id']), [rec.text_part(PROSE * 5)])
 
     def test_an_answer_over_the_document_s_bound_is_cut_to_it(self):
-        task = self.run_agent([piece('é' * 40000), done()])
+        task = self.run_agent([piece('é' * 160000), done()])
         found = self.document(task['contextId'])
         self.assertLessEqual(found['size'], run_store.MOST_DOCUMENT_BYTES)
         self.assertTrue(found['text'].endswith('é…'))

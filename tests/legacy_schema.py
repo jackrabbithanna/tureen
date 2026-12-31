@@ -31,6 +31,18 @@ def database_at(path, version, progress=None):
         return database.DatabaseManager(str(path), progress=progress)
 
 
+def before_project_plans(conn):
+    """Take from a database what version 65 adds (WP-465): the plans of projects, and what works on them."""
+    for index in ('sessions_of_plan', 'runs_of_plan'):
+        conn.execute(f'DROP INDEX {index}')
+    for table, columns in (('sessions', ('plan_id', 'plan_sent')), ('drafts', ('plan_id', 'plan_sent')), ('runs', ('plan_id',)),
+                           ('projects', ('next_plan',))):
+        for column in columns:
+            conn.execute(f'ALTER TABLE {table} DROP COLUMN {column}')
+    conn.execute('DROP TABLE project_plan_versions')
+    conn.execute('DROP TABLE project_plans')
+
+
 def version_0_21_0(path):
     """An empty database as 0.21.0 left it, at version 16, written from the release's schema."""
     conn = sqlite3.connect(path)

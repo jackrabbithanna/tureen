@@ -66,6 +66,9 @@ RECIPES_CHANGED = 'notifications/recipes/list_changed'
 AGENTS_CHANGED = 'notifications/agents/list_changed'
 # Told to every connection when a project is made, changed, archived or deleted (`{projectIds}`, step 23).
 PROJECTS_CHANGED = 'notifications/projects/list_changed'
+# Told to a window's connections alone when plans of a project change, or which sessions work on them (`{projectId, planIds}`, step 25): one made,
+# changed, written, approved or deleted; a window reads `projectPlans/list` again.
+PROJECT_PLANS_CHANGED = 'notifications/projectPlans/list_changed'
 # Told to every connection when what the person said of a skill outside a project changes (`{}`, step 13): one switched, or
 # its scripts let run or not; a client reads `skills/list` again.
 SKILLS_CHANGED = 'notifications/skills/list_changed'
@@ -101,7 +104,8 @@ PLAN_USE = 'notifications/plans/use'
 # The notices `Engine.listen_changes` delivers, each as `{method, params}`.
 CHANGES = (HOSTS_CHANGED, MODELS_CHANGED, SETTINGS_CHANGED, JOB_PROGRESS, JOBS_CHANGED, COLLECTIONS_CHANGED,
            RECIPES_CHANGED, AGENTS_CHANGED, SERVERS_CHANGED, TOOLS_CHANGED, STORAGE_FAILED, FOLDERS_CHANGED,
-           IMPORT_WAITING, SKILLS_CHANGED, MESSAGE, CHANGES_REVERTED, NOTES_CHANGED, PROJECTS_CHANGED)
+           IMPORT_WAITING, SKILLS_CHANGED, MESSAGE, CHANGES_REVERTED, NOTES_CHANGED, PROJECTS_CHANGED,
+           PROJECT_PLANS_CHANGED)
 
 # How long a client waits for `sessions/deleteAll`: each session's working runs are given the time one session's
 # delete gives them (the engine's STOP_SECONDS each); a session with none is deleted in a few milliseconds.

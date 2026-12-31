@@ -13338,9 +13338,59 @@ msgstr "لا يوجد وكيل كهذا."
 msgid "{field}: another project is named {name}."
 msgstr "{field}: يوجد مشروع آخر باسم {name}."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another plan of this project is named {name}."
+msgstr "توجد خطة أخرى في هذا المشروع باسم {name}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project has {most} plans that are not finished, which is the most it "
+"may have. Mark one as finished or delete one first."
+msgstr ""
+"في هذا المشروع {most} خطة لم تنتهِ، وهو أقصى عدد مسموح به. ضع على إحداها "
+"علامة منتهية أو احذف إحداها أولًا."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This plan would be {size} bytes long, and a plan may have at most {most}, so"
+" nothing was saved. Move some of its sections to a plan of their own, and "
+"link to that from this one, as plan:N with its number."
+msgstr ""
+"سيكون طول هذه الخطة {size} بايت، ولا يجوز أن تتجاوز الخطة {most}، لذا لم "
+"يُحفظ شيء. انقل بعض أقسامها إلى خطة مستقلة، واربط بها من هذه الخطة بصيغة "
+"plan:N مع رقمها."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Version {version} of this plan was written since, so nothing was saved."
+msgstr "كُتب الإصدار {version} من هذه الخطة منذ ذلك الحين، لذا لم يُحفظ شيء."
+
+#: src/engine/project_plans.py
+msgid "The plan was cleared in this version, so it has no text."
+msgstr "مُسحت الخطة في هذا الإصدار، لذا لا يوجد فيه نص."
+
+#: src/engine/project_plans.py
+msgid ""
+"Runs that work on this plan are not finished, so it cannot be deleted yet. "
+"You can mark it as finished instead."
+msgstr ""
+"لم تنتهِ بعد عمليات تعمل على هذه الخطة، لذا لا يمكن حذفها الآن. يمكنك وضع "
+"علامة منتهية عليها بدلًا من ذلك."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "لا يوجد مشروع كهذا."
+
+#: src/engine/projects.py
+msgid "There is no such plan."
+msgstr "لا توجد خطة كهذه."
+
+#: src/engine/projects.py
+msgid "A session works only on a plan of the project it is in."
+msgstr "لا تعمل الجلسة إلا على خطة من المشروع الذي هي فيه."
 
 #: src/engine/projects.py
 #, python-brace-format
@@ -20966,6 +21016,17 @@ msgstr[3] "تُحذف معه قواعد موافقته، وعددها {n}."
 msgstr[4] "تُحذف معه قواعد موافقته، وعددها {n}."
 msgstr[5] "تُحذف معه قواعد موافقته، وعددها {n}."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} plan is deleted with it."
+msgid_plural "Its {n} plans are deleted with it."
+msgstr[0] "لا تُحذف معه أي خطة ({n})."
+msgstr[1] "تُحذف معه خطته الواحدة ({n})."
+msgstr[2] "تُحذف معه خطتاه ({n})."
+msgstr[3] "تُحذف معه خططه، وعددها {n}."
+msgstr[4] "تُحذف معه خططه، وعددها {n}."
+msgstr[5] "تُحذف معه خططه، وعددها {n}."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -21488,6 +21549,11 @@ msgstr "تتبع عملياتها التالية قواعد الموافقة ف�
 #, python-brace-format
 msgid "Its next runs no longer go by the approval rules of {project}."
 msgstr "لم تعد عملياتها التالية تتبع قواعد الموافقة في {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "It works on the project plan {plan} now, and will work on none."
+msgstr "تعمل الآن على خطة المشروع {plan}، ولن تعمل بعد ذلك على أي خطة."
 
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."

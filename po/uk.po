@@ -13294,9 +13294,60 @@ msgstr "Такого агента немає."
 msgid "{field}: another project is named {name}."
 msgstr "{field}: інший проєкт має назву {name}."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another plan of this project is named {name}."
+msgstr "Інший план цього проєкту має назву {name}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project has {most} plans that are not finished, which is the most it "
+"may have. Mark one as finished or delete one first."
+msgstr ""
+"Цей проєкт має незавершені плани, їх {most}, і більше мати не може. Спершу "
+"позначте один як завершений або видаліть один."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This plan would be {size} bytes long, and a plan may have at most {most}, so"
+" nothing was saved. Move some of its sections to a plan of their own, and "
+"link to that from this one, as plan:N with its number."
+msgstr ""
+"Цей план мав би {size} байтів, а план може мати щонайбільше {most}, тож "
+"нічого не збережено. Перенесіть деякі його розділи до окремого плану й "
+"додайте тут посилання на нього, як plan:N з його номером."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Version {version} of this plan was written since, so nothing was saved."
+msgstr ""
+"Відтоді було написано версію {version} цього плану, тож нічого не збережено."
+
+#: src/engine/project_plans.py
+msgid "The plan was cleared in this version, so it has no text."
+msgstr "У цій версії план очищено, тож у ній немає тексту."
+
+#: src/engine/project_plans.py
+msgid ""
+"Runs that work on this plan are not finished, so it cannot be deleted yet. "
+"You can mark it as finished instead."
+msgstr ""
+"Запуски, що працюють над цим планом, ще не завершилися, тому його поки не "
+"можна видалити. Натомість його можна позначити як завершений."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Такого проєкту немає."
+
+#: src/engine/projects.py
+msgid "There is no such plan."
+msgstr "Такого плану немає."
+
+#: src/engine/projects.py
+msgid "A session works only on a plan of the project it is in."
+msgstr "Сеанс працює лише над планом проєкту, у якому він є."
 
 #: src/engine/projects.py
 #, python-brace-format
@@ -20652,6 +20703,14 @@ msgstr[0] "Його {n} правило схвалення буде видале�
 msgstr[1] "Його {n} правила схвалення буде видалено разом із ним."
 msgstr[2] "Його {n} правил схвалення буде видалено разом із ним."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} plan is deleted with it."
+msgid_plural "Its {n} plans are deleted with it."
+msgstr[0] "Його {n} план буде видалено разом із ним."
+msgstr[1] "Його {n} плани буде видалено разом із ним."
+msgstr[2] "Його {n} планів буде видалено разом із ним."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -21127,6 +21186,13 @@ msgstr "Його наступні запуски керуються правил
 #, python-brace-format
 msgid "Its next runs no longer go by the approval rules of {project}."
 msgstr "Його наступні запуски більше не керуються правилами схвалення проєкту {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "It works on the project plan {plan} now, and will work on none."
+msgstr ""
+"Зараз він працює над планом проєкту {plan}, а далі не працюватиме над "
+"жодним."
 
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."

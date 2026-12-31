@@ -13269,9 +13269,61 @@ msgstr "Questo agente non esiste."
 msgid "{field}: another project is named {name}."
 msgstr "{field}: un altro progetto si chiama {name}."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another plan of this project is named {name}."
+msgstr "Un altro piano di questo progetto si chiama {name}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project has {most} plans that are not finished, which is the most it "
+"may have. Mark one as finished or delete one first."
+msgstr ""
+"Questo progetto ha {most} piani non finiti, il massimo che può avere. Prima "
+"segnane uno come finito o eliminane uno."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This plan would be {size} bytes long, and a plan may have at most {most}, so"
+" nothing was saved. Move some of its sections to a plan of their own, and "
+"link to that from this one, as plan:N with its number."
+msgstr ""
+"Questo piano sarebbe lungo {size} byte, e un piano può averne al massimo "
+"{most}, quindi non è stato salvato nulla. Sposta alcune delle sue sezioni in"
+" un piano a parte e collegalo da questo, come plan:N con il suo numero."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Version {version} of this plan was written since, so nothing was saved."
+msgstr ""
+"Nel frattempo è stata scritta la versione {version} di questo piano, quindi "
+"non è stato salvato nulla."
+
+#: src/engine/project_plans.py
+msgid "The plan was cleared in this version, so it has no text."
+msgstr "Il piano è stato cancellato in questa versione, quindi non ha testo."
+
+#: src/engine/project_plans.py
+msgid ""
+"Runs that work on this plan are not finished, so it cannot be deleted yet. "
+"You can mark it as finished instead."
+msgstr ""
+"Alcune esecuzioni che lavorano a questo piano non sono finite, quindi non "
+"può ancora essere eliminato. Puoi invece segnarlo come finito."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Non esiste un progetto del genere."
+
+#: src/engine/projects.py
+msgid "There is no such plan."
+msgstr "Non esiste un piano del genere."
+
+#: src/engine/projects.py
+msgid "A session works only on a plan of the project it is in."
+msgstr "Una sessione lavora solo a un piano del progetto in cui si trova."
 
 #: src/engine/projects.py
 #, python-brace-format
@@ -20539,6 +20591,13 @@ msgid_plural "Its {n} approval rules are deleted with it."
 msgstr[0] "La sua {n} regola di approvazione viene eliminata con esso."
 msgstr[1] "Le sue {n} regole di approvazione vengono eliminate con esso."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} plan is deleted with it."
+msgid_plural "Its {n} plans are deleted with it."
+msgstr[0] "Il suo {n} piano viene eliminato con esso."
+msgstr[1] "I suoi {n} piani vengono eliminati con esso."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20997,6 +21056,11 @@ msgstr "Le sue prossime esecuzioni seguono le regole di approvazione di {project
 #, python-brace-format
 msgid "Its next runs no longer go by the approval rules of {project}."
 msgstr "Le sue prossime esecuzioni non seguono più le regole di approvazione di {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "It works on the project plan {plan} now, and will work on none."
+msgstr "Ora lavora al piano di progetto {plan}, e poi non lavorerà a nessuno."
 
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."

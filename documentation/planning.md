@@ -289,7 +289,7 @@ The options and statuses of each are in [Command line](command-line.md#run) and 
 
 ## What is kept
 
-- **A document has at most 64 KiB.** A longer one is refused, in words the model reads; an answer kept as the document is cut there.
+- **A document has at most 256 KiB.** A longer one is refused, in words the model reads; an answer kept as the document is cut there.
 - **The newest 50 versions are kept,** those of replaced turns and clearings counted among them, and the version you approved whatever its age. A number is never used again.
 - **In Tureen, not in the working folder.** No file of the plan is made. To have one, use **Save as Markdown…** in the plan window.
 - **Removed with the session.**

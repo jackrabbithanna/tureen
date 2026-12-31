@@ -6481,8 +6481,51 @@ msgstr ""
 msgid "{field}: another project is named {name}."
 msgstr ""
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another plan of this project is named {name}."
+msgstr ""
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project has {most} plans that are not finished, which is the most it "
+"may have. Mark one as finished or delete one first."
+msgstr ""
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This plan would be {size} bytes long, and a plan may have at most {most}, so"
+" nothing was saved. Move some of its sections to a plan of their own, and "
+"link to that from this one, as plan:N with its number."
+msgstr ""
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Version {version} of this plan was written since, so nothing was saved."
+msgstr ""
+
+#: src/engine/project_plans.py
+msgid "The plan was cleared in this version, so it has no text."
+msgstr ""
+
+#: src/engine/project_plans.py
+msgid ""
+"Runs that work on this plan are not finished, so it cannot be deleted yet. "
+"You can mark it as finished instead."
+msgstr ""
+
 #: src/engine/projects.py
 msgid "There is no such project."
+msgstr ""
+
+#: src/engine/projects.py
+msgid "There is no such plan."
+msgstr ""
+
+#: src/engine/projects.py
+msgid "A session works only on a plan of the project it is in."
 msgstr ""
 
 #: src/engine/projects.py
@@ -22003,6 +22046,13 @@ msgid_plural "Its {n} approval rules are deleted with it."
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} plan is deleted with it."
+msgid_plural "Its {n} plans are deleted with it."
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -22460,6 +22510,11 @@ msgstr ""
 #: src/widgets/session_moves.py
 #, python-brace-format
 msgid "Its next runs no longer go by the approval rules of {project}."
+msgstr ""
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "It works on the project plan {plan} now, and will work on none."
 msgstr ""
 
 #: src/engine/rules.py

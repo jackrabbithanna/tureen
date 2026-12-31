@@ -95,6 +95,10 @@ SOME = {
     'projects/usedFolders': {}, 'sessions/seen': {'contextId': 'x'}, 'sessions/attention': {},
     'sessions/moveEffects': {'contextId': 'x', 'projectId': None}, 'projects/fromFolders': {'folders': [{'folder': '/nowhere', 'name': ''}]},
     'projects/overview': {'id': 'x'}, 'projects/repository': {'id': 'x'},
+    # The plans of a project (`test_project_plan_calls` makes them work): none of this id.
+    'projectPlans/list': {'projectId': 'x'}, 'projectPlans/get': {'id': 'x'}, 'projectPlans/put': {'id': 'x'}, 'projectPlans/delete': {'id': 'x'},
+    'projectPlans/version': {'id': 'x'}, 'projectPlans/write': {'id': 'x', 'text': 'One', 'from': None},
+    'projectPlans/restore': {'id': 'x', 'version': 1}, 'projectPlans/approve': {'id': 'x', 'version': 1}, 'projectPlans/takeBack': {'id': 'x'},
     # Skills outside a project (`test_skill_calls` makes them work): none of this name in the run's own home folder.
     'skills/list': {'folder': '/nowhere'}, 'skills/get': {'place': 'agents', 'name': 'x'},
     'skills/update': {'place': 'agents', 'name': 'x', 'on': True},
@@ -178,6 +182,8 @@ WINDOW_CALLS = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
                 'workspace/files', 'workspace/export', 'settings/imports', 'settings/confirmImport', 'agents/put',
                 'sessions/seen', 'sessions/attention', 'sessions/moveEffects', 'runs/instructions', 'runs/instructionsPreview',
                 'agents/forClients', 'projects/put', 'projects/delete', 'projects/usedFolders', 'projects/fromFolders',
+                'projectPlans/list', 'projectPlans/get', 'projectPlans/put', 'projectPlans/delete', 'projectPlans/version', 'projectPlans/write',
+                'projectPlans/restore', 'projectPlans/approve', 'projectPlans/takeBack',
                 'skillsmp/setToken'}
 # These write, and for every session (no `contextId`) only the window may make them; a session's own, any writer.
 WINDOW_UNLESS_OWN = {'roles/set', 'roles/clear', 'allowedModels/set'}

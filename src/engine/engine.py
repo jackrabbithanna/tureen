@@ -52,6 +52,7 @@ from .errors import (ClientNotPermittedError, ContentTypeNotSupportedError, Engi
                      TaskNotCancelableError, TaskNotFoundError, UnsupportedOperationError, invalid)
 from .feed import DELETED, ENDS, FINISHED, STOPPED, UNCLOSED, UNSUBSCRIBED, Feed, Outbox, key_of, replay_after
 from .agents import AgentCalls
+from .project_plans import ProjectPlanCalls
 from .projects import ProjectCalls, refused as project_refused
 from .artifacts import ArtifactCalls
 from .diagrams import DiagramCalls
@@ -1236,15 +1237,15 @@ class _Timers:
 
 
 class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls, ModelCalls, JobCalls, SettingCalls,
-             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, ProjectCalls, SkillCalls, SkillImportCalls, SkillUpdateCalls,
+             SettingImportCalls, RuleCalls, RoleCalls, RecipeCalls, AgentCalls, ProjectCalls, ProjectPlanCalls, SkillCalls, SkillImportCalls, SkillUpdateCalls,
              SkillMakingCalls, SkillsMPCalls, ServerCalls, FolderCalls, ChangeCalls, NoteCalls, ToolCalls, LibraryCalls, ImportCalls, DiagramCalls, NoticeCalls,
              InstructionCalls, MessageCalls, UpkeepCalls):
     """Runs and their events, for every frontend. Construct over the storage, register kinds, `start`, `stop`.
 
     Tureen's own calls on sessions, drafts and artifacts, hosts, models, jobs, settings, rules, recipes, saved agents,
-    projects, skills, outside MCP servers, granted folders, file changes, notes, tools, the knowledge library, diagrams and the store itself are
+    projects and their plans, skills, outside MCP servers, granted folders, file changes, notes, tools, the knowledge library, diagrams and the store itself are
     its too (`sessions`, `drafts`, `artifacts`, `hosts`, `models`, `jobs`, `settings`, `settings_import`, `rules`, `roles`,
-    `recipes`, `agents`, `projects`, `skills`, `skill_imports`, `skill_updates`, `skill_making`, `skillsmp`, `servers`, `folders`, `changes`, `notes`, `tools`,
+    `recipes`, `agents`, `projects`, `project_plans`, `skills`, `skill_imports`, `skill_updates`, `skill_making`, `skillsmp`, `servers`, `folders`, `changes`, `notes`, `tools`,
     `library`, `imports`, `diagrams`, `messages`, `upkeep`, and their notices, `notices`). The calls on hosts, models and the library need
     `context`, the application's services the window or daemon made the storage with, and `tools/list` lists its tools;
     the library's work runs as this engine's jobs."""
@@ -1260,6 +1261,7 @@ class Engine(plans.PlanCalls, SessionCalls, DraftCalls, ArtifactCalls, HostCalls
         self.agent_store, self.skill_store = stores.agents, stores.skills
         self.change_store, self.note_store, self.diagram_store = stores.changes, stores.notes, stores.diagrams
         self.project_store, self.instructions_store = stores.projects, stores.instructions
+        self.project_plan_store = stores.project_plans
         # The question before a model a project's default did not mean is used (WP-436).
         self.asking = models_led.Asking(lambda host_id: self.storage.get_host(host_id),
                                         lambda host_id: self.settings_store.is_paid(host_id),

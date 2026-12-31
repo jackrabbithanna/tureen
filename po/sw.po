@@ -13257,9 +13257,62 @@ msgstr "Hakuna wakala kama huyo."
 msgid "{field}: another project is named {name}."
 msgstr "{field}: mradi mwingine unaitwa {name}."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another plan of this project is named {name}."
+msgstr "Mpango mwingine wa mradi huu unaitwa {name}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project has {most} plans that are not finished, which is the most it "
+"may have. Mark one as finished or delete one first."
+msgstr ""
+"Mradi huu una mipango {most} ambayo haijakamilika, ambayo ndiyo mingi zaidi "
+"unayoweza kuwa nayo. Kwanza weka mmoja alama ya kukamilika au ufute mmoja."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This plan would be {size} bytes long, and a plan may have at most {most}, so"
+" nothing was saved. Move some of its sections to a plan of their own, and "
+"link to that from this one, as plan:N with its number."
+msgstr ""
+"Mpango huu ungekuwa na urefu wa baiti {size}, na mpango unaweza kuwa na "
+"{most} tu, kwa hiyo hakuna kilichohifadhiwa. Hamisha baadhi ya sehemu zake "
+"kwenye mpango wa peke yake, na uweke kiungo chake katika huu, kama plan:N "
+"pamoja na nambari yake."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Version {version} of this plan was written since, so nothing was saved."
+msgstr ""
+"Toleo {version} la mpango huu liliandikwa tangu wakati huo, kwa hiyo hakuna "
+"kilichohifadhiwa."
+
+#: src/engine/project_plans.py
+msgid "The plan was cleared in this version, so it has no text."
+msgstr "Mpango ulifutwa katika toleo hili, kwa hiyo halina maandishi."
+
+#: src/engine/project_plans.py
+msgid ""
+"Runs that work on this plan are not finished, so it cannot be deleted yet. "
+"You can mark it as finished instead."
+msgstr ""
+"Uendeshaji unaofanyia kazi mpango huu haujaisha, kwa hiyo hauwezi kufutwa "
+"bado. Badala yake unaweza kuuweka alama ya kukamilika."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Hakuna mradi kama huo."
+
+#: src/engine/projects.py
+msgid "There is no such plan."
+msgstr "Hakuna mpango kama huo."
+
+#: src/engine/projects.py
+msgid "A session works only on a plan of the project it is in."
+msgstr "Kipindi hufanyia kazi mpango wa mradi kilimo tu."
 
 #: src/engine/projects.py
 #, python-brace-format
@@ -20525,6 +20578,13 @@ msgid_plural "Its {n} approval rules are deleted with it."
 msgstr[0] "Kanuni yake {n} ya idhini inafutwa pamoja nao."
 msgstr[1] "Kanuni zake {n} za idhini zinafutwa pamoja nao."
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} plan is deleted with it."
+msgid_plural "Its {n} plans are deleted with it."
+msgstr[0] "Mpango wake {n} unafutwa pamoja nao."
+msgstr[1] "Mipango yake {n} inafutwa pamoja nao."
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20983,6 +21043,12 @@ msgstr "Uendeshaji wake unaofuata unafuata kanuni za idhini za {project}."
 #, python-brace-format
 msgid "Its next runs no longer go by the approval rules of {project}."
 msgstr "Uendeshaji wake unaofuata haufuati tena kanuni za idhini za {project}."
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "It works on the project plan {plan} now, and will work on none."
+msgstr ""
+"Sasa kinafanyia kazi mpango wa mradi {plan}, na hakitafanyia kazi wowote."
 
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."

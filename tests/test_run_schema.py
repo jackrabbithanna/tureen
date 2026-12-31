@@ -16,13 +16,14 @@ COLUMNS = {
                  ('is_pinned', 'INTEGER', 1, '0', 0), ('origin', 'TEXT', 1, "'window'", 0),
                  ('settings', 'TEXT', 1, "'{}'", 0), ('created_at', 'REAL', 1, None, 0), ('updated_at', 'REAL', 1, None, 0),
                  ('plan_approval', 'TEXT', 0, None, 0), ('project_id', 'TEXT', 0, None, 0),
-                 ('seen_at', 'REAL', 0, None, 0)],
+                 ('seen_at', 'REAL', 0, None, 0), ('plan_id', 'TEXT', 0, None, 0), ('plan_sent', 'TEXT', 1, "'automatic'", 0)],
     'runs': [('id', 'TEXT', 0, None, 1), ('session_id', 'TEXT', 1, None, 0), ('ordinal', 'INTEGER', 1, None, 0),
              ('kind', 'TEXT', 1, None, 0), ('state', 'TEXT', 1, None, 0), ('status_message', 'TEXT', 0, None, 0),
              ('generation', 'INTEGER', 1, '1', 0), ('last_sequence', 'INTEGER', 1, '0', 0), ('request', 'TEXT', 1, None, 0),
              ('usage', 'TEXT', 0, None, 0), ('created_at', 'REAL', 1, None, 0), ('updated_at', 'REAL', 1, None, 0),
              ('finished_at', 'REAL', 0, None, 0), ('project_id', 'TEXT', 0, None, 0), ('cost', 'REAL', 0, None, 0),
-             ('cost_unknown', 'INTEGER', 0, None, 0), ('on_plan', 'INTEGER', 0, None, 0)],
+             ('cost_unknown', 'INTEGER', 0, None, 0), ('on_plan', 'INTEGER', 0, None, 0),
+             ('plan_id', 'TEXT', 0, None, 0)],
     'run_events': [('session_id', 'TEXT', 1, None, 1), ('ordinal', 'INTEGER', 1, None, 2), ('sequence', 'INTEGER', 1, None, 3),
                    ('stretch_id', 'TEXT', 1, None, 0), ('type', 'TEXT', 1, None, 0), ('at', 'REAL', 1, None, 0),
                    ('event', 'TEXT', 1, None, 0), ('content', 'TEXT', 0, None, 0)],
@@ -41,7 +42,7 @@ COLUMNS = {
     'drafts': [('id', 'TEXT', 0, None, 1), ('mode', 'TEXT', 1, None, 0), ('session_id', 'TEXT', 0, None, 0),
                ('text', 'TEXT', 1, None, 0), ('settings', 'TEXT', 1, None, 0), ('targets', 'TEXT', 1, None, 0),
                ('revision', 'INTEGER', 1, None, 0), ('updated_at', 'REAL', 1, None, 0),
-               ('project_id', 'TEXT', 0, None, 0)],
+               ('project_id', 'TEXT', 0, None, 0), ('plan_id', 'TEXT', 0, None, 0), ('plan_sent', 'TEXT', 1, "'automatic'", 0)],
     'draft_artifacts': [('draft_id', 'TEXT', 1, None, 1), ('position', 'INTEGER', 1, None, 2),
                         ('artifact_id', 'TEXT', 1, None, 0)],
     'plan_documents': [('session_id', 'TEXT', 1, None, 1), ('version', 'INTEGER', 1, None, 2), ('run_id', 'TEXT', 1, None, 0),
@@ -55,6 +56,9 @@ INDEXES = {
     'runs_one_open': ('runs', 1, 1, [('session_id', 0)]),
     'sessions_of_project': ('sessions', 0, 0, [('project_id', 0), ('updated_at', 1), ('id', 0)]),
     'runs_of_project': ('runs', 0, 0, [('project_id', 0), ('created_at', 1), ('cost', 0), ('cost_unknown', 0), ('on_plan', 0)]),
+    # Which sessions and runs work on a project's plan (WP-465): only those that do.
+    'sessions_of_plan': ('sessions', 0, 1, [('plan_id', 0)]),
+    'runs_of_plan': ('runs', 0, 1, [('plan_id', 0)]),
     'runs_by_state': ('runs', 0, 0, [('state', 0), ('created_at', 1)]),
     'artifacts_by_run': ('artifacts', 0, 0, [('run_id', 0)]),
     'artifacts_by_session': ('artifacts', 0, 0, [('session_id', 0)]),
@@ -63,15 +67,17 @@ INDEXES = {
 }
 # Table: {(columns, parent, parent columns, on delete)}.
 FOREIGN_KEYS = {
-    'sessions': {(('project_id',), 'projects', ('id',), 'SET NULL')},
-    'runs': {(('session_id',), 'sessions', ('id',), 'CASCADE'), (('project_id',), 'projects', ('id',), 'SET NULL')},
+    'sessions': {(('project_id',), 'projects', ('id',), 'SET NULL'), (('plan_id',), 'project_plans', ('id',), 'SET NULL')},
+    'runs': {(('session_id',), 'sessions', ('id',), 'CASCADE'), (('project_id',), 'projects', ('id',), 'SET NULL'),
+             (('plan_id',), 'project_plans', ('id',), 'SET NULL')},
     'run_events': {(('session_id', 'ordinal'), 'runs', ('session_id', 'ordinal'), 'CASCADE')},
     'run_changes': {(('run_id',), 'runs', ('id',), 'CASCADE')},
     'artifacts': {(('session_id',), 'sessions', ('id',), 'CASCADE'), (('run_id',), 'runs', ('id',), 'CASCADE')},
     'messages': {(('session_id',), 'sessions', ('id',), 'CASCADE'), (('run_id',), 'runs', ('id',), 'CASCADE')},
     'message_artifacts': {(('message_uid',), 'messages', ('uid',), 'CASCADE'),
                           (('artifact_id',), 'artifacts', ('id',), 'CASCADE')},
-    'drafts': {(('session_id',), 'sessions', ('id',), 'CASCADE'), (('project_id',), 'projects', ('id',), 'SET NULL')},
+    'drafts': {(('session_id',), 'sessions', ('id',), 'CASCADE'), (('project_id',), 'projects', ('id',), 'SET NULL'),
+               (('plan_id',), 'project_plans', ('id',), 'SET NULL')},
     'draft_artifacts': {(('draft_id',), 'drafts', ('id',), 'CASCADE'), (('artifact_id',), 'artifacts', ('id',), 'CASCADE')},
     'plan_documents': {(('session_id',), 'sessions', ('id',), 'CASCADE'), (('run_id',), 'runs', ('id',), 'CASCADE')},
 }
@@ -211,7 +217,7 @@ class RunSchemaTests(unittest.TestCase):
                 conn.execute("INSERT INTO artifacts VALUES (?,?,NULL,NULL,'image/png',4,'digest',1,NULL)", (s + '-attached', s))
                 self.add_message(conn, s + '-message', s, s + '-run', 0)
                 conn.execute('INSERT INTO message_artifacts VALUES (?,0,?)', (s + '-message', s + '-made'))
-                conn.execute("INSERT INTO drafts VALUES (?,'chat',?,'unsent','{}','[]',1,1,NULL)", (s + '-draft', s))
+                conn.execute("INSERT INTO drafts VALUES (?,'chat',?,'unsent','{}','[]',1,1,NULL,NULL,'automatic')", (s + '-draft', s))
                 conn.execute('INSERT INTO draft_artifacts VALUES (?,0,?)', (s + '-draft', s + '-attached'))
             conn.commit()
             tables = ('runs', 'run_events', 'run_changes', 'artifacts', 'messages', 'message_artifacts', 'drafts', 'draft_artifacts')

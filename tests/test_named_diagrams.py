@@ -329,6 +329,17 @@ class RunTests(DiagramCase):
             self.assertIn(words, result)
         self.assertEqual(len(self.drawn(task['id'])), 2)
 
+    def test_a_source_is_bounded_by_its_bytes_too(self):
+        most = 'é' * 32_768  # of two bytes each: as many as may be, and far fewer characters than may be
+        task, said = self.each(new('most', source=most), new('over', source=most + 'x'), new('most', source=most[1:] + 'xyz'))
+        self.assertNotIn('may have at most', said[0])
+        for result, characters in ((said[1], 32_769), (said[2], 32_770)):
+            self.assertIn(f'The source would be {characters} characters and 65537 bytes long; it may have at most 50000 characters and 65536 bytes.',
+                          result)
+        session = task['contextId']
+        self.assertEqual([(each['name'], each['version']) for each in self.diagrams(session)], [('most', 1)])
+        self.assertEqual(self.diagram(session, 'most')['diagram']['source'], most)
+
     def test_the_fifty_first_is_refused_in_words(self):
         calls = [new(f'd{number}', 'pie') for number in range(51)]
         self.renderer_gone()

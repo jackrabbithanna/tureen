@@ -12997,9 +12997,54 @@ msgstr "没有这样的智能体。"
 msgid "{field}: another project is named {name}."
 msgstr "{field}：另一个项目名为 {name}。"
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Another plan of this project is named {name}."
+msgstr "此项目的另一个计划名为 {name}。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This project has {most} plans that are not finished, which is the most it "
+"may have. Mark one as finished or delete one first."
+msgstr "此项目有 {most} 个未完成的计划，已达上限。请先将其中一个标记为已完成，或删除一个。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This plan would be {size} bytes long, and a plan may have at most {most}, so"
+" nothing was saved. Move some of its sections to a plan of their own, and "
+"link to that from this one, as plan:N with its number."
+msgstr ""
+"此计划将有 {size} 字节，而计划最多可有 {most} 字节，因此未保存任何内容。请将其部分章节移到单独的计划中，并在此计划中以 plan:N "
+"加上其编号的形式链接到它。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Version {version} of this plan was written since, so nothing was saved."
+msgstr "此后已写入此计划的版本 {version}，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+msgid "The plan was cleared in this version, so it has no text."
+msgstr "计划在此版本中已清除，因此没有文本。"
+
+#: src/engine/project_plans.py
+msgid ""
+"Runs that work on this plan are not finished, so it cannot be deleted yet. "
+"You can mark it as finished instead."
+msgstr "处理此计划的运行尚未结束，因此暂时无法删除它。您可以改为将其标记为已完成。"
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "没有这样的项目。"
+
+#: src/engine/projects.py
+msgid "There is no such plan."
+msgstr "没有这样的计划。"
+
+#: src/engine/projects.py
+msgid "A session works only on a plan of the project it is in."
+msgstr "会话只能处理其所在项目的计划。"
 
 #: src/engine/projects.py
 #, python-brace-format
@@ -20173,6 +20218,12 @@ msgid "Its {n} approval rule is deleted with it."
 msgid_plural "Its {n} approval rules are deleted with it."
 msgstr[0] "其 {n} 条审批规则将随之删除。"
 
+#: src/widgets/project_page.py
+#, python-brace-format
+msgid "Its {n} plan is deleted with it."
+msgid_plural "Its {n} plans are deleted with it."
+msgstr[0] "其 {n} 个计划将随之删除。"
+
 #: src/widgets/project_dialogs.py
 #, python-brace-format
 msgid "Another project is named “{name}”."
@@ -20615,6 +20666,11 @@ msgstr "其后续运行将遵循 {project} 的审批规则。"
 #, python-brace-format
 msgid "Its next runs no longer go by the approval rules of {project}."
 msgstr "其后续运行将不再遵循 {project} 的审批规则。"
+
+#: src/widgets/session_moves.py
+#, python-brace-format
+msgid "It works on the project plan {plan} now, and will work on none."
+msgstr "它目前处理项目计划 {plan}，之后将不处理任何计划。"
 
 #: src/engine/rules.py
 msgid "There is no such rule. It may have been removed meanwhile."

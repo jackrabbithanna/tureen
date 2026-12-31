@@ -66,8 +66,7 @@ DESCRIPTION = ('Write the plan document the person reads, in Markdown: the goal,
 INPUT = {
     'type': 'object',
     'properties': {
-        'content': {'type': 'string', 'description': f'The whole document, at most {MOST_DOCUMENT_BYTES // 1024} KiB; '
-                                                     'empty clears it.'},
+        'content': {'type': 'string', 'description': 'The whole document; empty clears it.'},
         'old_text': {'type': 'string', 'description': 'One exact passage of the newest version, found in it once.'},
         'new_text': {'type': 'string', 'description': 'What takes its place.'}},
     'additionalProperties': False,

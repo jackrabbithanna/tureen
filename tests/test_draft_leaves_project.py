@@ -99,6 +99,48 @@ class LeavingTests(LeavingCase):
     def test_a_closed_agent_whose_project_is_deleted_sends_none_of_it(self):
         self.deleted_and_sent('agent')
 
+    def plan_left(self, leave):
+        """A closed draft that works on a plan of its project, which `leave(window, draft, project)` takes it out of: it works on none, opened later and sent too."""
+        one = self.put('One', defaults={'instructions': WORDS})
+        plan = self.engine.put_project_plan({'projectId': one, 'name': 'The store'})['plan']['id']
+        window, _tab = self.opens()
+        draft = self.closed(window, 'agent', one)
+
+        def works_on():
+            found = self.engine.get_draft({'id': draft})
+            return found['projectId'], found['planId'], found['planSent']
+        kept = self.engine.get_draft({'id': draft})
+        self.engine.save_draft({'draft': {**{key: kept[key] for key in ('id', 'mode', 'text', 'settings', 'targets')},
+                                          'revision': kept['revision'] + 1, 'projectId': one, 'planId': plan, 'planSent': 'whole'}})
+        self.assertEqual(works_on(), (one, plan, 'whole'))
+        project = leave(window, draft, one)
+        self.assertEqual(works_on(), (project, None, 'automatic'))
+        tab = self.opens_draft(window, draft, 'agent')
+        self.write(tab, 'My task.')
+        self.kept(tab, project, 'My task.')
+        self.assertEqual(works_on(), (project, None, 'automatic'))
+        session = self.engine.get_session({'contextId': self.begins(tab)})
+        self.assertEqual((session['projectId'], session['planId'], session['planSent']), (project, None, 'automatic'))
+
+    def moves_asked(self, window, draft, project):
+        """`moves`, once what is lost was said: the plan."""
+        window.moves.move(window.moves.of_draft(draft), project)
+        self.assertIn(_('It works on the project plan {plan} now, and will work on none.').format(plan='The store'), self.answer(window, 'move')[1])
+        pump_until(lambda: self.engine.get_draft({'id': draft})['projectId'] == project, timeout=WAIT)
+
+    def test_a_closed_draft_with_a_plan_moved_to_another_project_works_on_none(self):
+        def leave(window, draft, _one):
+            two = self.put('Two')
+            self.moves_asked(window, draft, two)
+            return two
+        self.plan_left(leave)
+
+    def test_a_closed_draft_with_a_plan_moved_out_of_its_project_works_on_none(self):
+        self.plan_left(lambda window, draft, _one: self.moves_asked(window, draft, None))
+
+    def test_a_closed_draft_with_a_plan_whose_project_is_deleted_works_on_none(self):
+        self.plan_left(lambda _window, _draft, one: self.engine.delete_project({'id': one}) and None)
+
     # What the window says, and Undo.
 
     def test_the_message_says_that_they_went_and_undo_gives_them_back(self):

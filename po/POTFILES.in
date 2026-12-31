@@ -83,6 +83,7 @@ src/engine/notes.py
 src/engine/engine.py
 src/engine/plans.py
 src/engine/projects.py
+src/engine/project_plans.py
 src/engine/project_repository.py
 src/engine/project_defaults.py
 src/engine/project_models.py
