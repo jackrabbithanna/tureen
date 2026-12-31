@@ -5,12 +5,15 @@ stretch resumed after an approval; a tool not chosen, or of a server left out, i
 refused as before; the definitions found count toward the context estimate; at or under the limit `find_tools` is
 not offered; a chat over the limit likewise, finding among read-only tools alone; `find_tools` is in no tool list.
 
-The ranking and the bounds are tested alone, with stand-in tools.
+The names, the ranking and the bounds are tested alone, with stand-in tools; the ranking by words against the one of
+before WP-453, kept here (`before`).
 
 Every server ends by itself at its script's `life`; the tests end their connections and look at the end that no
 process of theirs is left."""
 import json
+import math
 import unittest
+from collections import Counter
 from unittest.mock import patch
 
 from src.agent import context as contexts
@@ -19,8 +22,9 @@ from src.engine import events as ev
 from src.engine import records as rec
 from src.settings_registry import MCP_MAX_TOOLS
 from src.tools import finding
+from src.tools import starting
 from src.tools.registry import ToolRegistry
-from src.tools.types import READ, Tool, ToolContext
+from src.tools.types import READ, Tool, ToolContext, result_bytes
 from test_chat_run import answering, call, done, piece
 from test_mcp_runs import ECHO, ECHO_CALL, RunsCase, tearDownModule  # noqa: F401 -- the processes looked for at the end
 
@@ -43,6 +47,187 @@ class Stand(Tool):
 
     def risk(self, args, ctx):
         return READ
+
+
+def before(query, tools) -> list:
+    """`finding.ranked` as it was before WP-453: one BM25 over names, title and description, the names counted twice."""
+    wanted = list(dict.fromkeys(finding.words(query)))
+    documents = [Counter(finding.words(f'{tool.name} {tool.server_name} {tool.real_name}') * 2
+                         + finding.words(tool.title) + finding.words(tool.description)) for tool in tools]
+    lengths = [sum(document.values()) for document in documents]
+    average, scores = sum(lengths) / len(lengths), []
+    for position, (document, length) in enumerate(zip(documents, lengths)):
+        score = 0.0
+        for word in wanted:
+            having = sum(1 for one in documents if word in one)
+            weight = math.log(1 + (len(tools) - having + 0.5) / (having + 0.5))
+            score += weight * document[word] * 2.2 / (document[word] + 1.2 * (0.25 + 0.75 * length / average))
+        if score > 0:
+            scores.append((-score, position))
+    return [tools[position] for _score, position in sorted(scores)]
+
+
+VERBS = ('create', 'update', 'move', 'list', 'archive', 'copy')
+THINGS = ('pages', 'folder', 'comment', 'view', 'team', 'template', 'form', 'reminder', 'label', 'export', 'chart')
+# Words no tool's name has, for descriptions of a hosted server's lengths.
+FILLER = ('workspace', 'markdown', 'property', 'parent', 'nested', 'example', 'schema', 'cursor', 'schedule', 'colour',
+          'person', 'heading', 'quota', 'draft', 'locale')
+
+
+def hosted() -> list:
+    """66 made-up tools of one server, whose names all begin `notion-`: descriptions of 60 to 2,600 characters, the
+    longest that of `notion-create-pages`."""
+    tools = []
+    for number, (verb, thing) in enumerate((verb, thing) for verb in VERBS for thing in THINGS):
+        most = 2600 if (verb, thing) == ('create', 'pages') else 60 if thing == 'folder' else 150 + number * 293 % 2200
+        text = f'{verb.capitalize()} a {thing} here' + (', for the pages.' if thing == 'folder' else '.')
+        step = number
+        while len(text) < most:
+            text += ' ' + FILLER[(step * step + number) % len(FILLER)]
+            step += 1
+        tools.append(Stand(f'notion-{verb}-{thing}', text[:most], server='Notion'))
+    return tools
+
+
+def own(tools) -> list:
+    return [tool.real_name for tool in tools]
+
+
+class NameTests(unittest.TestCase):
+    """A tool the query names comes first (WP-453)."""
+
+    def ask(self, tools, query, **more):
+        return finding.FindTools(tools).run({'query': query, **more}, ToolContext(), None)
+
+    def test_the_queries_of_a_run_over_a_hosted_servers_66_tools(self):
+        tools = hosted()
+        lengths = [len(tool.description) for tool in tools]
+        self.assertEqual((len(tools), min(lengths), max(lengths)), (66, 60, 2600))
+        self.assertGreater(sum(length >= 2000 for length in lengths), 5)
+        # The fault: the words alone put a tool with a short description before the one named.
+        for query in ('notion-create-pages', 'create pages'):
+            self.assertEqual(own(before(query, tools))[0], 'notion-create-folder')
+        for query in ('notion-create-pages', 'Notion__notion-create-pages', 'create pages'):
+            with self.subTest(query=query):
+                self.assertEqual(self.ask(tools, query, limit=1).facts, {finding.FOUND: ['Notion__notion-create-pages']})
+        # By words alone too, with no name read.
+        self.assertEqual(own(finding.ranked('create pages', tools))[0], 'notion-create-pages')
+        self.assertEqual(own(finding.matching('move-label, then notion-archive-chart', tools))[:2],
+                         ['notion-move-label', 'notion-archive-chart'])
+        words = 'nested markdown quota'
+        self.assertEqual(own(finding.matching(words, tools)), own(before(words, tools)))
+        self.assertGreater(len(finding.matching(words, tools)), 5)
+
+    def test_a_query_with_no_word_of_a_name_ranks_as_before(self):
+        # Names of several lengths and equal descriptions among them: a name's length counts as it did.
+        tools = [*hosted(), Stand('a-much-longer-name-than-the-others', 'Reads a nested draft.'),
+                 Stand('brief', 'Reads a nested draft.', server='other')]
+        for query in ('nested', 'draft of a nested', 'a schema for each person', 'locale quota heading', 'reads'):
+            with self.subTest(query=query):
+                ranked = own(finding.ranked(query, tools))
+                self.assertTrue(ranked)
+                self.assertEqual(ranked, own(before(query, tools)))
+                self.assertEqual(own(finding.matching(query, tools)), ranked)
+
+    def test_each_form_of_a_name_in_any_case_and_as_it_stands_in_a_sentence(self):
+        tools = hosted()
+        for query in ('Notion__notion-create-pages', 'notion-create-pages', 'create-pages', 'NOTION-CREATE-PAGES',
+                      'notion__NOTION-create-Pages', 'Create-Pages', 'the tool `create-pages`.',
+                      'use notion-create-pages. Then stop', 'tool:create-pages', '"create-pages"'):
+            with self.subTest(query=query):
+                self.assertEqual(own(finding.named(query, tools)), ['notion-create-pages'])
+
+    def test_a_name_inside_a_longer_name_is_none(self):
+        tools = hosted()
+        for query in ('recreate-pages-now', 'create-pages-now', 're-create-pages', 'xnotion-create-pages',
+                      'create-pages2', 'create-pages_v2', 'create-pages.v2', 'v2.create-pages', 'other__create-pages'):
+            with self.subTest(query=query):
+                self.assertEqual(finding.named(query, tools), [])
+        # A longer name is not the shorter one's too; the shorter named after it still is.
+        pair = [Stand('get-page', 'One.'), Stand('get-page-title', 'Two.')]
+        self.assertEqual(own(finding.named('get-page-title', pair)), ['get-page-title'])
+        self.assertEqual(own(finding.named('get-page-title get-page', pair)), ['get-page-title', 'get-page'])
+
+    def test_a_shared_beginning_is_a_servers_own_and_ends_at_a_separator(self):
+        # Each beginning its tools share is one that may be left out.
+        pair = [Stand('acme.wiki_read_page', 'One.'), Stand('acme.wiki_read_note', 'Two.')]
+        for query in ('wiki_read_page', 'read_page'):
+            self.assertEqual(own(finding.named(query, pair)), ['acme.wiki_read_page'])
+        # None within a word, for a tool alone, or where one of the server's tools begins otherwise.
+        self.assertEqual(finding.named('ate-pages', [Stand('create-pages', '.'), Stand('creole-pages', '.')]), [])
+        self.assertEqual(finding.named('create-pages', [Stand('acme-create-pages', '.')]), [])
+        self.assertEqual(finding.named('create-pages', [Stand('acme-create-pages', '.'), Stand('look-up', '.')]), [])
+        self.assertEqual(own(finding.named('create-pages', [*hosted(), Stand('look', 'Looks.', server='other')])),
+                         ['notion-create-pages'])
+
+    def test_a_name_of_one_word_is_one_only_where_the_query_is_nothing_else(self):
+        tools = [Stand('find-pages', 'Search for pages by words.'), Stand('acme-fetch', 'Gets it.', server='b'),
+                 Stand('acme-search', 'Looks through all.', server='b'), Stand('search', 'Asks the web.', server='c')]
+        self.assertEqual(finding.named('search for pages', tools), [])
+        self.assertEqual(own(finding.matching('search for pages', tools))[0], 'find-pages')
+        for query in ('search', ' Search ', '`search`.'):
+            self.assertEqual(own(finding.named(query, tools)), ['acme-search', 'search'])
+        self.assertEqual(own(finding.named('fetch', tools)), ['acme-fetch'])
+        # Its longer forms are names anywhere.
+        self.assertEqual(own(finding.named('c__search or acme-fetch', tools)), ['search', 'acme-fetch'])
+
+    def test_names_come_in_the_order_asked_and_the_sixth_is_said_to_have_matched(self):
+        tools = [Stand(f'{verb}_{thing}', 'Does it.') for verb, thing in (
+            ('add', 'ant'), ('bend', 'bow'), ('cut', 'cord'), ('dig', 'den'), ('eat', 'egg'), ('fry', 'fig'))]
+        asked = ['fry_fig', 'bend_bow', 'eat_egg', 'add_ant', 'dig_den', 'cut_cord']
+        found = self.ask(tools, ', '.join([*asked, 'fry_fig']), limit=5)
+        self.assertEqual([one['name'] for one in found.structured['tools']], [f'srv__{name}' for name in asked[:5]])
+        self.assertEqual(found.facts, {finding.FOUND: [f'srv__{name}' for name in asked[:5]]})
+        self.assertTrue(found.summary.endswith(
+            " 1 more matched after these and is not given: ask again with other words or a tool's name."), found.summary)
+
+    def test_a_name_two_servers_have_gives_both_in_the_order_of_the_pool(self):
+        tools = [Stand('look_up', 'x' * 900, server='one'), Stand('other', 'Look up.', server='one'),
+                 Stand('look_up', 'Short.', server='two')]
+        self.assertEqual([tool.name for tool in finding.matching('look_up', tools)],
+                         ['one__look_up', 'two__look_up', 'one__other'])
+        self.assertEqual([tool.name for tool in finding.named('two__look_up', tools)], ['two__look_up'])
+
+    def test_what_matched_past_the_limit_is_counted(self):
+        tools = [Stand(f'tool{n}', f'Does thing number {n}.') for n in range(12)]
+        words = "7 more matched after these and are not given: ask again with other words or a tool's name."
+        found = self.ask(tools, 'thing')
+        self.assertTrue(found.summary.endswith(words), found.summary)
+        self.assertEqual(set(found.structured), {'tools'})
+        self.assertEqual(len(found.facts[finding.FOUND]), 5)
+        self.assertNotIn('more matched', self.ask(tools[:5], 'thing').summary)
+        self.assertEqual(self.ask(tools, 'weather').summary, 'No tool matched those words. Try other words.')
+        # With the words in it, a small model's answer still fits what it reads.
+        big = {'type': 'object', 'properties': {'x': {'type': 'string', 'description': 'p' * 4000}}}
+        for name in ('tool', 't' * 200):
+            large = [Stand(f'{name}{n}', 'A thing. ' + 'w' * 400, schema=big) for n in range(12)]
+            for most in (1024, 4096, 65536):
+                with self.subTest(name=len(name), most=most):
+                    ctx = ToolContext(result_bytes=most)
+                    found = finding.FindTools(large).run({'query': 'thing'}, ctx, None)
+                    self.assertIn(words, found.summary)
+                    self.assertTrue(found.structured['tools'])
+                    given = json.dumps(found.structured, ensure_ascii=False, separators=(',', ':'))
+                    self.assertLessEqual(len(f'{found.summary}\n{given}'.encode()), result_bytes(ctx))
+
+    def test_a_tool_of_a_server_left_out_or_not_a_chats_is_not_found_by_its_name(self):
+        registry = ToolRegistry()
+        registry.register('srv', [Stand('look_up', 'Looks.'), Stand('change_it', 'Changes.', read_only=False)])
+        registry.register('gone', [Stand('take_away', 'Takes.', server='gone')])
+        chosen = registry.tool_set(['srv__look_up', 'srv__change_it', 'gone__take_away'])
+        run = finding.searching(starting.without(chosen, {'gone'}), True).get(FIND)
+        chat = finding.searching(chosen, True, chat=True).get(FIND)
+        for finder, query in ((run, 'gone__take_away'), (run, 'take_away'), (chat, 'srv__change_it'),
+                              (chat, 'change_it')):
+            with self.subTest(query=query):
+                found = finder.run({'query': query}, ToolContext(), None)
+                self.assertNotIn(query.rpartition('__')[2], json.dumps([found.structured, found.facts]))
+                self.assertEqual(finding.named(query, finder.pool), [])
+
+    def test_the_model_is_told_that_a_name_may_be_given(self):
+        finder = finding.FindTools([])
+        self.assertIn("a tool's name", finder.description)
+        self.assertIn("a tool's name", finder.input_schema['properties']['query']['description'])
 
 
 class RankingTests(unittest.TestCase):
@@ -158,6 +343,11 @@ class FindTests(RunsCase):
                        tools=[ECHO, 'other__echo'])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
         self.assertEqual(self.found(task['id']), [ECHO])
+        self.assertEqual(self.offered(-1), [ECHO, FIND])
+        # Nor by its exact name.
+        task = self.go([piece(calls=[find('other__echo', limit=1)]), done()], [piece('Done.'), done()],
+                       tools=[ECHO, 'other__echo'])
+        self.assertNotIn('other__echo', self.found(task['id']))
         self.assertEqual(self.offered(-1), [ECHO, FIND])
 
     def test_a_stretch_resumed_after_an_approval_still_offers_what_was_found(self):

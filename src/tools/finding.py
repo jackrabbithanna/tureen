@@ -17,15 +17,21 @@ a question or a restart, offers the same (`offering`). At or under the limit not
 `find_tools` is in no registry: it is not in `tools/list`, a panel cannot choose it, and Tureen's MCP server does not
 offer it. Its class is `read`. Its call is recorded as any of Tureen's tools', its result what it returned.
 
-**Matching** is by words, with no model and no network: the knowledge search ranks by vectors alone, and the only
-text search Tureen has (FTS5) is a store's SQL, so this is a plain BM25 over each tool's name, its server's and its
-own name, its title and its description, the names counted twice. Words are runs of letters and digits, folded to
-lower case, with camelCase split and a plural `s` dropped.
+**Matching** is by names, then by words, with no model and no network (`matching`). A tool the query names comes first
+(`named`, WP-453), in the order the query names them: by its name as the model calls it, its server's own for it, or
+that without a beginning all of its server's tools here share, whatever the case, and never inside a longer name. A
+name of one word (`search`) is read as one only where the query is nothing else, so that "search for pages" stays
+words. The rest are ranked by words (`ranked`): the knowledge search ranks by vectors alone, and the only text search
+Tureen has (FTS5) is a store's SQL, so this is a plain BM25 over two fields, a tool's names (its own, its server's)
+and its title with its description, a match in the names weighing more, however long the description. Words are runs
+of letters and digits, folded to lower case, with camelCase split and a plural `s` dropped. Where more matched than
+are given, the summary says how many.
 
 Nothing here imports a store or the engine.
 """
 import json
 import math
+import os.path
 import re
 from collections import Counter
 from gettext import gettext as _
@@ -49,6 +55,13 @@ MOST = 5
 FOUND = 'found'
 # BM25's constants.
 K1, B = 1.2, 0.75
+# What a word in a tool's names weighs beside the same word in its title or description: in names of about the common
+# length, more than any count of it there adds (K1 bounds that at 2.2 times the word's weight).
+NAMES_WEIGHT = 3
+# What parts a beginning a server's tools share from the rest of their names.
+SEPARATORS = '-_.'
+# What may stand round a name that is the whole query.
+AROUND = ' \t\r\n"\'`.,:;!?()[]{}<>'
 WORDS = re.compile(r'[^\W_]+')
 CAMEL = re.compile(r'(?<=[a-z0-9])(?=[A-Z])')
 
@@ -84,31 +97,97 @@ def words(text: Any) -> list:
     return found
 
 
-def _document(tool: Tool) -> list:
+def _part_of_a_name(text: str, at: int, step: int) -> bool:
+    """Whether the character of `text` at `at` goes on with the name beside it, `step` leading away from it: a letter or
+    digit of ASCII, `_` or `-`, or a dot with one of these past it (a sentence's last dot is none)."""
+    def of_name(place: int) -> bool:
+        return 0 <= place < len(text) and text[place].isascii() and (text[place].isalnum() or text[place] in '_-')
+    return of_name(at) or 0 <= at < len(text) and text[at] == '.' and of_name(at + step)
+
+
+def _place(name: str, query: str) -> Optional[int]:
+    """Where `query`, folded, first holds `name` as a whole name; None where it does not. A name of one word is held
+    only by a query that is nothing else."""
+    folded = name.casefold()
+    if not folded:
+        return None
+    if len(words(name)) < 2:
+        return 0 if query.strip(AROUND) == folded else None
+    at = query.find(folded)
+    while at >= 0:
+        if not _part_of_a_name(query, at - 1, -1) and not _part_of_a_name(query, at + len(folded), 1):
+            return at
+        at = query.find(folded, at + 1)
+    return None
+
+
+def _name_forms(tools: list) -> list:
+    """The names each of `tools` goes by in a query, in their order: as the model calls it, its server's own for it, and
+    that without each beginning, up to a separator, that all of its server's tools among them share."""
+    own = [str(getattr(tool, 'real_name', None) or tool.name) for tool in tools]
+    of_server: dict = {}
+    for tool, name in zip(tools, own):
+        of_server.setdefault(tool.server_id, []).append(name)
+    cuts = {}
+    for server, names in of_server.items():
+        shared = os.path.commonprefix(names) if len(names) > 1 else ''
+        cuts[server] = [at + 1 for at, letter in enumerate(shared) if letter in SEPARATORS]
+    return [[tool.name, name, *(name[cut:] for cut in cuts[tool.server_id])] for tool, name in zip(tools, own)]
+
+
+def named(query: str, tools: list) -> list:
+    """The outside `tools` that `query` names, in the order it names them; those of one name in the order given."""
+    folded = query.casefold()
+    places = []
+    for position, (tool, forms) in enumerate(zip(tools, _name_forms(tools))):
+        found = [place for place in (_place(form, folded) for form in forms) if place is not None]
+        if found:
+            places.append((min(found), position, tool))
+    return [tool for _at, _position, tool in sorted(places, key=lambda item: item[:2])]
+
+
+def matching(query: str, tools: list) -> list:
+    """The outside `tools` that match `query`: those it names, then the rest by words, best first."""
+    first = named(query, tools)
+    names = {tool.name for tool in first}
+    return first + [tool for tool in ranked(query, tools) if tool.name not in names]
+
+
+def _fields(tool: Any) -> tuple:
+    """The words of a tool's names, and of its title and description."""
     names = ' '.join(str(part or '') for part in (tool.name, getattr(tool, 'server_name', None),
                                                    getattr(tool, 'real_name', None)))
-    return words(names) * 2 + words(tool.title) + words(tool.description)
+    return Counter(words(names)), Counter(words(tool.title) + words(tool.description))
+
+
+def _scored(weight: float, count: int, length: int, average: float) -> float:
+    """What BM25 gives a word of `weight` that a field of `length` words holds `count` times."""
+    return weight * count * (K1 + 1) / (count + K1 * (1 - B + B * length / average))
 
 
 def ranked(query: str, tools: list) -> list:
-    """`tools` that share a word with `query`, best first by BM25; ties in the order given."""
+    """`tools` that share a word with `query`, best first by BM25 over their names and over their titles with their
+    descriptions, summed; ties in the order given. The names have lengths of their own, so a long description lowers no
+    match in them. A description's length counts the names beside it, twice, as before the fields were parted
+    (WP-453), so that a query with no word of any name ranks as it did."""
     wanted = list(dict.fromkeys(words(query)))
     if not wanted or not tools:
         return []
-    documents = [Counter(_document(tool)) for tool in tools]
-    lengths = [sum(document.values()) for document in documents]
-    average = (sum(lengths) / len(lengths)) or 1.0
-    count = len(documents)
-    having = {word: sum(1 for document in documents if word in document) for word in wanted}
+    fields = [_fields(tool) for tool in tools]
+    short = [sum(names.values()) for names, _text in fields]
+    long = [2 * length + sum(text.values()) for length, (_names, text) in zip(short, fields)]
+    count = len(fields)
+    short_average, long_average = (sum(short) / count) or 1.0, (sum(long) / count) or 1.0
+    having = {word: sum(1 for names, text in fields if word in names or word in text) for word in wanted}
     scores = []
-    for position, (tool, document, length) in enumerate(zip(tools, documents, lengths)):
+    for position, (tool, (names, text)) in enumerate(zip(tools, fields)):
         score = 0.0
         for word in wanted:
-            frequency = document.get(word, 0)
-            if not frequency:
-                continue
             weight = math.log(1 + (count - having[word] + 0.5) / (having[word] + 0.5))
-            score += weight * frequency * (K1 + 1) / (frequency + K1 * (1 - B + B * length / average))
+            if word in names:
+                score += _scored(weight * NAMES_WEIGHT, names[word], short[position], short_average)
+            if word in text:
+                score += _scored(weight, text[word], long[position], long_average)
         if score > 0:
             scores.append((-score, position, tool))
     return [tool for _score, _position, tool in sorted(scores, key=lambda item: item[:2])]
@@ -123,7 +202,8 @@ INPUT = {
     'type': 'object',
     'properties': {
         'query': {'type': 'string', 'minLength': 1, 'maxLength': 500,
-                  'description': 'Words for what the tool is to do, such as "read a file" or "search issues".'},
+                  'description': 'Words for what the tool is to do, such as "read a file" or "search issues", or a tool\'s '
+                                 'name.'},
         'limit': {'type': 'integer', 'minimum': 1, 'maximum': MOST,
                   'description': f'How many tools to give at most; {MOST} by default.'}},
     'required': ['query'],
@@ -142,29 +222,31 @@ class FindTools(Tool):
         self.title = _('Find Tools')
         self.description = (
             f'Finds tools of outside MCP servers you may use in this run: {len(self.pool)} of them, too many to list '
-            'here. Give words for what you need; the best matches come back with their names, descriptions and input '
-            'schemas, and from then on each is among your tools, to call by its name.')
+            'here. Give words for what you need, or a tool\'s name; the best matches come back with their names, '
+            'descriptions and input schemas, and from then on each is among your tools, to call by its name.')
 
     def risk(self, args: dict, ctx: ToolContext) -> str:
         return READ
 
     def run(self, args: dict, ctx: ToolContext, cancel: Any) -> ToolResult:
-        matched = ranked(args['query'], self.pool)[:args.get('limit') or MOST]
+        every = matching(args['query'], self.pool)
+        matched = every[:args.get('limit') or MOST]
+        past = len(every) - len(matched)
         if not matched:
             return ToolResult(summary='No tool matched those words. Try other words.', structured={'tools': []},
                               facts={FOUND: []})
         names = [tool.name for tool in matched]
         # The longest summary the call can have without the names, so that what is left for the definitions is known
         # before they are made; the names are said in it where they fit beside them.
-        longest = max((_found_words([], len(names), True, listed) for listed in range(len(names) + 1)),
+        longest = max((_found_words([], len(names), True, listed, past) for listed in range(len(names) + 1)),
                       key=lambda words: len(words.encode('utf-8')))
         most = result_bytes(ctx)
         room = min(found_bytes(ctx), most - len(longest.encode('utf-8')) - 1) - len('{"tools":}')
         given, cut = _definitions(matched, room)
         shown = [one['name'] for one in given]
-        summary = _found_words(shown, len(matched), cut, len(given))
+        summary = _found_words(shown, len(matched), cut, len(given), past)
         if len(summary.encode('utf-8')) + 1 + _size({'tools': given}) > most:
-            summary = _found_words([], len(matched), cut, len(given))
+            summary = _found_words([], len(matched), cut, len(given), past)
         return ToolResult(summary=summary, structured={'tools': given}, facts={FOUND: names})
 
 
@@ -221,9 +303,9 @@ def _definitions(matched: list, room: int) -> tuple:
     return given, cut
 
 
-def _found_words(shown: list, matched: int, cut: bool, listed: int) -> str:
-    """The summary of a call that matched `matched` tools and gives the definitions of the first `listed`, named
-    `shown` (none: they are named below alone)."""
+def _found_words(shown: list, matched: int, cut: bool, listed: int, past: int) -> str:
+    """The summary of a call that found `matched` tools and gives the definitions of the first `listed`, named
+    `shown` (none: they are named below alone); `past` more matched, past the call's limit, and are not found."""
     named = ', '.join(shown) if shown else 'named below'
     if not listed:
         words = (f'Found {matched}, too many to describe here: each is among your tools now, with its name, '
@@ -239,6 +321,9 @@ def _found_words(shown: list, matched: int, cut: bool, listed: int) -> str:
     if cut:
         words += (' A tool given below with no inputSchema has a definition too long to give here whole: its '
                   'parameters are in your tools now.')
+    if past:
+        words += (f' {past} more matched after these and {"are" if past > 1 else "is"} not given: ask again with other '
+                  "words or a tool's name.")
     return words
 
 
