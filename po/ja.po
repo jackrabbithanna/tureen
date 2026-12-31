@@ -18827,6 +18827,25 @@ msgstr "ライブラリーのドキュメント「{title}」"
 msgid "Embedding model: {0} on {1}"
 msgstr "埋め込みモデル: {1} の {0}"
 
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1})"
+msgstr "{0} を挿入します（{1}）"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1}), {2} time"
+msgid_plural "Puts in {0} ({1}), {2} times"
+msgstr[0] "{0} を挿入します（{1}）、{2} 回"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} more text"
+msgid_plural "Puts in {0} more texts"
+msgstr[0] "ほかに {0} 件のテキストを挿入します"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Saved by an agent: {source}"

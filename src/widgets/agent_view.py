@@ -164,7 +164,7 @@ from .reverting import FILE_TOOLS, Reverting
 from .notes_read import GONE, THERE, Forgetting, NotesRead
 from .session_guards import ASKING, GuardPanel
 from .tool_switches import AgentSwitches, ToolSwitches, boxed
-from .tool_view import figures, text_result, tool_renderers
+from .tool_view import figures, show_stored, text_result, tool_renderers
 
 # How a reply's end says what the next turn is to do (`agent.loop.AGAIN`, `REASONED`, `EMPTY`, `CUT`, `CUT_REASONED`),
 # that a stuck loop's warning went with its request (`agent.stuck.WARNED`), and its request's size against the model's
@@ -663,6 +663,7 @@ class AgentRows:
         # Forget beside a step that saved a note, and what a run was sent of them, opened from its head (WP-375).
         self.forgetting = Forgetting(engine, directory, self.call, self._relabel, lambda: self.timeline)
         self.notes_dialog: Any = None  # the notes a run was sent, shown last, for tests
+        self.stored_dialog: Any = None  # the stored text a line of what was put in opened last, for tests
         self.changes_read: Optional[Callable[[], None]] = None
         # The window of the session's plan document (WP-332), while it is open.
         self.plan_window: Any = None
@@ -743,6 +744,9 @@ class AgentRows:
         self.timeline.connect('open-diagram', lambda _timeline, name, version: self.open_diagram(name, version))
         self.timeline.connect('open-changes', lambda _timeline, run_id: self.open_changes(run_id))
         self.timeline.connect('open-notes', lambda _timeline, fields: self.show_notes(fields))
+        self.timeline.connect('open-stored', lambda timeline, name, artifact_id: show_stored(
+            timeline, name, artifact_id, lambda found: read_image(self.engine, found), self.submit,
+            lambda dialog: setattr(self, 'stored_dialog', dialog)))
         self.timeline.connect_after('answer', lambda *_args: self.plan_moved())  # once the owner has taken it
         return self.timeline
 

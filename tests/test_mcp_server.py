@@ -813,6 +813,18 @@ class Eliciting(McpCase):
         return ours.get('answeredBy'), ours.get('action'), entry['status']
 
 
+class QuestionWordsTests(unittest.TestCase):
+    def test_what_is_put_in_for_a_handle_is_said_before_the_arguments_and_never_where_it_is_kept(self):
+        facts = {'tool': 'kit_network', 'risk': 'network', 'putInMore': 2, 'putIn': [
+            {'handle': 'text#3', 'characters': 7744, 'count': 1, 'artifactUrl': 'tureen:artifact/a'},
+            {'handle': 'decision#1', 'path': '.a', 'characters': 1, 'count': 2, 'artifactUrl': 'tureen:artifact/b'}]}
+        said = mcp_server.question_words('kit_network', {'url': '{{text#3}}'}, facts, None)
+        self.assertEqual(said.split('\n')[3:7], [
+            'Puts in text#3 (7,744 characters)', 'Puts in decision#1.a (1 character), 2 times', 'Puts in 2 more texts',
+            'Arguments: {"url": "{{text#3}}"}'])
+        self.assertNotIn('tureen:artifact', said)
+
+
 class ElicitationTests(Eliciting):
     """A yes runs the one call; a no, a cancel, an answer that does not fit and no answer refuse it; what the user of
     Tureen did not allow is refused before anything is asked; and the stored run says who answered."""

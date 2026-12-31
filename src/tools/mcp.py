@@ -527,19 +527,21 @@ class OutsideTools:
 
     def _called(self, servers: client.Servers, tool: OutsideTool, row: dict, args: dict, ctx: ToolContext,
                 stop: threading.Event, asked, roots: Optional[Callable[[], list]] = None) -> ToolResult:
+        sent = False
         try:
             with self._using(tool.server_id) as use:
                 connection = self._connection(servers, row, use)
                 connection.tools()  # fresh, or read again and kept: the registry then says what was accepted
                 if self.registry.get(tool.name) is not tool:
                     return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or self._changed(tool))
+                sent = True
                 result = connection.call(CALL, {'name': tool.real_name, 'arguments': args}, self._call_seconds(row),
                                          progress=_progress(ctx), stop=stop, asked=asked, roots=roots)
         except client.RequestCancelled:
             return ToolResult(error=f'The call of {tool.name} was cancelled, and the server was told so.')
         except client.RemoteError as error:
             return ToolResult(error=f'The server {tool.server_name} refused the call of {tool.real_name}: '
-                                    f'{_said(str(error))}')
+                                    f'{_said(str(error))}', arrived=sent)
         except client.ClientError as error:
             return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or _said(str(error)))
         return result_of(result if isinstance(result, dict) else {}, tool, ctx,
@@ -851,7 +853,7 @@ def result_of(result: dict, tool: OutsideTool, ctx: ToolContext,
     if result.get('isError') is True:
         words = _said(text) if text else 'it gave no reason'
         return ToolResult(error=f'The tool {tool.real_name} of the server {tool.server_name} failed: {words}',
-                          content=content, structured=structured, facts=_given(given))
+                          content=content, structured=structured, facts=_given(given), arrived=True)
     store = ctx.store_artifact
     handle = _stored(store, 'text', text=text) if texts else None
     first = handle
@@ -891,4 +893,5 @@ def result_of(result: dict, tool: OutsideTool, ctx: ToolContext,
             first = _stored(store, 'text', structured=structured)
     told, shown = _fitted(text, handle, lines, ctx, most)
     summary = '\n'.join(piece for piece in (shown, told) if piece)
-    return ToolResult(artifact=first, content=content, structured=structured, summary=summary, facts=_given(given))
+    return ToolResult(artifact=first, content=content, structured=structured, summary=summary, facts=_given(given),
+                      arrived=True)

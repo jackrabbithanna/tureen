@@ -661,6 +661,34 @@ class AgentViewTests(AgentCase):
         pump_until(lambda: card.state.get_text() == _('Done'), timeout=WAIT)
         self.assertEqual(self.rules(), [])
 
+    def test_what_was_put_in_for_a_handle_stands_on_the_question_and_the_step_and_opens_the_stored_text(self):
+        self.runtime.context.tools.register('keep', [Keep()])
+        self.context.directory.apply_tools(self.runtime.engine.list_tools())
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.begin(tab, 'Fetch it.', calls(made('kit_store', kind='text', text='https://example.org/')),
+                   calls(made('kit_network', url='{{text#1}}')), answer('Fetched.'), tools=('kit_store', 'kit_network'))
+        self.reach(tab, *rec.WAITING)
+        self.status(tab, 'waiting')
+        said = [_('Puts in {0} ({1})').format('text#1', '20 characters')]
+
+        def opens(lines):
+            tab.rows.stored_dialog = None
+            pump_until(lambda: lines.get_mapped() and lines.texts() == said, timeout=WAIT)
+            self.click(lines.lines[0])
+            pump_until(lambda: tab.rows.stored_dialog is not None and tab.rows.stored_dialog.loaded, timeout=WAIT)
+            dialog = tab.rows.stored_dialog
+            self.assertEqual((dialog.get_title(), dialog.text), ('text#1', 'https://example.org/'))
+            dialog.force_close()
+            pump_until(lambda: dialog.closed, timeout=WAIT)
+        opens(self.question(tab).large.put_in)
+        self.press(self.question(tab).large, _('Allow Once'))
+        self.reach(tab, rec.COMPLETED)
+        self.settled(tab)
+        self.assertEqual(self.kit['kit_network'].calls, [{'url': 'https://example.org/'}])
+        opens(self.card(tab, 'kit_network').put_in)
+        self.assertFalse(self.card(tab, 'kit_store').put_in.get_visible())  # nothing was put into its text
+
     def test_the_turn_limit_asks_and_finish_here_ends_with_its_note(self):
         self.storage.db.settings.set(TURNS, 1)
         window, _first = self.window()

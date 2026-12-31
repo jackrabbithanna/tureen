@@ -91,7 +91,7 @@ from .server_prompts import ServerPrompts
 from .skill_completion import SkillCompletion
 from .server_question import ServerQuestionCard, server_chosen, server_question
 from .source_views import SourcesView
-from .tool_view import ToolCallsView, tool_renderers
+from .tool_view import ToolCallsView, show_stored, tool_renderers
 
 log = logging.getLogger(__name__)
 
@@ -743,6 +743,10 @@ class ChatTab(Gtk.Box):
                                                  tl.ENDING: ChatEndingRow})
         self.timeline.connect('run-changed', lambda _timeline, task_id: self._run_changed(task_id))
         self.timeline.connect('loaded', lambda *args: self._loaded())
+        self.stored_dialog = None
+        self.timeline.connect('open-stored', lambda timeline, name, artifact_id: show_stored(
+            timeline, name, artifact_id, lambda found: read_image(self.engine, found), self._submit,
+            lambda dialog: setattr(self, 'stored_dialog', dialog)))
         # What the newest run asks, answered from its cards and the tool round (`answering`); one answer at a time,
         # none once the tab closes or the application quits, nor while the run is not followed (its connection lost).
         self.answers = Answering(
@@ -2090,7 +2094,7 @@ class ChatTab(Gtk.Box):
         elif asked is not None and asked.fields.get('state') == rd.OPEN:
             interrupt_id = asked.fields.get('interruptId')
             options = asked.fields.get('options') or []
-            said.update(question=asked.fields.get('message'), interruptId=interrupt_id,
+            said.update(question=asked.fields.get('message'), interruptId=interrupt_id, facts=asked.fields.get('metadata'),
                         ready=self.answers.may_answer(row.task_id),
                         **chosen(self.answers.choices.get(row.task_id), interrupt_id, options))
             if state == rd.WAITING and row.task_id == self.task_id:

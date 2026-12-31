@@ -20,6 +20,7 @@ import sys
 import tempfile
 import time
 import unittest
+import uuid
 from unittest.mock import patch
 
 import test_daemon
@@ -41,7 +42,7 @@ from test_mcp_client_forms import tool
 from test_mcp_client_http import Harness
 from test_cli import run as run_main
 from test_mcp_client_stdio import ENDING, LIFE, SCRIPT, STARTED, gone
-from test_tool_run import ToolCase, ours
+from test_tool_run import ToolCase, in_process, ours
 from skill_kit import BUILT_IN
 from tool_kit import KitTool
 from host_kit import MemoryKeys
@@ -468,6 +469,51 @@ class CallTests(OutsideCase):
         self.ran('scripted__echo', {'q': written}, profile='cli')
         call, = [line for line in self.recorded(record) if line.get('method') == 'tools/call']
         self.assertEqual(call['params']['arguments']['q'].encode('utf-8'), whole)
+
+    def put(self, name, context_id, state=rec.COMPLETED, q='{{text#1}}'):
+        """A command's call of `name` in the session, its `q` as given: (the task, its result event)."""
+        params = tool_run.send_params(name, {'q': q}, context_id=context_id)
+        task = self.reach(in_process(self.engine).send(params, 'cli')['id'], state)
+        result, = [event for _s, event in self.stored(task['id']) if event['type'] == ev.TOOL_CALL_RESULT]
+        return task, result
+
+    def test_what_was_put_in_is_a_line_after_a_server_s_answer_and_after_its_own_error(self):
+        self.add()
+        session = str(uuid.uuid4())
+        _task, result = self.put('scripted__echo', session, q='hi')
+        plain = result['content']
+        self.assertNotIn('put in for', plain)
+        _task, result = self.put('scripted__echo', session, q='{{text#1}} {{text#1}}')
+        self.assertEqual(result['content'].split('\n')[-1], 'text#1 (6 characters) was put in for {{text#1}}, 2 times.')
+        self.assertEqual([(entry['handle'], entry['characters'], entry['count']) for entry in ours(result)['putIn']],
+                         [('text#1', 6, 2)])
+        _task, result = self.put('scripted__fail', session, rec.FAILED)
+        self.assertEqual(result['content'], 'The tool fail of the server scripted failed: Nothing is there.\n'
+                                            'text#1 (6 characters) was put in for {{text#1}}.')
+
+    def test_the_line_is_whole_and_the_result_stays_within_its_bound(self):
+        long = {'content': [{'type': 'text', 'text': 'w' * 40_000}]}
+        self.add(calls=dict(CALLS, echo={'result': long}, fail={'result': dict(long, isError=True)},
+                            slow={'result': {'content': [{'type': 'text', 'text': 'x'}],
+                                             'structuredContent': {'a': 'y' * (RESULT_BYTES - 40)}}}))
+        session = str(uuid.uuid4())
+        self.put('scripted__change', session, q='hi')
+        line = 'text#1 (7 characters) was put in for {{text#1}}.'
+        for name, state in (('scripted__echo', rec.COMPLETED), ('scripted__fail', rec.FAILED),
+                            ('scripted__slow', rec.COMPLETED)):
+            with self.subTest(name=name):
+                _task, result = self.put(name, session, state)
+                self.assertEqual(result['content'].split('\n')[-1], line)
+                self.assertLessEqual(len(result['content'].encode()), RESULT_BYTES)
+
+    def test_a_refused_call_reached_no_server_so_its_words_say_nothing_was_put_in(self):
+        server_id, _record = self.add()
+        session = str(uuid.uuid4())
+        self.put('scripted__echo', session, q='hi')
+        self.db.rules.add('mcp_tool', 'deny', tool='echo', server_id=server_id)
+        _task, result = self.put('scripted__echo', session, rec.FAILED)
+        self.assertEqual(ours(result)['ending'], 'refused')
+        self.assertNotIn('put in for', result['content'])
 
     def test_a_long_name_and_a_dotted_one_are_called_by_their_real_names(self):
         _server_id, record = self.add()

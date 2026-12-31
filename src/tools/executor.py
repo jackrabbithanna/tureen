@@ -90,7 +90,7 @@ What a result is in the log: its `content` is the text the model reads (the tool
 result as compact JSON; or the words of a refusal or an error). Its `metadata`, under Tureen's key, says how the
 call ended (`ending`, one of `events.ENDINGS`; `code` for a refusal or a fault) and carries what the tool gave
 beside it: `allowedBy`, `answer` (the option a person chose), `risk`, `site`, `alwaysAsk` (on a refused call that
-is asked about every time), `artifact` (the handle of what the tool stored, `text#1`) with `artifactUrl` (its
+is asked about every time), `putIn` (what was put into its text for handles, see "Artifacts and handles"), `artifact` (the handle of what the tool stored, `text#1`) with `artifactUrl` (its
 `tureen:artifact/<id>`), `artifactUrls` (the URL of every artifact the tool stored, in order), `structured`, small `content` parts with no bytes, `host`, `model`, `namedModel` (the name the call gave its model where the model asked is another, `Risk.named`), `cost`, `usage` (the tokens a model the tool asked used), `facts` (what a tool keeps for the record alone, on any ending: `shell`'s exit code), `elapsedSeconds`, `limit`. What the
 tools of a stretch spent is not the stretch's until the kind says so: `spent_by` adds it up for the kind's close.
 
@@ -108,6 +108,18 @@ fixed steps (its record marked `namesAttachments`), `attachment#k` names the k-t
 instead (`attachments_named`). A call
 whose writer filled its arguments already (a recipe's step: `write_calls(filled=True)`, kept as `filled` on its start)
 has no `{{handle}}` in its text replaced, so that a filled text that holds one is not read again; its values are.
+
+What was put in is said (step 24, WP-451), never the text itself, which the artifact holds: `putIn`, a list of `{handle,
+path, characters, count, artifactUrl}`, one for each distinct handle with its path (`path` only where there is one), in the
+order first written, `characters` those that went in each time and `count` how often it stands in the arguments; the first
+`PUT_IN_MOST`, and how many more there are in `putInMore`, a path cut at `PUT_IN_PATH` characters, so that it stays well within
+`LOG_BYTES`. It is worked out at each check (`_check`) and stands in the facts of the call's approval and in the metadata of
+its result, whatever its ending, but for `invalid`: such a call got nothing. A call with no handle in its text has no such
+member, as a call of an older log has none; a kept form and a `{"ref"}` are none of it. A call that waits on its server's
+question keeps it in that interrupt too, as it is not checked again. The policy does not look at it. The model reads it for a
+call an outside server answered alone (`ToolResult.arrived`), a line for each after the result's words (`_said_put_in`), whose
+room is taken from what the tool may give before it runs (`_start`), so that the lines are not cut and take no result past its
+bound.
 
 A recipe's run resolves the roles and the allowed models of its calls with its recipe's layer, which the daemon keeps
 in its record (`recipeLayer`, `recipe_layer`), as it resolved its settings when it started.
@@ -467,6 +479,11 @@ GIT = 'git'
 # figure; past it, the summary and where the whole is, stored by the executor where the tool stored nothing
 # (`_too_large`, `_keep_whole`).
 LOG_BYTES = 16 * 1024
+# What was put into a call's text for handles, as the log keeps it (`putIn`): so many entries at most, how many more there
+# are in a member beside it, and so many characters of a path.
+PUT_IN, PUT_IN_MORE = 'putIn', 'putInMore'
+PUT_IN_MOST = 20
+PUT_IN_PATH = 100
 # The most of an address a question's sentence says; its card shows the whole.
 ADDRESS_SHOWN = 300
 # How long the calls still running are waited for once they are told to stop (the run stopped, or a write was
@@ -640,6 +657,8 @@ class _Call:
     own: Optional[ToolContext] = None  # the context its tool ran with: what the note on its result goes by
     earlier: Optional[tuple] = None  # a permit's: (the option a person chose in an earlier turn, that turn's run)
     gone_by: Optional[str] = None  # that run, once the call went by its answer in place of asking
+    put_in: dict = field(default_factory=dict)  # what was put into its text for handles (`_put_in`); {} for nothing
+    said_put_in: str = ''  # the same as the model reads it after an outside server's result (`_said_put_in`)
 
 
 @dataclass
@@ -720,6 +739,44 @@ def _example(value: Any) -> Optional[str]:
         first = next(iter(value))
         return first if handles.PATH.fullmatch('.' + first) else None
     return None
+
+
+def _put_in(found: Iterable[handles.Put]) -> dict:
+    """What was put into a call's text (`handles.put_in`) as the log keeps it: `PUT_IN`, and `PUT_IN_MORE` where there are
+    more than are kept; {} for nothing."""
+    entries = [{'handle': put.handle, **({'path': _cut_path(put.path)} if put.path else {}), 'characters': put.characters,
+                'count': put.count, 'artifactUrl': artifact_url(put.artifact_id)} for put in found]
+    more = len(entries) - PUT_IN_MOST
+    return {} if not entries else {PUT_IN: entries[:PUT_IN_MOST], **({PUT_IN_MORE: more} if more > 0 else {})}
+
+
+def _cut_path(path: str) -> str:
+    return path if len(path) <= PUT_IN_PATH else path[:PUT_IN_PATH - 1] + '…'
+
+
+def _kept_put_in(facts: dict) -> dict:
+    """What an interrupt's facts keep of what was put in (`_put_in`)."""
+    return {key: facts[key] for key in (PUT_IN, PUT_IN_MORE) if key in facts}
+
+
+def _said_put_in(put_in: dict, most: int) -> str:
+    """What a model reads of what was put into its call to an outside server (`_put_in`): a line for each handle, whole and
+    in order, within a quarter of the `most` bytes it reads of a result, then how many more there are; '' for nothing."""
+    entries = put_in.get(PUT_IN) or []
+    more = put_in.get(PUT_IN_MORE, 0)
+    lines: list = []
+    for entry in entries:
+        name = entry['handle'] + entry.get('path', '')
+        characters, count = entry['characters'], entry['count']
+        line = (f'{name} ({characters:,} character{"" if characters == 1 else "s"}) was put in for {{{{{name}}}}}'
+                f'{f", {count} times" if count > 1 else ""}.')
+        if len('\n'.join([*lines, line]).encode('utf-8', 'replace')) > most // 4:
+            break
+        lines.append(line)
+    more += len(entries) - len(lines)
+    if more:
+        lines.append(f'{more}{" more" if lines else ""} text{" was" if more == 1 else "s were"} put in for handles.')
+    return '\n'.join(lines)
 
 
 def _too_large(summary: str, size: int, artifact: Optional[str], ctx: Optional[ToolContext], value: Any,
@@ -2106,7 +2163,8 @@ class Executor:
         The handles in the arguments are replaced here, each time the call is checked (so again when an answer
         arrives, from the arguments as the log keeps them, as the model wrote them): `{{handle}}` in text first, so
         that the schema is checked against the text the tool will get; then each `{"ref": handle}`, which the schema
-        describes as written, once the schema has passed it. The risk is worked out from the arguments as the tool
+        describes as written, once the schema has passed it. What was put into the text is kept with the call
+        (`_Call.put_in`). The risk is worked out from the arguments as the tool
         will get them. A handle that cannot be put in ends the call `invalid`, with the code `arguments`. A risk that
         cannot be had ends it `error` with the code `risk`: in the tool's own words when it raised `ToolError`, else
         saying it could not say what the call may do. A role with no model the run may use (`RoleUnbound`) is asked
@@ -2119,10 +2177,12 @@ class Executor:
         a tool that asks a model remembers what its check of a model's name asked of a host (WP-276)."""
         written = call.written
         arguments = _parsed(written.arguments)
+        put_in: list = []
+        call.put_in = {}
         name = tools.repaired(written.name)  # an outside tool's `server.tool`, as a model may write it
         if name in tools and isinstance(arguments, dict) and not written.filled and not _as_written(tools, name):
             try:
-                arguments = handles.resolve_text(arguments, lookup)
+                arguments, put_in = handles.put_in(arguments, lookup)
             except handles.HandleError as exc:
                 call.settled = self._ended(call, ev.ENDED_INVALID, str(exc), code=ARGUMENTS)
                 return
@@ -2149,6 +2209,7 @@ class Executor:
             call.settled = self._ended(call, ev.ENDED_INVALID, called(), code=HOSTED)
             return
         call.tool, call.arguments, call.source = checked.tool, resolved, tools.source(name)
+        call.put_in = _put_in(put_in)
         call.off = (tools.is_off(name) or outside_off(tool_context, name)
                     or only_ours and (checked.tool.server_id is not None or call.source == OS))
         try:
@@ -2453,6 +2514,7 @@ class Executor:
                                                   'in the sandbox or not and with the network or not.')})
         if boxes:
             facts['boxes'] = boxes
+        facts.update(call.put_in)
         if notes:
             facts['notes'] = notes
             message = ' '.join([message, *(each['text'] for each in notes)])
@@ -2478,7 +2540,7 @@ class Executor:
     def _elicitation(self, context, call: _Call) -> dict:
         """The `tureen:elicitation` interrupt of a call whose server asks a question (engine-protocol, "A server's
         question"), the question held for the next stretch. Beside the protocol's members its metadata keeps what let
-        the call run (`allowedBy`, `answer`), which its result says once it goes on."""
+        the call run (`allowedBy`, `answer`) and what was put into its text (`putIn`), which its result says once it goes on."""
         question = call.question
         assert question is not None
         questions.hold(context.task_id, call.written.call_id, question)
@@ -2489,6 +2551,7 @@ class Executor:
             facts['allowedBy'] = call.allowed_by
         if call.answer is not None:
             facts['answer'] = call.answer
+        facts.update(call.put_in)
         message = _named_by(context, message, facts)
         return context.interrupt(ev.ELICITATION, message, call.written.call_id,
                                  questions.response_schema(question.schema), None,
@@ -2574,6 +2637,7 @@ class Executor:
         since; or, with none held (the daemon restarted meanwhile), the call ends saying so."""
         facts = _ours(item)
         call.allowed_by, call.answer = facts.get('allowedBy'), facts.get('answer')
+        call.put_in = _kept_put_in(facts)
         if facts.get('risk') in RISKS:
             call.risk = Risk(facts['risk'])
         question = questions.take(context.task_id, call.written.call_id)
@@ -2774,6 +2838,7 @@ class Executor:
         """A call a person answered no to, or that nobody answered, as the refusal the model reads."""
         name = call.written.name
         if asked.option is None:
+            call.put_in = _kept_put_in(asked.facts)  # not checked again: what its question said
             return self._ended(call, ev.ENDED_REFUSED, f'Nobody answered the request to run {name}, so it was not '
                                                        'run.', code=UNANSWERED)
         self._remember(context, call, asked)
@@ -2790,7 +2855,7 @@ class Executor:
                            code=OVER_LIMIT, limit=key)
 
     def _ended(self, call: _Call, ending: str, words: str, result: Optional[ToolResult] = None, **fields) -> Settled:
-        ours: dict = {'ending': ending, **fields}
+        ours: dict = {'ending': ending, **fields, **call.put_in}
         if call.confirmed and call.allowed_by is None:
             ours['confirmed'] = True  # its tool may have reached the network for it: it counts as made
         if call.allowed_by is not None:
@@ -2951,8 +3016,13 @@ class Executor:
                       ticked=call.asked.ticked if call.asked is not None else (), reply=call.reply,
                       seen=self._seen(context, call, calls),
                       commands=None if call.written.check else tool_context.commands)  # a check is never kept
-        call.own = own
         following = call.question
+        if call.put_in and (following is not None or getattr(call.tool, 'server_id', None) is not None):
+            # Room for the lines that say what was put in, after the words of a server's result (`_said_put_in`).
+            most = result_bytes(tool_context)
+            call.said_put_in = _said_put_in(call.put_in, most)
+            own = replace(own, result_bytes=most - len(call.said_put_in.encode('utf-8', 'replace')) - 1)
+        call.own = own
 
         def work():
             began = call.began = call.began or time.monotonic()
@@ -3074,7 +3144,13 @@ class Executor:
             ending = ev.ENDED_CANCELLED if call.cancel.is_cancelled() else ev.ENDED_ERROR
             if outcome.code is not None:
                 figures['code'] = outcome.code
-            return self._ended(call, ending, str(outcome.error), outcome, **figures)
+            words = str(outcome.error)
+            if outcome.arrived and call.said_put_in:
+                most = result_bytes(call.own)
+                if len(words.encode('utf-8', 'replace')) > most:
+                    words = _start_of(words, most - 3) + '…'
+                words = f'{words}\n{call.said_put_in}'
+            return self._ended(call, ending, words, outcome, **figures)
         words = outcome.summary or ''
         if outcome.structured is not None:
             structured = _compact(outcome.structured)
@@ -3089,6 +3165,8 @@ class Executor:
                 words = _too_large(words, size, outcome.artifact, call.own, outcome.structured, structured)
         elif not words:
             words = ''.join(part.get('text', '') for part in parts or () if part.get('type') == 'text')
+        if outcome.arrived and call.said_put_in:
+            words = f'{words}\n{call.said_put_in}' if words else call.said_put_in
         ending = ev.ENDED_CANCELLED if call.cancel.is_cancelled() else ev.ENDED_OK
         return self._ended(call, ending, words, outcome, **figures)
 

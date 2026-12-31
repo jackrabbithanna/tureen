@@ -599,6 +599,26 @@ class RunQuestionTests(RunsCase):
         self.assertIn('The server’s words: ' + CLEANED, shown)
         self.assertIn('Answer: sent, the form filled in', shown)
 
+    def test_a_call_that_waited_on_its_server_s_question_still_says_what_was_put_in(self):
+        """And the call of a server that never asks says it too: the model reads a line, the log keeps the entry."""
+        self.attach_window()
+        self.add('plain')
+        self.asking_server(ASK)
+        put = dict(call(self.tool, q='{{text#1}}'), id='call_2')
+        again = dict(call('plain__echo', q='{{text#1}}'), id='call_3')
+        task = self.go([piece(calls=[dict(call('plain__echo', q='hi'), id='call_1')]), done()],
+                       [piece(calls=[again]), done()], [piece(calls=[put]), done()], tools=['plain__echo', self.tool])
+        line = 'text#1 (6 characters) was put in for {{text#1}}.'
+        self.assertEqual(self.told_model().split('\n')[-1], line)  # nothing was asked of this one
+        item = self.interrupt(task['id'])
+        self.assertEqual((item['reason'], self.ours(item)['putIn'][0]['handle']), (ev.ELICITATION, 'text#1'))
+        self.script.append(answering(piece('Done.'), done()))
+        task = self.reply_to(task['id'], ACCEPTED_ANSWER)
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.told_model().split('\n')[-1], line)
+        results = [self.ours(event).get('putIn') for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)]
+        self.assertEqual(results, [None, self.ours(item)['putIn'], self.ours(item)['putIn']])
+
     def test_a_command_asks_on_its_terminal_in_both_forms(self):
         for form in ('first', 'second'):
             with self.subTest(form=form):

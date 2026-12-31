@@ -53,7 +53,7 @@ from test_agent_summary import OUT, TOO_LONG
 from test_new_agent import BY_RULE
 from test_chat_run import LISTED as CHAT_LISTED, answering, bare, broken, call, done, piece, waiting
 from provider_fixture import provider_patch
-from tool_kit import KitTool, Roled, Waiting
+from tool_kit import Keep, KitTool, Roled, Waiting
 
 ON = ['kit_read', 'kit_write', *subagents.NAMES]
 
@@ -2048,6 +2048,30 @@ class ChildQuestionTests(QuestionCase):
         self.assertIn('Also note the date.', json.dumps(self.calls[-1]['messages']))
         for request in self.asked['Task A.']:
             self.assertNotIn('Also note the date.', json.dumps(request['messages']))
+        self.assertWellFormed(task['id'])
+
+
+class PutInTests(QuestionCase):
+    def open(self):
+        self.kit.setdefault('kit_store', Keep())
+        return super().open()
+
+    def test_a_child_s_question_and_its_result_say_what_was_put_in(self):
+        put = call('kit_write', key='{{text#1}}', lines=['x'])
+        self.child('Task A.', answering(piece(calls=[call('kit_store', kind='text', text='a quick fox')]), done()),
+                   answering(piece(calls=[put]), done()), answering(piece('A wrote.'), done()))
+        task = self.go([piece(calls=[spawn('Task A.', name='a')]), done()],
+                       [piece(calls=[wait('a', seconds=600)]), done()], tools=[*ON, 'kit_store'])
+        self.assertEqual(task['status']['state'], rec.AUTH_REQUIRED)
+        item, = self.interrupts(task['id'])
+        entry, = self.ours(item)['putIn']
+        self.assertEqual((entry['handle'], entry['characters'], entry['count']), ('text#1', 11, 1))
+        self.script += [answering(piece(calls=[wait('a', seconds=30)]), done()), answering(piece('Done.'), done())]
+        task = self.respond(task['id'], 'allow_once')
+        self.assertEqual(task['status']['state'], rec.COMPLETED)
+        self.assertEqual(self.kit['kit_write'].calls, [{'key': 'a quick fox', 'lines': ['x']}])
+        self.assertEqual([self.ours(event)['putIn'] for event in self.stored_of(task['id'], ev.TOOL_CALL_RESULT)
+                          if 'putIn' in self.ours(event)], [[entry]])
         self.assertWellFormed(task['id'])
 
 

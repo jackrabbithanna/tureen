@@ -19067,6 +19067,27 @@ msgstr "पुस्तकालय का दस्तावेज़ “{title
 msgid "Embedding model: {0} on {1}"
 msgstr "एम्बेडिंग मॉडल: {1} पर {0}"
 
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1})"
+msgstr "{0} डालता है ({1})"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1}), {2} time"
+msgid_plural "Puts in {0} ({1}), {2} times"
+msgstr[0] "{0} डालता है ({1}), {2} बार"
+msgstr[1] "{0} डालता है ({1}), {2} बार"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} more text"
+msgid_plural "Puts in {0} more texts"
+msgstr[0] "{0} और पाठ डालता है"
+msgstr[1] "{0} और पाठ डालता है"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Saved by an agent: {source}"

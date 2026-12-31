@@ -19436,6 +19436,35 @@ msgstr "المستند «{title}» من المكتبة"
 msgid "Embedding model: {0} on {1}"
 msgstr "نموذج التضمين: {0} على {1}"
 
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1})"
+msgstr "يُدرج {0} ({1})"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1}), {2} time"
+msgid_plural "Puts in {0} ({1}), {2} times"
+msgstr[0] "يُدرج {0} ({1})، {2} مرة"
+msgstr[1] "يُدرج {0} ({1})، مرة واحدة ({2})"
+msgstr[2] "يُدرج {0} ({1})، مرتين ({2})"
+msgstr[3] "يُدرج {0} ({1})، {2} مرات"
+msgstr[4] "يُدرج {0} ({1})، {2} مرة"
+msgstr[5] "يُدرج {0} ({1})، {2} مرة"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} more text"
+msgid_plural "Puts in {0} more texts"
+msgstr[0] "لا يُدرج نصوصًا أخرى ({0})"
+msgstr[1] "يُدرج نصًا واحدًا آخر ({0})"
+msgstr[2] "يُدرج نصين آخرين ({0})"
+msgstr[3] "يُدرج {0} نصوص أخرى"
+msgstr[4] "يُدرج {0} نصًا آخر"
+msgstr[5] "يُدرج {0} نص آخر"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Saved by an agent: {source}"

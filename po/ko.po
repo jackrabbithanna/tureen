@@ -18830,6 +18830,25 @@ msgstr "라이브러리의 문서 “{title}”"
 msgid "Embedding model: {0} on {1}"
 msgstr "임베딩 모델: {1}의 {0}"
 
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1})"
+msgstr "{0}을(를) 넣습니다({1})"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1}), {2} time"
+msgid_plural "Puts in {0} ({1}), {2} times"
+msgstr[0] "{0}을(를) 넣습니다({1}), {2}번"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} more text"
+msgid_plural "Puts in {0} more texts"
+msgstr[0] "텍스트 {0}개를 더 넣습니다"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Saved by an agent: {source}"

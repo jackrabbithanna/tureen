@@ -1396,6 +1396,22 @@ class TerminalTests(unittest.TestCase):
         self.assertIn('  From outside Tureen: the server files, its tool change\ufffd[2J', lines)
         self.assertIn('outside server files', lines[0])
 
+    def test_what_is_put_in_for_a_handle_is_a_line_each_before_the_arguments(self):
+        entries = [{'handle': 'text#3', 'characters': 7744, 'count': 1, 'artifactUrl': 'tureen:artifact/a'},
+                   {'handle': 'decision#1', 'path': '.a\x1b[2J', 'characters': 1, 'count': 2,
+                    'artifactUrl': 'tureen:artifact/b'}]
+        made = interrupt(policy.TERMINAL_OPTIONS, tool='files__change', risk='write', putIn=entries, putInMore=1)
+        lines = approver.question_lines(made, {'name': 'files__change', 'arguments': '{"q": "{{text#3}}"}'}, width=200)
+        place = lines.index('  Puts in text#3 (7,744 characters)')
+        self.assertEqual(lines[place + 1:place + 3], ['  Puts in decision#1.a\ufffd[2J (1 character), 2 times',
+                                                      '  Puts in 1 more text'])
+        self.assertLess(place + 2, next(n for n, line in enumerate(lines) if line.startswith('  Arguments: ')))
+        self.assertNotIn('tureen:artifact', '\n'.join(lines))
+        # An OS tool's question says it too.
+        lines = approver.question_lines(os_question(tool='edit', risk='write', path='/w/f', putIn=entries[:1], change={
+            'diff': DIFF, 'cut': False, 'lines': 7, 'added': 1, 'removed': 1, 'warnings': []}), None, width=200)
+        self.assertIn('  Puts in text#3 (7,744 characters)', lines)
+
     def test_the_start_of_a_sub_agent_says_its_thinking_after_its_model(self):
         made = interrupt(policy.TERMINAL_OPTIONS, tool='spawn_agent', risk='paid', model='m', hostId='h-1', thinking=False)
         lines = approver.question_lines(made, {'name': 'spawn_agent', 'arguments': '{}'}, width=200)

@@ -259,7 +259,7 @@ def _shown(text: str, most: int) -> str:
 def question_words(name: str, arguments: dict, facts: dict, host: Optional[dict]) -> str:
     """What the client shows its user of a call that asks (the approval interrupt's `facts`, `host` its host's
     record when it names one): the tool, what it does, the address, the model and host, whether it is paid, and the
-    arguments, in English, as the terminal puts a question (`cli.approver.question_lines`)."""
+    arguments with what is put into them for handles, in English, as the terminal puts a question (`cli.approver.question_lines`)."""
     tool = facts.get('tool') or name
     lines = [f'Tureen asks whether this call to its tool {tool} may run, this once.', f'Tool: {tool}']
     risk = facts.get('risk')
@@ -277,6 +277,12 @@ def question_words(name: str, arguments: dict, facts: dict, host: Optional[dict]
         lines.append('Paid: yes, it may cost money')
     elif facts.get('hostId'):
         lines.append('Paid: no')
+    for entry in facts.get('putIn') or ():  # what is put into the arguments for a handle (WP-451): never where it is kept
+        times = f', {entry["count"]} times' if entry['count'] > 1 else ''
+        lines.append(f'Puts in {_shown(entry["handle"] + entry.get("path", ""), 200)} ({entry["characters"]:,} character'
+                     f'{"" if entry["characters"] == 1 else "s"}){times}')
+    if facts.get('putInMore'):
+        lines.append(f'Puts in {facts["putInMore"]:,} more text{"" if facts["putInMore"] == 1 else "s"}')
     lines.append(f'Arguments: {_shown(json.dumps(arguments, ensure_ascii=False), ARGUMENTS_SHOWN)}')
     lines.append('Accept to let this one call run; decline to refuse it.')
     return '\n'.join(lines)

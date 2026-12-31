@@ -23,7 +23,8 @@ A handle the lookup does not find, a path that leads nowhere, an artifact that i
 whose bytes cannot be read raise `HandleError`, in words a model reads (English, not translated). Raised for a handle in
 text (`resolve_text`), they end by naming the kept form of that handle.
 
-`replaced` is the one reading of both forms, for whoever puts texts in: a call (`resolve_text`), a recipe's step
+`replaced` is the one reading of both forms, for whoever puts texts in: a call (`resolve_text`, or `put_in`, which also
+says what was put in: each handle, its path and how many characters, never the text), a recipe's step
 (`agent.recipe.fill`) and a call opened as a tab (`widgets.agent_view`). `IN_TEXT` matches a handle alone.
 """
 import json
@@ -61,6 +62,17 @@ class Artifact:
 
 
 Lookup = Callable[[str], Optional[Artifact]]
+
+
+@dataclass
+class Put:
+    """A text put in for a handle: the handle, its path ('' for none), how many characters (Unicode) went in each time,
+    the id of the artifact it came from, and how many times the handle stands so in the arguments."""
+    handle: str
+    path: str
+    characters: int
+    artifact_id: str
+    count: int = 1
 
 
 def _media(artifact: Artifact) -> str:
@@ -206,15 +218,29 @@ def kept(value: Any) -> Any:
     return value
 
 
+def put_in(value: Any, lookup: Lookup) -> tuple:
+    """(`value` as `resolve_text` gives it, what was put into it): a `Put` for each distinct handle with its path, in the
+    order first written. A kept form is none, and neither is a `{"ref"}`: no text was put in for it."""
+    found: dict = {}
+
+    def put(handle: str, path: str) -> str:
+        try:
+            artifact = _found(handle, lookup)
+            text = text_of(artifact, path)
+        except HandleError as exc:
+            raise HandleError(f'{exc} To send the braces themselves, write {{{{={handle}{path}}}}}.') from None
+        if (handle, path) in found:
+            found[handle, path].count += 1
+        else:
+            found[handle, path] = Put(handle, path, len(text), artifact.artifact_id)
+        return text
+    return replaced(value, put), list(found.values())
+
+
 def resolve_text(value: Any, lookup: Lookup) -> Any:
     """`value` (any JSON) with each `{{handle}}` in its strings replaced by the artifact's text and each kept form with
     one `=` less (`replaced`). The error of a handle that cannot be put in says how its braces are kept."""
-    def put(handle: str, path: str) -> str:
-        try:
-            return text_of(_found(handle, lookup), path)
-        except HandleError as exc:
-            raise HandleError(f'{exc} To send the braces themselves, write {{{{={handle}{path}}}}}.') from None
-    return replaced(value, put)
+    return put_in(value, lookup)[0]
 
 
 def resolve_refs(value: Any, lookup: Lookup) -> Any:
@@ -229,5 +255,5 @@ def resolve_refs(value: Any, lookup: Lookup) -> Any:
     return value
 
 
-__all__ = ['Artifact', 'HANDLE', 'HandleError', 'IN_TEXT', 'Lookup', 'PATH', 'follow', 'is_ref', 'kept', 'ref_value',
-           'replaced', 'resolve_refs', 'resolve_text', 'text_of', 'value_at']
+__all__ = ['Artifact', 'HANDLE', 'HandleError', 'IN_TEXT', 'Lookup', 'PATH', 'Put', 'follow', 'is_ref', 'kept', 'put_in',
+           'ref_value', 'replaced', 'resolve_refs', 'resolve_text', 'text_of', 'value_at']

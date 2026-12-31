@@ -55,7 +55,7 @@ For the owner (WP-33, WP-35):
   (its connection lost), which `followed(task_id)` no longer says is followed live; `plan-changed(task_id)` once
   for each run an agent's plan of was written or changed in a batch, for an owner that shows the plan elsewhere.
   The timeline never calls the engine except to read and follow. `open-changes(task_id)`, from a run's line of the files
-  it changed.
+  it changed. `open-stored(handle, artifact_id)`, from a line of what was put into a call (`PutIn`).
 - `set_changes(task_id, words)`: the line of the files a run changed, its last row; '' takes it away. Kept for a run not
   in yet, until its page is.
 - The rows of an approval's card, large and small, are `approval_card.py`'s, given as `row_widgets`.
@@ -72,7 +72,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gtk, Pango
 
-from ..artifact_ids import URL_PREFIX
+from ..artifact_ids import URL_PREFIX, parse_artifact_url
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..engine import records as rec
@@ -563,6 +563,12 @@ class RowWidget(Gtk.Box):
                 self.refused.append(RefusedNotice(refused, words))
         self.refused.set_visible(bool(found))
 
+    def open_stored(self, name: str, artifact_id: str) -> None:
+        """Ask the owner to show a stored text (`open-stored`)."""
+        timeline = self.timeline
+        if timeline is not None:
+            timeline.emit('open-stored', name, artifact_id)
+
     def said(self) -> dict:
         """What the owner's `labels` say of the row; empty without them."""
         timeline = self.timeline
@@ -842,9 +848,61 @@ class OutputRow(RowWidget):
         return GLib.SOURCE_REMOVE
 
 
+class PutIn(Gtk.Box):
+    """What was put into a call's text for its handles (`run_words.put_in`, WP-451), a line for each: on a question's card
+    and on a call's. Pressed, a line opens the stored text (`opens(name, artifact_id)`, the row's owner's, by the
+    timeline's `open-stored`); one that names none is only read. Hidden where nothing was put in."""
+
+    def __init__(self, opens: Callable[[str, str], None]) -> None:
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, visible=False)
+        self._opens = opens
+        self.lines: List[Gtk.Button] = []  # those in use first; one no longer needed is hidden, and kept
+        self._shown: list = []
+
+    def _pressed(self, index: int) -> None:
+        if index < len(self._shown):
+            name, artifact_id = self._shown[index]
+            if artifact_id is not None:
+                self._opens(name, artifact_id)
+
+    def _line(self) -> Gtk.Button:
+        index = len(self.lines)
+        label = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, width_chars=WIDTH_CHARS)
+        button = Gtk.Button(child=label, css_classes=['flat', 'timeline-put-in'])
+        button.connect('clicked', lambda *_args: self._pressed(index))
+        self.append(button)
+        self.lines.append(button)
+        return button
+
+    def draw(self, facts: Any) -> None:
+        """The lines of a question's facts or a result's metadata; of None, none."""
+        found = run_words.put_in(facts)
+        entries = facts.get('putIn') if found else []
+        self._shown = []
+        for index, (words, url) in enumerate(found):
+            button = self.lines[index] if index < len(self.lines) else self._line()
+            try:
+                artifact_id = parse_artifact_url(url) if url else None
+            except ValueError:
+                artifact_id = None
+            name = plain(entries[index].get('handle')) if artifact_id is not None else ''
+            self._shown.append((name, artifact_id))
+            button.get_child().set_text(plain(words))  # a handle's path is a model's words: never markup
+            button.set_can_target(artifact_id is not None)
+            button.set_focusable(artifact_id is not None)
+            button.set_visible(True)
+        for button in self.lines[len(found):]:
+            button.set_visible(False)
+        self.set_visible(bool(found))
+
+    def texts(self) -> list:
+        """The lines shown, as they read."""
+        return [button.get_child().get_text() for button in self.lines[:len(self._shown)]]
+
+
 class ToolRow(OutputRow):
-    """A tool call: its name and state, its arguments collapsed (filled in while open), then its result; until that comes,
-    the reply it is reading from a model (`show_reply`)."""
+    """A tool call: its name and state, what was put into its text for handles (`PutIn`), its arguments collapsed (filled in
+    while open), then its result; until that comes, the reply it is reading from a model (`show_reply`)."""
     KIND = TOOL
 
     def __init__(self, timeline: 'Timeline') -> None:
@@ -863,7 +921,8 @@ class ToolRow(OutputRow):
         self.arguments.connect('notify::expanded', self._toggled)
         self.code = None
         self.result = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        for widget in (top, self.arguments, self.result):
+        self.put_in = PutIn(self.open_stored)
+        for widget in (top, self.put_in, self.arguments, self.result):
             card.append(widget)
         self.append(card)
         self._result_key = None
@@ -909,6 +968,7 @@ class ToolRow(OutputRow):
         self.arguments.set_expanded(expanded)
         if expanded:
             self._show_arguments(fields)
+        self.put_in.draw(_ours(fields))
         self.show_reply(fields, self.card, self.arguments)
         key = (self.row.id, fields.get('resultId'), fields.get('state'))
         if key != self._result_key:
@@ -1653,6 +1713,8 @@ class Timeline(Gtk.Overlay):
         # A named diagram's name and the version to open it at (WP-401).
         'open-diagram': (GObject.SignalFlags.RUN_LAST, None, (str, int)),
         'open-notes': (GObject.SignalFlags.RUN_LAST, None, (object,)),
+        # A stored text a call's or a question's line names: its handle and its artifact's id (WP-451).
+        'open-stored': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
         'open-changes': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'loaded': (GObject.SignalFlags.RUN_LAST, None, ()),
         'run-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),

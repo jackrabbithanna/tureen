@@ -5,7 +5,8 @@ in the same words.
 - `ApprovalCard`, the large form, a widget of its own that needs only the question's fields (the reader's interrupt
   item), the call's name and arguments, and two callables: `answer(option_id)` and `stop()`. It shows what kind of
   question it is, the tool's title, the question, the facts the executor kept (the class of risk in words, the site,
-  the model and its host, whether it is asked about every time), the arguments as they were written, read-only and
+  the model and its host, whether it is asked about every time), what is put into them for handles (`timeline.PutIn`, a line each, pressed
+  to open the stored text: `opens`), the arguments as they were written, read-only and
   pretty, when an answer is due, a button for each option offered (by its id and name, styled by its kind), and Stop
   Run for an approval. Once the question no longer waits: how it was answered, or that it was not, and no buttons.
   A role's question (`role_question`) is "Model needed": the role and the tool, a host and model picker limited to
@@ -545,7 +546,8 @@ class ApprovalCard(Gtk.Box):
     card again saying it is ready."""
 
     def __init__(self, answer: Callable[[str], None], stop: Optional[Callable[[], None]] = None,
-                 choose: Optional[Callable[[dict], None]] = None, picker: Optional[Callable] = None) -> None:
+                 choose: Optional[Callable[[dict], None]] = None, picker: Optional[Callable] = None,
+                 opens: Callable[[str, str], None] = lambda name, artifact_id: None) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, css_classes=['card', 'timeline-card'],
                          accessible_role=Gtk.AccessibleRole.GROUP)
         self._answer, self._stop, self._choose, self._picker = answer, stop, choose, picker
@@ -562,6 +564,7 @@ class ApprovalCard(Gtk.Box):
         # An OS tool's question: its change, command or git operation, and the sentences after its question.
         self.details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, visible=False)
         self._details: Optional[str] = None
+        self.put_in = tl.PutIn(opens)  # above the arguments, which may be long
         self.arguments_heading = tl._caption(_('Arguments'), 'caption-heading')
         self.arguments = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.expires = tl._label(css_classes=['dim-label'])
@@ -589,8 +592,8 @@ class ApprovalCard(Gtk.Box):
                                    max_children_per_line=7, homogeneous=False)
         self.chosen = tl._label(css_classes=['dim-label'])
         self.answered = tl._label(css_classes=['dim-label'])
-        for widget in (self.kind, top, self.message, self.facts, self.details, self.arguments_heading, self.arguments,
-                       self.expires,
+        for widget in (self.kind, top, self.message, self.facts, self.details, self.put_in, self.arguments_heading,
+                       self.arguments, self.expires,
                        self.choice, self.prefix, self.project, self.boxes, self.actions, self.chosen, self.answered):
             self.append(widget)
         self.buttons: List[Gtk.Button] = []  # the answers, then Stop Run when offered
@@ -699,6 +702,7 @@ class ApprovalCard(Gtk.Box):
         facts = [_('Role: {0}').format(plain(ours.get('role')))] if role else fact_lines(fields, said.get('host'))
         self._show(self.facts, '\n'.join(facts))
         self._show_details(fields, notes, call)
+        self.put_in.draw(ours)
         self._show_picker(fields, waiting and role)
         work = shows_work(fields)
         whole = tl.arguments_text((call or {}).get('arguments') or '')[1] if waiting and call and not work else ''
@@ -767,7 +771,7 @@ class ApprovalRow(tl.InterruptRow):
         self.started.set_visible(False)
         self.prepend(self.started)
         self.large = ApprovalCard(lambda option_id: self._send(self.large.payload(option_id)), self._stop, self._send,
-                                  self._picker)
+                                  self._picker, self.open_stored)
         self.append(self.large)
         self.server: Optional[ServerQuestionCard] = None  # made for a server's question
         self.planned: Optional[PlanQuestionCard] = None  # made for the plan's question (WP-285)
@@ -890,7 +894,8 @@ class CompactToolRow(tl.OutputRow):
 
     What the owner's `labels` say of it: `title` (else the call's name), `working` (its run works now), `waits`
     (what it waits for, said in place of an approval: a server's question), `question`
-    and `interruptId` (its approval), `options` (offered only while it can be answered here), `ready` (the buttons
+    and `interruptId` (its approval) with its `facts`, of which what is put into the call's text is drawn above the arguments
+    (`timeline.PutIn`; of a call that ended, its result's), `options` (offered only while it can be answered here), `ready` (the buttons
     may be pressed), and, for a choice kept until the run's other questions have theirs, `choice` (the option
     marked, the others still there to change it) and `chosen` (words saying so); `note`, a line under the card.
     Every text is set as plain text, the model's and a server's cleaned (`plain`): nothing in them is markup, and
@@ -914,6 +919,7 @@ class CompactToolRow(tl.OutputRow):
         self.expander.connect('notify::expanded', self._toggled)
         self.result = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.expander.set_child(self.result)
+        self.put_in = tl.PutIn(self.open_stored)
         self.question = tl._label(visible=False)
         # The arguments while it asks: their short form in view, the whole behind an arrow when it was cut.
         self.arguments = tl._label(css_classes=['monospace'], visible=False)
@@ -922,7 +928,7 @@ class CompactToolRow(tl.OutputRow):
         self.actions = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=6,
                                    max_children_per_line=6, homogeneous=False, visible=False)
         self.chosen = tl._label(css_classes=['dim-label'], visible=False)
-        for widget in (self.line, self.expander, self.question, self.arguments, self.whole, self.actions,
+        for widget in (self.line, self.expander, self.question, self.put_in, self.arguments, self.whole, self.actions,
                        self.chosen):
             card.append(widget)
         self.append(card)
@@ -996,6 +1002,7 @@ class CompactToolRow(tl.OutputRow):
         question = plain(said.get('question')) if waiting else ''
         self.question.set_text(question)
         self.question.set_visible(bool(question))
+        self.put_in.draw(said.get('facts') if waiting else tl._ours(fields))
         short, whole, cut_off = tl.arguments_text(fields.get('arguments') or '') if waiting else ('', '', False)
         self.arguments.set_text(short)
         self.arguments.set_visible(bool(short))

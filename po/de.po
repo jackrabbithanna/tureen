@@ -19171,6 +19171,27 @@ msgstr "das Dokument „{title}“ der Bibliothek"
 msgid "Embedding model: {0} on {1}"
 msgstr "Embedding-Modell: {0} auf {1}"
 
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1})"
+msgstr "Setzt {0} ein ({1})"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1}), {2} time"
+msgid_plural "Puts in {0} ({1}), {2} times"
+msgstr[0] "Setzt {0} ein ({1}), {2}-mal"
+msgstr[1] "Setzt {0} ein ({1}), {2}-mal"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} more text"
+msgid_plural "Puts in {0} more texts"
+msgstr[0] "Setzt {0} weiteren Text ein"
+msgstr[1] "Setzt {0} weitere Texte ein"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Saved by an agent: {source}"

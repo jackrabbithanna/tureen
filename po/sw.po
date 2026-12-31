@@ -19125,6 +19125,27 @@ msgstr "hati “{title}” ya maktaba"
 msgid "Embedding model: {0} on {1}"
 msgstr "Modeli ya kuunda vekta: {0} kwenye {1}"
 
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1})"
+msgstr "Inaweka {0} ({1})"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1}), {2} time"
+msgid_plural "Puts in {0} ({1}), {2} times"
+msgstr[0] "Inaweka {0} ({1}), mara {2}"
+msgstr[1] "Inaweka {0} ({1}), mara {2}"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} more text"
+msgid_plural "Puts in {0} more texts"
+msgstr[0] "Inaweka maandishi {0} zaidi"
+msgstr[1] "Inaweka maandishi {0} zaidi"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Saved by an agent: {source}"

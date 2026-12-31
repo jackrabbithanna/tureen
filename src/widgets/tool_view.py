@@ -405,6 +405,29 @@ class WholeText(Adw.Dialog):
         self.loaded = True
 
 
+def show_stored(opener, name: str, artifact_id: str, read, submit, shown=lambda dialog: None) -> None:
+    """The stored text a line of `timeline.PutIn` names, whole in a dialog titled by its handle (`WholeText`) over
+    `opener`, once it is read; where it cannot be read (it is gone), nothing opens. `shown` is given the dialog."""
+    def done(data) -> bool:
+        if data is not None and opener.get_root() is not None:
+            dialog = WholeText(name, artifact_id, lambda _artifact_id: data, submit)
+            shown(dialog)
+            dialog.present(opener)
+        return GLib.SOURCE_REMOVE
+
+    def work():
+        try:
+            data = read(artifact_id)
+        except Exception as exc:
+            log.warning('A stored text could not be read: %s', exc)
+            data = None
+        GLib.idle_add(done, data)
+    try:
+        submit(work)
+    except RuntimeError:  # the workers were shut down as the application quit
+        pass
+
+
 def _kept(fields):
     """The id of the artifact a call kept whole (`artifactUrl`), or None."""
     try:

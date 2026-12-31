@@ -781,6 +781,7 @@ def question_lines(interrupt, call: Optional[dict], number: int = 1, total: int 
             items.append((INDENT, thinking_line(facts['thinking'])))
         if facts.get('hostId'):
             items.append((INDENT, _('Host: {0}').format(one_line(facts['hostId']))))
+        items += [(INDENT, one_line(line, MESSAGE_WIDTH)) for line in put_in_lines(facts)]
         if facts.get('alwaysAsk'):
             items.append((INDENT, _('Asked about every time: it can be allowed for this call only.')))
         items += [(INDENT if note.get('kind') in PLAIN_NOTES else WARN, visible_line(note['text'])) for note in notes]
@@ -866,6 +867,14 @@ def asked_prompt(asked: dict) -> str:
     return _('Your answer [1-{0}, or your own words; Enter = {1}]: ').format(count, recommended(asked) + 1)
 
 
+def put_in_lines(facts: dict) -> list:
+    """What is put into the call's text for its handles (WP-451), a line each, as the window's card says it."""
+    if not facts.get('putIn'):
+        return []
+    from ..run_words import put_in
+    return [line for line, _url in put_in(facts)]
+
+
 def check_fact_words() -> str:
     """What a question about a recipe's check says of it (the executor's fact `check`, WP-231), in the window's words
     (`widgets.approval_card.check_fact_words`, which the command does not load)."""
@@ -888,6 +897,8 @@ def _os_question(interrupt, call: Optional[dict], number: int, total: int, width
         first += fitted(INDENT, _('Tool: {0}').format(one_line(tool)), width)
     if facts.get('risk'):
         first += fitted(INDENT, _('Class: {0}').format(class_words(facts['risk'])), width)
+    for line in put_in_lines(facts):
+        first += fitted(INDENT, one_line(line, MESSAGE_WIDTH), width)
     if facts.get('alwaysAsk'):
         first += fitted(INDENT, _('Asked about every time: it can be allowed for this call only.'), width)
     keys = [line for key, _option, said in choices(interrupt) for line in fitted(INDENT, f'{key} = {said}', width)]

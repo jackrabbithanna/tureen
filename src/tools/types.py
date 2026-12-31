@@ -267,6 +267,9 @@ class ToolResult:
     # the summary already gives what fits of a structured part too large to give whole, with its handle and how to
     # read the rest (`search_collection`): the executor adds no note of its own
     told: bool = False
+    # an outside server answered the call, with a result or an error of its own, so what was put into its text reached it
+    # (`tools.mcp`): the executor then says to the model what that was
+    arrived: bool = False
 
 
 # The mark a result keeps in its `facts` when its call only waited and nothing it waited for came (`wait_agent` whose

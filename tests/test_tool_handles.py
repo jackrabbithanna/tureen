@@ -9,14 +9,14 @@ import engine_modes
 import test_engine
 import test_tool_executor as executor_tests
 import test_tool_run as run_tests
-from src import tool_run
+from src import run_words, tool_run
 from src.agent import presets
 from src.artifact_ids import artifact_url
 from src.engine import events as ev
 from src.engine import records as rec
 from src.engine.artifacts import read_whole
 from src.knowledge import passage
-from src.tools import ToolResult, handles
+from src.tools import ToolResult, executor, handles
 from src.tools.handles import HandleError, resolve_refs, resolve_text
 from src.tools.types import AS_WRITTEN
 from tool_kit import handle_tools
@@ -107,6 +107,39 @@ class PureTests(unittest.TestCase):
                      '{=text#1}', '{{=text#1 x}}'):
             with self.subTest(left=left):
                 self.assertEqual(resolve_text(left, none), left)
+
+    def test_what_was_put_in_is_each_handle_with_its_path_its_length_and_how_often_it_stands(self):
+        value = {'a': ['{{text#1}} and {{ text#1 }}', {'b': '{{text#2.title}}, {{=text#1}}, {{text#2}}'}],
+                 'image': {'ref': 'image#2'}}
+        given, found = handles.put_in(value, self.lookup)
+        self.assertEqual(given, resolve_text(value, self.lookup))
+        self.assertEqual(found, [handles.Put('text#1', '', 11, self.text.artifact_id, 2),
+                                 handles.Put('text#2', '.title', 3, self.json_text.artifact_id),
+                                 handles.Put('text#2', '', 33, self.json_text.artifact_id)])
+        self.assertEqual(handles.put_in('{{=text#1}} {{ name }}', self.lookup), ('{{text#1}} {{ name }}', []))
+        # Characters, not bytes, and a text of none of them.
+        self.assertEqual(handles.put_in('{{text#3}}{{text#4}}', lookup_of(
+            artifact('text#3', '\u00fc\U0001f98a'.encode(), 'text/plain'), artifact('text#4', b'', 'text/plain')))[1][0].characters, 2)
+
+    def test_the_lines_a_person_and_a_model_read(self):
+        url = artifact_url(self.text.artifact_id)
+        facts = {'putIn': [{'handle': 'text#3', 'characters': 7744, 'count': 1, 'artifactUrl': url},
+                           {'handle': 'decision#1', 'path': '.a', 'characters': 1, 'count': 2, 'artifactUrl': url}],
+                 'putInMore': 4}
+        self.assertEqual(run_words.put_in(facts), [
+            ('Puts in text#3 (7,744 characters)', url),
+            ('Puts in decision#1.a (1 character), 2 times', url), ('Puts in 4 more texts', None)])
+        self.assertEqual(executor._said_put_in(facts, 16384).split('\n'), [
+            'text#3 (7,744 characters) was put in for {{text#3}}.',
+            'decision#1.a (1 character) was put in for {{decision#1.a}}, 2 times.', '4 more texts were put in for handles.'])
+        # Lines there is no room for are counted, never cut.
+        self.assertEqual(executor._said_put_in(facts, 240).split('\n'), [
+            'text#3 (7,744 characters) was put in for {{text#3}}.', '5 more texts were put in for handles.'])
+        self.assertEqual(executor._said_put_in(facts, 100), '6 texts were put in for handles.')
+        # A log from before has no such member.
+        for none in (None, {}, {'ending': 'ok'}, {'putIn': []}, {'putIn': 'x'}, {'putIn': [7, {'handle': 'a'}]}):
+            self.assertEqual(run_words.put_in(none), [])
+        self.assertEqual(executor._said_put_in({}, 16384), '')
 
     def test_what_is_kept_comes_back_as_it_was(self):
         given = {'a': ['{{text#1}} {{=text#1}} {{ decision#3.answers }} {{{text#1}}}', '{{name}} {{=name}} {{x#y}}', 4],
@@ -319,6 +352,43 @@ class ReplaceTests(HandleCase):
         self.assertEqual(json.loads(item['fields']['arguments']), written)
         self.assertEqual(self.db.runs.get_run(task['id'])['request']['arguments'], written)
 
+    def test_a_result_keeps_what_was_put_in_without_asking_and_the_tool_s_words_say_nothing_of_it(self):
+        url = artifact_url(self.db.artifacts.find(self.session, 'text#1')['id'])
+        task = self.in_session('kit_take', {'prompt': '{{text#1}}', 'options': {'a': '{{ text#1 }} {{decision#1.answers.tone}}'}},
+                               self.session)
+        metadata = self.result_metadata(task['id'])
+        self.assertEqual(metadata['putIn'][0], {'handle': 'text#1', 'characters': 11, 'count': 2, 'artifactUrl': url})
+        self.assertEqual({key: metadata['putIn'][1][key] for key in ('handle', 'path', 'count')},
+                         {'handle': 'decision#1', 'path': '.answers.tone', 'count': 1})
+        self.assertNotIn('putInMore', metadata)
+        self.assertNotIn('a quick fox', json.dumps(metadata))
+        event, = [event for _s, event in self.stored(task['id']) if event['type'] == ev.TOOL_CALL_RESULT]
+        self.assertEqual(event['content'], 'taken')  # Tureen's own tool: the model is told nothing more
+        item, = self.tool_calls(task['id'])
+        self.assertEqual(ours(item['fields'])['putIn'], metadata['putIn'])  # as a reader gives it
+        for arguments in ({'prompt': 'none'}, {'prompt': '{{=text#1}}'}, {'image': {'ref': 'image#1'}}):
+            with self.subTest(arguments=arguments):
+                task = self.in_session('kit_take', arguments, self.session)
+                self.assertNotIn('putIn', self.result_metadata(task['id']))
+
+    def test_a_call_with_many_handles_keeps_the_first_and_counts_the_rest_and_a_long_path_is_cut(self):
+        long = 'p' * 150
+        self.store(self.session, 'decision', structured={'answers': {**{f'q{n}': n for n in range(24)}, long: 1}})
+        written = [f'{{{{decision#2.answers.{name}}}}}' for name in (long, *(f'q{n}' for n in range(24)))]
+        task = self.in_session('kit_take', {'options': {'all': written}}, self.session)
+        metadata = self.result_metadata(task['id'])
+        self.assertEqual((len(metadata['putIn']), metadata['putInMore']), (executor.PUT_IN_MOST, 5))
+        self.assertEqual(metadata['putIn'][0]['path'], ('.answers.' + long)[:executor.PUT_IN_PATH - 1] + '\u2026')
+        self.assertEqual([entry['path'] for entry in metadata['putIn'][1:]], [f'.answers.q{n}' for n in range(19)])
+
+    def test_a_call_that_does_not_pass_its_check_had_nothing_put_in(self):
+        for arguments in ({'prompt': '{{text#1}} {{text#9}}'}, {'prompt': '{{text#1}}' * 4}):
+            with self.subTest(arguments=arguments):
+                task = self.in_session('kit_take', arguments, self.session, rec.FAILED)
+                metadata = self.result_metadata(task['id'])
+                self.assertEqual(metadata['ending'], 'invalid')
+                self.assertNotIn('putIn', metadata)
+
     def test_a_ref_is_replaced_by_the_artifact_and_the_tool_reads_its_bytes(self):
         stored = self.db.artifacts.find(self.session, 'image#1')
         expected = {'ref': 'image#1', 'artifactId': stored['id'], 'url': artifact_url(stored['id']),
@@ -509,6 +579,29 @@ class AskTests(HandleCase):
         self.assertEqual(json.loads(call['fields']['arguments']), written)
         rule, = self.db.rules.rules()
         self.assertEqual((rule['kind'], rule['site']), ('site', 'example.org'))
+
+    def test_the_question_says_what_is_put_in_and_the_result_does_whatever_the_answer(self):
+        session = str(uuid.uuid4())
+        self.store(session, text='https://example.org/page')
+        expected = [{'handle': 'text#1', 'characters': 24, 'count': 1,
+                     'artifactUrl': artifact_url(self.db.artifacts.find(session, 'text#1')['id'])}]
+        for given, state, restarted in (('reject_once', rec.FAILED, False), (None, rec.FAILED, False),
+                                        ('allow_site', rec.COMPLETED, True)):
+            with self.subTest(given=given):
+                task = self.engine.send(tool_run.send_params('kit_site', {'url': '{{text#1}}'}, context_id=session))
+                self.reach(task['id'], rec.AUTH_REQUIRED)
+                item, = self.asked(task['id'])
+                self.assertEqual(ours(item)['putIn'], expected)
+                if restarted:
+                    self.restart()
+                self.respond(task['id'], given)
+                self.reach(task['id'], *rec.TERMINAL)
+                self.assertEqual(self.state(task['id']), state)
+                self.assertEqual(self.result_metadata(task['id'])['putIn'], expected)
+        # Allowed for good, the next call is not asked about, and says it all the same.
+        task = self.in_session('kit_site', {'url': '{{text#1}}'}, session)
+        self.assertEqual(self.result_metadata(task['id'])['putIn'], expected)
+        self.assertEqual(len(self.kit['kit_site'].calls), 2)
 
     def test_a_kept_form_loses_one_equals_sign_however_often_its_call_is_checked(self):
         session = str(uuid.uuid4())

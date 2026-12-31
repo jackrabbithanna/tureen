@@ -19217,6 +19217,29 @@ msgstr "документ «{title}» з бібліотеки"
 msgid "Embedding model: {0} on {1}"
 msgstr "Модель векторних подань: {0} на {1}"
 
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1})"
+msgstr "Вставляє {0} ({1})"
+
+#. Translators: {0} names a stored text (text#3) that is put into what a tool is given, {1} is "7,744 characters".
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} ({1}), {2} time"
+msgid_plural "Puts in {0} ({1}), {2} times"
+msgstr[0] "Вставляє {0} ({1}), {2} раз"
+msgstr[1] "Вставляє {0} ({1}), {2} рази"
+msgstr[2] "Вставляє {0} ({1}), {2} разів"
+
+#: src/run_words.py
+#, python-brace-format
+msgid "Puts in {0} more text"
+msgid_plural "Puts in {0} more texts"
+msgstr[0] "Вставляє ще {0} текст"
+msgstr[1] "Вставляє ще {0} тексти"
+msgstr[2] "Вставляє ще {0} текстів"
+
 #: src/run_words.py
 #, python-brace-format
 msgid "Saved by an agent: {source}"
