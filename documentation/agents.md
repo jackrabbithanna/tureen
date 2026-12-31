@@ -173,10 +173,10 @@ Each has one value for every agent. A session may have its own in its place, and
 
 ### What is sent
 
-What a model is told before the conversation is joined of up to twelve parts: Tureen's own rules, the texts above, and what comes from the folder, the project, the notes and the skills. **What Is Sent**, at the end of the **Instructions** panel, shows them as they are sent, in their order. It has two views:
+What a model is told before the conversation is joined of up to thirteen parts: Tureen's own rules, the texts above, what comes from the folder, the project, the notes and the skills, and what is said of [MCP servers](mcp-client.md#choosing-tools-in-a-session) with tools switched off or left out of the run. **What Is Sent**, at the end of the **Instructions** panel, shows them as they are sent, in their order. It has two views:
 
 - **Last Request Sent** is what the session's newest run sent its model last, word for word, with the model, since when it was sent these words, and whether the run was planning. It stays as it was, whatever you change afterwards. Where the run sent others before, or the session had earlier runs, a list under that line chooses one of them by its time, up to 50 of them.
-- **Preview Next Request** is what the next run would begin with, under the settings as they are now, before you press **Run**, in a new tab too. It is made again when you open the panel, when you press **Refresh**, and when a setting it shows changes. It starts no run, writes nothing and asks you nothing, and it asks no host anything unless you press **Refresh**.
+- **Preview Next Request** is what the next run would begin with, under the settings as they are now, before you press **Run**, in a new tab too. It is made again when you open the panel, when you press **Refresh**, and when a setting it shows changes. It starts no run and no MCP server, writes nothing and asks you nothing, and it asks no host anything unless you press **Refresh**.
 
 Each part says where it comes from and about how many tokens it takes. Open one to read its words, which can be selected and copied, and to go to where it is changed; Tureen's own rules are changed nowhere. The tools' definitions, the conversation and what tools gave back take context too, and are not shown there.
 

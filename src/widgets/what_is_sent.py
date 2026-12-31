@@ -15,7 +15,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from gi.repository import Adw, GLib, Gtk, Pango
 
-from ..run_instructions import (AGENT, AGENTS_FILE, COLLECTIONS, FOLDER, NOTES, OWN, PLANNED, PLANNING, PROJECT, ROLES, RULES, SKILLS,
+from ..run_instructions import (AGENT, AGENTS_FILE, COLLECTIONS, FOLDER, NOTES, OWN, PLANNED, PLANNING, PROJECT, ROLES, RULES, SERVERS, SKILLS,
                                 SUBAGENTS)
 from ..run_words import when
 from .project_parts import describe, holds_focus
@@ -43,6 +43,7 @@ PARTS: Dict[str, tuple] = {
     NOTES: (lambda: _('Notes'), lambda: _('Kept from earlier sessions'), lambda: _('Show Memory')),
     COLLECTIONS: (lambda: _('The Project’s Collections'), lambda: _('Their names, from the project'), lambda: _('Open Project')),
     SKILLS: (lambda: _('Skills'), lambda: _('The skills the run is offered'), lambda: _('Skill Manager')),
+    SERVERS: (lambda: _('MCP Servers'), lambda: _('Tools switched off, and servers that did not start'), lambda: _('Show Tools')),
     PLANNING: (lambda: _('Planning'), lambda: _('Until the plan is approved'), lambda: _('Show Instructions')),
     AGENT: (lambda: _('The Agent’s Instructions'), lambda: _('This session’s own, or the default'), lambda: _('Show Instructions')),
 }

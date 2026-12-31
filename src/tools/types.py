@@ -437,6 +437,16 @@ class Caller:
     plan_search: bool = False  # the host's search permit needs the plan's terms
 
 
+def chat_may_choose(tool: Any) -> bool:
+    """Whether a chat may choose `tool`, a registered tool or its entry in `tools/list`: any of Tureen's own, and an outside
+    server's only where its server marks it read-only (decision 2 of step 6). The one place that says so: what a chat's
+    request is refused for, its switches, what `find_tools` finds in it and what it is told is switched off go by it."""
+    if isinstance(tool, Mapping):
+        outside = tool.get('outside')
+        return not isinstance(outside, Mapping) or bool(outside.get('readOnly'))
+    return getattr(tool, 'server_id', None) is None or bool(getattr(tool, 'read_only_hint', False))
+
+
 @dataclass
 class ToolContext:
     """What a tool is handed for a call. Each part may be absent, as in a test.

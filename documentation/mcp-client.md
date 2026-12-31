@@ -155,7 +155,7 @@ A few sign-in sites take only programs they know, and a sign-in to such a server
 
 ### A server signed out, in a run
 
-A run that chose the tools of a server you are not signed in to meets it as a server that did not start (see [Starting a server for a run](#starting-a-server-for-a-run)): the run goes on without its tools, or fails where the server is **Required**. A server that Tureen already knows to speak MCP's newer form is asked nothing as it starts: there, the run's first call of its tool fails instead, and the run goes on. Either way the words say what to do: **The server example asks you to sign in. Sign in to it in Preferences, under MCP Servers.** The run's model may read them too, and can tell you; it cannot sign in.
+A run that chose the tools of a server you are not signed in to meets it as a server that did not start (see [Starting a server for a run](#starting-a-server-for-a-run)): the run goes on without its tools, or fails where the server is **Required**. A server that Tureen already knows to speak MCP's newer form is asked nothing as it starts: there, the run's first call of its tool fails instead, and the run goes on. Either way the words say what to do: **The server example asks you to sign in. Sign in to it in Preferences, under MCP Servers.** The run's model is told that the server asks you to sign in, and can tell you; it cannot sign in.
 
 ### A server with a token of its own
 
@@ -201,6 +201,8 @@ A tool can have a level of its own, which wins over its server's; **The Server's
 - **Commands:** `tureen run --tools` and `tureen chat --tool` name outside tools by their `server__tool` names; `tureen run --tools all` names every tool `tureen tools list` gives, outside ones included. Without `--tools`, `tureen run` has Tureen's own tools only. `tureen tools list` lists the tools you accepted and left on.
 - **Recipes:** a recipe's `tools` may name outside tools. One that names an outside tool that is off, not accepted or gone says which, and why.
 
+**Tools left off.** An agent is told how many tools of each server are switched off in its session, never which, so that it can say when a task needs one: **The server example has 7 more tools that are switched off. If the task needs one, say so: the user can switch it on in the Tools panel.** It is told apart how many wait in Preferences, to be accepted or switched on. A chat is told the same after its system prompt, of the tools a chat may use, where its model calls tools. The numbers are those of the run's beginning; a tool switched on counts from the next run. A server with every tool on is not mentioned. In an agent's session, **What Is Sent** shows these words (see [What is sent](agents.md#what-is-sent)). A run started by [a program outside Tureen](mcp-server.md) is told nothing about your servers.
+
 The record says where a call went: in the timeline, the Activity window and `tureen history show`, an outside tool's call says **From outside Tureen: the server example, its tool echo**.
 
 **Many tools.** A run sends the model at most 40 outside tools' definitions (the setting `mcp_client.max_tools`, not shown in Preferences). With more chosen, the tool list says so: **Tools of outside servers chosen: 52. With more than 40, the model is not sent them all: it searches among them for the ones it needs.** Such a run starts with none of their definitions and one more tool of Tureen's, `find_tools` (**Find Tools**): the model gives it words, and it gives back the best matches among the tools chosen, at most five at a time, matched by words in their names and descriptions, with no model and no network. A tool found is offered for the rest of the run. In a chat it finds only tools their servers mark read-only, and each new turn starts again with `find_tools`. At or under the limit, nothing changes.
@@ -220,6 +222,10 @@ A server is closed after 10 minutes with no call (`mcp_client.idle_seconds`), an
 - **A required server** that does not start fails the run before the model is asked anything: **The MCP server example is required, and it did not start: …**
 - **A server that is not required** has its tools left out of the run, and the run goes on without them: **The MCP server example did not start, so its tools are left out of this run: …**
 - **A start that ran out of time** asks first, where somebody can answer: **Try Again With 120 Seconds**, twice the time, for that start alone (at most an hour), or, for a server that is not required, **Go On Without Its Tools**.
+
+**Server Settings…** on the step of a start that failed opens the server's page in Preferences, or the list of servers where it was removed.
+
+**What the model is told.** An agent and a chat are told that a server was left out, with how many of its tools the run now lacks, so that the answer can say so: that it did not start, did not start in time, asks you to sign in, or was stopped by you as it started. The reason in full, which may name folders and hold the server's own words, stays on the step and is not sent.
 
 ## A call you type
 

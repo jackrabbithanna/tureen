@@ -450,6 +450,7 @@ tureen_tools_sources = [
   'tools/documents.py',
   'tools/shared.py',
   'tools/starting.py',
+  'tools/switched_off.py',
   'tools/target.py',
   'tools/tureen.py',
   'tools/types.py',

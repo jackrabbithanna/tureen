@@ -747,6 +747,7 @@ class ChatTab(Gtk.Box):
         self.timeline.connect('open-stored', lambda timeline, name, artifact_id: show_stored(
             timeline, name, artifact_id, lambda found: read_image(self.engine, found), self._submit,
             lambda dialog: setattr(self, 'stored_dialog', dialog)))
+        self.timeline.connect('open-server', tl.open_server)
         # What the newest run asks, answered from its cards and the tool round (`answering`); one answer at a time,
         # none once the tab closes or the application quits, nor while the run is not followed (its connection lost).
         self.answers = Answering(

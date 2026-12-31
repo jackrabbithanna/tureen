@@ -32,6 +32,7 @@ from typing import Any, Callable, Dict, List, Optional
 from gi.repository import Adw, Gtk, Pango
 
 from ..agent.presets import AGENT_TOOLS
+from ..tools.types import chat_may_choose
 
 
 def outside(tool: dict) -> Optional[dict]:
@@ -197,10 +198,8 @@ class ToolSwitches:
         return group
 
     def _allowed(self, tool: Optional[dict]) -> bool:
-        """Whether the tool may be turned on here: in a chat, an outside tool only where its server marks it
-        read-only."""
-        found = outside(tool) if tool is not None else None
-        return not (self.chat and found is not None and not found.get('readOnly'))
+        """Whether the tool may be turned on here: in a chat, what a chat may choose (`tools.types.chat_may_choose`)."""
+        return not self.chat or tool is None or chat_may_choose(tool)
 
     def tool(self, name: str) -> Optional[dict]:
         return next((tool for tool in self.tools or () if tool['name'] == name), None)

@@ -20,6 +20,10 @@ fails with words that say what follows:
   required, to go on without its tools; the subagent's words then say only that it ran out of time. Answered, the
   next stretch carries on from that server; walked away from, or with nobody to ask, it is as any failure.
 
+The subagent keeps the names of the server's tools the run had on (`tools`), and its error's code the kind of reason
+(`LEFT`, `TIMEOUT`, `SIGN_IN`, `STOPPED`): what the model is told of a server left out is made of these alone
+(`tools.switched_off`), never of the words.
+
 What a run left out is read from its log (the subagents' endings), so a later stretch and a restart leave out the
 same (`left_out`, `ToolSet.without`): the model is never offered those tools, nor are they said to be offered
 (`left_out_names`), and a call of one is an unknown tool's.
@@ -44,8 +48,9 @@ RETRY, WITHOUT = 'retry_longer', 'without_server'
 MOST_SECONDS = 3600.0
 # How long past its own time a start is waited for before it is taken as out of time.
 WAIT_MARGIN = 30.0
-# The subagent's error codes: a required server's, one whose tools were left out, and a start out of time.
-REQUIRED, LEFT, TIMEOUT = 'required', 'leftOut', 'timeout'
+# The subagent's error codes: a required server's; one whose tools were left out; a start out of time; and, of one left
+# out, a server that asks for a sign-in and a start the person stopped (WP-456; a log from before has `leftOut` for both).
+REQUIRED, LEFT, TIMEOUT, SIGN_IN, STOPPED = 'required', 'leftOut', 'timeout', 'signIn', 'stopped'
 
 log = logging.getLogger(__name__)
 
@@ -61,15 +66,22 @@ def left_out(context) -> set:
 
 def left_out_of(events) -> set:
     """`left_out`, from the run's stored events."""
+    return set(failed_starts(events))
+
+
+def failed_starts(events) -> dict:
+    """The servers whose latest start in the run failed, from its stored events: each one's id to (what the start kept,
+    `START`'s; its error's code)."""
     starts: dict = {}
-    failed: set = set()
+    failed: dict = {}
     for event in events:
         if event['type'] == ev.SUBAGENT_STARTED and isinstance(_ours(event).get(START), dict):
-            starts[event['subagentRunId']] = _ours(event)[START].get('serverId')
+            starts[event['subagentRunId']] = _ours(event)[START]
         elif event['type'] == ev.SUBAGENT_ERROR and event.get('subagentRunId') in starts:
-            failed.add(starts[event['subagentRunId']])
+            start = starts[event['subagentRunId']]
+            failed[start.get('serverId')] = (start, event.get('code'))
         elif event['type'] == ev.SUBAGENT_FINISHED and event.get('subagentRunId') in starts:
-            failed.discard(starts[event['subagentRunId']])
+            failed.pop(starts[event['subagentRunId']].get('serverId'), None)
     return failed
 
 
@@ -121,8 +133,9 @@ class _Start:
     where nothing else uses it or waits on it (`OutsideTools.abandon`). A cancel that comes at any point before the
     run has taken the start's result makes the start a cancelled one, whatever the result."""
 
-    def __init__(self, outside, context, row: dict, seconds: float):
+    def __init__(self, outside, context, row: dict, seconds: float, tools: tuple = ()):
         self.outside, self.context, self.row, self.seconds = outside, context, row, seconds
+        self.tools = tools  # the names of its tools the run has on
         self.lock = threading.Lock()
         self.finished = threading.Event()
         self.done = False
@@ -165,7 +178,7 @@ class _Start:
         row = self.row
         subagent = self.context.subagent(row['name'], metadata=ev.tureen_metadata(**{START: {
             'serverId': row['id'], 'server': row['name'], 'seconds': self.seconds,
-            'required': bool(row.get('is_required'))}}))
+            'required': bool(row.get('is_required')), 'tools': list(self.tools)}}))
         self.subagent = subagent
         self.context.on_cancel(self.cancel, subagent=subagent.id)
         threading.Thread(target=self._starting, name='TureenMcpStart', daemon=True).start()
@@ -210,7 +223,8 @@ def start(app, context, tools: ToolSet, question: Optional[dict] = None, metadat
         if row is None or not row['is_enabled'] or outside.servers.state(server_id)[0] == client.CONNECTED:
             continue
         seconds = longer.get(server_id) or row.get('start_seconds') or outside.servers.start_seconds()
-        one = _Start(outside, context, row, float(seconds))
+        one = _Start(outside, context, row, float(seconds), tuple(
+            name for name in tools.names() if getattr(tools.get(name), 'server_id', None) == server_id))
         error = one.run()
         if error is None:
             continue
@@ -222,7 +236,8 @@ def start(app, context, tools: ToolSet, question: Optional[dict] = None, metadat
             return None, _ask(context, row, min(float(seconds) * 2, MOST_SECONDS), str(error), required)
         reason = _('The start was cancelled.') if one.cancelled else str(error)
         words = required_words(row['name'], reason) if required else left_words(row['name'], reason)
-        one.subagent.fail(words, TIMEOUT if timed_out else REQUIRED if required else LEFT)
+        one.subagent.fail(words, TIMEOUT if timed_out else REQUIRED if required else STOPPED if one.cancelled
+                          else SIGN_IN if isinstance(error, client.SignInNeeded) else LEFT)
         if required:
             return None, context.fail(words, REQUIRED, metadata=metadata)
     return without(tools, left_out(context)), None

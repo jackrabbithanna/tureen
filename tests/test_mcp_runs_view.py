@@ -9,13 +9,16 @@ No server's program is started: a server is kept in the store with its tool list
 step's connection is a stand-in that waits until it is ended. Needs a display."""
 import threading
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from gi.repository import Adw
+from gi.repository import Adw, Gtk
 
 from src.engine import records as rec
 from src.settings_registry import MCP_MAX_TOOLS
 from src.mcp import client
 from src.widgets import timeline as tl
+from src.widgets.mcp_servers import McpServers
 from src.widgets.tool_switches import ToolGroup
 from test_agent_view import AgentCase, WAIT, made
 from test_chat_view import ViewCase, answer, calls, texts
@@ -50,6 +53,7 @@ class Waiting:
         self.late = late
         self.running = running
         self.starts: list = []  # each start's seconds
+        self.sign_ins = SimpleNamespace(state=lambda _row: None, forget=lambda _id: None)
 
     def state(self, server_id):
         return (client.CONNECTED if self.running else client.NOT_STARTED, None)
@@ -231,6 +235,54 @@ class StartTests(OutsideViewCase):
                                                  'this run: The start was cancelled.')
         self.assertFalse(drawn.time.get_visible())
         self.assertNotIn('alpha__find', self.offered())  # the run went on without it
+        # From there to the server's settings, in Preferences; once it is removed, to the list alone.
+        self.assertTrue(drawn.settings.get_visible())
+        self.click(drawn.settings)
+        page = self.server_page(window)
+        pump_until(lambda: page.editor is not None, timeout=WAIT)
+        self.assertEqual((page.editor.server['id'], window.preferences.get_visible_page_name()), (alpha, 'servers'))
+        window.preferences.force_close()
+        pump_until(lambda: window.preferences is None, timeout=WAIT)
+        self.runtime.engine.remove_server({'id': alpha})
+        self.click(self.widget(tab, self.rows(tab, tl.SUBAGENT)[0]).settings)
+        page = self.server_page(window)
+        pump_until(lambda: page.wanted is None and page.row.get_mapped(), timeout=WAIT)
+        self.assertEqual((page.servers, page.editor), ([], None))
+        window.preferences.force_close()
+        pump_until(lambda: window.preferences is None, timeout=WAIT)
+
+    def server_page(self, window):
+        pump_until(lambda: window.preferences is not None, timeout=WAIT)
+        return next(row for row in window.preferences.column_rows if isinstance(row, McpServers))
+
+    def test_a_chat_s_failed_start_leads_to_the_settings_too_and_a_good_start_has_no_button(self):
+        alpha = self.serve('alpha', tool('find'))
+        self.held().ended.set()
+        window, chat = self.window()
+        self.group(chat.options_panel.tool_switches, alpha)
+        self.turn(chat, 'Look into it.', answer('Done.'), names=('alpha__find',))
+        pump_until(lambda: chat.task_id is not None and self.task(chat)['status']['state'] == rec.COMPLETED, timeout=WAIT)
+        ViewCase.settled(self, chat)
+        step, = self.drawn(chat, tl.SUBAGENT)
+        self.assertTrue(step.settings.get_visible())
+        with patch.object(window, 'show_preferences') as opened:
+            self.click(step.settings)
+        opened.return_value.show_server.assert_called_once_with(alpha)
+        self.held().starts.append(None)  # the next start connects
+        self.turn(chat, 'And now?', answer('Found it.'), names=('alpha__find',))
+        pump_until(lambda: self.task(chat)['status']['state'] == rec.COMPLETED and len(self.shown(chat, tl.SUBAGENT)) == 2, timeout=WAIT)
+        ViewCase.settled(self, chat)
+        self.assertEqual([step.settings.get_visible() for step in self.drawn(chat, tl.SUBAGENT)], [True, False])
+
+    def test_the_button_makes_the_step_no_wider_at_its_least_in_german_too(self):
+        _window, chat = self.window()
+        for words in ('Server Settings…', 'Servereinstellungen…'):
+            row = tl.SubagentRow(chat.timeline)
+            row.error.set_text('The MCP server alpha did not start, so its tools are left out of this run.')
+            least = row.measure(Gtk.Orientation.HORIZONTAL, -1).minimum
+            row.settings.set_label(words)
+            row.settings.set_visible(True)
+            self.assertEqual(row.measure(Gtk.Orientation.HORIZONTAL, -1).minimum, least)
 
 
     def test_a_chat_answers_a_start_out_of_time_and_its_turn_goes_on(self):

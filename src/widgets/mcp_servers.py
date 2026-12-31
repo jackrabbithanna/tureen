@@ -213,6 +213,7 @@ class McpServers:
         self.editor: Optional['ServerEditor'] = None
         self.log_view: Optional['LogView'] = None
         self.import_view: Optional['ImportDialog'] = None
+        self.wanted: Optional[str] = None  # the server whose editor opens once the list is read (`show_server`)
         self.closed = False
         self._reading = self._again = False
         self.list = _boxed(_('MCP Servers'))
@@ -260,6 +261,7 @@ class McpServers:
         if self._again:
             self.refresh()
         if found is None:
+            self.wanted = None
             self._say(str(error) or _('Error occurred.'))
             return
         self.servers = found['servers']
@@ -267,6 +269,17 @@ class McpServers:
         self._show()
         if self.editor is not None:
             self.editor.server_listed(self.servers)
+        wanted = self.wanted
+        if wanted is not None and (self.server(wanted) is not None or not self._reading):
+            self.wanted = None
+            if self.server(wanted) is not None and self.editor is None:
+                self.open_editor(wanted)
+
+    def show_server(self, server_id: str) -> None:
+        """Open a server's editor once the list is read anew; the list alone where the server was removed. An editor that is
+        open stays, with what the person typed there."""
+        self.wanted = server_id
+        self.refresh()
 
     def _say(self, words: Optional[str]) -> None:
         self.notice.set_text(plain(words or ''))

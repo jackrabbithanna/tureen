@@ -4452,7 +4452,7 @@ msgstr "Wählen Sie einen Arbeitsordner: Dieses Rezept arbeitet in einem der fre
 msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
 msgstr "Ein Dateiwerkzeug ist eingeschaltet, daher braucht der Lauf einen Arbeitsordner. Wählen Sie einen unter der Aufgabe, oder schalten Sie „Dateien und Befehle“ im Seitenbereich unter „Werkzeuge“ aus."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/what_is_sent.py
 msgid "Show Tools"
 msgstr "Werkzeuge zeigen"
 
@@ -6261,7 +6261,7 @@ msgstr "Für jeden externen Client über alle seine Aufrufe gezählt, die nachei
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Antworten, die nur für externe Clients gespeichert wurden. Entfernen Sie eine, um wieder gefragt zu werden."
 
-#: src/preferences.py src/widgets/mcp_servers.py
+#: src/preferences.py src/widgets/mcp_servers.py src/widgets/what_is_sent.py
 msgid "MCP Servers"
 msgstr "MCP-Server"
 
@@ -15177,6 +15177,20 @@ msgstr "Ordnereinstellungen…"
 #, python-brace-format
 msgid "Folder Settings: {path}"
 msgstr "Ordnereinstellungen: {path}"
+
+#: src/widgets/timeline.py
+msgid "Server Settings…"
+msgstr "Servereinstellungen…"
+
+#. Translators: what the button "Server Settings…" is called where the server has to be named, as by a screen reader.
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Settings of the MCP server {0}"
+msgstr "Einstellungen des MCP-Servers {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Tools switched off, and servers that did not start"
+msgstr "Ausgeschaltete Werkzeuge und Server, die nicht gestartet sind"
 
 #: src/widgets/agent_folders.py
 msgid "Not granted"

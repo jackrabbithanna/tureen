@@ -4290,7 +4290,7 @@ msgstr "작업 폴더를 선택하세요. 이 레시피는 허용된 폴더 중 
 msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
 msgstr "파일 도구가 켜져 있으므로 실행에는 작업 폴더가 필요합니다. 작업 아래에서 하나를 선택하거나 사이드 창의 도구에서 파일 및 명령을 끄세요."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/what_is_sent.py
 msgid "Show Tools"
 msgstr "도구 표시"
 
@@ -6038,7 +6038,7 @@ msgstr "외부 클라이언트마다 모든 호출에 걸쳐 셉니다. 호출�
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "외부 클라이언트 전용으로 기억된 답입니다. 하나를 제거하면 다시 묻습니다."
 
-#: src/preferences.py src/widgets/mcp_servers.py
+#: src/preferences.py src/widgets/mcp_servers.py src/widgets/what_is_sent.py
 msgid "MCP Servers"
 msgstr "MCP 서버"
 
@@ -14874,6 +14874,20 @@ msgstr "폴더 설정…"
 #, python-brace-format
 msgid "Folder Settings: {path}"
 msgstr "폴더 설정: {path}"
+
+#: src/widgets/timeline.py
+msgid "Server Settings…"
+msgstr "서버 설정…"
+
+#. Translators: what the button "Server Settings…" is called where the server has to be named, as by a screen reader.
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Settings of the MCP server {0}"
+msgstr "MCP 서버 {0}의 설정"
+
+#: src/widgets/what_is_sent.py
+msgid "Tools switched off, and servers that did not start"
+msgstr "꺼진 도구와 시작되지 않은 서버"
 
 #: src/widgets/agent_folders.py
 msgid "Not granted"

@@ -4428,7 +4428,7 @@ msgstr "Escolha uma pasta de trabalho: esta receita trabalha numa das pastas con
 msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
 msgstr "Uma ferramenta de ficheiros está ativada, por isso a execução precisa de uma pasta de trabalho. Escolha uma por baixo da tarefa ou desative Ficheiros e comandos em Ferramentas, no painel lateral."
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/what_is_sent.py
 msgid "Show Tools"
 msgstr "Mostrar ferramentas"
 
@@ -6230,7 +6230,7 @@ msgstr "Contado para cada cliente externo em todas as suas chamadas, que correm 
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "Respostas guardadas só para clientes externos. Remova uma para voltar a ser perguntado."
 
-#: src/preferences.py src/widgets/mcp_servers.py
+#: src/preferences.py src/widgets/mcp_servers.py src/widgets/what_is_sent.py
 msgid "MCP Servers"
 msgstr "Servidores MCP"
 
@@ -15135,6 +15135,20 @@ msgstr "Definições da pasta…"
 #, python-brace-format
 msgid "Folder Settings: {path}"
 msgstr "Definições da pasta: {path}"
+
+#: src/widgets/timeline.py
+msgid "Server Settings…"
+msgstr "Definições do servidor…"
+
+#. Translators: what the button "Server Settings…" is called where the server has to be named, as by a screen reader.
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Settings of the MCP server {0}"
+msgstr "Definições do servidor MCP {0}"
+
+#: src/widgets/what_is_sent.py
+msgid "Tools switched off, and servers that did not start"
+msgstr "Ferramentas desativadas e servidores que não iniciaram"
 
 #: src/widgets/agent_folders.py
 msgid "Not granted"

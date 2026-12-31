@@ -71,7 +71,7 @@ from .tools import host_search
 from .tools.executor import released
 from .tools.registry import HOST
 from .tools.tureen import GENERATE_TEXT, search
-from .tools.types import IMAGE_SHOWN, READ_DOCUMENT, READ_RESOURCE, Caller
+from .tools.types import IMAGE_SHOWN, READ_DOCUMENT, READ_RESOURCE, Caller, chat_may_choose
 
 log = logging.getLogger(__name__)
 
@@ -2157,7 +2157,7 @@ class ChatKind(RunKind):
         # the request came to name it: said in the words its call would be refused in (WP-155).
         for name in names:
             tool = self.app.tools.get(name)
-            if getattr(tool, 'server_id', None) is not None and not getattr(tool, 'read_only_hint', False):
+            if tool is not None and not chat_may_choose(tool):
                 return _('The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it '
                          'may change things, which a chat does not do. Such tools run in an agent run, in the Agents '
                          'section, not in a chat.').format(name, getattr(tool, 'server_name', None) or tool.server_id)
@@ -2206,7 +2206,8 @@ class ChatKind(RunKind):
 
     def _run(self, context):
         from .agent import summary as summaries  # the engine's side alone, as are these
-        from .tools import finding, starting  # the engine's side alone: the window's process never loads them
+        from .agent.loop import _calls_tools
+        from .tools import finding, starting, switched_off  # the engine's side alone: the window's process never loads them
         from .tools.executor import spent_by
         app, record = self.app, context.request
         settings = settings_from_record(record)
@@ -2266,7 +2267,10 @@ class ChatKind(RunKind):
             return context.fail(str(exc) or _('Error occurred.'), plan_failure(exc), metadata=_not_asked() if first_ask else None)
         if starts:
             # The turn's other checks passed: the outside servers its tools need are started before the host is
-            # asked, and those left out go from what it is offered (`tools.starting`).
+            # asked, and those left out go from what it is offered (`tools.starting`). How many of their tools are switched
+            # off is kept first, for a model that may call tools.
+            if _calls_tools(connection, details) and not rec.is_quick(record):
+                switched_off.take(context, app, plain, chat=True)
             plain, started = starting.start(app, context, plain, question, _not_asked())
             if started is not None:
                 return started
@@ -2275,8 +2279,11 @@ class ChatKind(RunKind):
         # The model's context, its sizes of the settings read once for the stretch: every request of it is sent with
         # the one a person gave where the host takes it, and measured by the same.
         wire, sizes = with_sizes(app, connection, model, details, wire, context.settings, cancel)
+        # The person's own instructions, and after them what the model is told of outside servers (WP-456), from the log.
+        wire = switched_off.after(wire, None if switched_off.for_a_client(context) else switched_off.words(
+            [event for _s, event in context.history()], tool_names_of(record), chat=True))
         # Fast and Reply Detail only for a model that has them.
-        sending = dataclasses.replace(sending, options=wire.options, speed=sent_speed(wire.speed, details),
+        sending = dataclasses.replace(sending, system=wire.system, options=wire.options, speed=sent_speed(wire.speed, details),
                                       verbosity=sent_verbosity(wire.verbosity, details), fallbacks=wire.fallbacks)
         window = window_of(connection, details, sending, sizes)
         caller = Caller(record['target']['hostId'], model, sees, window.limit)
@@ -2364,15 +2371,18 @@ class ChatKind(RunKind):
         `values` are the settings by key, `reading` what the run's context is to `prepare`. Nothing is written, no
         outside server is started and no source searched. Raises, in words, what the turn would be refused for."""
         from .agent import summary as summaries  # the engine's side alone, as is this
-        from .tools import finding
+        from .agent.loop import _calls_tools
+        from .tools import finding, switched_off
         app, wire, target = self.app, settings_from_record(record).wire, record['target']
-        tools = self._tool_set(record)
-        tools = finding.searching(tools, finding.over(tools, values), chat=True)
+        chosen = self._tool_set(record)
+        tools = finding.searching(chosen, finding.over(chosen, values), chat=True)
         offered = [*(wire.tools or []), *tools.wire_tools()] or None
         attached = _attachments(files, attached_text.served_of((reading.message or {}).get('parts'), rec.EXT))
         _host, connection, sees, found = check_target(app, target, dataclasses.replace(wire, tools=offered),
                                                       attached.get('images', []), cancel, led=getattr(reading, 'led', None))
         wire, sizes = with_sizes(app, connection, target['model'], found, wire, values, cancel)
+        if _calls_tools(connection, found) and not rec.is_quick(record):
+            wire = switched_off.after(wire, switched_off.off_words(switched_off.counted(app, chosen, chat=True), chat=True))
         if host_search.NAME in tools.hosted() and connection.model_capabilities(found).web_search:
             offered = [host_search.entry(None, None, host_search.most_searches(values)), *(offered or [])]
         sending = dataclasses.replace(wire, tools=offered, speed=sent_speed(wire.speed, found),

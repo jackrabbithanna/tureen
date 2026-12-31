@@ -41,7 +41,7 @@ from ..engine import events as ev
 from ..settings_registry import MCP_MAX_TOOLS
 from ..structured import schema_validator
 from .registry import ToolSet
-from .types import READ, Tool, ToolContext, ToolResult, result_bytes
+from .types import READ, Tool, ToolContext, ToolResult, chat_may_choose, result_bytes
 
 # The source `find_tools` counts as, for the answers that cover its calls: Tureen's own (`tools.tureen.SOURCE`).
 SOURCE = 'tureen'
@@ -333,7 +333,7 @@ def searching(tools: ToolSet, search: bool, chat: bool = False) -> ToolSet:
     if not search:
         return tools
     chosen = [tool for tool in map(tools.get, tools.names()) if tool is not None and is_outside(tool)]
-    pool = [tool for tool in chosen if not chat or getattr(tool, 'read_only_hint', False)]
+    pool = [tool for tool in chosen if not chat or chat_may_choose(tool)]
     finder = FindTools(pool)
     return tools.searching(finder, schema_validator(finder.input_schema), [tool.name for tool in chosen], SOURCE)
 

@@ -747,6 +747,7 @@ class AgentRows:
         self.timeline.connect('open-stored', lambda timeline, name, artifact_id: show_stored(
             timeline, name, artifact_id, lambda found: read_image(self.engine, found), self.submit,
             lambda dialog: setattr(self, 'stored_dialog', dialog)))
+        self.timeline.connect('open-server', tl.open_server)
         self.timeline.connect_after('answer', lambda *_args: self.plan_moved())  # once the owner has taken it
         return self.timeline
 
@@ -3136,8 +3137,8 @@ class AgentTab(Gtk.Box):
             section.field.grab_focus()
         elif kind == sent_parts.AGENT:
             self.instructions.grab_focus()
-        elif kind in (sent_parts.ROLES, sent_parts.NOTES):
-            self.side.show_panel('models' if kind == sent_parts.ROLES else 'memory')
+        elif kind in (sent_parts.ROLES, sent_parts.NOTES, sent_parts.SERVERS):
+            self.side.show_panel({sent_parts.ROLES: 'models', sent_parts.NOTES: 'memory'}.get(kind, 'tools'))
         elif kind == sent_parts.OWN:
             window.show_own_instructions()
         elif kind == sent_parts.SKILLS:

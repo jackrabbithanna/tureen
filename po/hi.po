@@ -4378,7 +4378,7 @@ msgstr "एक कार्य फ़ोल्डर चुनें: यह र
 msgid "A file tool is on, so the run needs a working folder. Choose one under the task, or switch off Files and Commands under Tools in the side pane."
 msgstr "एक फ़ाइल टूल चालू है, इसलिए रन को एक कार्य फ़ोल्डर चाहिए। कार्य के नीचे एक चुनें, या साइड पेन में टूल के अंतर्गत फ़ाइलें और कमांड बंद करें।"
 
-#: src/widgets/agent_view.py
+#: src/widgets/agent_view.py src/widgets/what_is_sent.py
 msgid "Show Tools"
 msgstr "टूल दिखाएँ"
 
@@ -6168,7 +6168,7 @@ msgstr "हर बाहरी क्लाइंट के लिए उसक�
 msgid "Answers kept for outside clients alone. Remove one to be asked again."
 msgstr "केवल बाहरी क्लाइंट के लिए रखे गए उत्तर। फिर से पूछे जाने के लिए किसी एक को हटाएँ।"
 
-#: src/preferences.py src/widgets/mcp_servers.py
+#: src/preferences.py src/widgets/mcp_servers.py src/widgets/what_is_sent.py
 msgid "MCP Servers"
 msgstr "MCP सर्वर"
 
@@ -15073,6 +15073,20 @@ msgstr "फ़ोल्डर सेटिंग्स…"
 #, python-brace-format
 msgid "Folder Settings: {path}"
 msgstr "फ़ोल्डर सेटिंग्स: {path}"
+
+#: src/widgets/timeline.py
+msgid "Server Settings…"
+msgstr "सर्वर सेटिंग्स…"
+
+#. Translators: what the button "Server Settings…" is called where the server has to be named, as by a screen reader.
+#: src/widgets/timeline.py
+#, python-brace-format
+msgid "Settings of the MCP server {0}"
+msgstr "MCP सर्वर {0} की सेटिंग्स"
+
+#: src/widgets/what_is_sent.py
+msgid "Tools switched off, and servers that did not start"
+msgstr "बंद किए गए टूल और वे सर्वर जो शुरू नहीं हुए"
 
 #: src/widgets/agent_folders.py
 msgid "Not granted"

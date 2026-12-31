@@ -758,7 +758,7 @@ class TureenWindow(Adw.ApplicationWindow):
                                ('draft_move', lambda id: self.moves.choose(self.moves.of_draft(id))),
                                ('draft_open', self.open_draft), ('draft_discard', self.discard_draft),
                                ('new_agent_from', lambda agent_id: self.new_agent_tab(agent_id)),
-                               ('folder_settings', self.show_folder)]:
+                               ('folder_settings', self.show_folder), ('server_settings', self.show_server)]:
             action = Gio.SimpleAction.new(name, GLib.VariantType.new('s'))
             action.connect('activate', lambda a, p, cb=callback: cb(p.get_string()) if not self._shutting_down else None)
             self.add_action(action)
@@ -850,6 +850,14 @@ class TureenWindow(Adw.ApplicationWindow):
         self.present()
         dialog = self.show_preferences()
         dialog.show_folder(folder_id)
+        return dialog
+
+    def show_server(self, server_id):
+        """Preferences at the page of an outside MCP server (Server Settings… on the step of a start that failed), or at the
+        list of them where it was removed."""
+        self.present()
+        dialog = self.show_preferences()
+        dialog.show_server(server_id)
         return dialog
 
     def show_project_rules(self, project_id):

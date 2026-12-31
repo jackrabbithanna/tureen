@@ -1176,6 +1176,13 @@ class PreferencesDialog(Adw.PreferencesDialog):
             if isinstance(row, AgentFolders):
                 row.show_folder(folder_id)
 
+    def show_server(self, server_id):
+        """Show the MCP Servers page and, once the servers are read, the page of the one with this id over it."""
+        self.set_visible_page_name(SERVERS.id)
+        for row in self.column_rows:
+            if isinstance(row, McpServers):
+                row.show_server(server_id)
+
     def show_project_rules(self, project_id):
         """Show the Tools page at a project's approval rules, every kind of them."""
         self.set_visible_page_name(RULES.page.id)

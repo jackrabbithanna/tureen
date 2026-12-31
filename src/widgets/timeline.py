@@ -56,6 +56,7 @@ For the owner (WP-33, WP-35):
   for each run an agent's plan of was written or changed in a batch, for an owner that shows the plan elsewhere.
   The timeline never calls the engine except to read and follow. `open-changes(task_id)`, from a run's line of the files
   it changed. `open-stored(handle, artifact_id)`, from a line of what was put into a call (`PutIn`).
+  `open-server(server_id)`, from the step of an outside server's start that failed.
 - `set_changes(task_id, words)`: the line of the files a run changed, its last row; '' takes it away. Kept for a run not
   in yet, until its page is.
 - The rows of an approval's card, large and small, are `approval_card.py`'s, given as `row_widgets`.
@@ -304,6 +305,8 @@ def web_found(ours: dict) -> Optional[WebFound]:
 # The window's action that opens Manage Models at a model's context size: (the host's id, the model, the size to put in
 # its entry, 0 for none), as `window.show_context_size` takes them.
 SET_CONTEXT_SIZE, SET_CONTEXT_SIZE_TYPE = 'win.context_size', '(ssx)'
+# The window's action that opens Preferences at an outside MCP server's page, by its id (`window.show_server`).
+SERVER_SETTINGS = 'win.server_settings'
 
 
 class RefusedNotice(Gtk.Box):
@@ -1072,6 +1075,12 @@ def server_start(fields: dict) -> Optional[dict]:
     return found if isinstance(found, dict) else None
 
 
+def open_server(timeline: Gtk.Widget, server_id: str) -> None:
+    """An outside MCP server's settings in Preferences, by the window's action (`window.show_server`): what a timeline's
+    owner does at `open-server`."""
+    timeline.activate_action(SERVER_SETTINGS, GLib.Variant('s', server_id))
+
+
 def server_asked(fields: dict) -> Optional[dict]:
     """What a subagent of a run keeps of an outside server's question that was put to nobody (WP-159,
     `tools.questions.KEY`): declined at once, or answered by the agent's model; else None."""
@@ -1096,8 +1105,9 @@ def server_asked_words(fields: dict) -> str:
 class SubagentRow(RowWidget):
     """The heading of a subagent, with its state; its items follow, one level in. An outside server's start for a run
     (`server_start`) is said as one, with the time it may take and, while it runs, Cancel, which the timeline's
-    `stop-subagent` signal carries. An outside server's question put to nobody (`server_asked`) is said as the
-    server's, with its words (cleaned, as outside text) and how it was answered. The owner's `labels` may say its
+    `stop-subagent` signal carries; one that failed has Server Settings…, by the timeline's `open-server`. An outside
+    server's question put to nobody (`server_asked`) is said as the server's, with its words (cleaned, as outside text) and
+    how it was answered. The owner's `labels` may say its
     `heading` (a sub-agent's name and model), its `state`, a `line` under it (its turns), and `stop`: Stop shown while it
     works, carried by the same signal."""
     KIND = SUBAGENT
@@ -1117,10 +1127,18 @@ class SubagentRow(RowWidget):
         self.time = _label(css_classes=['dim-label'], visible=False)
         self.words = _label(visible=False)  # an outside server's question's words, as outside text
         self.error = _label(css_classes=['error'])
+        self.settings = Gtk.Button(label=_('Server Settings…'), visible=False, halign=Gtk.Align.START, can_shrink=True)
+        self.settings.connect('clicked', lambda *args: self._open_server())
         self.append(top)
         self.append(self.words)
         self.append(self.time)
         self.append(self.error)
+        self.append(self.settings)
+
+    def _open_server(self) -> None:
+        timeline, start = self.timeline, server_start(self.row.fields) if self.row is not None else None
+        if timeline is not None and start is not None and isinstance(start.get('serverId'), str):
+            timeline.emit('open-server', start['serverId'])
 
     def _cancel(self):
         timeline, row = self.timeline, self.row
@@ -1159,6 +1177,12 @@ class SubagentRow(RowWidget):
         self.cancel.set_visible(running)
         self.error.set_text(plain(error or ''))
         self.error.set_visible(bool(error))
+        failed = start is not None and fields.get('state') == rd.FAILED and isinstance(start.get('serverId'), str)
+        self.settings.set_visible(failed)
+        if start is not None and failed:
+            # Translators: what the button "Server Settings…" is called where the server has to be named, as by a screen reader.
+            words = _('Settings of the MCP server {0}').format(plain(start.get('server') or ''))
+            self.settings.update_property([Gtk.AccessibleProperty.LABEL], [words])
 
     def bind(self, row: Row):
         # A row's button is fresh as it is bound: a press on another row's (a pooled widget's) is not this one's.
@@ -1715,6 +1739,8 @@ class Timeline(Gtk.Overlay):
         'open-notes': (GObject.SignalFlags.RUN_LAST, None, (object,)),
         # A stored text a call's or a question's line names: its handle and its artifact's id (WP-451).
         'open-stored': (GObject.SignalFlags.RUN_LAST, None, (str, str)),
+        # An outside MCP server's settings, from the step of its start that failed: the server's id (WP-456).
+        'open-server': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'open-changes': (GObject.SignalFlags.RUN_LAST, None, (str,)),
         'loaded': (GObject.SignalFlags.RUN_LAST, None, ()),
         'run-changed': (GObject.SignalFlags.RUN_LAST, None, (str,)),
@@ -2097,11 +2123,11 @@ class Timeline(Gtk.Overlay):
             self._plans_due.append(node)
             self._plans_touched[task_id or ''] = None
         elif kind == rd.CUSTOM and fields.get('name') in (ev.PLAN_GIVEN, ev.PLAN_ANSWERED, ev.PLANNING_BEGUN,
-                                                                ev.OWN_INSTRUCTIONS, ev.INSTRUCTIONS_NOT_KEPT):
+                                                                ev.OWN_INSTRUCTIONS, ev.INSTRUCTIONS_NOT_KEPT, ev.TOOLS_OFF):
             # The session's plan a run was given (WP-282), the answer to its plan's question and the mark that the run
             # began by planning (WP-285): the model's words and the run's own facts, no row of their own (the
             # question's row says the answer); nor has the person's own text for every agent (WP-373), nor instructions that
-            # could not be kept, which What Is Sent says (WP-448).
+            # could not be kept, which What Is Sent says (WP-448), nor how many outside tools are switched off (WP-456).
             row_kind = None
         elif kind == rd.CUSTOM and fields.get('name') == ev.NOTES and not run_words.notes_read(fields.get('value')):
             row_kind = None  # no note to show

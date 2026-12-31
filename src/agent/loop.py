@@ -220,7 +220,7 @@ from ..settings_registry import (AUTOCOMPACT, DEFAULT_AGENT_PROMPT, DELEGATING_I
                                  RESULT_SHARE, SUMMARY_INSTRUCTIONS, switched, words_of)
 from ..settings_store import ORCHESTRATOR, PLANNER
 from ..skills import offered
-from ..tools import contain, finding, memory, paths, starting
+from ..tools import contain, finding, memory, paths, starting, switched_off
 from ..tools import git as git_tool
 from ..tools import target as targets
 from ..tools.executor import can_ask, outside_off, released, spent_by
@@ -454,7 +454,7 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
                   part: Optional[str] = None, project: Optional[str] = None, planning: Optional[str] = None,
                   skills: Optional[str] = None, own: Optional[str] = None,
                   kept_notes: Optional[str] = None, given: Optional[str] = None,
-                  collections: Optional[str] = None) -> Prompt:
+                  collections: Optional[str] = None, servers: Optional[str] = None) -> Prompt:
     """The orchestrator's system prompt, joined of its parts and of nothing else (`run_instructions.Prompt`, which keeps them,
     each with its kind, WP-444): the rules of tools and handles, the words of sub-agents where there are any
     (`part`: `agent.subagents.CHILD` for a sub-agent, `PARENT` for an agent offered `spawn_agent`), the roles with the
@@ -466,6 +466,8 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
     the notes kept from earlier sessions (`kept_notes`, `agent.notes.block`), the names of the project's collections
     (`collections`, `project_words.collections_block`),
     the list of skills where the run is offered any (`skills`, `agent.skill_list.block`),
+    the outside servers with tools switched off or left out of the run (`servers`, `tools.switched_off`, WP-456): after what a
+    session's runs share, as a switch may change it between two of them, and before what changes within a run,
     the instructions of a run that plans first while its plan is not approved (`planning`, `agent.plan_first`, WP-285),
     then `editable`. `roles` are (name, kind, (host, model) or None); `allowed` are (host or None, model or None), None
     for any. Words a model reads: English."""
@@ -478,8 +480,8 @@ def system_prompt(editable: str, roles: Optional[list], allowed: list, folder: O
                   + (', '.join(_model(host, model) for host, model in allowed) if allowed else 'no model') + '.']
         parts.append((prompts.ROLES, '\n'.join(lines)))
     parts += [(prompts.FOLDER, folder), (prompts.AGENTS_FILE, project), (prompts.OWN, own), (prompts.PROJECT, given),
-              (prompts.NOTES, kept_notes), (prompts.COLLECTIONS, collections), (prompts.SKILLS, skills), (prompts.PLANNING, planning),
-              (prompts.AGENT, editable.strip())]
+              (prompts.NOTES, kept_notes), (prompts.COLLECTIONS, collections), (prompts.SKILLS, skills), (prompts.SERVERS, servers),
+              (prompts.PLANNING, planning), (prompts.AGENT, editable.strip())]
     return Prompt.of((kind, text) for kind, text in parts if text)
 
 
@@ -1442,7 +1444,7 @@ class AgentKind(RunKind):
                                self._project(context), planning,
                                self._skills(context) if tools.source(skill_tools.LOAD) == skill_tools.SOURCE else None,
                                self._own(context), self._notes(context), self._given(context),
-                               self._collections(context, tools))
+                               self._collections(context, tools), self._servers(context))
         return WireOptions(system=system, tools=tools.wire_tools() or None)
 
     def _run_folders(self, record) -> paths.Folders:
@@ -1503,6 +1505,20 @@ class AgentKind(RunKind):
                 or rec.started_for(context.request) is not None:
             return None
         return project_words.collections_block(context.request.get(project_words.COLLECTIONS), project_words.LIST in named)
+
+    def _servers(self, context) -> Optional[str]:
+        """What the agent is told of outside servers (`tools.switched_off`), from the run's log and the agent's record: a sub-agent
+        reads of the switches what its parent does. A recipe's tools are its document's, which no panel switches: its agent,
+        one run as a sub-agent too, is told of a server left out alone. None in a run that serves an outside MCP client."""
+        if switched_off.for_a_client(context):
+            return None
+        return switched_off.words([event for _s, event in context.history()],
+                                  presets.run_tools(context.request, self.app.tools), off=self.offers_agents)
+
+    def _take_switched(self, context, tools) -> None:
+        """How many outside tools are switched off, kept in the log as the run begins (`tools.switched_off.take`)."""
+        if self.offers_agents:
+            switched_off.take(context, self.app, tools)
 
     def _notes(self, context) -> Optional[str]:
         """The notes of earlier sessions as the run kept them (`agent.notes`), read from the log, every agent of the run
@@ -1765,13 +1781,17 @@ class AgentKind(RunKind):
             if owner is None and self.offers_memory(context.request) and session_notes.take(
                     context, app.storage.db, app.executor.folders, tools):
                 wire = replace(wire, system=self._wire(context, tools, form).system)
+            if owner is None:
+                self._take_switched(context, plain)
             # The run's other checks passed: the servers its tools need are started, and those left out go from
-            # what the host is offered.
+            # what the host is offered, which is told of them.
             plain, started = starting.start(app, context, plain, question, not_asked)
             if started is not None:
                 return started
             tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owner), form)
             wire = replace(wire, tools=tools.wire_tools() or None)
+            if question is not None or self._servers(context) is not None:
+                wire = replace(wire, system=self._wire(context, tools, form).system)
             give = owner is None and self.plan_offered(context, tools)
             if owner is None and self._begin_planning(context, give):
                 # The run plans first: from here, the planner's model where one is bound (WP-289), checked as the
@@ -1947,6 +1967,7 @@ class AgentKind(RunKind):
         own_instructions.take(context)
         if self.offers_memory(context.request):
             session_notes.take(context, self.app.storage.db, self.app.executor.folders, plain)
+        self._take_switched(context, plain)
         if self._begin_planning(context, self.plan_offered(context, tools)):
             taken = self._previewed_target(context)
             if not _same_model(taken, target):
