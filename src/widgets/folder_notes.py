@@ -26,17 +26,10 @@ from .agent_folders import failed_words
 from .mcp_clients import _label
 from .note_rows import NoteList, OfProject, Where, place_of
 from .notes_read import OPEN_MEMORY
+from .tool_switches import Heading
 
 # How many notes of a group are shown before Show All.
 FIRST = 5
-
-
-class _Heading(Gtk.Expander):
-    """A group's heading, as high as its path needs on several lines: GTK's own asks for the height of one line whatever its
-    width, and the notes would lie over the rest."""
-
-    def do_get_request_mode(self) -> Gtk.SizeRequestMode:
-        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
 
 
 class FolderNotes(NoteList):
@@ -200,8 +193,8 @@ class FolderNotes(NoteList):
         named = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         named.append(Gtk.Label(label=title, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, css_classes=['heading']))
         named.append(Gtk.Label(label=counted, xalign=0, css_classes=['dim-label', 'caption']))
-        made = _Heading(label_widget=named, expanded=self.opened.get(place, place is not None), hexpand=True,
-                        valign=Gtk.Align.CENTER)
+        made = Heading(label_widget=named, expanded=self.opened.get(place, place is not None), hexpand=True,
+                       valign=Gtk.Align.CENTER)
         made.update_property([Gtk.AccessibleProperty.LABEL], [f'{title}, {counted}'])
         return made
 

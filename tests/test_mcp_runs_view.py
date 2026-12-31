@@ -177,8 +177,8 @@ class PanelTests(OutsideViewCase):
         alpha = self.serve('alpha', tool('find'))
         self.group(tab.switches, alpha)
         self.group(chat.options_panel.tool_switches, alpha)
-        # A tool chosen stays chosen as the list is read again, and a chat's group opened stays open (the agent tab
-        # draws its groups open, WP-268); a server switched off goes from the panel.
+        # A tool chosen stays chosen as the list is read again, and a chat's group opened stays open, the agent
+        # tab's not opened stays folded (WP-458); a server switched off goes from the panel.
         tab.switches.switches['alpha__find'].set_active(True)
         chat.options_panel.tool_switches.groups[alpha].set_expanded(True)
         self.runtime.engine.write(lambda: self.storage.db.servers.keep_tool_list(alpha, {
@@ -188,6 +188,7 @@ class PanelTests(OutsideViewCase):
         self.assertEqual(tab.switches.outside_on(), ['alpha__find'])
         self.assertTrue(chat.options_panel.tool_switches.groups[alpha].get_expanded())  # open as it was
         self.assertIsInstance(tab.switches.groups[alpha], ToolGroup)
+        self.assertFalse(tab.switches.groups[alpha].get_expanded())
         self.assertEqual(tab.switches.groups[alpha].get_subtitle(), '1 of 2 chosen')
         self.runtime.engine.update_server({'id': alpha, 'isEnabled': False})
         pump_until(lambda: alpha not in tab.switches.groups and alpha not in chat.options_panel.tool_switches.groups,

@@ -14,11 +14,15 @@ In a chat (`chat`), a tool its server does not mark read-only is listed and cann
 are chosen and that the model will search among them (`over`): a run then starts with `find_tools` in their place
 (WP-160).
 
-The agent tab draws its tools flat (`flat`, a box under the list, step 11, WP-268): each group is a heading and a
-list of its own (`ToolGroup`), nothing opens; the file tools the tab names (`files`) are a group of their own, Files
-and Commands, whose one switch (`files_switch`) is on while any of them is, turns every one of them off, and on; and
-`filter(words)` shows only the rows whose title holds the words, as it does for a chat's list, whose servers' rows
-with one shown open meanwhile.
+The agent tab draws its groups under the list (`flat`, a box; step 11, WP-268), each a heading and a list of its own
+(`ToolGroup`): the file tools the tab names (`files`) are one, Files and Commands, always open, whose one switch
+(`files_switch`) is on while any of them is, turns every one of them off, and on; and each server's is one, which folds
+(WP-458).
+
+A server's group is folded at first, in either form. One the person opened is open again as the list is read again
+(`expanded`, for as long as this lives; a server the list no longer has is forgotten); to open or fold one switches no
+tool and calls no `changed`. `filter(words)` shows only the rows whose title holds the words, a server's group with one
+shown open meanwhile, and as it was once the words are gone.
 
 `AgentSwitches` is the agent tab's switches of the tools of sub-agents, in its Sub-agents panel (WP-262): one switch
 for the five (`presets.AGENT_TOOLS`), their titles in its subtitle; and under a heading, while that switch is on, a
@@ -56,24 +60,40 @@ def _clear(container: Gtk.Widget) -> None:
         child = following
 
 
-class ToolGroup(Gtk.Box):
-    """A group of tools drawn flat (the agent tab's): a heading with its name, how many of its tools are chosen and
-    its switch, over a list of its tools' rows. It says what a server's `Adw.ExpanderRow` says elsewhere."""
+class Heading(Gtk.Expander):
+    """A heading that folds what is under it, as high as its words need on several lines: GTK's own asks for the height of
+    one line whatever its width, and what follows would lie over the rest."""
 
-    def __init__(self, title: str, switch: Gtk.Switch) -> None:
+    def do_get_request_mode(self) -> Gtk.SizeRequestMode:
+        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
+
+
+class ToolGroup(Gtk.Box):
+    """A group of tools in the agent tab: a heading with its name, how many of its tools are chosen and its switch, over
+    a list of its tools' rows. It says what a server's `Adw.ExpanderRow` says elsewhere, and with `folds` it is folded
+    and opened as that is (`get_expanded`, `set_expanded`): by its words, an arrow before them, never by its switch."""
+
+    def __init__(self, title: str, switch: Gtk.Switch, folds: bool = False) -> None:
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         head = Gtk.Box(spacing=12)
         words = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
         self.title = Gtk.Label(label=title, xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR,
                                css_classes=['heading'])
-        self.subtitle = Gtk.Label(xalign=0, wrap=True, css_classes=['dim-label', 'caption'], visible=False)
+        self.subtitle = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR,
+                                  css_classes=['dim-label', 'caption'], visible=False)
         words.append(self.title)
         words.append(self.subtitle)
-        head.append(words)
+        self.heading: Optional[Heading] = None  # what is pressed to open the group; None for one that is always open
+        if folds:
+            self.heading = Heading(label_widget=words, hexpand=True, valign=Gtk.Align.CENTER)
+            self.heading.update_property([Gtk.AccessibleProperty.LABEL], [title])
+            self.heading.connect('notify::expanded', self._folded)
+        head.append(self.heading if self.heading is not None else words)
         switch.set_valign(Gtk.Align.CENTER)
         head.append(switch)
         self.append(head)
         self.list = boxed(title)
+        self.list.set_visible(not folds)
         self.append(self.list)
         self.rows: List[Adw.SwitchRow] = []
 
@@ -86,6 +106,24 @@ class ToolGroup(Gtk.Box):
     def set_subtitle(self, words: str) -> None:
         self.subtitle.set_text(words)
         self.subtitle.set_visible(bool(words))
+        if self.heading is not None:
+            self.heading.update_property([Gtk.AccessibleProperty.DESCRIPTION], [words])
+
+    def get_expanded(self) -> bool:
+        return self.heading is None or self.heading.get_expanded()
+
+    def set_expanded(self, expanded: bool) -> None:
+        if self.heading is not None:
+            self.heading.set_expanded(expanded)
+
+    def _folded(self, heading: Heading, _spec) -> None:
+        """The list out of sight, and out of the keyboard's and a screen reader's reach, while the group is folded; the
+        focus of a row in it goes to the heading."""
+        root = self.get_root()
+        focus = root.get_focus() if isinstance(root, Gtk.Window) else None
+        if not heading.get_expanded() and focus is not None and focus.is_ancestor(self.list):
+            heading.grab_focus()
+        self.list.set_visible(heading.get_expanded())
 
     def add_row(self, row: Adw.SwitchRow) -> None:
         self.rows.append(row)
@@ -98,23 +136,23 @@ class ToolSwitches:
         self.list = listbox
         self.changed = changed
         self.chat = chat
-        # The agent tab's form: its groups drawn flat in this box, under the list (see the module).
+        # The agent tab's form: its groups drawn in this box, under the list (see the module).
         self.flat = flat
         self.limit: Optional[int] = None
         self.tools: Optional[List[Dict[str, Any]]] = None
         self.switches: Dict[str, Adw.SwitchRow] = {}
-        self.groups: Dict[str, Any] = {}  # a server's id -> its Adw.ExpanderRow, or its ToolGroup drawn flat
+        self.groups: Dict[str, Any] = {}  # a server's id -> its Adw.ExpanderRow, or its ToolGroup in `flat`
         self.server_switches: Dict[str, Gtk.Switch] = {}
         self.names: List[str] = []
         self.restoring = False
         self.over_row: Optional[Adw.ActionRow] = None
-        self.expanded: set = set()  # the servers whose group is open, kept as the list is read again
+        self.expanded: set = set()  # the servers whose group is open, or was before words were written
         # The file tools, in the flat form a group of their own, and its group and switch; None where it has none.
         self.files: List[str] = []
         self.files_group: Optional[ToolGroup] = None
         self.files_switch: Optional[Gtk.Switch] = None
         self.words = ''  # the words the rows are filtered by (`filter`)
-        self._opened: Optional[set] = None  # a chat's servers whose row was open before words were written
+        self._searching = False  # whether the groups are open and folded as the words have them
 
     def set_tool_list(self, tools, limit: Optional[int] = None, files=()):
         """A switch for each tool of `tools`, on as `names` says; None while the list is not read. `limit`, the most
@@ -123,11 +161,8 @@ class ToolSwitches:
         self.limit = limit
         self.tools = list(tools) if tools is not None else None
         self.files = list(files)
-        # Each server's group opens as it was before the list is read again.
-        self.expanded = {server_id for server_id, group in self.groups.items()
-                         if isinstance(group, Adw.ExpanderRow) and (
-                             group.get_expanded() if self._opened is None else server_id in self._opened)} | \
-            (self.expanded - set(self.groups))
+        self._keep_expanded()
+        held = self._let_go()
         _clear(self.list)
         if self.flat is not None:
             _clear(self.flat)
@@ -147,6 +182,8 @@ class ToolSwitches:
                 filed.append(tool)
             else:
                 self.list.append(self._row(tool))
+        if self.tools is not None:
+            self.expanded &= set(servers)
         if filed and self.flat is not None:
             self.files_switch = Gtk.Switch()
             self.files_switch.update_property([Gtk.AccessibleProperty.LABEL], [_('Files and Commands')])
@@ -165,8 +202,30 @@ class ToolSwitches:
         if self.tools is not None:
             self.names = [name for name in self.names if name in self.switches and self.can(name)]
         self._count()
-        if self.flat is None and self.words.strip():
-            self._filter_opening()
+        if self.words.strip():
+            self._filter()
+        group = self.groups.get(held) if held is not None else None
+        if isinstance(group, ToolGroup) and group.heading is not None:
+            group.heading.grab_focus()
+
+    def _keep_expanded(self) -> None:
+        """Which servers' groups are open, kept (`expanded`); while there are words, those that were before them stay."""
+        if not self._searching:
+            self.expanded = {server_id for server_id, group in self.groups.items() if group.get_expanded()} | \
+                (self.expanded - set(self.groups))
+
+    def _let_go(self) -> Optional[str]:
+        """The keyboard's focus taken off the groups of `flat`, which are about to be removed (`plan_comment_list.emptied`
+        says why); the id of the server whose group had it, for its new heading."""
+        root = self.flat.get_root() if self.flat is not None else None
+        if self.flat is None or not isinstance(root, Gtk.Window):
+            return None
+        focus = root.get_focus()
+        if focus is None or not focus.is_ancestor(self.flat):
+            return None
+        held = next((server_id for server_id, group in self.groups.items() if focus.is_ancestor(group)), None)
+        root.set_focus(None)
+        return held
 
     def _row(self, tool: dict) -> Adw.SwitchRow:
         row = Adw.SwitchRow(title=tool['title'], use_markup=False, title_lines=2,
@@ -186,11 +245,11 @@ class ToolSwitches:
         switch.connect('notify::active', self._server_switched, server_id)
         group: Any
         if self.flat is not None:
-            group = ToolGroup(name, switch)
+            group = ToolGroup(name, switch, folds=True)
         else:
             group = Adw.ExpanderRow(title=name, use_markup=False)
             group.add_suffix(switch)
-            group.set_expanded(server_id in self.expanded)
+        group.set_expanded(server_id in self.expanded)
         for tool in listed:
             group.add_row(self._row(tool))
         self.groups[server_id] = group
@@ -282,41 +341,36 @@ class ToolSwitches:
             if over is not None:
                 self.over_row.set_title(_('Tools of outside servers chosen: {0}. With more than {1}, the model is not '
                                           'sent them all: it searches among them for the ones it needs.').format(*over))
-        self._filter()
+        self._show_list()
 
     def filter(self, words: str) -> None:
         """Show only the rows whose title holds `words` (all of them for none), and the groups with one shown."""
         self.words = words
-        if self.flat is None:
-            self._filter_opening()
-        else:
-            self._filter()
+        self._filter()
 
-    def _filter_opening(self) -> None:
-        """The rows of a list whose servers' rows open, shown as `words` says: a server's with one shown, open while there
-        are words, and then as it was."""
+    def _filter(self) -> None:
+        """The rows and the groups shown as `words` says: a server's group with a row shown is open while there are words,
+        and then as it was."""
         wanted = self.words.strip().casefold()
-        if wanted and self._opened is None:
-            self._opened = {server_id for server_id, group in self.groups.items() if group.get_expanded()}
+        if wanted:
+            self._keep_expanded()
         for row in self.switches.values():
             row.set_visible(not wanted or wanted in (row.get_title() or '').casefold())
         for server_id, group in self.groups.items():
             shown = any(self.switches[tool['name']].get_visible() for tool in self.tools or ()
                         if (outside(tool) or {}).get('serverId') == server_id)
             group.set_visible(shown)
-            group.set_expanded(shown if wanted else server_id in (self._opened or ()))
-        if not wanted:
-            self._opened = None
+            if wanted or self._searching:
+                group.set_expanded(shown if wanted else server_id in self.expanded)
+        self._searching = bool(wanted)
+        if self.files_group is not None:
+            self.files_group.set_visible(any(row.get_visible() for row in self.files_group.rows))
+        self._show_list()
 
-    def _filter(self) -> None:
-        """The flat form's rows shown as `words` says, each group with one shown, and the list while it shows a row."""
+    def _show_list(self) -> None:
+        """Over the groups of `flat`, the list only while it shows a row."""
         if self.flat is None:
             return
-        wanted = self.words.strip().casefold()
-        for row in self.switches.values():
-            row.set_visible(not wanted or wanted in (row.get_title() or '').casefold())
-        for group in [*self.groups.values(), *([self.files_group] if self.files_group is not None else [])]:
-            group.set_visible(any(row.get_visible() for row in group.rows))
         shown = self.over_row is not None and self.over_row.get_visible()
         self.list.set_visible(shown or any(row.get_visible() for row in self.switches.values()
                                            if row.get_parent() is self.list))

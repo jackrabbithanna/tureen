@@ -1368,7 +1368,7 @@ class AgentTab(Gtk.Box):
         self.folders.connect('listed', lambda *_args: (self._show_skills_folder(), self._look_at_folders(),
                                                                self._changed()))
         # The tools: a search, Tureen's own (`tools_list`), then each group (`tool_groups`): the file tools', then each
-        # outside server's.
+        # outside server's, folded at first.
         self.tool_search = Gtk.SearchEntry(placeholder_text=_('Search tools'))
         self.tool_search.update_property([Gtk.AccessibleProperty.LABEL], [_('Search tools')])
         self.tool_search.connect('search-changed', lambda entry: self.switches.filter(entry.get_text()))
