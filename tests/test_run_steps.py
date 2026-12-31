@@ -617,7 +617,7 @@ class HistoryTests(SubagentCase):
             return self.db.runs.read_events(run.id, after)
         return RunContext(SimpleNamespace(
             task_id=run.id, context_id=run.session, stretch_id='s', kind_name='agent', request={}, message=None,
-            input={'messages': []}, first_stretch=True, read_events=read_events, **given)), asked
+            input={'messages': []}, first_stretch=True, last_asked=[], read_events=read_events, **given)), asked
 
     # What `test_run_derived.Run` asks of its test.
     events = ()
