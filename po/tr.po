@@ -13264,6 +13264,67 @@ msgstr ""
 "Bu plan üzerinde çalışan çalıştırmalar bitmedi, bu yüzden plan henüz "
 "silinemez. Bunun yerine bitti olarak işaretleyebilirsiniz."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This plan has no task {number}."
+msgstr "Bu planda {number} numaralı görev yok."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was saved."
+msgstr "{number} numaralı görev çıkarıldı, bu yüzden hiçbir şey kaydedilmedi."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was marked or given a result since, so nothing was saved."
+msgstr ""
+"Bu arada {number} numaralı görev işaretlendi veya ona bir sonuç verildi, bu "
+"yüzden hiçbir şey kaydedilmedi."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was saved."
+msgstr ""
+"Bu arada {number} numaralı görev değiştirildi, bu yüzden hiçbir şey "
+"kaydedilmedi."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} tasks that are not taken out, so nothing was "
+"saved."
+msgstr ""
+"Bir planda çıkarılmamış en çok {most} görev olabilir, bu yüzden hiçbir şey "
+"kaydedilmedi."
+
+#: src/engine/project_plans.py
+msgid "A task must have a text."
+msgstr "Bir görevin metni olmalıdır."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This task has {size} characters, and a task may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"Bu görev {size} karakter ve bir görev en çok {most} karakter olabilir, bu "
+"yüzden hiçbir şey kaydedilmedi."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This result has {size} characters, and a result may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"Bu sonuç {size} karakter ve bir sonuç en çok {most} karakter olabilir, bu "
+"yüzden hiçbir şey kaydedilmedi."
+
+#: src/engine/project_plans.py
+msgid ""
+"This session is in no project, so its plan cannot become a project plan."
+msgstr ""
+"Bu oturum hiçbir projede değil, bu yüzden planı bir proje planı olamaz."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Böyle bir proje yok."

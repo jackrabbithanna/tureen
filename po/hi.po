@@ -13245,6 +13245,66 @@ msgstr ""
 "इस योजना पर काम करने वाले रन समाप्त नहीं हुए हैं, इसलिए इसे अभी हटाया नहीं "
 "जा सकता। इसके बजाय आप इसे समाप्त चिह्नित कर सकते हैं।"
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This plan has no task {number}."
+msgstr "इस योजना में कार्य {number} नहीं है।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was saved."
+msgstr "कार्य {number} निकाल दिया गया है, इसलिए कुछ भी सहेजा नहीं गया।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was marked or given a result since, so nothing was saved."
+msgstr ""
+"इस बीच कार्य {number} चिह्नित किया गया या उसे परिणाम दिया गया, इसलिए कुछ भी "
+"सहेजा नहीं गया।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was saved."
+msgstr "इस बीच कार्य {number} बदला गया, इसलिए कुछ भी सहेजा नहीं गया।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} tasks that are not taken out, so nothing was "
+"saved."
+msgstr ""
+"किसी योजना में अधिकतम {most} ऐसे कार्य हो सकते हैं जो निकाले नहीं गए हैं, "
+"इसलिए कुछ भी सहेजा नहीं गया।"
+
+#: src/engine/project_plans.py
+msgid "A task must have a text."
+msgstr "कार्य में पाठ होना चाहिए।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This task has {size} characters, and a task may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"इस कार्य में {size} वर्ण हैं, और एक कार्य में अधिकतम {most} हो सकते हैं, "
+"इसलिए कुछ भी सहेजा नहीं गया।"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This result has {size} characters, and a result may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"इस परिणाम में {size} वर्ण हैं, और एक परिणाम में अधिकतम {most} हो सकते हैं, "
+"इसलिए कुछ भी सहेजा नहीं गया।"
+
+#: src/engine/project_plans.py
+msgid ""
+"This session is in no project, so its plan cannot become a project plan."
+msgstr ""
+"यह सत्र किसी प्रोजेक्ट में नहीं है, इसलिए इसकी योजना प्रोजेक्ट योजना नहीं बन "
+"सकती।"
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "ऐसा कोई प्रोजेक्ट नहीं है।"

@@ -222,7 +222,7 @@ OWN_ACCESS = {
     # The plans of a project (step 25): the window's alone, to read as well as to change.
     'projectPlans/list': WINDOW, 'projectPlans/get': WINDOW, 'projectPlans/put': WINDOW, 'projectPlans/delete': WINDOW,
     'projectPlans/version': WINDOW, 'projectPlans/write': WINDOW, 'projectPlans/restore': WINDOW, 'projectPlans/approve': WINDOW,
-    'projectPlans/takeBack': WINDOW,
+    'projectPlans/takeBack': WINDOW, 'projectPlans/changeTasks': WINDOW, 'projectPlans/copySession': WINDOW,
     # Skills outside a project (step 13): a command may switch one, as `tureen skills on` does, and a marked one not, so
     # that no agent's own command switches a skill on, lets its scripts run, removes one or brings one in.
     'skills/list': READ, 'skills/get': READ, 'skills/update': WRITE, 'skills/remove': WRITE,

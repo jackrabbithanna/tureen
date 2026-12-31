@@ -191,6 +191,7 @@ class Sections:
         self.text = text
         self.all: List[Section] = []
         self._words: Dict[str, List[Section]] = {}
+        self._near: Dict[Tuple[str, Tuple[str, ...]], List[Section]] = {}  # by the headings above too
         self._names: Dict[str, Section] = {}
         name = _namer()
         # Of each: the level, the words, those above, the name, where it begins, and where its own text and all of it end.
@@ -219,6 +220,7 @@ class Sections:
             self.all.append(section)
             if level:
                 self._words.setdefault(words, []).append(section)
+                self._near.setdefault((words, over), []).append(section)
                 self._names[named] = section
 
     @property
@@ -234,12 +236,16 @@ class Sections:
         """The section with the smaller ones in it."""
         return self.text[section.start:section.end]
 
+    def fingerprint(self, section: Section) -> str:
+        """The hash of all of the section, by which it is told whether it changed."""
+        return _hash(self.whole(section))
+
     def named(self, name: str) -> Optional[Section]:
         """The section of a name of this list; None for none, and for the opening, which has no name."""
         return self._names.get(name)
 
     def _twins(self, words: str, above: Tuple[str, ...]) -> List[Section]:
-        return [each for each in self._words.get(words, ()) if each.above == above]
+        return self._near.get((words, above), [])
 
     def keep(self, section: Section) -> dict:
         """What `find` finds a section of this list by, in this text or another. ValueError for the opening."""
@@ -250,7 +256,7 @@ class Sections:
             kept['alike'] = True
             twins = self._twins(section.words, section.above)
             if len(twins) > 1:
-                kept.update({'place': twins.index(section), 'of': len(twins), 'text': _hash(self.whole(section))})
+                kept.update({'place': twins.index(section), 'of': len(twins), 'text': self.fingerprint(section)})
         return kept
 
     def find(self, kept: dict) -> Tuple[str, Optional[Section]]:
@@ -265,7 +271,7 @@ class Sections:
             return (GONE if kept.get('alike') else LOST), None
         if 'of' in kept:
             one = near[kept['place']] if len(near) == kept['of'] else None
-            return (FOUND, one) if one is not None and _hash(self.whole(one)) == kept['text'] else (LOST, None)
+            return (FOUND, one) if one is not None and self.fingerprint(one) == kept['text'] else (LOST, None)
         return (FOUND, near[0]) if len(near) == 1 else (LOST, None)
 
 

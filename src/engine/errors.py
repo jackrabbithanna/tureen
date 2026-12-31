@@ -302,12 +302,14 @@ class ProjectPlanNotFoundError(EngineError):
 class ProjectPlanRefusedError(EngineError):
     """Tureen: a plan of a project not kept as given; the message says why, in words. `data.reason` is `taken` (`name` the other's), `many` (`most`),
     `long` (`size` and `most`, in bytes), `newer` (`newest`, the version written since), `versionGone` or `versionEmpty` (`version`), or `elsewhere`, for a
-    session or a draft that is to work on a plan of another project than its own; `data.field` names where, for a name that does not fit too."""
+    session or a draft that is to work on a plan of another project than its own; `data.field` names where, for a name that does not fit too. Of a task: `taskChanged`,
+    `taskMarked` and `taskOut` (`task`, as it is now), `taskGone` (`number`), `manyTasks` (`most`), and `empty` or `long` (`number`, null for a new one; `size` and `most`, in
+    characters). Of a session's plan that is to be copied: `noProject` and `noPlan`."""
     code, name = -32086, 'ProjectPlanRefusedError'
 
 
 class ProjectPlanBusyError(EngineError):
-    """Tureen: a plan of a project not deleted, since runs that work on it are not finished: `data.runs` as in ProjectBusyError."""
+    """Tureen: a plan of a project not deleted, since runs that work on it, or hold one of its tasks, are not finished: `data.runs` as in ProjectBusyError."""
     code, name = -32087, 'ProjectPlanBusyError'
 
 

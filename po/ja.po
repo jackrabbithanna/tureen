@@ -13051,6 +13051,56 @@ msgid ""
 "You can mark it as finished instead."
 msgstr "この計画に取り組む実行がまだ終わっていないため、まだ削除できません。代わりに完了にできます。"
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This plan has no task {number}."
+msgstr "この計画にタスク {number} はありません。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was saved."
+msgstr "タスク {number} は取り除かれているため、何も保存されませんでした。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was marked or given a result since, so nothing was saved."
+msgstr "その後タスク {number} に印が付けられたか結果が書かれたため、何も保存されませんでした。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was saved."
+msgstr "その後タスク {number} が変更されたため、何も保存されませんでした。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} tasks that are not taken out, so nothing was "
+"saved."
+msgstr "計画に置けるタスクは、取り除かれたものを除いて最大 {most} 件のため、何も保存されませんでした。"
+
+#: src/engine/project_plans.py
+msgid "A task must have a text."
+msgstr "タスクにはテキストが必要です。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This task has {size} characters, and a task may have at most {most}, so "
+"nothing was saved."
+msgstr "このタスクは {size} 文字ですが、タスクは最大 {most} 文字までのため、何も保存されませんでした。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This result has {size} characters, and a result may have at most {most}, so "
+"nothing was saved."
+msgstr "この結果は {size} 文字ですが、結果は最大 {most} 文字までのため、何も保存されませんでした。"
+
+#: src/engine/project_plans.py
+msgid ""
+"This session is in no project, so its plan cannot become a project plan."
+msgstr "このセッションはどのプロジェクトにも属していないため、その計画をプロジェクト計画にすることはできません。"
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "そのようなプロジェクトはありません。"

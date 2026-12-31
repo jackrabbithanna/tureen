@@ -81,7 +81,7 @@ WRITES = {'hosts/status', 'hosts/signIn', 'hosts/finishSignIn',
           'sessions/seen', 'sessions/attention', 'sessions/moveEffects', 'runs/instructions', 'runs/instructionsPreview',
           'projects/put', 'projects/delete', 'projects/usedFolders', 'projects/fromFolders', 'projects/repository',
           'projectPlans/list', 'projectPlans/get', 'projectPlans/put', 'projectPlans/delete', 'projectPlans/version', 'projectPlans/write',
-          'projectPlans/restore', 'projectPlans/approve', 'projectPlans/takeBack',
+          'projectPlans/restore', 'projectPlans/approve', 'projectPlans/takeBack', 'projectPlans/changeTasks', 'projectPlans/copySession',
           'agents/put', 'agents/delete', 'agents/import', 'agents/forClients', 'skills/update', 'skills/remove', 'skills/unpack', 'skills/fetch', 'skills/check', 'skills/preview', 'skills/install',
           'skills/discard', 'skillsmp/setToken', 'skillsmp/search'}
 REFUSED = {'SendMessage', 'SendMessage#steer', 'SendMessage#answer', 'CancelTask', 'runs/pause',

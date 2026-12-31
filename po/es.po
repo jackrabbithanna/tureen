@@ -13316,6 +13316,66 @@ msgstr ""
 "Hay ejecuciones que trabajan en este plan y no han terminado, así que aún no"
 " se puede eliminar. Puede marcarlo como terminado en su lugar."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This plan has no task {number}."
+msgstr "Este plan no tiene la tarea {number}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was saved."
+msgstr "La tarea {number} se retiró, así que no se guardó nada."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was marked or given a result since, so nothing was saved."
+msgstr ""
+"Entretanto se marcó la tarea {number} o se le dio un resultado, así que no "
+"se guardó nada."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was saved."
+msgstr "Entretanto se cambió la tarea {number}, así que no se guardó nada."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} tasks that are not taken out, so nothing was "
+"saved."
+msgstr ""
+"Un plan puede tener como mucho {most} tareas sin retirar, así que no se "
+"guardó nada."
+
+#: src/engine/project_plans.py
+msgid "A task must have a text."
+msgstr "Una tarea debe tener un texto."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This task has {size} characters, and a task may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"Esta tarea tiene {size} caracteres, y una tarea puede tener como mucho "
+"{most}, así que no se guardó nada."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This result has {size} characters, and a result may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"Este resultado tiene {size} caracteres, y un resultado puede tener como "
+"mucho {most}, así que no se guardó nada."
+
+#: src/engine/project_plans.py
+msgid ""
+"This session is in no project, so its plan cannot become a project plan."
+msgstr ""
+"Esta sesión no está en ningún proyecto, así que su plan no puede convertirse "
+"en un plan de proyecto."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "No existe ese proyecto."

@@ -808,20 +808,40 @@ DEFS.update({
 
 # The plans of a project (`engine.project_plans`, step 25, WP-465): one as a list shows it, whole, and a version of its document. `approved` is the person's approval of
 # one version, with the version of each diagram it shows and the revision of each task there was. A section for every agent is kept by its heading
-# (`plan_sections.Sections.keep`), and given back as it is to take it out.
+# (`plan_sections.Sections.keep`), and given back as it is to take it out. A task (`project_task_store`) is
+# changed from its `revision`, and marked or given a result from its `state` too; its `after` is the number of the task it is to stand right after, null for first.
 PLAN_NUMBER = {'type': 'integer', 'minimum': 1}
 PROJECT_PLAN_ROW = {
     'id': ID, 'projectId': ID, 'number': PLAN_NUMBER, 'name': NAME, 'createdAt': TIME, 'updatedAt': TIME, 'finishedAt': NULL_TIME,
     'newest': {'oneOf': [{'type': 'null'}, _object({'version': PLAN_NUMBER, 'at': TIME, 'size': COUNT})]},
     'approved': {'oneOf': [{'type': 'null'}, _object({
         'version': PLAN_NUMBER, 'at': TIME, 'diagrams': {'type': 'object', 'additionalProperties': PLAN_NUMBER},
-        'tasks': {'type': 'object', 'additionalProperties': PLAN_NUMBER}})]},
-    'sessions': COUNT}
+        'tasks': {'type': 'object', 'additionalProperties': PLAN_NUMBER},
+        'since': _object({'added': COUNT, 'takenOut': COUNT, 'reworded': COUNT, 'otherSection': COUNT})})]},
+    'taskCounts': _object({'count': COUNT, 'done': COUNT}), 'sessions': COUNT}
 PROJECT_PLAN_VERSION = {'version': PLAN_NUMBER, 'at': TIME, 'size': COUNT, 'author': {'enum': ['agent', 'person', 'copied', 'file']}, 'seen': FLAG,
                         'links': {'type': 'array', 'items': COUNT}}
 PROJECT_PLAN_FROM = {'fileName': TEXT, 'contextId': ID, 'taskId': ID}
 KEPT_SECTION = _object({'words': TEXT, 'above': WORDS}, {'alike': {'const': True}, 'place': COUNT, 'of': PLAN_NUMBER, 'text': TEXT})
+# The most changes of tasks in one call (`project_task_store.MOST_CHANGES`, written out as `PLAN_SENT` is, a test holding the two together).
+PLAN_TASK_CHANGES = 200
+PLAN_TASK_STATUS = {'enum': ['pending', 'in_progress', 'done']}
+PLAN_TASK_BY = {'at': TIME, 'by': {'enum': ['agent', 'person', 'copied']}}
+PLAN_TASK_FROM = {'contextId': ID, 'taskId': ID}
+NAMED_SECTION = {'oneOf': [{'type': 'null'}, _object({'version': PLAN_NUMBER, 'name': NAME})]}
+AFTER = {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}
 DEFS.update({
+    'ProjectTask': _object({
+        'number': PLAN_NUMBER, 'text': TEXT, 'revision': PLAN_NUMBER, 'status': PLAN_TASK_STATUS, 'state': PLAN_NUMBER,
+        'section': {'oneOf': [{'type': 'null'}, _object({'section': KEPT_SECTION, 'state': {'enum': ['found', 'gone', 'lost']}},
+                                                         {'name': NAME, 'tokens': COUNT})]},
+        'result': {'oneOf': [{'type': 'null'}, _object({'text': TEXT, 'revision': PLAN_NUMBER, 'before': FLAG, **PLAN_TASK_BY}, PLAN_TASK_FROM)]},
+        'doneBy': {'oneOf': [{'type': 'null'}, _object({
+            'version': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}, 'had': {'enum': ['all', 'part', 'none']},
+            'section': {'enum': [None, 'same', 'changed', 'gone', 'lost', 'never']}})]},
+        'marked': _object(PLAN_TASK_BY, PLAN_TASK_FROM), 'changed': _object(PLAN_TASK_BY, PLAN_TASK_FROM), 'contextId': NULL_ID,
+        'holder': {'oneOf': [{'type': 'null'}, _object({'taskId': ID, 'contextId': ID, 'title': TEXT, 'state': {'enum': list(SESSION_STATES)}})]},
+        'outAt': NULL_TIME}),
     'ProjectPlanName': _object({'id': ID, 'number': PLAN_NUMBER, 'name': NAME}),
     'ProjectPlanRow': _object(PROJECT_PLAN_ROW),
     'ProjectPlanVersion': _object(PROJECT_PLAN_VERSION, PROJECT_PLAN_FROM),
@@ -830,7 +850,10 @@ DEFS.update({
         'everyAgent': {'type': 'array', 'items': _object({'section': KEPT_SECTION, 'state': {'enum': ['found', 'gone', 'lost']}},
                                                          {'name': NAME, 'tokens': COUNT})},
         'linksTo': {'type': 'array', 'items': _ref('ProjectPlanName')}, 'linkedFrom': {'type': 'array', 'items': _ref('ProjectPlanName')},
-        'versions': {'type': 'array', 'items': _ref('ProjectPlanVersion')}}),
+        'versions': {'type': 'array', 'items': _ref('ProjectPlanVersion')},
+        'tasks': {'type': 'array', 'items': _ref('ProjectTask')}, 'tasksOut': {'type': 'array', 'items': _ref('ProjectTask')}}),
+    # A task that a version written has left without its section.
+    'ProjectTaskLeft': _object({'number': PLAN_NUMBER, 'text': TEXT, 'section': KEPT_SECTION, 'state': {'enum': ['gone', 'lost']}}),
     'projectPlans/list#params': _object({'projectId': ID}),
     'projectPlans/list#result': _object({'plans': {'type': 'array', 'items': _ref('ProjectPlanRow')}}),
     'projectPlans/get#params': _object({'id': ID}),
@@ -847,13 +870,23 @@ DEFS.update({
         **PROJECT_PLAN_VERSION, 'text': TEXT, 'sections': {'type': 'array', 'items': _object(
             {'level': {'type': 'integer', 'minimum': 0, 'maximum': 6}, 'words': TEXT, 'name': TEXT, 'tokens': COUNT})}}, PROJECT_PLAN_FROM)]},
     'projectPlans/write#params': _object({'id': ID, 'text': TEXT, 'from': {'oneOf': [{'type': 'null'}, PLAN_NUMBER]}}),
-    'projectPlans/write#result': _object({'version': {'oneOf': [{'type': 'null'}, _ref('ProjectPlanVersion')]}, 'written': FLAG}),
+    'projectPlans/write#result': _object({'version': {'oneOf': [{'type': 'null'}, _ref('ProjectPlanVersion')]}, 'written': FLAG,
+                                             'tasksLeft': {'type': 'array', 'items': _ref('ProjectTaskLeft')}}),
     'projectPlans/restore#params': _object({'id': ID, 'version': PLAN_NUMBER}),
-    'projectPlans/restore#result': _object({'version': _ref('ProjectPlanVersion'), 'written': FLAG}),
+    'projectPlans/restore#result': _object({'version': _ref('ProjectPlanVersion'), 'written': FLAG,
+                                               'tasksLeft': {'type': 'array', 'items': _ref('ProjectTaskLeft')}}),
     'projectPlans/approve#params': _object({'id': ID, 'version': PLAN_NUMBER}),
     'projectPlans/approve#result': _object({'plan': _ref('ProjectPlanRow')}),
     'projectPlans/takeBack#params': _object({'id': ID}),
     'projectPlans/takeBack#result': _object({'plan': _ref('ProjectPlanRow')}),
+    'projectPlans/changeTasks#params': _object({'id': ID, 'changes': {'type': 'array', 'minItems': 1, 'maxItems': PLAN_TASK_CHANGES, 'items': {'oneOf': [
+        _object({'text': TEXT}, {'section': NAMED_SECTION, 'after': AFTER}),
+        {**_object({'number': PLAN_NUMBER, 'revision': PLAN_NUMBER}, {
+            'state': PLAN_NUMBER, 'status': PLAN_TASK_STATUS, 'result': TEXT, 'text': TEXT, 'section': NAMED_SECTION, 'after': AFTER, 'out': FLAG}),
+         'dependentRequired': {'status': ['state'], 'result': ['state']}}]}}}),
+    'projectPlans/changeTasks#result': _object({'tasks': {'type': 'array', 'items': _ref('ProjectTask')}, 'written': FLAG}),
+    'projectPlans/copySession#params': _object({'contextId': ID, 'name': TEXT}),
+    'projectPlans/copySession#result': _object({'plan': _ref('ProjectPlan')}),
     PROJECT_PLANS_CHANGED: _object({'projectId': ID, 'planIds': {'type': 'array', 'items': ID, 'minItems': 1}}),
 })
 
@@ -1656,6 +1689,7 @@ CALLS = {
     'projectPlans/list': 'list_project_plans', 'projectPlans/get': 'get_project_plan', 'projectPlans/put': 'put_project_plan',
     'projectPlans/delete': 'delete_project_plan', 'projectPlans/version': 'project_plan_version', 'projectPlans/write': 'write_plan_version',
     'projectPlans/restore': 'restore_plan_version', 'projectPlans/approve': 'approve_plan_version', 'projectPlans/takeBack': 'take_back_plan_version',
+    'projectPlans/changeTasks': 'change_plan_tasks', 'projectPlans/copySession': 'copy_session_plan',
     'skills/list': 'list_skills', 'skills/get': 'get_skill', 'skills/update': 'update_skill',
     'skills/remove': 'remove_skill', 'skills/unpack': 'unpack_skills', 'skills/fetch': 'fetch_skills',
     'skills/check': 'check_skills', 'skills/preview': 'preview_skill',
@@ -1924,6 +1958,7 @@ class Part:
     agent_store: Any
     project_store: Any
     project_plan_store: Any
+    project_task_store: Any
     instructions_store: Any
     skill_store: Any
     server_store: Any

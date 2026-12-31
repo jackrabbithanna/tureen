@@ -13302,6 +13302,68 @@ msgstr ""
 "Uendeshaji unaofanyia kazi mpango huu haujaisha, kwa hiyo hauwezi kufutwa "
 "bado. Badala yake unaweza kuuweka alama ya kukamilika."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This plan has no task {number}."
+msgstr "Mpango huu hauna kazi {number}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was saved."
+msgstr "Kazi {number} iliondolewa, kwa hiyo hakuna kilichohifadhiwa."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was marked or given a result since, so nothing was saved."
+msgstr ""
+"Kazi {number} iliwekwa alama au ilipewa matokeo tangu wakati huo, kwa hiyo "
+"hakuna kilichohifadhiwa."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was saved."
+msgstr ""
+"Kazi {number} ilibadilishwa tangu wakati huo, kwa hiyo hakuna "
+"kilichohifadhiwa."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} tasks that are not taken out, so nothing was "
+"saved."
+msgstr ""
+"Mpango unaweza kuwa na kazi {most} zaidi ambazo hazijaondolewa, kwa hiyo "
+"hakuna kilichohifadhiwa."
+
+#: src/engine/project_plans.py
+msgid "A task must have a text."
+msgstr "Kazi lazima iwe na maandishi."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This task has {size} characters, and a task may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"Kazi hii ina herufi {size}, na kazi inaweza kuwa na herufi {most} zaidi, kwa "
+"hiyo hakuna kilichohifadhiwa."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This result has {size} characters, and a result may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"Matokeo haya yana herufi {size}, na matokeo yanaweza kuwa na herufi {most} "
+"zaidi, kwa hiyo hakuna kilichohifadhiwa."
+
+#: src/engine/project_plans.py
+msgid ""
+"This session is in no project, so its plan cannot become a project plan."
+msgstr ""
+"Kipindi hiki hakiko katika mradi wowote, kwa hiyo mpango wake hauwezi kuwa "
+"mpango wa mradi."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Hakuna mradi kama huo."

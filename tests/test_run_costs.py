@@ -313,7 +313,7 @@ class UpgradeTests(CostCase):
             self.assertEqual((self.db.upgraded_from, self.db.backup_path), (None, None))
             self.assertEqual((worked_out.call_count, [self.figures(run) for run in (*runs, waits)]), (7, expected))
         self.assertEqual(len(list(Path(self.folder).glob('*.bak'))), 1)
-        self.assertEqual(database.target_version(), 65)
+        self.assertEqual(database.target_version(), 66)
 
     def test_the_runs_of_version_62_whose_cost_was_said_to_be_known_are_worked_out_again(self):
         def ran(expected, was, *args, **fields):

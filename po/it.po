@@ -13313,6 +13313,68 @@ msgstr ""
 "Alcune esecuzioni che lavorano a questo piano non sono finite, quindi non "
 "può ancora essere eliminato. Puoi invece segnarlo come finito."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This plan has no task {number}."
+msgstr "Questo piano non ha il compito {number}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was saved."
+msgstr "Il compito {number} è stato tolto, quindi non è stato salvato nulla."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was marked or given a result since, so nothing was saved."
+msgstr ""
+"Nel frattempo il compito {number} è stato segnato o ha ricevuto un "
+"risultato, quindi non è stato salvato nulla."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was saved."
+msgstr ""
+"Nel frattempo il compito {number} è stato modificato, quindi non è stato "
+"salvato nulla."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} tasks that are not taken out, so nothing was "
+"saved."
+msgstr ""
+"Un piano può avere al massimo {most} compiti non tolti, quindi non è stato "
+"salvato nulla."
+
+#: src/engine/project_plans.py
+msgid "A task must have a text."
+msgstr "Un compito deve avere un testo."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This task has {size} characters, and a task may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"Questo compito ha {size} caratteri e un compito può averne al massimo "
+"{most}, quindi non è stato salvato nulla."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This result has {size} characters, and a result may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"Questo risultato ha {size} caratteri e un risultato può averne al massimo "
+"{most}, quindi non è stato salvato nulla."
+
+#: src/engine/project_plans.py
+msgid ""
+"This session is in no project, so its plan cannot become a project plan."
+msgstr ""
+"Questa sessione non è in nessun progetto, quindi il suo piano non può "
+"diventare un piano di progetto."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Non esiste un progetto del genere."

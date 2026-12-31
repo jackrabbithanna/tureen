@@ -13034,6 +13034,56 @@ msgid ""
 "You can mark it as finished instead."
 msgstr "处理此计划的运行尚未结束，因此暂时无法删除它。您可以改为将其标记为已完成。"
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This plan has no task {number}."
+msgstr "此计划没有任务 {number}。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was saved."
+msgstr "任务 {number} 已被移出，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was marked or given a result since, so nothing was saved."
+msgstr "此后任务 {number} 已被标记或已有结果，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was saved."
+msgstr "此后任务 {number} 已被更改，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} tasks that are not taken out, so nothing was "
+"saved."
+msgstr "一个计划最多只能有 {most} 个未移出的任务，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+msgid "A task must have a text."
+msgstr "任务必须有文本。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This task has {size} characters, and a task may have at most {most}, so "
+"nothing was saved."
+msgstr "此任务有 {size} 个字符，而任务最多只能有 {most} 个字符，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This result has {size} characters, and a result may have at most {most}, so "
+"nothing was saved."
+msgstr "此结果有 {size} 个字符，而结果最多只能有 {most} 个字符，因此未保存任何内容。"
+
+#: src/engine/project_plans.py
+msgid ""
+"This session is in no project, so its plan cannot become a project plan."
+msgstr "此会话不在任何项目中，因此其计划无法成为项目计划。"
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "没有这样的项目。"

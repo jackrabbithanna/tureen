@@ -128,6 +128,22 @@ class PlanElsewhere(ProjectError):
         self.id = plan_id
 
 
+class PlanFinished(ProjectError):
+    """The plan is finished, and takes this of no agent: its `id` and `name`."""
+
+    def __init__(self, plan_id: str, name: str):
+        super().__init__(name)
+        self.id, self.name = plan_id, name
+
+
+class VersionGone(ProjectError):
+    """No version of that number is kept of a plan's document: `version`."""
+
+    def __init__(self, version: int):
+        super().__init__(version)
+        self.version = version
+
+
 def check_open(conn, project_id: str) -> None:
     """In a caller's transaction: that a session may be put in the project, which is there (`ProjectGone`) and active
     (`ProjectArchived`)."""
@@ -148,10 +164,10 @@ def check_plan(conn, plan_id: str, project_id: Optional[str]) -> None:
         raise PlanElsewhere(plan_id)
 
 
-def unfinished(conn, column: str, value: str) -> List[dict]:
-    """The runs that are not finished whose `column`, one of a run's own, is `value`: see `ProjectDatabase.unfinished`."""
+def unfinished(conn, where: str, value: str) -> List[dict]:
+    """The runs `r` that are not finished and of which `where`, a condition with `value` as its `?1`, holds, each once: see `ProjectDatabase.unfinished`."""
     return [dict(row) for row in conn.execute(f'''SELECT r.id, r.session_id, r.state, s.title, s.kind, s.origin,
-        ({STATE}) IS '{SESSION_PAUSED}' AS paused FROM runs r JOIN sessions s ON s.id=r.session_id WHERE r.{column}=? AND r.state IN {OPEN}
+        ({STATE}) IS '{SESSION_PAUSED}' AS paused FROM runs r JOIN sessions s ON s.id=r.session_id WHERE ({where}) AND r.state IN {OPEN}
         ORDER BY r.created_at, r.id''', (value,))]
 
 
@@ -364,14 +380,14 @@ class ProjectDatabase(Repository):
         `session_id` and `state`, and the session's `title`, `kind` and `origin`. A paused run waits for its answer in the
         state of any other that does (`TASK_STATE_INPUT_REQUIRED`), and is told apart by `paused`."""
         with self._get_conn() as conn:
-            return unfinished(conn, 'project_id', project_id)
+            return unfinished(conn, 'r.project_id=?1', project_id)
 
     def delete(self, project_id: str) -> bool:
         """Delete a project; whether there was one. `ProjectBusy` where a run that began in it is not finished, looked for in
         the transaction that deletes, so that none begins in between: nothing is written."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            runs = unfinished(conn, 'project_id', project_id)
+            runs = unfinished(conn, 'r.project_id=?1', project_id)
             if runs:
                 raise ProjectBusy(project_id, runs)
             deleted = conn.execute('DELETE FROM projects WHERE id=?', (project_id,)).rowcount > 0
@@ -420,6 +436,6 @@ class ProjectDatabase(Repository):
         return True
 
 
-__all__ = ['APART', 'AUTOMATIC', 'CollectionGone', 'MIGRATION', 'NameTaken', 'PlanElsewhere', 'PlanGone', 'ProjectArchived', 'ProjectBusy',
-           'ProjectDatabase', 'ProjectError', 'ProjectGone', 'SECTIONS', 'SENT', 'WHOLE', 'check_open', 'check_plan', 'further', 'how_sent',
+__all__ = ['APART', 'AUTOMATIC', 'CollectionGone', 'MIGRATION', 'NameTaken', 'PlanElsewhere', 'PlanFinished', 'PlanGone', 'ProjectArchived', 'ProjectBusy',
+           'ProjectDatabase', 'ProjectError', 'ProjectGone', 'SECTIONS', 'SENT', 'VersionGone', 'WHOLE', 'check_open', 'check_plan', 'further', 'how_sent',
            'unfinished']

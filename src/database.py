@@ -24,6 +24,7 @@ from .notes_store import MIGRATION as NOTES_MIGRATION, NoteDatabase, PROJECT_MIG
 from .origin_store import MIGRATION as ORIGIN_MIGRATION
 from .project_plan_store import MIGRATION as PROJECT_PLANS_MIGRATION, ProjectPlanDatabase
 from .project_store import MIGRATION as PROJECT_MIGRATION, ProjectDatabase
+from .project_task_store import MIGRATION as PROJECT_TASKS_MIGRATION, ProjectTaskDatabase
 from .recipe_store import RecipeDatabase
 from .rule_store import PROJECT_MIGRATION as PROJECT_RULES_MIGRATION, RuleDatabase
 from .run_instructions import InstructionsDatabase, MIGRATION as INSTRUCTIONS_MIGRATION
@@ -150,8 +151,10 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     # Version 64: the tools of outside servers the person trusts as read-only in chats, none (`mcp_servers`).
     TRUSTED_MIGRATION,
     # Version 65: the plans of a project with their versions, and which one each session, draft and run works on: none
-    # (`project_plan_store`). The next is version 66.
+    # (`project_plan_store`).
     PROJECT_PLANS_MIGRATION,
+    # Version 66: the tasks of a project's plan: none (`project_task_store`). The next is version 67.
+    PROJECT_TASKS_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.
@@ -213,6 +216,7 @@ class DatabaseManager:
         self.diagrams = NamedDiagramDatabase(self.connections)
         self.projects = ProjectDatabase(self.connections)
         self.project_plans = ProjectPlanDatabase(self.connections)
+        self.project_tasks = ProjectTaskDatabase(self.connections)
         self.instructions = InstructionsDatabase(self.connections)
         try:
             self._prepare_upgrade()

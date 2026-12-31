@@ -109,6 +109,7 @@ tureen_sources = [
   'diagram_store.py',
   'project_store.py',
   'project_plan_store.py',
+  'project_task_store.py',
   'plan_sections.py',
   'project_giving.py',
   'project_models.py',

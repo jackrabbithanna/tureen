@@ -1,11 +1,15 @@
 """Tureen's own calls on the plans of a project (step 25, WP-465), as the engine makes them in process: listing and reading them,
-making, renaming, finishing and deleting one, its versions read, written and restored, and the person's approval of one
-(`project_plan_store`, where the rules are, and `plan_sections`). Nothing here is a session's own plan (`sessions/planDocument`).
+making, renaming, finishing and deleting one, its versions read, written and restored, the person's approval of one, its tasks changed, and a
+session's plan made a project's (`project_plan_store` and `project_task_store`, where the rules are, and `plan_sections`). Nothing here is a
+session's own plan (`sessions/planDocument`), but where that is copied.
 
 **Who may:** the window alone, each of them, and it alone is told of a change (`calls`). What the calls write is the person's.
 
 **A text** is cleaned as a session's plan document is (`agent.plan.cleaned`) and written with the number of the version it was made from: where
 another has been written since, nothing is, and the refusal says which and whose, so that no text is lost. A text that is there already is no conflict.
+
+**A task** is changed from the revision and the state the window showed, and a refusal gives the task as it is now and who made it so, so that both texts can be
+shown. Its words and its result are cleaned as a step's of a session's plan are.
 
 **A section for every agent** is added by the name it has in a kept version, which the window lists (`projectPlans/version`), and taken
 out as it is kept. Whether the newest version has it still is worked out as the plan is read.
@@ -15,16 +19,23 @@ work on one or no longer does (`sessions/update`), and where they went with thei
 from gettext import gettext as _
 from typing import Any, Callable, List, Optional
 
+from ..agent import plan as steps
 from ..agent.plan import cleaned
 from ..plan_sections import FOUND, Sections
-from ..project_plan_store import MOST_PLANS, PERSON, PlanBusy, TooManyPlans, VersionEmpty, VersionGone
+from ..project_plan_store import MOST_PLANS, PERSON, NoProject, NothingToCopy, PlanBusy, TooManyPlans, VersionEmpty, VersionGone
 from ..project_store import PlanGone, ProjectError, ProjectGone
-from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge
+from ..project_task_store import (DONE, IN_PROGRESS, MOST_TASKS, PENDING, BadChange, TaskChanged, TaskGone, TaskMarked, TaskOut, TooManyTasks,
+                                  WordsRefused)
+from ..run_store import MOST_DOCUMENT_BYTES, DocumentTooLarge, SessionGone
 from ..store_common import NameTaken
 from . import own
 from . import records as rec
-from .errors import EngineError, ProjectPlanBusyError, ProjectPlanRefusedError, ProjectRefusedError, invalid
+from .errors import EngineError, ProjectPlanBusyError, ProjectPlanRefusedError, ProjectRefusedError, SessionNotFoundError, invalid
 from .projects import check_words, refused as project_refused, unfinished_runs
+
+
+# What a step's status of a session's plan is as a task's.
+STATUS = {steps.PENDING: PENDING, steps.IN_PROGRESS: IN_PROGRESS, steps.COMPLETED: DONE}
 
 
 class NewerVersion(Exception):
@@ -39,12 +50,36 @@ def _when(value: Optional[float]) -> Optional[str]:
     return None if value is None else rec.timestamp(value)
 
 
+def _from(found: dict) -> dict:
+    """The session and the run something is from, those there are."""
+    return {name: found[key] for name, key in (('contextId', 'session_id'), ('taskId', 'run_id')) if found[key] is not None}
+
+
+def _by(found: dict) -> dict:
+    return {'at': rec.timestamp(found['at']), 'by': found['by'], **_from(found)}
+
+
 def version_row(found: dict) -> dict:
     """A version, without its text."""
     return {'version': found['version'], 'at': rec.timestamp(found['at']), 'size': found['size'], 'author': found['author'],
             'seen': found['seen'], 'links': found['links'],
-            **{name: found[key] for name, key in (('fileName', 'file_name'), ('contextId', 'session_id'), ('taskId', 'run_id'))
-               if found[key] is not None}}
+            **({'fileName': found['file_name']} if found['file_name'] is not None else {}), **_from(found)}
+
+
+def task_row(found: dict) -> dict:
+    """A task of a plan, as `ProjectTaskDatabase.tasks` gives it."""
+    result, holder = found['result'], found['holder']
+    return {**{key: found[key] for key in ('number', 'text', 'revision', 'status', 'state', 'section')}, 'doneBy': found['done'],
+            'result': None if result is None else {**{key: result[key] for key in ('text', 'revision', 'before')}, **_by(result)},
+            'marked': _by(found['marked']), 'changed': _by(found['changed']), 'contextId': found['session_id'], 'outAt': _when(found['out_at']),
+            'holder': None if holder is None else {**_from(holder), 'title': holder['title'], 'state': holder['state']}}
+
+
+def approval(found: dict) -> dict:
+    """The person's approval of a version, and how many tasks changed since."""
+    since = found['since']
+    return {**found, 'at': rec.timestamp(found['at']),
+            'since': {'added': since['added'], 'takenOut': since['out'], 'reworded': since['reworded'], 'otherSection': since['elsewhere']}}
 
 
 def row(found: dict) -> dict:
@@ -54,7 +89,32 @@ def row(found: dict) -> dict:
             'createdAt': rec.timestamp(found['created_at']), 'updatedAt': rec.timestamp(found['updated_at']),
             'finishedAt': _when(found['finished_at']),
             'newest': None if newest is None else {**newest, 'at': rec.timestamp(newest['at'])},
-            'approved': None if approved is None else {**approved, 'at': rec.timestamp(approved['at'])}, 'sessions': found['sessions']}
+            'approved': None if approved is None else approval(approved), 'taskCounts': found['tasks'], 'sessions': found['sessions']}
+
+
+def _task_refused(exc: Exception) -> Optional[EngineError]:
+    """What the store refused of a task, as a call says it; None for what is of none."""
+    if isinstance(exc, BadChange):
+        return invalid(str(exc), ('changes',))
+    if isinstance(exc, TaskGone):
+        return ProjectPlanRefusedError(_('This plan has no task {number}.').format(number=exc.number), {'reason': 'taskGone', 'number': exc.number})
+    if isinstance(exc, (TaskChanged, TaskOut, TaskMarked)):
+        number, out = exc.task['number'], exc.task['out_at'] is not None
+        words, reason = (
+            (_('Task {number} was taken out, so nothing was saved.'), 'taskOut') if out else
+            (_('Task {number} was marked or given a result since, so nothing was saved.'), 'taskMarked') if isinstance(exc, TaskMarked) else
+            (_('Task {number} was changed since, so nothing was saved.'), 'taskChanged'))
+        return ProjectPlanRefusedError(words.format(number=number), {'reason': reason, 'task': task_row(exc.task)})
+    if isinstance(exc, TooManyTasks):
+        return ProjectPlanRefusedError(_('A plan may have at most {most} tasks that are not taken out, so nothing was saved.').format(most=MOST_TASKS),
+                                       {'reason': 'manyTasks', 'most': MOST_TASKS})
+    if isinstance(exc, WordsRefused):
+        words = (_('A task must have a text.') if not exc.size else
+                 _('This task has {size} characters, and a task may have at most {most}, so nothing was saved.') if exc.field == 'text' else
+                 _('This result has {size} characters, and a result may have at most {most}, so nothing was saved.'))
+        return ProjectPlanRefusedError(words.format(size=exc.size, most=exc.most), {
+            'field': exc.field, 'reason': 'long' if exc.size else 'empty', 'number': exc.number, 'size': exc.size, 'most': exc.most})
+    return None
 
 
 def refused(exc: Exception) -> EngineError:
@@ -82,13 +142,22 @@ def refused(exc: Exception) -> EngineError:
     if isinstance(exc, PlanBusy):
         return ProjectPlanBusyError(_('Runs that work on this plan are not finished, so it cannot be deleted yet. You can mark it as finished '
                                       'instead.'), {'id': exc.id, 'runs': unfinished_runs(exc.runs)})
+    if isinstance(exc, SessionGone):
+        return SessionNotFoundError(_('Conversation no longer exists.'), {'contextId': str(exc)})
+    if isinstance(exc, NoProject):
+        return ProjectPlanRefusedError(_('This session is in no project, so its plan cannot become a project plan.'), {'reason': 'noProject'})
+    if isinstance(exc, NothingToCopy):
+        return ProjectPlanRefusedError(_('This session has no plan.'), {'reason': 'noPlan'})
+    of_task = _task_refused(exc)
+    if of_task is not None:
+        return of_task
     if isinstance(exc, ProjectError):
         return project_refused(exc)
     raise exc
 
 
 # What the store and the calls refuse with.
-REFUSALS = (ProjectError, NameTaken, DocumentTooLarge, NewerVersion)
+REFUSALS = (ProjectError, NameTaken, DocumentTooLarge, NewerVersion, SessionGone)
 
 
 class ProjectPlanCalls(own.Part):
@@ -109,12 +178,13 @@ class ProjectPlanCalls(own.Part):
     def _whole_plan(self, plan_id: str) -> dict:
         """A plan as `projectPlans/get` gives it; the plan's own refusal where it is gone."""
         with self.connections.connection() as conn:
-            conn.execute('BEGIN')  # one state of the plan and of its newest text
+            conn.execute('BEGIN')  # one state of the plan, of its newest text and of its tasks
             store = self.project_plan_store
             found = store.get(plan_id)
             if found is None:
                 raise refused(PlanGone(plan_id))
             newest = store.version(plan_id) if found['marked'] else None
+            tasks, out = self.project_task_store.both(plan_id)
         marks = []
         if found['marked']:
             sections = Sections(newest['text'] if newest is not None else '')
@@ -123,12 +193,14 @@ class ProjectPlanCalls(own.Part):
                 marks.append({'section': kept, 'state': state,
                               **({'name': section.name, 'tokens': section.tokens} if section is not None and state == FOUND else {})})
         return {**row(found), 'everyAgent': marks, 'linksTo': found['links_to'], 'linkedFrom': found['linked_from'],
-                'versions': [version_row(each) for each in found['versions']]}
+                'versions': [version_row(each) for each in found['versions']], 'tasks': [task_row(each) for each in tasks],
+                'tasksOut': [task_row(each) for each in out]}
 
     def list_project_plans(self, params: Any) -> dict:
         """`projectPlans/list`: the plans of the project `projectId`, those that are not finished first, by their numbers, without a text: each its
         `id`, `number`, `name`, when it was made, changed and finished (`finishedAt`, null for not), the `newest` version's `{version, at, size}`, null for
-        none, the approval (`approved`: `{version, at, diagrams, tasks}`, null for none), and how many `sessions` work on it."""
+        none, the approval (`approved`: `{version, at, diagrams, tasks, since}`, null for none, `since` how many tasks were `added`, `takenOut`, `reworded` or given
+        an `otherSection` since), how many tasks there are and are done (`taskCounts`, those taken out left out), and how many `sessions` work on it."""
         project_id = own.params('projectPlans/list', self._in(params))['projectId']
         if self.project_store.get(project_id) is None:
             raise project_refused(ProjectGone(project_id))
@@ -137,7 +209,10 @@ class ProjectPlanCalls(own.Part):
     def get_project_plan(self, params: Any) -> dict:
         """`projectPlans/get`: a plan as the list has it, with its `versions` kept, newest first and without their texts; its sections for every agent
         (`everyAgent`), each as it is kept (`section`) and its `state` in the newest version, `found` with its `name` and `tokens` there, `gone`, or `lost`
-        where it can no longer be told apart; and the plans its newest version links to and those that lead to it (`linksTo`, `linkedFrom`).
+        where it can no longer be told apart; and the plans its newest version links to and those that lead to it (`linksTo`, `linkedFrom`);
+        and its `tasks` in their places, and those taken out (`tasksOut`), each as `project_task_store` has it: from which `revision` and `state` it is changed, its
+        `section` and whether the newest version has it, its `result`, what it was done by (`doneBy`), who `marked` and who `changed` it last, the session that took it last
+        (`contextId`), and the run at work on it (`holder`, null for none, with its session's `title` and `state`).
         ProjectPlanNotFoundError where there is none."""
         return self._out(self._whole_plan(own.params('projectPlans/get', self._in(params))['id']))
 
@@ -147,10 +222,7 @@ class ProjectPlanCalls(own.Part):
         `version` (`addEveryAgent`). `{plan, created}`. ProjectPlanRefusedError, in words, for a name that does not fit or that another plan of
         the project has, a finished one too, and for more plans that are not finished than a project may have; nothing is then kept."""
         params = own.params('projectPlans/put', self._in(params))
-        try:
-            check_words(params)
-        except ProjectRefusedError as exc:
-            raise ProjectPlanRefusedError(exc.message, exc.data) from None
+        self._check_name(params)
         store, plan_id = self.project_plan_store, params.get('id')
         if plan_id is None:
             made = self._write_plan(lambda: store.make(params['projectId'], params['name']))
@@ -161,6 +233,13 @@ class ProjectPlanCalls(own.Part):
         plan = self._whole_plan(made)
         self._plans_changed(plan['projectId'], [made])
         return self._out({'plan': plan, 'created': plan_id is None})
+
+    @staticmethod
+    def _check_name(params: dict) -> None:
+        try:
+            check_words(params)
+        except ProjectRefusedError as exc:
+            raise ProjectPlanRefusedError(exc.message, exc.data) from None
 
     def _sections_named(self, plan_id: str, given: dict) -> Callable[[List[dict]], List[dict]]:
         """What gives, for the marks there are, those to add to them (`ProjectPlanDatabase.change`): the sections of a version by their names in it, each as
@@ -182,7 +261,7 @@ class ProjectPlanCalls(own.Part):
 
     def delete_project_plan(self, params: Any) -> dict:
         """`projectPlans/delete`: delete a plan with its versions; whether there was one. The sessions that worked on it work on none and are told as changed,
-        and the links to it stay as words. ProjectPlanBusyError, `data.runs` naming them, while runs that work on it are not finished."""
+        and the links to it stay as words. ProjectPlanBusyError, `data.runs` naming them, while runs that work on it or hold one of its tasks are not finished."""
         plan_id, store = own.params('projectPlans/delete', self._in(params))['id'], self.project_plan_store
         found, sessions, deleted = self._write_plan(lambda: (store.get(plan_id), store.sessions_on(plan_id), store.delete(plan_id)))
         if deleted:
@@ -206,8 +285,8 @@ class ProjectPlanCalls(own.Part):
             {'level': each.level, 'words': each.words, 'name': each.name, 'tokens': each.tokens} for each in Sections(found['text']).all]})
 
     def write_plan_version(self, params: Any) -> dict:
-        """`projectPlans/write`: write the person's `text` as the plan's next version, made `from` the version of that number, null for none. `{version, written}`: that
-        version, or the newest with nothing written where it has the same text. ProjectPlanRefusedError, in words: `data.reason` `newer`, with the `newest`
+        """`projectPlans/write`: write the person's `text` as the plan's next version, made `from` the version of that number, null for none. `{version, written, tasksLeft}`: that
+        version, or the newest with nothing written where it has the same text, and the tasks whose section the text no longer has and the version before it had. ProjectPlanRefusedError, in words: `data.reason` `newer`, with the `newest`
         version, where another was written since; and `long`, with both figures."""
         params = own.params('projectPlans/write', self._in(params))
         plan_id, text, made_from = params['id'], cleaned(params['text']), params['from']
@@ -229,13 +308,13 @@ class ProjectPlanCalls(own.Part):
 
     def _version_written(self, plan_id: str, job: Callable[[], tuple]) -> dict:
         store = self.project_plan_store
-        (version, written), project_id = self._write_plan(lambda: (job(), store.project_of(plan_id)))
+        (version, written, left), project_id = self._write_plan(lambda: (job(), store.project_of(plan_id)))
         if written:
             self._plans_changed(project_id, [plan_id])
-        return self._out({'version': None if version is None else version_row(version), 'written': written})
+        return self._out({'version': None if version is None else version_row(version), 'written': written, 'tasksLeft': left})
 
     def approve_plan_version(self, params: Any) -> dict:
-        """`projectPlans/approve`: keep the person's approval of a `version`, in place of the one there was; the plan, as the list has it. ProjectPlanRefusedError where
+        """`projectPlans/approve`: keep the person's approval of a `version`, with the revision of each task there is, in place of the one there was; the plan, as the list has it. ProjectPlanRefusedError where
         the version is not kept or has no text."""
         params = own.params('projectPlans/approve', self._in(params))
         return self._approval(params['id'], lambda: self.project_plan_store.approve(params['id'], params['version']))
@@ -245,10 +324,39 @@ class ProjectPlanCalls(own.Part):
         plan_id = own.params('projectPlans/takeBack', self._in(params))['id']
         return self._approval(plan_id, lambda: self.project_plan_store.take_back(plan_id))
 
+    def change_plan_tasks(self, params: Any) -> dict:
+        """`projectPlans/changeTasks`: the person's `changes` of the tasks of a plan, all of them or none (`ProjectTaskDatabase.change`, which says their form):
+        `{tasks, written}`, the tasks named and made, in their order, as they are now, with the run at work on each. ProjectPlanRefusedError, in words, with `data.reason` and, for
+        a task that was changed, marked or taken out since, that `task` as it is now."""
+        params = own.params('projectPlans/changeTasks', self._in(params))
+        plan_id, store = params['id'], self.project_plan_store
+        changes = [{**change, **{name: cleaned(change[name].strip()) for name in ('text', 'result') if name in change}} for change in params['changes']]
+        (tasks, written), project_id = self._write_plan(lambda: (self.project_task_store.change(plan_id, changes), store.project_of(plan_id)))
+        if written:
+            self._plans_changed(project_id, [plan_id])
+        return self._out({'tasks': [task_row(each) for each in tasks], 'written': written})
+
+    def copy_session_plan(self, params: Any) -> dict:
+        """`projectPlans/copySession`: make a plan, under a `name`, of the one a session has, in the project the session is in: its plan document is the first
+        version, its steps the tasks, and the session works on the plan from then on, its own staying as it is. All of it, or nothing (`ProjectPlanDatabase.copy`). The `plan`.
+        ProjectPlanRefusedError, in words, as for a plan that is made, written and given tasks, and for a session in no project or with no plan."""
+        params = own.params('projectPlans/copySession', self._in(params))
+        self._check_name(params)
+        context_id, runs = params['contextId'], self.run_store
+
+        def read() -> tuple:
+            plan = steps.session_plan(runs.newest_activity(context_id, steps.TYPE)).plan
+            return runs.plan_document(context_id), [(step['step'], STATUS[step['status']]) for step in (plan or {'plan': []})['plan']]
+        plan_id, before = self._write_plan(lambda: self.project_plan_store.copy(context_id, params['name'], read))
+        plan = self._whole_plan(plan_id)
+        self._plans_changed(plan['projectId'], [*([before] if before is not None else []), plan_id])
+        self._sessions_changed([context_id])
+        return self._out({'plan': plan})
+
     def _approval(self, plan_id: str, job: Callable[[], Any]) -> dict:
         _done, found = self._write_plan(lambda: (job(), self.project_plan_store.get(plan_id)))
         self._plans_changed(found['project_id'], [plan_id])
         return self._out({'plan': row(found)})
 
 
-__all__ = ['ProjectPlanCalls', 'refused', 'row', 'version_row']
+__all__ = ['ProjectPlanCalls', 'refused', 'row', 'task_row', 'version_row']

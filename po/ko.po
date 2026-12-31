@@ -13054,6 +13054,56 @@ msgid ""
 "You can mark it as finished instead."
 msgstr "이 계획으로 작업하는 실행이 끝나지 않아 아직 삭제할 수 없습니다. 대신 완료로 표시할 수 있습니다."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This plan has no task {number}."
+msgstr "이 계획에는 작업 {number}이(가) 없습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was saved."
+msgstr "작업 {number}이(가) 제외되어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was marked or given a result since, so nothing was saved."
+msgstr "그사이 작업 {number}에 표시나 결과가 추가되어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was saved."
+msgstr "그사이 작업 {number}이(가) 변경되어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} tasks that are not taken out, so nothing was "
+"saved."
+msgstr "계획에는 제외되지 않은 작업이 최대 {most}개까지 있을 수 있어 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+msgid "A task must have a text."
+msgstr "작업에는 텍스트가 있어야 합니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This task has {size} characters, and a task may have at most {most}, so "
+"nothing was saved."
+msgstr "이 작업은 {size}자이고 작업은 최대 {most}자까지 가능하므로 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This result has {size} characters, and a result may have at most {most}, so "
+"nothing was saved."
+msgstr "이 결과는 {size}자이고 결과는 최대 {most}자까지 가능하므로 아무것도 저장되지 않았습니다."
+
+#: src/engine/project_plans.py
+msgid ""
+"This session is in no project, so its plan cannot become a project plan."
+msgstr "이 세션은 어떤 프로젝트에도 속하지 않아 그 계획을 프로젝트 계획으로 만들 수 없습니다."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "그런 프로젝트가 없습니다."

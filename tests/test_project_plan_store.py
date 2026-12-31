@@ -77,7 +77,7 @@ class UpgradeTests(StoreCase):
         before = {table: self.rows(db, f'SELECT * FROM {table}') for table in TABLES}
         db.close()
         db = self.open()
-        self.assertEqual((db.upgraded_from, self.rows(db, 'PRAGMA user_version')), (64, [(65,)]))
+        self.assertEqual((db.upgraded_from, self.rows(db, 'PRAGMA user_version')), (64, [(database.target_version(),)]))
         added = {'projects': (1,), 'sessions': (None, 'automatic'), 'drafts': (None, 'automatic'), 'runs': (None,)}
         for table in TABLES:
             self.assertEqual(self.rows(db, f'SELECT * FROM {table}'), [row + added.get(table, ()) for row in before[table]], table)
@@ -186,12 +186,12 @@ class VersionTests(PlanCase):
 
     def test_a_version_says_whose_it_is_and_stays_when_its_session_goes(self):
         self.assertIsNone(self.plans.version(self.plan))
-        self.assertEqual(self.write(self.plan, ''), (None, False))
+        self.assertEqual(self.write(self.plan, ''), (None, False, []))
         self.session('s', self.project, self.plan)
         self.begin('s', 'r')
-        row, written = self.write(self.plan, 'By an agent é', AGENT, session_id='s', run_id='r', seen=True, at=5.0)
-        self.assertEqual((row, written), ({'version': 1, 'at': 5.0, 'size': 14, 'author': AGENT, 'file_name': None, 'session_id': 's',
-                                           'run_id': 'r', 'seen': True, 'links': []}, True))
+        row, written, left = self.write(self.plan, 'By an agent é', AGENT, session_id='s', run_id='r', seen=True, at=5.0)
+        self.assertEqual((row, written, left), ({'version': 1, 'at': 5.0, 'size': 14, 'author': AGENT, 'file_name': None, 'session_id': 's',
+                                           'run_id': 'r', 'seen': True, 'links': []}, True, []))
         self.assertEqual(self.plans.version(self.plan), {**row, 'text': 'By an agent é'})
         self.assertEqual(self.write(self.plan, 'By an agent é')[1], False)  # the text there is already
         self.write(self.plan, 'From a file', FILE, file_name='<b>plan & more.md')
@@ -248,19 +248,20 @@ class VersionTests(PlanCase):
             with self.assertRaises(error):
                 self.plans.approve(self.plan, version)
         self.assertIsNone(self.plans.get(self.plan)['approved'])
-        self.plans.approve(self.plan, 1, {'flow': 3}, {'5': 2}, at=5.0)
-        kept = {'version': 1, 'at': 5.0, 'diagrams': {'flow': 3}, 'tasks': {'5': 2}}
+        none = {'added': 0, 'out': 0, 'reworded': 0, 'elsewhere': 0}
+        self.plans.approve(self.plan, 1, {'flow': 3}, at=5.0)
+        kept = {'version': 1, 'at': 5.0, 'diagrams': {'flow': 3}, 'tasks': {}, 'since': none}
         self.write(self.plan, 'Four')
         self.assertEqual(self.plans.get(self.plan)['approved'], kept)
         self.plans.approve(self.plan, 4, at=6.0)
-        self.assertEqual(self.plans.plans(self.project)[0]['approved'], {'version': 4, 'at': 6.0, 'diagrams': {}, 'tasks': {}})
+        self.assertEqual(self.plans.plans(self.project)[0]['approved'], {'version': 4, 'at': 6.0, 'diagrams': {}, 'tasks': {}, 'since': none})
         self.assertEqual([self.plans.take_back(self.plan) for _ in range(2)], [True, False])
         self.assertIsNone(self.plans.get(self.plan)['approved'])
 
     def test_a_version_restored_is_the_person_s_newest(self):
         self.write(self.plan, 'One', AGENT)
         self.write(self.plan, '')
-        row, written = self.plans.restore(self.plan, 1)
+        row, written, _left = self.plans.restore(self.plan, 1)
         self.assertEqual((row['version'], row['author'], written, self.plans.version(self.plan)['text']), (3, PERSON, True, 'One'))
         self.assertEqual(self.plans.restore(self.plan, 1)[1], False)
         for version, error in ((9, VersionGone), (2, VersionEmpty)):

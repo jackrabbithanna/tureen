@@ -13380,6 +13380,62 @@ msgstr ""
 "لم تنتهِ بعد عمليات تعمل على هذه الخطة، لذا لا يمكن حذفها الآن. يمكنك وضع "
 "علامة منتهية عليها بدلًا من ذلك."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This plan has no task {number}."
+msgstr "ليست في هذه الخطة مهمة رقمها {number}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was saved."
+msgstr "أُخرجت المهمة {number}، لذا لم يُحفظ شيء."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was marked or given a result since, so nothing was saved."
+msgstr ""
+"وُضعت علامة على المهمة {number} أو أُعطيت نتيجة منذ ذلك الحين، لذا لم يُحفظ "
+"شيء."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was saved."
+msgstr "تغيّرت المهمة {number} منذ ذلك الحين، لذا لم يُحفظ شيء."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} tasks that are not taken out, so nothing was "
+"saved."
+msgstr ""
+"الحد الأقصى لعدد المهام غير المُخرجة في الخطة هو {most}، لذا لم يُحفظ شيء."
+
+#: src/engine/project_plans.py
+msgid "A task must have a text."
+msgstr "يجب أن يكون للمهمة نص."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This task has {size} characters, and a task may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"عدد أحرف هذه المهمة {size}، والحد الأقصى للمهمة هو {most}، لذا لم يُحفظ شيء."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This result has {size} characters, and a result may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"عدد أحرف هذه النتيجة {size}، والحد الأقصى للنتيجة هو {most}، لذا لم يُحفظ "
+"شيء."
+
+#: src/engine/project_plans.py
+msgid ""
+"This session is in no project, so its plan cannot become a project plan."
+msgstr "هذه الجلسة ليست في أي مشروع، لذا لا يمكن أن تصبح خطتها خطة مشروع."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "لا يوجد مشروع كهذا."

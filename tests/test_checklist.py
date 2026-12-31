@@ -73,7 +73,7 @@ OTHER_TABLES = frozenset({
     'knowledge_collections', 'knowledge_collection_documents', 'knowledge_web_sources', 'knowledge_origins',
     'notes',  # what agents keep between sessions (step 17, WP-374), which no session's or run's deletion takes away
     'projects', 'project_collections',  # what a person made (step 23, WP-432): no session's or run's deletion takes one away
-    'project_plans', 'project_plan_versions',  # a project's (step 25, WP-465): a session's or run's deletion empties its marks alone
+    'project_plans', 'project_plan_versions', 'project_tasks',  # a project's (step 25, WP-465): a session's or run's deletion empties its marks alone
     'removed_sessions_notice'})
 # What SQLite makes for itself and for the full-text tables.
 INTERNAL = re.compile(r'^(sqlite_.*|(title_search|message_search)_(data|idx|content|docsize|config))$')

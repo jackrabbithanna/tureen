@@ -1,5 +1,5 @@
-"""The plans of a project (step 25, WP-465): each a name, a document with its versions, and what the person said of it. No widgets, and
-nothing of the engine. They are the project's, not a session's: a session's own plan is `RunDatabase.write_plan_document`'s, and a
+"""The plans of a project (step 25, WP-465): each a name, a document with its versions, and what the person said of it; its tasks are
+`project_task_store`'s. No widgets, and nothing of the engine. They are the project's, not a session's: a session's own plan is `RunDatabase.write_plan_document`'s, and a
 project's goes with its project alone.
 
 **A plan** has an id, which is never used again, and a number in its project, given as it is made and never again there either, also once
@@ -15,10 +15,13 @@ before it was written. `links` are the numbers of the plans it links to (`plan_s
 plan itself. A version of no bytes is one that cleared the document, and a plan may have none.
 
 **The approval** is the person's, of one version, or none: `version`, `at`, the version of each diagram it shows (`diagrams`, by name) and the
-revision of each task there was (`tasks`, by number), both kept and given as they were written. No later version takes it away.
+revision of each task there was (`tasks`, by number), kept as they were then. No later version takes it away, and no change of a task: what changed
+since is counted as the plan is read (`since`).
 
 **The sections for every agent** (`marked`) are kept by their headings, as `plan_sections.Sections.keep` does, in the order they were marked, and are no
 part of the approval.
+
+**A session's plan** becomes a project's by `copy`, whole or not at all.
 
 Callers write on the writer thread, which writes every run's start too."""
 import json
@@ -27,11 +30,13 @@ import uuid
 from typing import Any, Callable, Iterable, List, Optional
 
 from .plan_sections import links
-from .project_store import PlanGone, ProjectError, check_open, unfinished
-from .run_store import MOST_DOCUMENT_BYTES, MOST_DOCUMENT_VERSIONS, DocumentTooLarge
+from .project_store import AUTOMATIC, PlanFinished, PlanGone, ProjectError, VersionGone, check_open, unfinished
+from .project_task_store import AGENT, COPIED, HOLDS, PERSON, Who, copy_steps, counts, left_without, revisions, since
+from .run_store import MOST_DOCUMENT_BYTES, MOST_DOCUMENT_VERSIONS, DocumentTooLarge, SessionGone
 from .store_common import NameTaken, Repository
 
-AGENT, PERSON, COPIED, FILE = AUTHORS = ('agent', 'person', 'copied', 'file')
+FILE = 'file'
+AUTHORS = (AGENT, PERSON, COPIED, FILE)
 # The most plans of a project that are not finished.
 MOST_PLANS = 50
 # Version 65. How a plan is sent is `project_store.SENT`'s, written out. The indexes on what a deletion empties hold only the rows that name one.
@@ -76,6 +81,8 @@ ALTER TABLE drafts ADD COLUMN plan_sent TEXT NOT NULL DEFAULT 'automatic' CHECK(
 ALTER TABLE runs ADD COLUMN plan_id TEXT REFERENCES project_plans(id) ON DELETE SET NULL;
 CREATE INDEX runs_of_plan ON runs(plan_id) WHERE plan_id IS NOT NULL;
 '''
+# Of a run `r`, for `unfinished`: that it works on the plan `?1`, or holds one of its tasks.
+_USES = f'r.plan_id=?1 OR {HOLDS}'
 _VERSION = 'version, at, size, author, file_name, session_id, run_id, seen, links'
 
 
@@ -83,28 +90,20 @@ class TooManyPlans(ProjectError):
     """The project has `MOST_PLANS` that are not finished."""
 
 
-class PlanFinished(ProjectError):
-    """The plan is finished, and no agent writes a version of it: its `id` and `name`."""
-
-    def __init__(self, plan_id: str, name: str):
-        super().__init__(name)
-        self.id, self.name = plan_id, name
-
-
 class PlanBusy(ProjectError):
-    """Runs that work on the plan are not finished: `runs`, as `ProjectPlanDatabase.unfinished` gives them."""
+    """Runs that work on the plan or hold one of its tasks are not finished: `runs`, as `ProjectPlanDatabase.unfinished` gives them."""
 
     def __init__(self, plan_id: str, runs: List[dict]):
         super().__init__(plan_id)
         self.id, self.runs = plan_id, runs
 
 
-class VersionGone(ProjectError):
-    """No version of that number is kept: `version`."""
+class NoProject(ProjectError):
+    """The session is in no project, so that its plan can become none's."""
 
-    def __init__(self, version: int):
-        super().__init__(version)
-        self.version = version
+
+class NothingToCopy(ProjectError):
+    """The session has neither a plan document nor steps."""
 
 
 class VersionEmpty(ProjectError):
@@ -124,13 +123,14 @@ def _version(row) -> dict:
 
 
 def _plan(conn, row) -> dict:
-    made = dict(row)
+    made = {name: value for name, value in dict(row).items() if name != 'next_task'}  # the store's own (`project_task_store`)
     version, at, diagrams, tasks = (made.pop(f'approved_{name}') for name in ('version', 'at', 'diagrams', 'tasks'))
     newest = conn.execute('SELECT version, at, size FROM project_plan_versions WHERE plan_id=? ORDER BY version DESC LIMIT 1',
                           (made['id'],)).fetchone()
     return {**made, 'marked': json.loads(made['marked']), 'newest': None if newest is None else dict(newest),
             'approved': None if version is None else {'version': version, 'at': at, 'diagrams': json.loads(diagrams),
-                                                      'tasks': json.loads(tasks)},
+                                                      'tasks': json.loads(tasks), 'since': since(conn, made['id'], json.loads(tasks))},
+            'tasks': counts(conn, made['id']),
             'sessions': conn.execute('SELECT count(*) FROM sessions WHERE plan_id=?', (made['id'],)).fetchone()[0]}
 
 
@@ -156,7 +156,7 @@ class ProjectPlanDatabase(Repository):
     def plans(self, project_id: str) -> List[dict]:
         """The project's plans, those that are not finished first, by their numbers: each its row, with `marked`, the sections for every
         agent as they are kept; `newest`, the `version`, `at` and `size` of the newest version, None for none; `approved`, the approval (see the
-        module), None for none; and how many `sessions` work on it. No text is read."""
+        module) with the tasks that changed `since` (`project_task_store.since`), None for none; how many `tasks` it has, `{count, done}`; and how many `sessions` work on it. No text is read."""
         with self._get_conn() as conn:
             return [_plan(conn, row) for row in conn.execute(
                 'SELECT * FROM project_plans WHERE project_id=? ORDER BY finished_at IS NOT NULL, number', (project_id,)).fetchall()]
@@ -268,7 +268,7 @@ class ProjectPlanDatabase(Repository):
         passage, the second is given what the first wrote. A text over the bound raises `DocumentTooLarge`, and a finished plan refuses an agent's
         (`PlanFinished`): nothing is written. Those older than the newest `MOST_DOCUMENT_VERSIONS` are removed, but none whose number is in `keep`, and
         never the approved one. The text the newest one has makes no version, and neither does no text where there is no document. Returns (the version, without
-        its text, None for none; whether it was written now)."""
+        its text, None for none; whether it was written now; the tasks it left without their section, `project_task_store.left_without`)."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             try:
@@ -292,7 +292,7 @@ class ProjectPlanDatabase(Repository):
         if size > MOST_DOCUMENT_BYTES:
             raise DocumentTooLarge(size)
         if text == (newest['text'] if newest is not None else ''):
-            return None if newest is None else {key: value for key, value in newest.items() if key != 'text'}, False
+            return None if newest is None else {key: value for key, value in newest.items() if key != 'text'}, False, []
         row = {'version': newest['version'] + 1 if newest is not None else 1, 'at': at, 'size': size, 'author': author,
                'file_name': file_name, 'session_id': session_id, 'run_id': run_id, 'seen': seen,
                'links': sorted({link.number for link in links(text)})}
@@ -303,7 +303,33 @@ class ProjectPlanDatabase(Repository):
         conn.executemany('DELETE FROM project_plan_versions WHERE plan_id=? AND version=?',
                          [(plan_id, number) for number in numbers[:-MOST_DOCUMENT_VERSIONS] if number not in held])
         conn.execute('UPDATE project_plans SET updated_at=? WHERE id=?', (at, plan_id))
-        return row, True
+        return row, True, left_without(conn, plan_id, newest['text'] if newest is not None else None, text)
+
+    def copy(self, session_id: str, name: str, read: Callable[[], tuple], at: Optional[float] = None) -> tuple:
+        """Make a plan of a session's own, in the project the session is in, under a name that was checked, all of it in one transaction or nothing:
+        `read()` gives, in that transaction, (the session's plan document as `RunDatabase.plan_document` does, None for none; its steps, each (its text, its
+        status as a task's)). The document is its first version, `COPIED`, the steps its tasks (`project_task_store.copy_steps`), and the
+        session works on it from then on. The session's own plan stays as it is, and so does its approval, which is not this plan's. Returns (the plan's id; that of the plan
+        the session worked on, None for none). `SessionGone`, `NoProject`, `NothingToCopy`, and what `make`, `write` and `copy_steps` refuse."""
+        at = time.time() if at is None else at
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            session = conn.execute('SELECT project_id, plan_id FROM sessions WHERE id=?', (session_id,)).fetchone()
+            if session is None:
+                raise SessionGone(session_id)
+            if session['project_id'] is None:
+                raise NoProject(session_id)
+            document, steps = read()
+            if document is None and not steps:
+                raise NothingToCopy(session_id)
+            plan_id = self._make(conn, session['project_id'], name, at)
+            # The session's named diagrams are copied here, before the text that shows them is written with their new names (WP-468).
+            if document is not None:
+                self._write(conn, plan_id, lambda _newest: document['text'], COPIED, session_id, document['run_id'], False, None, (), at)
+            copy_steps(conn, plan_id, steps, Who(COPIED, session_id, None, at))
+            conn.execute('UPDATE sessions SET plan_id=?, plan_sent=? WHERE id=?', (plan_id, AUTOMATIC, session_id))
+            conn.commit()
+        return plan_id, session['plan_id']
 
     def restore(self, plan_id: str, version: int, keep: Iterable[int] = (), at: Optional[float] = None) -> tuple:
         """Write the text of a version again as the newest, the person's own; as `write` returns. `VersionGone`, and `VersionEmpty` for one that cleared
@@ -317,9 +343,8 @@ class ProjectPlanDatabase(Repository):
             return found['text']
         return self.write(plan_id, text, PERSON, keep=keep, at=at)
 
-    def approve(self, plan_id: str, version: int, diagrams: Optional[dict] = None, tasks: Optional[dict] = None,
-                at: Optional[float] = None) -> None:
-        """Keep the person's approval of a version, in place of the one there was. `PlanGone`, `VersionGone` and `VersionEmpty`."""
+    def approve(self, plan_id: str, version: int, diagrams: Optional[dict] = None, at: Optional[float] = None) -> None:
+        """Keep the person's approval of a version, with the revision of each task there is, in place of the one there was. `PlanGone`, `VersionGone` and `VersionEmpty`."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
             self._row(conn, plan_id)
@@ -329,7 +354,7 @@ class ProjectPlanDatabase(Repository):
             if not found[0]:
                 raise VersionEmpty(version)
             conn.execute('UPDATE project_plans SET approved_version=?, approved_at=?, approved_diagrams=?, approved_tasks=? WHERE id=?',
-                         (version, time.time() if at is None else at, _text(diagrams or {}), _text(tasks or {}), plan_id))
+                         (version, time.time() if at is None else at, _text(diagrams or {}), _text(revisions(conn, plan_id)), plan_id))
             conn.commit()
 
     def take_back(self, plan_id: str) -> bool:
@@ -359,17 +384,17 @@ class ProjectPlanDatabase(Repository):
             return [row[0] for row in conn.execute('SELECT id FROM sessions WHERE plan_id=? ORDER BY id', (plan_id,))]
 
     def unfinished(self, plan_id: str) -> List[dict]:
-        """The runs that work on the plan and are not finished, whatever their sessions work on now, as `ProjectDatabase.unfinished` gives a project's."""
+        """The runs that work on the plan or hold one of its tasks and are not finished, whatever their sessions work on now, as `ProjectDatabase.unfinished` gives a project's."""
         with self._get_conn() as conn:
-            return unfinished(conn, 'plan_id', plan_id)
+            return unfinished(conn, _USES, plan_id)
 
     def delete(self, plan_id: str) -> bool:
-        """Delete a plan with its versions; whether there was one. The sessions, drafts and runs that worked on it work on none, and the links to it
-        stay as they are written. `PlanBusy` where a run that works on it is not finished, looked for in the transaction that deletes, so
+        """Delete a plan with its versions and its tasks; whether there was one. The sessions, drafts and runs that worked on it work on none, and the links to it
+        stay as they are written. `PlanBusy` where a run that works on it or holds one of its tasks is not finished, looked for in the transaction that deletes, so
         that none begins in between: nothing is written."""
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
-            runs = unfinished(conn, 'plan_id', plan_id)
+            runs = unfinished(conn, _USES, plan_id)
             if runs:
                 raise PlanBusy(plan_id, runs)
             deleted = conn.execute('DELETE FROM project_plans WHERE id=?', (plan_id,)).rowcount > 0
@@ -377,5 +402,5 @@ class ProjectPlanDatabase(Repository):
         return deleted
 
 
-__all__ = ['AGENT', 'AUTHORS', 'COPIED', 'DocumentTooLarge', 'FILE', 'MIGRATION', 'MOST_PLANS', 'NameTaken', 'PERSON', 'PlanBusy',
-           'PlanFinished', 'ProjectPlanDatabase', 'TooManyPlans', 'VersionEmpty', 'VersionGone']
+__all__ = ['AGENT', 'AUTHORS', 'COPIED', 'DocumentTooLarge', 'FILE', 'MIGRATION', 'MOST_PLANS', 'NameTaken', 'NoProject', 'NothingToCopy', 'PERSON',
+           'PlanBusy', 'PlanFinished', 'ProjectPlanDatabase', 'SessionGone', 'TooManyPlans', 'VersionEmpty', 'VersionGone']

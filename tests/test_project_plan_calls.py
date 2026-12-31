@@ -28,7 +28,7 @@ PLAN_CALLS = sorted(method for method in own.CALLS if method.startswith('project
 # What each call may be sent, so that who asks is all that is refused.
 SENT = {'list': {'projectId': 'p'}, 'get': {'id': 'x'}, 'put': {'id': 'x', 'name': 'One'}, 'delete': {'id': 'x'}, 'version': {'id': 'x'},
         'write': {'id': 'x', 'text': 'One', 'from': None}, 'restore': {'id': 'x', 'version': 1}, 'approve': {'id': 'x', 'version': 1},
-        'takeBack': {'id': 'x'}}
+        'takeBack': {'id': 'x'}, 'changeTasks': {'id': 'x', 'changes': [{'text': 'One'}]}, 'copySession': {'contextId': 'x', 'name': 'One'}}
 
 
 class PlanCallCase(ProjectCase):

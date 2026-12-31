@@ -158,6 +158,7 @@ MIRRORED = ('send', 'get_task', 'list_tasks', 'cancel_task', 'subscribe_task', '
             # On the plans of a project.
             'list_project_plans', 'get_project_plan', 'put_project_plan', 'delete_project_plan', 'project_plan_version',
             'write_plan_version', 'restore_plan_version', 'approve_plan_version', 'take_back_plan_version',
+            'change_plan_tasks', 'copy_session_plan',
             # On skills outside a project.
             'list_skills', 'get_skill', 'update_skill', 'remove_skill', 'unpack_skills', 'fetch_skills', 'check_skills',
             'preview_skill', 'install_skills', 'discard_skills',
@@ -210,6 +211,7 @@ NOT_MIRRORED = {
     'recipe_store': 'A view never opens the store.',
     'agent_store': 'A view never opens the store.',
     'project_store': 'A view never opens the store.', 'project_plan_store': 'A view never opens the store.',
+    'project_task_store': 'A view never opens the store.',
     'asking': 'What is asked of a project’s models is decided in the engine, and a client has it as an error.',
     'skill_store': 'A view never opens the store.',
     'server_store': 'A view never opens the store.',
@@ -694,6 +696,12 @@ class EngineClient:
 
     def take_back_plan_version(self, params: Any, timeout: Optional[float] = None) -> dict:
         return self._call('projectPlans/takeBack', params, timeout)
+
+    def change_plan_tasks(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/changeTasks', params, timeout)
+
+    def copy_session_plan(self, params: Any, timeout: Optional[float] = None) -> dict:
+        return self._call('projectPlans/copySession', params, timeout)
 
     # On skills outside a project (`engine.skills`).
 

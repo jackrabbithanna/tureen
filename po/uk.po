@@ -13337,6 +13337,66 @@ msgstr ""
 "Запуски, що працюють над цим планом, ще не завершилися, тому його поки не "
 "можна видалити. Натомість його можна позначити як завершений."
 
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "This plan has no task {number}."
+msgstr "Цей план не має завдання {number}."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was taken out, so nothing was saved."
+msgstr "Завдання {number} вилучено, тож нічого не збережено."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was marked or given a result since, so nothing was saved."
+msgstr ""
+"Відтоді завдання {number} позначено або йому надано результат, тож нічого не "
+"збережено."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid "Task {number} was changed since, so nothing was saved."
+msgstr "Відтоді завдання {number} змінено, тож нічого не збережено."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"A plan may have at most {most} tasks that are not taken out, so nothing was "
+"saved."
+msgstr ""
+"План може мати щонайбільше {most} невилучених завдань, тож нічого не "
+"збережено."
+
+#: src/engine/project_plans.py
+msgid "A task must have a text."
+msgstr "Завдання повинно мати текст."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This task has {size} characters, and a task may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"Це завдання має {size} символів, а завдання може мати щонайбільше {most}, "
+"тож нічого не збережено."
+
+#: src/engine/project_plans.py
+#, python-brace-format
+msgid ""
+"This result has {size} characters, and a result may have at most {most}, so "
+"nothing was saved."
+msgstr ""
+"Цей результат має {size} символів, а результат може мати щонайбільше {most}, "
+"тож нічого не збережено."
+
+#: src/engine/project_plans.py
+msgid ""
+"This session is in no project, so its plan cannot become a project plan."
+msgstr ""
+"Цей сеанс не належить до жодного проєкту, тож його план не може стати планом "
+"проєкту."
+
 #: src/engine/projects.py
 msgid "There is no such project."
 msgstr "Такого проєкту немає."
