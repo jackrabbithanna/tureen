@@ -194,7 +194,6 @@ class SizedTests(unittest.TestCase):
             with self.subTest(figure=figure):
                 found = finding.FindTools(tools).run({'query': 'thing'}, ToolContext(result_bytes=figure), None)
                 given = found.structured['tools']
-                self.assertEqual(found.facts, {finding.FOUND: names})  # each is offered from the next request
                 self.assertNotIn('No tool matched', found.summary)
                 self.assertEqual([one['name'] for one in given], names)
                 self.assertEqual(sum('inputSchema' in one for one in given), whole)
@@ -203,7 +202,7 @@ class SizedTests(unittest.TestCase):
                 for one in given:
                     self.assertTrue(one['description'].startswith('A thing number'), one)
                 if whole < 5:
-                    self.assertIn('its parameters are in your tools now', found.summary)
+                    self.assertIn('no inputSchema' if figure > 4096 else 'too long to give here', found.summary)
                 else:
                     self.assertNotIn('inputSchema', found.summary)
         # Names too long for even the names of all five at the floor: the first that fit, and how many more matched.
@@ -211,23 +210,11 @@ class SizedTests(unittest.TestCase):
         found = finding.FindTools(long).run({'query': 'thing'}, ToolContext(result_bytes=1024), None)
         listed = len(found.structured['tools'])
         self.assertTrue(0 < listed < 5, listed)
-        self.assertEqual(found.facts, {finding.FOUND: [tool.name for tool in long]})
-        self.assertIn(f'Found 5, too many to describe here: the first {listed} are given', found.summary)
-        self.assertIn(f'the {5 - listed} more are among your tools now too', found.summary)
+        self.assertIn(f'Found 5, too many to give here: the first {listed} are given', found.summary)
+        self.assertIn('ask again with other words for the rest', found.summary)
         self.assertLessEqual(len(found.summary.encode('utf-8')) + 1 + len(compact(found.structured).encode('utf-8')),
                              1024)
         self.assertEqual(finding.found_bytes(None), 12 * 1024)
-
-    def test_what_find_tools_found_is_read_from_its_facts_whatever_the_size_of_its_answer(self):
-        start = {'type': ev.TOOL_CALL_START, 'toolCallId': 'c1', 'toolCallName': finding.NAME}
-
-        def result(ours):
-            return {'type': ev.TOOL_CALL_RESULT, 'toolCallId': 'c1', 'metadata': {ev.TUREEN: ours}}
-        # A large model's answer, past what the log keeps: its names are in its facts.
-        self.assertEqual(finding.found([start, result({'facts': {finding.FOUND: ['srv__a', 'srv__b']}})]),
-                         ['srv__a', 'srv__b'])
-        # One written before, with its structured value alone.
-        self.assertEqual(finding.found([start, result({'structured': {'tools': [{'name': 'srv__c'}]}})]), ['srv__c'])
 
     def test_list_models_gives_more_to_a_large_model_and_each_fits(self):
         models = [{'name': f'model-{number:04d}', 'roles': [], 'vision': False, 'tools': True,

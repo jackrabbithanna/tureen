@@ -104,6 +104,7 @@ import math
 import time
 from typing import Any, Callable, Optional
 
+from .. import called
 from ..context import estimate_tokens
 from ..chat_run import (GIVEN, NOTE, SKILLS_GIVEN, asking, context_of, message_order, reply_cost, stream_model,
                         summary_holds, usage_of)
@@ -558,6 +559,8 @@ def _rendered(items) -> list:
     """Each message of the older part as the summary's model reads it, in words: what the user said as the user's,
     what a tool returned as the tool's, and what Tureen added beside results as Tureen's."""
     made = []
+    names: dict = {}  # the model's id of a call: the tool it calls (`called`), for its result
+    waiting: list = []  # the names of the calls whose results have not come yet, for a result with no id
     for item in items:
         message = item.message
         content = message.get('content') or ''
@@ -570,12 +573,21 @@ def _rendered(items) -> list:
         if message['role'] == 'user':
             made.append(f'Note from Tureen: {content}{shown}' if message.get(NOTE) else f'User: {content}{shown}')
         elif message['role'] == 'tool':
-            made.append(f'Result of {message.get("tool_name") or "a tool"}: {content}')
+            name = names.get(message.get('tool_call_id'), message.get('tool_name'))
+            if name == called.CALL and waiting:
+                name = waiting[0]
+            if name in waiting:
+                waiting.remove(name)
+            made.append(f'Result of {name or "a tool"}: {content}')
         else:
             lines = [f'Assistant: {content}'] if content else []
-            for call in message.get('tool_calls') or ():
+            waiting = []
+            for call in map(called.shown, message.get('tool_calls') or ()):
                 function = call.get('function') if isinstance(call, dict) else None
                 if isinstance(function, dict):
+                    waiting.append(function.get('name'))
+                    if call.get('id') is not None:
+                        names[call['id']] = function.get('name')
                     arguments = function.get('arguments')
                     if not isinstance(arguments, str):
                         arguments = json.dumps(arguments, ensure_ascii=False)

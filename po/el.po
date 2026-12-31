@@ -12797,6 +12797,10 @@ msgstr "Ο διακομιστής {name} έγραψε μόνο γραμμές π
 msgid "Find Tools"
 msgstr "Εύρεση εργαλείων"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "Κλήση εργαλείου"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "Έναρξη υποπράκτορα"

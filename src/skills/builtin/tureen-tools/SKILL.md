@@ -27,6 +27,7 @@ You may have some of these tools and not others. Use only those among your tools
 | Tell the person something before you are done | `notify` |
 | Read on in a result that was too large | `read_result` |
 | Find a tool of an outside server that is not listed | `find_tools` |
+| Call a tool that `find_tools` found | `call_tool` |
 
 Do yourself what you can do yourself. Another model costs time, and on a paid host money.
 
@@ -90,7 +91,7 @@ Say in your answer which document a fact came from.
 
 ## Find an outside tool
 
-If you have `find_tools`, some tools of outside servers are not listed, because there are many. Say in `find_tools.query` what the tool is to do, in a few words, such as "create an issue". The tools it finds are among your tools from your next step, to be called by their names. It matches words only: when nothing is found, try others.
+If you have `find_tools`, some tools of outside servers are not listed, because there are many. Say in `find_tools.query` what the tool is to do, in a few words, such as "create an issue", or give the tool's name. It gives each tool's name, description and parameters. Call the tool through `call_tool`: its name in `call_tool.name`, and in `call_tool.arguments` an object with what its parameters ask for. A tool found stays found: do not search for it again. When nothing is found, try other words.
 
 ## Pass results on
 

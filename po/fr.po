@@ -12806,6 +12806,10 @@ msgstr "Le serveur {name} n’a écrit que des lignes qui ne sont pas des messag
 msgid "Find Tools"
 msgstr "Trouver des outils"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "Appeler un outil"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "Lancer un sous-agent"

@@ -12,8 +12,8 @@ The run's tools and the editable part of its system prompt are fixed as it start
 (`AgentKind.fill`): the request's, else the session's settings', else the default (`presets`). The model is offered
 the tools switched on; every other registered tool is in the executor's set switched off, so a call to one is refused
 in words the model reads (`policy.SWITCHED_OFF`), whatever it was offered, and a name no tool has is unknown.
-Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`;
-each tool it finds is offered from the next request on, in every later stretch too (`tools.finding`).
+Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`, and
+`call_tool`, through which it calls what it finds: the tools it is sent are the same in every request (`tools.finding`).
 
 A file tool needs a working folder (`presets.works_in_folders`): a run whose record names one may have the OS tools,
 and a run with none has none of them, so a call of one there is an unknown tool's, as a chat's is. A request that names
@@ -1204,7 +1204,7 @@ class AgentKind(RunKind):
 
     def tools(self, record):
         """The tools the run offers the model as it starts: those its record switches on; over the most outside
-        tools a run may send, `find_tools` in their place (`tools.finding`); without `edit` where the model the record
+        tools a run may send, `find_tools` and `call_tool` in their place (`tools.finding`); without `edit` where the model the record
         names edits in blocks (`edit_form`). A run bound by role learns its model only as it runs: its list here keeps
         `edit`, though the model is not sent it in the block form. A run's list of skills is not taken yet, so
         `spawn_agent` is as in a run with none; and the project it is in is not known by its record, so `remember` is as in a run
@@ -1598,7 +1598,7 @@ class AgentKind(RunKind):
     def _skilled(self, context, stretch, plain, search, form):
         """The run's tools `plain` with those of skills, by its log as it is now, and `stretch` asking with them."""
         plain = self._with_skills(context, plain, stretch.target)
-        tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owners.of(context)), form)
+        tools = _formed(finding.searching(plain, search), form)
         stretch.tools = tools
         stretch.wire = replace(stretch.wire, system=self._wire(context, tools, form).system,
                                tools=tools.wire_tools() or None)
@@ -1788,7 +1788,7 @@ class AgentKind(RunKind):
             plain, started = starting.start(app, context, plain, question, not_asked)
             if started is not None:
                 return started
-            tools = _formed(finding.offering(finding.searching(plain, search), context.history(), owner), form)
+            tools = _formed(finding.searching(plain, search), form)
             wire = replace(wire, tools=tools.wire_tools() or None)
             if question is not None or self._servers(context) is not None:
                 wire = replace(wire, system=self._wire(context, tools, form).system)
@@ -1863,9 +1863,6 @@ class AgentKind(RunKind):
                 if limited.ask is not None:
                     return limited.ask
                 return self._limited(context, limited.limit, stretch.spent)
-            if search:
-                # What the model found so far is offered from here on, and counted in the request's size.
-                stretch.tools = finding.offering(stretch.tools, history, owner)
             # The host's search, where the session has it on, the model can, calls are left and the run's permit let
             # it: asked once for the run, by whichever agent needs it first, before the first request that would
             # offer it (`chat_run.search_offered`); left unanswered, the run goes on without it.
@@ -2085,7 +2082,7 @@ class AgentKind(RunKind):
         """The run's tools `plain` as the model `target` is offered them: (its edit format, WP-181: in blocks, `edit` is held back,
         callable and not offered; the tools)."""
         form = self.edit_form(context.request, target)
-        return form, _formed(finding.offering(finding.searching(plain, search), context.history(), owners.of(context)), form)
+        return form, _formed(finding.searching(plain, search), form)
 
     def _stretch_model(self, context, target) -> None:
         """For the run's first agent, before the stretch's first request: its model written to the log

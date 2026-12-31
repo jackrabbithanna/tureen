@@ -98,7 +98,7 @@ import uuid
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, NamedTuple, Optional, Protocol
 
-from .. import project_models
+from .. import called, project_models
 from ..engine import events as ev
 from ..engine import names
 from ..engine import records as rec
@@ -693,7 +693,8 @@ class Printer:
         self._open: dict = {}         # (piece type, id) -> the text given since its start
         self._replaying: set = set()  # open ones whose next piece is their whole text so far
         self._answers: set = set()    # the ids of the agent's messages
-        self.calls: dict = {}         # toolCallId -> [name, arguments]
+        self.calls: dict = {}         # toolCallId -> [name, arguments], of the tool called (`called`)
+        self._through: set = set()    # those made through `call_tool`, their arguments not yet read
         self._written = ''            # the last character on standard output
         self._last = ''               # the last character of the answer's text
         self._reasoning = ''          # the last character of the reasoning on standard error
@@ -795,9 +796,16 @@ class Printer:
             if ours.get('historyDocumentsOmitted'):
                 self.documents_left_out = True
         elif kind == ev.TOOL_CALL_START:
-            self.calls[event['toolCallId']] = [event.get('toolCallName', ''), '']
+            self.calls[event['toolCallId']] = [called.of_start(event) or '', '']
+            if event.get('toolCallName') == called.CALL:
+                self._through.add(event['toolCallId'])
         elif kind == ev.TOOL_CALL_ARGS and event.get('toolCallId') in self.calls:
             self.calls[event['toolCallId']][1] += event['delta']
+        elif kind == ev.TOOL_CALL_END and event.get('toolCallId') in self._through:
+            self._through.discard(event['toolCallId'])
+            name, arguments = called.called(called.CALL, self.calls[event['toolCallId']][1])
+            if name != called.CALL:
+                self.calls[event['toolCallId']][:] = [name, arguments]
         elif kind == ev.CUSTOM and event.get('name') == ev.SUMMARY and 'subagentRunId' not in event:
             self.summary = event.get('value')
         elif kind == ev.SUBAGENT_STARTED:

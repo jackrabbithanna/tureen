@@ -34,6 +34,9 @@ How a reply's calls are settled, each step read from the run's log and from noth
    included, as the chat writes a call it leaves to the user: under a new id of the log's own, unique in the session,
    with the model's call as it came (its own id among it) under Tureen's key as `call`, and the reply's mark as
    `round`. Models give ids such as `call_0` again in every turn; a context is built from the model's call kept there.
+   A call made through `call_tool` (`tools.finding`, WP-454) is in the log as the model wrote it, and is from here on
+   the outside tool's own call: `Written` holds that tool's name and arguments (`called`), and what the model wrote apart
+   (`through`), so that everything below is as in a call by its name, in this stretch and in one that reads it back.
 2. `settle` checks each call's name and arguments, gets its risk, gathers the facts and runs the policy check on each
    in order before any tool starts. A verdict of `Ask` makes the call wait for an approval interrupt, with the
    options the policy named and the facts of the call (`tool`, `alwaysAsk`, `site`, `hostId`, `model`, and
@@ -321,6 +324,7 @@ from ..agent import context as contexts
 from ..agent import owner as owners
 from ..agent import presets
 from ..artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
+from ..called import CALL, NAME as CALLED, called as called_as, fault as form_fault, gone as gone_words
 from ..cli.output import MARK, clean
 from ..engine import events as ev
 from .. import project_words
@@ -567,7 +571,9 @@ class Written:
     number of the search/replace block of the reply's text it was made for (WP-181), None for a call the model made.
     `check`: the call is a recipe's check (WP-231, `write_calls(check=True)`), which its question says. `permit`: the call
     Tureen makes to ask once for a run whether a model's host may run its tool (`permit`, WP-254). `owner`: the agent
-    of the run whose call it is, as its start says (`agent.owner`; None for the run's first)."""
+    of the run whose call it is, as its start says (`agent.owner`; None for the run's first). `through`: the arguments
+    of `call_tool` as the model wrote them, where the call was made through it; `name` and `arguments` are then those of
+    the tool it calls (`called.called`), or its own where it names none it can."""
     call_id: str
     name: str
     arguments: str
@@ -578,6 +584,15 @@ class Written:
     check: bool = False
     permit: bool = False
     owner: Optional[str] = None
+    through: Optional[str] = None
+
+    @classmethod
+    def of(cls, call_id: str, name: str, text: str, *more) -> 'Written':
+        """The call written under `name` with the arguments `text`, read as what it calls; `more`, its other fields."""
+        meant, arguments = called_as(name, text)
+        made = cls(call_id, meant, arguments, *more)
+        made.through = text if name == CALL else None
+        return made
 
 
 @dataclass
@@ -938,6 +953,30 @@ def _chosen(entry: Optional[dict], offered: Iterable[str]) -> tuple:
     if option not in offered:
         return None, None
     return option, message if isinstance(message, str) and message.strip() else None
+
+
+def _unread(written: Written, tools: ToolSet) -> Optional[tuple]:
+    """Why a call made through `call_tool` is no call of an outside tool of the run: (the words its model reads, the
+    code), or None where it is one. The run need not be offered `call_tool`, which goes by how many outside tools are on
+    as each stretch starts: a call that names an outside tool of the set is that tool's all the same, and only one that names
+    none is then an unknown tool's. Its own arguments that are no object are a malformed call, as any tool's."""
+    outer = _parsed(written.through or '')
+    if not isinstance(outer, dict):
+        return tools.check_call({'function': {'name': CALL, 'arguments': outer}}).error, MALFORMED
+    given = outer.get(CALLED)
+    name = given.strip() if isinstance(given, str) else ''
+    found: Any = tools.get(tools.repaired(name)) if name else None
+    if found is None or found.server_id is None or written.name == CALL:
+        server = tools.server_without(name) if found is None else None
+        if server is not None:
+            return gone_words(name, server), UNKNOWN
+        if CALL not in tools:
+            return tools.check_call({'function': {'name': CALL, 'arguments': outer}}).error, UNKNOWN
+        if name:
+            caller: Any = tools.get(CALL)
+            return caller.refused(name, found is not None), UNKNOWN if found is None else ARGUMENTS
+    words = form_fault(outer)
+    return None if words is None else (words, ARGUMENTS)
 
 
 def _as_written(tools: ToolSet, name: str) -> bool:
@@ -1570,8 +1609,8 @@ class Executor:
                                                                     check=True if check else None,
                                                                     closing=closing if check else None,
                                                                     permit=True if permit else None,
-                                                                    outside=outside_of(tools, name)))
-            written.append(Written(call_id, name, text, model_id, round_id, filled, number, check, permit))
+                                                                    outside=outside_of(tools, called_as(name, text)[0])))
+            written.append(Written.of(call_id, name, text, model_id, round_id, filled, number, check, permit))
         return written
 
     def open_calls(self, context) -> list:
@@ -2145,6 +2184,8 @@ class Executor:
         written = call.written
         arguments = _parsed(written.arguments)
         name = tools.repaired(written.name)
+        if written.through is not None and _unread(written, tools) is not None:
+            return None
         try:
             if name in tools and isinstance(arguments, dict) and not written.filled and not _as_written(tools, name):
                 arguments = handles.resolve_text(arguments, lookup)
@@ -2175,11 +2216,18 @@ class Executor:
         (`policy.SWITCHED_OFF`); a name the set does not hold is an unknown tool, but for an outside tool's
         `server.tool`, read as the set's tool of that server and own name (`ToolSet.repaired`). A call its writer filled (`Written.filled`) has no handle in its text
         replaced: what was put in is not read again. The tool is given the call's id (`ToolContext.call_id`), by which
-        a tool that asks a model remembers what its check of a model's name asked of a host (WP-276)."""
+        a tool that asks a model remembers what its check of a model's name asked of a host (WP-276). A call made
+        through `call_tool` is checked as the tool it calls, whose schema its model reads with what does not fit it where
+        `find_tools` would give it that tool; one that cannot be read so ends `invalid` first (`_unread`)."""
         written = call.written
         arguments = _parsed(written.arguments)
         put_in: list = []
         call.put_in = {}
+        if written.through is not None:
+            unread = _unread(written, tools)
+            if unread is not None:
+                call.settled = self._ended(call, ev.ENDED_INVALID, unread[0], code=unread[1])
+                return
         name = tools.repaired(written.name)  # an outside tool's `server.tool`, as a model may write it
         if name in tools and isinstance(arguments, dict) and not written.filled and not _as_written(tools, name):
             try:
@@ -2195,8 +2243,11 @@ class Executor:
                 code = UNKNOWN
             else:
                 code = MALFORMED
-            call.settled = self._ended(call, ev.ENDED_INVALID, checked.error or 'The tool call is malformed.',
-                                       code=code)
+            words = checked.error or 'The tool call is malformed.'
+            caller: Any = tools.get(CALL)
+            if written.through is not None and checked.tool is not None and caller is not None:
+                words = caller.schema(checked.tool, words, tool_context)
+            call.settled = self._ended(call, ev.ENDED_INVALID, words, code=code)
             return
         try:
             resolved = handles.resolve_refs(checked.arguments, lookup)
@@ -3249,7 +3300,7 @@ class Executor:
                 given = kept.get('id') if isinstance(kept, dict) else None
                 mark = ours.get('round')
                 block = ours.get('block')
-                found.starts[event['toolCallId']] = Written(event['toolCallId'], event['toolCallName'],
+                found.starts[event['toolCallId']] = Written.of(event['toolCallId'], event['toolCallName'],
                                                             row['content'] or '',
                                                             given if isinstance(given, str) and given else None,
                                                             mark if isinstance(mark, str) else None,

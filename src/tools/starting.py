@@ -26,7 +26,8 @@ The subagent keeps the names of the server's tools the run had on (`tools`), and
 
 What a run left out is read from its log (the subagents' endings), so a later stretch and a restart leave out the
 same (`left_out`, `ToolSet.without`): the model is never offered those tools, nor are they said to be offered
-(`left_out_names`), and a call of one is an unknown tool's.
+(`left_out_names`), and a call of one is an unknown tool's; made through `call_tool`, its words say that the server is not
+available (`ToolSet.server_without`).
 
 Over `mcp_client.max_tools` outside tools, a run still starts every chosen tool's server: the model finds among them
 (`tools.finding`)."""
@@ -98,7 +99,8 @@ def without(tools: ToolSet, servers: set) -> ToolSet:
     """`tools` without the tools of `servers`."""
     if not servers:
         return tools
-    return tools.without([name for name in tools.every() if getattr(tools.get(name), 'server_id', None) in servers])
+    gone = {name: tools.get(name) for name in tools.every() if getattr(tools.get(name), 'server_id', None) in servers}
+    return tools.without(gone, {str(getattr(tool, 'server_name', '')) for tool in gone.values()} - {''})
 
 
 def answered(context) -> Optional[dict]:

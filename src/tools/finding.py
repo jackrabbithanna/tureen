@@ -1,27 +1,36 @@
 """The search tool (WP-160, decision 5 of step 6): over the most outside tools a run may send the model
-(`mcp_client.max_tools`), the run starts with none of their definitions and one tool of Tureen's own, `find_tools`.
+(`mcp_client.max_tools`), the run is sent none of their definitions, and two tools of Tureen's own: `find_tools`, which
+finds one, and `call_tool`, which calls it (WP-454, step 24).
 
 **Over the limit** (`over`, counted among the outside tools the run's set switches on as it starts), the run's set
 holds every chosen outside tool back (`ToolSet.searching`): each stays callable, under the same policy as any outside
 call, but its definition is not offered. `find_tools` takes words and gives back the best matches among the run's
 chosen outside tools alone, those of servers left out excepted (and, in a chat, those its server marks read-only):
 their names, descriptions and input schemas, at most `MOST`, and no more than three quarters of what the calling model
-reads of a result (`found_bytes`), with room for the summary. Every tool that matched is found, whatever the model
-(WP-278): a definition that does not fit is given by its name and as much of its description as fits, without its
-schema, which the next request's tools hold; where not even the names fit, the first that do, with how many more
-matched (`_definitions`). A tool found is offered from the next request on, for
-the rest of the run: what was found is read from the run's log (`found`), the names the result keeps in its facts
-(`FOUND`, kept whatever the model; a result written before WP-278 by its structured value), so a later stretch, after
-a question or a restart, offers the same (`offering`). At or under the limit nothing changes, and `find_tools` is not offered.
+reads of a result (`found_bytes`), with room for the summary. A definition that does not fit beside the others is given
+by its name and as much of its description as fits, and the model asks again by that name alone for its parameters; one
+too long even alone is stored as a text the model reads a page at a time, and given with its handle (`DEFINITION`);
+where not even the names fit, the first that do, with how many more matched (`_definitions`). At or under the limit
+nothing changes, and neither tool is offered.
 
-`find_tools` is in no registry: it is not in `tools/list`, a panel cannot choose it, and Tureen's MCP server does not
-offer it. Its class is `read`. Its call is recorded as any of Tureen's tools', its result what it returned.
+**The tools sent never change** (WP-454). They stand before the whole conversation, so one added to them would have the
+host read all of it anew, past its cache of the prompt. So a tool found joins nothing: its definition stands once, in the
+search's result, and the model calls it through `call_tool`, `{"name", "arguments"}`. **Such a call is the outside
+tool's own** from the executor's first check on (`called`, which every reader of a call goes by): its handles, its schema, its
+class, the policy, the question, its limits, its result and its record are those of a call by its name. `call_tool` itself
+has no class, no rule and no question, and is never run: the executor settles a call it cannot read through in words
+(`CallTool.refused`), and gives with arguments that do not fit the schema they are to fit (`CallTool.schema`). What a call
+may name is any outside tool of the run held back, found or not; a direct call of one runs as it always did.
+
+Neither tool is in a registry: they are not in `tools/list`, a panel cannot choose them, and Tureen's MCP server does not
+offer them. `find_tools` is of the class `read`, its call recorded as any of Tureen's tools', its result what it returned.
 
 **Matching** is by names, then by words, with no model and no network (`matching`). A tool the query names comes first
 (`named`, WP-453), in the order the query names them: by its name as the model calls it, its server's own for it, or
 that without a beginning all of its server's tools here share, whatever the case, and never inside a longer name. A
 name of one word (`search`) is read as one only where the query is nothing else, so that "search for pages" stays
-words. The rest are ranked by words (`ranked`): the knowledge search ranks by vectors alone, and the only text search
+words. A query that is one tool's name and nothing else gives that tool alone (`only`, WP-454), so that its definition has the
+whole room. The rest are ranked by words (`ranked`): the knowledge search ranks by vectors alone, and the only text search
 Tureen has (FTS5) is a store's SQL, so this is a plain BM25 over two fields, a tool's names (its own, its server's)
 and its title with its description, a match in the names weighing more, however long the description. Words are runs
 of letters and digits, folded to lower case, with camelCase split and a plural `s` dropped. Where more matched than
@@ -32,18 +41,22 @@ Nothing here imports a store or the engine.
 import json
 import math
 import os.path
+import logging
 import re
+import threading
 from collections import Counter
 from gettext import gettext as _
 from typing import Any, Iterable, Optional
 
-from ..engine import events as ev
+from ..called import ARGUMENTS, CALL, NAME as NAMED
 from ..settings_registry import MCP_MAX_TOOLS
 from ..structured import schema_validator
 from .registry import ToolSet
-from .types import READ, Tool, ToolContext, ToolResult, chat_may_choose, result_bytes
+from .types import READ, READ_RESULT, Tool, ToolContext, ToolError, ToolResult, chat_may_choose, result_bytes
 
-# The source `find_tools` counts as, for the answers that cover its calls: Tureen's own (`tools.tureen.SOURCE`).
+log = logging.getLogger(__name__)
+
+# The source the two tools count as, for the answers that cover its calls: Tureen's own (`tools.tureen.SOURCE`).
 SOURCE = 'tureen'
 
 NAME = 'find_tools'
@@ -51,8 +64,8 @@ NAME = 'find_tools'
 MOST_TOOLS = 40
 # The most matches one call gives.
 MOST = 5
-# The names of the tools a call found, in its result's facts (`ToolResult.facts`): what later requests offer.
-FOUND = 'found'
+# What holds the handle of a definition too long to give, in its place among those a call gives.
+DEFINITION = 'definition'
 # BM25's constants.
 K1, B = 1.2, 0.75
 # What a word in a tool's names weighs beside the same word in its title or description: in names of about the common
@@ -146,6 +159,22 @@ def named(query: str, tools: list) -> list:
     return [tool for _at, _position, tool in sorted(places, key=lambda item: item[:2])]
 
 
+def only(query: str, tools: list) -> Optional[Any]:
+    """The one of the outside `tools` whose name `query` is, and nothing else; None where it is more, or names several. Its
+    name as the model calls it, which a search gives, goes before the other forms, and as it is written before any case.
+    Of the other forms (its server's own name for it, and that without a beginning all its server's tools share) only one of
+    several words is a name alone: one word, `search`, is a word too, and such a query is matched as any (`matching`), the
+    tool it names first and then the rest."""
+    bare = query.strip(AROUND)
+    folded = bare.casefold()
+    for found in ([tool for tool in tools if tool.name == bare], [tool for tool in tools if tool.name.casefold() == folded],
+                  [tool for tool, forms in zip(tools, _name_forms(tools))
+                   if len(words(bare)) > 1 and folded in [form.casefold() for form in forms]]):
+        if found:
+            return found[0] if len(found) == 1 and folded else None
+    return None
+
+
 def matching(query: str, tools: list) -> list:
     """The outside `tools` that match `query`: those it names, then the rest by words, best first."""
     first = named(query, tools)
@@ -198,7 +227,7 @@ def definition(tool: Tool) -> dict:
     return {'name': tool.name, 'description': tool.description, 'inputSchema': tool.input_schema}
 
 
-INPUT = {
+INPUT: dict = {
     'type': 'object',
     'properties': {
         'query': {'type': 'string', 'minLength': 1, 'maxLength': 500,
@@ -209,6 +238,8 @@ INPUT = {
     'required': ['query'],
     'additionalProperties': False,
 }
+# What a call is checked by: a `limit` past the most is taken, and gives the most (`FindTools.run`).
+TAKEN: dict = {**INPUT, 'properties': {'query': INPUT['properties']['query'], 'limit': {'type': 'integer', 'minimum': 1}}}
 
 
 class FindTools(Tool):
@@ -221,33 +252,106 @@ class FindTools(Tool):
         self.pool = list(pool)
         self.title = _('Find Tools')
         self.description = (
-            f'Finds tools of outside MCP servers you may use in this run: {len(self.pool)} of them, too many to list '
-            'here. Give words for what you need, or a tool\'s name; the best matches come back with their names, '
-            'descriptions and input schemas, and from then on each is among your tools, to call by its name.')
+            'Finds tools of the outside MCP servers you may use in this run, too many to list here. Give words for what '
+            'you need, or a tool\'s name; the best matches come back with their names, descriptions and input schemas. '
+            f'Call one through {CALL}, with its name and its arguments.')
+        self._stored: dict = {}  # a tool's name: the handle of its definition, stored once
+        self._lock = threading.Lock()
 
     def risk(self, args: dict, ctx: ToolContext) -> str:
         return READ
 
     def run(self, args: dict, ctx: ToolContext, cancel: Any) -> ToolResult:
-        every = matching(args['query'], self.pool)
-        matched = every[:args.get('limit') or MOST]
+        alone = only(args['query'], self.pool)
+        every = matching(args['query'], self.pool) if alone is None else [alone]
+        matched = every[:min(int(args.get('limit') or MOST), MOST)]
         past = len(every) - len(matched)
         if not matched:
-            return ToolResult(summary='No tool matched those words. Try other words.', structured={'tools': []},
-                              facts={FOUND: []})
-        names = [tool.name for tool in matched]
+            return ToolResult(summary='No tool matched those words. Try other words.', structured={'tools': []})
         # The longest summary the call can have without the names, so that what is left for the definitions is known
         # before they are made; the names are said in it where they fit beside them.
-        longest = max((_found_words([], len(names), True, listed, past) for listed in range(len(names) + 1)),
+        count, some = len(matched), _handle_room()
+        longest = max((_found_words([], count, True, some, listed, past) for listed in range(count + 1)),
                       key=lambda words: len(words.encode('utf-8')))
         most = result_bytes(ctx)
         room = min(found_bytes(ctx), most - len(longest.encode('utf-8')) - 1) - len('{"tools":}')
-        given, cut = _definitions(matched, room)
+        given, cut, handle = _definitions(matched, room, lambda tool: self.stored(tool, ctx))
         shown = [one['name'] for one in given]
-        summary = _found_words(shown, len(matched), cut, len(given), past)
+        summary = _found_words(shown, count, cut, handle, len(given), past)
         if len(summary.encode('utf-8')) + 1 + _size({'tools': given}) > most:
-            summary = _found_words([], len(matched), cut, len(given), past)
-        return ToolResult(summary=summary, structured={'tools': given}, facts={FOUND: names})
+            summary = _found_words([], count, cut, handle, len(given), past)
+        return ToolResult(summary=summary, structured={'tools': given})
+
+    def stored(self, tool: Tool, ctx: ToolContext) -> Optional[str]:
+        """The handle of `tool`'s definition, stored once for as long as the run's stretch goes on, so that asking again
+        reads the same; None where nothing stores or reads it."""
+        if ctx.store_artifact is None or not ctx.reads_results:
+            return None
+        with self._lock:
+            if tool.name not in self._stored:
+                try:
+                    self._stored[tool.name] = ctx.store_artifact('text', structured=definition(tool))
+                except Exception:
+                    log.warning('The definition of %s could not be stored', tool.name, exc_info=True)
+                    return None
+            return self._stored[tool.name]
+
+
+class CallTool(Tool):
+    """`call_tool`, through which a tool `find_tools` found is called (see the module): what the model is offered, and
+    the words of what the executor cannot call. It is never run."""
+    name = CALL
+    input_schema = {
+        'type': 'object',
+        'properties': {
+            NAMED: {'type': 'string', 'description': f'The name of a tool {NAME} gave.'},
+            ARGUMENTS: {'type': 'object', 'description': 'Its arguments, as its inputSchema asks for them; {} for none.'}},
+        'required': [NAMED, ARGUMENTS],
+        'additionalProperties': False,
+    }
+
+    def __init__(self, finder: FindTools):
+        self.finder = finder
+        self.title = _('Call Tool')
+        self.description = (f'Calls a tool {NAME} gave, by its name, with the arguments its definition asks for. It is '
+                            'that tool\'s own call, and its result is what comes back.')
+
+    def risk(self, args: dict, ctx: ToolContext) -> str:
+        return READ
+
+    def run(self, args: dict, ctx: ToolContext, cancel: Any) -> ToolResult:
+        raise ToolError(self.refused(args.get(NAMED), False))
+
+    def refused(self, name: Any, own: bool) -> str:
+        """What the model reads of a call that names no outside tool of the run: one of Tureen's `own`, or none."""
+        if own:
+            return f'{name} is one of your own tools: call it directly, by its name, not through {CALL}.'
+        return f'There is no outside tool named {name} in this run. Find the tool with {NAME}, and call it by the name given.'
+
+    def schema(self, tool: Tool, words: str, ctx: ToolContext) -> str:
+        """`words`, what is wrong with a call's arguments, with the input schema of `tool`, which they are to fit: whole
+        where it fits what the calling model reads, else by the handle its definition is stored under; the words alone of a
+        tool `find_tools` would not give this run."""
+        if all(tool.name != one.name for one in self.finder.pool):
+            return words
+        whole = (f'{words}\nThe inputSchema of {tool.name}: '
+                 + json.dumps(tool.input_schema, ensure_ascii=False, separators=(',', ':')))
+        if len(whole.encode('utf-8')) <= result_bytes(ctx):
+            return whole
+        handle = self.finder.stored(tool, ctx)
+        if handle is None:
+            return f'{words}\nThe inputSchema of {tool.name} is too long to give here.'
+        return f'{words}\nThe definition of {tool.name} is too long to give here: {_reads(handle)}.'
+
+
+def _reads(handle: str) -> str:
+    call = json.dumps({'result': {'ref': handle}})
+    return f'{READ_RESULT} {call} reads it a page at a time'
+
+
+def _handle_room() -> str:
+    """A handle as long as one gets, for the room its words and its place among the definitions take."""
+    return 'text#1234567'
 
 
 def _size(value: Any) -> int:
@@ -273,17 +377,22 @@ def _short(tool: Tool, room: int) -> Optional[dict]:
     return one
 
 
-def _definitions(matched: list, room: int) -> tuple:
+def _definitions(matched: list, room: int, stored: Any) -> tuple:
     """What a call gives of the tools it `matched`, in order, within `room` bytes of compact JSON (the list's, with
     its brackets and commas): each tool's whole definition where it fits beside the names of those after it; else its name
-    and as much of its description as fits its share of what is left, without its schema; and, where not even the
-    names fit, the first that do. The definitions, and whether any was given without its schema."""
-    reserve = [_size({'name': tool.name, 'description': ''}) + 1 for tool in matched]
+    and as much of its description as fits its share of what is left, without its schema, and, where it would not fit alone
+    either, the handle `stored` gives its definition; and, where not even the names fit, the first that do. The
+    definitions, whether any was given short that fits alone, and the first handle given: '' where the definitions too long alone
+    could not be stored, None where there are none."""
+    marked = _size({DEFINITION: _handle_room()}) - 1  # with the comma before it, without its braces
+    alone = [_size(definition(tool)) + 3 <= room for tool in matched]
+    reserve = [_size({'name': tool.name, 'description': ''}) + 1 + (0 if fits else marked)
+               for tool, fits in zip(matched, alone)]
     count = len(matched)
     while count and sum(reserve[:count]) + 2 > room:
         count -= 1
     given: list = []
-    cut = False
+    cut, handle = False, None
     used = 2
     for index, tool in enumerate(matched[:count]):
         later = sum(reserve[index + 1:count])
@@ -294,33 +403,41 @@ def _definitions(matched: list, room: int) -> tuple:
             continue
         # Its own name, and an even share of what is left past the names of it and those after it.
         share = reserve[index] - 1 + (room - used - later - reserve[index]) // (count - index)
+        if not alone[index]:
+            share -= marked
         short = _short(tool, share)
         if short is None:  # cannot be: its name was reserved
             break
+        if alone[index]:
+            cut = True
+        else:
+            kept = stored(tool) or ''
+            handle = handle or kept
+            if kept:
+                short[DEFINITION] = kept
         given.append(short)
         used += _size(short) + 1
-        cut = True
-    return given, cut
+    return given, cut, handle
 
 
-def _found_words(shown: list, matched: int, cut: bool, listed: int, past: int) -> str:
-    """The summary of a call that found `matched` tools and gives the definitions of the first `listed`, named
-    `shown` (none: they are named below alone); `past` more matched, past the call's limit, and are not found."""
+def _found_words(shown: list, matched: int, cut: bool, handle: Optional[str], listed: int, past: int) -> str:
+    """The summary of a call that found `matched` tools and gives the first `listed`, named `shown` (none: they are named
+    below alone); `cut` and `handle` as `_definitions` gives them; `past` more matched, past the call's limit."""
     named = ', '.join(shown) if shown else 'named below'
     if not listed:
-        words = (f'Found {matched}, too many to describe here: each is among your tools now, with its name, '
-                 'description and parameters. Call each by its name.')
+        words = f'Found {matched}, with names too long to give here: ask again with other words.'
     elif listed == matched:
-        words = f'Found {matched}: {named}. Each is now among your tools; call it by its name.'
+        words = f'Found {matched}: {named}. Call each through {CALL}, with its name and its arguments.'
     else:
-        more = (f'the {matched - listed} more are among your tools now too, with their names, descriptions and '
-                'parameters' if matched - listed > 1 else 'the one more is among your tools now too, with its name, '
-                'description and parameters')
-        words = (f'Found {matched}, too many to describe here: the first {listed} are given, {named}; {more}. Call '
-                 'each by its name.')
+        words = (f'Found {matched}, too many to give here: the first {listed} are given, {named}. Call each through {CALL}, '
+                 'with its name and its arguments; ask again with other words for the rest.')
     if cut:
-        words += (' A tool given below with no inputSchema has a definition too long to give here whole: its '
-                  'parameters are in your tools now.')
+        words += ' For the parameters of one given with no inputSchema, ask again by its name alone.'
+    if handle == '':
+        words += (' One whose definition is too long to give here at all may still be called: what is wrong with its '
+                  'arguments is said.')
+    elif handle is not None:
+        words += f' One given with "{DEFINITION}" has a definition too long to give here: {_reads(handle)}.'
     if past:
         words += (f' {past} more matched after these and {"are" if past > 1 else "is"} not given: ask again with other '
                   "words or a tool's name.")
@@ -328,49 +445,13 @@ def _found_words(shown: list, matched: int, cut: bool, listed: int, past: int) -
 
 
 def searching(tools: ToolSet, search: bool, chat: bool = False) -> ToolSet:
-    """The run's set as it is offered: where `search` (`over`), its outside tools held back and `find_tools` added,
-    finding among them (in a chat, among those their server marks read-only); else `tools` as it is."""
+    """The run's set as it is offered: where `search` (`over`), its outside tools held back and, last, `find_tools` added,
+    finding among them (in a chat, among those their server marks read-only), and `call_tool`; else `tools` as it is."""
     if not search:
         return tools
     chosen = [tool for tool in map(tools.get, tools.names()) if tool is not None and is_outside(tool)]
     pool = [tool for tool in chosen if not chat or chat_may_choose(tool)]
     finder = FindTools(pool)
-    return tools.searching(finder, schema_validator(finder.input_schema), [tool.name for tool in chosen], SOURCE)
-
-
-def _ours(event: dict) -> dict:
-    return (event.get('metadata') or {}).get(ev.TUREEN) or {}
-
-
-def found(events: Iterable, owner: Optional[str] = None) -> list:
-    """The names `find_tools` gave the agent `owner` of a run (`agent.owner`; None, the run's first), in the order
-    given, from its stored events (`(sequence, event)` or events): what its later requests are offered."""
-    calls: set = set()
-    names: list = []
-    for item in events:
-        event = item[1] if isinstance(item, tuple) else item
-        if (event.get('subagentRunId') or None) != owner:
-            continue
-        if event['type'] == ev.TOOL_CALL_START and event.get('toolCallName') == NAME:
-            calls.add(event['toolCallId'])
-        elif event['type'] == ev.TOOL_CALL_RESULT and event.get('toolCallId') in calls:
-            facts, given = _ours(event).get('facts'), _ours(event).get('structured')
-            kept = facts.get(FOUND) if isinstance(facts, dict) else None
-            if isinstance(kept, list):
-                names.extend(name for name in kept if isinstance(name, str))
-                continue
-            for one in (given.get('tools') if isinstance(given, dict) else None) or ():
-                if isinstance(one, dict) and isinstance(one.get('name'), str):
-                    names.append(one['name'])
-    return list(dict.fromkeys(names))
-
-
-def offering(tools: ToolSet, events: Iterable, owner: Optional[str] = None) -> ToolSet:
-    """`tools` with what `find_tools` found for the agent `owner` offered, where it is a tool `find_tools` finds
-    among."""
-    finder = tools.get(NAME)
-    if not isinstance(finder, FindTools):
-        return tools
-    pool = {tool.name for tool in finder.pool}
-    return tools.offering(name for name in found(events, owner) if name in pool)
-
+    caller = CallTool(finder)
+    return tools.searching(finder, schema_validator(TAKEN), [tool.name for tool in chosen], SOURCE).adding(
+        [caller], {CALL: schema_validator(caller.input_schema)}, SOURCE)

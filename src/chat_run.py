@@ -44,7 +44,7 @@ from typing import Optional
 import jsonschema
 from gi.repository import Gio
 
-from . import attached_text, citations, fallbacks, pdf_text, quick_model
+from . import attached_text, called, citations, fallbacks, pdf_text, quick_model
 from .artifact_ids import URL_PREFIX, artifact_url, parse_artifact_url
 from .context import estimate_context
 from .engine import events as ev
@@ -1343,7 +1343,7 @@ def _transcribed(tree, items, encoded, reply, custom, messages, names, agent) ->
             message = marked(reply(fields.get('text') or '', thinking, metadata))
             sent = [((call['fields'].get('metadata') or {}).get(ev.TUREEN) or {}).get('call') for call in calls]
             if any(sent):
-                message['tool_calls'] = [call for call in sent if call]
+                message['tool_calls'] = [called.shown(call) for call in sent if call]
             messages.append(message)
             thinking = ''
             for call in calls:
@@ -2087,8 +2087,8 @@ class ChatKind(RunKind):
     marks of the run, so the count holds across stretches and a restart. A reply over the limit stands: each of its calls is written with a
     refusal saying so (`ROUNDS_CODE`) and the turn ends, its closing naming the limit and a note for a person.
     Over `mcp_client.max_tools` outside tools, their definitions are held back and the model is offered `find_tools`,
-    which finds among those their server marks read-only; each found is offered from the next request of the turn on
-    (`tools.finding`).
+    which finds among those their server marks read-only, and `call_tool`, through which it calls what it finds: the
+    tools sent are the same in every request (`tools.finding`).
 
     A reply that calls both runs Tureen's first, across as many stretches as their questions take; once the
     executor's round is complete, the playground's calls are written and the stretch ends `Pending` for them (kept
@@ -2165,7 +2165,7 @@ class ChatKind(RunKind):
 
     def tools(self, record):
         """The playground's tools, then Tureen's switched on, as the model is offered them as the turn starts; over
-        the most outside tools a run may send, `find_tools` in their place (`tools.finding`)."""
+        the most outside tools a run may send, `find_tools` and `call_tool` in their place (`tools.finding`)."""
         from .tools import finding  # the engine's side alone
         tools = self._tool_set(record)
         searched = finding.searching(tools, finding.over(tools, record.get('settings')), chat=True)
@@ -2235,7 +2235,7 @@ class ChatKind(RunKind):
         if not starts:
             tools = starting.without(tools, starting.left_out(context))
         plain = tools
-        tools = finding.offering(finding.searching(plain, search, chat=True), context.history())
+        tools = finding.searching(plain, search, chat=True)
         model = record['target']['model']
         spent = Spent()
         # What the model is offered: the playground's tools and Tureen's, which the host is checked for as well.
@@ -2274,7 +2274,7 @@ class ChatKind(RunKind):
             plain, started = starting.start(app, context, plain, question, _not_asked())
             if started is not None:
                 return started
-            tools = finding.offering(finding.searching(plain, search, chat=True), context.history())
+            tools = finding.searching(plain, search, chat=True)
             sending = dataclasses.replace(wire, tools=[*(wire.tools or []), *tools.wire_tools()] or None)
         # The model's context, its sizes of the settings read once for the stretch: every request of it is sent with
         # the one a person gave where the host takes it, and measured by the same.
@@ -2302,9 +2302,6 @@ class ChatKind(RunKind):
         citable, apart = citations.Citable(), wire.format is None and cites(connection, details)
         asked_at, retried = None, False
         while True:
-            if search:
-                # What the model found so far is offered from here on, and counted in the request's estimate.
-                tools = finding.offering(tools, context.history())
             # The host's search where the switch is on, the model can and the run's permit let it (asked once).
             entry, ask = search_offered(app, context, connection, details, tools, caller,
                                         lambda: self._answered_before(context))
@@ -2500,11 +2497,11 @@ class ChatKind(RunKind):
             kept = {id(call): check for call, check in manual}
             with context.keeping():
                 for call in reply.calls:
-                    name = _name_of(call)
+                    name = _name_of(called.shown(call))
                     if id(call) in kept:
                         call_id = self._call(context, parent, call, kept[id(call)])
                     else:
-                        call_id = context.tool_call(name, _arguments_text(call), parent=parent,
+                        call_id = context.tool_call(_name_of(call), _arguments_text(call), parent=parent,
                                                     metadata=ev.tureen_metadata(call=_kept_call(call)))
                     if _no_call(call):
                         context.tool_result(call_id, 'The tool call is malformed.',

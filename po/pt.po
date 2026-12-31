@@ -12763,6 +12763,10 @@ msgstr "O servidor {name} escreveu apenas linhas que não são mensagens JSON-RP
 msgid "Find Tools"
 msgstr "Encontrar ferramentas"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "Chamar ferramenta"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "Iniciar um subagente"

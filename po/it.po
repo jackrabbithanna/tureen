@@ -12768,6 +12768,10 @@ msgstr "Il server {name} ha scritto solo righe che non sono messaggi JSON-RPC e 
 msgid "Find Tools"
 msgstr "Trova strumenti"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "Chiama uno strumento"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "Avvia un sottoagente"

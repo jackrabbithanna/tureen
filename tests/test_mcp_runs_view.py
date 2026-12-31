@@ -32,13 +32,17 @@ def tool(name, read_only=True):
             'annotations': {'readOnlyHint': read_only}}
 
 
+# A call of the tool `find` of the server `alpha` through `call_tool` (WP-454).
+THROUGH = {'function': {'name': 'call_tool', 'arguments': {'name': 'alpha__find', 'arguments': {'q': 'lanterns'}}}}
+
+
 class Connected:
     """A connection the stand-in holder gives: its list read, and a call answered with what it was given."""
 
     def tools(self, seconds=None):
         return {}
 
-    def call(self, method, params, seconds, progress=None, stop=None):
+    def call(self, method, params, seconds, progress=None, stop=None, **_more):
         return {'content': [{'type': 'text', 'text': f'found {params["arguments"].get("q")}'}]}
 
 
@@ -320,6 +324,49 @@ class StartTests(OutsideViewCase):
         card = self.card(tab, 'alpha__find')
         line = 'From outside Tureen: the server alpha, its tool find'
         pump_until(lambda: any(line in text for text in texts(card)), timeout=WAIT)
+
+    def test_a_call_through_call_tool_is_asked_about_drawn_and_saved_as_the_tool_s_own(self):
+        """WP-454: over the most outside tools, a call written as `call_tool`'s is the tool's everywhere it is shown."""
+        alpha = self.serve('alpha', tool('find'), tool('read'))
+        self.runtime.engine.update_server({'id': alpha, 'trust': 'ask'})
+        self.runtime.engine.set_setting({'key': MCP_MAX_TOOLS, 'value': 1})
+        self.held(running=True)
+        window, _first = self.window()
+        tab = self.conductor(window)
+        self.group(tab.switches, alpha)
+        self.begin(tab, 'Look into it.', calls(made('find_tools', query='find')),
+                   calls(THROUGH), answer('Found.'),
+                   tools=('alpha__find', 'alpha__read'))
+        self.assertEqual(self.reach(tab, rec.AUTH_REQUIRED)['status']['state'], rec.AUTH_REQUIRED)
+        self.status(tab, 'waiting')
+        asked = self.question(tab)
+        pump_until(lambda: any('lanterns' in text for text in texts(asked)), timeout=WAIT)
+        self.assertFalse([text for text in texts(asked) if 'call_tool' in text or 'Call Tool' in text])
+        self.press(asked.large, 'Allow Once')
+        self.assertEqual(self.reach(tab, rec.COMPLETED)['status']['state'], rec.COMPLETED)
+        self.settled(tab)
+        card = self.card(tab, 'alpha__find')
+        line = 'From outside Tureen: the server alpha, its tool find'
+        pump_until(lambda: any(line in text for text in texts(card)), timeout=WAIT)
+        self.assertEqual(card.row.fields['arguments'], '{"q": "lanterns"}')
+        self.assertNotIn('call_tool', [row.fields.get('name') for row in self.rows(tab, tl.TOOL)])
+        # What a recipe is saved from: the tool's own call, and no search.
+        saved = tab._run_calls(tab._newest())
+        self.assertEqual([(each.tool, each.arguments) for each in saved], [('alpha__find', {'q': 'lanterns'})])
+
+    def test_a_chat_s_row_is_the_tool_s_own(self):
+        alpha = self.serve('alpha', tool('find'), tool('read'))
+        self.runtime.engine.set_setting({'key': MCP_MAX_TOOLS, 'value': 1})
+        self.held(running=True)
+        _window, chat = self.window()
+        self.group(chat.options_panel.tool_switches, alpha)
+        self.turn(chat, 'Look into it.', calls(THROUGH),
+                  answer('Found.'), names=('alpha__find', 'alpha__read'))
+        pump_until(lambda: self.shown(chat, tl.TOOL), timeout=WAIT)
+        card, = self.drawn(chat, tl.TOOL)
+        line = 'From outside Tureen: the server alpha, its tool find'
+        pump_until(lambda: any(line in text for text in texts(card)), timeout=WAIT)
+        self.assertEqual((card.row.fields['name'], card.row.fields['arguments']), ('alpha__find', '{"q": "lanterns"}'))
 
 
 if __name__ == '__main__':

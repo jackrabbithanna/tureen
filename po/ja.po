@@ -12525,6 +12525,10 @@ msgstr "サーバー {name} は JSON-RPC メッセージではない行しか書
 msgid "Find Tools"
 msgstr "ツールを探す"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "ツールを呼び出す"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "サブエージェントを開始"

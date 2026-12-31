@@ -86,6 +86,9 @@ LOOP_TOOLS = (*OWN_TOOLS, WRITE_PLAN, DRAW_DIAGRAM, CREATE_SKILL, *MEMORY_TOOLS)
 # The tools of an agent's run that has a list of skills (`agent.skill_tools`, WP-299), by name: in no registry and no
 # default, and never a step of a recipe saved from a run.
 SKILL_TOOLS = ('load_skill', 'read_skill_resource', 'search_skills')
+# The tools by which a run over the most outside tools finds one and calls it (`tools.finding`), by name: never a step of a
+# saved recipe, where the call of the tool found is one, by its own name (`called`).
+FINDING_TOOLS = ('find_tools', 'call_tool')
 SHELL = 'shell'
 # The OS tool that works with a command kept running past its `shell` call (`tools.os_shell.Command`, WP-266): offered
 # wherever `shell` is, and nowhere it is not.

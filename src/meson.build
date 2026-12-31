@@ -93,6 +93,7 @@ tureen_sources = [
   'app_context.py',
   'export.py',
   'comparison.py',
+  'called.py',
   'chat_run.py',
   'generate_run.py',
   'sending.py',

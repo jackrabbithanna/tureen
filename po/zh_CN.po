@@ -12511,6 +12511,10 @@ msgstr "服务器 {name} 只写出了不是 JSON-RPC 消息的行，并且未在
 msgid "Find Tools"
 msgstr "查找工具"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "调用工具"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "启动子代理"

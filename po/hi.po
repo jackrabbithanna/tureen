@@ -12701,6 +12701,10 @@ msgstr "सर्वर {name} ने केवल ऐसी पंक्ति�
 msgid "Find Tools"
 msgstr "टूल खोजें"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "टूल कॉल करें"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "उप-एजेंट शुरू करें"

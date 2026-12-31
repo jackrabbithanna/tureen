@@ -12528,6 +12528,10 @@ msgstr "서버 {name}이(가) JSON-RPC 메시지가 아닌 줄만 썼고 {second
 msgid "Find Tools"
 msgstr "도구 찾기"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "도구 호출"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "하위 에이전트 시작"

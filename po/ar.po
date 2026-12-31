@@ -12814,6 +12814,10 @@ msgstr "كتب الخادم {name} أسطرًا ليست رسائل JSON-RPC ف�
 msgid "Find Tools"
 msgstr "البحث عن الأدوات"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "استدعاء أداة"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "بدء وكيل فرعي"

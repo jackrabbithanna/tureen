@@ -1187,11 +1187,11 @@ class RunTests(RunCase):
         self.done_run(tools=[], folder=False)
         self.assertEqual(self.offered(1), [LOAD, RESOURCE])
 
-    def test_over_the_most_outside_tools_find_tools_stays_last(self):
+    def test_over_the_most_outside_tools_the_two_that_find_and_call_stay_last(self):
         self.add('sums')
         with patch.object(finding, 'over', return_value=True):
             self.done_run()
-        self.assertEqual(self.offered()[-3:], [LOAD, RESOURCE, finding.NAME])
+        self.assertEqual(self.offered()[-4:], [LOAD, RESOURCE, finding.NAME, finding.CALL])
 
     def test_the_run_of_a_recipe_that_names_none_has_none(self):
         self.add('sums')

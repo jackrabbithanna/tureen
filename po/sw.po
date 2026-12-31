@@ -12759,6 +12759,10 @@ msgstr "Seva {name} iliandika mistari ambayo si ujumbe wa JSON-RPC pekee, na hai
 msgid "Find Tools"
 msgstr "Tafuta zana"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "Ita zana"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "Anzisha wakala msaidizi"

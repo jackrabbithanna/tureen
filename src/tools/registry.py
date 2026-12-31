@@ -153,19 +153,22 @@ class ToolSet:
     never offered but which a call may name: such a call is known and checked as any, and the policy refuses it
     (`is_off`), where a name outside the set is an unknown tool.
 
-    A tool switched on may also be held back (`held`, WP-160): callable as any tool on, but its definition is not
-    offered (`wire_tools`, `mcp_tools`) until the set is told it was found (`offering`).
+    A tool switched on may also be held back (`held`, WP-160): callable as any tool on, by its own name or through
+    `call_tool` (`called`, WP-454), but its definition is not offered (`wire_tools`, `mcp_tools`).
+
+    The servers a run left out (`gone`, by name; `tools.starting`) are known to it by name alone (`server_without`).
 
     Each tool's source, as the registry has it (`sources`, by name; `source`), tells the policy whose answers cover
     whose calls (step 7, WP-172): Tureen's own, an outside server's, the OS tools'."""
 
     def __init__(self, tools: list, validators: dict, off: Iterable[str] = (), held: Iterable[str] = (),
-                 sources: Optional[dict] = None):
+                 sources: Optional[dict] = None, gone: Iterable[str] = ()):
         self._tools = {tool.name: tool for tool in tools}
         self._validators = validators
         self._off = frozenset(off)
         self._held = frozenset(held) - self._off
         self._sources = {name: sources[name] for name in self._tools if name in sources} if sources else {}
+        self._gone = frozenset(gone)
 
     def __len__(self):
         return len(self.names())
@@ -199,7 +202,7 @@ class ToolSet:
         """This set with `tool` added, on, of `source`, and the tools `held` held back."""
         tools = [found for name, found in self._tools.items() if name != tool.name] + [tool]
         return ToolSet(tools, {**self._validators, tool.name: validator}, self._off, held,
-                       {**self._sources, tool.name: source})
+                       {**self._sources, tool.name: source}, self._gone)
 
     def adding(self, tools: Iterable[Tool], validators: dict, source: str) -> 'ToolSet':
         """This set with `tools` after its own, on, of `source`, each checked by its validator in `validators` (an
@@ -207,14 +210,7 @@ class ToolSet:
         added = {tool.name: tool for tool in tools}
         kept = [found for name, found in self._tools.items() if name not in added]
         return ToolSet([*kept, *added.values()], {**self._validators, **validators}, self._off - set(added),
-                       self._held - set(added), {**self._sources, **dict.fromkeys(added, source)})
-
-    def offering(self, names: Iterable[str]) -> 'ToolSet':
-        """This set with the tools `names` no longer held back."""
-        found = set(names)
-        if not found & self._held:
-            return self
-        return ToolSet(list(self._tools.values()), self._validators, self._off, self._held - found, self._sources)
+                       self._held - set(added), {**self._sources, **dict.fromkeys(added, source)}, self._gone)
 
     def putting(self, tools: Iterable[Tool], validators: Optional[dict] = None) -> 'ToolSet':
         """This set with each of `tools` in place of its tool of the same name, on, off or held back as that one was,
@@ -226,7 +222,7 @@ class ToolSet:
             return self
         return ToolSet([given.get(name, tool) for name, tool in self._tools.items()],
                        {**self._validators, **{name: made for name, made in (validators or {}).items() if name in given}}, self._off,
-                       self._held, self._sources)
+                       self._held, self._sources, self._gone)
 
     def holding(self, names: Iterable[str]) -> 'ToolSet':
         """This set with the tools `names` that are on held back too: callable, not offered (an agent's `edit` in
@@ -234,7 +230,8 @@ class ToolSet:
         found = set(names) & set(self.names())
         if found <= self._held:
             return self
-        return ToolSet(list(self._tools.values()), self._validators, self._off, self._held | found, self._sources)
+        return ToolSet(list(self._tools.values()), self._validators, self._off, self._held | found, self._sources,
+                       self._gone)
 
     def every(self) -> list:
         """Every tool of the set, on or off."""
@@ -247,12 +244,17 @@ class ToolSet:
     def get(self, name: str) -> Optional[Tool]:
         return self._tools.get(name)
 
-    def without(self, names: Iterable[str]) -> 'ToolSet':
-        """This set with the tools `names` left out, on or off: a call of one is then an unknown tool's."""
+    def without(self, names: Iterable[str], servers: Iterable[str] = ()) -> 'ToolSet':
+        """This set with the tools `names` left out, on or off: a call of one is then an unknown tool's. `servers`: the names of
+        the outside servers left out with them."""
         gone = set(names)
         kept = [tool for name, tool in self._tools.items() if name not in gone]
         return ToolSet(kept, {tool.name: self._validators[tool.name] for tool in kept}, self._off - gone,
-                       self._held - gone, self._sources)
+                       self._held - gone, self._sources, self._gone | set(servers))
+
+    def server_without(self, name: str) -> Optional[str]:
+        """The server left out of the set whose tool `name` names, as `SERVER__TOOL` or `SERVER.TOOL`; None for none."""
+        return next((server for server in self._gone if name.startswith((server + OUTSIDE_JOIN, server + '.'))), None)
 
     def repaired(self, name: Any) -> Any:
         """The name a model meant (C19, after goose): an outside tool's `server.tool`, where the set holds no tool

@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from gettext import gettext as _
 from typing import Any, Optional
 
-from . import project_models, run_costs
+from . import called, project_models, run_costs
 from .attached_text import is_text_type, served_of
 from .citations import file_names
 from .engine import events, records
@@ -299,6 +299,12 @@ def plan_approval(value) -> Optional[dict]:
 
 def _dump(value):
     return None if value is None else json.dumps(value, separators=(',', ':'))
+
+
+def _called(row):
+    """The tool a call's row (`tool`, and `call`, the model's own as its start keeps it) is a call of (`called`)."""
+    kept = row['call'] if row['tool'] == called.CALL else None
+    return called.of_kept(row['tool'], json.loads(kept)) if kept is not None else row['tool']
 
 
 def _run(row):
@@ -1188,14 +1194,15 @@ class RunDatabase(Repository):
         tool's name, its result's metadata under Tureen's key); None where the session's record has none."""
         ours = f'$.metadata."{events.TUREEN}"'
         with self._get_conn() as conn:
-            row = conn.execute('''SELECT json_extract(s.event, '$.toolCallName') AS tool, json_extract(r.event, ?) AS ours
+            row = conn.execute('''SELECT json_extract(s.event, '$.toolCallName') AS tool, json_extract(r.event, ?) AS ours,
+                    json_extract(s.event, ?) AS call
                 FROM run_events r JOIN run_events s ON s.session_id=r.session_id AND s.type=?
                     AND json_extract(s.event, '$.toolCallId')=json_extract(r.event, '$.toolCallId')
                 WHERE r.session_id=? AND r.type=? AND EXISTS (SELECT 1 FROM json_each(r.event, ?) WHERE value=?)
                 ORDER BY r.ordinal, r.sequence LIMIT 1''',
-                               (ours, events.TOOL_CALL_START, session_id, events.TOOL_CALL_RESULT, f'{ours}.artifactUrls',
+                               (ours, f'{ours}.call', events.TOOL_CALL_START, session_id, events.TOOL_CALL_RESULT, f'{ours}.artifactUrls',
                                 url)).fetchone()
-        return (row['tool'], json.loads(row['ours'])) if row is not None else None
+        return (_called(row), json.loads(row['ours'])) if row is not None else None
 
     def facts_of(self, run_id, key) -> list:
         """What the results of a run's calls keep under `key` among their facts, in order (`ToolResult.facts`)."""
@@ -1241,12 +1248,14 @@ class RunDatabase(Repository):
         with self._get_conn() as conn:
             rows = conn.execute(f'''SELECT r.id AS run_id, e.type, json_extract(e.event, '$.toolCallId') AS id,
                     json_extract(e.event, '$.toolCallName') AS tool, json_extract(e.event, '$.subagentRunId') AS owner,
-                    json_extract(e.event, '$.name') AS name
+                    json_extract(e.event, '$.name') AS name,
+                    CASE WHEN json_extract(e.event, '$.toolCallName')=? THEN json_extract(e.event, ?) END AS call
                 FROM runs r JOIN run_events e ON e.session_id=r.session_id AND e.ordinal=r.ordinal
                 WHERE {where} AND e.type IN (?, ?) ORDER BY r.ordinal, e.sequence''',
-                                (named, events.TOOL_CALL_START, events.SUBAGENT_STARTED)).fetchall()
+                                (called.CALL, f'$.metadata."{events.TUREEN}".call', named, events.TOOL_CALL_START,
+                                 events.SUBAGENT_STARTED)).fetchall()
         names = {row['owner']: row['name'] for row in rows if row['type'] == events.SUBAGENT_STARTED}
-        return [{'run_id': row['run_id'], 'id': row['id'], 'tool': row['tool'],
+        return [{'run_id': row['run_id'], 'id': row['id'], 'tool': _called(row),
                  'agent': (names.get(row['owner']) or row['owner']) if row['owner'] else None}
                 for row in rows if row['type'] == events.TOOL_CALL_START]
 

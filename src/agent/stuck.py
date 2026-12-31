@@ -27,6 +27,7 @@ from gettext import gettext as _
 import json
 from typing import Optional
 
+from .. import called
 from ..engine import events as ev
 from ..tools.types import only_waited
 from . import owner as owners
@@ -75,12 +76,14 @@ def _canonical(value) -> str:
 
 
 def _call_of(event: dict) -> tuple:
-    """A call as the model made it, from its start: (its tool's name, its arguments)."""
+    """A call as the model made it, from its start: (its tool's name, its arguments); one through `call_tool` as the call
+    it makes (`called`)."""
     made = _ours(event).get('call')
     function = made.get('function') if isinstance(made, dict) else None
     if not isinstance(function, dict):
         return event.get('toolCallName'), ''
-    return function.get('name', event.get('toolCallName')), _canonical(function.get('arguments'))
+    name, arguments = called.called(function.get('name', event.get('toolCallName')), function.get('arguments'))
+    return name, _canonical(arguments)
 
 
 def _read(history, owner=None) -> tuple:

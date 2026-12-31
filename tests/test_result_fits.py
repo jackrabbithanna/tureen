@@ -510,7 +510,7 @@ class FitsCase(ExecutorCase):
                 self.assertIn(name, names, f'{name} is named but the run does not have it')
 
 
-# One row for every tool the app registers that is not an outside server's, and `find_tools` and the tools of skills,
+# One row for every tool the app registers that is not an outside server's, `find_tools`, `call_tool` and the tools of skills,
 # which no registry holds: the class whose test drives it to its largest answer, and what that is.
 TABLE = {
     'search_collection': ('ProductRows', 'a search at its default budget, 8,000 tokens of passages'),
@@ -554,6 +554,7 @@ TABLE = {
     'close_agent': ('AgentRows', 'its state, the most it gives'),
     'list_agents': ('AgentRows', '200 sub-agents, each with a plan whose step in progress is 500 characters'),
     'find_tools': ('AgentRows', 'matches among 200 outside tools with long descriptions'),
+    'call_tool': ('AgentRows', 'arguments that do not fit, with a schema of 100 KB: the tool\'s own result is its row'),
     'load_skill': ('SkillRows', 'a SKILL.md of 256 KiB with a compatibility line at its longest, and a folder of 20,000 '
                                 'names beside it'),
     'read_skill_resource': ('SkillRows', 'the pages of that SKILL.md, and the folder\'s 20,000 names'),
@@ -568,7 +569,7 @@ class GuardTests(FitsCase):
                     and not finding.is_outside(registry.get(name))]
         # This case's kit holds a `shell` of its own (`test_tool_executor.Push`) in place of the app's.
         self.assertEqual(registry.source('shell'), 'kit')
-        self.assertEqual(sorted(TABLE), sorted([*built_in, 'shell', finding.NAME, *presets.SKILL_TOOLS]))
+        self.assertEqual(sorted(TABLE), sorted([*built_in, 'shell', finding.NAME, finding.CALL, *presets.SKILL_TOOLS]))
         for name, (case, why) in TABLE.items():
             self.assertTrue(why)
             if case is not None:
@@ -1239,6 +1240,19 @@ class AgentRows(Rows):
             tool.description = f'Tool {number} finds words. ' + 'Long words here. ' * 200
         self.both(finding.NAME, [], [call(finding.NAME, {'query': 'finds words'})], '"name":"server__tool',
                   stands=[finding.FindTools(pool)], reader=False)
+
+    def test_call_tool(self):
+        schema = {'type': 'object', 'required': ['x'], 'properties': {'x': {'type': 'string', 'description': 'd' * 100_000}}}
+        tool = Stand('server__tool', None)
+        tool.server_id, tool.server_name, tool.real_name = 'server', 'server', 'tool'
+        tool.input_schema = schema
+        for reads in (True, False):
+            self.session = str(uuid.uuid4())
+            every = [finding.CALL, *([READ_RESULT] if reads else [])]
+            tools = self.tools([*every, tool.name], [finding.CallTool(finding.FindTools([tool])), tool])
+            (one,), = self.replies(tools, [call(finding.CALL, {'name': 'server__tool', 'arguments': {}})])
+            self.assertEqual(one.ending, 'invalid', one.content[:500])
+            self.assert_fits(one.content, every, 'of server__tool is too long to give here')
 
 
 class SkillRows(Rows):

@@ -12720,6 +12720,10 @@ msgstr "{name} sunucusu yalnızca JSON-RPC iletisi olmayan satırlar yazdı ve {
 msgid "Find Tools"
 msgstr "Araç bul"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "Araç çağır"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "Alt aracı başlat"

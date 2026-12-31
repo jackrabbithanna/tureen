@@ -233,10 +233,10 @@ class LimitTests(RunsCase):
         self.engine.set_setting({'key': MCP_MAX_TOOLS, 'value': 1})
         task = self.go([piece('Done.'), done()], tools=[ECHO, 'scripted__picture', 'kit_read'])
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        self.assertEqual(self.offered(), ['kit_read', 'find_tools'])
+        self.assertEqual(self.offered(), ['kit_read', 'find_tools', 'call_tool'])
         task = self.turn([piece('Done.'), done()], names=(ECHO, 'scripted__picture'))
         self.assertEqual(task['status']['state'], rec.COMPLETED)
-        self.assertEqual([tool['function']['name'] for tool in self.calls[-1]['tools']], ['find_tools'])
+        self.assertEqual([tool['function']['name'] for tool in self.calls[-1]['tools']], ['find_tools', 'call_tool'])
         # At the limit, every definition is sent.
         task = self.go([piece('Done.'), done()], tools=[ECHO, 'kit_read'])
         self.assertEqual(task['status']['state'], rec.COMPLETED)

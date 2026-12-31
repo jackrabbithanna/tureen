@@ -12805,6 +12805,10 @@ msgstr "Der Server {name} hat nur Zeilen geschrieben, die keine JSON-RPC-Nachric
 msgid "Find Tools"
 msgstr "Werkzeuge finden"
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr "Werkzeug aufrufen"
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr "Unteragent starten"

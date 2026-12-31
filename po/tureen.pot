@@ -11561,6 +11561,10 @@ msgstr ""
 msgid "Find Tools"
 msgstr ""
 
+#: src/tools/finding.py
+msgid "Call Tool"
+msgstr ""
+
 #: src/agent/subagents.py
 msgid "Start a Sub-agent"
 msgstr ""
