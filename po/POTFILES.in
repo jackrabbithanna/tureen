@@ -24,6 +24,7 @@ src/agent/subagents.py
 src/agent/summary.py
 src/agent_folders.py
 src/ai_bubble.ui
+src/asked_together.py
 src/attach_failure.py
 src/bubbles.py
 src/chat_run.py
@@ -313,6 +314,7 @@ src/widgets/recipe_dialogs.py
 src/widgets/recipe_form.py
 src/widgets/recipe_list.py
 src/widgets/agent_list.py
+src/widgets/group_card.py
 src/widgets/history_sidebar.py
 src/widgets/host_look.py
 src/widgets/workspace_section.py

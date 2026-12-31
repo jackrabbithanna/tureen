@@ -426,6 +426,7 @@ class ActivityWindow(Adw.Window):
         actions = Gio.SimpleActionGroup()
         actions.add_action(main.lookup_action('context_size'))
         actions.add_action(main.lookup_action('server_settings'))  # an outside server's, from the step of its start (WP-456)
+        actions.add_action(main.lookup_action('server_tools'))  # and at its tools, from a question about one (WP-461)
         actions.add_action(main.lookup_action('memory'))  # Preferences' page of notes, from a run's head (WP-375)
         self.insert_action_group('win', actions)
         # The rows shown, in order, and where the next page starts (None: there is none).

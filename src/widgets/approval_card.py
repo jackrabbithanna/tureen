@@ -14,7 +14,8 @@ in the same words.
   the choice holds for this run or for the session, Use and Stop Run; Use answers with `choose(payload)`
   (`{hostId, model, remember}`, the executor's `ROLE_SCHEMA`).
 - `ApprovalRow`, a timeline's row for `row_widgets[INTERRUPT]` (the Agents tab's):
-  the executor's questions as the large card, an outside server's question as its own card
+  the executor's questions as the large card, several calls of one outside tool that one reply made as one card
+  (`group_card.GroupCard`, WP-461), an outside server's question as its own card
   (`server_question.ServerQuestionCard`), any other (a pause) as the timeline's own row asks it.
 - `CompactToolRow`, the small form, a timeline's row for `row_widgets[TOOL]` (the chat's): the call in one line, its
   approval's question and buttons on it. The plan's question of a run that plans first is drawn on a card of its own
@@ -30,13 +31,14 @@ from gettext import gettext as _, ngettext
 import json
 import shlex
 from dataclasses import dataclass
-from typing import Callable, List, Optional
+from typing import Any, Callable, List, Optional
 
 from gi.repository import GLib, Gtk, Pango
 
 from ..engine import events as ev
 from ..engine import reader as rd
 from ..import_words import thinking_line
+from ..asked_together import group_words, option_words
 from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
 from ..run_words import adding_lines, boxes_of, note_lines
 from . import timeline as tl
@@ -163,6 +165,26 @@ def option_button(option: Option, large: bool = False, prefix: Optional[str] = N
     elif large and option.kind == ev.ALLOW_ONCE:
         button.add_css_class('suggested-action')
     return button
+
+
+def settings_button(server_id: Callable[[], Optional[str]]) -> Gtk.Button:
+    """When to Ask…, on a question about an outside server's tool: Preferences at that server's tools, where it is set
+    whether each is asked about (`timeline.open_server`). It answers nothing."""
+    button = Gtk.Button(label=_('When to Ask…'), css_classes=['flat'], halign=Gtk.Align.START, visible=False,
+                        can_shrink=True)
+
+    def pressed(_button):
+        found = server_id()
+        if found:
+            tl.open_server(button, found, tools=True)
+    button.connect('clicked', pressed)
+    return button
+
+
+def outside_server(fields: dict) -> Optional[str]:
+    """The id of the outside server whose tool an approval asks about, or None."""
+    found = (fields.get('metadata') or {}).get('serverId') if fields.get('reason') == ev.APPROVAL else None
+    return found if isinstance(found, str) and found else None
 
 
 def check_mark_words() -> str:
@@ -586,6 +608,8 @@ class ApprovalCard(Gtk.Box):
         self.prefix_text = tl._label(css_classes=['monospace'])
         self.prefix_text.set_direction(Gtk.TextDirection.LTR)
         self.prefix.append(self.prefix_text)
+        self._server: Optional[str] = None  # the outside server whose tool is asked about
+        self.settings = settings_button(lambda: self._server)
         self.project = tl._label(css_classes=['dim-label'])  # what "in this project" is, and where it would hold
         self.boxes = TickBoxes()  # what an approval asks beside its options (WP-312)
         self.actions = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=6,
@@ -594,7 +618,7 @@ class ApprovalCard(Gtk.Box):
         self.answered = tl._label(css_classes=['dim-label'])
         for widget in (self.kind, top, self.message, self.facts, self.details, self.put_in, self.arguments_heading,
                        self.arguments, self.expires,
-                       self.choice, self.prefix, self.project, self.boxes, self.actions, self.chosen, self.answered):
+                       self.choice, self.settings, self.prefix, self.project, self.boxes, self.actions, self.chosen, self.answered):
             self.append(widget)
         self.buttons: List[Gtk.Button] = []  # the answers, then Stop Run when offered
         self.stop_button: Optional[Gtk.Button] = None
@@ -710,6 +734,8 @@ class ApprovalCard(Gtk.Box):
         self.arguments_heading.set_visible(bool(whole))
         self.arguments.set_visible(bool(whole))
         self._show(self.expires, expires_words(fields.get('expiresAt')) if waiting else None)
+        self._server = outside_server(fields)
+        self.settings.set_visible(waiting and self._server is not None)
         given = fields.get('options') or []
         offer = waiting and said.get('offer', True)
         key = (waiting, offer, limit, role, json.dumps(given), prefix_words(fields))
@@ -777,6 +803,12 @@ class ApprovalRow(tl.InterruptRow):
         self.planned: Optional[PlanQuestionCard] = None  # made for the plan's question (WP-285)
         self.agent: Optional[AskQuestionCard] = None  # made for the agent's questions (WP-290)
         self.skill: Optional[CreateSkillCard] = None  # made for a skill the agent wrote (WP-312)
+        self.group: Any = None  # a `group_card.GroupCard`, made for calls answered together (WP-461)
+
+    def _answer_group(self, interrupt_id: str, payload: dict) -> None:
+        timeline, row = self.timeline, self.row
+        if timeline is not None and row is not None:
+            timeline.emit('answer', row.task_id or '', interrupt_id, payload)
 
     def _open_plan(self, version: int) -> None:
         timeline = self.timeline
@@ -810,6 +842,22 @@ class ApprovalRow(tl.InterruptRow):
             self.append(self.skill)
         if self.skill is not None:
             self.skill.set_visible(skill)
+        together = bool(said.get('group'))
+        if together and self.group is None:
+            from .group_card import GroupCard  # it builds on this module
+            self.group = GroupCard(self._answer_group, self._stop, self.open_stored)
+            self.append(self.group)
+        if self.group is not None:
+            self.group.set_visible(together)
+        if together:
+            assert self.group is not None
+            self.card.set_visible(False)
+            self.large.set_visible(False)
+            if self.server is not None:
+                self.server.set_visible(False)
+            self.group.draw(fields, said)
+            self.footnote(said.get('note'))
+            return
         if plan or agent or skill:
             self.card.set_visible(False)
             self.large.set_visible(False)
@@ -897,7 +945,8 @@ class CompactToolRow(tl.OutputRow):
     and `interruptId` (its approval) with its `facts`, of which what is put into the call's text is drawn above the arguments
     (`timeline.PutIn`; of a call that ended, its result's), `options` (offered only while it can be answered here), `ready` (the buttons
     may be pressed), and, for a choice kept until the run's other questions have theirs, `choice` (the option
-    marked, the others still there to change it) and `chosen` (words saying so); `note`, a line under the card.
+    marked, the others still there to change it) and `chosen` (words saying so); `note`, a line under the card; and
+    for a call answered with others of its reply `group` (`Answering.group`): each such row keeps its question and has a No of its own, and the last has the answers of all.
     Every text is set as plain text, the model's and a server's cleaned (`plain`): nothing in them is markup, and
     nothing is opened."""
     KIND = tl.TOOL
@@ -928,8 +977,15 @@ class CompactToolRow(tl.OutputRow):
         self.actions = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=6, row_spacing=6,
                                    max_children_per_line=6, homogeneous=False, visible=False)
         self.chosen = tl._label(css_classes=['dim-label'], visible=False)
-        for widget in (self.line, self.expander, self.question, self.put_in, self.arguments, self.whole, self.actions,
-                       self.chosen):
+        # Of a call answered with others of its reply (WP-461): its own No, and on the last of them the question of all, over
+        # the one set of buttons.
+        self.no = Gtk.ToggleButton(label=_('No'), halign=Gtk.Align.START, visible=False)
+        self._refusing = self.no.connect('toggled', lambda button: self._refuse(button.get_active()))
+        self.together = tl._label(visible=False)
+        self._server: Optional[str] = None
+        self.settings = settings_button(lambda: self._server)
+        for widget in (self.line, self.expander, self.question, self.put_in, self.arguments, self.whole, self.no,
+                       self.together, self.settings, self.actions, self.chosen):
             card.append(widget)
         self.append(card)
         self.buttons: List[Gtk.Button] = []
@@ -978,7 +1034,36 @@ class CompactToolRow(tl.OutputRow):
             button.set_sensitive(False)  # at once: one press answers; the owner says when they may be pressed again
         timeline, row = self.timeline, self.row
         if timeline is not None and row is not None:
-            timeline.emit('answer', row.task_id or '', self.said().get('interruptId') or '', {'optionId': option_id})
+            said = self.said()
+            timeline.emit('answer', row.task_id or '', said.get('interruptId') or '',
+                          {'optionId': option_id, **({'together': True} if said.get('group') else {})})
+
+    def _refuse(self, refused: bool) -> None:
+        timeline, row = self.timeline, self.row
+        if timeline is not None and row is not None:
+            timeline.emit('answer', row.task_id or '', self.said().get('interruptId') or '', {'refuse': refused})
+
+    def _draw_group(self, said: dict, waiting: bool, options: Optional[list]) -> Optional[list]:
+        """A call answered with others: its own No while it may be answered here (`options`), and on the last call of them the
+        question of all. Gives the options whose buttons this row has: the group's on its last, none on the others."""
+        group: list = (said.get('group') if waiting else None) or []
+        own = next((each for each in group if each['interruptId'] == said.get('interruptId')), None)
+        self.no.handler_block(self._refusing)  # drawn, not pressed
+        self.no.set_active(own is not None and bool(own['refused']))
+        self.no.handler_unblock(self._refusing)
+        self.no.set_visible(own is not None and options is not None)
+        self.no.set_sensitive(bool(said.get('ready')))
+        last, words = False, ''
+        if own is not None and group[-1] is own:
+            last = True
+            facts = own['fields'].get('metadata') or {}
+            words = plain(group_words(len(group), str(said.get('title') or facts.get('serverTool')),
+                                      str(facts.get('server') or facts.get('serverId'))))
+        self.together.set_text(words)
+        self.together.set_visible(bool(words))
+        self._server = (said.get('facts') or {}).get('serverId') if waiting else None
+        self.settings.set_visible(self._server is not None and (own is None or last))
+        return options if own is None or last else None
 
     def draw(self, fields):
         said = self.said()
@@ -1008,7 +1093,7 @@ class CompactToolRow(tl.OutputRow):
         self.arguments.set_visible(bool(short))
         self.whole.get_child().set_text(whole if cut_off else '')
         self.whole.set_visible(cut_off)
-        options = said.get('options') if waiting else None
+        options = self._draw_group(said, waiting, said.get('options') if waiting else None)
         key = (self.row.id, json.dumps(options))
         if key != self._shown:
             self._shown = key
@@ -1022,8 +1107,12 @@ class CompactToolRow(tl.OutputRow):
                 self._ids.append(option.id)
         ready = bool(said.get('ready'))
         choice = said.get('choice') if waiting else None
-        for button, option_id in zip(self.buttons, self._ids):
-            button.set_sensitive(ready)
+        group = said.get('group') if waiting else None
+        left = sum(not each['refused'] for each in group or ())
+        for button, option_id, option in zip(self.buttons, self._ids, options_of(options)):
+            if group:
+                button.set_label(option_words(option_id, option.name, left))
+            button.set_sensitive(ready and (not group or left > 0 or option.refuses))
             tl.mark(button, option_id == choice)
         self.actions.set_visible(bool(self.buttons))
         chosen = said.get('chosen') if waiting else None

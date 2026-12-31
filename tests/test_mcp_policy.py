@@ -57,6 +57,9 @@ class Owner:
         self.calls.append(tool.real_name)
         return ToolResult(summary=f'{tool.real_name} ran')
 
+    def holds_secret(self, server_id, text):
+        return False  # the server's row marks no value secret
+
 
 def made(owner, real, annotations=None, server=SERVER):
     """An outside tool as the registry holds it: `server__part`, the server's own name kept."""

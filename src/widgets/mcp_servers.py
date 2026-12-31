@@ -247,6 +247,7 @@ class McpServers:
         self.editor: Optional['ServerEditor'] = None
         self.log_view: Optional['LogView'] = None
         self.import_view: Optional['ImportDialog'] = None
+        self._to_tools = False  # whether that is to show its tools
         self.wanted: Optional[str] = None  # the server whose editor opens once the list is read (`show_server`)
         self.closed = False
         self._reading = self._again = False
@@ -309,11 +310,13 @@ class McpServers:
             self.wanted = None
             if self.server(wanted) is not None and self.editor is None:
                 self.open_editor(wanted)
+            if self._to_tools and self.editor is not None and (self.editor.server or {}).get('id') == wanted:
+                self.editor.show_tools()
 
-    def show_server(self, server_id: str) -> None:
-        """Open a server's editor once the list is read anew; the list alone where the server was removed. An editor that is
-        open stays, with what the person typed there."""
-        self.wanted = server_id
+    def show_server(self, server_id: str, tools: bool = False) -> None:
+        """Open a server's editor once the list is read anew, its tools in view with `tools`; the list alone where the server
+        was removed. An editor that is open stays, with what the person typed there."""
+        self.wanted, self._to_tools = server_id, tools
         self.refresh()
 
     def _say(self, words: Optional[str]) -> None:
@@ -729,6 +732,8 @@ class ServerEditor:
         self.owner, self.engine, self.directory = owner, owner.engine, owner.directory
         self.server = server  # as listed; None until a new one is saved
         self.closed = False
+        self._to_tools = False  # its tools are to be brought into view once they are read and the page has come in
+        self._come_in = False
         self.tools: Optional[list] = None  # the saved server's, as `servers/get` gave them; None until read
         self.test_job: Optional[str] = None  # the test under way, or the last one
         self.tested: Optional[str] = None  # the job of the last test that found tools, for saving to accept them
@@ -771,6 +776,7 @@ class ServerEditor:
         self.page = Adw.NavigationPage(title=_('Add Server') if server is None else plain(server['name']),
                                        child=toolbar)
         self.page.connect('hidden', lambda *_args: self.close())
+        self.page.connect('shown', lambda *_args: self._page_shown())
         self._fill()
         self.url.connect('changed', lambda _row: self._address_typed())
         self._transported()
@@ -1926,10 +1932,32 @@ class ServerEditor:
         self._take({key: value for key, value in found.items() if key != 'tools'}, number >= self._fresh)
         self.tools = found['tools']
         self._show_tools()
+        if self._to_tools:
+            self.show_tools()
         self._fill_saved()
         self._draw_connect()
         if self.stage == BROWSER and number >= self._follows:
             self._sign_in_moved()
+
+    def show_tools(self) -> None:
+        """Bring the server's tools into view, each with its When to Ask, now or once they are read and the page has come in
+        (which gives the keyboard's focus to its first control): the focus goes to the first tool, which the page scrolls to."""
+        self._to_tools = self.tools is None or not self._come_in
+        if self._to_tools or not self.tools:
+            return
+        name = self.tools[0]['name']
+
+        def there():
+            row = self.switches.switches.get(name)
+            if not self.closed and row is not None:
+                row.grab_focus()
+            return GLib.SOURCE_REMOVE
+        GLib.idle_add(there)
+
+    def _page_shown(self) -> None:
+        self._come_in = True
+        if self._to_tools:
+            self.show_tools()
 
     @staticmethod
     def is_on(tool: dict) -> bool:

@@ -212,6 +212,9 @@ class OutsideTool(Tool):
         row = store.get(self.server_id)
         return row['trust'] if row is not None else None
 
+    def holds_secret(self, text: str) -> bool:
+        return self.owner.holds_secret(self.server_id, text)
+
     def run(self, args, ctx: ToolContext, cancel) -> ToolResult:
         return self.owner.call(self, args, ctx, cancel)
 
@@ -352,6 +355,20 @@ class OutsideTools:
                 servers.end(server_id, wait=wait, tell=tell)
             except Exception:
                 log.exception('The connection to the MCP server %s could not be ended', server_id)
+
+    def holds_secret(self, server_id: str, text: str) -> bool:
+        """Whether a text has a secret value of the server's in it, or that cannot be told (`client.Servers.holds_secret`):
+        yes or no, never a value. No keyring is read for it. A server whose row marks no value secret has none."""
+        try:
+            row = self.store.get(server_id)
+            if row is None:
+                return True
+            if not client.secret_names(row):
+                return False
+            return self.servers is None or self.servers.holds_secret(row, text)
+        except Exception:
+            log.exception('Whether a text has a secret of the MCP server %s could not be told', server_id)
+            return True
 
     def abandon(self, server_id: str, started: bool = True) -> bool:
         """A run's start of the server was cancelled: its connection is ended where nothing else uses it or waits on

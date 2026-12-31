@@ -72,6 +72,11 @@ cover; a git operation and its fields. What the run sent is shown with each cont
 its code point (`output.visible`), a path or a folder on one line (`visible_line`). A diff is coloured only where
 the terminal takes colour and `NO_COLOR` is not set (`Terminal.colour`), its `+` and `-` kept either way.
 
+**Several calls of one outside tool in one reply** (WP-461, `asked_together`) are one question: the tool and its server once,
+then the calls, each numbered with what it is for, what is put into it and its arguments. **y** allows these calls once,
+**a** for the rest of the run, **n** (or Enter alone) refuses them all, and numbers, with spaces or commas between them,
+refuse those calls alone and allow the others once. A number the list does not have is asked again.
+
 **Several questions in one stretch** (two calls of one reply) are asked in turn and answered in one message, as the
 window answers. An answer of **a** on the first does not answer the second: the daemon's "for this run" covers later
 calls, and a question already open is asked too.
@@ -102,6 +107,7 @@ from gettext import gettext as _
 from gettext import ngettext
 from typing import Optional
 
+from .. import asked_together
 from ..engine import events as ev
 from ..engine import names
 from ..rule_words import covers_folder, covers_folder_words, risk_words, skill_file_words
@@ -867,6 +873,55 @@ def asked_prompt(asked: dict) -> str:
     return _('Your answer [1-{0}, or your own words; Enter = {1}]: ').format(count, recommended(asked) + 1)
 
 
+def _group_key(interrupt) -> Optional[tuple]:
+    """What the questions answered together share (`asked_together.key`), None for one asked alone."""
+    facts = _facts(interrupt)
+    return asked_together.key(interrupt.get('reason'), facts, facts.get('options'))
+
+
+def _numbers(given: str, most: int) -> list:
+    """The numbers of a line that is numbers alone, from 1 to `most`, with spaces or commas between, in order and each once;
+    none for any other line."""
+    words = given.replace(',', ' ').split()
+    if not all(word.isascii() and word.isdigit() and len(word) < 6 and 1 <= int(word) <= most for word in words):
+        return []
+    return sorted({int(word) for word in words})
+
+
+def group_lines(together: list, calls: dict, number: int = 1, total: int = 1, width: int = WIDTH) -> list:
+    """The lines that put several calls of one outside tool as one question (`asked_together`): the tool and its server once,
+    then each call, numbered, with what it is for, what is put into it and its arguments; then the keys. Cleaned, cut and
+    fitted as `question_lines` does."""
+    facts = _facts(together[0])
+    agent = facts.get('agent')
+    message = one_line(asked_together.group_words(
+        len(together), one_line(facts['serverTool'], VALUE_WIDTH), one_line(facts.get('server') or facts['serverId'],
+                                                                        VALUE_WIDTH),
+        one_line(agent.get('name') or '', VALUE_WIDTH) if isinstance(agent, dict) else None), MESSAGE_WIDTH)
+    items = [(f'{PROGRAM}: ', _('Question {0} of {1}: {2}').format(number, total, message) if total > 1 else message)]
+    if facts.get('tool'):
+        items.append((INDENT, _('Tool: {0}').format(one_line(facts['tool']))))
+    if facts.get('risk'):
+        items.append((INDENT, _('Class: {0}').format(class_words(facts['risk']))))
+    cut_any = False
+    for place, interrupt in enumerate(together, 1):
+        ours = _facts(interrupt)
+        items.append((INDENT, f'{place}. {one_line(asked_together.call_words(ours))}'))
+        items += [(BODY, one_line(line, MESSAGE_WIDTH)) for line in put_in_lines(ours)]
+        call = calls.get(interrupt.get('toolCallId'))
+        if call is not None:
+            shown, cut = arguments_shown(call.get('arguments'))
+            items.append((BODY, _('Arguments: {0}').format(shown)))
+            cut_any = cut_any or cut
+    if cut_any:
+        items.append((INDENT, _('(Shortened: --trace shows the whole call.)')))
+    for key, option, words in choices(together[0]):
+        items.append((INDENT, f'{key} = {_("no, none of them") if option == REJECT_ONCE else words}'))
+    items.append((INDENT, f'1-{len(together)} = ' + _('refuse the calls with these numbers, and allow the others once: 2 or '
+                                                    '1 3')))
+    return [line for lead, text in items for line in fitted(lead, text, width)]
+
+
 def put_in_lines(facts: dict) -> list:
     """What is put into the call's text for its handles (WP-451), a line each, as the window's card says it."""
     if not facts.get('putIn'):
@@ -1121,13 +1176,18 @@ class Terminal:
                 self._say(_('The terminal cannot be set to read a line, so nothing is asked and the answer is no.'))
                 return None
             entries = []
-            total = len(asked.interrupts)
-            for number, interrupt in enumerate(asked.interrupts, 1):
-                entry = self._ask(asked, interrupt, number, total)
-                if entry is None:
+            found = asked_together.groups(asked.interrupts, _group_key)
+            for number, together in enumerate(found, 1):
+                if len(together) > 1:
+                    given = self._ask_group(asked, together, number, len(found))
+                else:
+                    entry = self._ask(asked, together[0], number, len(found))
+                    given = None if entry is None else [entry]
+                if given is None:
                     return None
-                entries.append(entry)
-            return entries
+                entries += given
+            order = {interrupt['id']: place for place, interrupt in enumerate(asked.interrupts)}
+            return sorted(entries, key=lambda entry: order[entry['interruptId']])
         finally:
             self.restore()
 
@@ -1156,6 +1216,46 @@ class Terminal:
                 return _GONE
             if asked.poll(POLL_SECONDS):
                 return _OVER
+
+    def _ask_group(self, asked, together: list, number: int, total: int) -> Optional[list]:
+        """Calls answered together, asked as one question: an entry for each, or None once the answer is no longer wanted or
+        the terminal went."""
+        if self._in_front(asked) is not FRONT:
+            return None
+        self._write('\n'.join(group_lines(together, asked.calls, number, total, self.width())) + '\n')
+        offered = choices(together[0])
+        prompt = prompt_line([*offered, (f'1-{len(together)}', '', '')])
+        option = REJECT_ONCE
+        refused: list = []
+        for _try in range(TRIES):
+            line = self._line(asked, prompt)
+            if line is _OVER or line is _GONE:
+                return None
+            if line is None:
+                break
+            if line is not _PART:
+                assert isinstance(line, str)
+                given = line.strip().lower()
+                if not given:
+                    break
+                found = next((each for key, each, _words in offered if key == given), None)
+                if found is not None:
+                    option = found
+                    break
+                numbers = _numbers(given, len(together))
+                if numbers:
+                    option, refused = (ALLOW_ONCE, numbers) if len(numbers) < len(together) else (REJECT_ONCE, [])
+                    break
+            self._say(_('Answer with one of {0}.').format(
+                ', '.join([*(key for key, _option, _words in offered), f'1-{len(together)}'])))
+        else:
+            self._say(_('No answer was understood, so the answer is no.'))
+        words = (_('yes, but not {0}').format(', '.join(str(each) for each in refused)) if refused
+                 else _('no') if option == REJECT_ONCE else _option_words(option, _facts(together[0])))
+        self._say(_('Answered: {0}.').format(words))
+        ids = [interrupt['id'] for interrupt in together]
+        made = asked_together.entries(ids, [ids[each - 1] for each in refused], option)
+        return [ev.resume_entry(each, payload={'optionId': made[each]}) for each in ids]
 
     def _ask(self, asked, interrupt, number: int, total: int) -> Optional[dict]:
         """One question asked and answered: its resume entry, or None once the answer is no longer wanted or the

@@ -130,7 +130,7 @@ from ..sending import check_target
 from ..settings_policy import PLAN_FIRST, WRITE_ASKING
 from ..settings_registry import AGENT_PROMPT, DELEGATING_INSTRUCTIONS, OWN_INSTRUCTIONS, PLANNING_INSTRUCTIONS
 from . import timeline as tl
-from .answering import Answering, compacting, newest, paused
+from .answering import Answering, compacting, follows, group_of, newest, paused
 from .agent_folders import FolderPicker, failed_words
 from .folder_notes import FolderNotes
 from .given_words import OwnWords, ProjectWords, default_line, text_field
@@ -514,6 +514,9 @@ def run_note(reader):
             last = item
     if last is None:
         return None
+    if last.kind == rd.INTERRUPT:
+        together = group_of(reader, last.fields)
+        last = together[0] if together else last  # the others have no card of their own (WP-461)
     if last.kind == rd.INTERRUPT and last.fields.get('reason') == ev.LIMIT:
         said = [figures for figures in said if not figures.get('limit')]  # its question's title says it
     notes = [figures['note'] for figures in said] + planned
@@ -877,6 +880,9 @@ class AgentRows:
             # no second heading, its rows simply follow; after a summary it has its heading again.
             reader = self.reader_of(row)
             return reader is not None and _same_steps(reader, row.id, row.fields)[:1] != [row.id]
+        if row.kind == tl.INTERRUPT:
+            reader = self.reader_of(row)
+            return reader is not None and follows(reader, row.fields)  # drawn on the card of its group's first (WP-461)
         return row.kind == tl.ASSISTANT and (row.id in self.quiet or _quiet(row.fields))
 
     def runs_changed(self) -> None:

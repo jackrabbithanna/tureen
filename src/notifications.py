@@ -28,10 +28,11 @@ import threading
 from concurrent.futures import Future
 from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass
-from gettext import gettext as _
+from gettext import gettext as _, ngettext
 from typing import Any, Callable, Optional
 
 from . import flatpak
+from .asked_together import question_words
 from .engine import events as ev
 from .engine import names
 from .engine import records as rec
@@ -49,6 +50,8 @@ CALL_SECONDS = 2.0
 TOLD_SECONDS = 4 * CALL_SECONDS
 # The most characters of a notice's body.
 BODY = 200
+# The fewest characters of what a call is for, and of each name in its question, that a notice keeps where it is cut to fit.
+CUT_LEAST = 12
 GTK = ('org.gtk.Notifications', '/org/gtk/Notifications', 'org.gtk.Notifications')
 PORTAL = ('org.freedesktop.portal.Desktop', '/org/freedesktop/portal/desktop', 'org.freedesktop.portal.Notification')
 CLASSIC = ('org.freedesktop.Notifications', '/org/freedesktop/Notifications', 'org.freedesktop.Notifications')
@@ -93,7 +96,8 @@ class Question:
     model), not a pause. `closing` is the sequence of the event that asked it, which a later question of the run
     does not share. `ask_client`: the outside client that started the run asks its own user (WP-137). `quick`: a run
     of a quick ask's session, which the quick ask's window shows and nothing else tells of. `started_for`: of an agent an
-    outside client started, the client's name and the agent's (WP-360)."""
+    outside client started, the client's name and the agent's (WP-360). `facts`: Tureen's of the question `words`
+    ask; `more`: how many more questions wait beside it (WP-461)."""
     task_id: str
     session_id: str
     closing: int
@@ -103,6 +107,8 @@ class Question:
     ask_client: bool = False
     quick: bool = False
     started_for: Optional[tuple] = None
+    facts: Optional[dict] = None
+    more: int = 0
 
 
 def question_id(task_id: str, closing: int) -> str:
@@ -130,10 +136,52 @@ def waiting_question(engine, task_id: str) -> Optional[Question]:
     if not asked:
         return None
     request = row['request'] if isinstance(row['request'], dict) else {}
-    words = next((item['message'] for item in asked if item.get('message')), '')
-    return Question(task_id, row['session_id'], row['last_sequence'], words, rec.profile_of(request),
+    first: dict = next((item for item in asked if item.get('message')), {})
+    facts = (first.get('metadata') or {}).get(ev.TUREEN) or {}
+    return Question(task_id, row['session_id'], row['last_sequence'], first.get('message', ''), rec.profile_of(request),
                     request.get('askWindow') is True, rec.asks_client(request), rec.is_quick(request),
-                    rec.started_for(request))
+                    rec.started_for(request), facts, len(asked) - 1)
+
+
+def _cut_question(words: str, facts: Any, room: int) -> str:
+    """The question of an outside server's tool in `room` characters: made again from its parts, of which what the call is
+    for is cut first (a site at its start, as its end says whose it is), then the tool's, the server's and the asking agent's
+    names, so that nothing else of the sentence is; as it is where it is another question, or was asked in another language."""
+    facts = facts if isinstance(facts, dict) else {}
+    subject, server, agent = facts.get('subject'), facts.get('server'), facts.get('agent')
+    if not isinstance(subject, dict) or not isinstance(subject.get('words'), str) or not isinstance(server, str):
+        return words
+    asker = plain(agent.get('name')) if isinstance(agent, dict) else None
+
+    def made(parts: list) -> str:
+        said = question_words(parts[1], parts[2], {'subject': {**subject, 'words': parts[0]}})
+        return said if parts[3] is None else _('Sub-agent {0}: {1}').format(parts[3], said)
+    before, _mark, after = made([subject['words'], '\0', server, asker]).partition('\0')
+    if not (words.startswith(before) and words.endswith(after)):
+        return words
+    parts = [subject['words'], words[len(before):len(words) - len(after)], server, asker]
+    if made(parts) != words:
+        return words
+    for place, least in ((0, CUT_LEAST), (1, CUT_LEAST), (2, CUT_LEAST), (3, CUT_LEAST), (0, 1)):
+        whole = ' '.join((parts[place] or '').strip('…').split())
+        for size in range(len(whole) - 1, least - 1, -1):
+            if len(' '.join(made(parts).split())) <= room:
+                break
+            parts[place] = '…' + whole[-size:] if place == 0 and subject.get('kind') == 'site' else whole[:size] + '…'
+    return made(parts)
+
+
+def _question_body(question: Question) -> str:
+    """A question's words within `BODY` characters, with how many more wait: what is cut to fit is never the number, nor of
+    an outside tool's question anything but its parts (`_cut_question`)."""
+    more = ' ' + ngettext('{0} more question waits.', '{0} more questions wait.', question.more).format(
+        question.more) if question.more > 0 else ''
+    room = BODY - len(more)
+    said = ' '.join(plain(question.words).split())
+    if len(said) > room:
+        said = ' '.join(plain(_cut_question(question.words, question.facts, room)).split())
+    said = said or _('Open Tureen to answer it.')
+    return (said if len(said) <= room else said[:room - 1] + '…') + more
 
 
 def told_of(question: Question) -> bool:
@@ -150,7 +198,7 @@ def question_notice(question: Question) -> Notice:
         client, agent = (_short(name) for name in question.started_for)
         title = _asks_words(client, agent)
     return Notice(question_id(question.task_id, question.closing), title,
-                  _short(question.words) or _('Open Tureen to answer it.'), question.session_id, button=True)
+                  _question_body(question), question.session_id, button=True)
 
 
 def window_run(row: dict) -> bool:

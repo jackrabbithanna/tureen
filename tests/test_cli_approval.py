@@ -1396,6 +1396,70 @@ class TerminalTests(unittest.TestCase):
         self.assertIn('  From outside Tureen: the server files, its tool change\ufffd[2J', lines)
         self.assertIn('outside server files', lines[0])
 
+    def outside_calls(self, *subjects, tool='fetch', first=1, **facts):
+        """Questions of one reply about calls of the tool `tool` of the outside server `files` (WP-461)."""
+        return [dict(interrupt(policy.TERMINAL_OPTIONS, tool=f'files__{tool}', risk='network', serverId='srv-1', server='files',
+                               serverTool=tool, asker='executor', alwaysAsk=False, round='r',
+                               **({'subject': {'kind': 'site', 'words': words}} if words else {}), **facts),
+                     id=f'{tool}-{number}', toolCallId=f'c-{tool}-{number}', message=f'Allow {tool} {number}?')
+                for number, words in enumerate(subjects, first)]
+
+    def test_calls_of_one_outside_tool_are_one_question_answered_by_a_letter_or_by_their_numbers(self):
+        asked = self.outside_calls('gbh.org', 'a\x1b.example', None)
+        calls = {'c-fetch-1': {'name': 'files__fetch', 'arguments': '{"url": "https://gbh.org/a"}'}}
+        self.assertEqual(approver.group_lines(asked, calls, width=200), [
+            'tureen: Allow 3 calls of fetch of the outside server files? This tool comes from outside Tureen.',
+            '  Tool: files__fetch', '  Class: reaches the network', '  1. gbh.org',
+            '    Arguments: {"url": "https://gbh.org/a"}', '  2. a\ufffd.example', '  3. See its arguments',
+            '  y = yes, once', '  a = yes, for the rest of this run', '  n = no, none of them',
+            '  1-3 = refuse the calls with these numbers, and allow the others once: 2 or 1 3'])
+        once, run, no = policy.ALLOW_ONCE, policy.ALLOW_RUN, policy.REJECT_ONCE
+        for typed, given, said in ((b'y\n', [once] * 3, 'yes, once'), (b'a\n', [run, once, once], 'yes, for the rest of this run'),
+                                   (b'n\n', [no] * 3, 'no'), (b'\n', [no] * 3, 'no'), (b'2\n', [once, no, once], 'yes, but not 2'),
+                                   (b'3, 1\n', [no, once, no], 'yes, but not 1, 3'), (b'1 2 3\n', [no] * 3, 'no')):
+            with self.subTest(typed=typed):
+                screen = Screen(self)
+                entries = self.answered(screen, Asking(asked, calls), typed)
+                self.assertEqual([(entry['interruptId'], entry['payload']['optionId']) for entry in entries],
+                                 [(each['id'], option) for each, option in zip(asked, given)])
+                self.assertIn(f'tureen: Answered: {said}.', screen.text())
+
+    def test_a_number_the_list_does_not_have_is_asked_again(self):
+        screen = Screen(self)
+        entries = self.answered(screen, Asking(self.outside_calls('gbh.org', 'example.com')), b'3\n', b'0\n', b'1\n')
+        self.assertIn('Answer with one of y, a, n, 1-2.', screen.text())
+        self.assertEqual([entry['payload']['optionId'] for entry in entries], [policy.REJECT_ONCE, policy.ALLOW_ONCE])
+
+    def test_a_group_counts_as_one_question_beside_others_and_the_entries_keep_the_run_s_order(self):
+        first, last = self.outside_calls('gbh.org', 'example.com')
+        other, = self.outside_calls('example.net', tool='other')
+        screen = Screen(self)
+        entries = self.answered(screen, Asking([first, other, last]), b'2\n', b'n\n')
+        self.assertIn('tureen: Question 1 of 2: Allow 2 calls of fetch', screen.text())
+        self.assertIn('tureen: Question 2 of 2: Allow other 1?', screen.text())
+        self.assertEqual([(entry['interruptId'], entry['payload']['optionId']) for entry in entries],
+                         [('fetch-1', policy.ALLOW_ONCE), ('other-1', policy.REJECT_ONCE), ('fetch-2', policy.REJECT_ONCE)])
+
+    def test_a_group_is_asked_and_then_the_question_that_offers_once_or_no_alone(self):
+        one, two, three = self.outside_calls('gbh.org', 'example.com', 'example.net')
+        alone = interrupt((policy.ALLOW_ONCE, policy.REJECT_ONCE), tool='kit_site', risk='network', asker='executor', alwaysAsk=True)
+        screen = Screen(self)
+        entries = self.answered(screen, Asking([one, alone, two, three]), b'a\n', b'y\n')
+        self.assertIn('tureen: Question 1 of 2: Allow 3 calls of fetch', screen.text())
+        self.assertIn('Question 2 of 2: Allow it?', screen.text())
+        self.assertIn('Your answer [y/n, Enter = n]: ', screen.text())
+        self.assertEqual([entry['payload']['optionId'] for entry in entries],
+                         [policy.ALLOW_RUN, policy.ALLOW_ONCE, policy.ALLOW_ONCE, policy.ALLOW_ONCE])
+
+    def test_questions_with_no_reply_named_are_asked_one_by_one(self):
+        asked = [
+            dict(each, metadata={ev.TUREEN: {key: value for key, value in each['metadata'][ev.TUREEN].items() if key != 'round'}})
+            for each in self.outside_calls(None, None)]
+        screen = Screen(self)
+        entries = self.answered(screen, Asking(asked), b'y\n', b'n\n')
+        self.assertIn('Question 2 of 2: Allow fetch 2?', screen.text())
+        self.assertEqual([entry['payload']['optionId'] for entry in entries], [policy.ALLOW_ONCE, policy.REJECT_ONCE])
+
     def test_what_is_put_in_for_a_handle_is_a_line_each_before_the_arguments(self):
         entries = [{'handle': 'text#3', 'characters': 7744, 'count': 1, 'artifactUrl': 'tureen:artifact/a'},
                    {'handle': 'decision#1', 'path': '.a\x1b[2J', 'characters': 1, 'count': 2,

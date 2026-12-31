@@ -2983,10 +2983,67 @@ msgstr "Impossible de lire les outils de Tureen. Réessayez."
 msgid "Allow {0} to run?"
 msgstr "Autoriser l’exécution de {0} ?"
 
-#: src/tools/executor.py
+#: src/asked_together.py
 #, python-brace-format
 msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
 msgstr "Autoriser l’exécution de {0} du serveur externe {1} ? Cet outil vient de l’extérieur de Tureen."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} of the outside server {1} for {2}? This tool comes from outside Tureen."
+msgstr "Autoriser {0} du serveur externe {1} pour {2} ? Cet outil vient de l’extérieur de Tureen."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} call of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgid_plural "Allow {0} calls of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgstr[0] "Autoriser {0} appel de {1} du serveur externe {2} ? Cet outil vient de l’extérieur de Tureen."
+msgstr[1] "Autoriser {0} appels de {1} du serveur externe {2} ? Cet outil vient de l’extérieur de Tureen."
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} Call"
+msgid_plural "Allow These {0}"
+msgstr[0] "Autoriser {0} appel"
+msgstr[1] "Autoriser ces {0}"
+
+#: src/asked_together.py
+msgid "No to All"
+msgstr "Non à tous"
+
+#. Translators: a text a call is for, in quotation marks.
+#: src/asked_together.py
+#, python-brace-format
+msgid "“{0}”"
+msgstr "« {0} »"
+
+#: src/asked_together.py
+msgid "See its arguments"
+msgstr "Voir ses arguments"
+
+#: src/widgets/approval_card.py
+msgid "When to Ask…"
+msgstr "Quand demander…"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{0} more question waits."
+msgid_plural "{0} more questions wait."
+msgstr[0] "{0} autre question attend."
+msgstr[1] "{0} autres questions attendent."
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "yes, but not {0}"
+msgstr "oui, mais pas {0}"
+
+#: src/cli/approver.py
+msgid "no, none of them"
+msgstr "non, aucun"
+
+#: src/cli/approver.py
+msgid "refuse the calls with these numbers, and allow the others once: 2 or 1 3"
+msgstr "refuser les appels portant ces numéros et autoriser les autres une fois : 2 ou 1 3"
 
 #: src/tools/executor.py
 #, python-brace-format

@@ -2098,6 +2098,11 @@ class ChatTab(Gtk.Box):
             said.update(question=asked.fields.get('message'), interruptId=interrupt_id, facts=asked.fields.get('metadata'),
                         ready=self.answers.may_answer(row.task_id),
                         **chosen(self.answers.choices.get(row.task_id), interrupt_id, options))
+            # One of several calls answered together: the group, its buttons on the last call's row (WP-461).
+            together = self.answers.group(SimpleNamespace(task_id=row.task_id, fields=asked.fields), reader)
+            if together:
+                said.update(together, chosen=together['chosen']
+                            if together['group'][-1]['interruptId'] == interrupt_id else None)
             if state == rd.WAITING and row.task_id == self.task_id:
                 said['options'] = options
         return said

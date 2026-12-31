@@ -328,10 +328,12 @@ from ..called import CALL, NAME as CALLED, called as called_as, fault as form_fa
 from ..cli.output import MARK, clean
 from ..engine import events as ev
 from .. import project_words
+from ..asked_together import question_words
 from ..model_summary import amount as _amount
 from ..settings_registry import MAX_RESULT, MCP_TOOLS, RESULT_SHARE
 from . import commands, handles, paths, policy, questions, running
 from .registry import OS, ToolSet
+from .subject import subject_of
 from .types import (ARTIFACT_KINDS, INFO, NAMED, NETWORK, NEVER_OUTSIDE, READ, READ_FILE, READ_RESOURCE, READ_RESULT, RESOURCE_BYTES, RESOURCE_RULE, RISKS,
                     SENT, WRITE, Asking,
                     Caller, Look, Preview, Risk, RoleUnbound, Tool, ToolContext, ToolError, ToolResult, as_risk, beginning,
@@ -2462,10 +2464,12 @@ class Executor:
         server_id = call.tool.server_id
         risk = verdict.risk
         where = risk.where if risk is not None else None
+        subject: Optional[dict] = None  # what an outside tool's call is for (`subject.subject_of`), as the question names it
         notes: list = []  # sentences after the question, each a line of its own on the card (`notes`: {kind, text})
         if server_id is not None:
-            message = _('Allow {0} of the outside server {1} to run? This tool comes from outside Tureen.').format(
-                title, _server_name(call.tool))
+            subject = subject_of(call.arguments, call.tool.input_schema,
+                                 getattr(call.tool, 'holds_secret', None) or (lambda _text: True))
+            message = question_words(title, _server_name(call.tool), {'subject': subject})
         elif risk is not None and risk.reads is not None:
             server, address = clean(risk.reads.server), risk.reads.address
             if address is None:
@@ -2543,6 +2547,10 @@ class Executor:
                 facts['prefix'] = list(verdict.prefix) if verdict.prefix else None
         if server_id is not None:  # the server and the tool in the server's own words, cleaned
             facts.update({'serverId': server_id, 'server': _server_name(call.tool), 'serverTool': _own_name(call.tool)})
+            # What the question names, compared with nothing; and the reply, by which the calls of one are answered together
+            # (`asked_together`).
+            facts.update({**({'subject': subject} if subject is not None else {}),
+                          **({'round': call.written.round_id} if call.written.round_id else {})})
         if call.confirmed:
             facts['confirmed'] = True  # asked on the risk its tool confirmed
         if call.written.check:

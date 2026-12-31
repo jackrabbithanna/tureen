@@ -269,6 +269,13 @@ def environment(server: dict, secrets, environ) -> dict:
     return made
 
 
+def secret_names(server: dict) -> set:
+    """The names of the values a server's row marks secret, of those it is reached with: its headers over HTTP, its
+    environment over stdio."""
+    part = 'headers' if server.get('transport') == 'http' else 'environment'
+    return {name for name, value in (server.get(part) or {}).items() if value == SECRET}
+
+
 def _unreadable(entry: Any, address: str, seen: set) -> Optional[str]:
     """Why an entry of what a server offers is not taken; None to take it. The words name no address, which may hold a
     sign-in."""
@@ -556,6 +563,11 @@ class BaseConnection:
         self.on_end: Optional[Callable[[], None]] = None  # told once the connection has ended, however it ended
         self._askers: dict = {}  # request id -> the _Asking its server's questions go to
         self._ask_lock = threading.Lock()
+
+    def holds_secret(self, server: dict, text: str) -> bool:
+        """Whether a text has in it a value that `server`, the row now, marks secret; yes as well where this connection does
+        not keep those values, as one over stdio, whose environment is given to its process and not kept."""
+        return bool(secret_names(server))
 
     def _ended_now(self):
         """Tell `on_end` that the connection ended."""
@@ -1686,6 +1698,15 @@ class Servers:
         if found.alive:
             return CONNECTED, None
         return FAILED, str(found.error) if found.error is not None else self._closed(found.server).args[0]
+
+    def holds_secret(self, server: dict, text: str) -> bool:
+        """Whether a text has a secret value of the server's in it, by what its running connection keeps in memory; yes where
+        it has secrets and no connection is there to say."""
+        if not secret_names(server):
+            return False
+        with self._lock:
+            found = self._live.get(server['id']) if server['id'] in self._ready else None
+        return found is None or not found.alive or found.holds_secret(server, text)
 
     def _refuse_stdio(self, server: dict):
         """StartFailed, in words, for a server over stdio where none is started (see the class)."""

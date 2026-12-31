@@ -286,6 +286,8 @@ A call the approval settings or rules do not allow by themselves waits for you o
 
 A call to an address on this computer or your local network is asked about every time: its card says so and offers only **Allow Once** and **No**. Rules made with **Always Allow** and **Never Allow**, for everywhere, are listed and removed in Preferences, on the **Tools** page under **Rules**. The rules of each project are listed there too, under its name (see [Approvals in a project](#approvals-in-a-project)).
 
+Several calls of one outside server's tool in one reply share a card, with a line and a **No** for each (see [When Tureen asks](mcp-client.md#when-tureen-asks)).
+
 When several calls of one turn wait, each card keeps your choice (**Chosen: …**) until every question of the turn has an answer, and then they are sent together. If another window, or the command that started the run, answered first, the card shows that answer.
 
 A question waits for the setting **Approval wait (seconds)** (`approval.wait_seconds`, 300 unless changed, on the **Tools** page of Preferences). Not answered by then, it is closed as **Not answered**, the call is not run, and the run ends: **Stopped: a question about a tool call was not answered.** One question is an exception: whether the host may [search the web](#web-search-by-the-host). Left unanswered, the run goes on without the search.
@@ -708,7 +710,7 @@ Tureen tells the desktop when something needs you or has finished. Four switches
 | **A reply finished** (`notify.reply_finished`) | Off | The same for a chat, decision or image reply |
 | **An agent sends a message** (`notify.agent_message`) | On | An agent tells you something in the middle of its work, with **Send Notification** (see [Tools](#tools)). Switched off, no agent has the tool |
 
-A question's notification, **A Run Waits for an Answer**, goes away once the question is answered or closed. Every notification has one action, **Open**, which shows the session in Tureen. Nothing is approved from a notification: the question is answered on its card. A run that waits for the window is also in the list of [the button beside the menu](chats.md#what-waits-and-what-works), whether or not a notification was sent.
+A question's notification, **A Run Waits for an Answer**, goes away once the question is answered or closed. Where more than one question waits, it gives the first and how many more there are. Every notification has one action, **Open**, which shows the session in Tureen. Nothing is approved from a notification: the question is answered on its card. A run that waits for the window is also in the list of [the button beside the menu](chats.md#what-waits-and-what-works), whether or not a notification was sent.
 
 While a window is open, the window sends the notifications. With no window open, Tureen's background service sends them, and keeps running while a question waits, until it expires. With no notification service on the desktop and no window open, a question nobody can see is closed unanswered at once.
 

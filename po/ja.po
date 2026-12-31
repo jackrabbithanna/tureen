@@ -2866,10 +2866,64 @@ msgstr "Tureen のツールを読み込めませんでした。もう一度お�
 msgid "Allow {0} to run?"
 msgstr "{0} の実行を許可しますか？"
 
-#: src/tools/executor.py
+#: src/asked_together.py
 #, python-brace-format
 msgid "Allow {0} of the outside server {1} to run? This tool comes from outside Tureen."
 msgstr "外部サーバー {1} の {0} の実行を許可しますか？このツールは Tureen の外部から来ています。"
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} of the outside server {1} for {2}? This tool comes from outside Tureen."
+msgstr "外部サーバー {1} の {0} を {2} に対して許可しますか？このツールは Tureen の外部から来ています。"
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} call of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgid_plural "Allow {0} calls of {1} of the outside server {2}? This tool comes from outside Tureen."
+msgstr[0] "外部サーバー {2} の {1} の呼び出し {0} 件を許可しますか？このツールは Tureen の外部から来ています。"
+
+#: src/asked_together.py
+#, python-brace-format
+msgid "Allow {0} Call"
+msgid_plural "Allow These {0}"
+msgstr[0] "これら {0} 件を許可"
+
+#: src/asked_together.py
+msgid "No to All"
+msgstr "すべていいえ"
+
+#. Translators: a text a call is for, in quotation marks.
+#: src/asked_together.py
+#, python-brace-format
+msgid "“{0}”"
+msgstr "「{0}」"
+
+#: src/asked_together.py
+msgid "See its arguments"
+msgstr "引数をご覧ください"
+
+#: src/widgets/approval_card.py
+msgid "When to Ask…"
+msgstr "確認するタイミング…"
+
+#: src/notifications.py
+#, python-brace-format
+msgid "{0} more question waits."
+msgid_plural "{0} more questions wait."
+msgstr[0] "ほかに {0} 件の質問が待っています。"
+
+#: src/cli/approver.py
+#, python-brace-format
+msgid "yes, but not {0}"
+msgstr "はい、ただし {0} を除く"
+
+#: src/cli/approver.py
+msgid "no, none of them"
+msgstr "いいえ、どれも許可しない"
+
+#: src/cli/approver.py
+msgid "refuse the calls with these numbers, and allow the others once: 2 or 1 3"
+msgstr "これらの番号の呼び出しを拒否し、ほかを今回のみ許可: 2 または 1 3"
 
 #: src/tools/executor.py
 #, python-brace-format

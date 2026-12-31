@@ -307,6 +307,8 @@ def web_found(ours: dict) -> Optional[WebFound]:
 SET_CONTEXT_SIZE, SET_CONTEXT_SIZE_TYPE = 'win.context_size', '(ssx)'
 # The window's action that opens Preferences at an outside MCP server's page, by its id (`window.show_server`).
 SERVER_SETTINGS = 'win.server_settings'
+# The same at its tools, each with its When to Ask (WP-461).
+SERVER_TOOLS = 'win.server_tools'
 
 
 class RefusedNotice(Gtk.Box):
@@ -1075,10 +1077,10 @@ def server_start(fields: dict) -> Optional[dict]:
     return found if isinstance(found, dict) else None
 
 
-def open_server(timeline: Gtk.Widget, server_id: str) -> None:
+def open_server(widget: Gtk.Widget, server_id: str, tools: bool = False) -> None:
     """An outside MCP server's settings in Preferences, by the window's action (`window.show_server`): what a timeline's
-    owner does at `open-server`."""
-    timeline.activate_action(SERVER_SETTINGS, GLib.Variant('s', server_id))
+    owner does at `open-server`; with `tools`, at its tools (a question's When to Ask…)."""
+    widget.activate_action(SERVER_TOOLS if tools else SERVER_SETTINGS, GLib.Variant('s', server_id))
 
 
 def server_asked(fields: dict) -> Optional[dict]:
