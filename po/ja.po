@@ -3071,6 +3071,11 @@ msgstr "{0} という名前のツールはありません。"
 msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
 msgstr "ツール {0} は外部 MCP サーバー {1} のもので、読み取り専用と示されていないため、変更を加える可能性があります。チャットはそれを行いません。このようなツールはチャットではなく、エージェントセクションのエージェントの実行で動作します。"
 
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent run, in the Agents section."
+msgstr "ツール {0} は外部 MCP サーバー {1} のもので、読み取り専用と示されていません。何も変更しないとわかっている場合は、設定の「MCP サーバー」でチャット用に信頼してください。または、エージェントセクションのエージェントの実行で使ってください。"
+
 #: src/tools/mcp.py
 #, python-brace-format
 msgid "The outside tool {0} is switched off in Preferences."
@@ -3228,6 +3233,23 @@ msgstr "{0} を指定していますが、Tureen はこれを確認できませ�
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "エージェントの実行でのみ: そのサーバーは読み取り専用と示していません。"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. Review it for chats or use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. Review them for chats or use them in Agents."
+msgstr[0] "サーバーはこれらのツールを読み取り専用と示していません。チャット用に確認するか、「エージェント」で使ってください。"
+
+#: src/widgets/tool_switches.py
+msgid "Trusted by you for chats"
+msgstr "チャット用にあなたが信頼済み"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run until you trust it for chats: its server does not mark it read-only."
+msgstr "チャット用に信頼するまではエージェントの実行でのみ: そのサーバーは読み取り専用と示していません。"
+
+#: src/widgets/tool_switches.py
+msgid "Review Tools…"
+msgstr "ツールを確認…"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
@@ -11630,6 +11652,59 @@ msgid "This setting controls approval prompts. Choosing Allow Without Asking won
 msgstr "この設定は承認の確認を制御します。「確認せずに許可」を選んでも、ツールがチャットで使えるようにはなりません。"
 
 #: src/widgets/mcp_servers.py
+msgid "Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings."
+msgstr "承認後、サーバーが何も示していないツールは、このサーバーの設定の「ツール」でチャット用に確認できます。"
+
+#: src/widgets/mcp_servers.py
+msgid "Marked read-only by the server"
+msgstr "サーバーが読み取り専用と示しています"
+
+#: src/widgets/mcp_servers.py
+msgid "Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "チャットでは使えません: サーバーは変更を加える可能性があると示しているか、Tureen が読み取れない形で示しています。"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust as Read-Only in Chats"
+msgstr "チャットで読み取り専用として信頼"
+
+#: src/widgets/mcp_servers.py
+msgid "Turn on the tool and its server first."
+msgstr "先にツールとそのサーバーをオンにしてください。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as read-only in chats"
+msgstr "チャットで {0} を読み取り専用として信頼"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network."
+msgstr "{server} の {tool} は、何も変更しないとわかっている場合にのみ信頼してください。Tureen はこれを強制できません。このツールはネットワーク経由でデータを送信できます。"
+
+#: src/widgets/mcp_servers.py
+msgid "The server’s description, as you accepted it:"
+msgstr "あなたが承認したサーバーの説明:"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally ask you first. When to Ask is “{0}”."
+msgstr "チャットでの呼び出しは通常、先にあなたに確認します。「確認するタイミング」は「{0}」です。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally run without asking you. When to Ask is “{0}”."
+msgstr "チャットでの呼び出しは通常、あなたに確認せずに実行されます。「確認するタイミング」は「{0}」です。"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as Read-Only in Chats?"
+msgstr "チャットで {0} を読み取り専用として信頼しますか?"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust for Chats"
+msgstr "チャット用に信頼"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "必須"
 
@@ -18567,6 +18642,18 @@ msgstr "クライアント ID は 1 行の文字、数字、記号で、前後�
 #: src/mcp_servers.py
 msgid "A client secret goes with a client id."
 msgstr "クライアントシークレットにはクライアント ID が必要です。"
+
+#: src/mcp_servers.py
+msgid "This tool changed since the page showed it. Look at it again before you trust it for chats."
+msgstr "このツールはページに表示された後に変更されました。チャット用に信頼する前に、もう一度確認してください。"
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or Tureen cannot use it."
+msgstr "このツールは今はチャット用に信頼できません: ツールまたはそのサーバーがオフか、承認されていないか、Tureen が使用できません。"
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats: its server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "このツールはチャット用に信頼できません: サーバーは変更を加える可能性があると示しているか、Tureen が読み取れない形で示しています。"
 
 #: src/engine/servers.py
 msgid "No secret is kept for this client id; enter it."

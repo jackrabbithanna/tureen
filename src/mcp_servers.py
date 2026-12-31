@@ -42,6 +42,12 @@ A tool in the list is new while the user has accepted none of it, and changed wh
 was accepted. Accepting a tool leaves its switch as the user set it: a tool switched off stays off, and one with no
 switch of its own is on once accepted. Turning a tool on accepts it (decision 3), which is the engine's to do.
 
+**Trusted for chats** (step 24, WP-463): the fingerprint of a tool the person trusts as read-only in chats (`trusted`, None for
+none; `trust_for_chats`), where its server says nothing of it (`tools.types.chat_use`). It is not the tool's trust level, which
+says when to ask. It holds for the one definition the person accepted and looked at: the first list that gives another takes
+it away, in the same transaction, so that the old definition come back is not trusted, nor the new one accepted. It goes with
+the tool's row, and neither the servers' export nor the settings file has it.
+
 **In the Flatpak** (CF4) no server is started over stdio (`flatpak`). Callers write on the writer thread. A rule
 removed with a server is told through the settings store, as `rule_store` tells its own.
 """
@@ -59,12 +65,16 @@ from urllib.parse import urlsplit
 from .mcp_import import NAME, NAME_LENGTH, RESERVED
 from .settings_store import SET_BY, SettingsChange
 from .store_common import Repository
+from .tools.types import TRUSTED, UNMARKED, kept_chat_use
 
 TRANSPORTS = ('stdio', 'http')
 TRUST = ('ask', 'ask_writes', 'never_ask')
 # A name: letters and digits, with single hyphens or underscores between them, so that `__` in `server__tool` is
 # always the join (`mcp_import.NAME`). At most 32 characters, which leaves the tool's part 30 of the 64 a provider takes.
 SECRET = {'secret': True}
+# Why a tool was not trusted for chats: it cannot be used now (not listed, not accepted, not readable, or it or its server is
+# off); it is not the definition the person looked at; its server does say whether it is read-only.
+UNAVAILABLE, STALE, INELIGIBLE = TRUST_REFUSED = ('unavailable', 'stale', 'ineligible')
 # The environment values a stdio server's row may not set, since each changes which program runs, or what it loads
 # into itself, rather than what the server does (C19). From goose (block/goose v1.1.0,
 # crates/goose/src/agents/extension.rs, `DISALLOWED_KEYS`), its names for Linux and macOS: the dynamic linker's, and
@@ -109,7 +119,7 @@ MOST_CONTAINED = 16
 PROGRAM = ('command', 'arguments', 'url')
 
 # `registered` is the part of its registered name each tool keeps, unique within its server; `accepted_definition` the
-# definition the user accepted, beside its fingerprint.
+# definition the user accepted, beside its fingerprint. Version 47 makes the table so; `TRUSTED_MIGRATION` adds the last column.
 TOOL_LIST = '''CREATE TABLE mcp_server_tool_list(
     server_id TEXT NOT NULL REFERENCES mcp_servers(id) ON DELETE CASCADE,
     tool TEXT NOT NULL,
@@ -122,6 +132,8 @@ TOOL_LIST = '''CREATE TABLE mcp_server_tool_list(
     registered TEXT,
     accepted_definition TEXT,
     PRIMARY KEY(server_id, tool)) WITHOUT ROWID'''
+# Version 64: the fingerprint of a tool the person trusts as read-only in chats; none for those there are.
+TRUSTED_MIGRATION = 'ALTER TABLE mcp_server_tool_list ADD COLUMN trusted TEXT;'
 TOOL_LIST_INDEX = ('CREATE UNIQUE INDEX mcp_server_tool_list_registered '
                    'ON mcp_server_tool_list(server_id, registered)')
 # A registered name's length at most, and the join of its server's name and its part.
@@ -167,6 +179,14 @@ class ServerRefused(ValueError):
 
 class ServerNotFound(KeyError):
     """No server of that id."""
+
+
+class TrustRefused(ValueError):
+    """A tool that cannot be trusted for chats as asked: the words say why, `code` is one of `TRUST_REFUSED`."""
+
+    def __init__(self, message: str, code: str):
+        super().__init__(message)
+        self.code = code
 
 
 def _name(name) -> str:
@@ -516,17 +536,56 @@ class McpServerDatabase(Repository):
         """The server's tools as last read, by name: each with its `definition`, `fingerprint`, the `accepted`
         fingerprint (None for none), `left_out` (why the registry left it out, a code of `tools.mcp.LEFT_OUT`, or
         None), `registered` (the part of its registered name, see the module), `read_at`, `accepted_at` and its
-        `mark`: `new`, `changed`, or None once what was read is what was accepted."""
+        `mark`: `new`, `changed`, or None once what was read is what was accepted; and `trusted`, the fingerprint the
+        person trusts for chats, or None."""
         with self._get_conn() as conn:
             rows = conn.execute('SELECT * FROM mcp_server_tool_list WHERE server_id=? ORDER BY tool',
                                 (server_id,)).fetchall()
         return [_tool(row) for row in rows]
 
+    def kept_tool(self, server_id: str, tool: str) -> Optional[dict]:
+        """One tool of `tool_list`; None where the server's list has none of that name."""
+        with self._get_conn() as conn:
+            row = conn.execute('SELECT * FROM mcp_server_tool_list WHERE server_id=? AND tool=?',
+                               (server_id, tool)).fetchone()
+        return _tool(row) if row is not None else None
+
+    def trust_for_chats(self, server_id: str, tool: str, fingerprint: str, trusted: bool) -> None:
+        """Trust the tool, whose definition of that `fingerprint` the person looked at, as read-only in chats, or no longer
+        (see the module). To trust, checked in the write's own transaction, TrustRefused where it cannot be; to take it back is
+        never refused, whatever the tool is by now. ServerNotFound for no such server."""
+        with self._get_conn() as conn:
+            conn.execute('BEGIN IMMEDIATE')
+            server = conn.execute('SELECT is_enabled FROM mcp_servers WHERE id=?', (server_id,)).fetchone()
+            if server is None:
+                raise ServerNotFound(server_id)
+            if trusted:
+                self._may_trust(conn, server_id, bool(server[0]), tool, fingerprint)
+            conn.execute('UPDATE mcp_server_tool_list SET trusted=? WHERE server_id=? AND tool=?',
+                         (fingerprint if trusted else None, server_id, tool))
+            conn.commit()
+
+    @staticmethod
+    def _may_trust(conn, server_id: str, on: bool, tool: str, fingerprint: str) -> None:
+        row = conn.execute('SELECT * FROM mcp_server_tool_list WHERE server_id=? AND tool=?', (server_id, tool)).fetchone()
+        kept = _tool(row) if row is not None else None
+        if kept is not None and (kept['fingerprint'] != fingerprint or kept['accepted'] not in (None, fingerprint)):
+            raise TrustRefused(_('This tool changed since the page showed it. Look at it again before you trust it for '
+                                 'chats.'), STALE)
+        off = conn.execute('SELECT 1 FROM mcp_server_tools WHERE server_id=? AND tool=? AND is_enabled=0',
+                           (server_id, tool)).fetchone() is not None
+        if kept is None or kept['accepted'] is None or kept['left_out'] is not None or off or not on:
+            raise TrustRefused(_('This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or '
+                                 'Tureen cannot use it.'), UNAVAILABLE)
+        if kept_chat_use(kept) not in (UNMARKED, TRUSTED):
+            raise TrustRefused(_('This tool cannot be trusted for chats: its server says that it may change things, or says '
+                                 'it in a way Tureen can’t read.'), INELIGIBLE)
+
     def keep_tool_list(self, server_id: str, tools: dict, at: Optional[float] = None) -> None:
         """Keep the list a server gave, in place of the one before: `tools` from each tool's name to (its definition,
         its fingerprint). A tool kept before keeps what was accepted of it and its registered name, and is no longer
-        left out; a new one is given its name (see the module); a tool no longer listed is dropped. ServerNotFound
-        for no such server."""
+        left out; one whose fingerprint is another is no longer trusted for chats; a new one is given its name (see the
+        module); a tool no longer listed is dropped. ServerNotFound for no such server."""
         at = time.time() if at is None else at
         with self._get_conn() as conn:
             conn.execute('BEGIN IMMEDIATE')
@@ -545,7 +604,8 @@ class McpServerDatabase(Repository):
             conn.execute('''INSERT INTO mcp_server_tool_list(server_id, tool, definition, fingerprint, read_at)
                             VALUES (?, ?, ?, ?, ?) ON CONFLICT(server_id, tool) DO UPDATE SET
                             definition=excluded.definition, fingerprint=excluded.fingerprint, left_out=NULL,
-                            read_at=excluded.read_at''',
+                            read_at=excluded.read_at, trusted=CASE WHEN mcp_server_tool_list.fingerprint=excluded.fingerprint
+                            THEN mcp_server_tool_list.trusted END''',
                          (server_id, tool, _text(definition), fingerprint, at))
         _fit_names(conn, server_id, server[0])
 

@@ -13,7 +13,7 @@ from gi.repository import Adw
 from src.credentials import ABSENT, LOCKED
 from test_mcp_client_forms import tool
 from test_mcp_client_http import Harness
-from test_mcp_servers_page import WAIT
+from test_mcp_servers_page import LATER, WAIT
 from test_mcp_sign_in import open_page
 from test_mcp_sign_in_calls import Site
 from test_mcp_sign_in_page import PageCase, texts
@@ -154,9 +154,9 @@ class WholeWayTests(ConnectCase):
         read_only = {'readOnlyHint': True}
         for name, tools, line in (
                 ('none', [tool('look'), tool('add', annotations={'readOnlyHint': False})],
-                 'The server hasn’t marked these tools read-only. You can use them in Agents.'),
+                 'The server hasn’t marked these tools read-only. You can use them in Agents.' + LATER),
                 ('some', [tool('look', annotations=read_only), tool('see', annotations=read_only), tool('add')],
-                 'The server marks 2 of 3 tools read-only for chats.'),
+                 'The server marks 2 of 3 tools read-only for chats.' + LATER),
                 ('all', [tool('look', annotations=read_only), tool('see', annotations=read_only)], None),
                 ('empty', [], None)):
             with self.subTest(name=name):
@@ -182,7 +182,8 @@ class WholeWayTests(ConnectCase):
         self.assertEqual((self.stands(editor), self.line(editor)), ((ASKS, 'Saved.'), None))
         self.reply(asking.dialog, 'open')
         self.until_stands(editor, *FOUND)
-        self.assertEqual(self.line(editor), 'The server hasn’t marked this tool read-only. You can use it in Agents.')
+        self.assertEqual(self.line(editor), 'The server hasn’t marked this tool read-only. You can use it in Agents.'
+                         + LATER)
         # Another address, at which nothing answers: what was found goes, its line too.
         editor.url.set_text('http://127.0.0.1:9/mcp')
         pump_until(lambda: self.buttons(editor) == ['Connect'], timeout=WAIT)

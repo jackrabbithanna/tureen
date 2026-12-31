@@ -5,7 +5,7 @@ finds one, and `call_tool`, which calls it (WP-454, step 24).
 **Over the limit** (`over`, counted among the outside tools the run's set switches on as it starts), the run's set
 holds every chosen outside tool back (`ToolSet.searching`): each stays callable, under the same policy as any outside
 call, but its definition is not offered. `find_tools` takes words and gives back the best matches among the run's
-chosen outside tools alone, those of servers left out excepted (and, in a chat, those its server marks read-only):
+chosen outside tools alone, those of servers left out excepted (and, in a chat, those it may use, `types.chat_use`):
 their names, descriptions and input schemas, at most `MOST`, and no more than three quarters of what the calling model
 reads of a result (`found_bytes`), with room for the summary. A definition that does not fit beside the others is given
 by its name and as much of its description as fits, and the model asks again by that name alone for its parameters; one
@@ -243,13 +243,13 @@ TAKEN: dict = {**INPUT, 'properties': {'query': INPUT['properties']['query'], 'l
 
 
 class FindTools(Tool):
-    """`find_tools` over one run's chosen outside tools (`pool`)."""
+    """`find_tools` over one run's chosen outside tools `tools`; in a `chat`, those it may use as it asks (`pool`)."""
     name = NAME
     input_schema = INPUT
     read_only = True
 
-    def __init__(self, pool: Iterable[Tool]):
-        self.pool = list(pool)
+    def __init__(self, tools: Iterable[Tool], chat: bool = False):
+        self.tools, self.chat = list(tools), chat
         self.title = _('Find Tools')
         self.description = (
             'Finds tools of the outside MCP servers you may use in this run, too many to list here. Give words for what '
@@ -258,12 +258,17 @@ class FindTools(Tool):
         self._stored: dict = {}  # a tool's name: the handle of its definition, stored once
         self._lock = threading.Lock()
 
+    @property
+    def pool(self) -> list:
+        return [tool for tool in self.tools if not self.chat or chat_may_choose(tool)]
+
     def risk(self, args: dict, ctx: ToolContext) -> str:
         return READ
 
     def run(self, args: dict, ctx: ToolContext, cancel: Any) -> ToolResult:
-        alone = only(args['query'], self.pool)
-        every = matching(args['query'], self.pool) if alone is None else [alone]
+        pool = self.pool
+        alone = only(args['query'], pool)
+        every = matching(args['query'], pool) if alone is None else [alone]
         matched = every[:min(int(args.get('limit') or MOST), MOST)]
         past = len(every) - len(matched)
         if not matched:
@@ -446,12 +451,12 @@ def _found_words(shown: list, matched: int, cut: bool, handle: Optional[str], li
 
 def searching(tools: ToolSet, search: bool, chat: bool = False) -> ToolSet:
     """The run's set as it is offered: where `search` (`over`), its outside tools held back and, last, `find_tools` added,
-    finding among them (in a chat, among those their server marks read-only), and `call_tool`; else `tools` as it is."""
-    if not search:
-        return tools
+    finding among them (in a chat, among those it may use), and `call_tool`; else `tools` as it is, but in a chat with those
+    it may not use held back: such a call is known, and the policy refuses it."""
     chosen = [tool for tool in map(tools.get, tools.names()) if tool is not None and is_outside(tool)]
-    pool = [tool for tool in chosen if not chat or chat_may_choose(tool)]
-    finder = FindTools(pool)
+    if not search:
+        return tools.holding(tool.name for tool in chosen if not chat_may_choose(tool)) if chat else tools
+    finder = FindTools(chosen, chat)
     caller = CallTool(finder)
     return tools.searching(finder, schema_validator(TAKEN), [tool.name for tool in chosen], SOURCE).adding(
         [caller], {CALL: schema_validator(caller.input_schema)}, SOURCE)

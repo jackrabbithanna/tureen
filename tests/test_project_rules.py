@@ -102,8 +102,8 @@ class TableTests(StoreCase):
             conn.commit()
         db.close()
         upgraded = self.open()
-        self.assertEqual((upgraded.upgraded_from, self.version(self.path), SCHEMA_VERSION), (59, 63, 63))
-        self.assertEqual(len(list(self.folder.glob('*.pre-v63-*.bak'))), 1)
+        self.assertEqual((upgraded.upgraded_from, self.version(self.path), SCHEMA_VERSION), (59, 64, 64))
+        self.assertEqual(len(list(self.folder.glob('*.pre-v64-*.bak'))), 1)
         self.assertEqual((upgraded.rules.rules(), len(kept)), (kept, 10))
         self.assertEqual([(rule['last_used_at'], rule['project_id'], rule['folders']) for rule in kept if rule['id'] in (1, 4, 7)],
                          [(2000.0, None, None)] * 3)

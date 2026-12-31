@@ -3170,6 +3170,11 @@ msgstr "Hakuna zana inayoitwa {0}."
 msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
 msgstr "Zana {0} inatoka kwenye seva ya nje ya MCP {1}, ambayo haiiweki alama ya kusoma tu, kwa hivyo inaweza kubadilisha mambo, jambo ambalo gumzo halifanyi. Zana kama hizo huendeshwa katika uendeshaji wa wakala, katika sehemu ya Mawakala, si katika gumzo."
 
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent run, in the Agents section."
+msgstr "Zana {0} inatoka kwenye seva ya nje ya MCP {1}, ambayo haiiweki alama ya kusoma tu. Ikiwa unajua kwamba haibadilishi chochote, iamini kwa mazungumzo katika Mapendeleo, chini ya Seva za MCP; au itumie katika uendeshaji wa wakala, katika sehemu ya Mawakala."
+
 #: src/tools/mcp.py
 #, python-brace-format
 msgid "The outside tool {0} is switched off in Preferences."
@@ -3329,6 +3334,24 @@ msgstr "Inataja {0}, ambayo Tureen haiwezi kukagua."
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "Katika uendeshaji wa wakala tu: seva yake haiiweki alama ya kusoma tu."
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. Review it for chats or use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. Review them for chats or use them in Agents."
+msgstr[0] "Seva haijaiweka zana hii alama ya kusoma tu. Ikague kwa mazungumzo au itumie katika Mawakala."
+msgstr[1] "Seva haijaziweka zana hizi alama ya kusoma tu. Zikague kwa mazungumzo au zitumie katika Mawakala."
+
+#: src/widgets/tool_switches.py
+msgid "Trusted by you for chats"
+msgstr "Umeiamini kwa mazungumzo"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run until you trust it for chats: its server does not mark it read-only."
+msgstr "Katika uendeshaji wa wakala tu hadi uiamini kwa mazungumzo: seva yake haiiweki alama ya kusoma tu."
+
+#: src/widgets/tool_switches.py
+msgid "Review Tools…"
+msgstr "Kagua Zana…"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
@@ -11866,6 +11889,59 @@ msgid "This setting controls approval prompts. Choosing Allow Without Asking won
 msgstr "Mpangilio huu unadhibiti maombi ya idhini. Kuchagua “Ruhusu bila kuuliza” hakufanyi zana ipatikane katika mazungumzo."
 
 #: src/widgets/mcp_servers.py
+msgid "Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings."
+msgstr "Zikishakubaliwa, zana ambazo seva haisemi lolote kuzihusu zinaweza kukaguliwa kwa mazungumzo chini ya Zana, katika mipangilio ya seva hii."
+
+#: src/widgets/mcp_servers.py
+msgid "Marked read-only by the server"
+msgstr "Imewekwa alama ya kusoma tu na seva"
+
+#: src/widgets/mcp_servers.py
+msgid "Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Haipatikani katika mazungumzo: seva inasema kwamba inaweza kubadilisha mambo, au inasema kwa njia ambayo Tureen haiwezi kusoma."
+
+#: src/widgets/mcp_servers.py
+msgid "Trust as Read-Only in Chats"
+msgstr "Iamini kuwa ya kusoma tu katika mazungumzo"
+
+#: src/widgets/mcp_servers.py
+msgid "Turn on the tool and its server first."
+msgstr "Washa zana na seva yake kwanza."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as read-only in chats"
+msgstr "Iamini {0} kuwa ya kusoma tu katika mazungumzo"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network."
+msgstr "Iamini {tool} ya {server} ikiwa tu unajua haitabadilisha chochote. Tureen haiwezi kulazimisha hili. Zana inaweza kutuma data kupitia mtandao."
+
+#: src/widgets/mcp_servers.py
+msgid "The server’s description, as you accepted it:"
+msgstr "Maelezo ya seva, kama ulivyoyakubali:"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally ask you first. When to Ask is “{0}”."
+msgstr "Mwito katika mazungumzo kwa kawaida utakuuliza kwanza. “Wakati wa kuuliza” ni “{0}”."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally run without asking you. When to Ask is “{0}”."
+msgstr "Mwito katika mazungumzo kwa kawaida utaendeshwa bila kukuuliza. “Wakati wa kuuliza” ni “{0}”."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as Read-Only in Chats?"
+msgstr "Uiamini {0} kuwa ya kusoma tu katika mazungumzo?"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust for Chats"
+msgstr "Iamini kwa Mazungumzo"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "Inahitajika"
 
@@ -18867,6 +18943,18 @@ msgstr "Kitambulisho cha mteja ni herufi, tarakimu na alama kwenye mstari mmoja,
 #: src/mcp_servers.py
 msgid "A client secret goes with a client id."
 msgstr "Siri ya mteja huenda na kitambulisho cha mteja."
+
+#: src/mcp_servers.py
+msgid "This tool changed since the page showed it. Look at it again before you trust it for chats."
+msgstr "Zana hii imebadilika tangu ukurasa uionyeshe. Iangalie tena kabla ya kuiamini kwa mazungumzo."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or Tureen cannot use it."
+msgstr "Zana hii haiwezi kuaminiwa kwa mazungumzo sasa: yenyewe au seva yake imezimwa, haijakubaliwa, au Tureen haiwezi kuitumia."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats: its server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Zana hii haiwezi kuaminiwa kwa mazungumzo: seva yake inasema kwamba inaweza kubadilisha mambo, au inasema kwa njia ambayo Tureen haiwezi kusoma."
 
 #: src/engine/servers.py
 msgid "No secret is kept for this client id; enter it."

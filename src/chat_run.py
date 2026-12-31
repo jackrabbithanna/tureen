@@ -71,7 +71,7 @@ from .tools import host_search
 from .tools.executor import released
 from .tools.registry import HOST
 from .tools.tureen import GENERATE_TEXT, search
-from .tools.types import IMAGE_SHOWN, READ_DOCUMENT, READ_RESOURCE, Caller, chat_may_choose
+from .tools.types import IMAGE_SHOWN, READ_DOCUMENT, READ_RESOURCE, UNACCEPTED, UNMARKED, Caller, chat_may_choose
 
 log = logging.getLogger(__name__)
 
@@ -2153,11 +2153,19 @@ class ChatKind(RunKind):
         for name in names:
             if name in manual:
                 return _('A manual tool has the name of one of Tureen’s tools: {0}.').format(name)
-        # An outside tool its server does not mark read-only is never a chat's (decision 2 of step 6), however
-        # the request came to name it: said in the words its call would be refused in (WP-155).
+        # An outside tool its server does not mark read-only is a chat's only where its server says nothing of it and the
+        # person trusts it for chats (decision 2 of step 6, WP-463), however the request came to name it.
         for name in names:
             tool = self.app.tools.get(name)
             if tool is not None and not chat_may_choose(tool):
+                use = tool.chat_use()
+                if use == UNACCEPTED:
+                    return _('The outside tool {0} is not accepted: it is new or changed, and waits to be looked at in '
+                             'Preferences.').format(name)
+                if use == UNMARKED:
+                    return _('The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you '
+                             'know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use '
+                             'it in an agent run, in the Agents section.').format(name, tool.server_name)
                 return _('The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it '
                          'may change things, which a chat does not do. Such tools run in an agent run, in the Agents '
                          'section, not in a chat.').format(name, getattr(tool, 'server_name', None) or tool.server_id)
@@ -2213,8 +2221,8 @@ class ChatKind(RunKind):
         settings = settings_from_record(record)
         wire, knowledge = settings.wire, settings.view.knowledge
         tools = self._tool_set(record)
-        # Over the most outside tools a run may send, they are held back and the model finds among them, those
-        # their server marks read-only alone (`tools.finding`).
+        # Over the most outside tools a run may send, they are held back and the model finds among them, those a chat
+        # may use alone (`tools.finding`).
         search = finding.over(tools, context.settings)
         question = starting.answered(context)
         # A round answered in part and cancelled: what was given is kept, and the model is asked nothing.

@@ -437,14 +437,49 @@ class Caller:
     plan_search: bool = False  # the host's search permit needs the plan's terms
 
 
+# Whether a chat may use an outside server's tool, and why (`chat_use`): its server marks it read-only; its server says
+# nothing of it and the person trusts it as read-only for chats. Or why not: its server says nothing and the person has not
+# trusted it, which they may; its server says it is not read-only or that it destroys, or says it in no form Tureen reads,
+# which nobody may override; it is not accepted as it now is.
+MARKED, TRUSTED, UNMARKED, REFUSED, UNACCEPTED = 'marked', 'trusted', 'unmarked', 'refused', 'unaccepted'
+CHAT_USES = (MARKED, TRUSTED, UNMARKED, REFUSED, UNACCEPTED)
+
+
+def chat_use(definition: Any, fingerprint: Optional[str], accepted: Optional[str], trusted: Optional[str]) -> str:
+    """Whether a chat may use an outside tool, and why (one of `CHAT_USES`), from its `definition` as last read, that
+    definition's `fingerprint`, the one the person `accepted` and the one they `trusted` for chats (step 24, WP-463). The
+    one place that decides it. A null says nothing, as `client.fingerprint` has it."""
+    if fingerprint is None or accepted != fingerprint:
+        return UNACCEPTED
+    annotations = definition.get('annotations') if isinstance(definition, Mapping) else False
+    if annotations is None:
+        annotations = {}
+    if not isinstance(annotations, Mapping):
+        return REFUSED
+    reads, destroys = annotations.get('readOnlyHint'), annotations.get('destructiveHint')
+    if reads is not None:
+        return MARKED if reads is True else REFUSED
+    if destroys is not None and destroys is not False:
+        return REFUSED
+    return TRUSTED if trusted == accepted else UNMARKED
+
+
+def kept_chat_use(kept: Mapping, accepted: bool = False) -> str:
+    """`chat_use` of a tool as the server list keeps it (`McpServerDatabase.tool_list`); with `accepted`, as it would be were
+    it accepted as it now is."""
+    return chat_use(kept['definition'], kept['fingerprint'], kept['fingerprint'] if accepted else kept['accepted'],
+                    kept['trusted'])
+
+
 def chat_may_choose(tool: Any) -> bool:
     """Whether a chat may choose `tool`, a registered tool or its entry in `tools/list`: any of Tureen's own, and an outside
-    server's only where its server marks it read-only (decision 2 of step 6). The one place that says so: what a chat's
-    request is refused for, its switches, what `find_tools` finds in it and what it is told is switched off go by it."""
+    server's only as `chat_use` says, asked of the store now for a tool (`tools.mcp.OutsideTool.chat_use`) and given in the
+    entry (`outside.chat`). What a chat's request is refused for, its switches, what it is offered and `find_tools` finds in
+    it, what it is told is switched off and the class of its calls go by it."""
     if isinstance(tool, Mapping):
         outside = tool.get('outside')
-        return not isinstance(outside, Mapping) or bool(outside.get('readOnly'))
-    return getattr(tool, 'server_id', None) is None or bool(getattr(tool, 'read_only_hint', False))
+        return not isinstance(outside, Mapping) or outside.get('chat') in (MARKED, TRUSTED)
+    return getattr(tool, 'server_id', None) is None or tool.chat_use() in (MARKED, TRUSTED)
 
 
 @dataclass
@@ -479,6 +514,9 @@ class ToolContext:
     place of the one before and is kept for a tool of `Tool.live_output` alone. With a reply go `thinking`, whether the
     model has only reasoned so far, and `last` on its end. It may be called from any thread, and as often as the tool
     likes: what reaches the run's log is thinned.
+
+    `kind` is the run's kind (`chat`, `agent`, `recipe`, `tool`): an outside tool's class in a chat goes by whether a chat
+    may use it, and in any other run by its server's mark alone (`tools.mcp.OutsideTool.risk`).
 
     `folders` are the run's folders (`paths.Folders`): its working folder, the granted folders it may reach with their
     trust levels, and Tureen's own folders; `folders.where(path)` says where a path lies. The executor fills it from
@@ -550,6 +588,7 @@ class ToolContext:
     commands: Any = None  # the run's kept commands as this agent reaches them (`tools.running.Commands`)
     reads_results: bool = False  # the run has `read_result` on
     reads_resources: bool = False  # the run has `read_resource` on
+    kind: Optional[str] = None  # the run's kind
     result_bytes: Optional[int] = None  # the most the calling model reads of one result, in bytes
     context_known: bool = False  # `result_bytes` follows a context the calling model is known to be loaded with
     planning: bool = False  # the run plans first and its plan is not approved (WP-285): commands hold its folders read-only

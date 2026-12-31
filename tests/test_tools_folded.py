@@ -64,7 +64,8 @@ def own(name):
 
 def served(server, *names):
     return [{'name': f'{server}__{name}', 'title': name.capitalize(), 'description': f'The tool {name}.',
-             'riskClass': 'read', 'outside': {'serverId': f'id-{server}', 'server': server, 'tool': name, 'readOnly': True}}
+             'riskClass': 'read', 'outside': {'serverId': f'id-{server}', 'server': server, 'tool': name, 'readOnly': True,
+                                                      'chat': 'marked'}}
             for name in names]
 
 

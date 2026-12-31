@@ -49,6 +49,9 @@ class Stand(Tool):
     def risk(self, args, ctx):
         return READ
 
+    def chat_use(self):
+        return 'marked' if self.read_only_hint else 'unmarked'
+
 
 def before(query, tools) -> list:
     """`finding.ranked` as it was before WP-453: one BM25 over names, title and description, the names counted twice."""

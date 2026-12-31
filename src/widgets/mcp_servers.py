@@ -15,7 +15,8 @@ change made anywhere, a server's start, failure or ending among them, comes back
   kept. **Test**, for a server started by a command, starts the server as the form has it without saving it, as the
   engine's job (`servers/test`), shown as a task that can be cancelled, as a model's download is, and lists the tools it
   found or says why it failed. Over the tools found, by Test and by Connect alike, a line says how many the server marks
-  read-only, which are those a chat can use, unless it marks them all (`marks_words`; WP-462).
+  read-only, which are those a chat can use, unless it marks them all, and where those it says nothing of are reviewed
+  (`marks_words`; WP-462).
   **Saving after a test accepts the tools it found** (`servers/accept` with the test's job, decision 3); a server
   saved untested has no tool accepted, and the list and the editor say so. Changing the command, arguments or
   address asks first, since its rules and accepted tools are then removed (S21).
@@ -31,6 +32,11 @@ change made anywhere, a server's start, failure or ending among them, comes back
   "Accept All" accepts every one marked, each switch left as it is (one switched off stays off); a tool the registry
   left out says why. A server that offers no tools says so. Over the tools, as beside the server's own When to Ask, it is
   said that a level makes no tool available in chats (`level_words`).
+- **Trust as Read-Only in Chats** (step 24, WP-463): a row under each tool its server says nothing of (`trust_rows`), off to
+  begin with, apart from the tool's switch and its When to Ask. Turned on, it asks first (`_ask_trust`): the tool's own name
+  and the server's, the description accepted, that Tureen cannot enforce it, and whether a call would then ask; the answer goes
+  with the fingerprint of what the page showed (`servers/trustTool`), which the engine compares. Turned off, it asks nothing,
+  also for a tool that is off. Each tool's row says why a chat can or cannot use it (`chat_words`).
 - **Its sandbox** (a stdio server's, natively; step 7, WP-188): "Run in a Sandbox", off to begin with, which
   says what the sandbox hides and what it does not; turning it on asks nothing, turning it off asks first, since the
   server can then read and change every file the person can. While it is on, "Network" (step 9, WP-224, on to begin
@@ -82,9 +88,10 @@ from ..import_words import (SERVER_TRUST as TRUST, TRANSPORTS, access_words, ser
                             transport_words)
 from ..notifications import plain
 from ..sites import site_at
+from ..tools.types import MARKED, REFUSED, TRUSTED, UNMARKED
 from .agent_folders import ask, select_folder
 from .timeline import visible_line
-from .tool_switches import ToolSwitches, agents_only_words
+from .tool_switches import ToolSwitches, agents_only_words, trusted_words
 
 STDIO, HTTP = TRANSPORTS
 # What of a server's record is its sandbox, and what else of it a try of the sandbox starts it with.
@@ -214,15 +221,25 @@ def no_tools_words(server: dict) -> str:
 
 
 def marks_words(found: list) -> Optional[str]:
-    """What the server said of the tools `found` that decides which a chat can use; None where it marks each read-only."""
-    marked = sum(1 for tool in found if tool['readOnly'])
+    """What the server said of the tools `found` that decides which a chat can use, and where those it said nothing of are
+    reviewed; None where it marks each read-only."""
+    marked = sum(1 for tool in found if tool['chat'] == MARKED)
     if marked == len(found):
         return None
-    if not marked:
-        return agents_only_words(len(found))
-    return ngettext('The server marks {count} of {total} tool read-only for chats.',
-                    'The server marks {count} of {total} tools read-only for chats.', len(found)).format(
-                        count=marked, total=len(found))
+    words = agents_only_words(len(found)) if not marked else ngettext(
+        'The server marks {count} of {total} tool read-only for chats.',
+        'The server marks {count} of {total} tools read-only for chats.', len(found)).format(count=marked, total=len(found))
+    if any(tool['chat'] == UNMARKED for tool in found):
+        words += ' ' + _('Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s '
+                         'settings.')
+    return words
+
+
+def chat_words(tool: dict) -> Optional[str]:
+    """Why a chat can use a saved server's tool, or never can; None for one that waits to be accepted or reviewed."""
+    return {MARKED: _('Marked read-only by the server'), TRUSTED: trusted_words(),
+            REFUSED: _('Not available in chats: the server says that it may change things, or says it in a way Tureen can’t '
+                       'read.')}.get(tool['chat'])
 
 
 def level_words() -> str:
@@ -885,6 +902,7 @@ class ServerEditor:
         self.level_note.set_text(level_words())
         self.tools_list = _boxed(_('Tools'))
         self.switches = ToolSwitches(self.tools_list, self._tool_switched)
+        self.trust_rows: dict = {}  # a tool's name -> its row Trust as Read-Only in Chats
         self.tools_group.add(self.tools_note)
         self.tools_group.add(self.level_note)
         self.tools_group.add(self.tools_list)
@@ -2010,6 +2028,10 @@ class ServerEditor:
             self.tools_note.set_text('')
         self.tools_note.set_visible(bool(self.tools_note.get_text()))
         self.level_note.set_visible(bool(tools))
+        root = self.tools_list.get_root()
+        focus = root.get_focus() if isinstance(root, Gtk.Window) else None
+        held = next((name for name, row in self.trust_rows.items() if focus is not None and (
+            focus is row or focus.is_ancestor(row))), None)
         self.switches.set_tool_list([{'name': tool['name'], 'title': plain(tool['title'] or tool['name']),
                                       'description': plain(tool['description'])} for tool in tools])
         self._on = {tool['name'] for tool in tools if self.is_on(tool)}
@@ -2024,17 +2046,71 @@ class ServerEditor:
             left = left_out_words(tool['leftOut'])
             if left:
                 lines.append(left)
+            chat = chat_words(tool)
+            if chat:
+                lines.append(chat)
             if tool['description']:
                 lines.append(plain(tool['description']))
             row.set_subtitle('\n'.join(lines))
-            row.set_subtitle_lines(4)
+            row.set_subtitle_lines(6)
             row.add_suffix(self._trust_picker(tool))
+        self.trust_rows = {}
         position = 0
         for tool in tools:
             position += 1
             if 'description' in (tool.get('changes') or ()):
                 self.tools_list.insert(self._compared(tool), position)
                 position += 1
+            if tool['chat'] in (UNMARKED, TRUSTED):
+                self.trust_rows[tool['name']] = self._trust_row(tool)
+                self.tools_list.insert(self.trust_rows[tool['name']], position)
+                position += 1
+        if held in self.trust_rows:
+            self.trust_rows[held].grab_focus()
+
+    def _trust_row(self, tool: dict) -> Adw.SwitchRow:
+        """The switch by which the person trusts a tool for chats: not to be turned on for a tool that is off or left out, as
+        the engine refuses it, and always to be turned off."""
+        trusted = tool['chat'] == TRUSTED
+        may = self.is_on(tool) and tool['leftOut'] is None and bool((self.server or {}).get('isEnabled'))
+        row = Adw.SwitchRow(title=_('Trust as Read-Only in Chats'), use_markup=False, title_lines=2, subtitle_lines=0,
+                            active=trusted, sensitive=trusted or may)
+        if not trusted and not may:
+            row.set_subtitle(_('Turn on the tool and its server first.'))
+        row.update_property([Gtk.AccessibleProperty.LABEL], [_('Trust {0} as read-only in chats').format(
+            visible_line(tool['name']))])
+        row.connect('notify::active', lambda *_args: self._trust_switched(tool, row))
+        return row
+
+    def _trust_switched(self, tool: dict, row: Adw.SwitchRow) -> None:
+        if self.closed or row.get_active() == (tool['chat'] == TRUSTED):
+            return
+        if row.get_active():
+            self._ask_trust(tool, row)
+        else:
+            self._write_trust(tool, False)
+
+    def _ask_trust(self, tool: dict, row: Adw.SwitchRow) -> None:
+        """Trust a tool for chats, once the person confirms what that means."""
+        server = self.server or {}
+        name, level = visible_line(tool['name']), tool['trust'] or server['trust']
+        said = [_('Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can '
+                  'send data over the network.').format(server=visible_line(server['name']), tool=name)]
+        if tool['description']:
+            said.append(_('The server’s description, as you accepted it:') + '\n' + plain(tool['description']))
+        said.append((_('A call in a chat will normally ask you first. When to Ask is “{0}”.') if level == TRUST[0] else
+                     _('A call in a chat will normally run without asking you. When to Ask is “{0}”.')).format(
+                         trust_words()[TRUST.index(level)]))
+        self.question = ask(self.page, _('Trust {0} as Read-Only in Chats?').format(name), '\n\n'.join(said), 'trust',
+                            _('Trust for Chats'), lambda: self._write_trust(tool, True), closed=self._unasked,
+                            cancelled=lambda: row.set_active(False))
+
+    def _write_trust(self, tool: dict, trusted: bool) -> None:
+        if self.server is None or self.closed:
+            return
+        self._say('')
+        self.directory.call(self.engine.trust_server_tool, self._tool_written, {
+            'id': self.server['id'], 'tool': tool['name'], 'fingerprint': tool['fingerprint'], 'trusted': trusted})
 
     def _trust_picker(self, tool: dict) -> Gtk.DropDown:
         picker = Gtk.DropDown.new_from_strings([_('The Server’s Level'), *trust_words()])

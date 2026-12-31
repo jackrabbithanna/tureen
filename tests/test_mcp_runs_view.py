@@ -8,6 +8,7 @@ start out of time; and an outside call's step saying where it comes from.
 No server's program is started: a server is kept in the store with its tool list as if read, and accepted; the start
 step's connection is a stand-in that waits until it is ended. Needs a display."""
 import gettext
+import json
 import os
 from pathlib import Path
 import threading
@@ -220,9 +221,11 @@ class PanelTests(OutsideViewCase):
         self.assertTrue(tab.switches.switches['alpha__change'].get_sensitive())
 
 
-NONE = 'The server hasn’t marked these tools read-only. You can use them in Agents.'
-ONE = 'The server hasn’t marked this tool read-only. You can use it in Agents.'
+NONE = 'The server hasn’t marked these tools read-only. Review them for chats or use them in Agents.'
+ONE = 'The server hasn’t marked this tool read-only. Review it for chats or use it in Agents.'
+NEVER = 'The server hasn’t marked these tools read-only. You can use them in Agents.'
 REASON = 'Only in an agent run: its server does not mark it read-only.'
+REVIEW = 'Only in an agent run until you trust it for chats: its server does not mark it read-only.'
 
 
 def header(group):
@@ -280,9 +283,10 @@ class ChatGroupTests(OutsideViewCase):
         self.assertEqual((self.switches_in(group), ddg in switches.server_switches), ([], False))
         # What a screen reader is told of the heading: its words describe it.
         self.assertTrue(Gtk.test_accessible_has_relation(header(group), Gtk.AccessibleRelation.DESCRIBED_BY))
-        for name in ('ddg__search', 'ddg__fetch', 'ddg__expand'):
+        for name, why in (('ddg__search', REVIEW), ('ddg__fetch', REASON), ('ddg__expand', REASON)):
             row = switches.switches[name]
-            self.assertEqual((row.get_sensitive(), row.get_active(), row.get_subtitle()), (False, False, REASON))
+            self.assertEqual((row.get_sensitive(), row.get_active(), row.get_subtitle()), (False, False, why))
+        self.assertEqual((ddg in switches.review_rows, single in switches.review_rows), (True, True))
         switches.set_names(['ddg__search', 'ddg__fetch', 'ddg__expand'])
         self.assertEqual((switches.on(), group.get_subtitle()), ([], NONE))
         # In the agent's panel the same server's switch chooses all three.
@@ -340,6 +344,95 @@ class ChatGroupTests(OutsideViewCase):
         switches.server_switches[whole].set_active(True)
         self.assertEqual(full.get_subtitle(), '2 of 2 chosen')
 
+    def test_one_tool_of_three_trusted_can_be_chosen_and_the_others_are_counted_in_agents(self):
+        engine = self.runtime.engine
+        ddg = self.serve('ddg', forms.tool('search'), forms.tool('fetch'), forms.tool('expand'))
+        window, _chat, switches = self.chat_switches()
+        self.assertEqual(self.group(switches, ddg).get_subtitle(), NONE)
+        given = {'id': ddg, 'tool': 'search', 'fingerprint': 'ddg-search'}
+        engine.trust_server_tool({**given, 'trusted': True})
+        pump_until(lambda: ddg in switches.server_switches, timeout=WAIT)
+        group, row = switches.groups[ddg], switches.switches['ddg__search']
+        self.assertEqual(group.get_subtitle(), '0 of 1 chosen for chat · 2 more in Agents')
+        self.assertEqual((row.get_sensitive(), row.get_active(), row.get_subtitle()), (True, False, 'Trusted by you for chats'))
+        self.assertEqual([switches.switches[name].get_subtitle() for name in ('ddg__fetch', 'ddg__expand')], [REVIEW, REVIEW])
+        # The server's switch chooses the one a chat may use.
+        switches.server_switches[ddg].set_active(True)
+        self.assertEqual((switches.on(), group.get_subtitle()),
+                         (['ddg__search'], '1 of 1 chosen for chat · 2 more in Agents'))
+        # In Agents nothing is said of it.
+        tab = self.conductor(window)
+        self.assertEqual(self.group(tab.switches, ddg).get_subtitle(), '0 of 3 chosen')
+        self.assertNotEqual(tab.switches.switches['ddg__search'].get_subtitle(), 'Trusted by you for chats')
+        self.assertEqual(tab.switches.review_rows, {})
+        # Taken back: it is chosen no longer, and cannot be.
+        engine.trust_server_tool({**given, 'trusted': False})
+        pump_until(lambda: switches.groups[ddg].get_subtitle() == NONE, timeout=WAIT)
+        self.assertEqual((switches.on(), switches.switches['ddg__search'].get_sensitive()), ([], False))
+
+    def test_review_tools_opens_the_server_s_page_and_leaves_the_chat_and_its_draft(self):
+        self.serve('alpha', tool('find'))
+        ddg = self.serve('ddg', forms.tool('search'))
+        window, chat, switches = self.chat_switches()
+        self.type(chat, 'Which herons are there?')
+        self.group(switches, ddg).set_expanded(True)
+        self.assertEqual(list(switches.review_rows), [ddg])
+        row = switches.review_rows[ddg]
+        self.assertEqual((row.get_title(), row.get_activatable()), ('Review Tools…', True))
+        row.emit('activated')
+        pump_until(lambda: window.preferences is not None, timeout=WAIT)
+        dialog = window.preferences
+        page = next(each for each in dialog.column_rows if isinstance(each, McpServers))
+        pump_until(lambda: page.editor is not None and 'search' in page.editor.trust_rows, timeout=WAIT)
+        editor = page.editor
+        self.assertEqual((editor.server['id'], dialog.get_visible_page_name()), (ddg, 'servers'))
+        # Trusted there, the chat under it says so, its draft as it was.
+        editor.trust_rows['search'].set_active(True)
+        pump_until(lambda: editor.question is not None, timeout=WAIT)
+        editor.question.set_close_response('trust')
+        editor.question.force_close()
+        pump_until(lambda: switches.groups[ddg].get_subtitle() == '0 of 1 chosen', timeout=WAIT)
+        self.assertTrue(switches.groups[ddg].get_expanded())
+        self.assertEqual(switches.review_rows, {})
+        dialog.force_close()
+        pump_until(lambda: window.preferences is None, timeout=WAIT)
+        self.assertIs(window.tab_view.get_selected_page().get_child(), chat)
+        self.assertEqual(chat.chat_input.entry.get_text(), 'Which herons are there?')
+        self.assertEqual(switches.on(), [])
+
+    def test_a_draft_and_a_session_naming_a_tool_nobody_trusts_turn_it_on_nowhere_and_grant_nothing(self):
+        engine, store = self.runtime.engine, self.storage.db.servers
+        ddg = self.serve('ddg', forms.tool('search'))
+        self.held(running=True)
+        given = {'id': ddg, 'tool': 'search', 'fingerprint': 'ddg-search'}
+        engine.trust_server_tool({**given, 'trusted': True})
+        window, chat, switches = self.chat_switches()
+        self.group(switches, ddg)
+        # A session whose last turn had it on, and a draft over it that has it on too.
+        switches.switches['ddg__search'].set_active(True)
+        self.chat.side_effect = answer('Done.')
+        self.send(chat, 'Look it up.')
+        ViewCase.settled(self, chat)
+        session = chat.session_id
+        self.assertEqual(switches.on(), ['ddg__search'])
+        draft = chat.read_draft()
+        self.assertIn('ddg__search', json.dumps(draft['settings']))
+        self.close_tab(chat)
+        engine.trust_server_tool({**given, 'trusted': False})
+        opened = ViewCase.reopen(self, window, session)
+        ViewCase.settled(self, opened)
+        again = opened.options_panel.tool_switches
+        self.group(again, ddg)
+        drafted = window.new_chat_tab()
+        self.tabs.append(drafted)
+        self.group(drafted.options_panel.tool_switches, ddg)
+        drafted.restore_draft(draft)
+        for found in (again, drafted.options_panel.tool_switches):
+            pump_until(lambda: found.groups[ddg].get_subtitle() == ONE, timeout=WAIT)
+            row = found.switches['ddg__search']
+            self.assertEqual((found.on(), row.get_active(), row.get_sensitive()), ([], False, False))
+        self.assertIsNone(store.kept_tool(ddg, 'search')['trusted'])
+
     def test_a_server_with_no_tools_has_no_group(self):
         engine, store = self.runtime.engine, self.storage.db.servers
         empty = engine.write(lambda: store.add({'name': 'empty', 'transport': 'stdio', 'command': 'absent-program'}))['id']
@@ -353,7 +446,8 @@ class ChatGroupTests(OutsideViewCase):
         _window, _chat, switches = self.chat_switches()
         pump_until(lambda: switches.tools is not None, timeout=WAIT)
         switches.set_tool_list([{'name': f's__{name}', 'title': name, 'description': '', 'outside': {
-            'serverId': 'id-s', 'server': '<b>&amp;</b>', 'tool': name, 'readOnly': name == 'find'}}
+            'serverId': 'id-s', 'server': '<b>&amp;</b>', 'tool': name, 'readOnly': name == 'find',
+            'chat': 'marked' if name == 'find' else 'unmarked'}}
             for name in ('find', 'write')])
         shown = [label.get_text() for label in labels(header(switches.groups['id-s'])) if label.get_text()]
         self.assertEqual(shown, ['<b>&amp;</b>', '0 of 1 chosen for chat · 1 more in Agents'])
@@ -368,8 +462,8 @@ class ChatGroupTests(OutsideViewCase):
         window, _first = self.window()
         for language, none, some in (
                 ('en', NONE, '0 of 1 chosen for chat · 1 more in Agents'),
-                ('de', 'Der Server hat diese Werkzeuge nicht als nur lesend gekennzeichnet. Sie können sie unter '
-                       '„Agenten“ verwenden.', '0 von 1 für den Chat gewählt · 1 weitere unter „Agenten“')):
+                ('de', 'Der Server hat diese Werkzeuge nicht als nur lesend gekennzeichnet. Prüfen Sie sie für Chats oder '
+                       'verwenden Sie sie unter „Agenten“.', '0 von 1 für den Chat gewählt · 1 weitere unter „Agenten“')):
             with self.subTest(language=language), patch.dict(os.environ, LANGUAGE=language):
                 chat = window.new_chat_tab()
                 self.tabs.append(chat)

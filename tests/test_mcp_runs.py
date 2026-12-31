@@ -222,8 +222,9 @@ class UseTests(RunsCase):
         server_id = self.add()
         found = {tool['name']: tool for tool in self.engine.list_tools()['tools']}
         self.assertEqual(found[ECHO]['outside'], {'serverId': server_id, 'server': 'scripted', 'tool': 'echo',
-                                                  'readOnly': True})
-        self.assertFalse(found['scripted__change']['outside']['readOnly'])
+                                                  'readOnly': True, 'chat': 'marked'})
+        change = found['scripted__change']['outside']
+        self.assertEqual((change['readOnly'], change['chat']), (False, 'unmarked'))
         self.assertNotIn('outside', found['kit_read'])
 
 
@@ -552,9 +553,9 @@ class RefusalTests(RunsCase):
         task = self.turn(names=('scripted__change',))
         self.assertEqual(task['status']['state'], rec.REJECTED)
         self.assertEqual(task['status']['message']['parts'], [rec.text_part(
-            'The tool scripted__change is from the outside MCP server scripted, which does not mark it read-only, '
-            'so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents '
-            'section, not in a chat.')])
+            'The tool scripted__change is from the outside MCP server scripted, which does not mark it read-only. If you '
+            'know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent '
+            'run, in the Agents section.')])
         self.assertEqual(self.calls, [])
 
     def test_a_run_whose_target_is_refused_starts_no_server(self):

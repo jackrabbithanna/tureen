@@ -9,8 +9,10 @@ the names are set from a draft or a run.
 Tureen's own tools are a row each. An outside MCP server's tools (those with `outside`, step 6) are grouped by server
 in a row that opens (`groups`), the servers sorted by name: its heading has the server's name, how many of its tools
 are chosen, and a switch for all of them (`server_switches`); each tool has its row inside. None is on to begin with.
-In a chat (`chat`), a tool its server does not mark read-only is listed and cannot be turned on, with the reason
-(decision 2 of step 6); a server's heading there counts what a chat can choose, and how many more there are in Agents
+In a chat (`chat`), a tool a chat may not use (`tools.types.chat_use`) is listed and cannot be turned on, with the reason
+(decision 2 of step 6), and one the person trusts for chats says so (WP-463). Where the person could trust one, its server's
+group begins with a row, "Review Tools…" (`review_rows`), that opens the server's page in Preferences at its tools, by the
+window's action. A server's heading there counts what a chat can choose, and how many more there are in Agents
 (WP-462), and where a chat can choose none it says why and has no switch. One check, `_allowed`, decides the switch, the
 heading's count and `choosable`, by which the composer counts its tools; a search changes none of them. Over `limit`
 outside tools chosen (`mcp_client.max_tools`), a row at the top says how many are chosen and that the model will search
@@ -35,14 +37,17 @@ of its own on the Plan panel (`plan_page`, WP-426).
 from gettext import gettext as _, ngettext
 from typing import Any, Callable, Dict, List, Optional
 
-from gi.repository import Adw, Gtk, Pango
+from gi.repository import Adw, GLib, Gtk, Pango
 
 from ..agent.presets import AGENT_TOOLS
-from ..tools.types import chat_may_choose
+from ..tools.types import TRUSTED, UNMARKED, chat_may_choose
+
+# The window's action that opens Preferences at an outside server's tools, by its id (`timeline.SERVER_TOOLS`).
+REVIEW = 'win.server_tools'
 
 
 def outside(tool: dict) -> Optional[dict]:
-    """An outside server's tool's `outside` (`{serverId, server, tool, readOnly}`), or None for Tureen's own."""
+    """An outside server's tool's `outside` (`{serverId, server, tool, readOnly, chat}`), or None for Tureen's own."""
     found = tool.get('outside')
     return found if isinstance(found, dict) else None
 
@@ -51,6 +56,16 @@ def agents_only_words(count: int) -> str:
     """Why a chat can use none of a server's `count` tools, and where they can be used."""
     return ngettext('The server hasn’t marked this tool read-only. You can use it in Agents.',
                     'The server hasn’t marked these tools read-only. You can use them in Agents.', count)
+
+
+def review_words(count: int) -> str:
+    """The same where the person may trust one of them for chats."""
+    return ngettext('The server hasn’t marked this tool read-only. Review it for chats or use it in Agents.',
+                    'The server hasn’t marked these tools read-only. Review them for chats or use them in Agents.', count)
+
+
+def trusted_words() -> str:
+    return _('Trusted by you for chats')
 
 
 def boxed(name: str) -> Gtk.ListBox:
@@ -151,6 +166,7 @@ class ToolSwitches:
         self.switches: Dict[str, Adw.SwitchRow] = {}
         self.groups: Dict[str, Any] = {}  # a server's id -> its Adw.ExpanderRow, or its ToolGroup in `flat`
         self.server_switches: Dict[str, Gtk.Switch] = {}  # none for a server with no tool that may be turned on here
+        self.review_rows: Dict[str, Adw.ActionRow] = {}  # a server's id -> its row that opens Preferences, in a chat
         self.names: List[str] = []
         self.restoring = False
         self.over_row: Optional[Adw.ActionRow] = None
@@ -170,11 +186,11 @@ class ToolSwitches:
         self.tools = list(tools) if tools is not None else None
         self.files = list(files)
         self._keep_expanded()
-        held = self._let_go()
+        held, held_row = self._let_go()
         _clear(self.list)
         if self.flat is not None:
             _clear(self.flat)
-        self.switches, self.groups, self.server_switches = {}, {}, {}
+        self.switches, self.groups, self.server_switches, self.review_rows = {}, {}, {}, {}
         self.files_group = self.files_switch = None
         self.over_row = None
         if limit is not None:
@@ -213,8 +229,13 @@ class ToolSwitches:
         if self.words.strip():
             self._filter()
         group = self.groups.get(held) if held is not None else None
-        if isinstance(group, ToolGroup) and group.heading is not None:
-            group.heading.grab_focus()
+        if isinstance(group, ToolGroup):
+            if group.heading is not None:
+                group.heading.grab_focus()
+        elif group is not None:
+            group.grab_focus()
+        elif held_row in self.switches:
+            self.switches[held_row].grab_focus()
 
     def _keep_expanded(self) -> None:
         """Which servers' groups are open, kept (`expanded`); while there are words, those that were before them stay."""
@@ -222,25 +243,32 @@ class ToolSwitches:
             self.expanded = {server_id for server_id, group in self.groups.items() if group.get_expanded()} | \
                 (self.expanded - set(self.groups))
 
-    def _let_go(self) -> Optional[str]:
-        """The keyboard's focus taken off the groups of `flat`, which are about to be removed (`plan_comment_list.emptied`
-        says why); the id of the server whose group had it, for its new heading."""
-        root = self.flat.get_root() if self.flat is not None else None
-        if self.flat is None or not isinstance(root, Gtk.Window):
-            return None
-        focus = root.get_focus()
-        if focus is None or not focus.is_ancestor(self.flat):
-            return None
+    def _let_go(self) -> tuple:
+        """The keyboard's focus taken off the rows and groups that are about to be removed (`plan_comment_list.emptied` says
+        why): (the id of the server whose group had it, for its new heading; else the name of the tool whose row had it, or
+        that stands over what had it)."""
+        root = self.list.get_root()
+        focus = root.get_focus() if isinstance(root, Gtk.Window) else None
+        if focus is None or not any(focus.is_ancestor(box) for box in (self.list, self.flat) if box is not None):
+            return None, None
         held = next((server_id for server_id, group in self.groups.items() if focus.is_ancestor(group)), None)
+        names = {row: name for name, row in self.switches.items()}
+        row: Any = focus if focus.get_parent() is self.list else focus.get_ancestor(Gtk.ListBoxRow)
+        while row is not None and row not in names:
+            row = row.get_prev_sibling()
         root.set_focus(None)
-        return held
+        return held, names.get(row)
 
     def _row(self, tool: dict) -> Adw.SwitchRow:
         row = Adw.SwitchRow(title=tool['title'], use_markup=False, title_lines=2,
                             tooltip_text=tool.get('description') or None)
+        use = self._use(tool)
         if not self._allowed(tool):
-            row.set_subtitle(_('Only in an agent run: its server does not mark it read-only.'))
+            row.set_subtitle(_('Only in an agent run until you trust it for chats: its server does not mark it read-only.')
+                             if use == UNMARKED else _('Only in an agent run: its server does not mark it read-only.'))
             row.set_sensitive(False)
+        elif use == TRUSTED:
+            row.set_subtitle(trusted_words())
         row.set_active(tool['name'] in self.names and self._allowed(tool))
         row.connect('notify::active', self._switched, tool['name'])
         self.switches[tool['name']] = row
@@ -261,12 +289,26 @@ class ToolSwitches:
             if allowed:
                 group.add_suffix(switch)
         group.set_expanded(server_id in self.expanded)
+        if self._reviewable(listed):
+            review = Adw.ActionRow(title=_('Review Tools…'), use_markup=False, activatable=True)
+            review.add_suffix(Gtk.Image(icon_name='go-next-symbolic', accessible_role=Gtk.AccessibleRole.PRESENTATION))
+            review.connect('activated', lambda row: row.activate_action(REVIEW, GLib.Variant('s', server_id)))
+            group.add_row(review)
+            self.review_rows[server_id] = review
         for tool in listed:
             group.add_row(self._row(tool))
         self.groups[server_id] = group
         if allowed:
             self.server_switches[server_id] = switch
         return group
+
+    def _use(self, tool: dict) -> Optional[str]:
+        """In a chat, whether it may use an outside tool, and why, as the engine says (`outside.chat`); None elsewhere."""
+        return (outside(tool) or {}).get('chat') if self.chat else None
+
+    def _reviewable(self, listed: list) -> bool:
+        """Whether the person could trust one of these tools for chats."""
+        return any(self._use(tool) == UNMARKED for tool in listed)
 
     def _allowed(self, tool: Optional[dict]) -> bool:
         """Whether the tool may be turned on here: in a chat, what a chat may choose (`tools.types.chat_may_choose`)."""
@@ -341,7 +383,7 @@ class ToolSwitches:
                 on = [tool for tool in listed if tool['name'] in self.names]
                 allowed = [tool for tool in listed if self._allowed(tool)]
                 if not allowed:
-                    group.set_subtitle(agents_only_words(len(listed)))
+                    group.set_subtitle((review_words if self._reviewable(listed) else agents_only_words)(len(listed)))
                     continue
                 if len(allowed) == len(listed):
                     group.set_subtitle(_('{on} of {total} chosen').format(on=len(on), total=len(listed)))

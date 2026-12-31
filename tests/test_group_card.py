@@ -381,8 +381,10 @@ class AgentGroupTests(OutsideViewCase):
 
 
 class ChatGroupTests(OutsideViewCase, ToolCase):
-    def asking(self, count=3, *more, names=('alpha__fetch',)):
-        alpha = self.serve('alpha', fetch())
+    def asking(self, count=3, *more, names=('alpha__fetch',), marked=True):
+        alpha = self.serve('alpha', fetch() if marked else {**fetch(), 'annotations': {}})
+        if not marked:  # a chat's all the same, as the person trusts it for chats (WP-463)
+            self.runtime.engine.trust_server_tool({'id': alpha, 'tool': 'fetch', 'fingerprint': 'alpha-fetch', 'trusted': True})
         self.runtime.engine.update_server({'id': alpha, 'trust': 'ask'})
         self.held(running=True)
         _window, chat = self.window()
@@ -409,6 +411,18 @@ class ChatGroupTests(OutsideViewCase, ToolCase):
                          ['reject_once', 'allow_once', 'allow_once'])
         pump_until(lambda: not any(row.no.get_visible() for row in self.cards(chat, 'alpha__fetch')), timeout=WAIT)
 
+    def test_calls_of_a_tool_trusted_for_chats_are_offered_together_no_lasting_allow(self):
+        """As one call of it is (`test_chat_trust`)."""
+        chat, rows = self.asking(marked=False)
+        self.assertEqual([button.get_label() for button in rows[-1].buttons],
+                         ['Allow These 3', 'Allow for This Run', 'No to All', 'Never Allow'])
+        self.click(self.button(rows[-1], 'Allow for This Run'))
+        self.reach(chat, rec.COMPLETED)
+        ViewCase.settled(self, chat)
+        self.assertEqual(sorted(payload['optionId'] for payload in self.answers(chat)[0].values()),
+                         ['allow_once', 'allow_once', 'allow_run'])
+        self.assertEqual(self.storage.db.rules.rules(), [])
+
     def test_a_no_takes_a_choice_back_and_always_allow_writes_one_rule(self):
         chat, _rows = self.asking(3, made('kit_network', url='https://example.org/'), names=('alpha__fetch', 'kit_network'))
 
@@ -417,30 +431,49 @@ class ChatGroupTests(OutsideViewCase, ToolCase):
         def rows():
             return self.cards(chat, 'alpha__fetch')
 
-        def press(found):
+        def press(found, index):
+            # The call's row is scrolled to first, as the person would: on CI's smaller screen a row above the last was
+            # bound and not on the screen, and its button never mapped (2026-12-31). A wait that ends says what it saw.
+            # Pressed once: `pump_until` asks again while the loop has work, and a second press of a No would undo it.
+            seen, done = [], []
+
             def pressed():
-                button = found()
-                if button is None or not (button.get_mapped() and button.get_sensitive()):
+                if done:
+                    return True
+                calls = rows()
+                button = found(calls) if len(calls) == 3 else None
+                if button is None:
+                    seen[:] = [('rows', len(calls))]
+                    return False
+                if not button.get_mapped():
+                    chat.timeline.show_row(calls[index].row.id)
+                seen[:] = [(type(widget).__name__, widget.get_visible(), widget.get_sensitive(), widget.get_mapped())
+                           for widget in (button, button.get_parent(), calls[index])]
+                if not (button.get_mapped() and button.get_sensitive()):
                     return False
                 button.emit('clicked')
+                done.append(True)
                 return True
-            pump_until(pressed, timeout=WAIT)
+            try:
+                pump_until(pressed, timeout=WAIT)
+            except AssertionError:
+                raise AssertionError(f'The button of call {index} was not to be pressed: {seen}') from None
 
-        def always():
-            calls = rows()
-            return next((button for button in calls[-1].buttons if button.get_label() == 'Always Allow'), None) \
-                if len(calls) == 3 else None
-        press(always)
+        def always(calls):
+            return next((button for button in calls[-1].buttons if button.get_label() == 'Always Allow'), None)
+        press(always, -1)
         pump_until(lambda: len(rows()) == 3 and rows()[-1].chosen.get_visible() and rows()[1].no.get_sensitive(), timeout=WAIT)
         self.assertEqual(rows()[-1].chosen.get_text(), 'Chosen: Always Allow. Sent once every question here is answered.')
-        press(lambda: rows()[1].no if len(rows()) == 3 else None)
+        press(lambda calls: calls[1].no, 1)
         pump_until(lambda: len(rows()) == 3 and not rows()[-1].chosen.get_visible()
                    and rows()[-1].buttons[0].get_label() == 'Allow These 2' and rows()[-1].buttons[2].get_sensitive(),
                    timeout=WAIT)
         self.assertFalse(any(button.has_css_class('timeline-chosen') for button in rows()[-1].buttons))
         self.assertEqual(self.answers(chat), [])
-        press(always)
+        press(always, -1)
         pump_until(lambda: len(rows()) == 3 and rows()[-1].chosen.get_visible(), timeout=WAIT)
+        other = self.card(chat, 'kit_network')
+        chat.timeline.show_row(other.row.id)  # the view was moved to a row above
         self.click(self.button(self.card(chat, 'kit_network'), 'No'))
         self.reach(chat, rec.COMPLETED)
         ViewCase.settled(self, chat)

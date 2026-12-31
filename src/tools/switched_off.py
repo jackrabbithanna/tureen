@@ -25,7 +25,7 @@ from ..engine import records as rec
 from . import starting
 from .mcp import source
 from .registry import OUTSIDE_JOIN, ToolSet, UnknownTool
-from .types import chat_may_choose
+from .types import MARKED, TRUSTED, chat_may_choose, kept_chat_use
 
 # Where the user switches a tool on: an agent's, and a chat's.
 PANEL, CHAT = 'in the Tools panel', 'under Tools, on the pages below the chat\'s message'
@@ -62,16 +62,12 @@ def counted(app: Any, tools: ToolSet, chat: bool = False) -> List[dict]:
 
 
 def _waiting(store: Any, server_id: str, chat: bool) -> int:
-    """How many readable tools of the server wait in Preferences, to be accepted or switched on."""
+    """How many readable tools of the server wait in Preferences, to be accepted or switched on; in a chat, those it could then
+    use: a tool nobody trusts for chats yet is none."""
     off = {switch['tool'] for switch in store.tool_switches(server_id) if not switch['is_enabled']}
     return sum(1 for kept in store.tool_list(server_id) if (kept['mark'] is not None or kept['tool'] in off)
                and kept['left_out'] is None and isinstance(kept['definition'], dict)
-               and (not chat or chat_may_choose({'outside': {'readOnly': _read_only(kept['definition'])}})))
-
-
-def _read_only(definition: dict) -> bool:
-    annotations = definition.get('annotations')
-    return isinstance(annotations, dict) and annotations.get('readOnlyHint') is True
+               and (not chat or kept_chat_use(kept, accepted=True) in (MARKED, TRUSTED)))
 
 
 def take(context: Any, app: Any, tools: ToolSet, chat: bool = False) -> None:

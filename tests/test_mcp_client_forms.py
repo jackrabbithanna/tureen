@@ -456,7 +456,7 @@ class DaemonFormTests(test_daemon.DaemonCase):
         self.assertEqual(found['protocolForm'], SECOND)
         self.assertEqual(found['tools'], [{'name': 'search', 'mark': 'new', 'leftOut': None, 'isEnabled': None,
                                            'trust': None, 'title': 'search', 'description': '',
-                                           'readOnly': False}])
+                                           'readOnly': False, 'chat': 'unaccepted', 'fingerprint': None}])
         daemon.call('test/mcpEnd', {'id': server_id}, WAIT)
         again = daemon.call('test/mcpStart', {'id': server_id, 'stored': True, 'script': script}, WAIT)
         STARTED.append(again['pid'])

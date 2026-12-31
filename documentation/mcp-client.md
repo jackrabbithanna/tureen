@@ -38,7 +38,7 @@ The form then has one of two buttons: **Test** for a program on this computer, a
 
 **Test** starts the program as the form has it, without saving it, lists the tools it offers, and ends it. It runs as a task with **Cancel**. When it fails, it says why: the command was not found (with the `PATH` that was searched), the server ended before it finished starting, and so on. A test proves that the program starts and lists its tools, not that each tool works.
 
-**Which of the tools found a chat can use** is said above their list, after **Test** and **Connect** alike, unless the server marks every one read-only: **The server marks 31 of 66 tools read-only for chats.** It is what the server says of its tools, before you accept any (see [Choosing tools in a session](#choosing-tools-in-a-session)).
+**Which of the tools found a chat can use** is said above their list, after **Test** and **Connect** alike, unless the server marks every one read-only: **The server marks 31 of 66 tools read-only for chats.** It is what the server says of its tools, before you accept any (see [Choosing tools in a session](#choosing-tools-in-a-session)). Where the server says nothing of some, the line adds: **Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings.** (see [Trusting a tool for chats](#trusting-a-tool-for-chats)).
 
 **Test uses the sandbox the form shows** (see [In a sandbox](#in-a-sandbox)), for a new server too. A test made in another sandbox than the one the server is saved with accepts nothing: **The sandbox was changed after the test. Test again to accept the tools.**
 
@@ -189,7 +189,7 @@ A server that you give an `Authorization` header is never signed in to: that hea
 - **A changed tool**, whose description, input schema or read-only and other hints differ from what you accepted, is marked **Changed since it was accepted.**, and off. A changed description is shown beside the one you accepted, under **Accepted** and **Now**.
 - **Turning a tool's switch on accepts it** as it is now. **Accept All**, with the count of tools that wait, accepts every marked tool and leaves each switch as it was: a tool you switched off stays off.
 
-Tureen sees a change when it reads the server's tool list again: each time it starts the server, when the server says its list changed, and, for a server of the newer protocol form, once the time the server gave for its list has passed. A tool that changed is no longer offered, and a call of it, even one a run was about to make, is refused: "… is no longer the one the user accepted". It comes back once you accept it.
+Tureen sees a change when it reads the server's tool list again: each time it starts the server, when the server says its list changed, and, for a server of the newer protocol form, once the time the server gave for its list has passed. A tool that changed is no longer offered, and a call of it, even one a run was about to make, is refused: "… is no longer the one the user accepted". It comes back once you accept it. If you had trusted it for chats, that is over with its first change, and stays over even if the old tool comes back: [trust it again](#trusting-a-tool-for-chats) once you have looked at it.
 
 Each tool also has a switch and a trust level of its own. A tool Tureen cannot use, for example one whose input schema it cannot read, is listed with why it was left out, and the server's other tools still work.
 
@@ -205,9 +205,9 @@ An outside tool's call is checked as any tool's call is, with one difference: **
 
 A tool can have a level of its own, which wins over its server's; **The Server's Level** is the default. A **Never Allow** rule, a tool switched off, the models allowed and the limits on a run come before the trust level, as for any tool, and **Always Allow** rules and **Allow for This Run** come after it.
 
-**The level decides about asking alone.** **Allow Without Asking** does not make a tool available in chats: that goes by the server's read-only mark (see [Choosing tools in a session](#choosing-tools-in-a-session)).
+**The level decides about asking alone.** **Allow Without Asking** does not make a tool available in chats: that goes by the server's read-only mark, or by [your own trust](#trusting-a-tool-for-chats) where the server gives none.
 
-**Read-only.** A tool the server marks read-only (MCP's `readOnlyHint`) counts as a call that reaches the network; any other tool, one with no marks included, counts as one that changes things: in an agent's run, and where its level is set, it is a tool that writes, so **Ask for Writes** asks about it. That is the server's own claim, read from the definition you accepted: a server that changes it changes the tool, which then waits for you again.
+**Read-only.** A tool the server marks read-only (MCP's `readOnlyHint`) counts as a call that reaches the network; any other tool, one with no marks included, counts as one that changes things: in an agent's run, and where its level is set, it is a tool that writes, so **Ask for Writes** asks about it. That is the server's own claim, read from the definition you accepted: a server that changes it changes the tool, which then waits for you again. In a chat alone, a tool you trust as read-only counts as one that reaches the network too: **Ask Every Time** still asks about it, and **Ask for Writes** does not.
 
 **The card.** A call that is asked about waits on the same card as Tureen's own tools' calls (see [Approvals](agents.md#approvals)), worded as the server's, and says what the call is for: **Allow fetch of the outside server example for www.pbs.org? This tool comes from outside Tureen.** What it names comes from the call's own arguments, never from what the server says of its tool: the site of the one argument that is a web address, where the tool declares that argument, nothing else in the call reads as an address and the tool requires no other text; or else the one text the tool requires, in quotation marks, on one line and cut where it is long; or else nothing, and the question is **Allow echo of the outside server example to run?** Hidden characters in a text, and quotation marks that could end it early, are shown as their codes, and an address that holds one is not named. Where Tureen cannot be sure that what it would name holds none of the server's [secrets](#secrets), it names nothing: a server run as a program with a secret environment value is always asked about without it. It is there to read, and changes nothing about what your answer covers. The card offers **Allow Once**, **Allow for This Run**, **Always Allow**, **No** and **Never Allow**. **Always Allow** and **Never Allow** keep a rule for that server's tool, listed in Preferences on the **Tools** page under **Rules**, with the server's name; `tureen rules list` lists it too. **When to Ask…** on the card opens the server's page at its tools, where each tool's level is set; it answers nothing.
 
@@ -220,10 +220,10 @@ A tool can have a level of its own, which wins over its server's; **The Server's
 **No outside tool is chosen to begin with,** in any kind of session: a server with eighty tools would cost context in every request.
 
 - **Agents:** **Tools** in the tab's side pane lists Tureen's tools, then each server's under a heading of its own, sorted by name. A heading has a switch for all its tools and says how many are chosen, **2 of 9 chosen**. Each server's tools are folded under its heading at first: click the heading, or press Enter or Space on it, to open them, a switch for each tool, and again to fold them. Folding switches no tool. A server you opened stays open while its tab is open. **Search tools** shows only the tools whose title holds the words typed, in folded servers too.
-- **Chats:** the composer's **Tools** page groups them the same way. A chat runs only tools that read or reach the network, so a tool its server does not mark read-only is listed and cannot be turned on: **Only in an agent run: its server does not mark it read-only.** What a server's folded row says goes by that:
-  - **Every tool marked:** how many are chosen, as in an agent's panel, and a switch for all of them.
-  - **Some marked:** **3 of 31 chosen for chat · 35 more in Agents**. The switch turns on the 31 a chat can use.
-  - **None marked:** **The server hasn’t marked these tools read-only. You can use them in Agents.** There is no switch; the row still opens to show the tools.
+- **Chats:** the composer's **Tools** page groups them the same way. A chat runs only tools that read or reach the network, so a tool its server does not mark read-only is listed and cannot be turned on: **Only in an agent run: its server does not mark it read-only.** Where the server says nothing of a tool, you can [trust it for chats](#trusting-a-tool-for-chats) yourself: its row says **Only in an agent run until you trust it for chats: its server does not mark it read-only.**, and **Trusted by you for chats** once you do. **Review Tools…**, the first row under such a server, opens its page in Preferences at its tools; the chat and what you typed stay as they are. What a server's folded row says goes by which tools a chat can use:
+  - **Every tool:** how many are chosen, as in an agent's panel, and a switch for all of them.
+  - **Some:** **3 of 31 chosen for chat · 35 more in Agents**. The switch turns on the 31 a chat can use.
+  - **None:** **The server hasn’t marked these tools read-only. Review them for chats or use them in Agents.**, or, where the server says of each that it may change things, **You can use them in Agents.** in its place. There is no switch; the row still opens to show the tools.
 - **Commands:** `tureen run --tools` and `tureen chat --tool` name outside tools by their `server__tool` names; `tureen run --tools all` names every tool `tureen tools list` gives, outside ones included. Without `--tools`, `tureen run` has Tureen's own tools only. `tureen tools list` lists the tools you accepted and left on.
 - **Recipes:** a recipe's `tools` may name outside tools. One that names an outside tool that is off, not accepted or gone says which, and why.
 
@@ -234,6 +234,26 @@ The record says where a call went: in the timeline, the Activity window and `tur
 **Many tools.** A run sends the model at most 40 outside tools' definitions (the setting `mcp_client.max_tools`, not shown in Preferences). With more chosen, the tool list says so: **Tools of outside servers chosen: 52. With more than 40, the model is not sent them all: it searches among them for the ones it needs.** Such a run is sent none of their definitions, and two more tools of Tureen's. With `find_tools` (**Find Tools**) the model gives words, or a tool's name, and gets back the best matches among the tools chosen, at most five at a time, each with its description and parameters, matched by their names and the words of their descriptions, with no model and no network. With `call_tool` (**Call Tool**) it calls a tool it found, by its name. Such a call is the outside tool's own: the same questions, answers, rules and limits hold, and the timeline, a recipe saved from the run and `tureen history show` show the tool that was called. In a chat, the model finds and calls only tools their servers mark read-only. At or under the limit, nothing changes.
 
 The list of tools a run sends stays the same from its first request to its last, whatever the model finds. The list stands before the conversation, and many hosts read what they were sent before from a cache, faster and at a lower price: a tool added to the list would make them read the whole conversation anew. What the model found stays in the conversation, so it need not search for it again, in a later turn of the chat either.
+
+### Trusting a tool for chats
+
+Some servers say nothing of whether their tools change anything, so a chat can use none of them. If you know that such a tool only reads, you can say so yourself: in Preferences, on the **MCP Servers** page, open the server; under **Tools**, turn on **Trust as Read-Only in Chats** below the tool. It is off to begin with, and is there for a tool you accepted. What a chat can do goes by what the server says of the tool:
+
+| The server says | In chats | On the tool's row |
+| --- | --- | --- |
+| That it is read-only | It can be chosen | **Marked read-only by the server** |
+| Nothing of it | It can be chosen once you trust it | **Trusted by you for chats**, once you do |
+| That it is not read-only, that it destroys something, or a hint that is not a yes or a no | Never | **Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read.** |
+
+Turning it on asks first, naming the tool and its server, with the description you accepted and whether a call will ask: **Only trust ddg’s search if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network.** Press **Trust for Chats**, or **Cancel**. Turning it off asks nothing.
+
+- **One tool at a time.** There is no switch for a whole server, and **Accept All** trusts none.
+- **It chooses nothing.** The tool can now be turned on in a chat's **Tools** page, or named by `tureen chat --tool`; you still do so. With one of three trusted, the server's row in a chat says **0 of 1 chosen for chat · 2 more in Agents**.
+- **Everything else still holds:** a **Never Allow** rule, the limits, the tool's own switch, and **When to Ask**.
+- **A question about it in a chat** can be allowed once or for the run; a lasting answer is given by its **When to Ask** level.
+- **Chats alone.** In an agent's run, a recipe and a call you type, the tool stays one that may change things.
+- **It lasts until the tool changes.** It is for the tool as you accepted it, and is gone with its first change, with the server, and with a change of the server's command, arguments or address. No export has it.
+- **Taking it back** holds at once, also for a call that waits for your answer: it is refused. A call already sent to the server cannot be called back. You can do so while the tool or its server is off.
 
 ## Starting a server for a run
 

@@ -97,6 +97,9 @@ class Outside(KitTool):
     description = 'Read a value by its key, elsewhere.'
     input_schema = {'type': 'object', 'properties': {'key': {'type': 'string'}}}
 
+    def chat_use(self):
+        return 'marked'
+
 
 def words(answered: dict) -> str:
     return ''.join(part['text'] for part in answered['result']['content'] if part['type'] == 'text')

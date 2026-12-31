@@ -286,6 +286,14 @@ class ProjectModelsError(EngineError):
     code, name = -32083, 'ProjectModelsError'
 
 
+class ToolTrustRefusedError(EngineError):
+    """Tureen: a tool of an outside MCP server not trusted as read-only in chats (step 24, WP-463): the message says why, in
+    words; `data` names the server, and its `code` is one of `mcp_servers.TRUST_REFUSED`: `unavailable` (not listed, not
+    accepted, not readable, or it or its server is off), `stale` (not the definition the person looked at), or `ineligible`
+    (its server does say whether it is read-only)."""
+    code, name = -32084, 'ToolTrustRefusedError'
+
+
 ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidRequestError, MethodNotFoundError,
                                           InvalidParamsError, TaskNotFoundError, TaskNotCancelableError,
                                           PushNotificationNotSupportedError, UnsupportedOperationError,
@@ -302,7 +310,8 @@ ERRORS = {error.code: error for error in (EngineError, ParseError, InvalidReques
                                           FolderNotFoundError, ImportRefusedError, ImportNotFoundError,
                                           AgentNotFoundError, AgentRefusedError, SkillNotFoundError,
                                           SkillRefusedError, SignInRefusedError, ServerReadError,
-                                          ProjectNotFoundError, ProjectRefusedError, ProjectBusyError, ProjectModelsError)}
+                                          ProjectNotFoundError, ProjectRefusedError, ProjectBusyError, ProjectModelsError,
+                                          ToolTrustRefusedError)}
 
 
 def from_error(error: dict) -> EngineError:

@@ -21,7 +21,7 @@ from src.engine import records as rec
 from src.mcp import client
 from src.providers import OllamaProvider
 from src.tools import starting, switched_off
-from src.tools.types import chat_may_choose
+from src.tools.types import CHAT_USES, chat_may_choose
 from test_agent_loop import TARGET
 from test_agent_subagents import ON, SubagentCase, spawn, wait
 from provider_fixture import provider_patch
@@ -372,10 +372,13 @@ class ClientTests(Kept, test_mcp_agent_runs.Case):
 
 class RuleTests(unittest.TestCase):
     def test_one_function_says_what_a_chat_may_choose_of_a_tool_and_of_its_entry(self):
-        for found, may in ((SimpleNamespace(name='own'), True), (SimpleNamespace(server_id='s', read_only_hint=True), True),
-                           (SimpleNamespace(server_id='s', read_only_hint=False), False), ({'name': 'own'}, True),
-                           ({'outside': {'readOnly': True}}, True), ({'outside': {'readOnly': False}}, False)):
+        for found, may in ((SimpleNamespace(name='own'), True), ({'name': 'own'}, True)):
             self.assertIs(chat_may_choose(found), may)
+        for use in CHAT_USES:
+            may = use in ('marked', 'trusted')
+            for found in (SimpleNamespace(server_id='s', chat_use=lambda use=use: use), {'outside': {'chat': use}}):
+                with self.subTest(use=use, found=found):
+                    self.assertIs(chat_may_choose(found), may)
 
 
 if __name__ == '__main__':

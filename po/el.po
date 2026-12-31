@@ -3182,6 +3182,11 @@ msgstr "Δεν υπάρχει εργαλείο με το όνομα {0}."
 msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
 msgstr "Το εργαλείο {0} προέρχεται από τον εξωτερικό διακομιστή MCP {1}, που δεν το σημειώνει ως μόνο για ανάγνωση, οπότε μπορεί να αλλάξει πράγματα, κάτι που μια συνομιλία δεν κάνει. Τέτοια εργαλεία εκτελούνται σε εκτέλεση πράκτορα, στην ενότητα Πράκτορες, όχι σε συνομιλία."
 
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent run, in the Agents section."
+msgstr "Το εργαλείο {0} προέρχεται από τον εξωτερικό διακομιστή MCP {1}, που δεν το σημειώνει ως μόνο για ανάγνωση. Αν ξέρετε ότι δεν αλλάζει τίποτα, εμπιστευτείτε το για συνομιλίες στις Προτιμήσεις, στους «Διακομιστές MCP»· ή χρησιμοποιήστε το σε εκτέλεση πράκτορα, στην ενότητα Πράκτορες."
+
 #: src/tools/mcp.py
 #, python-brace-format
 msgid "The outside tool {0} is switched off in Preferences."
@@ -3341,6 +3346,24 @@ msgstr "Αναφέρει το {0}, που το Tureen δεν μπορεί να �
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "Μόνο σε εκτέλεση πράκτορα: ο διακομιστής του δεν το σημειώνει ως μόνο για ανάγνωση."
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. Review it for chats or use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. Review them for chats or use them in Agents."
+msgstr[0] "Ο διακομιστής δεν έχει σημειώσει αυτό το εργαλείο ως μόνο για ανάγνωση. Εξετάστε το για συνομιλίες ή χρησιμοποιήστε το στους «Πράκτορες»."
+msgstr[1] "Ο διακομιστής δεν έχει σημειώσει αυτά τα εργαλεία ως μόνο για ανάγνωση. Εξετάστε τα για συνομιλίες ή χρησιμοποιήστε τα στους «Πράκτορες»."
+
+#: src/widgets/tool_switches.py
+msgid "Trusted by you for chats"
+msgstr "Το εμπιστεύεστε για συνομιλίες"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run until you trust it for chats: its server does not mark it read-only."
+msgstr "Μόνο σε εκτέλεση πράκτορα μέχρι να το εμπιστευτείτε για συνομιλίες: ο διακομιστής του δεν το σημειώνει ως μόνο για ανάγνωση."
+
+#: src/widgets/tool_switches.py
+msgid "Review Tools…"
+msgstr "Εξέταση εργαλείων…"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
@@ -11906,6 +11929,59 @@ msgid "This setting controls approval prompts. Choosing Allow Without Asking won
 msgstr "Αυτή η ρύθμιση ελέγχει τα αιτήματα έγκρισης. Η επιλογή «Να επιτρέπεται χωρίς ερώτηση» δεν κάνει ένα εργαλείο διαθέσιμο στις συνομιλίες."
 
 #: src/widgets/mcp_servers.py
+msgid "Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings."
+msgstr "Αφού γίνουν αποδεκτά, τα εργαλεία για τα οποία δεν λέει τίποτα μπορούν να εξεταστούν για συνομιλίες στα «Εργαλεία», στις ρυθμίσεις αυτού του διακομιστή."
+
+#: src/widgets/mcp_servers.py
+msgid "Marked read-only by the server"
+msgstr "Σημειωμένο από τον διακομιστή ως μόνο για ανάγνωση"
+
+#: src/widgets/mcp_servers.py
+msgid "Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Μη διαθέσιμο στις συνομιλίες: ο διακομιστής λέει ότι μπορεί να αλλάξει πράγματα ή το λέει με τρόπο που το Tureen δεν μπορεί να διαβάσει."
+
+#: src/widgets/mcp_servers.py
+msgid "Trust as Read-Only in Chats"
+msgstr "Εμπιστοσύνη ως μόνο για ανάγνωση στις συνομιλίες"
+
+#: src/widgets/mcp_servers.py
+msgid "Turn on the tool and its server first."
+msgstr "Ενεργοποιήστε πρώτα το εργαλείο και τον διακομιστή του."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as read-only in chats"
+msgstr "Εμπιστοσύνη στο {0} ως μόνο για ανάγνωση στις συνομιλίες"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network."
+msgstr "Εμπιστευτείτε το {tool} του {server} μόνο αν ξέρετε ότι δεν θα αλλάξει τίποτα. Το Tureen δεν μπορεί να το επιβάλει. Το εργαλείο μπορεί να στείλει δεδομένα μέσω του δικτύου."
+
+#: src/widgets/mcp_servers.py
+msgid "The server’s description, as you accepted it:"
+msgstr "Η περιγραφή του διακομιστή, όπως την αποδεχτήκατε:"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally ask you first. When to Ask is “{0}”."
+msgstr "Μια κλήση σε συνομιλία κανονικά θα σας ρωτά πρώτα. Το «Πότε να ρωτάει» είναι «{0}»."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally run without asking you. When to Ask is “{0}”."
+msgstr "Μια κλήση σε συνομιλία κανονικά θα εκτελείται χωρίς να σας ρωτά. Το «Πότε να ρωτάει» είναι «{0}»."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as Read-Only in Chats?"
+msgstr "Να θεωρείται το {0} έμπιστο ως μόνο για ανάγνωση στις συνομιλίες;"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust for Chats"
+msgstr "Εμπιστοσύνη για συνομιλίες"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "Απαιτείται"
 
@@ -18909,6 +18985,18 @@ msgstr "Ένα αναγνωριστικό πελάτη είναι γράμματ
 #: src/mcp_servers.py
 msgid "A client secret goes with a client id."
 msgstr "Ένα μυστικό πελάτη συνοδεύει ένα αναγνωριστικό πελάτη."
+
+#: src/mcp_servers.py
+msgid "This tool changed since the page showed it. Look at it again before you trust it for chats."
+msgstr "Αυτό το εργαλείο άλλαξε από τότε που το έδειξε η σελίδα. Δείτε το ξανά πριν το εμπιστευτείτε για συνομιλίες."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or Tureen cannot use it."
+msgstr "Αυτό το εργαλείο δεν μπορεί να γίνει έμπιστο για συνομιλίες τώρα: αυτό ή ο διακομιστής του είναι ανενεργός, δεν έχει γίνει αποδεκτό ή το Tureen δεν μπορεί να το χρησιμοποιήσει."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats: its server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Αυτό το εργαλείο δεν μπορεί να γίνει έμπιστο για συνομιλίες: ο διακομιστής του λέει ότι μπορεί να αλλάξει πράγματα ή το λέει με τρόπο που το Tureen δεν μπορεί να διαβάσει."
 
 #: src/engine/servers.py
 msgid "No secret is kept for this client id; enter it."

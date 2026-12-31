@@ -3140,6 +3140,11 @@ msgstr "{0} नाम का कोई टूल नहीं है।"
 msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
 msgstr "टूल {0} बाहरी MCP सर्वर {1} का है, जो इसे केवल-पढ़ने वाला चिह्नित नहीं करता, इसलिए यह चीज़ें बदल सकता है, जो चैट नहीं करती। ऐसे टूल एजेंट रन में, एजेंट अनुभाग में चलते हैं, चैट में नहीं।"
 
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent run, in the Agents section."
+msgstr "टूल {0} बाहरी MCP सर्वर {1} का है, जो इसे केवल-पढ़ने वाला चिह्नित नहीं करता। यदि आप जानते हैं कि यह कुछ नहीं बदलता, तो वरीयताएँ में MCP सर्वर के अंतर्गत चैट के लिए इस पर भरोसा करें; या इसे एजेंट अनुभाग में एजेंट रन में उपयोग करें।"
+
 #: src/tools/mcp.py
 #, python-brace-format
 msgid "The outside tool {0} is switched off in Preferences."
@@ -3299,6 +3304,24 @@ msgstr "यह {0} का नाम लेता है, जिसे Tureen ज
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "केवल एजेंट रन में: उसका सर्वर इसे केवल-पढ़ने वाला चिह्नित नहीं करता।"
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. Review it for chats or use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. Review them for chats or use them in Agents."
+msgstr[0] "सर्वर ने इस टूल को केवल-पढ़ने वाला चिह्नित नहीं किया है। चैट के लिए इसकी समीक्षा करें या इसे “एजेंट” में उपयोग करें।"
+msgstr[1] "सर्वर ने इन टूल को केवल-पढ़ने वाला चिह्नित नहीं किया है। चैट के लिए इनकी समीक्षा करें या इन्हें “एजेंट” में उपयोग करें।"
+
+#: src/widgets/tool_switches.py
+msgid "Trusted by you for chats"
+msgstr "चैट के लिए आपका भरोसेमंद"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run until you trust it for chats: its server does not mark it read-only."
+msgstr "केवल एजेंट रन में, जब तक आप चैट के लिए इस पर भरोसा नहीं करते: उसका सर्वर इसे केवल-पढ़ने वाला चिह्नित नहीं करता।"
+
+#: src/widgets/tool_switches.py
+msgid "Review Tools…"
+msgstr "टूल की समीक्षा करें…"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
@@ -11811,6 +11834,59 @@ msgid "This setting controls approval prompts. Choosing Allow Without Asking won
 msgstr "यह सेटिंग स्वीकृति के अनुरोधों को नियंत्रित करती है। “बिना पूछे अनुमति दें” चुनने से कोई टूल चैट में उपलब्ध नहीं हो जाता।"
 
 #: src/widgets/mcp_servers.py
+msgid "Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings."
+msgstr "स्वीकार होने के बाद, जिन टूल के बारे में सर्वर कुछ नहीं कहता, उनकी चैट के लिए समीक्षा इस सर्वर की सेटिंग में “टूल” के अंतर्गत की जा सकती है।"
+
+#: src/widgets/mcp_servers.py
+msgid "Marked read-only by the server"
+msgstr "सर्वर द्वारा केवल-पढ़ने वाला चिह्नित"
+
+#: src/widgets/mcp_servers.py
+msgid "Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "चैट में उपलब्ध नहीं: सर्वर कहता है कि यह चीज़ें बदल सकता है, या ऐसे ढंग से कहता है जिसे Tureen पढ़ नहीं सकता।"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust as Read-Only in Chats"
+msgstr "चैट में केवल-पढ़ने वाला मानकर भरोसा करें"
+
+#: src/widgets/mcp_servers.py
+msgid "Turn on the tool and its server first."
+msgstr "पहले टूल और उसका सर्वर चालू करें।"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as read-only in chats"
+msgstr "चैट में {0} पर केवल-पढ़ने वाला मानकर भरोसा करें"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network."
+msgstr "{server} के {tool} पर तभी भरोसा करें जब आप जानते हों कि यह कुछ नहीं बदलेगा। Tureen इसे लागू नहीं कर सकता। टूल नेटवर्क पर डेटा भेज सकता है।"
+
+#: src/widgets/mcp_servers.py
+msgid "The server’s description, as you accepted it:"
+msgstr "सर्वर का विवरण, जैसा आपने स्वीकार किया:"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally ask you first. When to Ask is “{0}”."
+msgstr "चैट में कॉल सामान्यतः पहले आपसे पूछेगी। “कब पूछना है” “{0}” पर है।"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally run without asking you. When to Ask is “{0}”."
+msgstr "चैट में कॉल सामान्यतः आपसे पूछे बिना चलेगी। “कब पूछना है” “{0}” पर है।"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as Read-Only in Chats?"
+msgstr "चैट में {0} पर केवल-पढ़ने वाला मानकर भरोसा करें?"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust for Chats"
+msgstr "चैट के लिए भरोसा करें"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "आवश्यक"
 
@@ -18812,6 +18888,18 @@ msgstr "क्लाइंट ID एक पंक्ति में अक्�
 #: src/mcp_servers.py
 msgid "A client secret goes with a client id."
 msgstr "क्लाइंट सीक्रेट किसी क्लाइंट ID के साथ होता है।"
+
+#: src/mcp_servers.py
+msgid "This tool changed since the page showed it. Look at it again before you trust it for chats."
+msgstr "पृष्ठ पर दिखाए जाने के बाद यह टूल बदल गया है। चैट के लिए इस पर भरोसा करने से पहले इसे फिर से देखें।"
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or Tureen cannot use it."
+msgstr "अभी चैट के लिए इस टूल पर भरोसा नहीं किया जा सकता: यह या इसका सर्वर बंद है, यह स्वीकृत नहीं है, या Tureen इसका उपयोग नहीं कर सकता।"
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats: its server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "चैट के लिए इस टूल पर भरोसा नहीं किया जा सकता: इसका सर्वर कहता है कि यह चीज़ें बदल सकता है, या ऐसे ढंग से कहता है जिसे Tureen पढ़ नहीं सकता।"
 
 #: src/engine/servers.py
 msgid "No secret is kept for this client id; enter it."

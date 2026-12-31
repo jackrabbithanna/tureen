@@ -40,6 +40,7 @@ WAIT = 60.0
 READ_ONLY = {'readOnlyHint': True}
 TOOLS = [tool('echo', 'Says it back.', annotations=READ_ONLY), tool('change', 'Changes something.')]
 UNMARKED = 'The server hasn’t marked these tools read-only. You can use them in Agents.'
+LATER = ' Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings.'
 CHANGED = [dict(TOOLS[0], description='Says something else.'), TOOLS[1]]
 
 
@@ -184,7 +185,7 @@ class ServersPageTests(ServersPageCase):
         self.assertEqual(self.run_test(editor), 'completed')
         self.assertEqual(editor.test_row.get_subtitle(), 'Tools found: 2. Saving the server accepts them.')
         self.assertEqual((editor.found_note.get_visible(), editor.found_note.get_text()),
-                         (True, 'The server marks 1 of 2 tools read-only for chats.'))
+                         (True, 'The server marks 1 of 2 tools read-only for chats.' + LATER))
         found = []
         row = editor.found_list.get_first_child()
         while row is not None:
@@ -201,7 +202,8 @@ class ServersPageTests(ServersPageCase):
         editor = self.editor(server['id'])
         self.assertEqual(sorted(editor.switches.on()), ['change', 'echo'])
         self.assertFalse(editor.accept_all.get_visible())
-        self.assertEqual(editor.switches.switches['echo'].get_subtitle(), 'Says it back.')
+        self.assertEqual(editor.switches.switches['echo'].get_subtitle(),
+                         'Marked read-only by the server\nSays it back.')
         # A tool switched off leaves the registry; its own level is kept.
         editor.switches.switches['change'].set_active(False)
         pump_until(lambda: self.registered() == ['scripted__echo'])
@@ -213,11 +215,14 @@ class ServersPageTests(ServersPageCase):
         editor = self.editor()
         self.fill(editor, 'scripted', script)
         for tools, state, line in (
-                ([tool('a'), tool('b', annotations={'readOnlyHint': False})], 'completed', UNMARKED),
+                ([tool('a'), tool('b', annotations={'readOnlyHint': False})], 'completed', UNMARKED + LATER),
+                ([tool('a', annotations={'readOnlyHint': False}), tool('b', annotations={'destructiveHint': True})],
+                 'completed', UNMARKED),
                 ([], 'completed', None),
-                ([tool('a')], 'completed', 'The server hasn’t marked this tool read-only. You can use it in Agents.'),
+                ([tool('a')], 'completed', 'The server hasn’t marked this tool read-only. You can use it in Agents.'
+                 + LATER),
                 ([tool('a', annotations=READ_ONLY), tool('b', annotations=READ_ONLY)], 'completed', None),
-                (TOOLS, 'completed', 'The server marks 1 of 2 tools read-only for chats.'),
+                (TOOLS, 'completed', 'The server marks 1 of 2 tools read-only for chats.' + LATER),
                 (None, 'failed', None)):
             with self.subTest(tools=tools):
                 self.write_script(script, **({'tools': tools} if tools is not None else {'exit': 3}))
@@ -243,6 +248,100 @@ class ServersPageTests(ServersPageCase):
         # Over the tools, whose drop-downs stay as they were.
         self.assertTrue(editor.level_note.is_ancestor(editor.tools_group))
         self.assertFalse(editor.level_note.is_ancestor(editor.tools_list))
+
+    def kept(self, *tools, **fields) -> str:
+        """A server kept with `tools` as read and accepted, none started: its id."""
+        engine = self.engine
+        server_id = engine.add_server({'name': 'ddg', 'transport': 'stdio', 'command': 'absent-program', **fields})['id']
+        self.lists(server_id, *tools)
+        engine.accept_server_tools({'id': server_id, 'tools': [each['name'] for each in tools]})
+        return server_id
+
+    def lists(self, server_id, *tools):
+        self.engine.keep_server_tools(server_id, {each['name']: (each, client.fingerprint(each)) for each in tools})
+
+    def trusted(self, server_id) -> list:
+        return [row['tool'] for row in self.store.tool_list(server_id) if row['trusted'] is not None]
+
+    def asked(self, editor, name):
+        """The question the switch of the tool `name` asks as it is turned on."""
+        pump_until(lambda: name in editor.trust_rows and editor.trust_rows[name].get_sensitive(), timeout=WAIT)
+        editor.trust_rows[name].set_active(True)
+        pump_until(lambda: editor.question is not None, timeout=WAIT)
+        return editor.question
+
+    def test_a_tool_the_server_says_nothing_of_is_trusted_for_chats_once_confirmed_and_no_longer_in_one_click(self):
+        odd = 'se<b>arch&'
+        server_id = self.kept(tool(odd, 'Searches <i>the web</i> &amp; more.'), tool('fetch', ''),
+                              tool('look', annotations=READ_ONLY), tool('writer', annotations={'readOnlyHint': False}),
+                              tool('eraser', annotations={'destructiveHint': True}))
+        editor = self.editor(server_id)
+        pump_until(lambda: len(editor.trust_rows) == 2, timeout=WAIT)
+        self.assertEqual((sorted(editor.trust_rows), editor.trust_rows[odd].get_title(), editor.trust_rows[odd].get_active()),
+                         (['fetch', odd], 'Trust as Read-Only in Chats', False))
+
+        def line(name):
+            return editor.switches.switches[name].get_subtitle().split('\n')[0]
+        never = 'Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read.'
+        self.assertEqual([line(name) for name in ('look', 'writer', 'eraser')], ['Marked read-only by the server', never, never])
+        # Closed or cancelled, nothing is given, and the switch is off again.
+        question = self.asked(editor, odd)
+        self.assertEqual((question.get_heading(), question.get_heading_use_markup(), question.get_body_use_markup()),
+                         (f'Trust {odd} as Read-Only in Chats?', False, False))
+        self.assertEqual(question.get_body(), '\n\n'.join((
+            f'Only trust ddg’s {odd} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data '
+            'over the network.', 'The server’s description, as you accepted it:\nSearches <i>the web</i> &amp; more.',
+            'A call in a chat will normally ask you first. When to Ask is “Ask Every Time”.')))
+        self.assertEqual([question.get_response_label(each) for each in ('cancel', 'trust')], ['Cancel', 'Trust for Chats'])
+        self.assertEqual((question.get_default_response(), question.get_close_response()), ('cancel', 'cancel'))
+        question.force_close()
+        pump_until(lambda: editor.question is None and not editor.trust_rows[odd].get_active(), timeout=WAIT)
+        self.assertEqual(self.trusted(server_id), [])
+        question = self.asked(editor, odd)
+        question.set_close_response('trust')
+        question.force_close()
+        pump_until(lambda: self.trusted(server_id) == [odd] and line(odd) == 'Trusted by you for chats'
+                   and editor.trust_rows[odd].get_active(), timeout=WAIT)
+        self.assertEqual(self.store.tool_switches(server_id), [])  # neither its switch nor its level
+        self.assertFalse(editor.trust_rows['fetch'].get_active())
+        # Taken back at once, with no question.
+        editor.trust_rows[odd].set_active(False)
+        self.assertIsNone(editor.question)
+        pump_until(lambda: self.trusted(server_id) == [] and line(odd) != 'Trusted by you for chats', timeout=WAIT)
+
+    def test_the_question_says_whether_a_call_would_ask_and_a_page_grown_old_is_refused(self):
+        server_id = self.kept(tool('search'), tool('fetch'), trust='never_ask')
+        editor = self.editor(server_id)
+        question = self.asked(editor, 'search')
+        self.assertTrue(question.get_body().endswith(
+            '\n\nA call in a chat will normally run without asking you. When to Ask is “Allow Without Asking”.'))
+        # The server's list changes behind the question: what the person looked at is not what would be trusted.
+        self.lists(server_id, tool('search', 'Now writes.'), tool('fetch'))
+        question.set_close_response('trust')
+        question.force_close()
+        pump_until(lambda: editor.notice.get_text().startswith('This tool changed since the page showed it.'), timeout=WAIT)
+        self.assertEqual(self.trusted(server_id), [])
+
+    def test_accept_all_trusts_none_and_a_tool_that_is_off_can_only_be_trusted_no_longer(self):
+        server_id = self.kept(tool('search'), tool('fetch'))
+        self.engine.trust_server_tool({'id': server_id, 'tool': 'search', 'fingerprint': client.fingerprint(tool('search')),
+                                       'trusted': True})
+        editor = self.editor(server_id)
+        pump_until(lambda: 'search' in editor.trust_rows and editor.trust_rows['search'].get_active(), timeout=WAIT)
+        for name in ('search', 'fetch'):
+            editor.switches.switches[name].set_active(False)
+            pump_until(lambda: any(row['tool'] == name for row in self.store.tool_switches(server_id)), timeout=WAIT)
+        pump_until(lambda: 'fetch' in editor.trust_rows and not editor.trust_rows['fetch'].get_sensitive(), timeout=WAIT)
+        self.assertEqual(editor.trust_rows['fetch'].get_subtitle(), 'Turn on the tool and its server first.')
+        self.assertTrue(editor.trust_rows['search'].get_sensitive())
+        editor.trust_rows['search'].set_active(False)
+        pump_until(lambda: self.trusted(server_id) == [], timeout=WAIT)
+        self.lists(server_id, tool('search', 'Says more.'), tool('fetch', 'Says more.'))
+        pump_until(lambda: editor.accept_all.get_visible() and not editor.trust_rows, timeout=WAIT)
+        editor.accept_all.emit('clicked')
+        pump_until(lambda: not editor.accept_all.get_visible() and len(editor.trust_rows) == 2, timeout=WAIT)
+        self.assertEqual(self.trusted(server_id), [])
+        self.assertFalse(any(row.get_active() for row in editor.trust_rows.values()))
 
     def test_a_changed_description_is_shown_beside_the_one_accepted_and_accepted(self):
         script = self.script()

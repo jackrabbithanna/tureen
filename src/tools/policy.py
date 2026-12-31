@@ -76,7 +76,9 @@ An outside tool's trust level stands where `approval.<class>` stands, and `appro
 asks every call; `ask_writes` asks a call of a tool its server does not mark read-only (class `write`, decision 2);
 `never_ask` asks none (`by` `trust`). A call of `read_resource` goes by the level of the server it reads from (`Risk.reads`),
 as a tool of that server's marked read-only would. A level the check does not know asks. Its `deny` and `allow` rules are its own
-(`mcp_tool`, matched by its server and its own name), and "for this run" covers it as any tool.
+(`mcp_tool`, matched by its server and its own name), and "for this run" covers it as any tool. In a chat, a question about
+a tool its server does not mark read-only, which a chat asks about only where the person trusts it for chats (step 24, WP-463),
+offers no lasting allow (`lasting_allow`): such a rule holds in every kind of run, where the same call is a write.
 
 A call that keeps something for later sessions (`Risk.keeps`, step 17, WP-370) is asked about whatever would allow a write:
 after the fixed refusals, the allowed models, the deny rules, planning and the limits, and before the typed call, `--yes`, the
@@ -455,6 +457,13 @@ def _offered(call: Call, risk: Risk, line: Optional[commands.Line], options: tup
                  if each is not None and (each != ALLOW_PROJECT or here))
 
 
+def lasting_allow(kind: str, tool: Tool) -> bool:
+    """Whether "always" may be answered of a call of `tool` in a run of `kind`: not in a chat for an outside tool its server
+    does not mark read-only, whose rule would let an agent's call of it, a write, run unasked. The executor asks this too
+    before it writes a rule."""
+    return kind != 'chat' or tool.server_id is None or bool(getattr(tool, 'read_only_hint', False))
+
+
 def _ask(call: Call, risk: Risk, every: bool = False, line: Optional[commands.Line] = None,
          covers: bool = False) -> Verdict:
     """Ask, or refuse with nobody to ask. `every`: the call is asked every time, as an always-ask call is, offered
@@ -477,6 +486,8 @@ def _ask(call: Call, risk: Risk, every: bool = False, line: Optional[commands.Li
         options = (ALLOW_ONCE, ALLOW_RUN, REJECT_ONCE)
     else:
         options = (ALLOW_ONCE, ALLOW_RUN, ALLOW_SITE if risk.site else ALLOW_ALWAYS, REJECT_ONCE, REJECT_ALWAYS)
+        if not lasting_allow(call.kind, call.tool):
+            options = tuple(option for option in options if option != ALLOW_ALWAYS)
     options = _offered(call, risk, line, options)
     return Ask(risk.risk_class, options, call.tool, call.arguments, call.host_id, call.model, risk.site,
                risk.always_ask, risk, found if ALLOW_ALWAYS in options else None, covers,

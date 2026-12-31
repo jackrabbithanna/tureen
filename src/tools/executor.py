@@ -1983,7 +1983,8 @@ class Executor:
         found.planning = self._planning(context, found)
         found.documents = found.planning and documents is not None and documents()
         tool_context = ToolContext(plan_access=getattr(context, 'plan_access', None), led=getattr(context, 'led', None),
-                                   profile=context.profile, session_id=context.context_id, run_id=context.task_id,
+                                   profile=context.profile, kind=context.kind, session_id=context.context_id,
+                                   run_id=context.task_id,
                                    settings=dict(context.settings), services=self.services,
                                    store_artifact=_storer(context), read_artifact=context.read_artifact,
                                    is_allowed=lambda host_id, model: self._allowed(context, session, host_id, model),
@@ -2842,7 +2843,8 @@ class Executor:
 
         An answer in this project (WP-439) writes the same rule for the project its question kept (`IN_PROJECT`), never for
         everywhere and never for where the session is by now, and an allowance for a command with the folders the
-        question named. Where that is not the project the run began in, or it is gone, none is written."""
+        question named. Where that is not the project the run began in, or it is gone, none is written. Nor is an allowance
+        answered in a chat for a tool the person trusts for chats alone (`policy.lasting_allow`): the call runs this once."""
         option, facts, of = asked.option, asked.facts, {}
         if option in policy.IN_PROJECT.values():
             kept, now = facts.get(IN_PROJECT), self.rules_project(context)
@@ -2864,6 +2866,10 @@ class Executor:
         tool = facts.get('tool') or call.written.name
         assert call.tool is not None
         server_id = call.tool.server_id
+        if effect == 'allow' and not policy.lasting_allow(context.kind, call.tool):
+            log.info('No rule is written for %s in run %s: the tool is trusted for chats alone', call.written.name,
+                     context.task_id)
+            return
         if server_id is not None or facts.get('serverId') is not None:
             if (server_id, _own_name(call.tool)) != (facts.get('serverId'), facts.get('serverTool')):
                 log.info('No rule is written for %s in run %s: the tool is not the outside tool that was asked about',

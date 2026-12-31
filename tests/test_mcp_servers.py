@@ -368,7 +368,8 @@ class SchemaTests(StoreCase):
             table, = conn.execute("SELECT sql FROM sqlite_master WHERE name='mcp_server_tool_list'").fetchone()
             columns = {row['name']: (row['type'], row['notnull'], row['dflt_value'])
                        for row in conn.execute('PRAGMA table_info(mcp_servers)')}
-        self.assertEqual(table, mcp_servers.TOOL_LIST)
+        # Version 47 makes it as it stands there, and version 64 adds its last column.
+        self.assertEqual(table, mcp_servers.TOOL_LIST.replace('accepted_definition TEXT,', 'accepted_definition TEXT, trusted TEXT,'))
         with self.db._get_conn() as conn:
             self.assertIsNotNone(conn.execute("SELECT 1 FROM sqlite_master WHERE name='mcp_server_tool_list_registered'")
                                  .fetchone())
@@ -651,10 +652,11 @@ class ServerCallTests(ServerCase):
         got = self.call('get_server', {'id': made['id']})
         self.assertEqual((got['protocolForm'], got['protocolProbedAt']), ('2026-07-28', '1970-01-01T00:01:40.000Z'))
         self.assertEqual(got['tools'], [{'name': 'new', 'mark': 'new', 'leftOut': None, 'isEnabled': None, 'trust': None,
-                                         'title': 'new', 'description': '', 'readOnly': False},
+                                         'title': 'new', 'description': '', 'readOnly': False, 'chat': 'unaccepted',
+                                         'fingerprint': None},
                                         {'name': 'search', 'mark': None, 'leftOut': None, 'isEnabled': True,
                                          'trust': 'never_ask', 'title': 'search', 'description': '',
-                                         'readOnly': False}])
+                                         'readOnly': False, 'chat': 'unmarked', 'fingerprint': 'f'}])
         self.assertFalse(self.call('update_server', {'id': made['id'], 'trust': 'never_ask'})['reset'])
         self.assertEqual(len(self.call('list_rules', {'kind': 'mcp_tool'})['rules']), 1)
         self.assertTrue(self.call('update_server', {'id': made['id'], 'url': 'https://b.example/mcp'})['reset'])

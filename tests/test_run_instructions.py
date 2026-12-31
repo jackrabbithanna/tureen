@@ -634,12 +634,13 @@ class StoreTests(KeptCase):
         task = self.run_agent([piece('Done.'), done()], tools=[])
         path = self.db.db_path
         with self.db._get_conn() as conn:
+            conn.execute('ALTER TABLE mcp_server_tool_list DROP COLUMN trusted')
             conn.execute('DROP TABLE run_instructions')
             conn.execute('PRAGMA user_version=61')
             conn.commit()
         self.restart()
-        self.assertEqual((self.db.upgraded_from, database.target_version()), (61, 63))
-        self.assertEqual(len(list(Path(path).parent.glob('*.pre-v63-*.bak'))), 1)
+        self.assertEqual((self.db.upgraded_from, database.target_version()), (61, 64))
+        self.assertEqual(len(list(Path(path).parent.glob('*.pre-v64-*.bak'))), 1)
         self.assertEqual(self.shown(task['contextId']), {'runId': task['id'], 'kept': False, 'earlier': []})
         later = self.run_agent([piece('Done.'), done()], context_id=task['contextId'], tools=[])
         self.assertEqual((self.shown(task['contextId'])['runId'], self.shown(task['contextId'])['earlier']), (later['id'], []))

@@ -19,7 +19,7 @@ from .host_store import HostDatabase
 from .knowledge_store import KnowledgeDatabase, MIGRATION as KNOWLEDGE_MIGRATION, MEDIA_MIGRATION
 from .legacy_tables import (DECISION_MIGRATION, IMAGE_MIGRATION, NoticeDatabase, migrate_model_conversations,
                             migrate_workspace)
-from .mcp_servers import McpServerDatabase
+from .mcp_servers import TRUSTED_MIGRATION, McpServerDatabase
 from .notes_store import MIGRATION as NOTES_MIGRATION, NoteDatabase, PROJECT_MIGRATION as PROJECT_NOTES_MIGRATION
 from .origin_store import MIGRATION as ORIGIN_MIGRATION
 from .project_store import MIGRATION as PROJECT_MIGRATION, ProjectDatabase
@@ -144,9 +144,11 @@ MIGRATIONS: List[Union[str, Callable[..., None]]] = [
     run_costs.migrate,
     # Version 62: what instructions each run was sent, from then on (`run_instructions`).
     INSTRUCTIONS_MIGRATION,
-    # Version 63: what each run cost, worked out again where nothing of it was said to be not known (`run_costs`). The next is
-    # version 64.
+    # Version 63: what each run cost, worked out again where nothing of it was said to be not known (`run_costs`).
     run_costs.again,
+    # Version 64: the tools of outside servers the person trusts as read-only in chats, none (`mcp_servers`). The next is
+    # version 65.
+    TRUSTED_MIGRATION,
 ]
 # The last version a release had, 0.21.0's. Versions 17 to 46 were development builds' alone, and are now one step with
 # version 47, whose number stays so that a database at it, as every such build's last made it, opens as it is.

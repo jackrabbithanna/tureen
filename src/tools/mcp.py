@@ -19,7 +19,11 @@ takes an earlier one's name. The tool keeps the server's own name for the call (
 **A tool's words** are the server's, cleaned as outside text (`cli.output.clean`, a lone surrogate written as its
 mark): its title (the definition's, its annotations', else its name) and its description. **Its risk** is read from
 its kept definition, which is the one the user accepted (a tool whose definition changed since is not registered),
-and never reaches the server: `network` where its annotations say `readOnlyHint`, `write` otherwise (decision 2).
+and never reaches the server: `network` where its annotations say `readOnlyHint`, `write` otherwise (decision 2). In a chat
+alone (`ToolContext.kind`), `network` too where the person trusts it as read-only for chats (step 24, WP-463).
+**Whether a chat may use it** (`OutsideTool.chat_use`, `types.chat_use`) is read from the store each time it is asked, as its
+trust level is: a change of the person's trust makes no new tool, so an agent's call of it under way goes on, and a chat's
+call that waited is refused once the trust is gone, up to the moment it is sent.
 **Its trust level** (`OutsideTool.trust`), the tool's own where the user set one, else its server's, is read from the
 store at each call; the policy puts it where `approval.*` stands for Tureen's own tools (L5, `policy`).
 
@@ -100,13 +104,16 @@ from ..mcp import addresses, client
 from ..settings_registry import MCP_CALL_SECONDS, MCP_IDLE_SECONDS
 from . import paths, questions
 from .registry import OUTSIDE_JOIN, TAKEN, UNFIT, ToolRegistry
-from .types import NETWORK, READ_RESOURCE, WRITE, Tool, ToolContext, ToolResult, how_to_read, result_bytes
+from .types import (MARKED, NETWORK, READ_RESOURCE, TRUSTED, UNACCEPTED, WRITE, Tool, ToolContext, ToolResult, how_to_read,
+                    kept_chat_use, result_bytes)
 
 log = logging.getLogger(__name__)
 
 # The registry's source of a server's tools: this, then the server's id.
 SOURCE = 'mcp:'
 CALL = 'tools/call'
+# The kind of run in which a tool the person trusts for chats counts as read-only.
+CHAT = 'chat'
 # How often idle connections are looked for, at most: a quarter of the idle time, within these.
 LOOK_SECONDS = (0.05, 30.0)
 IDLE_SECONDS = 600.0
@@ -198,7 +205,18 @@ class OutsideTool(Tool):
                                                                                   definition)
 
     def risk(self, args, ctx):
-        return NETWORK if self.read_only_hint else WRITE
+        """See the module: in a chat by whether it may use the tool, in any other run by its server's mark."""
+        reads = self.read_only_hint
+        if ctx is not None and ctx.kind == CHAT:
+            use = self.chat_use()
+            # One no longer accepted as it was goes by the mark it was registered with: `_called` refuses it and says why.
+            reads = use in (MARKED, TRUSTED) or (use == UNACCEPTED and reads)
+        return NETWORK if reads else WRITE
+
+    def chat_use(self) -> str:
+        """Whether a chat may use the tool now, and why (`types.chat_use`), from the store."""
+        kept = self.owner.store.kept_tool(self.server_id, self.real_name)
+        return kept_chat_use(kept) if kept is not None and kept['definition'] == self.definition else UNACCEPTED
 
     def trust(self) -> Optional[str]:
         """The tool's own trust level where the user gave it one, else its server's: read from the store at each
@@ -242,6 +260,7 @@ class OutsideTools:
         self._lock = threading.Lock()
         self._refreshing = threading.Lock()
         self._uses: dict = {}  # server id -> _Use
+        self._chat_uses: dict = {}  # server id -> {a tool's own name: whether a chat may use it, as last registered}
         self._closed = threading.Event()
         self._watching: Optional[threading.Thread] = None
         self._addresses: OrderedDict = OrderedDict()  # (server id, session, address as shown) -> the server's own
@@ -267,8 +286,10 @@ class OutsideTools:
         row = self.store.get(server_id)
         if row is None or not row['is_enabled']:
             self.registry.remove(source(server_id))
+            self._chat_uses.pop(server_id, None)
             return []
         listed = self.store.tool_list(server_id)
+        self._chat_uses[server_id] = {kept['tool']: kept_chat_use(kept) for kept in listed}
         off = {switch['tool'] for switch in self.store.tool_switches(server_id) if not switch['is_enabled']}
         tools: list = []
         why: dict = {}
@@ -298,13 +319,14 @@ class OutsideTools:
 
     def shown(self, server_id: str) -> list:
         """What a window lists of a server's registered tools, to tell whether a refresh changed it: each tool's name,
-        title, description and whether its server marks it read-only."""
+        title, description, whether its server marks it read-only, and whether a chat may use it, as when they were registered."""
         try:
             names = self.registry.names(source(server_id))
         except ValueError:
             return []
         found = [self.registry.get(name) for name in names]
-        return [(tool.name, tool.title, tool.description, tool.read_only_hint) for tool in found
+        uses = self._chat_uses.get(server_id, {})
+        return [(tool.name, tool.title, tool.description, tool.read_only_hint, uses.get(tool.real_name)) for tool in found
                 if isinstance(tool, OutsideTool)]
 
     def absent(self, name: str) -> Optional[str]:
@@ -574,6 +596,12 @@ class OutsideTools:
                 connection.tools()  # fresh, or read again and kept: the registry then says what was accepted
                 if self.registry.get(tool.name) is not tool:
                     return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or self._changed(tool))
+                chat = tool.chat_use() if ctx.kind == CHAT else MARKED
+                if chat == UNACCEPTED:
+                    return ToolResult(error=self._gone(tool, self.store.get(tool.server_id)) or self._changed(tool))
+                if chat not in (MARKED, TRUSTED):  # the trust taken back while the server started
+                    return ToolResult(error=f'The user no longer trusts the tool {tool.name} of the MCP server '
+                                            f'{tool.server_name} as read-only in chats. It was not called.')
                 sent = True
                 result = connection.call(CALL, {'name': tool.real_name, 'arguments': args}, self._call_seconds(row),
                                          progress=_progress(ctx), stop=stop, asked=asked, roots=roots)

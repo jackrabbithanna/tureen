@@ -68,18 +68,24 @@ def made(owner, real, annotations=None, server=SERVER):
 
 
 class Trusting(Owner):
-    """An owner whose store gives every tool of the server one trust level, for the check alone."""
+    """An owner whose store gives every tool of the server one trust level, and `store.kept` as each kept tool, for the
+    check alone."""
 
     def __init__(self, trust):
         super().__init__()
         level = trust
 
         class Store:
+            kept = None
+
             def tool_switches(self, server_id):
                 return []
 
             def get(self, server_id):
                 return {'id': server_id, 'trust': level}
+
+            def kept_tool(self, server_id, name):
+                return self.kept
         self.store = Store()
 
 
@@ -101,11 +107,13 @@ PLACES = {'a chat': ('chat', 'tab', False, True), 'an agent run': ('agent', 'tab
           'a command\'s tool run, typed': ('tool', 'cli', True, False)}
 
 
-def outside_call(trust, marked, place, values=None, **facts):
+def outside_call(trust, marked, place, values=None, trusted=None, **facts):
     kind, profile, typed, can_ask = PLACES[place]
-    tool_ = made(Trusting(trust), 'look' if marked else 'change', READ_ONLY if marked else None)
+    owner = Trusting(trust)
+    tool_ = made(owner, 'look' if marked else 'change', READ_ONLY if marked else None)
+    owner.store.kept = {'definition': tool_.definition, 'fingerprint': 'f', 'accepted': 'f', 'trusted': trusted}
     given = dict({'kind': kind, 'profile': profile, 'typed': typed, 'can_ask': can_ask}, **facts)
-    return Call(tool_, tool_.risk({}, ToolContext()), {}, settings=settings() if values is None else values,
+    return Call(tool_, tool_.risk({}, ToolContext(kind=kind)), {}, settings=settings() if values is None else values,
                 trust=tool_.trust(), **given)
 
 
@@ -147,6 +155,31 @@ class CheckTests(unittest.TestCase):
         self.assertEqual(made(Owner(), 'look', READ_ONLY).risk({}, ToolContext()), NETWORK)
         for annotations in (None, {'readOnlyHint': False}, {'destructiveHint': False}):
             self.assertEqual(made(Owner(), 'change', annotations).risk({}, ToolContext()), WRITE)
+
+    def test_a_tool_trusted_for_chats_is_of_the_network_in_a_chat_alone(self):
+        """WP-463: by the kind of run the class is asked for; one nobody trusts, or trusted as it was before, writes."""
+        for trust in TRUST:
+            for place in PLACES:
+                for trusted in (None, 'before', 'f'):
+                    with self.subTest(trust=trust, place=place, trusted=trusted):
+                        counts = place == 'a chat' and trusted == 'f'
+                        want = expected(trust, counts, place)
+                        if counts and want[0] == 'ask':  # but no "always", which would hold for agents
+                            want = (*want[:2], tuple(option for option in want[2] if option != 'allow_always'))
+                        self.assertEqual(seen(check(outside_call(trust, False, place, trusted=trusted))), want)
+        never = {'id': 'r1', 'kind': 'mcp_tool', 'effect': 'deny', 'tool': 'change', 'serverId': SERVER['id']}
+        self.assertEqual(seen(check(outside_call('never_ask', False, 'a chat', trusted='f', rules=(never,)))), ('refuse', DENY))
+
+    def test_always_is_offered_in_a_chat_for_a_marked_tool_alone_in_a_project_too(self):
+        for project in (None, {'id': 'p1', 'name': 'Herons', 'folders': []}):
+            for place in ('a chat', 'an agent run'):
+                for marked in (True, False):
+                    with self.subTest(project=project, place=place, marked=marked):
+                        offered = check(outside_call('ask', marked, place, trusted='f', project=project)).options
+                        self.assertEqual({option for option in offered if option in ('allow_always', 'allow_project')},
+                                         set() if place == 'a chat' and not marked else
+                                         {'allow_always', 'allow_project'} if project else {'allow_always'})
+                        self.assertLessEqual({'allow_once', 'allow_run', 'reject_once', 'reject_always'}, set(offered))
 
     def test_a_level_not_known_asks_and_tureen_s_own_tools_never_read_one(self):
         for trust in (None, 'always', ''):
@@ -246,6 +279,8 @@ class ExecutorTests(ExecutorCase):
         self.owner.store = store
         if store.get(SERVER['id']) is None:
             store.add({'name': SERVER['name'], 'transport': 'stdio', 'command': 'not-run'}, server_id=SERVER['id'])
+            store.keep_tool_list(SERVER['id'], {each.real_name: (each.definition, each.name) for each in (self.look, self.change)})
+            store.accept(SERVER['id'], [self.look.real_name, self.change.real_name])
         return runtime
 
     def outcome(self, name, record=None, profile='tab'):

@@ -242,7 +242,11 @@ class SameCallTests(CallCase):
 
     def facts(self, task_id):
         item = self.asked(task_id)
-        return item['reason'], item['message'], item['responseSchema'], self.ours(item)
+        facts = dict(self.ours(item))
+        # The id of the reply that made the call (WP-461), another in each run.
+        reply = facts.pop('round')
+        self.assertTrue(isinstance(reply, str) and reply, reply)
+        return item['reason'], item['message'], item['responseSchema'], facts
 
     def record(self, task_id):
         """What the run's log keeps of its one call: its result's words and metadata, and whose tool it was."""
@@ -493,18 +497,17 @@ class WrongTests(CallCase):
         self.assertIsNone(self.db.artifacts.find(task['contextId'], 'text#2'))
 
     def test_a_chat_s_tool_that_is_not_read_only_is_refused_as_a_direct_call_is(self):
-        # A chat does not start with one chosen, so its server's mark is taken back once the run has begun.
+        # A chat does not start with one chosen, so that a chat may use it is taken back once the run has begun.
         made = []
         for given in (direct(ECHO, {'q': 'x'}), through(ECHO, {'q': 'x'})):
             def chat(kwargs, given=given):
                 for each in (self.context.tools.get(ECHO), self.context.tools.get(PICTURE)):
-                    each.read_only_hint = False
+                    each.chat_use = lambda: 'unmarked'
                 yield from (piece(calls=[given]), done())
-            kept = self.context.tools.get(ECHO).read_only_hint
             self.script += [chat]
             task = self.turn([piece('Done.'), done()], names=(ECHO, PICTURE))
             for each in (self.context.tools.get(ECHO), self.context.tools.get(PICTURE)):
-                each.read_only_hint = kept
+                del each.chat_use
             self.assertEqual(task['status']['state'], rec.COMPLETED)
             made.append(self.answered(task['id']))
         self.assertEqual(made[0], made[1])

@@ -67,7 +67,7 @@ class OptionsPanel(Gtk.Box):
         self.tools_loading = False
         # Tureen's own tools: those `tools/list` gives (None until it is read), a switch for each, and the names
         # switched on, in the order chosen. A name the list does not have is dropped once the list is read.
-        # A chat's: an outside tool its server does not mark read-only is listed and cannot be turned on.
+        # A chat's: an outside tool a chat may not use is listed and cannot be turned on.
         self.tool_switches = ToolSwitches(self.tureen_tools_list, self._tool_switched, chat=True)
         self.tool_search = Gtk.SearchEntry(placeholder_text=_('Search tools'), visible=False)
         self.tool_search.update_property([Gtk.AccessibleProperty.LABEL], [_('Search tools')])

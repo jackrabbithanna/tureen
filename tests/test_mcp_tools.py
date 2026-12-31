@@ -903,8 +903,8 @@ class ServerCallsTests(OutsideCase):
         found = {item['name']: item for item in job['result']['tools']}
         self.assertEqual(sorted(found), sorted(item['name'] for item in TOOLS))
         self.assertEqual(found['echo'], {'name': 'echo', 'title': 'echo', 'description': 'Says it back.',
-                                         'readOnly': True})
-        self.assertFalse(found['change']['readOnly'])
+                                         'readOnly': True, 'chat': 'marked'})
+        self.assertEqual((found['change']['readOnly'], found['change']['chat']), (False, 'unmarked'))
         self.assertEqual(self.db.servers.servers(), [])  # nothing kept, and no log of a server not kept
         self.assertEqual(self.logs(), [])
         for made in self.holder.made:
@@ -1147,6 +1147,8 @@ class ServerCallsTests(OutsideCase):
         for call, params in ((command.test_server, self.fields()),
                              (command.accept_server_tools, {'id': server_id, 'tools': ['echo']}),
                              (command.set_server_tool, {'id': server_id, 'tool': 'echo', 'isEnabled': False}),
+                             (command.trust_server_tool, {'id': server_id, 'tool': 'change', 'fingerprint': 'f',
+                                                          'trusted': True}),
                              (command.server_log, {'id': server_id})):
             with self.subTest(call=call.__name__):
                 with self.assertRaises(ClientNotPermittedError):
@@ -1159,6 +1161,8 @@ class ServerCallsTests(OutsideCase):
         for call, params in ((window.test_server, self.fields()),
                              (window.accept_server_tools, {'id': server_id, 'tools': ['echo']}),
                              (window.set_server_tool, {'id': server_id, 'tool': 'echo', 'isEnabled': True}),
+                             (window.trust_server_tool, {'id': server_id, 'tool': 'change', 'fingerprint': 'f',
+                                                         'trusted': True}),
                              (window.server_log, {'id': server_id})):
             with self.subTest(call=call.__name__):
                 with self.assertRaises(ClientNotPermittedError):

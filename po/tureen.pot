@@ -2028,6 +2028,11 @@ msgid ""
 "an agent run, in the Agents section, not in a chat."
 msgstr ""
 
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent run, in the Agents section."
+msgstr ""
+
 #: src/chat_run.py:1521 src/quick_ask.py:101 src/quick_ask.py:207
 #: src/startup.py:35 src/widgets/chat_view.py:496
 #: src/widgets/knowledge_import.py:127 src/widgets/knowledge_view.py:497
@@ -14373,6 +14378,24 @@ msgstr ""
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr ""
 
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. Review it for chats or use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. Review them for chats or use them in Agents."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/widgets/tool_switches.py
+msgid "Trusted by you for chats"
+msgstr ""
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run until you trust it for chats: its server does not mark it read-only."
+msgstr ""
+
+#: src/widgets/tool_switches.py
+msgid "Review Tools…"
+msgstr ""
+
 #: src/widgets/tool_switches.py:91
 #, python-brace-format
 msgid "Every tool of {0}"
@@ -17163,6 +17186,59 @@ msgstr ""
 
 #: src/widgets/mcp_servers.py
 msgid "This setting controls approval prompts. Choosing Allow Without Asking won’t make a tool available in chats."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Marked read-only by the server"
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Trust as Read-Only in Chats"
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Turn on the tool and its server first."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as read-only in chats"
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "The server’s description, as you accepted it:"
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally ask you first. When to Ask is “{0}”."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally run without asking you. When to Ask is “{0}”."
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as Read-Only in Chats?"
+msgstr ""
+
+#: src/widgets/mcp_servers.py
+msgid "Trust for Chats"
 msgstr ""
 
 #: src/widgets/mcp_servers.py:696
@@ -20326,6 +20402,18 @@ msgstr ""
 
 #: src/mcp_servers.py
 msgid "A client secret goes with a client id."
+msgstr ""
+
+#: src/mcp_servers.py
+msgid "This tool changed since the page showed it. Look at it again before you trust it for chats."
+msgstr ""
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or Tureen cannot use it."
+msgstr ""
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats: its server says that it may change things, or says it in a way Tureen can’t read."
 msgstr ""
 
 #: src/engine/servers.py

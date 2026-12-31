@@ -3151,6 +3151,11 @@ msgstr "{0} adlı bir araç yok."
 msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
 msgstr "{0} aracı, onu salt okunur olarak işaretlemeyen harici MCP sunucusu {1} kaynaklıdır; bu yüzden bir şeyleri değiştirebilir, bu da bir sohbetin yapmadığı bir şeydir. Bu tür araçlar sohbette değil, Ajanlar bölümündeki bir ajan çalıştırmasında çalışır."
 
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent run, in the Agents section."
+msgstr "{0} aracı, onu salt okunur olarak işaretlemeyen harici MCP sunucusu {1} kaynaklıdır. Hiçbir şeyi değiştirmediğini biliyorsanız Tercihler’de MCP Sunucuları altında ona sohbetler için güvenin; ya da onu Ajanlar bölümündeki bir ajan çalıştırmasında kullanın."
+
 #: src/tools/mcp.py
 #, python-brace-format
 msgid "The outside tool {0} is switched off in Preferences."
@@ -3310,6 +3315,24 @@ msgstr "{0} öğesini adlandırıyor; Tureen bunu denetleyemiyor."
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "Yalnızca bir ajan çalıştırmasında: sunucusu onu salt okunur olarak işaretlemiyor."
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. Review it for chats or use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. Review them for chats or use them in Agents."
+msgstr[0] "Sunucu bu aracı salt okunur olarak işaretlemedi. Onu sohbetler için inceleyin ya da Ajanlar bölümünde kullanın."
+msgstr[1] "Sunucu bu araçları salt okunur olarak işaretlemedi. Onları sohbetler için inceleyin ya da Ajanlar bölümünde kullanın."
+
+#: src/widgets/tool_switches.py
+msgid "Trusted by you for chats"
+msgstr "Sohbetler için sizin güvendiğiniz"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run until you trust it for chats: its server does not mark it read-only."
+msgstr "Sohbetler için güvenene kadar yalnızca bir ajan çalıştırmasında: sunucusu onu salt okunur olarak işaretlemiyor."
+
+#: src/widgets/tool_switches.py
+msgid "Review Tools…"
+msgstr "Araçları İncele…"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
@@ -11829,6 +11852,59 @@ msgid "This setting controls approval prompts. Choosing Allow Without Asking won
 msgstr "Bu ayar onay isteklerini denetler. “Sormadan izin ver” seçeneği bir aracı sohbetlerde kullanılabilir yapmaz."
 
 #: src/widgets/mcp_servers.py
+msgid "Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings."
+msgstr "Kabul edildikten sonra, sunucunun hakkında bir şey söylemediği araçlar bu sunucunun ayarlarında Araçlar altında sohbetler için incelenebilir."
+
+#: src/widgets/mcp_servers.py
+msgid "Marked read-only by the server"
+msgstr "Sunucu tarafından salt okunur olarak işaretlendi"
+
+#: src/widgets/mcp_servers.py
+msgid "Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Sohbetlerde kullanılamaz: sunucu onun bir şeyleri değiştirebileceğini söylüyor ya da bunu Tureen’in okuyamadığı bir biçimde söylüyor."
+
+#: src/widgets/mcp_servers.py
+msgid "Trust as Read-Only in Chats"
+msgstr "Sohbetlerde Salt Okunur Olarak Güven"
+
+#: src/widgets/mcp_servers.py
+msgid "Turn on the tool and its server first."
+msgstr "Önce aracı ve sunucusunu açın."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as read-only in chats"
+msgstr "Sohbetlerde {0} aracına salt okunur olarak güven"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network."
+msgstr "{server} sunucusunun {tool} aracına yalnızca hiçbir şeyi değiştirmeyeceğini biliyorsanız güvenin. Tureen bunu zorunlu kılamaz. Araç ağ üzerinden veri gönderebilir."
+
+#: src/widgets/mcp_servers.py
+msgid "The server’s description, as you accepted it:"
+msgstr "Sunucunun açıklaması, kabul ettiğiniz haliyle:"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally ask you first. When to Ask is “{0}”."
+msgstr "Bir sohbetteki çağrı normalde önce size sorar. “Ne zaman sorulacağı”: “{0}”."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally run without asking you. When to Ask is “{0}”."
+msgstr "Bir sohbetteki çağrı normalde size sormadan çalışır. “Ne zaman sorulacağı”: “{0}”."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as Read-Only in Chats?"
+msgstr "Sohbetlerde {0} aracına salt okunur olarak güvenilsin mi?"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust for Chats"
+msgstr "Sohbetler İçin Güven"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "Gerekli"
 
@@ -18831,6 +18907,18 @@ msgstr "İstemci kimliği tek satırda harf, rakam ve işaretlerden oluşur; ba�
 #: src/mcp_servers.py
 msgid "A client secret goes with a client id."
 msgstr "İstemci gizli anahtarı bir istemci kimliğiyle birlikte olur."
+
+#: src/mcp_servers.py
+msgid "This tool changed since the page showed it. Look at it again before you trust it for chats."
+msgstr "Bu araç, sayfada gösterildiğinden beri değişti. Sohbetler için güvenmeden önce ona yeniden bakın."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or Tureen cannot use it."
+msgstr "Bu araca şu anda sohbetler için güvenilemez: kendisi ya da sunucusu kapalı, kabul edilmemiş ya da Tureen onu kullanamıyor."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats: its server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "Bu araca sohbetler için güvenilemez: sunucusu onun bir şeyleri değiştirebileceğini söylüyor ya da bunu Tureen’in okuyamadığı bir biçimde söylüyor."
 
 #: src/engine/servers.py
 msgid "No secret is kept for this client id; enter it."

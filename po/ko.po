@@ -3071,6 +3071,11 @@ msgstr "{0}(이)라는 도구가 없습니다."
 msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
 msgstr "도구 {0}은(는) 외부 MCP 서버 {1}의 도구로, 읽기 전용으로 표시되지 않아 무언가를 바꿀 수 있으며, 이는 채팅이 하지 않는 일입니다. 이런 도구는 채팅이 아니라 에이전트 섹션의 에이전트 실행에서 실행됩니다."
 
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent run, in the Agents section."
+msgstr "도구 {0}은(는) 외부 MCP 서버 {1}의 도구로, 읽기 전용으로 표시되지 않았습니다. 아무것도 바꾸지 않는다는 것을 안다면 기본 설정의 MCP 서버에서 채팅용으로 신뢰하거나, 에이전트 섹션의 에이전트 실행에서 사용하세요."
+
 #: src/tools/mcp.py
 #, python-brace-format
 msgid "The outside tool {0} is switched off in Preferences."
@@ -3228,6 +3233,23 @@ msgstr "{0}을(를) 가리키지만 Tureen이 확인할 수 없습니다."
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "에이전트 실행에서만: 서버가 읽기 전용으로 표시하지 않습니다."
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. Review it for chats or use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. Review them for chats or use them in Agents."
+msgstr[0] "서버가 이 도구들을 읽기 전용으로 표시하지 않았습니다. 채팅용으로 검토하거나 “에이전트”에서 사용하세요."
+
+#: src/widgets/tool_switches.py
+msgid "Trusted by you for chats"
+msgstr "채팅용으로 사용자가 신뢰함"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run until you trust it for chats: its server does not mark it read-only."
+msgstr "채팅용으로 신뢰하기 전까지는 에이전트 실행에서만: 서버가 읽기 전용으로 표시하지 않습니다."
+
+#: src/widgets/tool_switches.py
+msgid "Review Tools…"
+msgstr "도구 검토…"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
@@ -11633,6 +11655,59 @@ msgid "This setting controls approval prompts. Choosing Allow Without Asking won
 msgstr "이 설정은 승인 요청을 제어합니다. “묻지 않고 허용”을 선택해도 도구를 채팅에서 사용할 수 있게 되지는 않습니다."
 
 #: src/widgets/mcp_servers.py
+msgid "Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings."
+msgstr "승인한 뒤에는 서버가 아무 말도 하지 않은 도구를 이 서버 설정의 “도구”에서 채팅용으로 검토할 수 있습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Marked read-only by the server"
+msgstr "서버가 읽기 전용으로 표시함"
+
+#: src/widgets/mcp_servers.py
+msgid "Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "채팅에서 사용할 수 없음: 서버가 무언가를 바꿀 수 있다고 하거나, Tureen이 읽을 수 없는 방식으로 말합니다."
+
+#: src/widgets/mcp_servers.py
+msgid "Trust as Read-Only in Chats"
+msgstr "채팅에서 읽기 전용으로 신뢰"
+
+#: src/widgets/mcp_servers.py
+msgid "Turn on the tool and its server first."
+msgstr "먼저 도구와 해당 서버를 켜세요."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as read-only in chats"
+msgstr "채팅에서 {0} 도구를 읽기 전용으로 신뢰"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network."
+msgstr "{server}의 {tool} 도구는 아무것도 바꾸지 않는다는 것을 아는 경우에만 신뢰하세요. Tureen은 이를 강제할 수 없습니다. 이 도구는 네트워크로 데이터를 보낼 수 있습니다."
+
+#: src/widgets/mcp_servers.py
+msgid "The server’s description, as you accepted it:"
+msgstr "사용자가 승인한 서버의 설명:"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally ask you first. When to Ask is “{0}”."
+msgstr "채팅에서의 호출은 보통 먼저 물어봅니다. “물어볼 때”는 “{0}”입니다."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally run without asking you. When to Ask is “{0}”."
+msgstr "채팅에서의 호출은 보통 묻지 않고 실행됩니다. “물어볼 때”는 “{0}”입니다."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as Read-Only in Chats?"
+msgstr "채팅에서 {0} 도구를 읽기 전용으로 신뢰할까요?"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust for Chats"
+msgstr "채팅용으로 신뢰"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "필수"
 
@@ -18570,6 +18645,18 @@ msgstr "클라이언트 ID는 한 줄의 문자, 숫자, 기호이며 앞뒤에 
 #: src/mcp_servers.py
 msgid "A client secret goes with a client id."
 msgstr "클라이언트 시크릿에는 클라이언트 ID가 있어야 합니다."
+
+#: src/mcp_servers.py
+msgid "This tool changed since the page showed it. Look at it again before you trust it for chats."
+msgstr "페이지에 표시된 뒤 이 도구가 바뀌었습니다. 채팅용으로 신뢰하기 전에 다시 살펴보세요."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or Tureen cannot use it."
+msgstr "지금은 이 도구를 채팅용으로 신뢰할 수 없습니다: 도구나 서버가 꺼져 있거나, 승인되지 않았거나, Tureen이 사용할 수 없습니다."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats: its server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "이 도구는 채팅용으로 신뢰할 수 없습니다: 서버가 무언가를 바꿀 수 있다고 하거나, Tureen이 읽을 수 없는 방식으로 말합니다."
 
 #: src/engine/servers.py
 msgid "No secret is kept for this client id; enter it."

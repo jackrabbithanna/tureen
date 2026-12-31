@@ -3181,6 +3181,11 @@ msgstr "No hay ninguna herramienta llamada {0}."
 msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only, so it may change things, which a chat does not do. Such tools run in an agent run, in the Agents section, not in a chat."
 msgstr "La herramienta {0} es del servidor MCP externo {1}, que no la marca como de solo lectura, así que puede cambiar cosas, algo que un chat no hace. Esas herramientas se ejecutan en una ejecución de agente, en la sección Agentes, no en un chat."
 
+#: src/chat_run.py
+#, python-brace-format
+msgid "The tool {0} is from the outside MCP server {1}, which does not mark it read-only. If you know that it changes nothing, trust it for chats in Preferences, under MCP Servers; or use it in an agent run, in the Agents section."
+msgstr "La herramienta {0} es del servidor MCP externo {1}, que no la marca como de solo lectura. Si sabe que no cambia nada, confíe en ella para los chats en Preferencias, en Servidores MCP; o úsela en una ejecución de agente, en la sección Agentes."
+
 #: src/tools/mcp.py
 #, python-brace-format
 msgid "The outside tool {0} is switched off in Preferences."
@@ -3340,6 +3345,24 @@ msgstr "Nombra {0}, que Tureen no puede comprobar."
 #: src/widgets/tool_switches.py
 msgid "Only in an agent run: its server does not mark it read-only."
 msgstr "Solo en una ejecución de agente: su servidor no la marca como de solo lectura."
+
+#: src/widgets/tool_switches.py
+msgid "The server hasn’t marked this tool read-only. Review it for chats or use it in Agents."
+msgid_plural "The server hasn’t marked these tools read-only. Review them for chats or use them in Agents."
+msgstr[0] "El servidor no ha marcado esta herramienta como de solo lectura. Revísela para los chats o úsela en Agentes."
+msgstr[1] "El servidor no ha marcado estas herramientas como de solo lectura. Revíselas para los chats o úselas en Agentes."
+
+#: src/widgets/tool_switches.py
+msgid "Trusted by you for chats"
+msgstr "De confianza para usted en los chats"
+
+#: src/widgets/tool_switches.py
+msgid "Only in an agent run until you trust it for chats: its server does not mark it read-only."
+msgstr "Solo en una ejecución de agente hasta que confíe en ella para los chats: su servidor no la marca como de solo lectura."
+
+#: src/widgets/tool_switches.py
+msgid "Review Tools…"
+msgstr "Revisar herramientas…"
 
 #: src/widgets/tool_switches.py
 #, python-brace-format
@@ -11881,6 +11904,59 @@ msgid "This setting controls approval prompts. Choosing Allow Without Asking won
 msgstr "Este ajuste controla las solicitudes de aprobación. Elegir «Permitir sin preguntar» no hace que una herramienta esté disponible en los chats."
 
 #: src/widgets/mcp_servers.py
+msgid "Once accepted, tools it says nothing of can be reviewed for chats under Tools, in this server’s settings."
+msgstr "Una vez aceptadas, las herramientas de las que no dice nada se pueden revisar para los chats en Herramientas, en los ajustes de este servidor."
+
+#: src/widgets/mcp_servers.py
+msgid "Marked read-only by the server"
+msgstr "Marcada como de solo lectura por el servidor"
+
+#: src/widgets/mcp_servers.py
+msgid "Not available in chats: the server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "No disponible en los chats: el servidor dice que puede cambiar cosas, o lo dice de una forma que Tureen no puede leer."
+
+#: src/widgets/mcp_servers.py
+msgid "Trust as Read-Only in Chats"
+msgstr "Confiar en ella como de solo lectura en los chats"
+
+#: src/widgets/mcp_servers.py
+msgid "Turn on the tool and its server first."
+msgstr "Active primero la herramienta y su servidor."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as read-only in chats"
+msgstr "Confiar en {0} como de solo lectura en los chats"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Only trust {server}’s {tool} if you know it won’t change anything. Tureen can’t enforce this. The tool can send data over the network."
+msgstr "Confíe en {tool} de {server} solo si sabe que no cambiará nada. Tureen no puede garantizarlo. La herramienta puede enviar datos por la red."
+
+#: src/widgets/mcp_servers.py
+msgid "The server’s description, as you accepted it:"
+msgstr "La descripción del servidor, tal como la aceptó:"
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally ask you first. When to Ask is “{0}”."
+msgstr "Normalmente, una llamada en un chat le preguntará antes. «Cuándo preguntar» es «{0}»."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "A call in a chat will normally run without asking you. When to Ask is “{0}”."
+msgstr "Normalmente, una llamada en un chat se ejecutará sin preguntarle. «Cuándo preguntar» es «{0}»."
+
+#: src/widgets/mcp_servers.py
+#, python-brace-format
+msgid "Trust {0} as Read-Only in Chats?"
+msgstr "¿Confiar en {0} como de solo lectura en los chats?"
+
+#: src/widgets/mcp_servers.py
+msgid "Trust for Chats"
+msgstr "Confiar para los chats"
+
+#: src/widgets/mcp_servers.py
 msgid "Required"
 msgstr "Obligatorio"
 
@@ -18884,6 +18960,18 @@ msgstr "Un ID de cliente son letras, dígitos y signos en una sola línea, sin e
 #: src/mcp_servers.py
 msgid "A client secret goes with a client id."
 msgstr "Un secreto de cliente va con un ID de cliente."
+
+#: src/mcp_servers.py
+msgid "This tool changed since the page showed it. Look at it again before you trust it for chats."
+msgstr "Esta herramienta cambió desde que la página la mostró. Mírela de nuevo antes de confiar en ella para los chats."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats now: it or its server is off, it is not accepted, or Tureen cannot use it."
+msgstr "Ahora no se puede confiar en esta herramienta para los chats: ella o su servidor están desactivados, no está aceptada o Tureen no puede usarla."
+
+#: src/mcp_servers.py
+msgid "This tool cannot be trusted for chats: its server says that it may change things, or says it in a way Tureen can’t read."
+msgstr "No se puede confiar en esta herramienta para los chats: su servidor dice que puede cambiar cosas, o lo dice de una forma que Tureen no puede leer."
 
 #: src/engine/servers.py
 msgid "No secret is kept for this client id; enter it."
