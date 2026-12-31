@@ -229,7 +229,10 @@ class InARowTests(SandboxPageCase):
         self.leave()
         pump_until(lambda: self.store.get(server['id'])['contained_folders'] == [{'path': one, 'write': False}], timeout=WAIT)
         pump_until(lambda: self.working() == [] and self.context.services.idle, timeout=WAIT)
-        self.assertEqual((self.store.get(server['id'])['contained'], self.jobs()), (True, []))
+        # A try that had begun before the page was left is cancelled, and one that had not never begins: which of the
+        # two depends on how fast the first write answers (CI, 2026-12-31). No try is left at work, and none ended otherwise.
+        self.assertEqual((self.store.get(server['id'])['contained'], [state for state in self.jobs() if state != 'canceled']),
+                         (True, []))
 
     def test_a_test_and_a_try_go_on_beside_each_other(self):
         _server, editor = self.hanging()
